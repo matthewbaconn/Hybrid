@@ -51,3 +51,4 @@ The backend is in `api/`: a Cloudflare Worker with a D1 database (`api/migration
 "Deploy API" workflow deploys it from three repository secrets: `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID` and `ANTHROPIC_API_KEY`. Settings → Delete my account removes a person's
 account and all their data.
+
