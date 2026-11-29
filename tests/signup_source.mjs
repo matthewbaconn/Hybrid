@@ -102,12 +102,13 @@ if (!process.env.NO_BROWSER){
   t(!(await p.isVisible("#a-heard-note")), "the Other box is hidden until Other is picked");
   await submit(p);
   t(sent.length === 0 && /Pick where you heard/.test(await p.textContent("#authform .err")), "it's required: no pick, no sign-up, and a plain message");
-  t(await p.inputValue("#a-email") !== "" && await p.isChecked("#a-agree"), "typed fields survive the error");
+  t(await p.inputValue("#a-email") !== "" && await p.isChecked("#a-agree") && await p.inputValue("#a-pass") === "testpass123", "typed fields, the password too, survive the error");
   await p.click('[data-act=heardpick][data-v=instagram]');
   t(await p.getAttribute('[data-act=heardpick][data-v=instagram]', "aria-pressed") === "true" && await p.inputValue("#a-name") === "Src Test", "picking marks it without clearing what was typed");
   await submit(p);
   t(sent.length === 1 && sent[0].heard === "instagram" && sent[0].src === "ig_bio" && sent[0].heard_note === undefined, "the sign-up sends the answer and keeps the ?src= tag");
   t(await p.getAttribute('[data-act=heardpick][data-v=instagram]', "aria-pressed") === "true", "the pick stays marked after the form re-renders");
+  t(await p.inputValue("#a-pass") === "testpass123", "a server error keeps the password too, so Create account works again without retyping");
   await p.close();
   ({p, sent} = await page(""));
   await p.click('[data-act=heardpick][data-v=other]');

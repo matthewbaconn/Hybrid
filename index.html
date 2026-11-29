@@ -3712,18 +3712,20 @@ async function submitAuth(){
     return;
   }
   a.name = v("a-name").trim(); a.email = v("a-email").trim(); const pw = v("a-pass"); a.agree = !!(document.getElementById("a-agree") || {}).checked;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)){ a.err = "Enter a valid email."; render(); return; }
-  if (pw.length < 8){ a.err = up ? "Use a password of at least 8 characters." : "Enter your password."; render(); return; }
-  if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms."; render(); return; }
-  if (up){ a.heardNote = v("a-heard-note").trim().slice(0, 60); if (!a.heard){ a.err = "Pick where you heard about Mileset."; render(); return; } }
-  a.busy = true; a.err = ""; render();
+  // the form re-renders on every error; on sign-up, put the typed password back so a member never has to retype it (kept in this call only, never stored)
+  const rr = () => { render(); const e = up && document.getElementById("a-pass"); if (e) e.value = pw; };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)){ a.err = "Enter a valid email."; rr(); return; }
+  if (pw.length < 8){ a.err = up ? "Use a password of at least 8 characters." : "Enter your password."; rr(); return; }
+  if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms."; rr(); return; }
+  if (up){ a.heardNote = v("a-heard-note").trim().slice(0, 60); if (!a.heard){ a.err = "Pick where you heard about Mileset."; rr(); return; } }
+  a.busy = true; a.err = ""; rr();
   try {
     const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard, heard_note: a.heard === "other" ? a.heardNote || undefined : undefined} : {email: a.email, password: pw});
     token = j.token; tokenStore.set(token); authv = null; loading = true; render();
     loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
     if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
     else if (!up) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
-  } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } else authv = {view: a.view, email: a.email, err: e.message}; render(); }
+  } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } else authv = {view: a.view, email: a.email, err: e.message}; rr(); }
 }
 function render(){
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<section class="building"><div class="spin" aria-hidden="true"></div><p class="sub">Loading your plan…</p></section>'; return; }
