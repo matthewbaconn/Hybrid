@@ -95,7 +95,7 @@ function gateItems(m){ const P = m.P || {}, out = [], t = Date.now();
   for (const a of P.a || []){
     if (a.k === "pr" && a.repo === "Hybrid") continue;            // app changes come from GitHub's own list above
     const kind = a.k === "pr" ? "upgrade" : a.k === "email" ? "email" : /spend|ads?|budget/i.test(a.k || "") ? "spend" : /server|infra|upgrade/i.test(a.k || "") ? "server" : "ask";
-    out.push({key: (a.k || "x") + ":" + (a.repo || "") + (a.id || a.n || String(a.title || "").replace(/\d+/g, "#")), kind, n: a.n, ref: a.id || "", url: a.url,
+    out.push({key: (a.k || "x") + ":" + (a.repo || "") + (a.id || a.n || String(a.title || "").replace(/\d+/g, "#")), kind, ak: a.k || "", n: a.n, ref: a.id || "", url: a.url,
       title: plain(a.title), why: plain(a.why || ""), who: a.who ? String(a.who).split(/[\s@]/)[0] : "", trigger: plain(a.trigger || ""), preview: String(a.preview || ""), cost: a.cost}); }
   return out.filter(c => !DEC[c.key] && HQ.optv("ship:" + c.n) !== 1 && HQ.optv("hold:" + c.n) !== 1 && !(HQ.optv("defer:" + c.key) > t)); }
 function autos(m){ const d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -150,7 +150,7 @@ function checksLine(it){ if (it.kind !== "pr") return "";
 const KIND = {pr: "App change", upgrade: "Vesper upgrade", email: "Founder email", spend: "Spend", server: "Server change", ask: "Decision"};
 function vItem(it){ const armed = UI.arm && UI.arm.startsWith(it.key + "|") && Date.now() - UI.armT < 5e3 ? UI.arm.slice(it.key.length + 1) : "";
   const blocked = HQ.pauseState().paused && it.kind !== "pr";
-  return `<article class="item" data-key="${esc(it.key)}"><div class="k">${esc(KIND[it.kind])}${it.n ? " #" + esc(it.n) : ""}${it.cost ? ` <span class="pill" data-h="warn">about ${esc(money(it.cost))}</span>` : ""}</div>
+  return `<article class="item" data-key="${esc(it.key)}"><div class="k">${esc(KIND[it.kind])}${it.n ? " #" + esc(it.n) : ""}${it.cost ? ` <span class="pill" data-h="warn">${it.ak === "ad" ? esc(money(it.cost)) + "/day" : "about " + esc(money(it.cost))}</span>` : ""}</div>
     <p class="t">${esc(it.kind === "email" && it.who ? "Email to " + it.who : it.title)}</p>
     ${it.kind === "email" ? `<p class="why">${esc(it.trigger || "No workout 72 hours after joining")}${it.title ? " · " + esc(it.title) : ""}</p>` : it.why ? `<p class="why">${esc(cut(it.why, 260))}</p>` : ""}
     ${checksLine(it)}
@@ -176,6 +176,9 @@ function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
   const A = M.act; h += A && A.used != null ? `<div class="m"><div class="l"><span>GitHub Actions minutes</span><b class="num">${esc(A.used)} of ${esc(A.cap || ACTIONS_CAP)}</b></div>${meter(100 * A.used / (A.cap || ACTIONS_CAP), hOf(100 * A.used / (A.cap || ACTIONS_CAP)))}</div>`
     : `<div class="m"><div class="l"><span>GitHub Actions minutes</span><b class="num">– of ${ACTIONS_CAP.toLocaleString()}</b></div>${nc("Vesper doesn't send this number yet", "the app's own checks are free because its code is public")}</div>`;
   h += `<h3>AI spend per day, last 30 days</h3>` + (F && F.days && F.days.length > 1 ? bars(F.days, 1, "money", "AI spend per day") + `<p class="xs mut" style="margin:6px 0 0">${esc(money(F.burn))} in 30 days · about ${esc(money(F.run30))} a month at this rate</p>` : empty(finRec && /failed|rejected/.test(finRec.st) ? "Vesper couldn't read its spend ledger just now." : HQ.keyStr() ? "Asking Vesper for its spend ledger (a few seconds, $0)." : "Unlock HQ to see the burn."));
+  const AD = M.h2.ads; if (AD && AD.ready){ const L = AD.live, st = (AD.staged || [])[0];
+    h += `<div class="m" id="ads-money"><div class="l"><span>Meta ad today</span><b class="num">${esc(money(AD.today || 0))} of ${esc(money(AD.cap || 5))}</b></div>${meter(100 * (AD.today || 0) / (AD.cap || 5), hOf(100 * (AD.today || 0) / (AD.cap || 5)))}
+      <p class="xs mut" style="margin:6px 0 0">${L ? "Running. " : st ? "An ad waits for your Approve in the Ship Gate. " : "No ad running. "}${esc(money(AD.spend_total || 0))} spent in all · ${esc(AD.clicks_total || 0)} clicks · ${esc(AD.signups_total || 0)} sign-ups · pauses itself at ${esc(money(AD.pause_at || 10))} with no sign-ups.</p></div>`; }
   const runners = hs && hs.activation ? hs.activation.first_workout : null;
   h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div>
     <div><span>Monthly revenue (MRR)</span>${M.h2.mrr != null ? `<b class="num">${esc(money(M.h2.mrr))}</b>` : `<b>–</b><span class="pill" data-h="off">Not connected yet</span>`}<span>${esc(F && F.revenue_note ? plain(F.revenue_note) : "No pricing data reaches HQ yet.")}</span></div></div>`;
@@ -215,7 +218,15 @@ function vMissing(){ const hs = M.hs, st = hs && hs.stalled_72h, NC = (hs && hs.
     <div class="card"><h2>Haven't trained yet</h2><p class="sub">Members who joined 3+ days ago and haven't logged a workout.</p>${st ? `<p class="big num">${esc(st.total)}</p>
       <p class="mut sm" style="margin:6px 0 0">${esc(st.with_plan)} of them built a plan. The app already sent its own first-workout email to ${esc(st.app_emailed)}.</p>` : empty("Waiting for the live numbers.")}</div>
     <div class="card"><h2>Numbers HQ can't see yet</h2><p class="sub">And why.</p><div class="miss">${NC.length ? NC.map(n => `<p class="sm"><b>${esc(n.what)}</b><br><span class="mut">${esc(n.why)}</span></p>`).join("") : empty("Arrives with the live numbers.")}</div></div>
-    <div class="card"><h2>Anything broken?</h2><p class="sub">Blockers and failed checks, in one sentence.</p><p style="margin:0;font-size:16px">${esc(blockers())}</p></div></section>`; }
+    <div class="card"><h2>Anything broken?</h2><p class="sub">Blockers and failed checks, in one sentence.</p><p style="margin:0;font-size:16px">${esc(blockers())}</p></div>${vAdsSetup()}</section>`; }
+const AD_KEYS = ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID", "META_PAGE_ID"];
+function vAdsSetup(){ const A = M.h2.ads || null; if (A && A.ready) return "";
+  const miss = A ? A.missing || [] : AD_KEYS;
+  return `<div class="card" id="ads-setup" style="grid-column:1/-1"><h2>Turn on the $5.00/day Meta ads engine</h2>
+    <p class="sub">One step: add these 3 keys to Vesper's server keys, then restart Vesper. Nothing spends until you tap Approve on the ad in the Ship Gate.</p>
+    <div class="miss">${AD_KEYS.map(k => `<p class="sm"><code>${k}</code> <span class="pill" data-h="${A && !miss.includes(k) ? "ok" : "off"}">${A ? (miss.includes(k) ? "Missing" : "Set") : "Not reported yet"}</span></p>`).join("")}</div>
+    ${A && A.blocked ? `<p class="xs mut" style="margin:8px 0 0">The ad account in <code>META_AD_ACCOUNT_ID</code> is the one you ruled out, so it counts as missing. Use your other ad account.</p>` : ""}
+    <p class="xs mut" style="margin:8px 0 0">${A ? "Vesper reads these from its own server keys each time it updates HQ." : "Vesper hasn't reported its ad keys yet, so all three are shown."}</p></div>`; }
 
 function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
 
@@ -274,7 +285,8 @@ function vPartners(){ const hs = M.hs, L = partnerRows(hs && hs.sources, partner
 const TOOLS = [["read_ceo_state", "Read the whole business state"], ["read_worker_scorecard", "Read the worker scorecard"], ["refresh_scorecard", "Re-score the workers"], ["read_lessons", "Read lessons learned"],
   ["read_roadmap", "Read the roadmap"], ["save_idea", "Park an idea"], ["read_next_moves", "Read the next moves"], ["mark_move_done", "Tick off a move"], ["read_stalled_members", "Count members with no first workout"],
   ["log_experiment", "Log an experiment"], ["read_experiments", "Read experiments"], ["log_event", "Log an event"], ["read_recent_events", "Read recent events"], ["read_member_voice", "Read what members say"],
-  ["read_device_results", "Read Mac and Stark results"], ["trigger_mac", "Run a job on the Mac"], ["trigger_stark", "Run a job on Stark"], ["control_govee", "Control the Govee lights"], ["alert", "Alert you"]];
+  ["read_device_results", "Read Mac and Stark results"], ["trigger_mac", "Run a job on the Mac"], ["trigger_stark", "Run a job on Stark"], ["control_govee", "Control the Govee lights"], ["alert", "Alert you"],
+  ["meta_get_top_organic_posts", "Find the strongest organic post"], ["meta_stage_or_launch_ad", "Stage the $5.00/day Meta ad"], ["meta_sync_ad_insights", "Sync Meta ad numbers"]];
 function vDevices(){ const B = id => M.beats.find(b => b.id === id);
   const dev = (id, name, what, extra) => { const b = B(id); return `<div class="item" data-dev="${id}"><div class="k"><span class="pill" data-h="${b.h}">${esc(b.note)}</span></div><p class="t">${esc(name)}</p><p class="why">${esc(what)}</p>
     <div class="ctl"><input type="text" id="ask-${id}" placeholder="Ask the ${esc(name)} to…" autocomplete="off" aria-label="Job for the ${esc(name)}"></div><div class="ctl">${extra || ""}<button class="btn small" data-devsend="${id}">Send to Vesper</button></div></div>`; };
@@ -459,6 +471,7 @@ async function decide(it, yes){ let cmd, label;
     label = "Approved " + (it.kind === "pr" ? "app change #" : "Vesper upgrade #") + it.n + " with Face ID";
     DEC[it.key] = {v: "yes", at: Date.now(), label, id: rec.id}; HQ.ls.set("hq2-dec", DEC); return draw(); }
   if (it.kind === "pr"){ cmd = yes ? {t: "ship", n: it.n} : {t: "hold", n: it.n}; label = (yes ? "Approved" : "Rejected") + " app change #" + it.n; }
+  else if (it.ak === "ad"){ cmd = {t: "ad", id: it.ref, v: yes ? "launch" : "reject", budget: 5}; label = (yes ? "Approved" : "Rejected") + " the $5.00/day Meta ad"; }
   else if (it.kind === "upgrade"){ cmd = yes ? {t: "install", n: it.n} : {t: "text", text: "Rejected in HQ: don't install Vesper upgrade #" + it.n + "."}; label = (yes ? "Approved" : "Rejected") + " Vesper upgrade #" + it.n; }
   else { const what = it.kind === "email" && it.who ? "the email to " + it.who + (it.title ? " (" + it.title + ")" : "") : it.title;
     cmd = {t: "text", text: (yes ? "Approved in HQ: " : "Rejected in HQ: ") + what + (it.ref ? " [" + it.ref + "]" : "")}; label = (yes ? "Approved: " : "Rejected: ") + cut(what, 70); }
