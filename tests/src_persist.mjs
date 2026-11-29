@@ -49,7 +49,7 @@ async function appSignup(ctx, query){
   await p.goto(SITE + "/index.html" + query); await p.waitForTimeout(800);
   const st = await p.evaluate(() => [localStorage.getItem("hp-src"), localStorage.getItem("hp-ref")]);
   await p.click('[data-act="authsignup"]'); await p.fill("#a-name", "Src Test"); await p.fill("#a-email", "src" + Date.now() + "@t.test");
-  await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform button[type="submit"]');
+  await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform button[type="submit"]');
   for (let i = 0; i < 30 && !body; i++) await p.waitForTimeout(100);
   await p.close(); return {stored: st, body};
 }

@@ -112,7 +112,7 @@ await check("Sign-up needs the 18+ / terms box", async () => { await page.fill("
   await page.click('[data-act="doc"][data-k="health"]'); await page.waitForSelector(".sheet.legal"); const h = await page.innerText(".sheet.legal"); await page.click('.sheet [data-act="close"]');
   if (!/not a dietitian/.test(h) || !/866-662-1235/.test(h)) throw new Error("health notice text"); return "blocked until checked · notice opens";
 });
-await check("Sign up", async () => { await page.fill("#a-name", "Nightly"); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.check("#a-agree"); await page.click('#authform [type="submit"]'); await page.waitForSelector("h2.sec-t >> text=What's your goal?", {timeout: 15000}); });
+await check("Sign up", async () => { await page.fill("#a-name", "Nightly"); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('[data-act="heardpick"][data-v="other"]'); await page.check("#a-agree"); await page.click('#authform [type="submit"]'); await page.waitForSelector("h2.sec-t >> text=What's your goal?", {timeout: 15000}); });
 if (SMOKE) await check("Smoke: AI coach off for the test account (no AI cost)", async () => {
   const r = await page.evaluate(async api => { const t = localStorage.getItem("hp-token"); const x = await fetch(api + "/api/settings", {method: "PUT", headers: {"Content-Type": "application/json", Authorization: "Bearer " + t}, body: JSON.stringify({ai: false})}); return x.status; },
     await page.evaluate(() => { const m = document.documentElement.innerHTML.match(/const API = "([^"]+)"/); return m ? m[1] : ""; }));

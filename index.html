@@ -2993,8 +2993,14 @@ function firstCard(day){
     '<div class="row"><button class="btn primary" type="button" data-act="fwsee" data-date="' + nx.date + '">' + ic("cal") + 'See it in your plan</button>' +
     (watchAsk() ? '<button class="btn" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + 'Link your watch</button>' : '') + '</div></section>';
 }
-/* One optional question, once (preview: features.source): where did this member hear about Mileset? */
-const SRC_Q = [["friend", "A friend or family"], ["matthew", "Matthew"], ["instagram", "Instagram"], ["search", "Search"], ["club", "A run club or gym"], ["other", "Somewhere else"]];
+/* Where did this member hear about Mileset? Asked at sign-up, required, of every new member (Nov 29; srcAsk below).
+   Members who signed up before that, with no ?src= tag, get it once here on Today, optional (features.source). */
+const SRC_Q = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["friend", "A friend"], ["matthew", "Matthew told me"], ["search", "Google search"], ["gym", "A coach or gym"], ["club", "A run club"], ["creator", "A creator or ambassador"], ["other", "Other"]];
+function srcAsk(a){
+  return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset?</span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
+    SRC_Q.map(([k, l]) => '<button type="button" data-act="heardpick" data-v="' + k + '" aria-pressed="' + (a.heard === k) + '">' + l + '</button>').join("") + '</div>' +
+    '<input id="a-heard-note" maxlength="60" placeholder="Where? (optional)" aria-label="Where did you hear about Mileset?" value="' + esc(a.heardNote || "") + '"' + (a.heard === "other" ? '' : ' hidden') + '></div>';
+}
 let srcSent = false;
 function sourceCard(){
   if (mode !== "account" || !(feat && feat.source) || srcSent) return "";
@@ -3652,6 +3658,7 @@ function renderAuth(){
     (up ? foundBanner() : '') + (up ? '<div class="q"><label for="a-name">First name</label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || "") + '"></div>' : '') +
     '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
     '<div class="q"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
+    (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
@@ -3683,10 +3690,11 @@ async function submitAuth(){
   a.name = v("a-name").trim(); a.email = v("a-email").trim(); const pw = v("a-pass"); a.agree = !!(document.getElementById("a-agree") || {}).checked;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)){ a.err = "Enter a valid email."; render(); return; }
   if (pw.length < 8){ a.err = up ? "Use a password of at least 8 characters." : "Enter your password."; render(); return; }
+  if (up){ a.heardNote = v("a-heard-note").trim().slice(0, 60); if (!a.heard){ a.err = "Pick where you heard about Mileset."; render(); return; } }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms."; render(); return; }
   a.busy = true; a.err = ""; render();
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })()} : {email: a.email, password: pw});
+    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard, heard_note: a.heard === "other" ? a.heardNote || undefined : undefined} : {email: a.email, password: pw});
     token = j.token; tokenStore.set(token); authv = null; loading = true; render();
     loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
     if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
@@ -4014,7 +4022,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "138";
+const APP_VERSION = "140";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -5007,6 +5015,12 @@ document.addEventListener("click", ev => {
   if (act === "mvpick"){ doMove(a.dataset.a, a.dataset.b); return; }
   if (act === "aiset"){ a.disabled = true; setAi(a.dataset.v === "1"); return; }
   if (act === "askopen"){ if (askOn()) askOpen(); return; }
+  if (act === "heardpick" && authv){   // sign-up question: mark the pick in place so typed fields keep their values
+    authv.heard = a.dataset.v;
+    a.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === a)));
+    const n = document.getElementById("a-heard-note"); if (n){ n.hidden = authv.heard !== "other"; if (!n.hidden) n.focus(); }
+    return;
+  }
   if (act === "srcpick"){
     srcSent = true; feat.source = false; render();
     api("POST", "/api/account/source", {answer: a.dataset.v}).then(() => { if (a.dataset.v !== "skip") toast("Thanks, that helps."); }).catch(() => {});
