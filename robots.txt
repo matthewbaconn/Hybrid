@@ -1,0 +1,6 @@
+User-agent: *
+# App address (app.milesetapp.com): API endpoints and the private HQ are not pages.
+Disallow: /api/
+Disallow: /hq/
+Disallow: /vesper-hud/
+Allow: /
