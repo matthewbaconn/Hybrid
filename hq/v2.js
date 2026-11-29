@@ -194,7 +194,7 @@ function vMissing(){ const hs = M.hs, st = hs && hs.stalled_72h, NC = (hs && hs.
     <div class="card"><h2>Missing data pipes</h2><p class="sub">Numbers HQ can't show yet, and why.</p><div class="miss">${NC.length ? NC.map(n => `<p class="sm"><b>${esc(n.what)}</b><br><span class="mut">${esc(n.why)}</span></p>`).join("") : empty("Arrives with the live numbers.")}</div></div>
     <div class="card"><h2>Blockers &amp; failed checks</h2><p class="sub">In one sentence.</p><p style="margin:0;font-size:16px">${esc(blockers())}</p></div></section>`; }
 
-function vOverview(){ return vBrief() + `<div class="grid two" style="margin-top:14px"><div class="stack">${vGate()}</div><div class="stack">${vMoney()}${vFounding()}${vSocial()}</div></div><div style="margin-top:14px">${vMissing()}</div>`; }
+function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div style="margin-top:14px">${ib}</div>` : "") + `<div class="grid two" style="margin-top:14px"><div class="stack">${vGate()}</div><div class="stack">${vMoney()}${vFounding()}${vSocial()}</div></div><div style="margin-top:14px">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;
@@ -269,9 +269,10 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
 // Yes needs Face ID on this device; the HQ key alone can't approve. Money, public posts and deletes keep their own tap.
 // Declining needs no Face ID (saying no changes nothing). Nothing here is stored on this device.
-const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0};
+const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set()};
 const apvLive = () => !!(S.tel && S.tel.apv);
-const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items)) AP.last = r; return AP.last || null; };   // the last full list until a newer one lands
+const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
+  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || null; };
 const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking"};
 const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, nothing ran", done: "No longer waiting", failed: "Approved, but it failed"};
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
@@ -330,7 +331,7 @@ function vApprovals(){
     h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`; }
   else h += empty("Nothing is waiting for you.");
   if (past.length) h += `<h3>Settled in the last two days</h3><div class="rows">${past.map(i => `<div class="row"><div class="g done"><b>${esc(plain(i.title) || i.title)}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`).join("")}</div>`;
-  return h + `</section></div><div class="stack">${apFace(L)}${apKeys(L)}</div></div>`; }
+  return h + `</section>${vInbox()}</div><div class="stack">${apFace(L)}${apKeys(L)}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
   const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(Boolean); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
@@ -362,6 +363,13 @@ async function apEnroll(more){ const d = $("#ap-dev"), L = apList(); if (!L) ret
 async function apRemove(id){ const L = apList(), p = L && (L.passkeys || []).find(x => x.id === id); if (!p) return;
   if (!(AP.arm === "rm|" + id && Date.now() - AP.armT < 5e3)){ AP.arm = "rm|" + id; AP.armT = Date.now(); HQ.toast("Tap Remove again to take " + (p.name || "this device") + " off. It needs Face ID.", "warn"); return; }
   AP.arm = ""; await HQ.sendSigned({t: "passkey", op: "remove", pid: id}, "Remove " + (p.name || "a device") + " from Face ID approvals", "remove", ["remove|" + id.slice(0, 16)]); }
+// "From Vesper" (Nov 29): what Vesper used to say in Telegram now lands here (vesper/hqinbox.py). Reading the list counts
+// as delivered; an urgent message HQ doesn't pick up within 30 minutes also goes to Telegram. Kept in memory only.
+function vInbox(){ const L = apList(), N = (L && Array.isArray(L.inbox)) ? L.inbox : null; if (!N) return "";
+  const row = n => `<div class="msg${n.urgent ? " urgent" : ""}"><div class="k">${n.urgent ? `<span class="pill" data-h="bad">Urgent</span> ` : ""}${AP.fresh.has(n.id) ? `<span class="pill" data-h="warn">New</span> ` : ""}${esc(ago(toMs(n.at)))}${n.tg ? " · also sent to Telegram" : ""}</div><p>${esc(n.text)}</p></div>`;
+  const top = N.slice(0, 6), rest = N.slice(6);
+  return `<section class="card" id="inbox"><h2>From Vesper</h2><p class="sub">Vesper's updates and alerts land here instead of Telegram. If an urgent one isn't seen here within 30 minutes, Telegram gets it too.</p>
+    ${N.length ? `<div class="msgs">${top.map(row).join("")}</div>${rest.length ? `<details class="pv" data-open="inbox-more"${UI.open.has("inbox-more") ? " open" : ""}><summary>${rest.length} older</summary><div class="msgs">${rest.map(row).join("")}</div></details>` : ""}` : empty("Nothing from Vesper this week.")}</section>`; }
 /** The Ship Gate's Approve for an install or a NEEDS MATTHEW change: with Face ID set up, it goes through the list. */
 function apGateItem(it){ const L = apList(); if (!L || !L.faceid || !apHost(L) || !HQ.faceIdHere()) return null;
   const id = (it.kind === "pr" ? "ship:" : it.kind === "upgrade" ? "install:" : "") + it.n; return L.items.find(x => x.id === id && x.st === "waiting") || null; }
@@ -436,5 +444,5 @@ document.addEventListener("click", e => {
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), blockers: () => { M = build(); return blockers(); }, approvals: () => apList(), refreshApprovals: () => { AP.loading = false; loadApv(true); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), blockers: () => { M = build(); return blockers(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }};     // tests/hq_v2.mjs
 })();

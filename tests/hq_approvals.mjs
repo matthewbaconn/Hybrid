@@ -59,7 +59,9 @@ async function run(){
     cr.count = count; return ""; }
   const vesper = c => {
     if (c.t === "read" && c.q === "approvals") return say(c, "completed", {result: {title: "Approvals", lines: [], items: listing(), faceid: creds.length > 0,
-      passkeys: creds.map(x => ({id: x.id.slice(0, 16), name: x.name, added: x.added, rp: x.rp})), rp_ids: ["localhost"]}});
+      passkeys: creds.map(x => ({id: x.id.slice(0, 16), name: x.name, added: x.added, rp: x.rp})), rp_ids: ["localhost"],
+      inbox: [{id: "n2", at: Date.now() / 1000 - 60, text: "TEST budget stop <b>bold</b>", kind: "budget", urgent: true, unread: true, tg: false},
+              {id: "n1", at: Date.now() / 1000 - 600, text: "TEST installed #360\nline two", kind: "upgrade", urgent: false, unread: false, tg: false}]}});
     if (c.t === "read") return say(c, "completed", {result: {title: "Finance", lines: ["burn"]}});
     if (c.t === "decline"){ for (const i of c.ids || []) if (items[i] && items[i].st === "waiting") Object.assign(items[i], {st: "declined", upd: now(), via: "HQ"}); return say(c, "completed", {say: "Declined 1. Nothing ran."}); }
     if (c.t === "approve"){ const chosen = (c.ids || []).map(i => items[i]);
@@ -125,6 +127,13 @@ async function run(){
   check(await page.isDisabled("[data-ap=all]") && await page.isVisible("[data-ap=enroll]"), "before Face ID is set up, Approve all is off and Set up Face ID shows");
   check(await page.locator("[data-apsel='card:cd34']").count() === 0 && await page.locator("[data-apsel='install:367']").count() === 1, "the money card has no checkbox (never in a batch)");
   await shot("1-list");
+  { const ib = await txt("#t-approvals #inbox"), raw = await page.innerHTML("#t-approvals #inbox").catch(() => "");
+    check(/From Vesper/.test(ib) && /TEST budget stop <b>bold<\/b>/.test(ib) && !/<b>bold/.test(raw) && /Urgent/.test(ib) && /New/.test(ib) && /TEST installed #360/.test(ib),
+      "From Vesper: Vesper's messages show in HQ, urgent and new marked, text never run as HTML");
+    await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(200);
+    check(/TEST budget stop/.test(await txt("#t-overview")), "From Vesper also shows on Overview");
+    check(await page.evaluate(() => !Object.keys(localStorage).some(k => /TEST budget stop/.test(localStorage.getItem(k) || ""))), "From Vesper is never written to this device's storage");
+    await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(200); }
 
   // 3. set up Face ID: no assertion is sent, and HQ shows the same code Vesper's Telegram card will
   await page.click("[data-ap=enroll]");

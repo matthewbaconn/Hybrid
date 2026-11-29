@@ -124,7 +124,8 @@ input[type=search],input[type=text]{width:100%;font:inherit;font-size:16px;color
 .code{display:grid;gap:4px;padding:14px;border-radius:12px;background:var(--card2);border:1px solid rgba(242,181,74,.5);margin:0 0 12px}
 .code span{color:var(--mut);font-size:13px} .code b{font:750 32px/1.1 var(--mono);letter-spacing:.08em} .code em{font-style:normal;color:var(--mut);font-size:14px}
 .steps{margin:0 0 4px;padding-left:20px;color:var(--mut);font-size:14.5px} .steps li{margin:4px 0}
-.say.ok{color:var(--ok)} .say.warn{color:var(--warn)} #faceid .say{margin:0 0 12px;font-weight:650}
+.say.ok{color:var(--ok)} .say.warn{color:var(--warn)}
+.msgs{display:grid;gap:10px} .msg{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .msg.urgent{border-color:var(--bad)} .msg p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere} .msg .k{font-size:12px;color:var(--mut)} #faceid .say{margin:0 0 12px;font-weight:650}
 input[type=password]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0f1218;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
 @media (max-width:520px){ nav#tabs{gap:4px;padding:0 10px} nav#tabs button{font-size:13.5px;padding:6px 4px} }
 #toast{position:fixed;left:50%;bottom:calc(var(--sb) + 18px);transform:translateX(-50%);z-index:40;max-width:min(560px,92vw);padding:12px 16px;border-radius:12px;background:#1d2230;border:1px solid var(--line);font-size:15px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
@@ -149,5 +150,5 @@ footer{max-width:1200px;margin:6px auto 0;padding:0 14px;color:var(--dim);font-s
 <footer>Approve and Reject only pass your decision to Vesper's approval path; nothing is sent, spent, merged or changed from this page by itself. In Approvals, only Face ID on your device says yes: the HQ key alone can't approve anything. <a href="floor/">Old command floor</a></footer>
 <div id="toast" role="status" hidden></div>
 <script src="core.js?v=4"></script>
-<script src="v2.js?v=2"></script>
+<script src="v2.js?v=3"></script>
 </body></html>
