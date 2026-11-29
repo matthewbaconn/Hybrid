@@ -226,7 +226,25 @@ function vHistory(){ const hs = M.hs, F = fin;
   const H = (hs && hs.history) || [];
   h += `<h3>Member funnel</h3>` + (H.length ? `<table><thead><tr><th>Day</th><th>Signed up</th><th>Built a plan</th><th>Trained</th><th>Stuck</th></tr></thead><tbody>${H.slice(-14).reverse().map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map(x => `<td class="num">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : empty("No funnel history yet."));
   return h + `</section>`; }
-function vGrowth(){ return `<div class="grid two"><div class="stack">${vScore()}${vSources()}</div><div class="stack">${vChannels()}${vHistory()}</div></div>`; }
+function vGrowth(){ return `<div class="grid two"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div>`; }
+// Partner run clubs and gyms (Nov 29): each has a Founding page whose links tag sign-ups club_<slug> / gym_<slug>
+// (tools/partner-pages.mjs, home/founding/partners.json). Joins that list to the live per-source counts, so a partner
+// that has brought nobody yet still shows. Counts only, never names of members.
+let PARTNERS = null, partnersAsked = false;
+function partnerList(){ if (!partnersAsked){ partnersAsked = true;
+    fetch("/home/founding/partners.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => { PARTNERS = j && Array.isArray(j.partners) ? j.partners : []; draw(); }).catch(() => { PARTNERS = []; draw(); }); }
+  return PARTNERS || []; }
+function partnerRows(src, list){ const R = new Map(), KIND = {club: "Run club", gym: "Gym"};
+  for (const p of list) if (p && KIND[p.kind] && p.slug) R.set(p.kind + "_" + p.slug, {tag: p.kind + "_" + p.slug, name: String(p.name || p.slug), kind: KIND[p.kind], s: 0, t: 0, w: 0});
+  for (const [k, v] of Object.entries(src || {})){ const m = /^(club|gym)_([a-z0-9-]+)$/.exec(k); if (!m) continue;
+    const r = R.get(k) || {tag: k, name: m[2].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()), kind: KIND[m[1]], s: 0, t: 0, w: 0};
+    r.s = +(v && v.signed_up) || 0; r.t = +(v && v.trained) || 0; r.w = +(v && v.w2_7d) || 0; R.set(k, r); }
+  return [...R.values()].sort((a, b) => b.t - a.t || b.s - a.s || a.name.localeCompare(b.name)); }
+function vPartners(){ const hs = M.hs, L = partnerRows(hs && hs.sources, partnerList()), tot = L.reduce((a, r) => [a[0] + r.s, a[1] + r.t], [0, 0]);
+  let h = `<section class="card" id="partners"><h2>Partner clubs and gyms</h2><p class="sub">Sign-ups through each partner's Founding page, all time, real members. "Trained" means they did at least one workout.</p>`;
+  if (!L.length) return h + empty(hs ? "No partner pages yet. Outreach adds one with tools/partner-pages.mjs once a club or gym says yes." : "Waiting for the live numbers.") + `</section>`;
+  h += `<table><thead><tr><th>Partner</th><th>Signed up</th><th>Trained</th><th>Trained rate</th></tr></thead><tbody>${L.map(r => `<tr><td title="${esc(r.tag)}">${esc(r.name)} <span class="xs mut">${esc(r.kind)}</span></td><td class="num">${esc(r.s)}</td><td class="num">${esc(r.t)}</td><td class="num">${r.s ? esc(pct(r.t, r.s)) + "%" : "–"}</td></tr>`).join("")}</tbody></table>`;
+  return h + `<p class="xs mut" style="margin:8px 0 0">${esc(L.length)} partner${L.length === 1 ? "" : "s"} · ${esc(tot[0])} signed up · ${esc(tot[1])} trained.</p></section>`; }
 
 // ---------- Tab 3: System & Logs ----------
 const TOOLS = [["read_ceo_state", "Read the whole business state"], ["read_worker_scorecard", "Read the worker scorecard"], ["refresh_scorecard", "Re-score the workers"], ["read_lessons", "Read lessons learned"],
