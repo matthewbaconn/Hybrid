@@ -232,6 +232,7 @@ button{cursor:pointer}
 .mvr span{font-size:13px;color:var(--muted);white-space:nowrap} .mvr b{font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
 .mvpv em{font-style:normal;font-size:13px;color:var(--warn,#E8A33D)} .mvpv .okm{display:flex;align-items:center;gap:6px;font-style:normal;font-size:13px;color:var(--good,#4CAF7A)} .mvpv .okm .ic{width:15px;height:15px}
 .mvhint{margin:0;text-align:center;font-size:14px;color:var(--muted);padding:6px 0}
+.pzopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0} .pzopts .btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px} .pzopts .btn span{font-size:13px;color:var(--muted);font-weight:400} .pzhero .hgo{gap:10px}
 .hmove{display:inline-flex;align-items:center;gap:6px;justify-self:center;font-size:14px;margin-top:-10px;min-height:36px} .hmove .ic{width:16px;height:16px}
 .btn.ghost{background:none;border-color:transparent;color:var(--muted)}
 /* tab bar */
@@ -2941,6 +2942,9 @@ function heroSummary(day){
   const t = dayType(day), m = dayMatches(TODAY), F = fb(), r = readiness(checkins[TODAY], sigOn(TODAY));
   const first1 = !trainedYet();   // never checked off or synced a workout: coach the first one (B7)
   // Growth move 11 (Nov 21, 2026: 2 of 12 plan holders trained within 72 h): the hint opens with "Day 1 is today" on the day the plan is built
+  const pz = HP.pauseOn(plan, TODAY);
+  if (pz && day.paused) return '<section class="hub-hero t-rest pzhero" style="cursor:default"><div class="hh"><span>Today</span><span class="chip">Paused</span></div><h3>Plan paused</h3><p style="color:var(--muted)">Rest up. Your plan picks back up ' + DAYF[dow(addDays(pz.to, 1))] + ', ' + fmtD(addDays(pz.to, 1)) + ', with an easy, shorter week.</p>' +
+    '<div class="hgo"><button class="hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hsee" type="button" data-act="pauseopen">More days</button></div></section>';
   if (!day.sessions.length) return '<section class="hub-hero t-rest" style="cursor:default"><div class="hh"><span>Today</span><span class="chip">Rest</span></div><h3>Rest day</h3><p style="color:var(--muted)">An easy walk or mobility is plenty. Sleep and food do the work today.</p></section>';
   return day.sessions.map((s, i) => {
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s), adj = r && r.level && ADJ[r.level][s.type];
@@ -2953,6 +2957,7 @@ function heroSummary(day){
     return '<article class="hub-hero t-' + s.type + '" data-act="go" data-scr="session"' + (inner ? '' : ' role="button" tabindex="0" aria-label="Open today\'s session"') + '>' +
       '<div class="hh"><span>' + (i ? 'Also today' : 'Today · ' + fmtD(TODAY)) + '</span><span class="chip">' + TYPE[s.type] + '</span></div><h3>' + esc(s.title) + '</h3>' +
       '<div class="hs">' + stats.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' +
+      (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (d1 ? '<p class="hfirst"><b>' + esc(d1.line) + '</b> ' + (d1.play ? 'Start with my phone talks you through it, no watch needed. ' : '') + 'Already did it? Tap I did it. Runs from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
       '<div class="hgo">' + (isDone ? '<span class="hdone">✓ Done' + (m[i] ? ' · ' + esc(m[i].name) : '') + '</span>' : d1 ? '<button class="hstart" type="button" data-act="d1start" data-key="' + key + '">' + ic(d1.play ? "run" : "bolt") + esc(d1.btn) + '</button>' : inner ? '<button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' : '<span>See the workout</span>') +
@@ -3045,8 +3050,8 @@ function renderToday(){
   // Never trained (incident activation-none-trained, Nov 25): the morning check-in survey sat above the Day-1 card and pushed
   // "Start Day 1 now" below the tab bar on a phone (y 1031 of 844). Until the first check-off or synced workout, today's
   // workout (or the first-workout card on a rest day) leads; the check-in and the other cards follow in their usual order.
-  const lead = dayOne() || firstWorkout() && !day.sessions.length ? heroSummary(day) + firstCard(day) : '';
-  h += lead + sourceCard() + aiCard() + checkinCard() + cycleCard(day) + (lead ? '' : heroSummary(day) + firstCard(day)) + (mvT ? '<button class="linkbtn hmove" type="button" data-act="mvopen" data-date="' + TODAY + '">' + ic("swap") + 'Can\'t do it today? Move it</button>' : '') + missedCard() + pmHtml + fuelTile + quickW;   // today's workout first, then food
+  const lead = dayOne() || day.paused || firstWorkout() && !day.sessions.length ? heroSummary(day) + firstCard(day) : '';   // a paused plan leads with its card too (Pause my plan, Nov 29)
+  h += lead + sourceCard() + aiCard() + checkinCard() + cycleCard(day) + (lead ? '' : heroSummary(day) + firstCard(day)) + (mvT ? '<button class="linkbtn hmove" type="button" data-act="mvopen" data-date="' + TODAY + '">' + ic("swap") + 'Can\'t do it today? Move it</button>' : '') + (day.paused ? '' : '<button class="linkbtn hmove" type="button" data-act="pauseopen">' + ic("moon") + 'Sick, hurt or away? Pause your plan</button>') + missedCard() + pmHtml + fuelTile + quickW;   // today's workout first, then food
   if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   let wmi = 0, wdone = 0;
   if (w) w.days.forEach(d => { const m = dayMatches(d.date); d.sessions.forEach((s, i) => { if (sessDone(d.date, i, m)) wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; }); });
@@ -3069,7 +3074,7 @@ function renderPlan(){
   w.days.forEach((d, k) => {
     const t = dayType(d);
     h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + TYPE[t] + '</span></header><div class="day-b">' +
-      (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
+      (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
   });
   return h + '</div>';
 }
@@ -3143,14 +3148,14 @@ function setCustom(sess, msg){
    Stored as profile.swaps (see applySwaps in plan.js), so reminders and the Garmin calendar follow.
    Only days from today on, never race day, and never a day with anything done or logged. */
 function canMove(date){
-  const d = plan && dayOf(date); if (!d || date < TODAY || d.sessions.some(s => s.type === "race")) return false;
+  const d = plan && dayOf(date); if (!d || d.paused || date < TODAY || d.sessions.some(s => s.type === "race")) return false;
   const m = dayMatches(date); return !d.sessions.some((s, i) => sessDone(date, i, m)) && !liftLog.some(x => x.date === date);
 }
 /* a missed day: up to 7 days back, planned sessions, nothing done or logged. It can move to a day from today on. */
 function untouched(date){ const d = plan && dayOf(date); if (!d) return false; const m = dayMatches(date); return !d.sessions.some((s, i) => sessDone(date, i, m)) && !liftLog.some(x => x.date === date); }
 /* never a day from before the member built this plan (activation incident, Nov 19: a runner who joined on a Thursday
    opened Today to "Missed Tuesday" on day one, for a week that started before they signed up) */
-function missedDay(date){ const d = plan && dayOf(date); return !!d && date < TODAY && date >= addDays(TODAY, -7) && date >= (plan.profile.built || "") && d.sessions.length > 0 && !d.sessions.some(s => s.type === "race") && untouched(date); }
+function missedDay(date){ const d = plan && dayOf(date); return !!d && date < TODAY && !HP.cleanPauses(plan.profile.pauses).some(x => x.from > date && x.from <= TODAY) && date >= addDays(TODAY, -7) && date >= (plan.profile.built || "") && d.sessions.length > 0 && !d.sessions.some(s => s.type === "race") && untouched(date); }
 const canMoveFrom = date => canMove(date) || missedDay(date);
 function moveTargets(date){
   const out = []; for (let k = -7; k <= 7; k++){ const x = addDays(date, k), d = k && x >= TODAY && dayOf(x); if (d && canMove(x)) out.push(d); }
@@ -3267,6 +3272,42 @@ function doMove(A, B){
 }
 /* the move sheet: a small calendar. Tap a day, see what your days look like after, confirm. */
 let mv = null;
+/* Pause my plan (gap radar Nov 27, 2026: Runna reviewers ask for a pause / report-injury option). Sick, hurt or away:
+   the next few days become rest, then the first week back is easy and shorter (HP.applyPause in plan.js). Stored as
+   profile.pauses [{from, to}]; no reason is asked or kept. Starts today, or tomorrow when today is already done. */
+const PAUSE_N = [3, 5, 7, 14];
+function pauseStart(){ const pz = HP.pauseOn(plan, TODAY); return pz ? pz.from : untouched(TODAY) ? TODAY : addDays(TODAY, 1); }
+function openPause(){
+  closeMenu(); if (!plan) return;
+  const from = pauseStart(), pz = HP.pauseOn(plan, TODAY), race = plan.raceDate && plan.raceDate >= TODAY && plan.raceDate <= addDays(TODAY, 14 + 7) ? plan.raceDate : null;
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet pzs" role="dialog" aria-modal="true" aria-labelledby="pz-h"><h2 id="pz-h">' + (pz ? 'Change your pause' : 'Pause your plan') + '</h2>' +
+    '<p class="sub">Sick, hurt, traveling or just need a break? Your workouts stop' + (from === TODAY ? ' from today' : ' from tomorrow') + '. The first week back is easy and shorter, then your plan picks up where it would have been.</p>' +
+    '<div class="pzopts" role="group" aria-label="How long">' + PAUSE_N.map(n => { const back = addDays(from, n);
+      return '<button class="btn block" type="button" data-act="pauseset" data-n="' + n + '"' + (back <= TODAY ? ' disabled' : '') + '><b>' + (n === 7 ? '1 week' : n === 14 ? '2 weeks' : n + ' days') + '</b><span>Back ' + DAYS[dow(back)] + ', ' + fmtD(back) + '</span></button>'; }).join("") + '</div>' +
+    (race ? '<p class="sub">Your race on ' + fmtD(race) + ' stays in the plan.</p>' : '') +
+    '<p class="sub">Pain that doesn\'t ease, or a fever? Check with a doctor before you train again.</p>' +
+    (pz ? '<button class="btn block" type="button" data-act="pauseend">I\'m back: start today</button>' : '') + '<button class="btn block" type="button" data-act="close">Cancel</button></div>';
+  document.body.appendChild(b); const f = b.querySelector(".pzopts button:not([disabled])"); if (f) f.focus({preventScroll: true});
+}
+function savePause(list, msg){
+  const prof = {...plan.profile}, keep = HP.cleanPauses(list).filter(x => x.to >= addDays(TODAY, -60));
+  if (keep.length) prof.pauses = keep; else delete prof.pauses;
+  const prev = plan; plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render(); window.scrollTo(0, 0);
+  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""));
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+}
+function setPause(n){
+  const from = pauseStart(), to = addDays(from, n - 1), pz = HP.pauseOn(plan, TODAY);
+  if (to < TODAY) return;
+  const rest = HP.cleanPauses(plan.profile.pauses).filter(x => !(pz && x.from === pz.from) && (x.to < from || x.from > to));
+  savePause(rest.concat([{from, to}]).sort((a, b) => a.from.localeCompare(b.from)), "Plan paused. Back " + DAYF[dow(addDays(to, 1))] + " with an easy week.");
+}
+function endPause(){
+  const pz = HP.pauseOn(plan, TODAY); if (!pz) return;
+  const rest = HP.cleanPauses(plan.profile.pauses).filter(x => x.from !== pz.from);
+  savePause(pz.from < TODAY ? rest.concat([{from: pz.from, to: addDays(TODAY, -1)}]) : rest, "Welcome back. This week is easy and shorter.");
+}
 function openMove(date){
   closeMenu(); if (!canMoveFrom(date)) return;
   mv = {date, pick: null};
@@ -3885,6 +3926,7 @@ function settingsScreen(k){
   const help = group("", (API ? row("set-report", "Report a problem", "Something broken or confusing? Tell us.", "flag") : '') + (mode === "account" && isOwner ? row("set-reports", "Reported problems", reports.length + ' waiting', "bars") : '') + row("set-about", "How Mileset works", "Your plan, readiness and calories, explained", "spark") +
     row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b><span>What we collect and how it\'s used</span></div><i>›</i></a>');
   const training = group("Your plan", row("", "Race, training days and lifting", plan ? HP.raceName(pr) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · rebuilds your plan' : '', "cal", "edit") +
+    (plan ? row("", "Pause my plan", HP.pauseOn(plan, TODAY) ? 'Paused until ' + fmtD(HP.pauseOn(plan, TODAY).to) : 'Sick, hurt or away: rest days, then an easy week back', "moon", "pauseopen") : '') +
     row("set-hr", "Heart rate zones", hrSummary(), "heart") + row("set-run", "Running", (plan ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + 'Usual run time ' + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
   const card = (to, title, sub, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<div><b>' + title + '</b><span>' + sub + '</span></div><i>' + (icon ? ic(icon) : '›') + '</i></button>';
   const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"') : '';
@@ -4049,7 +4091,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "141";
+const APP_VERSION = "142";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4171,8 +4213,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-11-24";
+const NEW_ID = "2026-11-29";
 const NEWS = [
+  ["moon", "Pause your plan when you're sick or away", "On Today, tap Sick, hurt or away? Pause your plan. Pick 3 days to 2 weeks: those days turn to rest, then your first week back is easy and shorter. Tap I'm back to start early.", null, null, "2026-11-29"],
   ["run", "Start your first workout in one tap", "Haven't logged a workout yet? Today's card has a Start button: runs open Start with my phone, lift days open the session.", null, null, "2026-11-24"],
   ["dumbbell", "Lift history by month", "In My workouts, each lift shows this month's sets; tap an earlier month to open it. A lighter weight for more reps no longer shows as going down.", "myw", null, "2026-11-23.2"],
   ["share", "Train with a partner", "After your 3rd workout, Today offers your invite link to send one training partner. Founding 100 spots are free for life until Jan 1.", null, null, "2026-11-23"],
@@ -5028,6 +5071,9 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "chgreset"){ setCustom(null, "Back to the planned workout."); return; }
+  if (act === "pauseopen"){ openPause(); return; }
+  if (act === "pauseset"){ setPause(+a.dataset.n); return; }
+  if (act === "pauseend"){ endPause(); return; }
   if (act === "mvopen"){ closeMenu(); if (canMoveFrom(a.dataset.date)) openMove(a.dataset.date); return; }
   if (act === "mvsel"){ if (mv){ mv.pick = mv.pick === a.dataset.d ? null : a.dataset.d; mvRender(); const c = $(".sheet.mvs .mvpv"); if (c) c.scrollIntoView({block: "nearest", behavior: "smooth"}); } return; }
   if (act === "mdid"){

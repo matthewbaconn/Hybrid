@@ -1,0 +1,88 @@
+// Pause my plan, the app side (gap radar Nov 27, 2026: Runna reviewers ask for a pause / report-injury option).
+// Mocks the API in the browser (no live data). Checks:
+//   - Today has "Sick, hurt or away? Pause your plan"; it opens a sheet with 3 days / 5 days / 1 week / 2 weeks, each with its back date
+//   - picking 5 days saves profile.pauses [{from: today, to: today+4}] to /api/profile and Today turns into "Plan paused"
+//   - while paused: no pause link, "I'm back: start today" ends the pause (a same-day pause is removed entirely)
+//   - a pause that started 2 days ago: I'm back keeps the past days paused (to = yesterday) and today is the easy week back
+//   - the week back: today's run is an easy run with "Easing back in" on the card; Plan tab shows paused days as "Plan paused"
+//   - a missed day before the pause is not asked about; Settings > Coaching and training has a Pause my plan row
+// Run: node tests/pause_ui.mjs  (serves this folder itself). SHOTS=<dir> saves phone screenshots.
+import {chromium} from "playwright";
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
+const PORT = 8107;
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+  fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
+let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
+const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+const today = iso(new Date()), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
+const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7, monday = add(today, -dw(today));
+const allDays = [0, 1, 2, 3, 4, 5, 6].filter(d => d !== dw(add(today, 1)));   // a run most days (today included), so today has a run
+const prof = {name: "Casey", goal: "half", raceDate: add(monday, 7 * 14 + 6), weekly: 20, longest: 8, prDist: "none", days: allDays, longDay: dw(add(today, 2)), lifts: 0, liftExp: "Some", weight: 170, start: add(monday, -14), built: add(monday, -14), pv: 2};
+const me = (profile, extra) => ({user: {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z"}, profile, activities: [], done: [add(today, -9) + "-0"], features: {},
+  strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: {key: "", devices: 0}, ...extra});
+const b = await chromium.launch();
+async function open(j){
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), saved = [];
+  p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
+  await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ck-" + new Date().toISOString().slice(0, 10), "1"); } catch(e){} });
+  await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+  await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()).pathname;
+    if (u === "/api/profile" && r.request().method() === "PUT") saved.push(JSON.parse(r.request().postData()).profile);
+    return r.fulfill({json: u === "/api/me" ? j : u === "/api/founding" ? {left: 80, max: 100, members: 20} : {ok: true}}); });
+  await p.goto("http://localhost:" + PORT + "/");
+  await p.waitForSelector("#tabbar", {timeout: 15000});
+  await p.waitForFunction(() => !document.querySelector("#splash:not(.out)"), null, {timeout: 8000}).catch(() => {}); await p.waitForTimeout(900);
+  return {p, ctx, saved};
+}
+const txt = (p, sel) => p.$eval(sel, e => e.innerText).catch(() => "");
+const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/" + name + ".png"}); };
+try {
+  // 1. not paused: the link, the sheet, pick 5 days
+  { const {p, ctx, saved} = await open(me(prof));
+    const link = await p.$('button[data-act="pauseopen"]');
+    t(!!link && /Sick, hurt or away\? Pause your plan/.test(await link.innerText()), "Today: 'Sick, hurt or away? Pause your plan'");
+    t(!!(await p.$('[data-act="mdid"]')), "not paused: the missed-day card asks about an earlier day (so the paused check below means something)");
+    if (process.env.SHOTS){ await link.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot(p, "pause-today-link"); }
+    await link.click(); await p.waitForTimeout(300);
+    const opts = await p.$$eval(".pzopts button", bs => bs.map(x => x.innerText.replace(/\s+/g, " ").trim()));
+    t(opts.length === 4 && /^3 days Back /.test(opts[0]) && /^1 week /.test(opts[2]) && /^2 weeks /.test(opts[3]), "sheet: 3 days / 5 days / 1 week / 2 weeks with back dates (" + opts.join(" | ") + ")");
+    t(/Check with a doctor/.test(await txt(p, ".sheet.pzs")), "sheet: says to check with a doctor for pain or fever");
+    await shot(p, "pause-sheet");
+    await p.click('.pzopts button[data-n="5"]'); await p.waitForTimeout(500);
+    const ps = saved.length && saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].from === today && ps[0].to === add(today, 4), "saved profile.pauses [{from: today, to: today+4}] (" + JSON.stringify(ps) + ")");
+    t(/Plan paused/.test(await txt(p, ".hub-hero")) && !!(await p.$('.hub-hero [data-act="pauseend"]')), "Today: 'Plan paused' with I'm back");
+    t(!(await p.$('.linkbtn[data-act="pauseopen"]')), "while paused: no pause link under the card");
+    const hy = await p.$eval(".hub-hero", e => e.getBoundingClientRect().top + scrollY), cy = await p.$eval(".card.ci, .card.ci-done", e => e.getBoundingClientRect().top + scrollY).catch(() => 1e9);
+    t(hy < cy, "while paused: the Plan paused card comes before the morning check-in");
+    await p.$eval(".hub-hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(200); await shot(p, "pause-paused");
+    await p.click('.hub-hero [data-act="pauseend"]'); await p.waitForTimeout(500);
+    const last = saved[saved.length - 1];
+    t(!("pauses" in last), "I'm back on the day it started: the pause is removed");
+    t(!/Plan paused/.test(await txt(p, ".hub-hero")), "Today: the workout is back");
+    await ctx.close(); }
+  // 2. paused since 2 days ago, with a missed day just before
+  { const from = add(today, -2), pz = {...prof, pauses: [{from, to: add(today, 3)}]};
+    const {p, ctx, saved} = await open(me(pz));
+    t(/picks back up/.test(await txt(p, ".hub-hero")), "paused 2 days ago: Today says when the plan picks back up");
+    t(!(await p.$('[data-act="mdid"]')), "a missed day before the pause is not asked about");
+    await p.click('.hub-hero [data-act="pauseend"]'); await p.waitForTimeout(500);
+    const ps = saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].from === from && ps[0].to === add(today, -1), "I'm back: past days stay paused, to = yesterday (" + JSON.stringify(ps) + ")");
+    const hero = await txt(p, ".hub-hero");
+    t(/Easing back in/.test(hero) && /Easy (long )?run/.test(hero), "the week back: today's run is easy with 'Easing back in' (" + hero.slice(0, 80).replace(/\n/g, " ") + ")");
+    await p.$eval(".hub-hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(3500); await shot(p, "pause-back");
+    await p.click('#tabbar [data-tab="plan"]').catch(() => {}); await p.waitForTimeout(400);
+    t(/Plan paused\. Rest up\./.test(await txt(p, "#d-" + add(today, -1))), "Plan tab: yesterday shows 'Plan paused. Rest up.'");
+    await ctx.close(); }
+  // 3. settings row
+  { const {p, ctx} = await open(me(prof));
+    await p.evaluate(() => { document.querySelector('[data-act="menu"]').click(); }); await p.waitForTimeout(300);
+    await p.click('[data-scr="set-train"]').catch(() => {}); await p.waitForTimeout(300);
+    t(/Pause my plan/.test(await txt(p, "main")) || /Pause my plan/.test(await txt(p, "body")), "Settings > Coaching and training: Pause my plan row");
+    await ctx.close(); }
+} catch(e){ t(false, "test crashed: " + e.message); }
+await b.close(); srv.close();
+console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
