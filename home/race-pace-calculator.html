@@ -50,6 +50,8 @@ h2{font:800 24px/1.2 var(--f-display);margin:30px 0 10px}
 .go{margin:-8px 0 26px}
 .btn.go-btn{min-height:54px;padding:0 28px;font-size:17px;background:#BE383E;box-shadow:0 8px 22px rgba(190,56,62,.35)}
 .btn.go-btn:hover{background:#cf434a}
+/* Nov 29: calculator -> plan handoff: the result carries into the app's plan-first flow (tests/calc_handoff.mjs) */
+.handoff{margin:4px 0 0}.handoff .btn{width:100%}
 @media(max-width:560px){.btn.go-btn{width:100%}}
 .cta{background:linear-gradient(135deg,#800000,#BE383E);border:0}
 .cta p{margin:6px 0 16px;color:#ffe3e4}
@@ -98,6 +100,7 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
     <div class="stat"><span>Finish</span><b id="ofin">–</b></div>
   </div>
   <p class="note" id="half"></p>
+  <p class="handoff"><a class="btn" id="handoff" href="https://app.milesetapp.com/?src=calc-pace">Build a plan around this result</a></p>
   <div class="splits"><table><thead><tr><th id="sh">Mile</th><th>Split</th><th>Elapsed</th></tr></thead><tbody id="sp"></tbody></table></div>
 </section>
 
@@ -144,6 +147,9 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
     if (mode === "time") total = (+$("th").value || 0) * 3600 + (+$("tm").value || 0) * 60 + (+$("ts").value || 0);
     else total = ((+$("pm").value || 0) * 60 + (+$("ps").value || 0)) / perU * dist;
     const sp = $("sp"), eq = $("eq"); sp.innerHTML = ""; eq.innerHTML = "";
+    const GOALS = {"5": "5k", "10": "10k", "21.0975": "half", "42.195": "marathon"}, ho = new URL($("handoff").href), gk = GOALS[$("d").value];
+    if (gk && total >= 600 && total <= 86400){ ho.searchParams.set("goal", gk); ho.searchParams.set("gt", String(Math.round(total))); } else { ho.searchParams.delete("goal"); ho.searchParams.delete("gt"); }
+    $("handoff").href = ho.toString();
     if (!(total > 0) || !(dist > 0)){ ["omi","okm","ofin"].forEach(i => $(i).textContent = "–"); $("half").textContent = ""; return; }
     const pk = total / dist;
     $("omi").textContent = fmt(pk * MI); $("okm").textContent = fmt(pk); $("ofin").textContent = fmt(total);
