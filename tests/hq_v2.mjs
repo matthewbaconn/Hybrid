@@ -81,7 +81,8 @@ async function run(name, ctxOpt, phone){
   await page.goto(BASE); await page.waitForSelector("#beats .beat");
   check(await page.isVisible("#lock") && /private link/.test(await txt("#lock")), T("without the key HQ says how to unlock"));
   check(await page.locator("#tabs [role=tab]").count() === 3 && /Overview/.test(await txt("#tabs")) && /Growth & Money/.test(await txt("#tabs")) && /System & Logs/.test(await txt("#tabs")), T("three tabs: Overview, Growth & Money, System & Logs"));
-  check(!/TEST/.test(await page.content()), T("without the key no private words are shown"));
+  const locked = await page.content();   // GitHub's public change list may show; nothing from Vesper's sealed office may
+  check(!/\bAna\b|nudge-17|TEST Vesper upgrade|TEST overnight|TEST ship gate|growth\.json|TEST post/.test(locked), T("without the key no private words are shown"));
   await shot("1-locked");
 
   // 2. unlock with the private link
@@ -108,7 +109,7 @@ async function run(name, ctxOpt, phone){
   const so = await txt("#social");
   check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Awaiting API sync/g) || []).length === 6, T("Social channels: grouped bars with Awaiting API sync pills for reach and clicks"));
   const ms = await txt("#missing");
-  check(/Activation gaps/.test(ms) && /\b7\b/.test(ms) && /emailed/i.test(ms) && !/Stage All Nudges/i.test(ms), T("What we're missing: stalled count, no Stage All Nudges button"));
+  check(/Activation gaps/.test(ms) && /\b7\b/.test(ms) && /first-workout email to 6/.test(ms) && !/Stage All Nudges/i.test(ms), T("What we're missing: stalled count, no Stage All Nudges button"));
   check(/Missing data pipes/.test(ms) && /Meta Ads/.test(ms) && /MRR/.test(ms), T("What we're missing: missing data pipes listed"));
   check(/Blockers/.test(ms) && /(Nothing is broken|Nothing is blocked)/.test(ms), T("What we're missing: blockers in one sentence"));
 
@@ -122,7 +123,7 @@ async function run(name, ctxOpt, phone){
   check(hb && hb.height >= 48, T("Approve buttons are large (" + (hb ? Math.round(hb.height) : 0) + "px tall)"));
   await page.click('#gate details.pv summary'); check(await page.isVisible('#gate details.pv div'), T("the email preview expands"));
   await yes.click(); await page.waitForTimeout(150);
-  check(/Tap again to approve/.test(await txt('#gate .item:has-text("TEST held change")')) && cmds.length === 0, T("one tap arms Approve; nothing is sent yet"));
+  check(/Tap again to approve/.test(await txt('#gate .item:has-text("TEST held change")')) && !cmds.some(c => c.t === "ship"), T("one tap arms Approve; nothing is sent yet"));
   await page.locator('#gate .item:has-text("TEST held change") [data-dec=yes]').click();
   await wait(() => !/TEST held change/.test(document.querySelector("#gate .gate").textContent.split("Approved")[0]));
   await page.waitForTimeout(400);

@@ -199,11 +199,13 @@ function vOverview(){ return vBrief() + `<div class="grid two" style="margin-top
 function vScore(){ const sc = M.sc;
   let h = `<section class="card" id="score"><h2>Worker scorecard</h2><p class="sub">Each growth worker owns one people-number. Ranked by how far it is toward its own target. Green is winning, gray is auto-retired.</p>`;
   if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
-  const L = sc.cards.map(c => { const k = c.kpi || {}, of = k.of != null ? k.of : c.of, v = k.value != null ? k.value : c.value, r = k.rate_pct != null ? k.rate_pct : of ? Math.round(100 * v / of) : 0;
-    const tgt = k.target_pct || null, prog = tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => b.prog - a.prog);
+  // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number
+  const L = sc.cards.map(c => { const k = c.kpi && c.kpi.value != null ? c.kpi : {value: c.value, of: c.of}, v = k.value, of = k.of || null;
+    const r = k.rate_pct != null ? k.rate_pct : of ? Math.round(100 * v / of) : null, tgt = k.target_pct || null;
+    const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => (a.ret - b.ret) || (b.prog - a.prog));
   for (const x of (sc.retired || [])) if (!L.some(l => l.c.key === (x.key || x))) L.push({c: {name: x.name || x.key || x, kpi: {}}, v: 0, of: 0, r: 0, prog: 0, ret: true});
   h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
-    <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(x.c.verdict) : ""}</p></div>`).join("");
+    <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(x.c.verdict) : ""}</p></div>`).join("");
   return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : sc.day)}.</p>` : ""}</section>`; }
 function vChannels(){ const so = M.h2.social || {}, fol = so.ig_followers, ads = so.ads;
   let h = `<section class="card" id="channels"><h2>Instagram, Facebook, Meta Ads, TikTok</h2><p class="sub">Mileset's own accounts.</p><div class="kv">
