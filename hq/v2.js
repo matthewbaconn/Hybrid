@@ -17,7 +17,28 @@ function dur(ms){ if (!(ms > 0)) return "now"; const m = Math.round(ms / 60e3), 
   return d ? d + "d " + h + "h" : h ? h + "h " + mm + "m" : mm + "m"; }
 function agoS(sec){ return sec < 60 ? Math.round(sec) + "s ago" : sec < 3600 ? Math.round(sec / 60) + " min ago" : sec < 86400 ? Math.round(sec / 3600) + " h ago" : Math.round(sec / 86400) + " days ago"; }
 function nextMonday(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d.getTime(); }
-const DS = {w: "working", i: "idle", f: "failed", x: "failed", p: "paused", o: "off", r: "retired"}, dst = d => DS[d.s] || d.s || "";
+// plain words for anything that arrives as a raw key (snake_case, short codes, ISO dates)
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const words = s => cap1(String(s == null ? "" : s).replace(/[_]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b(hq|ai|api|seo|ig|mrr|e2e)\b/gi, m => m.toUpperCase()));
+const DS = {w: "working", i: "idle", f: "failed", x: "failed", p: "paused", o: "off", r: "retired"}, dst = d => DS[d.s] || words(d.s).toLowerCase();
+const dayLbl = d => { const t = Date.parse(String(d).length === 10 ? d + "T12:00:00" : d); return isNaN(t) ? String(d || "") : new Date(t).toLocaleDateString([], {month: "short", day: "numeric"}); };
+const RUNST = {success: "Passed", failure: "Failed", timed_out: "Timed out", cancelled: "Cancelled", in_progress: "Running", queued: "Waiting to run", running: "Running", skipped: "Skipped", neutral: "Passed", action_required: "Needs a look", startup_failure: "Didn't start"};
+const runSt = s => RUNST[s] || words(s);
+const EVK = {push: "Push notifications", email: "Emails", emails: "Emails", weekly: "Weekly member email", cron: "Hourly job", strava: "Strava sync", garmin: "Garmin sync", signup: "Sign-ups", ask: "Coach questions"};
+const evKind = k => EVK[k] || words(String(k || "").replace(/[-.]/g, " "));
+const SRCN = {ig: "Instagram", insta: "Instagram", instagram: "Instagram", ig_bio: "Instagram bio link", fb: "Facebook", facebook: "Facebook", meta: "Meta ads", ad: "Meta ads", ads: "Meta ads",
+  tt: "TikTok", tiktok: "TikTok", unknown: "Not tagged (came in directly)", none: "Not tagged (came in directly)", direct: "Not tagged (came in directly)", "": "Not tagged (came in directly)",
+  google: "Google search", seo: "Google search", email: "Email", outreach: "Outreach email", referral: "Member referral", calc: "Website calculator"};
+function srcName(k){ k = String(k == null ? "" : k).trim(); const lk = k.toLowerCase();
+  if (SRCN[lk] != null) return SRCN[lk];
+  if (/^said-/.test(lk)) return "They told us: " + words(k.slice(5).replace(/-/g, " ")).toLowerCase();
+  let m = lk.match(/^member_invite_([a-z0-9]+)(?:_\d+)?$/); if (m) return "Invite from member " + cap1(m[1]);
+  m = lk.match(/^(ig|fb|tt|insta|meta)[_-](.+)$/); if (m) return SRCN[m[1]] + ": " + words(m[2].replace(/-/g, " ")).toLowerCase();
+  return words(k.replace(/-/g, " ")); }
+const VERD = {up: "trending up", down: "trending down", flat: "holding steady"};
+const DST0 = {queued: "With Vesper", sending: "Sending", awaiting_telegram_approval: "Waiting for your OK", running: "Vesper is on it", completed: "Done",
+  rejected: "Vesper didn't run it", failed: "It failed", manual: "Copied for you to send", offline: "Sends when you're back online"};
+const cmdSt = s => DST0[s] || words(s);
 const ROLE = r => HQ.ROLE[r] || String(r || "").replace(/[-_]/g, " ").replace(/^\w/, c => c.toUpperCase());
 
 // his decisions on this device (so a card leaves at once and says what happened), kept a day
@@ -89,9 +110,14 @@ const meter = (p, h) => `<div class="meter" data-h="${h || "ok"}"><u style="widt
 const hOf = p => p >= 100 ? "bad" : p >= 80 ? "warn" : "ok";
 const empty = t => `<div class="empty">${t}</div>`;
 const nc = (what, why) => `<p class="nc"><span class="pill" data-h="off">Not connected yet</span> ${esc(what)}${why ? ": " + esc(why) : ""}</p>`;
-function bars(days, valIdx, cls){ const v = days.map(d => +d[valIdx] || 0), mx = Math.max(0.0001, ...v);
-  return `<div class="bars ${cls || ""}" role="img" aria-label="Daily chart">${v.map((x, i) => `<i class="${x ? "" : "zero"}" style="height:${x ? Math.max(3, Math.round(100 * x / mx)) : 2}%" title="${esc(days[i][0])}: ${esc(valIdx === 1 && cls === "money" ? money(x) : x)}"></i>`).join("")}</div>
-    <div class="axis"><span>${esc(days[0] ? days[0][0] : "")}</span><span>${esc(days.length ? days[days.length - 1][0] : "")}</span></div>`; }
+// every bar carries its own number; with many bars (30 days) the numbers stand upright so they still fit on a phone
+function bars(days, valIdx, cls, what){ const v = days.map(d => +d[valIdx] || 0), mx = Math.max(0.0001, ...v), n = v.length, dense = n > 16, isMoney = cls === "money";
+  const fmt = x => isMoney ? (x >= 100 ? "$" + Math.round(x) : money(x)) : x >= 10000 ? Math.round(x / 1000) + "k" : x >= 1000 ? (Math.round(x / 100) / 10) + "k" : String(Math.round(x * 10) / 10);
+  const top = dense ? 66 : 80, mid = Math.floor((n - 1) / 2);
+  const lbl = i => days[i] ? dayLbl(days[i][0]) : "";
+  return `<figure class="chart${dense ? " dense" : ""}" role="img" aria-label="${esc((what || "Daily chart") + ", " + lbl(0) + " to " + lbl(n - 1))}"><div class="bars ${cls || ""}">${v.map((x, i) =>
+      `<div class="col" title="${esc(lbl(i) + ": " + fmt(x))}"><span class="val${x ? "" : " z"}">${esc(fmt(x))}</span><i class="${x ? "" : "zero"}" style="height:${x ? Math.max(3, Math.round(top * x / mx)) : 1.5}%"></i></div>`).join("")}</div>
+    <div class="axis"><span>${esc(lbl(0))}</span>${n > 4 ? `<span>${esc(lbl(mid))}</span>` : ""}<span>${esc(lbl(n - 1))}</span></div></figure>`; }
 
 function drawBar(){ $("#beats").innerHTML = M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join("");
   const a = S.hsAt || S.telAt || S.at; $("#synced").textContent = S.busy ? "Syncing…" : a ? "Updated " + ago(a) : "";
@@ -132,55 +158,52 @@ function vItem(it){ const armed = UI.arm && UI.arm.startsWith(it.key + "|") && D
     ${it.url ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
     <div class="acts"><button class="btn yes" data-dec="yes" data-k="${esc(it.key)}"${blocked ? " disabled title=\"Paused: today's spend cap is reached\"" : ""}>${armed === "yes" ? "Tap again to approve" : "Approve"}</button>
       <button class="btn no" data-dec="no" data-k="${esc(it.key)}">${armed === "no" ? "Tap again to reject" : "Reject"}</button></div></article>`; }
-const DST = {queued: "With Vesper", sending: "Sending", awaiting_telegram_approval: "Vesper is asking you to confirm", running: "Vesper is on it", completed: "Done",
-  rejected: "Vesper didn't run it", failed: "It failed", manual: "Copied for you to send", offline: "Sends when you're back online"};
-function decRow(d){ const r = S.out.find(x => x.id === d.id) || S.sig.find(x => x.id === d.id), st = r ? DST[r.st] || r.st : "Sent";
+function decRow(d){ const r = S.out.find(x => x.id === d.id) || S.sig.find(x => x.id === d.id), st = r ? cmdSt(r.st) : "Sent";
   return `<div class="row"><div class="g done"><b>${esc(d.label)}</b><span>${esc(st + " · " + ago(d.at))}</span></div></div>`; }
 function vGate(){ const G = M.gate, dec = Object.entries(DEC).sort((a, b) => b[1].at - a[1].at).slice(0, 5);
   const A = M.autos, ok = A.filter(r => r[2] !== false && r[2] !== 0).length;
-  let h = `<section class="card" id="gate"><h2>Ship Gate</h2><p class="sub">Only things waiting for your OK. Approve or Reject passes your decision to Vesper, which carries it out through its normal approval path.</p><div class="gate">`;
+  let h = `<section class="card" id="gate"><h2>Ship Gate</h2><p class="sub">Only the things waiting for your OK. Tap Approve or Reject and Vesper carries it out.</p><div class="gate">`;
   h += G.length ? G.map(vItem).join("") : empty(HQ.keyStr() ? "Nothing is waiting for you. New founder emails, app changes that need you, and spend or server changes land here." : "Unlock HQ to see what's waiting for you.");
   if (dec.length) h += `<div class="rows">${dec.map(([, d]) => decRow(d)).join("")}</div>`;
   h += `<details class="auto" data-open="autos"${UI.open.has("autos") ? " open" : ""}><summary>${A.length} background task${A.length === 1 ? "" : "s"} ran automatically today${A.length && ok < A.length ? " (" + (A.length - ok) + " didn't finish)" : ""} ▾</summary>${A.length ? `<ul>${A.slice(0, 40).map(r => `<li>${esc(when(toMs(r[0])))} · ${esc(ROLE(r[1]))}${r[2] === false || r[2] === 0 ? " · didn't finish" : ""}</li>`).join("")}</ul>` : ""}</details>`;
   return h + `</div></section>`; }
 
 function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
-  let h = `<section class="card" id="money"><h2>Money &amp; Burn</h2><p class="sub">What Vesper's AI costs, against the limits you set.</p>`;
+  let h = `<section class="card" id="money"><h2>Money</h2><p class="sub">What Vesper's AI costs, against the limits you set.</p>`;
   h += `<div class="m"><div class="l"><span>Today's spend</span><b class="num">${sp.known ? esc(money(sp.today)) + " of " + esc(money(M.spCap)) : "–"}</b></div>${meter(M.spPct, M.spPct == null ? "off" : hOf(M.spPct))}
-    <p class="xs mut" style="margin:6px 0 0">${M.ps.paused ? "Paused now: " + esc(M.ps.reason || "cap reached") + "." : "Turns amber at 80% and Vesper hard-pauses paid work at 100%."}</p></div>`;
+    <p class="xs mut" style="margin:6px 0 0">${M.ps.paused ? "Paused now: " + esc(M.ps.reason || "cap reached") + "." : "Turns amber at 80%. At 100% Vesper pauses anything that costs money until tomorrow."}</p></div>`;
   if (sp.month != null && sp.monthCap) h += `<div class="m"><div class="l"><span>This month</span><b class="num">${esc(money(sp.month))} of ${esc(money(sp.monthCap))}</b></div>${meter(100 * sp.month / sp.monthCap, hOf(100 * sp.month / sp.monthCap))}</div>`;
   const A = M.act; h += A && A.used != null ? `<div class="m"><div class="l"><span>GitHub Actions minutes</span><b class="num">${esc(A.used)} of ${esc(A.cap || ACTIONS_CAP)}</b></div>${meter(100 * A.used / (A.cap || ACTIONS_CAP), hOf(100 * A.used / (A.cap || ACTIONS_CAP)))}</div>`
-    : `<div class="m"><div class="l"><span>GitHub Actions minutes</span><b class="num">– of ${ACTIONS_CAP.toLocaleString()}</b></div>${nc("Vesper doesn't report its minutes yet", "Mileset's own checks are free because the app's code is public")}</div>`;
-  h += `<h3>Daily burn, last 30 days</h3>` + (F && F.days && F.days.length > 1 ? bars(F.days, 1, "money") + `<p class="xs mut" style="margin:6px 0 0">${esc(money(F.burn))} in 30 days · about ${esc(money(F.run30))} a month at this rate</p>` : empty(finRec && /failed|rejected/.test(finRec.st) ? "Vesper couldn't read its spend ledger just now." : HQ.keyStr() ? "Asking Vesper for its spend ledger (a few seconds, $0)." : "Unlock HQ to see the burn."));
+    : `<div class="m"><div class="l"><span>GitHub Actions minutes</span><b class="num">– of ${ACTIONS_CAP.toLocaleString()}</b></div>${nc("Vesper doesn't send this number yet", "the app's own checks are free because its code is public")}</div>`;
+  h += `<h3>AI spend per day, last 30 days</h3>` + (F && F.days && F.days.length > 1 ? bars(F.days, 1, "money", "AI spend per day") + `<p class="xs mut" style="margin:6px 0 0">${esc(money(F.burn))} in 30 days · about ${esc(money(F.run30))} a month at this rate</p>` : empty(finRec && /failed|rejected/.test(finRec.st) ? "Vesper couldn't read its spend ledger just now." : HQ.keyStr() ? "Asking Vesper for its spend ledger (a few seconds, $0)." : "Unlock HQ to see the burn."));
   const runners = hs && hs.activation ? hs.activation.first_workout : null;
-  h += `<div class="kv" style="margin-top:12px"><div><span>Cost per activated runner</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30-day AI spend ÷ " + runners + " runners with a first workout" : runners === 0 ? "no runner has done a first workout yet" : "needs the ledger and live counts"}</span></div>
-    <div><span>MRR</span>${M.h2.mrr != null ? `<b class="num">${esc(money(M.h2.mrr))}</b>` : `<b>–</b><span class="pill" data-h="off">Not connected yet</span>`}<span>${esc(F && F.revenue_note ? plain(F.revenue_note) : "No pricing data reaches HQ yet.")}</span></div></div>`;
+  h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div>
+    <div><span>Monthly revenue (MRR)</span>${M.h2.mrr != null ? `<b class="num">${esc(money(M.h2.mrr))}</b>` : `<b>–</b><span class="pill" data-h="off">Not connected yet</span>`}<span>${esc(F && F.revenue_note ? plain(F.revenue_note) : "No pricing data reaches HQ yet.")}</span></div></div>`;
   return h + `</section>`; }
 
 function vFounding(){ const hs = M.hs;
-  let h = `<section class="card" id="founding"><h2>Founding 100 &amp; Retention</h2><p class="sub">Live from the Mileset database. Real members only; test and owner accounts are left out.</p>`;
+  let h = `<section class="card" id="founding"><h2>Members</h2><p class="sub">Live from the app. Real members only, so test accounts and yours are left out.</p>`;
   if (!hs) return h + empty(HQ.keyStr() ? "Waiting for the live numbers." : "Unlock HQ to see the live numbers.") + `</section>`;
   const f = hs.founding || {}, a = hs.activation || {}, r = hs.retention || {};
-  h += `<div class="m"><div class="l"><span>Spots claimed</span><b class="num">${esc(f.claimed)} / ${esc(f.max)} · ${esc(f.left)} left</b></div>${meter(100 * f.claimed / (f.max || 100), "ok")}</div>`;
-  h += `<div class="m"><div class="l"><span>First-workout activation</span><b class="num">${esc(a.first_workout)} / ${esc(a.signed_up)} · ${a.rate != null ? esc(a.rate) + "%" : "–"}</b></div>${meter(a.rate, a.rate < 30 ? "bad" : a.rate < 60 ? "warn" : "ok")}
-    ${a.within_72h && a.within_72h.eligible ? `<p class="xs mut" style="margin:6px 0 0">${esc(a.within_72h.trained)} of ${esc(a.within_72h.eligible)} recent members trained within 72 hours of joining.</p>` : ""}</div>`;
-  h += `<h3>Workout retention</h3>` + (r.eligible ? `<div class="hbar"><span>Week 1</span>${meter(100 * r.week1 / r.eligible, "ok")}<span class="v num">${esc(pct(r.week1, r.eligible))}%</span></div>
+  h += `<div class="m"><div class="l"><span>Founding 100 spots claimed</span><b class="num">${esc(f.claimed)} / ${esc(f.max)} · ${esc(f.left)} left</b></div>${meter(100 * f.claimed / (f.max || 100), "ok")}</div>`;
+  h += `<div class="m"><div class="l"><span>Did a first workout</span><b class="num">${esc(a.first_workout)} / ${esc(a.signed_up)} · ${a.rate != null ? esc(a.rate) + "%" : "–"}</b></div>${meter(a.rate, a.rate < 30 ? "bad" : a.rate < 60 ? "warn" : "ok")}
+    ${a.within_72h && a.within_72h.eligible ? `<p class="xs mut" style="margin:6px 0 0">${esc(a.within_72h.trained)} of ${esc(a.within_72h.eligible)} recent members did it within 3 days of joining.</p>` : ""}</div>`;
+  h += `<h3>Still training</h3>` + (r.eligible ? `<div class="hbar"><span>Week 1</span>${meter(100 * r.week1 / r.eligible, "ok")}<span class="v num">${esc(pct(r.week1, r.eligible))}%</span></div>
     <div class="hbar"><span>Week 2</span>${meter(100 * r.week2 / r.eligible, r.week2 < r.week1 * 0.6 ? "warn" : "ok")}<span class="v num">${esc(pct(r.week2, r.eligible))}%</span></div>
-    <p class="xs mut" style="margin:4px 0 0">Of ${esc(r.eligible)} members with a plan who joined at least 14 days ago: trained in their first week, then in their second.</p>` : empty("No member with a plan is 14 days in yet."));
+    <p class="xs mut" style="margin:4px 0 0">Of the ${esc(r.eligible)} members with a plan who joined 2+ weeks ago, how many trained in week 1 and in week 2.</p>` : empty("No member with a plan is 14 days in yet."));
   return h + `</section>`; }
 
 const CH = [["ig", "Instagram", /^(said-)?(ig|insta)/i], ["fb", "Facebook / Meta", /^(said-)?(fb|facebook|meta|ad)/i], ["tt", "TikTok", /^(said-)?(tt|tiktok)/i]];
 function social(){ const so = M.h2.social || {}, src = (M.hs && M.hs.sources) || {};
   return CH.map(([k, name, re]) => { const s = so[k] || {}; let su = 0; for (const [key, v] of Object.entries(src)) if (re.test(key)) su += v.signed_up || 0;
     return {k, name, reach: s.reach != null ? +s.reach : null, clicks: s.clicks != null ? +s.clicks : null, signups: M.hs ? su : null}; }); }
-function vSocial(){ const L = social(), mx = k => Math.max(1, ...L.map(c => c[k] || 0)), col = {reach: "#4b78c9", clicks: "#8a6fd1", signups: "#3ccf8e"};
-  const row = (c, k, l) => `<div class="r"><span>${l}</span>${c[k] == null ? `<span class="pill" data-h="off">Awaiting API sync</span>` : `<div class="meter"><u style="width:${Math.round(100 * c[k] / mx(k))}%;background:${col[k]}"></u></div>`}<span class="num">${c[k] == null ? "" : esc(c[k])}</span></div>`;
-  return `<section class="card" id="social"><h2>Social channels</h2><p class="sub">Reach and link clicks need each channel's own data feed. Sign-ups are counted by the app from tagged links (all time).</p>
-    <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div>
-    <div class="legend"><span><i style="background:${col.reach}"></i>Reach</span><span><i style="background:${col.clicks}"></i>Link clicks</span><span><i style="background:${col.signups}"></i>Sign-ups</span></div></section>`; }
+function vSocial(){ const L = social(), mx = k => Math.max(1, ...L.map(c => c[k] || 0)), col = {reach: "var(--sky)", clicks: "var(--ink2)", signups: "var(--brand)"};
+  const row = (c, k, l) => `<div class="r"><span>${l}</span>${c[k] == null ? `<span class="nc2">Not connected yet</span>` : `<div class="meter"><u style="width:${Math.round(100 * c[k] / mx(k))}%;background:${col[k]}"></u></div><span class="num v">${esc(c[k])}</span>`}</div>`;
+  return `<section class="card" id="social"><h2>Social channels</h2><p class="sub">Sign-ups are counted by the app from tagged links, all time. Reach and link clicks show up once each channel's data is connected.</p>
+    <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div></section>`; }
 
 function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, heldFail = M.gate.filter(it => it.kind === "pr" && S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
-  if (f.length) parts.push("the " + f.slice(0, 2).map(r => "“" + r.name + "”").join(" and ") + " check" + (f.length > 1 ? "s" : "") + " failed on the live app");
+  if (f.length) parts.push("the " + f.slice(0, 2).map(r => "“" + words(r.name) + "”").join(" and ") + " check" + (f.length > 1 ? "s" : "") + " failed on the live app");
   if (heldFail) parts.push(heldFail + " change" + (heldFail > 1 ? "s" : "") + " waiting for you " + (heldFail > 1 ? "have" : "has") + " failing checks");
   if (M.ps.paused) parts.push("paid work is paused by the spend cap");
   if (M.late.length) parts.push(M.late.length + " worker" + (M.late.length > 1 ? "s are" : " is") + " late");
@@ -189,16 +212,16 @@ function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, he
   const s = parts.join(", "); return s.charAt(0).toUpperCase() + s.slice(1) + "."; }
 function vMissing(){ const hs = M.hs, st = hs && hs.stalled_72h, NC = (hs && hs.not_connected) || [];
   return `<section class="grid three" id="missing" aria-label="What we're missing">
-    <div class="card"><h2>Activation gaps</h2><p class="sub">Founding members 72+ hours in with no workout yet.</p>${st ? `<p style="margin:0;font:700 28px/1.2 inherit" class="num">${esc(st.total)}</p>
-      <p class="mut sm" style="margin:6px 0 0">${esc(st.with_plan)} of them built a plan. The app has already sent its own first-workout email to ${esc(st.app_emailed)}.</p>` : empty("Waiting for the live numbers.")}</div>
-    <div class="card"><h2>Missing data pipes</h2><p class="sub">Numbers HQ can't show yet, and why.</p><div class="miss">${NC.length ? NC.map(n => `<p class="sm"><b>${esc(n.what)}</b><br><span class="mut">${esc(n.why)}</span></p>`).join("") : empty("Arrives with the live numbers.")}</div></div>
-    <div class="card"><h2>Blockers &amp; failed checks</h2><p class="sub">In one sentence.</p><p style="margin:0;font-size:16px">${esc(blockers())}</p></div></section>`; }
+    <div class="card"><h2>Haven't trained yet</h2><p class="sub">Members who joined 3+ days ago and haven't logged a workout.</p>${st ? `<p class="big num">${esc(st.total)}</p>
+      <p class="mut sm" style="margin:6px 0 0">${esc(st.with_plan)} of them built a plan. The app already sent its own first-workout email to ${esc(st.app_emailed)}.</p>` : empty("Waiting for the live numbers.")}</div>
+    <div class="card"><h2>Numbers HQ can't see yet</h2><p class="sub">And why.</p><div class="miss">${NC.length ? NC.map(n => `<p class="sm"><b>${esc(n.what)}</b><br><span class="mut">${esc(n.why)}</span></p>`).join("") : empty("Arrives with the live numbers.")}</div></div>
+    <div class="card"><h2>Anything broken?</h2><p class="sub">Blockers and failed checks, in one sentence.</p><p style="margin:0;font-size:16px">${esc(blockers())}</p></div></section>`; }
 
-function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div style="margin-top:14px">${ib}</div>` : "") + `<div class="grid two" style="margin-top:14px"><div class="stack">${vGate()}</div><div class="stack">${vMoney()}${vFounding()}${vSocial()}</div></div><div style="margin-top:14px">${vMissing()}</div>`; }
+function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;
-  let h = `<section class="card" id="score"><h2>Worker scorecard</h2><p class="sub">Each growth worker owns one people-number. Ranked by how far it is toward its own target. Green is winning, gray is auto-retired.</p>`;
+  let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
   if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
   // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number
   const L = sc.cards.map(c => { const k = c.kpi && c.kpi.value != null ? c.kpi : {value: c.value, of: c.of}, v = k.value, of = k.of || null;
@@ -206,26 +229,26 @@ function vScore(){ const sc = M.sc;
     const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => (a.ret - b.ret) || (b.prog - a.prog));
   for (const x of (sc.retired || [])) if (!L.some(l => l.c.key === (x.key || x))) L.push({c: {name: x.name || x.key || x, kpi: {}}, v: 0, of: 0, r: 0, prog: 0, ret: true});
   h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
-    <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(x.c.verdict) : ""}</p></div>`).join("");
-  return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : sc.day)}.</p>` : ""}</section>`; }
+    <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p></div>`).join("");
+  return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.</p>` : ""}</section>`; }
 function vChannels(){ const so = M.h2.social || {}, fol = so.ig_followers, ads = so.ads;
-  let h = `<section class="card" id="channels"><h2>Instagram, Facebook, Meta Ads, TikTok</h2><p class="sub">Mileset's own accounts.</p><div class="kv">
-    <div><span>Instagram followers</span><b class="num">${fol ? esc(fol[0]) : "–"}</b><span>${fol ? "counted " + esc(fol[1]) : "not counted yet"}</span></div>
+  let h = `<section class="card" id="channels"><h2>Social accounts</h2><p class="sub">Mileset's own Instagram, Facebook, Meta ads and TikTok.</p><div class="kv">
+    <div><span>Instagram followers</span><b class="num">${fol ? esc(fol[0]) : "–"}</b><span>${fol ? "counted " + esc(dayLbl(fol[1])) : "not counted yet"}</span></div>
     <div><span>Posts scheduled</span><b class="num">${so.queue ? so.queue.length : "–"}</b><span>${so.queue ? "in the post queue" : "queue not reported yet"}</span></div></div>`;
   h += `<h3>Meta Ads</h3>` + (ads ? `<div class="kv"><div><span>Spend</span><b class="num">${esc(money(ads.spend))}</b></div><div><span>Clicks</span><b class="num">${esc(ads.clicks)}</b></div><div><span>Sign-ups</span><b class="num">${esc(ads.conv)}</b></div></div>`
-    : nc("Meta Ads", "Vesper's server has no Meta access yet, and no ads run without your greenlight"));
-  h += `<h3>TikTok</h3>` + (so.tt ? `<div class="kv"><div><span>Reach</span><b class="num">${esc(so.tt.reach)}</b></div><div><span>Link clicks</span><b class="num">${esc(so.tt.clicks)}</b></div></div>` : nc("TikTok", "no live data feed yet"));
+    : nc("Meta Ads", "Vesper can't reach Meta yet, and no ad runs without your OK"));
+  h += `<h3>TikTok</h3>` + (so.tt ? `<div class="kv"><div><span>Reach</span><b class="num">${esc(so.tt.reach)}</b></div><div><span>Link clicks</span><b class="num">${esc(so.tt.clicks)}</b></div></div>` : nc("TikTok", "no live numbers yet"));
   return h + `</section>`; }
 function vSources(){ const src = (M.hs && M.hs.sources) || {}, L = Object.entries(src).sort((a, b) => b[1].signed_up - a[1].signed_up);
-  return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Source</th><th>Signed up</th><th>Trained</th><th>2 workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(([k, v]) => `<tr><td>${esc(k.replace(/^said-/, "said: "))}</td><td class="num">${esc(v.signed_up)}</td><td class="num">${esc(v.trained)}</td><td class="num">${esc(v.w2_7d)}</td></tr>`).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
+  return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(([k, v]) => `<tr><td title="${esc(k)}">${esc(srcName(k))}</td><td class="num">${esc(v.signed_up)}</td><td class="num">${esc(v.trained)}</td><td class="num">${esc(v.w2_7d)}</td></tr>`).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
 function vHistory(){ const hs = M.hs, F = fin;
-  let h = `<section class="card" id="history"><h2>Daily history</h2><p class="sub">Spend, visits and the member funnel, day by day.</p><h3>Vesper's daily spend</h3>`;
-  h += F && F.days && F.days.length > 1 ? bars(F.days, 1, "money") : empty("Waiting for Vesper's spend ledger.");
+  let h = `<section class="card" id="history"><h2>Day by day</h2><p class="sub">AI spend, visits and new members, one day at a time.</p><h3>AI spend per day</h3>`;
+  h += F && F.days && F.days.length > 1 ? bars(F.days, 1, "money", "AI spend per day") : empty("Waiting for Vesper's spend numbers.");
   if (F && F.by_job && Object.keys(F.by_job).length){ const tot = Object.values(F.by_job).reduce((a, b) => a + b, 0) || 1;
-    h += `<h3>Where the 30 days went</h3>` + Object.entries(F.by_job).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `<div class="hbar"><span>${esc(ROLE(k))}</span>${meter(100 * v / tot, "ok")}<span class="v num">${esc(money(v))}</span></div>`).join(""); }
-  const V = hs && hs.visits; h += `<h3>Visits (14 days)</h3>` + (V && V.days && V.days.length ? bars(V.days.map(d => [d[0], d[1] + d[2]]), 1) + `<p class="xs mut" style="margin:6px 0 0">${esc(V.site_7d)} website and ${esc(V.app_7d)} app front-door visits in the last 7 days.</p>` : empty("No visit counts yet."));
+    h += `<h3>What the last 30 days of spend went on</h3>` + Object.entries(F.by_job).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `<div class="hbar"><span>${esc(ROLE(k))}</span>${meter(100 * v / tot, "ok")}<span class="v num">${esc(money(v))}</span></div>`).join(""); }
+  const V = hs && hs.visits; h += `<h3>Visits per day, last 14 days</h3>` + (V && V.days && V.days.length ? bars(V.days.map(d => [d[0], d[1] + d[2]]), 1, "", "Visits per day") + `<p class="xs mut" style="margin:6px 0 0">Website plus app sign-in page. Last 7 days: ${esc(V.site_7d)} website and ${esc(V.app_7d)} app visits.</p>` : empty("No visit counts yet."));
   const H = (hs && hs.history) || [];
-  h += `<h3>Member funnel</h3>` + (H.length ? `<table><thead><tr><th>Day</th><th>Signed up</th><th>Built a plan</th><th>Trained</th><th>Stuck</th></tr></thead><tbody>${H.slice(-14).reverse().map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map(x => `<td class="num">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : empty("No funnel history yet."));
+  h += `<h3>Members so far, by day</h3>` + (H.length ? `<table><thead><tr><th>Day</th><th>Signed up</th><th>Built a plan</th><th>Trained</th><th>Stuck</th></tr></thead><tbody>${H.slice(-14).reverse().map(r => `<tr><td>${esc(dayLbl(r[0]))}</td>${r.slice(1).map(x => `<td class="num">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : empty("No funnel history yet."));
   return h + `</section>`; }
 function vGrowth(){ return `<div class="grid two"><div class="stack">${vScore()}${vSources()}</div><div class="stack">${vChannels()}${vHistory()}</div></div>`; }
 
@@ -237,23 +260,23 @@ const TOOLS = [["read_ceo_state", "Read the whole business state"], ["read_worke
 function vDevices(){ const B = id => M.beats.find(b => b.id === id);
   const dev = (id, name, what, extra) => { const b = B(id); return `<div class="item" data-dev="${id}"><div class="k"><span class="pill" data-h="${b.h}">${esc(b.note)}</span></div><p class="t">${esc(name)}</p><p class="why">${esc(what)}</p>
     <div class="ctl"><input type="text" id="ask-${id}" placeholder="Ask the ${esc(name)} to…" autocomplete="off" aria-label="Job for the ${esc(name)}"></div><div class="ctl">${extra || ""}<button class="btn small" data-devsend="${id}">Send to Vesper</button></div></div>`; };
-  return `<section class="card" id="devices"><h2>Devices</h2><p class="sub">Each request goes to Vesper, which asks you to confirm before anything runs on a device.</p><div class="gate">
-    ${dev("mac", "Mac", "Runs jobs through trigger_mac.", "")}${dev("stark", "Stark", "The Windows laptop. Runs jobs through trigger_stark.", "")}
-    ${dev("govee", "Govee lights", "Controlled through control_govee.", `<button class="btn small" data-govee="on">Lights on</button><button class="btn small" data-govee="off">Lights off</button>`)}</div></section>`; }
+  return `<section class="card" id="devices"><h2>Devices</h2><p class="sub">Type a job and Vesper asks you to confirm before anything runs.</p><div class="gate">
+    ${dev("mac", "Mac", "Your Mac. Vesper can run research jobs on it.", "")}${dev("stark", "Stark", "Your Windows laptop. Vesper can run browser and file jobs on it.", "")}
+    ${dev("govee", "Govee lights", "Your smart lights.", `<button class="btn small" data-govee="on">Lights on</button><button class="btn small" data-govee="off">Lights off</button>`)}</div></section>`; }
 function vMailbox(){ const on = S.box.on, out = S.out.slice(0, 12);
-  return `<section class="card" id="mailbox"><h2>Encrypted command mailbox</h2><p class="sub">Commands from HQ are sealed on this device with your key (AES-256-GCM) before they leave. The server only ever sees sealed envelopes.</p>
-    <div class="kv"><div><span>Mailbox</span><b>${on === true ? "Live" : on === false ? "Off" : "Checking"}</b></div><div><span>Key on this device</span><b>${HQ.keyStr() ? "Yes" : "No"}</b></div><div><span>Waiting for signal</span><b class="num">${HQ.offlineCount()}</b></div></div>
-    <h3>Recent commands</h3>${out.length ? `<div class="rows">${out.map(r => `<div class="row"><div class="g"><b>${esc(r.label)}</b><span>${esc(r.st)} · ${esc(ago(r.at))}${r.say ? " · " + esc(plain(r.say)) : ""}</span></div></div>`).join("")}</div>` : empty("No commands from this device in the last 3 days.")}</section>`; }
+  return `<section class="card" id="mailbox"><h2>Private line to Vesper</h2><p class="sub">Everything you tap here is locked with your key on this device before it's sent, so only Vesper can read it.</p>
+    <div class="kv"><div><span>Connection</span><b>${on === true ? "Live" : on === false ? "Off" : "Checking"}</b></div><div><span>Key on this device</span><b>${HQ.keyStr() ? "Yes" : "No"}</b></div><div><span>Waiting to send</span><b class="num">${HQ.offlineCount()}</b></div></div>
+    <h3>What you sent recently</h3>${out.length ? `<div class="rows">${out.map(r => `<div class="row"><div class="g"><b>${esc(r.label)}</b><span>${esc(cmdSt(r.st))} · ${esc(ago(r.at))}${r.say && plain(r.say).replace(/\.$/, "") !== cmdSt(r.st) ? " · " + esc(plain(r.say)) : ""}</span></div></div>`).join("")}</div>` : empty("No commands from this device in the last 3 days.")}</section>`; }
 function vTools(){ const relay = M.beats.find(b => b.id === "relay"), T = M.h2.tools || {};
-  return `<section class="card" id="tools"><h2>Vesper tools</h2><p class="sub">The tools Vesper offers Claude. Each one is ready when Vesper Relay is healthy.</p><table><thead><tr><th>Tool</th><th>What it does</th><th>Status</th></tr></thead><tbody>${TOOLS.map(([k, w]) => { const t = T[k], h = t && t.ok === false ? "bad" : relay.h === "ok" ? "ok" : relay.h === "warn" ? "warn" : relay.h === "off" ? "off" : "bad";
-    return `<tr><td class="num">${esc(k)}</td><td>${esc(w)}</td><td><span class="pill" data-h="${h}">${h === "ok" ? "Ready" : h === "warn" ? "Slow" : h === "off" ? "Unknown" : "Unavailable"}</span></td></tr>`; }).join("")}</tbody></table></section>`; }
+  return `<section class="card" id="tools"><h2>What Vesper can do</h2><p class="sub">The skills Vesper gives Claude. They're ready whenever Vesper is online.</p><div class="rows tools">${TOOLS.map(([k, w]) => { const t = T[k], h = t && t.ok === false ? "bad" : relay.h === "ok" ? "ok" : relay.h === "warn" ? "warn" : relay.h === "off" ? "off" : "bad";
+    return `<div class="row" data-tool="${esc(k)}"><div class="g"><b>${esc(w)}</b></div><span class="pill" data-h="${h}">${h === "ok" ? "Ready" : h === "warn" ? "Slow" : h === "off" ? "Unknown" : "Unavailable"}</span></div>`; }).join("")}</div></section>`; }
 function vWorkers(){ const D = Object.values(M.m.desks || {}).sort((a, b) => String(a.id).localeCompare(b.id)), late = new Set(M.late.map(x => x.d.id));
-  return `<section class="card" id="workers"><h2>Workers</h2><p class="sub">Every scheduled worker and its heartbeat window.</p>` + (D.length ? `<table><thead><tr><th>Worker</th><th>Status</th><th>Last run</th><th>Next run</th></tr></thead><tbody>${D.map(d => `<tr><td>${esc(ROLE(d.id))}</td><td><span class="pill" data-h="${M.retired.has(d.id) ? "off" : late.has(d.id) || dst(d) === "failed" ? "bad" : /working|ok|idle/.test(dst(d)) ? "ok" : "warn"}">${esc(M.retired.has(d.id) ? "retired" : late.has(d.id) ? "late" : dst(d) === "failed" ? "last run failed" : dst(d) || "–")}</span></td><td>${esc(d.last ? ago(d.last) : "–")}</td><td>${esc(d.next ? when(d.next) : "–")}</td></tr>`).join("")}</tbody></table>` : empty("No worker roster yet.")) + `</section>`; }
+  return `<section class="card" id="workers"><h2>Scheduled workers</h2><p class="sub">Every worker that runs on a timer, and when it runs next.</p>` + (D.length ? `<table><thead><tr><th>Worker</th><th>Status</th><th>Last run</th><th>Next run</th></tr></thead><tbody>${D.map(d => `<tr><td>${esc(ROLE(d.id))}</td><td><span class="pill" data-h="${M.retired.has(d.id) ? "off" : late.has(d.id) || dst(d) === "failed" ? "bad" : /working|ok|idle/.test(dst(d)) ? "ok" : "warn"}">${esc(M.retired.has(d.id) ? "retired" : late.has(d.id) ? "late" : dst(d) === "failed" ? "last run failed" : dst(d) || "–")}</span></td><td>${esc(d.last ? ago(d.last) : "–")}</td><td>${esc(d.next ? when(d.next) : "–")}</td></tr>`).join("")}</tbody></table>` : empty("No worker roster yet.")) + `</section>`; }
 function vServer(){ const sv = M.hs && M.hs.server, R = S.runs || [];
-  return `<section class="card" id="server"><h2>Server &amp; checks</h2><p class="sub">The Mileset server's own jobs, and the latest automatic checks on the live app.</p>
+  return `<section class="card" id="server"><h2>Server and app checks</h2><p class="sub">The app server's own jobs, and the latest automatic tests on the live app.</p>
     <div class="kv"><div><span>Server's hourly job</span><b>${sv && sv.cron_last_ok ? esc(ago(sv.cron_last_ok)) : "–"}</b><span>last finished</span></div></div>
-    ${sv && sv.events_24h && sv.events_24h.length ? `<h3>Server events, 24 hours</h3><table><thead><tr><th>Kind</th><th>OK</th><th>Failed</th></tr></thead><tbody>${sv.events_24h.map(e => `<tr><td>${esc(e.kind)}</td><td class="num">${esc(e.ok)}</td><td class="num">${esc(e.failed)}</td></tr>`).join("")}</tbody></table>` : ""}
-    <h3>Checks on the live app</h3>${R.length ? `<table><thead><tr><th>Check</th><th>Result</th><th>When</th></tr></thead><tbody>${R.slice(0, 12).map(r => `<tr><td>${esc(r.name)}</td><td><span class="pill" data-h="${r.st === "success" ? "ok" : /failure|timed_out|cancelled/.test(r.st) ? "bad" : "warn"}">${esc(r.st)}</span></td><td>${esc(ago(r.at))}</td></tr>`).join("")}</tbody></table>` : empty("No check results yet.")}</section>`; }
+    ${sv && sv.events_24h && sv.events_24h.length ? `<h3>Server jobs, last 24 hours</h3><table><thead><tr><th>Job</th><th>Worked</th><th>Failed</th></tr></thead><tbody>${sv.events_24h.map(e => `<tr><td>${esc(evKind(e.kind))}</td><td class="num">${esc(e.ok)}</td><td class="num">${esc(e.failed)}</td></tr>`).join("")}</tbody></table>` : ""}
+    <h3>Tests on the live app</h3>${R.length ? `<table><thead><tr><th>Test</th><th>Result</th><th>When</th></tr></thead><tbody>${R.slice(0, 12).map(r => `<tr><td>${esc(words(r.name))}</td><td><span class="pill" data-h="${r.st === "success" ? "ok" : /failure|timed_out|cancelled/.test(r.st) ? "bad" : "warn"}">${esc(runSt(r.st))}</span></td><td>${esc(ago(r.at))}</td></tr>`).join("")}</tbody></table>` : empty("No check results yet.")}</section>`; }
 function feedRows(){ const L = [];
   for (const f of M.m.feed || []) L.push({at: toMs(f[0]), who: f[1], text: f[3] || f[2] || "", bad: /fail|error|alert/i.test(f[2] || "")});
   for (const r of (M.m.pub && M.m.pub.tl) || []) L.push({at: toMs(r[0]), who: r[1], text: r[2] === false || r[2] === 0 ? "run did not finish" : "run finished", bad: r[2] === false || r[2] === 0});
@@ -262,8 +285,8 @@ function feedRows(){ const L = [];
   return L.filter(x => x.at > 0).sort((a, b) => b.at - a.at); }
 function feedHTML(){ const q = UI.q.trim().toLowerCase(), L = feedRows().filter(x => !q || (x.who + " " + x.text).toLowerCase().includes(q)).slice(0, 300);
   return L.length ? L.map(x => `<div class="${x.bad ? "bad" : ""}"><time>${esc(new Date(x.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</time> · ${esc(x.who)} · ${esc(x.text)}</div>`).join("") : `<div>Nothing matches.</div>`; }
-function vFeed(){ return `<section class="card" id="rawfeed"><h2>Raw activity feed</h2><p class="sub">Everything, unfiltered and technical. Search by worker, word or check.</p><input type="search" id="q" placeholder="Search the log" value="${esc(UI.q)}" aria-label="Search the activity feed"><div class="feed" id="feedlist">${feedHTML()}</div></section>`; }
-function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices()}${vMailbox()}${vWorkers()}</div><div class="stack">${vTools()}${vServer()}</div></div><div style="margin-top:14px">${vFeed()}</div>`; }
+function vFeed(){ return `<section class="card" id="rawfeed"><details class="fold" data-open="feed"${UI.open.has("feed") ? " open" : ""}><summary><h2>Technical log</h2><p class="sub">The raw, unfiltered activity, for when something needs digging into. Tap to open.</p></summary><input type="search" id="q" placeholder="Search the log" value="${esc(UI.q)}" aria-label="Search the activity feed"><div class="feed" id="feedlist">${feedHTML()}</div></details></section>`; }
+function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices()}${vWorkers()}${vMailbox()}</div><div class="stack">${vServer()}${vTools()}</div></div><div class="gap">${vFeed()}</div>`; }
 
 // ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with Face ID ----------
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
