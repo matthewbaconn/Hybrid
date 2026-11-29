@@ -2,6 +2,7 @@ import "../plan.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind } from "./visits.mjs";
+import { hqState } from "./hq_state.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -1651,6 +1652,15 @@ async function route(req, env, path, ctx){
     try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES (?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid).run();
       return {id: r.meta.last_row_id}; }
     catch(e){ if (cid !== null && /UNIQUE/i.test(String(e && e.message))){ const old = await env.DB.prepare("SELECT id FROM hq_box WHERE box = ? AND d = ? AND cid = ?").bind(hb[1], d, cid).first(); if (old) return {id: old.id, dup: true}; } throw e; } }
+  // HQ v2 (Matthew, Nov 29): the whole live state in one read, counts only plus Vesper's sealed rows (api/hq_state.mjs).
+  // Read-only. The mailbox name is the pass: one Vesper writes to, or a 404.
+  if (M === "GET" && path === "/api/hq-state"){
+    const box = String(new URL(req.url).searchParams.get("box") || "");
+    if (!/^[a-f0-9]{64}$/.test(box)) throw new HttpError(400, "Bad request.");
+    await limit(env, "hqstate:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END});
+    if (!st) throw new HttpError(404, "No HQ here.");
+    return st; }
   if ((M === "GET" || M === "POST") && path.startsWith("/api/weekly/")) return await weeklyPage(req, env, path.slice(12));
   if (path === "/api/unsubscribe"){
     const q = new URL(req.url).searchParams, uid = String(q.get("u") || ""), sig = String(q.get("s") || "");

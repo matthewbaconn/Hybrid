@@ -3,7 +3,7 @@
 // quota, wins and flops, the stalled count and how members heard of Mileset; text is escaped; it leads the Growth tab.
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
-const page = 'file://' + fileURLToPath(new URL('../hq/index.html', import.meta.url));
+const page = 'file://' + fileURLToPath(new URL('../hq/floor/index.html', import.meta.url));
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), errs = [];
 const p = await b.newPage({ viewport: { width: 390, height: 844 } });
 await p.route(/^https?:/, r => r.abort());
