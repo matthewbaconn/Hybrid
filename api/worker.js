@@ -962,9 +962,18 @@ async function sourceCounts(env){
   const P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
   const K = "CASE WHEN COALESCE(NULLIF(u.src, ''), 'unknown') IN ('unknown', 'direct') AND u.src_answer IS NOT NULL AND u.src_answer != 'skip' " +
     "THEN 'said-' || u.src_answer ELSE COALESCE(NULLIF(u.src, ''), 'unknown') END";
-  const rows = (await env.DB.prepare("SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained FROM users u WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
-  const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0};
+  // Workout #1 and #2 within 7 days (Nov 28): distinct days with a check-off or a synced/logged workout in the member's
+  // first 7 days (sign-up day + 6). w1_7d = 1+ such days, w2_7d = 2+, plan holders only, so Vesper can grade each
+  // angle by who came back for a second workout instead of by clicks. Counts only.
+  const IN7 = c => c + " >= substr(u2.created, 1, 10) AND " + c + " < date(u2.created, '+7 days')";
+  const W = "WITH w AS (SELECT user_id, COUNT(*) AS n FROM (" +
+    "SELECT d.user_id AS user_id, substr(d.key, 1, 10) AS dd FROM done d JOIN users u2 ON u2.id = d.user_id WHERE " + IN7("substr(d.key, 1, 10)") +
+    " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + IN7("a.date") + ") GROUP BY user_id) ";
+  const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+    "SUM(" + P + " AND COALESCE(w.n, 0) >= 1) AS w1_7d, SUM(" + P + " AND COALESCE(w.n, 0) >= 2) AS w2_7d " +
+    "FROM users u LEFT JOIN w ON w.user_id = u.id WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
+  const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0, w1_7d: r.w1_7d || 0, w2_7d: r.w2_7d || 0};
   return out;
 }
 async function saveFunnelDaily(env){
