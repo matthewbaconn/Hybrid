@@ -190,7 +190,7 @@ async function site(req, host, env, ctx){
   const r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
   const loc = h.get("Location");
-  if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^\/Hybrid(\/home)?/, "") + l.search); }
+  if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
   h.delete("x-github-request-id"); h.set("X-Content-Type-Options", "nosniff");
   // Nov 16: no other website may show Mileset inside a frame (a hidden frame could trick a signed-in member into tapping
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
