@@ -1047,6 +1047,31 @@ a.scard{text-decoration:none;color:var(--ink)}
 .zcols div{display:grid;gap:3px;min-width:0}
 .zcols span{display:flex;align-items:center;gap:5px;font:600 12px var(--f-body);color:var(--muted)} .zcols span i{width:8px;height:8px;border-radius:2px;background:var(--c)}
 .zcols b{font:700 13.5px/1.1 var(--f-display);white-space:nowrap} .zcols small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+/* Workout recap (Nov 29): the screen the workout-complete notification opens */
+.rc-hero{position:relative;overflow:hidden;display:grid;gap:12px;padding:22px 20px 18px;border-radius:18px;border:1px solid #3A2026;
+  background:radial-gradient(130% 85% at 0% 0%,rgba(190,56,62,.34),transparent 62%),radial-gradient(90% 70% at 100% 100%,color-mix(in srgb,var(--tone) 12%,transparent),transparent 70%),var(--surface);box-shadow:var(--sh)}
+.rc-kick{font:700 12px/1.3 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#F08A8E;overflow-wrap:anywhere}
+.rc-h{font:800 34px/1.04 var(--f-display);letter-spacing:-.03em;color:#fff;overflow-wrap:anywhere}
+.rc-you{font-size:16px;line-height:1.45;color:#DADDE6}
+.rc-chips{display:flex;flex-wrap:wrap;gap:6px} .rc-chips:empty{display:none}
+.rc-chips span{font:600 12.5px/1 var(--f-body);padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:#E7E9F0}
+.rc-chips .hot{background:linear-gradient(135deg,#BE383E,#800000);border-color:transparent;color:#fff}
+.rc-nums{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin-top:4px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.rc-nums span{display:block;font-size:12px;color:var(--muted)} .rc-nums b{display:block;font:800 22px/1.15 var(--f-display);letter-spacing:-.02em;color:#fff;overflow-wrap:anywhere}
+.rc-wk{display:flex;gap:5px} .rc-wk i{flex:1;height:10px;border-radius:5px;background:var(--sunk)}
+.rc-wk i.d{background:#8E2A2F} .rc-wk i.me{background:linear-gradient(90deg,#BE383E,#F0686D);box-shadow:0 0 12px rgba(240,104,109,.55)}
+.rc-wk i.x{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.rc-wkl{font-size:14px;color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
+.rc-coach p{color:#DADDE6} .rc-coach .card-h .r{font-size:12px}
+.rc-row{display:flex;gap:12px;align-items:center;min-width:0} .rc-row > div{min-width:0;flex:1}
+.rc-row b{display:block;font-weight:700} .rc-row span:not(.rc-ic){display:block;font-size:14px;color:var(--muted);line-height:1.45}
+.rc-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:#F08A8E} .rc-ic .ic{width:19px;height:19px;display:block}
+.rc-log{flex:none;min-height:38px;padding:0 14px}
+.rc-ask{display:grid;gap:8px} .rc-ask h3{font:700 18px/1.2 var(--f-display)}
+.rc-q{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:600 15px/1.35 var(--f-body);color:var(--ink)}
+.rc-q span{flex:1;min-width:0} .rc-q i{font-style:normal;color:#F08A8E;font-size:17px} .rc-q:active{transform:scale(.99);background:var(--sunk)}
+.rc-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px} .rc-b:empty{display:none} .rc-b .ic{width:17px;height:17px}
+.rc-full{justify-self:center}
 </style>
 </head>
 <body>
@@ -1637,6 +1662,120 @@ async function shareRun(a, k){
   const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
   setTimeout(() => URL.revokeObjectURL(u), 10000); toast("Image saved");
 }
+/* ---------- Workout recap (Matthew, Nov 29: "After each workout is completed I want the notification to bring the customer to
+   something similar like this but not exactly this, make it better") ----------
+   Tapping the workout-complete notification opens #recap=<activity id> (sw.js builds that link from the notification's
+   "run-<id>" tag, so older app versions simply keep opening Today). One screen per session: a headline and where it puts
+   them this week, the session's numbers, the week against the plan, the coach's note, what's next (session, recovery,
+   refuel), how it felt, and questions to send to the coach. Built only from what the app already has: the workout,
+   its saved review, the plan and the day's food target. No new AI calls; Strava rows never reach the coach. */
+let recapId = null, recapWait = null;
+const ordN = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const RC_KIND = {run: ["run", "runs"], lift: ["strength session", "strength sessions"], bike: ["ride", "rides"], swim: ["swim", "swims"], other: ["workout", "workouts"]};
+function recapHash(h){ const m = /^#recap=([^&#]{1,120})$/.exec(h || ""); if (!m) return null; try { return decodeURIComponent(m[1]); } catch(e){ return null; } }
+function recapWhen(d){ const n = daysBetween(TODAY, d); return n === 0 ? "Later today" : n === 1 ? "Tomorrow" : n > 1 && n < 7 ? DAYF[dow(d)] : fmtD(d); }
+function recapData(a){
+  const p = plan.profile, first = String((me && me.name) || p.name || "").trim().split(/\s+/)[0] || "";
+  const all = feedActs(), rv = reviewFor(a), sm = HP.actSummary(plan, all, a, TODAY, maxHrNow());
+  const day = dayOf(a.date), m = day ? dayMatches(a.date) : {}, idx = Object.keys(m).find(i => m[i].id === a.id);
+  const s = idx != null && day ? day.sessions[+idx] : null;
+  const w = plan.weeks[HP.weekIdx(plan, a.date)] || null;
+  // the week's planned sessions in order: done, still to come, missed, and which one this was
+  const slots = [];
+  if (w) w.days.forEach(d => { const dm = dayMatches(d.date); d.sessions.forEach((x, i) => { const done = sessDone(d.date, i, dm);
+    slots.push({date: d.date, title: x.title, done, me: d.date === a.date && String(i) === idx, miss: !done && d.date < TODAY}); }); });
+  const ws = w ? w.start : mondayOf(a.date), we = addDays(ws, 6), wk = all.filter(x => x.date && x.date >= ws && x.date <= we);
+  const kind = RC_KIND[a.type] ? a.type : "other", same = wk.filter(x => (RC_KIND[x.type] ? x.type : "other") === kind)
+    .sort((x, y) => (x.start_local || x.date + "T00").localeCompare(y.start_local || y.date + "T00"));
+  const nth = Math.max(1, same.findIndex(x => x.id === a.id) + 1);
+  // planned sessions done in a row, ending with this one (rest days don't break it; a missed session does)
+  let streak = 0;
+  if (s){ outer: for (let d = a.date, k = 0; k < 120 && d >= plan.start; k++, d = addDays(d, -1)){
+    const dd = dayOf(d); if (!dd) break; const dm = dayMatches(d);
+    for (let i = dd.sessions.length - 1; i >= 0; i--){ if (d === a.date && i > +idx) continue; if (sessDone(d, i, dm)) streak++; else break outer; } } }
+  // the next session still to do
+  let next = null;
+  for (let k = 0; k <= 10 && !next; k++){
+    const d = addDays(a.date, k), dd = dayOf(d); if (!dd) break; if (d < TODAY) continue; const dm = dayMatches(d);
+    dd.sessions.forEach((x, i) => { if (!next && !(k === 0 && idx != null && i <= +idx) && !sessDone(d, i, dm)) next = {date: d, s: x, min: HP.sessionMinutes(plan, x)}; });
+  }
+  const nextName = next ? (daysBetween(TODAY, next.date) === 0 ? "today's " : recapWhen(next.date).replace(/^Tomorrow$/, "tomorrow") + "'s ") + next.s.title.split(" · ")[0].toLowerCase() : "";
+  const race = plan.raceDate && plan.raceDate >= TODAY ? {days: daysBetween(TODAY, plan.raceDate), name: p.raceName || HP.raceName(p)} : null;
+  const hard = sm.rpe >= 7 && (a.minutes || 0) >= 40;
+  const recover = sm.lines.find(l => /^That was hard/.test(l))
+    || (next && next.date === a.date ? "Another session later today. Eat something with carbs and protein in the next hour."
+    : hard ? "Big effort. Carbs and protein within the hour, an easy walk later, and a full night's sleep."
+    : kind === "lift" ? "Get protein in over the next couple of hours. If your legs are heavy tomorrow, keep the run truly easy."
+    : "Refuel and drink some water and you're set" + (nextName ? " for " + nextName + "." : "."));
+  let fuel = null;
+  if (a.date === TODAY && day){ const f = fuelFor(p, day, TODAY), e = eaten(TODAY); fuel = {cal: f.cal, train: f.train, left: f.cal - e.cal, logged: e.cal > 0}; }
+  const wkMin = wk.reduce((t, x) => t + (x.minutes || 0), 0), wkMi = wk.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
+  const doneN = slots.filter(x => x.done).length;
+  const headline = rv && rv.headline ? rv.headline : s ? "Checked off" : day && !day.sessions.length ? "Bonus session" : "Extra session";
+  const you = (first ? first + ", that's" : "That's") + " your " + ordN(nth) + " " + RC_KIND[kind][0] + " this week" +
+    (slots.length ? (doneN >= slots.length ? ", and every planned session is done." : ", and " + doneN + " of " + slots.length + " planned sessions are done.") : ".");
+  const qs = [next ? "How should I recover before " + nextName + "?" : "How should I recover from this one?",
+    race ? "How does this session fit my " + race.name + " build?" : "How does this fit my plan this week?",
+    kind === "lift" ? "How do I keep lifting from hurting my runs this week?" : kind === "run" ? "What should I focus on in my next run?" : "Should this change anything in my plan?"];
+  return {a, rv, sm, s, w, weeks: plan.weeks.length, slots, doneN, nth, kind, streak, next, nextName, race, recover, fuel, wkMin, wkMi, headline, you, qs,
+    title: s ? s.title : a.name, garmin: a.source === "garmin", strava: a.source === "strava"};
+}
+function recapHtml(){
+  const a = recapId && feedActs().find(x => x.id === recapId);
+  if (!a || !plan) return '<section class="card"><p class="sub">This workout isn\'t in Mileset anymore.</p><button class="btn block" type="button" data-act="back">Back to Today</button></section>';
+  const R = recapData(a), stats = actStats(a).concat(a.rpe > 0 ? [["Effort", a.rpe + '/10']] : []).slice(0, 4);
+  let h = '<section class="rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + esc(R.title) + '</p>' +
+    '<h2 class="rc-h" id="rc-h">' + esc(R.headline) + '</h2><p class="rc-you">' + esc(R.you) + '</p>' +
+    '<div class="rc-chips">' + (R.streak >= 3 ? '<span class="hot">' + R.streak + ' planned sessions in a row</span>' : '') +
+      (R.w ? '<span>Week ' + R.w.n + ' of ' + R.weeks + ' · ' + esc(R.w.phase) + '</span>' : '') +
+      (R.race ? '<span>' + (R.race.days === 0 ? 'Race day' : R.race.days + ' day' + (R.race.days === 1 ? '' : 's') + ' to ' + esc(R.race.name)) + '</span>' : '') + '</div>' +
+    (stats.length ? '<div class="rc-nums" style="--n:' + stats.length + '">' + stats.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' : '') + '</section>';
+  if (R.slots.length) h += '<section class="card rc-week"><div class="card-h"><span class="lbl">This week</span><span class="r">' + R.doneN + ' of ' + R.slots.length + ' sessions</span></div>' +
+    '<div class="rc-wk" role="img" aria-label="' + R.doneN + ' of ' + R.slots.length + ' planned sessions done this week">' + R.slots.map(x => '<i class="' + (x.me ? 'me' : x.done ? 'd' : x.miss ? 'x' : '') + '" title="' + esc(x.title) + '"></i>').join("") + '</div>' +
+    '<p class="rc-wkl"><b>' + durTxt(R.wkMin) + '</b> trained' + (!plan.multi && R.w && R.w.miles > 0 ? ' · <b>' + r2(R.wkMi) + '</b> of ' + R.w.miles + ' run miles' : '') + '</p></section>';
+  // the coach's note: the review saved with this workout (AI when the member has the coach on, fixed rules otherwise)
+  const rv = R.rv;
+  if (rv && rv.askFeel) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div>' +
+    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (mode === "account" && coachOn ? '<p class="feelq">How did it feel? Your coach takes it from there.</p><div class="feel" role="group" aria-label="How did it feel">' +
+      [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(a.id) + '" data-f="' + k + '"' + (feelBusy === a.id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
+      '<input class="feelnote" id="fn-' + esc(a.id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept (optional)">' : '') + '</section>';
+  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' + gAttr(R.garmin) +
+    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + '</section>';
+  else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
+  else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + esc(l) + '</p>').join("") + '</section>';
+  // what's next: the next session, recovery, and food for the rest of today
+  h += '<section class="card rc-next"><div class="card-h"><span class="lbl">Up next</span></div>' +
+    (R.next ? '<div class="rc-row t-' + R.next.s.type + '"><span class="rc-ic">' + ic(R.next.s.type === "lift" ? "dumbbell" : "run") + '</span><div><b>' + esc(R.next.s.title) + '</b><span>' + esc(recapWhen(R.next.date)) + (R.next.min ? ' · about ' + durTxt(R.next.min) : '') + '</span></div></div>'
+      : '<div class="rc-row"><span class="rc-ic">' + ic("cal") + '</span><div><b>Nothing else planned this week</b><span>Enjoy the rest.</span></div></div>') +
+    '<div class="rc-row"><span class="rc-ic">' + ic("moon") + '</span><div><b>Recover</b><span>' + esc(R.recover) + '</span></div></div>' +
+    (R.fuel ? '<div class="rc-row"><span class="rc-ic">' + ic("fork") + '</span><div><b>Refuel</b><span>Today\'s food target is ' + comma(R.fuel.cal) + ' cal' + (R.fuel.train > 0 ? ', ' + comma(R.fuel.train) + ' of it from training' : '') + '. ' +
+      (R.fuel.logged ? (R.fuel.left >= 0 ? comma(R.fuel.left) + ' cal left.' : 'You\'re ' + comma(-R.fuel.left) + ' cal over.') : 'Nothing logged yet.') + '</span></div>' +
+      (mode !== "sample" ? '<button class="btn rc-log" type="button" data-act="go" data-scr="fuel">Log food</button>' : '') + '</div>' : '') + '</section>';
+  // how it felt (saved on the workout; it feeds effort, load and the next reviews)
+  if (mode !== "sample") h += '<section class="card rc-feel"><div class="card-h"><span class="lbl">How hard did it feel?</span>' + (a.rpe > 0 ? '<span class="r">Saved</span>' : '') + '</div>' + effortPicker("ar-" + a.id, a.rpe || 0) + '</section>';
+  if (askOn()) h += '<section class="rc-ask" aria-label="Ask your coach"><h3>Ask your coach</h3>' + R.qs.map(q => '<button class="rc-q" type="button" data-act="recapq" data-id="' + esc(a.id) + '"><span>' + esc(q) + '</span><i aria-hidden="true">↗</i></button>').join("") + '</section>';
+  const shareOk = a.mi > 0 || ((ptsOf(a) || []).length > 1);
+  h += '<div class="rc-b">' + (canEdit(a) ? '<button class="btn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') +
+    (shareOk ? '<button class="btn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') + '</div>' +
+    '<button class="linkbtn rc-full" type="button" data-act="recapfull" data-id="' + esc(a.id) + '">See the full workout</button>';
+  return h;
+}
+function recapOpen(id, tries){
+  tries = tries || 0;
+  try { history.replaceState(null, "", location.pathname + location.search + "#" + tab); } catch(e){}
+  if (!plan || setup || authv || needsConsent()) return;
+  const a = feedActs().find(x => x.id === id);
+  if (!a){
+    if (tries < 2 && mode === "account"){ setTimeout(() => refreshMe().then(() => recapOpen(id, tries + 1)), tries ? 2500 : 0); return; }   // the notification can beat the app's copy of the workout
+    toast("That workout hasn't reached Mileset yet. It'll be in Activities once it syncs."); return;
+  }
+  aplMark([a.id]);   // the after-workout sheet doesn't slide up over the recap for this workout
+  recapId = a.id;
+  if (!reviewFor(a) && coachOn && mode === "account" && recapWait !== a.id){ recapWait = a.id; waitForReview(a.id); }
+  if ($(".back")) closeMenu();
+  if (scr === "recap"){ render(); window.scrollTo(0, 0); return; }
+  go("recap");
+}
 /* After a workout (Matthew, Nov 18 10:43am: "after each activity ... a pop up for the bottom of the page next time it's opened like
    Strava where they can edit the name and whatever"). The next time the app opens, a new synced workout (Strava or Garmin, last
    2 days) slides up once: name it, share it, or open it. Seen ids are kept on the phone so each workout shows once. */
@@ -1645,7 +1784,7 @@ function aplSeen(){ try { return JSON.parse(localStorage.getItem(APL_KEY) || "nu
 function aplMark(ids){ try { const old = aplSeen() || []; localStorage.setItem(APL_KEY, JSON.stringify([...new Set(ids.concat(old))].slice(0, 60))); } catch(e){} }
 let apl = null;   // {id, fresh, err, busy, f: {fields being edited}, addShoe: {name, mi} | null} while the editor is open
 function actPop(){
-  if (mode !== "account" || !plan || setup || authv || needsConsent() || $(".back")) return;
+  if (mode !== "account" || !plan || setup || authv || needsConsent() || $(".back") || scr === "recap") return;
   const fresh = acts.filter(a => a.source !== "manual" && a.source !== "sample" && a.date && daysBetween(a.date, TODAY) <= 1);
   const seen = aplSeen();
   if (!seen){ aplMark(acts.filter(a => !fresh.includes(a)).map(a => a.id)); }   // first time: older workouts never pop up
@@ -4055,7 +4194,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "142";
+const APP_VERSION = "145";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4177,8 +4316,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-11-24";
+const NEW_ID = "2026-11-29.3";
 const NEWS = [
+  ["spark", "A recap after every workout", "Tap the notification when a workout syncs: you get the session's numbers, your week against the plan, the coach's note, what's next and food for the rest of the day.", null, null, "2026-11-29.3"],
   ["run", "Start your first workout in one tap", "Haven't logged a workout yet? Today's card has a Start button: runs open Start with my phone, lift days open the session.", null, null, "2026-11-24"],
   ["dumbbell", "Lift history by month", "In My workouts, each lift shows this month's sets; tap an earlier month to open it. A lighter weight for more reps no longer shows as going down.", "myw", null, "2026-11-23.2"],
   ["share", "Train with a partner", "After your 3rd workout, Today offers your invite link to send one training partner. Founding 100 spots are free for life until Jan 1.", null, null, "2026-11-23"],
@@ -4281,7 +4421,7 @@ function closeMenu(){ const b = $(".back:not(.out)");
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Sleep and heart rate", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
-  "set-hr": "Heart rate zones", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password",  "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link"};
+  "set-hr": "Heart rate zones", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password",  "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
 let navDir = null;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -4358,6 +4498,7 @@ function renderScreen(){
   else if (s.startsWith("t-")) h = renderTraining(s.slice(2));
   else if (s === "myw") h = mywListHtml();
   else if (s === "mywdo") h = mywDoHtml();
+  else if (s === "recap") h = recapHtml();
   else h = settingsScreen(s);
   // go deeper on anything (Matthew, Nov 18: "make sure you can go into depth about everything"): every plan and
   // progress screen ends with a way to have the coach walk through it. Only the screen's name is sent; the coach
@@ -4625,6 +4766,12 @@ document.addEventListener("click", ev => {
   if (act === "aedit"){ const x = acts.find(y => y.id === a.dataset.id); if (x && canEdit(x)) aplOpen(x, false); return; }
   if (act === "aplshare"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (x){ closeMenu(); shareSheet(x); } return; }
   if (act === "aplopen"){ const id = apl && apl.id; apl = null; closeMenu(); if (id) nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
+  if (act === "recapq"){ const x = feedActs().find(y => y.id === a.dataset.id), q = a.textContent.replace(/↗/g, "").trim(), rv = x && reviewFor(x);
+    if (!askOn() || !x) return;   // Strava rows: the coach gets only the planned session's name, never the workout's numbers
+    const s = HP.dayMatches && plan ? (() => { const d = dayOf(x.date), m = d ? dayMatches(x.date) : {}, i = Object.keys(m).find(k => m[k].id === x.id); return i != null && d ? d.sessions[+i] : null; })() : null;
+    const about = x.source === "strava" ? (s ? "Workout done: " + s.title : "") : [x.name + (x.date === TODAY ? " today" : " on " + x.date), rv && rv.headline, rv && rv.meaning, rv && rv.next ? "Next: " + rv.next : ""].filter(Boolean).map(x => String(x).replace(/[.\s]+$/, "")).join(". ").slice(0, 480);
+    askOpen("Ask about this workout", "", about); askSend(q); return; }
+  if (act === "recapfull"){ const id = a.dataset.id; recapId = null; scr = null; tab = "activities"; actSel = id; try { history.replaceState(null, "", location.pathname + location.search + "#activities"); } catch(e){} nav("fwd", () => { render(); window.scrollTo(0, 0); }); return; }
   if (act === "actopen"){ const id = a.dataset.id; scrollMem[viewKey()] = window.scrollY; histPush(); nav("fwd", () => { actSel = id; render(); window.scrollTo(0, 0); }); return; }
   if (act === "actback"){ nav("back", () => { actSel = null; actName = null; render(); restoreScroll(viewKey()); }); return; }
   if (act === "anedit"){ const x = acts.find(y => y.id === actSel); if (x && canRename(x)){ actName = {id: x.id, v: x.name, err: "", busy: false}; render(); const q = $("#an-q"); if (q){ q.focus(); q.select(); } } return; }
@@ -5141,7 +5288,7 @@ document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; });
 document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); askSend(q ? q.value : ""); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
-window.addEventListener("hashchange", () => { if (location.hash.slice(1) === tab) return; if (!setup && plan) setTab(location.hash.slice(1), true); });
+window.addEventListener("hashchange", () => { const rc = recapHash(location.hash); if (rc){ if (!loading) recapOpen(rc); return; } if (location.hash.slice(1) === tab) return; if (!setup && plan) setTab(location.hash.slice(1), true); });
 
 tab = ["today","plan","activities","recovery","training","more"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 render();
@@ -5159,7 +5306,7 @@ function hideSplash(){
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } if (movedHere) setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } if (movedHere) setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 })();
 </script>
