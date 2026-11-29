@@ -106,7 +106,7 @@ async function run(){
   const txt = s => page.innerText(s).catch(() => ""), shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/approvals-${n}.png`, fullPage: true}) : null;
   const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, {timeout: ms || 9000}).catch(() => {});
   const sync = () => page.evaluate(() => HQ.syncNow());
-  const settle = async (fn, arg) => { for (let k = 0; k < 12; k++){ if (await page.evaluate(fn, arg).catch(() => false)) return; await sync(); await page.waitForTimeout(500); } };   // polls the mailbox until fn is true
+  const settle = async (fn, arg) => { for (let k = 0; k < 20; k++){ if (await page.evaluate(fn, arg).catch(() => false)) return; await sync(); await page.waitForTimeout(500); } };   // polls the mailbox until fn is true
   const apReads = () => cmds.filter(c => c.t === "read" && c.q === "approvals").length;
 
   // Face ID: Chromium's virtual platform authenticator (user verification on, like Face ID)

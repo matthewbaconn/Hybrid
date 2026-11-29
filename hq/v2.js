@@ -278,10 +278,12 @@ const apT = it => it.kind === "card" ? String(it.title || it.what || "") : (plai
 const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking"};
 const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, nothing ran", done: "No longer waiting", failed: "Approved, but it failed"};
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
-function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false || AP.loading) return;
+function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) return;
+  if (AP.loading){ if (fresh) AP.again = true; return; }          // a refresh asked for mid-read runs right after it, never dropped
   if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 30e3 : 120e3)) return;
   AP.loading = true; AP.at = Date.now();
-  HQ.ask({t: "read", q: "approvals"}, true).then(r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; draw(); }); }
+  const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
+  HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
 function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
 function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, can = L.faceid && apHost(L) && HQ.faceIdHere();
