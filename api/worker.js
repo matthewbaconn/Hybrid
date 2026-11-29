@@ -68,9 +68,10 @@ async function auth(req, env){
 }
 /* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). The answer goes in
    users.src_answer (add-only migration 0030) and never overwrites the tagged src.
-   Nov 29 (Matthew: "Do both", to "ask every new member where they heard of you"): the sign-up form asks it, required,
-   of EVERY new member, tagged or not, so both the ?src= tag and the answer are kept. "Other" carries a short typed note
-   in users.src_note (add-only migration 0039). The API still accepts a sign-up without an answer (an older app cached on
+   Nov 29 (Matthew: "Do both", to "ask every new member where they heard of you"): the sign-up form asks it
+   of EVERY new member, tagged or not. Later Nov 29 (Matthew: "yes" to letting new members skip it) it's optional: a
+   member who skips it at sign-up is stored as "skip", like Skip on the Today card, so they aren't asked again.
+   Both the ?src= tag and the answer are kept. "Other" carries a short typed note in users.src_note (add-only migration 0039). The API still accepts a sign-up without an answer (an older app cached on
    a phone, scripts), and those members get the one-time optional card on Today below, as before.
    "club" was "A run club or gym" until Nov 29; it is "A run club" now and gyms are "gym". */
 const SRC_ANSWERS = ["instagram", "tiktok", "friend", "matthew", "search", "gym", "club", "creator", "other", "skip"];
@@ -1467,7 +1468,7 @@ async function route(req, env, path, ctx){
     }
     // "Where did you hear about Mileset?" from the sign-up form (Nov 29): kept beside the tag; a missing or unknown answer never blocks the sign-up
     const heard = String(b.heard || "");
-    if (heard !== "skip" && SRC_ANSWERS.includes(heard)){
+    if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
       try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
     }
     if (ctx && !/@example\.com$/.test(email)){
