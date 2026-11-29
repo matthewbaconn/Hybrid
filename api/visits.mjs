@@ -11,8 +11,11 @@ export const VISIT_KINDS = [
   ["mobile", /iphone|ipad|ipod|android|mobile/i],
   ["desktop", /windows|macintosh|x11|cros|linux/i],
 ];
-export const KIND_LABELS = ["none", "prefetch", ...VISIT_KINDS.map(k => k[0]), "other"];
-export function visitKind(ua, purpose){
+// "own" (Nov 29): a page load from one of the team's own browsers (Matthew's devices, Stark), switched on once per
+// browser with ?count=off. It is never counted as a visit, so our own checking stops inflating the funnel.
+export const KIND_LABELS = ["none", "prefetch", ...VISIT_KINDS.map(k => k[0]), "other", "own"];
+export function visitKind(ua, purpose, own){
+  if (own) return "own";
   if (/prefetch|prerender/i.test(String(purpose || ""))) return "prefetch";
   const s = String(ua || "");
   if (!s) return "none";
