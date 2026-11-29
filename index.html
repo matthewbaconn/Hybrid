@@ -1125,6 +1125,12 @@ let resetCode = null;
 if (/^#reset=[a-f0-9]{64}$/.test(location.hash)){ resetCode = location.hash.slice(7); try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} }
 let token = API ? tokenStore.get() : null, me = null, mode = API ? "none" : "local", loading = !!token, authv = null;
 // a plan built before signing up (plan first): kept across a reload until an account saves it
+// Calculator -> plan (Nov 29, Matthew's Nov 27 ask): the site's pace and HYROX calculators open the app with ?goal=<race>
+// (and ?gt=<goal seconds> for a running race), so a signed-out visitor's plan starts from the result they just worked out.
+// Only these values are read; anything else is ignored. Used once, for the first setup. tests/calc_handoff.mjs
+let calcPick = (() => { try { const q = new URLSearchParams(location.search), g = String(q.get("goal") || ""), s = parseInt(q.get("gt") || "", 10);
+  if (!/^(5k|10k|half|marathon|hyrox)$/.test(g)) return null;
+  return {goal: g, goalSec: g !== "hyrox" && s >= 600 && s <= 86400 ? s : null}; } catch(e){ return null; } })();
 let pendingProf = (() => { try { const x = JSON.parse(localStorage.getItem("hp-pending") || "null"); return x && x.goal ? x : null; } catch(e){ return null; } })(), pendingSetup = null;
 async function applyPending(){
   if (!pendingProf || mode !== "account") return false;
@@ -3774,7 +3780,7 @@ function render(){
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); return; }
-  if (!plan){ setup = {step: -1, p: blankProfile()}; return render(); }
+  if (!plan){ const cp = calcPick; calcPick = null; setup = {step: -1, p: Object.assign(blankProfile(), cp || {})}; return render(); }
   bar.hidden = false; askBarShow(!scr);
   bar.querySelectorAll("[data-tab]").forEach(b => b.dataset.tab === (tab === "recovery" ? "training" : tab) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (scr && !SCR_T[scr]) scr = null;

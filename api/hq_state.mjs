@@ -1,0 +1,109 @@
+// HQ v2 live state (Matthew, Nov 29, 2026: "a single /api/hq-state JSON endpoint powering every widget on HQ so you
+// can read the entire live state of the business in one call"). GET /api/hq-state?box=<64 hex>.
+//
+// What it holds: COUNTS only from the Mileset database (members, Founding 100, activation, retention, stalled members,
+// sign-ups per source, site visits, the daily funnel history, server event totals), Vesper's sealed heartbeat and
+// sealed office exactly as stored (this Worker can't read them: only HQ's key opens them), when Vesper's relay last
+// checked in, and GitHub's public pull request and check lists for this repo. Never a member's name, email, id,
+// workout, Strava or Garmin data, or anything a member typed. The repo is public, so this file is too.
+//
+// Who can read it: whoever holds an HQ mailbox name (the SHA-256 that HQ derives from its private key) that Vesper is
+// actually writing to. That is Matthew's HQ and Vesper's own server; a stranger with a made-up name gets a 404.
+// It only reads: nothing here sends, spends, merges or changes anything.
+import { publicEventsSQL } from "./events_safe.mjs";
+
+export const HQ_STATE_VERSION = 2;
+const GH_REPO = "matthewbaconn/Hybrid";
+
+// Sources HQ shows but this endpoint has no live feed for yet. HQ prints them as "not connected yet", never as a number.
+export const NOT_CONNECTED = [
+  ["claude_usage", "Claude plan usage and the Monday reset", "Anthropic doesn't offer a usage feed for the Claude plan yet."],
+  ["actions_minutes", "GitHub Actions minutes for Vesper's private repo", "Needs a GitHub billing read token on Vesper's server. Mileset's own repo is public, so its runs don't use minutes."],
+  ["mrr", "MRR and revenue", "No paid plan yet: the price after the Founding 100 isn't set."],
+  ["meta_ads", "Meta Ads spend, reach and clicks", "Vesper's server has no Meta Ads access yet."],
+  ["tiktok", "TikTok reach, clicks and followers", "No TikTok data feed is connected."],
+  ["ig_reach", "Instagram reach and link clicks", "Vesper's feed carries the follower count only; reach and clicks aren't pulled yet."],
+];
+
+const iso = ms => new Date(ms).toISOString();
+const day = ms => iso(ms).slice(0, 10);
+
+/** Sealed rows, compact. iv/ct are opaque AES-GCM; `at` is the time the Worker stored it. */
+const sealed = r => r ? {id: r.id, iv: r.iv, ct: r.ct, at: r.at} : null;
+
+// GitHub's public lists for this repo, cached at Cloudflare's edge for 2 minutes so HQ's polling never runs into
+// GitHub's anonymous rate limit. A failure is reported as {ok:false}; HQ then reads GitHub itself, as it always did.
+async function github(env){
+  if (env.HQ_GITHUB === "off") return {ok: false, why: "off"};
+  const base = (env.HQ_GITHUB_BASE || "https://api.github.com") + "/repos/" + GH_REPO;
+  const get = async p => { const r = await fetch(base + p, {headers: {Accept: "application/vnd.github+json", "User-Agent": "mileset-hq"}, cf: {cacheTtl: 120, cacheEverything: true}});
+    if (!r.ok) throw new Error("github " + r.status); return r.json(); };
+  try {
+    const [pulls, runs] = await Promise.all([get("/pulls?state=all&sort=updated&direction=desc&per_page=30"), get("/actions/runs?branch=main&per_page=30")]);
+    return {ok: true,
+      pulls: (pulls || []).map(p => ({n: p.number, t: String(p.title || "").slice(0, 200), url: p.html_url, ref: (p.head && p.head.ref) || "", sha: (p.head && p.head.sha) || "",
+        draft: !!p.draft, open: p.state === "open", c: p.created_at, m: p.merged_at, b: String(p.body || "").slice(0, 700)})),
+      runs: ((runs && runs.workflow_runs) || []).map(w => ({name: w.name, st: w.conclusion || w.status, at: w.updated_at || w.created_at, url: w.html_url, title: String(w.display_title || "").slice(0, 160)}))};
+  } catch(e){ return {ok: false, why: String(e && e.message || "error").slice(0, 40)}; }
+}
+
+/**
+ * Build the whole state. `d` brings the Worker's own helpers so every count uses exactly the rules the rest of the
+ * app uses: REAL (real members only), funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END.
+ */
+export async function hqState(env, box, d, nowMs = Date.now()){
+  const DB = env.DB;
+  const [tel, state] = await Promise.all([
+    DB.prepare("SELECT id, iv, ct, created AS at FROM hq_box WHERE box = ? AND d = 'tel' ORDER BY id DESC LIMIT 1").bind(box).first(),
+    DB.prepare("SELECT id, iv, ct, created AS at FROM hq_box WHERE box = ? AND d = 'state' ORDER BY id DESC LIMIT 1").bind(box).first()]);
+  if (!tel && !state) return null;                                      // not a mailbox Vesper writes to
+
+  const REAL = d.REAL, P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
+  const TRAINED_ON = (lo, hi) => "(EXISTS(SELECT 1 FROM done x WHERE x.user_id = u.id AND substr(x.key, 1, 10) >= " + lo + " AND substr(x.key, 1, 10) < " + hi + ") OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + lo + " AND a.date < " + hi + "))";
+  const NEVER = "NOT EXISTS(SELECT 1 FROM done x WHERE x.user_id = u.id) AND NOT EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + ")";
+  const c72 = iso(nowMs - 3 * 864e5), c14 = iso(nowMs - 14 * 864e5), c7 = iso(nowMs - 7 * 864e5), c1 = iso(nowMs - 864e5);
+  const safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
+
+  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh] = await Promise.all([
+    safe(() => d.funnelCounts(env), null),
+    safe(() => d.sourceCounts(env), {}),
+    safe(() => d.foundingLeft(env), null),
+    safe(async () => (await DB.prepare("SELECT COUNT(*) AS n FROM users u WHERE " + REAL("u.")).first()).n, null),
+    // Card 1: members past 72 hours since joining with zero workouts (no check-off, no workout synced/logged since joining)
+    safe(() => DB.prepare("SELECT COUNT(*) AS total, SUM(" + P + ") AS with_plan, " +
+      "SUM(EXISTS(SELECT 1 FROM lifecycle_mail lm WHERE lm.user_id = u.id AND lm.kind = 'first_workout' AND lm.ok = 1)) AS app_emailed " +
+      "FROM users u WHERE " + REAL("u.") + " AND u.created <= ? AND " + NEVER).bind(c72).first(), null),
+    // Week 1 vs week 2: plan holders who joined 14+ days ago, trained in days 0-6 / days 7-13 after joining
+    safe(() => DB.prepare("SELECT COUNT(*) AS eligible, SUM(" + TRAINED_ON(D0, "date(u.created, '+7 days')") + ") AS w1, " +
+      "SUM(" + TRAINED_ON("date(u.created, '+7 days')", "date(u.created, '+14 days')") + ") AS w2 FROM users u WHERE " + REAL("u.") + " AND " + P + " AND u.created <= ?").bind(c14).first(), null),
+    safe(() => DB.prepare("SELECT SUM(u.created >= ?) AS d1, SUM(u.created >= ?) AS d7, MAX(u.created) AS last_at FROM users u WHERE " + REAL("u.")).bind(c1, c7).first(), null),
+    safe(async () => (await DB.prepare("SELECT day, SUM(CASE WHEN path LIKE 'app:%' THEN 0 ELSE n END) AS site, SUM(CASE WHEN path LIKE 'app:%' THEN n ELSE 0 END) AS app " +
+      "FROM page_views WHERE day >= ? GROUP BY day ORDER BY day").bind(day(nowMs - 13 * 864e5)).all()).results, []),
+    safe(async () => (await DB.prepare("SELECT day, signed_up, plan, trained, stuck FROM funnel_daily ORDER BY day DESC LIMIT 30").all()).results, []),
+    safe(async () => (await DB.prepare(publicEventsSQL("")).all()).results, []),
+    safe(async () => (await DB.prepare("SELECT MAX(ts) AS at FROM events WHERE kind = 'cron' AND ok = 1").first()).at, null),
+    github(env)]);
+
+  const n = v => +v || 0, f = funnel || {};
+  const v7 = visits.filter(r => r.day >= day(nowMs - 6 * 864e5));
+  const claimed = left == null ? null : d.FOUNDING_MAX - left;
+  return {
+    v: HQ_STATE_VERSION, now: iso(nowMs),
+    founding: {max: d.FOUNDING_MAX, claimed, left, ends: d.FOUNDING_END},
+    members: {total: members, ...f},
+    activation: {signed_up: n(f.signed_up), first_workout: n(f.trained), with_plan: n(f.plan),
+                 rate: f.signed_up ? Math.round(1000 * n(f.trained) / f.signed_up) / 10 : null,
+                 within_72h: {eligible: n(f.act72_eligible), trained: n(f.act72)}},
+    retention: ret ? {eligible: n(ret.eligible), week1: n(ret.w1), week2: n(ret.w2)} : null,
+    stalled_72h: stalled ? {total: n(stalled.total), with_plan: n(stalled.with_plan), app_emailed: n(stalled.app_emailed)} : null,
+    signups: signups ? {d1: n(signups.d1), d7: n(signups.d7), last_at: signups.last_at || null} : null,
+    sources: sources || {},
+    visits: {site_7d: v7.reduce((t, r) => t + n(r.site), 0), app_7d: v7.reduce((t, r) => t + n(r.app), 0), days: visits.map(r => [r.day, n(r.site), n(r.app)])},
+    history: hist.slice().reverse().map(r => [r.day, n(r.signed_up), n(r.plan), n(r.trained), n(r.stuck)]),
+    server: {cron_last_ok: cron, events_24h: events.map(r => ({kind: r.kind, ok: r.ok_24h, failed: n(r.failed_24h)}))},
+    vesper: {relay_last_seen: tel ? tel.at : null, office_at: state ? state.at : null, tel: sealed(tel), state: sealed(state)},
+    github: gh,
+    not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
+  };
+}
