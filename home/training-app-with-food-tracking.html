@@ -37,7 +37,7 @@ a{color:inherit}img{max-width:100%;display:block}
 .hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
 .tag{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(224,70,76,.12);color:#ff8a8f;font:700 12.5px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase}
 .tag i{width:7px;height:7px;border-radius:50%;background:#ff5a60;box-shadow:0 0 0 4px rgba(255,90,96,.18)}
-h1{font:800 clamp(40px,6vw,70px)/1.0 var(--f-display);letter-spacing:-.035em;margin:20px 0 18px}
+h1{font:800 clamp(38px,5.2vw,62px)/1.02 var(--f-display);letter-spacing:-.035em;margin:20px 0 18px}
 h1 em{font-style:normal;color:var(--accent-2)}
 .lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:31em;margin:0 0 26px}
 .ctas{display:flex;gap:12px;flex-wrap:wrap}
@@ -94,9 +94,6 @@ details p{margin:0 0 20px;color:var(--muted)}
 footer{color:var(--muted);font-size:13.5px;padding:24px 0 calc(44px + env(safe-area-inset-bottom,0px))}
 footer .wrap{border-top:1px solid var(--line);padding-top:24px}
 footer a{text-decoration:none}footer a:hover{color:var(--ink)}
-.rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
-.rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
 @media (max-width:900px){
   .hero{padding:30px 0 10px}
   .hero .wrap{grid-template-columns:1fr;gap:34px}
@@ -131,13 +128,13 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 </section>
 <div class="wrap">
   <section class="duo" id="how">
-    <div class="rv" style="--c:#E0464C"><span class="kicker">Training</span><h3>AI coaching for every endurance sport.</h3><ul class="ticks"><li>A week-by-week plan around the days you can train</li><li>An AI coach you can ask about any session, with your OK to read your data</li><li>Readiness from sleep, resting heart rate and HRV</li><li>Garmin, Strava and Apple Health sync</li></ul></div>
+    <div style="--c:#E0464C"><span class="kicker">Training</span><h3>AI coaching for every endurance sport.</h3><ul class="ticks"><li>A week-by-week plan around the days you can train</li><li>An AI coach you can ask about any session, with your OK to read your data</li><li>Readiness from sleep, resting heart rate and HRV</li><li>Garmin, Strava and Apple Health sync</li></ul></div>
     <div class="plus" aria-hidden="true">+</div>
-    <div class="rv" style="--c:#FF8A8F"><span class="kicker">Food</span><h3>Food tracking and nutrition guidance.</h3><ul class="ticks"><li>Log a meal with a photo, a barcode or a few words</li><li>Calorie, protein, carb and fat targets for today</li><li>Targets that add what your workouts burn</li><li>Meal prep plans with a grocery list, and race fueling</li></ul></div>
+    <div style="--c:#FF8A8F"><span class="kicker">Food</span><h3>Food tracking and nutrition guidance.</h3><ul class="ticks"><li>Log a meal with a photo, a barcode or a few words</li><li>Calorie, protein, carb and fat targets for today</li><li>Targets that add what your workouts burn</li><li>Meal prep plans with a grocery list, and race fueling</li></ul></div>
   </section>
-  <section class="blk"><span class="kicker">Built for</span><h2>Every endurance sport. One food log.</h2><p class="sub">Pick a race or a goal. The plan and your food targets build from there.</p><ul class="sports"><li class="rv" style="--c:var(--easy)"><b>Running</b><span>5K to marathon, plus 50K trail and ultra.</span></li><li class="rv" style="--c:var(--work)"><b>Triathlon</b><span>Sprint, Olympic, 70.3 and 140.6, with swim, bike and run in one week.</span></li><li class="rv" style="--c:var(--hyrox)"><b>HYROX</b><span>1 km repeats, compromised running and station work.</span></li><li class="rv" style="--c:var(--swim)"><b>Swimming</b><span>1500 m, 5K and 10K swims, open water included.</span></li><li class="rv" style="--c:var(--lift)"><b>Cycling</b><span>50K, metric century and century rides.</span></li><li class="rv" style="--c:var(--accent-2)"><b>Everyday fitness</b><span>Lose weight, build muscle, or just get fitter.</span></li></ul></section>
-  <section class="faq"><span class="kicker">Questions</span><h2>Before you sign up.</h2><details class="rv"><summary>Is Mileset free?</summary><p>The first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.</p></details><details class="rv"><summary>Which sports does it plan for?</summary><p>Running from 5K to marathon and 50K trail, triathlon from sprint to 140.6, HYROX, swim events, cycling events like century rides, and everyday fitness goals.</p></details><details class="rv"><summary>How does the food tracking work?</summary><p>Log a meal with a photo for an estimate, a barcode scan, or by typing what you ate. Your calorie target starts from your body and daily activity and goes up with the workouts you log or sync.</p></details><details class="rv"><summary>Does the AI coach read my data?</summary><p>Only if you say yes. With your OK it reads your plan, workouts, sleep and recovery to write notes and answer questions. Without it, your plan still builds and adjusts on fixed rules.</p></details><details class="rv"><summary>Does it work with my watch?</summary><p>Link Garmin or Strava once and your workouts sync on their own. On iPhone, sleep and heart data can come in from Apple Health. No watch is fine too.</p></details><details class="rv"><summary>Do I need to download anything?</summary><p>No. Mileset runs on any phone from the browser, and you can add it to your Home Screen.</p></details></section>
-  <section class="final rv">
+  <section class="blk"><span class="kicker">Built for</span><h2>Every endurance sport. One food log.</h2><p class="sub">Pick a race or a goal. The plan and your food targets build from there.</p><ul class="sports"><li style="--c:var(--easy)"><b>Running</b><span>5K to marathon, plus 50K trail and ultra.</span></li><li style="--c:var(--work)"><b>Triathlon</b><span>Sprint, Olympic, 70.3 and 140.6, with swim, bike and run in one week.</span></li><li style="--c:var(--hyrox)"><b>HYROX</b><span>1 km repeats, compromised running and station work.</span></li><li style="--c:var(--swim)"><b>Swimming</b><span>1500 m, 5K and 10K swims, open water included.</span></li><li style="--c:var(--lift)"><b>Cycling</b><span>50K, metric century and century rides.</span></li><li style="--c:var(--accent-2)"><b>Everyday fitness</b><span>Lose weight, build muscle, or just get fitter.</span></li></ul></section>
+  <section class="faq"><span class="kicker">Questions</span><h2>Before you sign up.</h2><details><summary>Is Mileset free?</summary><p>The first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.</p></details><details><summary>Which sports does it plan for?</summary><p>Running from 5K to marathon and 50K trail, triathlon from sprint to 140.6, HYROX, swim events, cycling events like century rides, and everyday fitness goals.</p></details><details><summary>How does the food tracking work?</summary><p>Log a meal with a photo for an estimate, a barcode scan, or by typing what you ate. Your calorie target starts from your body and daily activity and goes up with the workouts you log or sync.</p></details><details><summary>Does the AI coach read my data?</summary><p>Only if you say yes. With your OK it reads your plan, workouts, sleep and recovery to write notes and answer questions. Without it, your plan still builds and adjusts on fixed rules.</p></details><details><summary>Does it work with my watch?</summary><p>Link Garmin or Strava once and your workouts sync on their own. On iPhone, sleep and heart data can come in from Apple Health. No watch is fine too.</p></details><details><summary>Do I need to download anything?</summary><p>No. Mileset runs on any phone from the browser, and you can add it to your Home Screen.</p></details></section>
+  <section class="final">
     <h2>One app for the miles and the meals.</h2>
     <p>Answer a few questions and get your plan in under two minutes.</p>
     <div class="ctas"><a class="btn" href="https://app.milesetapp.com/?src=cmp-food">Claim a free-for-life spot</a></div>
@@ -149,9 +146,6 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <script>
 // Founding 100 spots left: the same live count and endpoint as the home page (home/index.html #fspots).
 fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ var el = document.getElementById("fspots"); if (el && j.left != null) el.textContent = j.left > 0 ? j.left + (j.left === 1 ? " spot" : " spots") + " left" : "All spots taken"; }).catch(function(){});
-(function(){ var els = document.querySelectorAll(".rv"); if (!("IntersectionObserver" in window)){ for (var i = 0; i < els.length; i++) els[i].classList.add("in"); return; }
-  var io = new IntersectionObserver(function(es){ es.forEach(function(x){ if (x.isIntersecting){ x.target.classList.add("in"); io.unobserve(x.target); } }); }, {rootMargin: "0px 0px -8% 0px"});
-  for (var i = 0; i < els.length; i++) io.observe(els[i]); })();
 </script>
 <script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
    (this site's localStorage, first one wins) and every "open the app" link carries it, so the app records the real channel
