@@ -57,6 +57,8 @@ h2{font:800 24px/1.2 var(--f-display);margin:30px 0 10px}
 .go{margin:-8px 0 26px}
 .btn.go-btn{min-height:54px;padding:0 28px;font-size:17px;background:#BE383E;box-shadow:0 8px 22px rgba(190,56,62,.35)}
 .btn.go-btn:hover{background:#cf434a}
+/* Nov 29: calculator -> plan handoff: the result carries into the app's plan-first flow (tests/calc_handoff.mjs) */
+.handoff{margin:4px 0 0}.handoff .btn{width:100%}
 @media(max-width:560px){.btn.go-btn{width:100%}}
 .cta{background:linear-gradient(135deg,#800000,#BE383E);border:0}
 .cta p{margin:6px 0 16px;color:#ffe3e4}
@@ -106,6 +108,7 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
   </div>
   <p class="note" id="mix"></p>
   <p class="note" id="need"></p>
+  <p class="handoff"><a class="btn" href="https://app.milesetapp.com/?src=calc-hyrox&amp;goal=hyrox">Build a HYROX plan around this</a></p>
 </section>
 
 <section class="card">
