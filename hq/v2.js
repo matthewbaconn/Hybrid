@@ -224,7 +224,7 @@ function vAdsSetup(){ const A = M.h2.ads || null; if (A && A.ready) return "";
   return `<div class="card" id="ads-setup" style="grid-column:1/-1"><h2>Turn on the $5.00/day Meta ads engine</h2>
     <p class="sub">One step: add these 3 keys to Vesper's server keys, then restart Vesper. Nothing spends until you tap Approve on the ad in the Ship Gate.</p>
     <div class="miss">${AD_KEYS.map(k => `<p class="sm"><code>${k}</code> <span class="pill" data-h="${A && !miss.includes(k) ? "ok" : "off"}">${A ? (miss.includes(k) ? "Missing" : "Set") : "Not reported yet"}</span></p>`).join("")}</div>
-    ${A && A.blocked ? `<p class="xs mut" style="margin:8px 0 0">The ad account in META_AD_ACCOUNT_ID is the one you ruled out, so it counts as missing. Use your other ad account.</p>` : ""}
+    ${A && A.blocked ? `<p class="xs mut" style="margin:8px 0 0">The ad account in <code>META_AD_ACCOUNT_ID</code> is the one you ruled out, so it counts as missing. Use your other ad account.</p>` : ""}
     <p class="xs mut" style="margin:8px 0 0">${A ? "Vesper reads these from its own server keys each time it updates HQ." : "Vesper hasn't reported its ad keys yet, so all three are shown."}</p></div>`; }
 
 function vOverview(){ return vBrief() + `<div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }

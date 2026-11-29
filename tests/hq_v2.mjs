@@ -184,9 +184,9 @@ async function run(name, ctxOpt, phone){
   check(/status\/growth\.json/.test(feed), T("raw technical text stays in System & Logs"));
   await shot("5-system");
 
-  // 8. plain words: no snake_case or raw codes outside the technical log
+  // 8. plain words: no snake_case or raw codes outside the technical log and the exact key names he types into Vesper's server keys
   for (const t of ["overview", "growth", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
-    const words = await page.evaluate(() => { const c = document.querySelector("main").cloneNode(true); for (const f of c.querySelectorAll("#rawfeed")) f.remove(); return c.innerText; });
+    const words = await page.evaluate(() => { const c = document.querySelector("main").cloneNode(true); for (const f of c.querySelectorAll("#rawfeed, #ads-setup code")) f.remove(); return c.innerText; });
     const bad = words.match(/\b\w+_\w+\b|\b\d{4}-\d\d-\d\d\b|awaiting_telegram/g);
     check(!bad, T(t + ": no underscores or raw dates on screen" + (bad ? " (" + bad.slice(0, 4).join(", ") + ")" : ""))); }
 
