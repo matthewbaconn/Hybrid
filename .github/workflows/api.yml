@@ -6,11 +6,21 @@ name: Deploy API
 #   ANTHROPIC_API_KEY      (console.anthropic.com; set a monthly spend limit there)
 # Optional, for Connect Strava: STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET (strava.com/settings/api;
 # set its Authorization Callback Domain to hybrid-api.hybridapp.workers.dev)
+#
+# Settings survive deploys (Nov 29): `wrangler deploy --keep-vars` keeps variables set in the Cloudflare dashboard
+# (for example WEEKLY_AUTO="0"), and each key is saved to Cloudflare only when it isn't there yet, so a deploy never
+# overwrites a key you changed in the dashboard. To push new key values from the repository secrets, run this
+# workflow by hand with "refresh_keys" ticked. tests/api_deploy.mjs checks this file keeps both rules.
 on:
   push:
     branches: [main]
     paths: ["api/**", "plan.js", ".github/workflows/api.yml"]   # the Worker bundles ../plan.js (Nov 16 fix)
   workflow_dispatch:
+    inputs:
+      refresh_keys:
+        description: "Overwrite the keys on Cloudflare with the repository secrets"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,8 +39,13 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      REFRESH_KEYS: ${{ inputs.refresh_keys && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check this deploy keeps settings
+        working-directory: .
+        run: node tests/api_deploy.mjs
 
       - name: Check secrets
         env:
@@ -68,17 +83,35 @@ jobs:
         run: |
           set -o pipefail
           for try in 1 2 3; do
-            if npx wrangler deploy 2>&1 | tee deploy.log; then break; fi
+            if npx wrangler deploy --keep-vars 2>&1 | tee deploy.log; then break; fi
             [ "$try" = 3 ] && { echo "::error::Deploy failed 3 times; see the log above."; exit 1; }
             echo "Retrying in 15 s…"; sleep 15
           done
           url=$(grep -o 'https://[a-z0-9.-]*workers\.dev' deploy.log | head -1)
           echo "url=$url" >> "$GITHUB_ENV"
 
+      - name: List the keys already on Cloudflare
+        run: |
+          # Names only (wrangler never shows values). If the list can't be read, every key counts as missing,
+          # which saves it from the repository secret: the same thing every deploy did before Nov 29.
+          npx wrangler secret list 2>/dev/null > ../have-keys.txt || : > ../have-keys.txt
+          cat > ../put_key.sh <<'SH'
+          put_key() {
+            if [ -z "$REFRESH_KEYS" ] && grep -q "\"$1\"" "$GITHUB_WORKSPACE/have-keys.txt"; then
+              echo "$1 is already on Cloudflare; kept."
+              cat > /dev/null
+              return 0
+            fi
+            npx wrangler secret put "$1"
+          }
+          SH
+
       - name: Save the AI key
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY
+        run: |
+          . ../put_key.sh
+          printf '%s' "$ANTHROPIC_API_KEY" | put_key ANTHROPIC_API_KEY
 
       - name: Save the Strava keys (optional)
         env:
@@ -86,15 +119,17 @@ jobs:
           SSEC: ${{ secrets.STRAVA_CLIENT_SECRET }}
         run: |
           if [ -z "$SID" ] || [ -z "$SSEC" ]; then echo "::warning::Strava keys not added yet (STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET). Connect Strava stays off."; exit 0; fi
-          printf '%s' "$SID" | npx wrangler secret put STRAVA_CLIENT_ID
-          printf '%s' "$SSEC" | npx wrangler secret put STRAVA_CLIENT_SECRET
+          . ../put_key.sh
+          printf '%s' "$SID" | put_key STRAVA_CLIENT_ID
+          printf '%s' "$SSEC" | put_key STRAVA_CLIENT_SECRET
 
       - name: Save the mailing address for email footers (optional; US CAN-SPAM)
         env:
           ADDR: ${{ secrets.MAIL_ADDRESS }}
         run: |
           if [ -z "$ADDR" ]; then echo "::warning::MAIL_ADDRESS not added yet. Marketing emails (day-7 nudge) must stay off until it is."; exit 0; fi
-          printf '%s' "$ADDR" | npx wrangler secret put MAIL_ADDRESS
+          . ../put_key.sh
+          printf '%s' "$ADDR" | put_key MAIL_ADDRESS
 
       - name: Notification keys (made once, kept on Cloudflare)
         run: |
