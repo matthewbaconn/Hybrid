@@ -29,7 +29,8 @@ const PRIV = {v: 1, t: iso(1),
   d: [{id: "worker", s: "i", last: iso(20), next: iso(-37), runs: 7}, {id: "growth-sprint", s: "i", last: iso(200), next: iso(-600), runs: 1}],
   f: [[iso(20), "worker", "ok", "TEST ship gate: #118 live"], [iso(90), "growth-sprint", "failed", "TEST growth-sprint timeout in status/growth.json"]],
   a: [{k: "email", id: "nudge-17", who: "Ana Runner", title: "First-workout check-in", trigger: "No workout 72 hours after joining", preview: "Hi Ana, it's Matthew. What got in the way of Day 1? TEST", why: "Gmail checked: no earlier mail to her"},
-      {k: "pr", repo: "vesper-relay", n: 77, title: "TEST Vesper upgrade", url: "", why: "protected: needs your tap"}],
+      {k: "pr", repo: "vesper-relay", n: 77, sha: "ab".repeat(20), title: "TEST Vesper upgrade", url: "", why: "protected: needs your tap"},
+      {k: "pr", repo: "vesper-relay", n: 78, sha: "not-a-sha", title: "TEST second upgrade", url: "", why: "protected: needs your tap"}],
   money: {today: 0.67, today_cap: 5, month: 8.27, month_cap: 17}, inc: {rows: []}, x: {},
   hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
         brief: {lines: ["TEST overnight: the ship gate shipped one fix."]}}};
@@ -133,6 +134,17 @@ async function run(name, ctxOpt, phone){
   await wait(() => true, null, 300); await page.waitForTimeout(500);
   const rj = cmds.find(c => c.t === "text" && /^Rejected in HQ: the email to Ana/.test(c.text));
   check(rj && /\[nudge-17\]/.test(rj.text) && !cmds.some(c => /send/i.test(c.t)), T("Reject on an email only records the decision with Vesper; nothing is sent"));
+  // 4b. one daily batch (Nov 29, "I want that"): Approve all sends one sealed command per item, each with its version
+  check(/Approve all \(2\)/.test(await txt("#gate")), T("Approve all counts everything still waiting (2 Vesper upgrades)"));
+  const before = cmds.length; await page.click("#gate [data-all]"); await page.waitForTimeout(150);
+  check(/Tap again to approve all 2/.test(await txt("#gate")) && cmds.length === before, T("one tap arms Approve all; nothing is sent yet"));
+  await page.click("#gate [data-all]");
+  await wait(() => !/TEST second upgrade/.test(document.querySelector("#gate .gate").textContent.split("Approved")[0]));
+  await page.waitForTimeout(400);
+  const ins = cmds.slice(before).filter(c => c.t === "install");
+  check(ins.length === 2 && ins.some(c => c.n === 77 && c.sha === "ab".repeat(20)) && ins.some(c => c.n === 78 && !("sha" in c)),
+    T("second tap sends one install per upgrade, carrying the version HQ showed (a malformed one is left out)"));
+  check(!(await page.isVisible("#gate [data-all]")) && /Approved Vesper upgrade #77/.test(await txt("#gate")), T("after Approve all the gate is clear and each decision shows as sent"));
   check(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(await page.innerText("body")), T("no email address anywhere on the page"));
   await shot("2-overview");
 

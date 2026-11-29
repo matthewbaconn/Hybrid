@@ -74,6 +74,7 @@ function gateItems(m){ const P = m.P || {}, out = [], t = Date.now();
     if (a.k === "pr" && a.repo === "Hybrid") continue;            // app changes come from GitHub's own list above
     const kind = a.k === "pr" ? "upgrade" : a.k === "email" ? "email" : /spend|ads?|budget/i.test(a.k || "") ? "spend" : /server|infra|upgrade/i.test(a.k || "") ? "server" : "ask";
     out.push({key: (a.k || "x") + ":" + (a.repo || "") + (a.id || a.n || String(a.title || "").replace(/\d+/g, "#")), kind, n: a.n, ref: a.id || "", url: a.url,
+      sha: /^[0-9a-f]{7,40}$/.test(String(a.sha || "")) ? String(a.sha) : "",
       title: plain(a.title), why: plain(a.why || ""), who: a.who ? String(a.who).split(/[\s@]/)[0] : "", trigger: plain(a.trigger || ""), preview: String(a.preview || ""), cost: a.cost}); }
   return out.filter(c => !DEC[c.key] && HQ.optv("ship:" + c.n) !== 1 && HQ.optv("hold:" + c.n) !== 1 && !(HQ.optv("defer:" + c.key) > t)); }
 function autos(m){ const d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -131,13 +132,17 @@ function vItem(it){ const armed = UI.arm && UI.arm.startsWith(it.key + "|") && D
     ${it.url ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
     <div class="acts"><button class="btn yes" data-dec="yes" data-k="${esc(it.key)}"${blocked ? " disabled title=\"Paused: today's spend cap is reached\"" : ""}>${armed === "yes" ? "Tap again to approve" : "Approve"}</button>
       <button class="btn no" data-dec="no" data-k="${esc(it.key)}">${armed === "no" ? "Tap again to reject" : "Reject"}</button></div></article>`; }
+function batchable(G){ return G.filter(it => !(HQ.pauseState().paused && it.kind !== "pr")); }   // what Approve all covers: what a single Approve could send now
+async function approveAll(){ const items = batchable(M.gate.slice()); for (const it of items) await decide(it, true); }   // one sealed command per item, each honoured once
 const DST = {queued: "With Vesper", sending: "Sending", awaiting_telegram_approval: "Vesper is asking you to confirm", running: "Vesper is on it", completed: "Done",
   rejected: "Vesper didn't run it", failed: "It failed", manual: "Copied for you to send", offline: "Sends when you're back online"};
 function decRow(d){ const r = S.out.find(x => x.id === d.id), st = r ? DST[r.st] || r.st : "Sent";
   return `<div class="row"><div class="g done"><b>${esc(d.label)}</b><span>${esc(st + " · " + ago(d.at))}</span></div></div>`; }
 function vGate(){ const G = M.gate, dec = Object.entries(DEC).sort((a, b) => b[1].at - a[1].at).slice(0, 5);
   const A = M.autos, ok = A.filter(r => r[2] !== false && r[2] !== 0).length;
-  let h = `<section class="card" id="gate"><h2>Ship Gate</h2><p class="sub">Only things waiting for your OK. Approve or Reject passes your decision to Vesper, which carries it out through its normal approval path.</p><div class="gate">`;
+  const all = batchable(G), armedAll = UI.arm === "all|yes" && Date.now() - UI.armT < 5e3;
+  let h = `<section class="card" id="gate"><h2>Ship Gate</h2><p class="sub">Everything waiting for your OK, in one list. Approve all at once or one by one: your Approve is the final OK, and Vesper carries it out through its normal approval path.</p><div class="gate">`;
+  if (all.length > 1) h += `<div class="acts all"><button class="btn yes" data-all="yes">${armedAll ? "Tap again to approve all " + all.length : "Approve all (" + all.length + ")"}</button></div>`;
   h += G.length ? G.map(vItem).join("") : empty(HQ.keyStr() ? "Nothing is waiting for you. New founder emails, app changes that need you, and spend or server changes land here." : "Unlock HQ to see what's waiting for you.");
   if (dec.length) h += `<div class="rows">${dec.map(([, d]) => decRow(d)).join("")}</div>`;
   h += `<details class="auto" data-open="autos"${UI.open.has("autos") ? " open" : ""}><summary>${A.length} background task${A.length === 1 ? "" : "s"} ran automatically today${A.length && ok < A.length ? " (" + (A.length - ok) + " didn't finish)" : ""} ▾</summary>${A.length ? `<ul>${A.slice(0, 40).map(r => `<li>${esc(when(toMs(r[0])))} · ${esc(ROLE(r[1]))}${r[2] === false || r[2] === 0 ? " · didn't finish" : ""}</li>`).join("")}</ul>` : ""}</details>`;
@@ -296,7 +301,7 @@ document.addEventListener("input", e => { if (e.target.id === "q"){ UI.q = e.tar
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "ukey") tryUnlock(); if (e.key === "Enter" && e.target.id && e.target.id.startsWith("ask-")) devSend(e.target.id.slice(4)); });
 async function decide(it, yes){ let cmd, label;
   if (it.kind === "pr"){ cmd = yes ? {t: "ship", n: it.n} : {t: "hold", n: it.n}; label = (yes ? "Approved" : "Rejected") + " app change #" + it.n; }
-  else if (it.kind === "upgrade"){ cmd = yes ? {t: "install", n: it.n} : {t: "text", text: "Rejected in HQ: don't install Vesper upgrade #" + it.n + "."}; label = (yes ? "Approved" : "Rejected") + " Vesper upgrade #" + it.n; }
+  else if (it.kind === "upgrade"){ cmd = yes ? Object.assign({t: "install", n: it.n}, it.sha ? {sha: it.sha} : {}) : {t: "text", text: "Rejected in HQ: don't install Vesper upgrade #" + it.n + "."}; label = (yes ? "Approved" : "Rejected") + " Vesper upgrade #" + it.n; }
   else { const what = it.kind === "email" && it.who ? "the email to " + it.who + (it.title ? " (" + it.title + ")" : "") : it.title;
     cmd = {t: "text", text: (yes ? "Approved in HQ: " : "Rejected in HQ: ") + what + (it.ref ? " [" + it.ref + "]" : "")}; label = (yes ? "Approved: " : "Rejected: ") + cut(what, 70); }
   const rec = await HQ.send(cmd, label); if (!rec) return;
@@ -309,6 +314,9 @@ document.addEventListener("click", e => {
   const d = e.target.closest("[data-dec]"); if (d){ const it = M.gate.find(x => x.key === d.dataset.k); if (!it) return; const want = d.dataset.dec + "";
     if (UI.arm === it.key + "|" + want && Date.now() - UI.armT < 5e3){ UI.arm = ""; d.disabled = true; decide(it, want === "yes"); return; }
     UI.arm = it.key + "|" + want; UI.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
+  const all = e.target.closest("[data-all]"); if (all){
+    if (UI.arm === "all|yes" && Date.now() - UI.armT < 5e3){ UI.arm = ""; all.disabled = true; approveAll(); return; }
+    UI.arm = "all|yes"; UI.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
   const ds = e.target.closest("[data-devsend]"); if (ds) return devSend(ds.dataset.devsend);
   const g = e.target.closest("[data-govee]"); if (g) HQ.send({t: "text", text: "From HQ, for the Govee lights (control_govee): turn the lights " + g.dataset.govee + "."}, "Govee lights " + g.dataset.govee);
   const b = e.target.closest("[data-beat]"); if (b) setTab(b.dataset.beat === "workers" || b.dataset.beat === "relay" || /mac|stark|govee/.test(b.dataset.beat) ? "system" : "overview"); });

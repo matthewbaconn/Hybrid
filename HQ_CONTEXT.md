@@ -84,3 +84,22 @@ HQ already reads these if present; until then it says "not connected yet" or "no
 - Never use the Meta ad account the owner has ruled out.
 - App changes ship only through the hourly ship gate; changes marked `NEEDS MATTHEW` wait for his OK.
 - Plain English on the Overview and Growth tabs; raw logs only in System & Logs.
+
+## The owner's decisions (Nov 29, 2026)
+He picked these on Nov 29 ("Yes, go with your picks"). Keep every HQ change in line with them.
+1. **Email approval:** reviewed outreach and member nudge emails send without asking (up to 15 first-time emails a
+   day). Replies stay on cards. Every other outbound email waits for his Approve in the Ship Gate.
+2. **72-hour stalled-member check-ins: off.** The app's own first-workout email covers it; nothing extra is sent.
+3. **One brain:** Claude Duet decides; Vesper computes and carries out. Vesper stops its own planning alongside Duet.
+4. **The HQ tap is the final OK.** No second confirmation in Telegram or anywhere else.
+5. **Old member emails:** new ones stop going into the repo and the current files are cleaned; git history is not
+   rewritten.
+
+## One daily approval batch (Nov 29: "I want that")
+The Ship Gate is the one list of everything waiting for his OK: held app changes, Vesper upgrades, ads and spend,
+founder emails, server and data changes. **Approve all** (two taps, shown when two or more things wait) sends one sealed
+command per item, exactly as if he had approved each one, so Vesper judges and honours each once. A Vesper upgrade's
+Approve carries the version HQ showed (`sha`), and Vesper refuses it if the upgrade changed since. Small low-risk
+changes such as website wording keep shipping through the hourly ship gate without him, and show in HQ afterward.
+Spending, public posts, server and data changes and member emails keep the rules above. While the spend cap pause is
+on, Approve all skips everything but app changes, like the single Approve.
