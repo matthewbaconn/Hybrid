@@ -176,7 +176,7 @@ function retFor(req){ return returnFor(req.headers.get("Origin") || ""); }
    milesetapp.com (Nov 21) and hybrdrunning.com serve the same pages; api/domains.mjs decides what moves where and when
    (the MILESET_DOMAIN switch). The oldest hybridrunnin.com addresses forward too. An old app address keeps serving the
    app, which moves a browser tab (and its login) to the new one itself. */
-const PAGES = "https://matthewbaconn.github.io/Hybrid";
+const PAGES = "https://mileset-site.pages.dev";   // Nov 28, 2026: site files on Cloudflare Pages (project mileset-site, deployed by .github/workflows/pages.yml)
 async function site(req, host, env, ctx){
   const u = new URL(req.url);
   const go = siteRoute(host, u.pathname, u.search, env);
@@ -190,7 +190,7 @@ async function site(req, host, env, ctx){
   const r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
   const loc = h.get("Location");
-  if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^\/Hybrid(\/home)?/, "") + l.search); }
+  if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
   h.delete("x-github-request-id"); h.set("X-Content-Type-Options", "nosniff");
   // Nov 16: no other website may show Mileset inside a frame (a hidden frame could trick a signed-in member into tapping
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
