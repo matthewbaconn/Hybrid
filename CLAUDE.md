@@ -125,6 +125,16 @@ and what they are and I should be allowed to say something like 'I don't like th
 Existing scheduled tasks keep running as approved: daily 10:47 health check/auto-fix, Monday member
 email (now sent by the Worker, see above). Instagram posts are scheduled in Buffer (free plan: max 10 queued).
 
+## Stay caught up (Matthew, Nov 29, 2026: "i want everyone to always be caught up with each other")
+Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one timeline: the Vesper MCP feed.
+- Before any status answer, briefing or "what's waiting on me": call Vesper `read_recent_events` (hours 24, or since
+  your last check) and check Gmail sent mail and drafts. Never report something as waiting, drafted or unsent from a
+  routine's prompt or an old note alone; confirm it's still true first.
+- After anything you do that others should know (PR merged or opened, email sent or drafted, schedule changed,
+  scheduled task paused, upgrade installed): call `log_event` with one plain line (source duet, prefix "Claude Code:").
+- Vesper logs installs, scorecard refreshes, device results and every team report there on its own.
+- Site visit counts include Matthew's own visits unless they're filtered; never draw conversion rates from them.
+
 ## How you work
 - You (Opus/Sonnet) own strategy, architecture and real feature work with Matthew.
 - Hand routine work to the Haiku subagents in `.claude/agents/` to save his Pro limit:
