@@ -181,7 +181,7 @@ function retFor(req){ return returnFor(req.headers.get("Origin") || ""); }
    milesetapp.com (Nov 21) and hybrdrunning.com serve the same pages; api/domains.mjs decides what moves where and when
    (the MILESET_DOMAIN switch). The oldest hybridrunnin.com addresses forward too. An old app address keeps serving the
    app, which moves a browser tab (and its login) to the new one itself. */
-const PAGES = "https://matthewbaconn.github.io/Hybrid";
+const PAGES = "https://mileset-site.pages.dev";   // Nov 28, 2026: site files on Cloudflare Pages (project mileset-site, deployed by .github/workflows/pages.yml)
 async function site(req, host, env, ctx){
   const u = new URL(req.url);
   const go = siteRoute(host, u.pathname, u.search, env);
@@ -195,7 +195,7 @@ async function site(req, host, env, ctx){
   const r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
   const loc = h.get("Location");
-  if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^\/Hybrid(\/home)?/, "") + l.search); }
+  if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
   h.delete("x-github-request-id"); h.set("X-Content-Type-Options", "nosniff");
   // Nov 16: no other website may show Mileset inside a frame (a hidden frame could trick a signed-in member into tapping
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
@@ -967,9 +967,18 @@ async function sourceCounts(env){
   const P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
   const K = "CASE WHEN COALESCE(NULLIF(u.src, ''), 'unknown') IN ('unknown', 'direct') AND u.src_answer IS NOT NULL AND u.src_answer != 'skip' " +
     "THEN 'said-' || u.src_answer ELSE COALESCE(NULLIF(u.src, ''), 'unknown') END";
-  const rows = (await env.DB.prepare("SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained FROM users u WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
-  const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0};
+  // Workout #1 and #2 within 7 days (Nov 28): distinct days with a check-off or a synced/logged workout in the member's
+  // first 7 days (sign-up day + 6). w1_7d = 1+ such days, w2_7d = 2+, plan holders only, so Vesper can grade each
+  // angle by who came back for a second workout instead of by clicks. Counts only.
+  const IN7 = c => c + " >= substr(u2.created, 1, 10) AND " + c + " < date(u2.created, '+7 days')";
+  const W = "WITH w AS (SELECT user_id, COUNT(*) AS n FROM (" +
+    "SELECT d.user_id AS user_id, substr(d.key, 1, 10) AS dd FROM done d JOIN users u2 ON u2.id = d.user_id WHERE " + IN7("substr(d.key, 1, 10)") +
+    " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + IN7("a.date") + ") GROUP BY user_id) ";
+  const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+    "SUM(" + P + " AND COALESCE(w.n, 0) >= 1) AS w1_7d, SUM(" + P + " AND COALESCE(w.n, 0) >= 2) AS w2_7d " +
+    "FROM users u LEFT JOIN w ON w.user_id = u.id WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
+  const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0, w1_7d: r.w1_7d || 0, w2_7d: r.w2_7d || 0};
   return out;
 }
 async function saveFunnelDaily(env){
@@ -1130,7 +1139,7 @@ async function day7Nudges(env){
   }
 }
 /* first-workout reminder (B7, Matthew approved Nov 15: "Let's do 1"; member contact policy): once per member ever,
-   3+ days after they signed up, once their plan has been unchanged for a day (Nov 18: 7 of 12 plan holders had changed
+   12+ hours after they signed up (Nov 28, was 3+ days), once their plan has been unchanged for 2 hours (was a day) (Nov 18: 7 of 12 plan holders had changed
    their plan in the last 3 days, and each change used to restart the 3-day wait) and has had sessions since, when they have never checked off a
    workout and nothing has synced. One push if they turned notifications on, otherwise one email (never to unsubscribed,
    test or owner accounts, never within 48 h of another email). 9 am-7 pm their time. Uses the plan only, never Strava data. */
@@ -1142,7 +1151,7 @@ async function firstWorkoutNudges(env){
     // linking a watch used to switch the reminder off for good (Nov 26, incident activation-none-trained)
     "AND NOT EXISTS (SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= substr(u.created, 1, 10)) " +
     "AND NOT EXISTS (SELECT 1 FROM lifecycle_mail l WHERE l.user_id = u.id AND l.kind = 'first_workout') LIMIT 20"
-  ).bind(iso(3), iso(1)).all()).results;   // 3+ days a member, plan unchanged for a day: tweaking the plan no longer pushes it back 3 days
+  ).bind(iso(0.5), iso(2 / 24)).all()).results;   // 12+ hours a member, plan unchanged for 2 hours (Nov 28: was 3 days and 1 day)
   if (!rows.length) return;
   const bulk = await env.DB.prepare("SELECT 1 FROM mail_sent WHERE sent_at > ? AND sent > 0").bind(iso(2)).first();
   for (const u of rows){
@@ -1172,16 +1181,16 @@ async function firstWorkoutMail(env, id, name, email, when, title){
   const first = String(name || "").trim().split(/\s+/)[0] || "there", esc2 = x => String(x).replace(/[<>&"]/g, "");
   const unsub = API_BASE(env) + "/api/unsubscribe?u=" + id + "&s=" + (await mailSig(env, id));
   const paras = ["Hey " + first + ",",
-    "Your Mileset plan has been ready for a few days, and no workout is checked off yet. That's normal. The first one is the hardest to start.",
+    "Your Mileset plan is ready, and no workout is checked off yet. That's normal. The first one is the hardest to start.",
     when + ": " + title + ". Open it for the steps and paces. Can't do it that day? Tap Move it and pick a day that works.",
     "When it's done, tap I did it on Today. If your runs sync from Strava or Garmin, they check off on their own.",
     "Is something getting in the way? Reply and tell me. I read every reply."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") +
-    '<p style="margin:22px 0"><a href="https://app.hybrdrunning.com/?m=1#today" style="display:inline-block;background:#800000;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open today\'s workout</a></p>' +
+    '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?src=x-nudge-auto&amp;m=1#today" style="display:inline-block;background:#800000;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open today\'s workout</a></p>' +
     '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this once, because you built a Mileset plan.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
-  const text = paras.join("\n\n") + "\n\nOpen today's workout: https://app.hybrdrunning.com/?m=1#today\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
+  const text = paras.join("\n\n") + "\n\nOpen today's workout: https://app.milesetapp.com/?src=x-nudge-auto&m=1#today\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Your first workout, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   return !!(r && r.ok);
 }

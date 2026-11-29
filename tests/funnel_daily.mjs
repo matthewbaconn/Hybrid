@@ -91,6 +91,21 @@ try {
   ok(owner.funnel && owner.funnel.workout === 3 && owner.funnel.trained === 3 && owner.funnel.checked_off === 1 && owner.funnel.returned === 3 && owner.funnel.stuck === 2 && owner.funnel.stuck_back === 1 && owner.funnel.pm_shown === 3 && owner.funnel.pm_sent === 1, "owner's Members funnel: workout = trained (" + JSON.stringify(owner.funnel) + ")");
   const other = await fetch(API + "/api/admin/funnel", {headers: {Authorization: "Bearer " + tok.Checked}});
   ok(other.status === 403, "a member can't read the funnel (" + other.status + ")");
+  // Workout #1 and #2 within 7 days per source (Nov 28): distinct training days in days 0-6 after sign-up, plan holders only.
+  // Planonly: check-offs on day 0 and day 2 -> 2 days. Checked: two check-offs on the same day 0 -> 1 day (its day-9 one
+  // is outside). Quick: synced run on day 1 -> 1 day. Noplan trains twice but has no plan; Robot is a test account;
+  // Old's only run is from before joining.
+  sql(`INSERT INTO done (user_id, key) VALUES ('${id.Planonly}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Planonly}', '${day(-8)}-1');
+       INSERT INTO done (user_id, key) VALUES ('${id.Checked}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Checked}', '${day(-10)}-1');
+       INSERT INTO done (user_id, key) VALUES ('${id.Noplan}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Noplan}', '${day(-9)}-0');
+       INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-9)}-0');`);
+  await tick();
+  let bsw = {}; try { bsw = JSON.parse((sql("SELECT by_source FROM funnel_daily ORDER BY day DESC LIMIT 1")[0] || {}).by_source || "{}"); } catch(e){}
+  const sw = k => Object.values(bsw).reduce((a, v) => a + (v[k] || 0), 0);
+  ok(sw("w1_7d") === 3, "by_source w1_7d: plan holders with a workout in their first 7 days (Planonly, Checked, Quick) (" + JSON.stringify(bsw) + ")");
+  ok(sw("w2_7d") === 1, "by_source w2_7d: only Planonly trained on 2 different days; two check-offs on one day count once (" + sw("w2_7d") + ")");
+  ok(Object.values(bsw).every(v => v.w2_7d <= v.w1_7d && v.w1_7d <= v.trained), "per source: w2_7d <= w1_7d <= trained");
+  ok(sw("trained") === (sql("SELECT trained FROM funnel_daily ORDER BY day DESC LIMIT 1")[0] || {}).trained, "per-source trained still adds up to funnel_daily.trained");
 } catch(e){ ok(false, "test crashed: " + (e && e.message) + " " + (e && e.cause && e.cause.message) + " " + (e && e.stack || "").split("\n").slice(1,3).join(" ")); }
 stop();
 console.log(failed ? failed + " check(s) failed" : "ALL PASS");
