@@ -49,6 +49,12 @@ try {
   await p.waitForSelector("#authform", {timeout: 5000});
   t(await p.locator("#a-saveplan").count() === 1 && /Your plan is ready/.test(await p.innerText("#a-saveplan")), "after the 4 steps: the account form says the plan is ready to save");
   t(await p.inputValue("#a-name") === "Vis", "the first name typed in the plan is already in the account form");
+  // Preview your hybrid week (Nov 28): their own first week, before the email field
+  t(await p.locator("#a-preview").count() === 1 && await p.locator("#a-preview li").count() === 7, "the account form shows a 7-day 'Preview your hybrid week' built from their answers");
+  const pv = await p.innerText("#a-preview");
+  t(/Preview your hybrid week/.test(pv) && /Half/i.test(pv) && /3 lifting days/.test(pv), "the preview names their race goal and their 3 lifting days (" + pv.split("\n").slice(0, 2).join(" | ") + ")");
+  t(await p.evaluate(() => { const a = document.getElementById("a-preview"), e = document.getElementById("a-email"); return !!(a && e && (a.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "the sample week comes before the email field");
+  t(!calls.some(c => c.startsWith("PUT /api/profile") || c.startsWith("POST /api/signup")), "showing the preview sends nothing to the server");
   t(!calls.some(c => c.startsWith("PUT /api/profile")), "nothing was saved to the server before an account exists");
   t(await p.evaluate(() => !!JSON.parse(localStorage.getItem("hp-pending") || "null")), "the finished plan is kept in the browser in case they reload");
   await p.click('#authform [data-act="authback"]');
