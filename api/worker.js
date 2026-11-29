@@ -66,10 +66,15 @@ async function auth(req, env){
   await touchSeen(env, row.id);
   return row;
 }
-/* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). Members whose sign-up has no
-   source (no ?src= tag) are asked ONCE, optionally: "How did you hear about Mileset?". The answer (or "skip") goes in
-   users.src_answer (add-only migration 0030) and never overwrites the tagged src. Owner-only while in PREVIEW. */
-const SRC_ANSWERS = ["friend", "matthew", "instagram", "search", "club", "other", "skip"];
+/* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). The answer goes in
+   users.src_answer (add-only migration 0030) and never overwrites the tagged src.
+   Nov 29 (Matthew: "Do both", to "ask every new member where they heard of you"): the sign-up form asks it, required,
+   of EVERY new member, tagged or not, so both the ?src= tag and the answer are kept. "Other" carries a short typed note
+   in users.src_note (add-only migration 0039). The API still accepts a sign-up without an answer (an older app cached on
+   a phone, scripts), and those members get the one-time optional card on Today below, as before.
+   "club" was "A run club or gym" until Nov 29; it is "A run club" now and gyms are "gym". */
+const SRC_ANSWERS = ["instagram", "tiktok", "friend", "matthew", "search", "gym", "club", "creator", "other", "skip"];
+const srcNote = (a, n) => a === "other" ? String(n || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || null : null;
 async function askSource(env, user){
   if (!(await previewOk(env, user, "source"))) return false;
   try {
@@ -1460,6 +1465,11 @@ async function route(req, env, path, ctx){
     if (/^[a-z0-9_-]{1,48}$/.test(src)){   // first link source (?src=), for sign-ups by channel; never blocks the sign-up
       try { await env.DB.prepare("UPDATE users SET src = ? WHERE id = ?").bind(src, id).run(); } catch(e){ console.log("src", e && e.message); }
     }
+    // "Where did you hear about Mileset?" from the sign-up form (Nov 29): kept beside the tag; a missing or unknown answer never blocks the sign-up
+    const heard = String(b.heard || "");
+    if (heard !== "skip" && SRC_ANSWERS.includes(heard)){
+      try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
+    }
     if (ctx && !/@example\.com$/.test(email)){
       ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
       ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
@@ -1750,7 +1760,7 @@ async function route(req, env, path, ctx){
     if (!(await previewOk(env, user, "source"))) throw new HttpError(404, "Not found.");
     const b = await body(req), a = String((b && b.answer) || "");
     if (!SRC_ANSWERS.includes(a)) throw new HttpError(400, "Pick one of the answers.");
-    await env.DB.prepare("UPDATE users SET src_answer = ? WHERE id = ? AND src_answer IS NULL").bind(a, user.id).run();
+    await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ? AND src_answer IS NULL").bind(a, srcNote(a, b && b.note), user.id).run();
     return {ok: true};
   }
   if (M === "GET" && path === "/api/me"){

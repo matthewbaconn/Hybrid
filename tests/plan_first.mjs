@@ -64,7 +64,7 @@ try {
   t(await p.inputValue("#s-w") === "182", "...with every answer kept");
   await p.click('[data-act="next"]');
   await p.click('[data-act="next"]'); await p.waitForSelector("#a-saveplan", {timeout: 5000});
-  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
   await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(calls.some(c => c === 'PROFILE {"goal":"half","name":"Vis"}'), "signing up saves the plan they built (" + calls.filter(c => c.startsWith("PROFILE")).join(",") + ")");
   t(calls.indexOf("POST /api/signup") < calls.findIndex(c => c.startsWith("PUT /api/profile")), "the plan is saved after the account is made");
@@ -75,7 +75,7 @@ try {
   ({ctx, p, calls} = await page());
   await steps(p); await p.click('[data-act="next"]'); await p.waitForSelector("#authform");
   await p.reload(); await p.waitForSelector(".welcome h1");
-  await p.click('.welcome [data-act="authsignup"]'); await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.click('.welcome [data-act="authsignup"]'); await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
   await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(calls.some(c => c.startsWith('PROFILE {"goal":"half"')), "after a reload, signing up still saves the plan they built");
   await ctx.close();
