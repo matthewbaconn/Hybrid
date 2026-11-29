@@ -1,5 +1,6 @@
-// "Where did you hear about Mileset?" at sign-up (Nov 29, 2026; Matthew: "Do both"). Every new member is asked, required,
-// tagged or not; the ?src= tag and the answer are both kept; "Other" keeps a short typed note; an old app that sends no
+// "Where did you hear about Mileset?" at sign-up (Nov 29, 2026; Matthew: "Do both"). Every new member is asked, tagged
+// or not; optional since later Nov 29 (Matthew: "yes" to letting new members skip it): a skip saves as "skip" and Today
+// doesn't ask again; the ?src= tag and the answer are both kept; "Other" keeps a short typed note; an old app that sends no
 // answer can still sign up (and gets the optional Today card instead); the funnel counts an untagged answer as said-<answer>.
 // Part 1: the real sign-up form in a browser, API mocked. Part 2: the real Worker code on a throwaway in-memory database
 // (node:sqlite standing in for D1, every migration applied; never live data). No install needed beyond Playwright.
@@ -59,7 +60,8 @@ t((await call("GET", "/api/me", oldTok)).j.features.source === true, "...and get
 r = await signup(`bogus-${id}@sigsrc.test`, {heard: "nonsense"});
 t(r.status === 200 && row(`bogus-${id}@sigsrc.test`).src_answer === null, "an unknown answer is ignored, never blocks the sign-up");
 r = await signup(`skip-${id}@sigsrc.test`, {heard: "skip"});
-t(row(`skip-${id}@sigsrc.test`).src_answer === null, "'skip' isn't an answer at sign-up");
+t(r.status === 200 && row(`skip-${id}@sigsrc.test`).src_answer === "skip" && row(`skip-${id}@sigsrc.test`).src_note === null, "skipping at sign-up saves as skip, no channel");
+t((await call("GET", "/api/me", r.j.token)).j.features.source === false, "...and a member who skipped isn't asked again on Today");
 const newTok = (await call("POST", "/api/login", null, {email: `plain-${id}@sigsrc.test`, password: "password123"})).j.token;
 t((await call("GET", "/api/me", newTok)).j.features.source === false, "a member who answered at sign-up is not asked again on Today");
 t((await call("POST", "/api/account/source", oldTok, {answer: "other", note: "podcast"})).status === 200, "Today card answer saves");
@@ -75,6 +77,7 @@ else {
   const bs = JSON.parse(fd.by_source);
   t(bs["ig_bio"] && bs["ig_bio"].signed_up >= 1, "funnel: tagged member counted under the tag");
   t(bs["said-tiktok"] && bs["said-tiktok"].signed_up >= 1, "funnel: untagged member counted under said-<answer>");
+  t(!bs["said-skip"], "funnel: a skip is never counted as a channel");
 }
 
 // ---------- part 1: the sign-up form ----------
@@ -100,9 +103,15 @@ if (!process.env.NO_BROWSER){
   t(await p.isVisible("#a-heard"), "the sign-up form shows the question");
   t((await p.$$eval("#a-heard [data-act=heardpick]", x => x.map(e => e.textContent))).join("|") === "Instagram|TikTok|A friend|Matthew told me|Google search|A coach or gym|A run club|A creator or ambassador|Other", "it lists the 9 answers");
   t(!(await p.isVisible("#a-heard-note")), "the Other box is hidden until Other is picked");
+  t(/optional/i.test(await p.textContent("#a-heard-l")), "the question says it's optional");
   await submit(p);
-  t(sent.length === 0 && /Pick where you heard/.test(await p.textContent("#authform .err")), "it's required: no pick, no sign-up, and a plain message");
-  t(await p.inputValue("#a-email") !== "" && await p.isChecked("#a-agree") && await p.inputValue("#a-pass") === "testpass123", "typed fields, the password too, survive the error");
+  t(sent.length === 1 && sent[0].heard === "skip" && sent[0].src === "ig_bio" && !(await p.textContent("#authform .err")).includes("Pick where"), "it's optional: no pick still signs up, sent as skip with the tag kept");
+  t(await p.inputValue("#a-email") !== "" && await p.isChecked("#a-agree") && await p.inputValue("#a-pass") === "testpass123", "typed fields, the password too, survive a server error");
+  await p.click('[data-act=heardpick][data-v=tiktok]'); await p.click('[data-act=heardpick][data-v=tiktok]');
+  t(await p.getAttribute('[data-act=heardpick][data-v=tiktok]', "aria-pressed") === "false", "tapping the picked answer again clears it");
+  await submit(p);
+  t(sent.length === 2 && sent[1].heard === "skip", "...and a cleared pick sends skip");
+  sent.length = 0;
   await p.click('[data-act=heardpick][data-v=instagram]');
   t(await p.getAttribute('[data-act=heardpick][data-v=instagram]', "aria-pressed") === "true" && await p.inputValue("#a-name") === "Src Test", "picking marks it without clearing what was typed");
   await submit(p);
