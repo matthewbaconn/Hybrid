@@ -78,6 +78,20 @@ async function loadMe(){ let t = null; try { t = localStorage.getItem("hp-token"
   if (!t){ S.me = null; S.meErr = "signin"; return; }
   try { S.me = await get(API + "/api/me", {headers: {Authorization: "Bearer " + t}}); S.meErr = ""; } catch(e){ S.meErr = e.status === 401 ? "signin" : "offline"; } }
 
+// ---------- HQ v2 (Nov 29): the whole live state in one read (/api/hq-state, api/hq_state.mjs) ----------
+// Counts from the Mileset database, Vesper's sealed heartbeat and office (opened here, on this device, with the key)
+// and GitHub's public lists, all in one answer. If it isn't live yet, every older read below still runs as before.
+async function loadState(){ const K = await keys(); if (!K || S.hsOn === false && Date.now() - (S.hsTried || 0) < 10 * 60e3) return;
+  try { const j = await get(API + "/api/hq-state?box=" + K.box); S.hs = j; S.hsAt = Date.now(); S.hsOn = true;
+    if (j.now) S.telSkew = Date.parse(j.now) - Date.now();
+    const V = j.vesper || {};
+    if (V.tel && (!S.telId || V.tel.id >= S.telId)) try { S.tel = await unseal(V.tel, "mileset-hq-tel-v1"); S.telId = V.tel.id; S.telAt = Date.now(); S.telOn = true; } catch(e){}
+    if (V.state) try { const p = await unseal(V.state, "mileset-hq-v1"); if (!S.priv || String(p.t) >= String(S.priv.t)){ S.priv = p; S.privErr = ""; S.privLive = Date.now(); } } catch(e){}
+    const G = j.github; if (G && G.ok){ S.order = G.pulls; S.orderAt = Date.now(); S.orderErr = false; ls.set("hq-order2", {at: S.orderAt, list: S.order}); S.runs = G.runs; S.ghVia = "state"; }
+    else S.ghVia = ""; }
+  catch(e){ if (e.status === 404 || e.status === 405 || e.status === 400){ S.hsOn = false; S.hsTried = Date.now(); } } }
+const ghFresh = () => S.ghVia === "state" && Date.now() - (S.hsAt || 0) < 3 * 60e3;   // hq-state already brought GitHub's lists
+
 // ---------- telemetry: Vesper's sealed heartbeat (spend vs the cap, relay, gate). Read-only, no AI, $0 ----------
 async function loadTel(){ const K = await keys(); if (!K || S.telOn === false && Date.now() - (S.telTried || 0) < 10 * 60e3) return;
   try { const j = await get(API + "/api/hq/tel/" + K.box); S.telOn = true; S.telSkew = j.now ? Date.parse(j.now) - Date.now() : 0;
@@ -176,20 +190,21 @@ async function tick(force){
   if (document.visibilityState !== "visible" && !force) return;
   if (S.busy) return; S.busy = true; emit();
   const jobs = [];
+  if (force || every("hs", 30e3)) jobs.push(loadState());
   if (force || every("box", Date.now() < fastUntil ? 3e3 : 10e3)) jobs.push(boxPoll());
   if (force || every("live", 15e3)) jobs.push(loadLive());
   if (force || every("tel", 10e3)) jobs.push(loadTel());
   if (force || every("pub", 60e3)) jobs.push(loadPub(force === "user"));
   if (force || every("priv", S.privLive && Date.now() - S.privLive < 3 * 60e3 ? 5 * 60e3 : 60e3)) jobs.push(loadPriv(force === "user"));
-  if (force === "user" || every("order", 5 * 60e3)) jobs.push(loadOrder());
-  if (force === "user" || every("runs", 10 * 60e3)) jobs.push(loadRuns());
+  if ((force === "user" || every("order", 5 * 60e3)) && !ghFresh()) jobs.push(loadOrder());
+  if ((force === "user" || every("runs", 10 * 60e3)) && !ghFresh()) jobs.push(loadRuns());
   if (force || every("me", 5 * 60e3)) jobs.push(loadMe());
   await Promise.allSettled(jobs);
   if (jobs.length && (S.pub || S.priv || S.live)) S.at = Date.now();
   S.busy = false; emit(); }
 function start(){ stop(); timer = setInterval(tick, 3000); }
 function stop(){ if (timer){ clearInterval(timer); timer = null; } }
-function syncNow(user){ for (const k in due) if (user || ["box", "live", "pub", "priv", "tel"].includes(k)) due[k] = 0; start(); return tick(user ? "user" : true); }
+function syncNow(user){ for (const k in due) if (user || ["hs", "box", "live", "pub", "priv", "tel"].includes(k)) due[k] = 0; start(); return tick(user ? "user" : true); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); else stop(); });
 addEventListener("focus", () => { if (!timer) syncNow(); }); addEventListener("pageshow", e => { if (e.persisted) syncNow(); }); addEventListener("online", () => syncNow());
 addEventListener("pagehide", stop);
@@ -242,7 +257,7 @@ function model(){
   const incidents = ((P.inc || {}).rows || []).filter(r => r[2] !== "closed");
   const ok = pub.ok !== false && !incidents.some(r => r[1] === "critical");
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
-          feed: (P.f || []).slice(0, 60), me: P.me || null}; }
+          feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
 return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};

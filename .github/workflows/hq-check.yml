@@ -1,0 +1,37 @@
+name: HQ check
+
+# HQ v2 (Nov 29): tests the owner command center and its one live read before a change to either can ship.
+# /api/hq-state runs against its own local API and throwaway database (no secrets, no live data); the HQ pages run in
+# a real phone-sized and desktop browser with fake feeds. Screenshots are kept for review.
+on:
+  pull_request:
+    paths: ["hq/**", "api/hq_state.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", ".github/workflows/hq-check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hq:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Syntax
+        run: node --check api/worker.js && node --check api/hq_state.mjs && node --check hq/core.js && node --check hq/v2.js
+      - name: Install tools
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
+      - name: The one live read (/api/hq-state: counts only, locked to the HQ mailbox)
+        run: cd api && node ../tests/hq_state.mjs
+      - name: HQ v2 on a phone and a desktop
+        run: SHOTS=/tmp/hq-shots node tests/hq_v2.mjs
+      - name: The old command floor still works at /hq/floor/
+        run: SHOTS=/tmp/hq-shots node tests/hq_floor.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: hq-screenshots, path: /tmp/hq-shots, if-no-files-found: ignore, retention-days: 7}
