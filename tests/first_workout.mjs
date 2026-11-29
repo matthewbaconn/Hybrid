@@ -1,5 +1,5 @@
 // First-workout reminder test (B7). Runs its own local API with a fake email service and a throwaway local database,
-// so it never touches live data or sends real mail. Checks: a member who built a plan 3+ days ago and never checked off
+// so it never touches live data or sends real mail. Checks: a member 12+ hours in whose plan is 2+ hours old and never checked off
 // or synced a workout gets exactly ONE reminder, ever; members who trained, just built a plan, unsubscribed, or are
 // test (@example.com) accounts get nothing.
 //   cd api && node ../tests/first_workout.mjs
@@ -36,16 +36,16 @@ try {
   const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "first-workout-123", name, agree: true})}); return (await r.json()).token; };
   const t0 = Date.now();
   await signup("owner-" + t0 + "@fw.test", "Owner");   // oldest real account = the owner, never counted
-  for (const k of ["due", "trained", "fresh", "tweaked", "unsub", "robot", "imported", "synced"]) ok(!!(await signup((k === "robot" ? "robot-" + t0 + "@example.com" : k + "-" + t0 + "@fw.test"), k[0].toUpperCase() + k.slice(1))), "signed up " + k);
+  for (const k of ["due", "trained", "fresh", "tweaked", "unsub", "robot", "imported", "synced", "recent"]) ok(!!(await signup((k === "robot" ? "robot-" + t0 + "@example.com" : k + "-" + t0 + "@fw.test"), k[0].toUpperCase() + k.slice(1))), "signed up " + k);
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
   sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${id.Owner}', 'owner', '${day(0)}');
        UPDATE lifecycle_mail SET sent_at = '${day(-10)}';`);
   const p = profile.replace(/'/g, "''");
-  for (const n of ["Owner", "Due", "Trained", "Fresh", "Tweaked", "Unsub", "Robot", "Imported", "Synced"]){
-    sql(`INSERT INTO profiles (user_id, data, updated) VALUES ('${id[n]}', '${p}', '${n === "Fresh" ? new Date().toISOString() : n === "Tweaked" ? day(-2) + "T12:00:00.000Z" : day(-5) + "T12:00:00.000Z"}');
+  for (const n of ["Owner", "Due", "Trained", "Fresh", "Tweaked", "Unsub", "Robot", "Imported", "Synced", "Recent"]){
+    sql(`INSERT INTO profiles (user_id, data, updated) VALUES ('${id[n]}', '${p}', '${n === "Fresh" ? new Date().toISOString() : n === "Tweaked" ? day(-2) + "T12:00:00.000Z" : n === "Recent" ? new Date(Date.now() - 3 * 36e5).toISOString() : day(-5) + "T12:00:00.000Z"}');
          INSERT INTO settings (user_id, data) VALUES ('${id[n]}', '{"tz":"${tz}"}') ON CONFLICT (user_id) DO UPDATE SET data = excluded.data;`);
   }
-  sql(`INSERT INTO done (user_id, key) VALUES ('${id.Trained}', '${day(-2)}-0'); UPDATE users SET no_mail = 1 WHERE id = '${id.Unsub}'; UPDATE users SET created = '${day(-6)}T00:00:00.000Z';
+  sql(`INSERT INTO done (user_id, key) VALUES ('${id.Trained}', '${day(-2)}-0'); UPDATE users SET no_mail = 1 WHERE id = '${id.Unsub}'; UPDATE users SET created = '${day(-6)}T00:00:00.000Z'; UPDATE users SET created = '${new Date(Date.now() - 13 * 36e5).toISOString()}' WHERE id = '${id.Recent}';
        INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('fw-imp', '${id.Imported}', 'garmin', 'g1', '${day(-10)}', 'run', 'Old run', '${day(-6)}');
        INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('fw-syn', '${id.Synced}', 'garmin', 'g2', '${day(-1)}', 'run', 'New run', '${day(-1)}');`);
   mails.length = 0;
@@ -58,6 +58,10 @@ try {
   const m = to("due")[0] || {};
   ok(/Your first workout, Due/.test(m.subject || ""), "subject: " + m.subject);
   ok(/I did it/.test(m.text || "") && /Matthew/.test(m.text || "") && /Unsubscribe/.test(m.text || ""), "body names the one tap, is signed Matthew, has unsubscribe");
+  // Nov 28: from about 12 h after sign-up and 2 h after the last plan edit; link on the new domain, tagged
+  ok(/Your Mileset plan is ready/.test(m.text || "") && !/few days/.test(m.text || ""), "copy says the plan is ready, not ready for a few days");
+  ok((m.text || "").includes("https://app.milesetapp.com/?src=x-nudge-auto&m=1#today") && (m.html || "").includes("https://app.milesetapp.com/?src=x-nudge-auto&amp;m=1#today"), "button and text link go to app.milesetapp.com with ?src=x-nudge-auto");
+  ok(to("recent").length === 1, "member who signed up 13 h ago and last edited the plan 3 h ago got one reminder (" + to("recent").length + ")");
   ok(to("trained").length === 0, "member who checked off a workout got nothing");
   ok(to("fresh").length === 0, "member who just built a plan got nothing");
   ok(to("tweaked").length === 1, "member who changed their plan 2 days ago (a member for 6 days) still gets the reminder");
@@ -69,7 +73,7 @@ try {
   ok(sql(`SELECT COUNT(*) AS n FROM lifecycle_mail WHERE kind = 'first_workout' AND ok = 1 AND user_id = '${id.Due}'`)[0].n === 1, "recorded once in lifecycle_mail");
   await tick();
   ok(to("due").length === 1, "second cron run: still only one reminder, ever");
-  ok(sql(`SELECT COUNT(*) AS n FROM done`)[0].n === 1 && sql(`SELECT COUNT(*) AS n FROM profiles`)[0].n === 9 && sql(`SELECT COUNT(*) AS n FROM activities`)[0].n === 2, "member data unchanged");
+  ok(sql(`SELECT COUNT(*) AS n FROM done`)[0].n === 1 && sql(`SELECT COUNT(*) AS n FROM profiles`)[0].n === 10 && sql(`SELECT COUNT(*) AS n FROM activities`)[0].n === 2, "member data unchanged");
 } catch(e){ ok(false, "test crashed: " + (e && e.message)); }
 stop();
 console.log(failed ? failed + " check(s) failed" : "ALL PASS");
