@@ -20,10 +20,11 @@ numbers belong here.
 | **Govee lights** | Smart lights. Vesper controls them with `control_govee`. | `hq2.dev.govee`, if Vesper sends it |
 
 ### Vesper's MCP tools (as of Nov 29)
-The original plan named 10; Vesper offers these 19 today:
+The original plan named 10; Vesper offers these 22 today:
 `read_ceo_state`, `read_worker_scorecard`, `refresh_scorecard`, `read_lessons`, `read_roadmap`, `save_idea`,
 `read_next_moves`, `mark_move_done`, `read_stalled_members`, `log_experiment`, `read_experiments`, `log_event`,
-`read_recent_events`, `read_member_voice`, `read_device_results`, `trigger_mac`, `trigger_stark`, `control_govee`, `alert`.
+`read_recent_events`, `read_member_voice`, `read_device_results`, `trigger_mac`, `trigger_stark`, `control_govee`, `alert`,
+`meta_get_top_organic_posts`, `meta_stage_or_launch_ad`, `meta_sync_ad_insights` (the Meta ads engine, vesper-relay `metaads.py`).
 HQ's System & Logs tab lists them (`TOOLS` in `hq/v2.js`); keep that list in step when a tool is added or removed.
 A tool shows Ready while Vesper Relay's heartbeat is healthy, or Vesper can report each tool in `hq2.tools`.
 
@@ -71,11 +72,18 @@ HQ already reads these if present; until then it says "not connected yet" or "no
 - `hq2.social.{ig,fb,tt}`: `{reach, clicks}` per channel. Sign-ups per channel come from the app's own tagged links.
 - Founder emails waiting for approval go in the office's asks (`a`) as `{k: "email", id, who, title, trigger, preview}`.
   `who` is a first name only. Never put an email address in the office.
+- `hq2.ads`: the $5.00/day Meta ads engine. `{ready, missing: [key names], blocked, cap, pause_at, dest, synced_at,
+  live, staged, recent, today, spend_total, clicks_total, signups_total}`. Key names only, never values or the ad
+  account number. Until `ready`, "What we're missing" shows the one-step setup card with `META_ADS_TOKEN`,
+  `META_AD_ACCOUNT_ID` and `META_PAGE_ID`; once ready, Money & Burn shows today's ad spend against $5.00.
+- A staged ad goes in the asks (`a`) as `{k: "ad", id, title, cost: 5, url, why}`. Its Approve sends the sealed
+  command `{t: "ad", id, v: "launch", budget: 5}` (Reject: `v: "reject"`). Vesper turns that one ad on only for exactly
+  $5.00/day; it pauses itself at $5.00 spent in a day and at $10 spent with no sign-ups, then stages the next post.
 
 ## Guardrails (the owner's words, Nov 29)
 - Never send outbound emails, spend ad budget, delete data, merge risky changes or upgrade servers without the
   owner's explicit approval in the Ship Gate. HQ's Approve and Reject only hand the decision to Vesper through the
-  mailbox (`ship`, `hold`, `install` or a plain text command); Vesper's own approval path carries it out. HQ itself
+  mailbox (`ship`, `hold`, `install`, `ad` or a plain text command); Vesper's own approval path carries it out. HQ itself
   sends, spends, merges and changes nothing.
 - Always check Gmail (the milesetapp inbox and the hello@ inbox) before staging a stalled-member email, so no member gets
   duplicate outreach. The app already sends its own first-workout email (`stalled_72h.app_emailed`).

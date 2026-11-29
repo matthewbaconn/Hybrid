@@ -29,10 +29,12 @@ const PRIV = {v: 1, t: iso(1),
   d: [{id: "worker", s: "i", last: iso(20), next: iso(-37), runs: 7}, {id: "growth-sprint", s: "i", last: iso(200), next: iso(-600), runs: 1}],
   f: [[iso(20), "worker", "ok", "TEST ship gate: #118 live"], [iso(90), "growth-sprint", "failed", "TEST growth-sprint timeout in status/growth.json"]],
   a: [{k: "email", id: "nudge-17", who: "Ana Runner", title: "First-workout check-in", trigger: "No workout 72 hours after joining", preview: "Hi Ana, it's Matthew. What got in the way of Day 1? TEST", why: "Gmail checked: no earlier mail to her"},
-      {k: "pr", repo: "vesper-relay", n: 77, title: "TEST Vesper upgrade", url: "", why: "protected: needs your tap"}],
+      {k: "pr", repo: "vesper-relay", n: 77, title: "TEST Vesper upgrade", url: "", why: "protected: needs your tap"},
+      {k: "ad", id: "ad7", title: "Run your top post as a $5.00/day Meta ad", cost: 5, url: "", why: "TEST Reel with 12 saves, 4 shares and 900 reach."}],
   money: {today: 0.67, today_cap: 5, month: 8.27, month_cap: 17}, inc: {rows: []}, x: {},
   hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
-        brief: {lines: ["TEST overnight: the ship gate shipped one fix."]}}};
+        brief: {lines: ["TEST overnight: the ship gate shipped one fix."]},
+        ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}}};
 const pull = (n, t, ref, o) => ({n, t, url: "https://github.com/matthewbaconn/Hybrid/pull/" + n, ref, sha: "sha" + n, draft: false, open: true, c: iso(5000 - n), m: null, b: "Plain summary of change " + n + ".", ...(o || {})});
 const PULLS = [pull(2, "TEST feature change", "claude/feature"), pull(1, "TEST held change", "claude/smoke", {b: "NEEDS MATTHEW: adds a workflow.\n\nRuns a phone test."}),
   pull(5, "TEST shipped change", "claude/done", {open: false, m: iso(120)})];
@@ -112,6 +114,9 @@ async function run(name, ctxOpt, phone){
   check(/Activation gaps/.test(ms) && /\b7\b/.test(ms) && /first-workout email to 6/.test(ms) && !/Stage All Nudges/i.test(ms), T("What we're missing: stalled count, no Stage All Nudges button"));
   check(/Missing data pipes/.test(ms) && /Meta Ads/.test(ms) && /MRR/.test(ms), T("What we're missing: missing data pipes listed"));
   check(/Blockers/.test(ms) && /(Nothing is broken|Nothing is blocked)/.test(ms), T("What we're missing: blockers in one sentence"));
+  const ad = await txt("#ads-setup"), pill = k => page.locator(`#ads-setup p:has(code:text-is("${k}")) .pill`).innerText();
+  check(/One step/.test(ad) && /META_ADS_TOKEN/.test(ad) && /META_AD_ACCOUNT_ID/.test(ad) && /META_PAGE_ID/.test(ad) && !/\d{9,}/.test(ad), T("What we're missing: the Meta ads setup card names the 3 server keys (no account numbers)"));
+  check(await pill("META_ADS_TOKEN") === "Missing" && await pill("META_AD_ACCOUNT_ID") === "Missing" && await pill("META_PAGE_ID") === "Set", T("setup card: each key shows Missing or Set from Vesper's own report"));
 
   // 4. Ship Gate: only things waiting for him, with big Approve / Reject
   await wait(() => /Ship Gate Guard: Pass/.test(document.querySelector("#gate").textContent));
@@ -133,6 +138,13 @@ async function run(name, ctxOpt, phone){
   await wait(() => true, null, 300); await page.waitForTimeout(500);
   const rj = cmds.find(c => c.t === "text" && /^Rejected in HQ: the email to Ana/.test(c.text));
   check(rj && /\[nudge-17\]/.test(rj.text) && !cmds.some(c => /send/i.test(c.t)), T("Reject on an email only records the decision with Vesper; nothing is sent"));
+  const adCard = page.locator('#gate .item:has-text("$5.00/day Meta ad")');
+  check(/\$5\.00\/day/.test(await adCard.innerText()) && /Spend/.test(await adCard.innerText()), T("Ship Gate: the staged Meta ad waits as a Spend card at $5.00/day"));
+  await adCard.locator("[data-dec=yes]").click(); await page.waitForTimeout(100);
+  check(!cmds.some(c => c.t === "ad"), T("one tap on the ad arms Approve; nothing is sent yet"));
+  await page.locator('#gate .item:has-text("$5.00/day Meta ad") [data-dec=yes]').click(); await page.waitForTimeout(500);
+  check(cmds.some(c => c.t === "ad" && c.id === "ad7" && c.v === "launch" && c.budget === 5) && !cmds.some(c => c.t === "text" && /Meta ad/.test(c.text)), T("second tap sends the sealed ad command for that one ad at $5.00/day"));
+  check(/Approved the \$5\.00\/day Meta ad/.test(await txt("#gate")), T("the ad decision shows as sent"));
   check(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(await page.innerText("body")), T("no email address anywhere on the page"));
   await shot("2-overview");
 
@@ -159,7 +171,7 @@ async function run(name, ctxOpt, phone){
 
   // 7. System & Logs
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
-  check(await page.locator("#tools tbody tr").count() === 19 && /read_stalled_members/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")), T("System: every Vesper tool with a live status"));
+  check(await page.locator("#tools tbody tr").count() === 22 && /meta_stage_or_launch_ad/.test(await txt("#tools")) && /read_stalled_members/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")), T("System: every Vesper tool with a live status"));
   check(/Mac/.test(await txt("#devices")) && /Stark/.test(await txt("#devices")) && /Govee/.test(await txt("#devices")) && /Live/.test(await txt("#mailbox")), T("System: device controls and the encrypted mailbox"));
   const n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(400);
   check(cmds.length === n0 + 1 && /control_govee/.test(cmds[cmds.length - 1].text), T("a device button only asks Vesper (which confirms before anything runs)"));
