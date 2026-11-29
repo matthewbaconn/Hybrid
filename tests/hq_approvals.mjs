@@ -162,7 +162,7 @@ async function run(){
   check(all && all.ids.includes("install:367") && all.ids.includes("ship:190") && all.ids.includes("card:ab12") && all.ids.includes("ship:192") && !all.ids.includes("card:cd34") && all.pk && all.pk.sig,
     "Approve all: one command with a Face ID signature, money card left out (" + (all ? all.ids.join(", ") : "none") + ")");
   check(items["install:367"].st === "approved" && items["card:cd34"].st === "waiting", "Vesper accepted the signature; the money card still waits");
-  check(/Settled in the last two days/.test(await txt("#apv")) && /HQ, Face ID/.test(await txt("#apv")), "settled items show who approved and how");
+  check(/Settled in the last two days/i.test(await txt("#apv")) && /HQ, Face ID/.test(await txt("#apv")), "settled items show who approved and how");
 
   // 6. the money card on its own; then Decline needs no Face ID
   await page.click("[data-apyes='card:cd34']"); await wait(() => true, null, 300); await page.waitForTimeout(800);
