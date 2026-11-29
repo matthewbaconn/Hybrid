@@ -106,6 +106,7 @@ async function run(){
   const txt = s => page.innerText(s).catch(() => ""), shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/approvals-${n}.png`, fullPage: true}) : null;
   const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, {timeout: ms || 9000}).catch(() => {});
   const sync = () => page.evaluate(() => HQ.syncNow());
+  const settle = async (fn, arg) => { for (let k = 0; k < 12; k++){ if (await page.evaluate(fn, arg).catch(() => false)) return; await sync(); await page.waitForTimeout(500); } };   // polls the mailbox until fn is true
   const apReads = () => cmds.filter(c => c.t === "read" && c.q === "approvals").length;
 
   // Face ID: Chromium's virtual platform authenticator (user verification on, like Face ID)
@@ -137,7 +138,7 @@ async function run(){
 
   // 3. set up Face ID: no assertion is sent, and HQ shows the same code Vesper's Telegram card will
   await page.click("[data-ap=enroll]");
-  await wait(() => document.querySelector(".code b"));
+  await settle(() => /Telegram card/.test((document.querySelector(".code") || {}).textContent || ""));
   const en = cmds.find(c => c.t === "passkey" && c.op === "enroll");
   const code = en ? codeOf(Buffer.from(en.cred.spki, "base64url")) : "x";
   check(en && !en.pk && en.cred.rp === "localhost" && en.cred.alg === -7 && en.cred.id.length >= 16, "setup sends the new public key (ES256, this site) and no approval");
@@ -156,9 +157,9 @@ async function run(){
 
   // 5. Approve all: one Face ID, installs + changes + ordinary cards, never the money card
   const n0 = cmds.length; await page.click("[data-ap=all]");
-  await wait(() => !/TEST Vesper upgrade/.test([...document.querySelectorAll("#apv .gate")].map(x => x.textContent).join("")));
+  await settle(() => /HQ, Face ID/.test((document.querySelector("#apv") || {}).textContent || ""));
   const all = cmds.slice(n0).find(c => c.t === "approve");
-  check(all && all.ids.includes("install:367") && all.ids.includes("ship:190") && all.ids.includes("card:ab12") && !all.ids.includes("card:cd34") && all.pk && all.pk.sig,
+  check(all && all.ids.includes("install:367") && all.ids.includes("ship:190") && all.ids.includes("card:ab12") && all.ids.includes("ship:192") && !all.ids.includes("card:cd34") && all.pk && all.pk.sig,
     "Approve all: one command with a Face ID signature, money card left out (" + (all ? all.ids.join(", ") : "none") + ")");
   check(items["install:367"].st === "approved" && items["card:cd34"].st === "waiting", "Vesper accepted the signature; the money card still waits");
   check(/Settled in the last two days/.test(await txt("#apv")) && /HQ, Face ID/.test(await txt("#apv")), "settled items show who approved and how");
@@ -167,7 +168,9 @@ async function run(){
   await page.click("[data-apyes='card:cd34']"); await wait(() => true, null, 300); await page.waitForTimeout(800);
   const one = cmds.filter(c => c.t === "approve").pop();
   check(one && one.ids.length === 1 && one.ids[0] === "card:cd34" && items["card:cd34"].st === "approved", "a money card is approved on its own tap");
-  await sync(); await page.waitForTimeout(500);
+  items["ship:192"] = {...freshItems()["ship:192"]};                  // Approve all took it; bring it back to test Decline
+  await page.evaluate(() => HQ.v2.refreshApprovals());
+  await settle(() => { const b = document.querySelector("[data-apno='ship:192']"); return !!b && !b.disabled; });
   await page.click("[data-apno='ship:192']"); await page.waitForTimeout(100);
   check(!cmds.some(c => c.t === "decline"), "one tap arms Decline; nothing is sent yet");
   await page.click("[data-apno='ship:192']"); await page.waitForTimeout(800);
