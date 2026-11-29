@@ -80,7 +80,7 @@ async function run(name, ctxOpt, phone){
   // 1. locked: unlock card, heartbeat bar, three tabs, nothing private
   await page.goto(BASE); await page.waitForSelector("#beats .beat");
   check(await page.isVisible("#lock") && /private link/.test(await txt("#lock")), T("without the key HQ says how to unlock"));
-  check(await page.locator("#tabs [role=tab]").count() === 3 && /Overview/.test(await txt("#tabs")) && /Growth & Money/.test(await txt("#tabs")) && /System & Logs/.test(await txt("#tabs")), T("three tabs: Overview, Growth & Money, System & Logs"));
+  check(await page.locator("#tabs [role=tab]").count() === 4 && /Overview/.test(await txt("#tabs")) && /Growth & Money/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && /System & Logs/.test(await txt("#tabs")), T("four tabs: Overview, Growth & Money, Approvals, System & Logs"));
   const locked = await page.content();   // GitHub's public change list may show; nothing from Vesper's sealed office may
   check(!/\bAna\b|nudge-17|TEST Vesper upgrade|TEST overnight|TEST ship gate|growth\.json|TEST post/.test(locked), T("without the key no private words are shown"));
   await shot("1-locked");

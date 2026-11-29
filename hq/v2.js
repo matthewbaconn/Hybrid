@@ -1,8 +1,9 @@
 "use strict";
-/* Mileset HQ v2 (Nov 29): a calm command center in three tabs, drawn from HQ's core (core.js) and the one live read
+/* Mileset HQ v2 (Nov 29): a calm command center in four tabs, drawn from HQ's core (core.js) and the one live read
    /api/hq-state (api/hq_state.mjs). Plain English up top, raw logs only in System & Logs.
    Guardrail: no button here sends, spends, merges or changes anything by itself. Approve and Reject hand his decision
-   to Vesper through the encrypted mailbox (HQ.send), and Vesper's own approval path does the rest. */
+   to Vesper through the encrypted mailbox (HQ.send), and Vesper's own approval path does the rest. The Approvals tab
+   (Nov 29, "I don't ever want to do anything on telegram anymore") says yes only with Face ID on his device. */
 (() => {
 const {S, plain, ago, when, money} = HQ;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -21,7 +22,7 @@ const ROLE = r => HQ.ROLE[r] || String(r || "").replace(/[-_]/g, " ").replace(/^
 
 // his decisions on this device (so a card leaves at once and says what happened), kept a day
 const DEC = HQ.ls.get("hq2-dec", {}); for (const k of Object.keys(DEC)) if (Date.now() - DEC[k].at > 864e5) delete DEC[k];
-const UI = {tab: HQ.ls.get("hq2-tab", "overview"), open: new Set(), q: "", arm: "", armT: 0};
+const UI = {tab: HQ.OPEN === "approvals" ? "approvals" : HQ.ls.get("hq2-tab", "overview"), open: new Set(), q: "", arm: "", armT: 0};
 let M = null, fin = null, finRec = null;
 
 // ---------- the live model this page draws ----------
@@ -133,7 +134,7 @@ function vItem(it){ const armed = UI.arm && UI.arm.startsWith(it.key + "|") && D
       <button class="btn no" data-dec="no" data-k="${esc(it.key)}">${armed === "no" ? "Tap again to reject" : "Reject"}</button></div></article>`; }
 const DST = {queued: "With Vesper", sending: "Sending", awaiting_telegram_approval: "Vesper is asking you to confirm", running: "Vesper is on it", completed: "Done",
   rejected: "Vesper didn't run it", failed: "It failed", manual: "Copied for you to send", offline: "Sends when you're back online"};
-function decRow(d){ const r = S.out.find(x => x.id === d.id), st = r ? DST[r.st] || r.st : "Sent";
+function decRow(d){ const r = S.out.find(x => x.id === d.id) || S.sig.find(x => x.id === d.id), st = r ? DST[r.st] || r.st : "Sent";
   return `<div class="row"><div class="g done"><b>${esc(d.label)}</b><span>${esc(st + " · " + ago(d.at))}</span></div></div>`; }
 function vGate(){ const G = M.gate, dec = Object.entries(DEC).sort((a, b) => b[1].at - a[1].at).slice(0, 5);
   const A = M.autos, ok = A.filter(r => r[2] !== false && r[2] !== 0).length;
@@ -264,6 +265,107 @@ function feedHTML(){ const q = UI.q.trim().toLowerCase(), L = feedRows().filter(
 function vFeed(){ return `<section class="card" id="rawfeed"><h2>Raw activity feed</h2><p class="sub">Everything, unfiltered and technical. Search by worker, word or check.</p><input type="search" id="q" placeholder="Search the log" value="${esc(UI.q)}" aria-label="Search the activity feed"><div class="feed" id="feedlist">${feedHTML()}</div></section>`; }
 function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices()}${vMailbox()}${vWorkers()}</div><div class="stack">${vTools()}${vServer()}</div></div><div style="margin-top:14px">${vFeed()}</div>`; }
 
+// ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with Face ID ----------
+// The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
+// Yes needs Face ID on this device; the HQ key alone can't approve. Money, public posts and deletes keep their own tap.
+// Declining needs no Face ID (saying no changes nothing). Nothing here is stored on this device.
+const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0};
+const apvLive = () => !!(S.tel && S.tel.apv);
+const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items)) AP.last = r; return AP.last || null; };   // the last full list until a newer one lands
+const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking"};
+const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, nothing ran", done: "No longer waiting", failed: "Approved, but it failed"};
+const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
+function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false || AP.loading) return;
+  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 30e3 : 120e3)) return;
+  AP.loading = true; AP.at = Date.now();
+  HQ.ask({t: "read", q: "approvals"}, true).then(r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; draw(); }); }
+function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
+function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
+function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, can = L.faceid && apHost(L) && HQ.faceIdHere();
+  const det = [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
+  return `<article class="item" data-apid="${esc(it.id)}"><div class="k">${esc(AKIND[it.kind] || "Decision")}${it.n ? " #" + esc(it.n) : ""} · waiting ${esc(ago(toMs(it.at)))}${it.own_tap ? ` <span class="pill" data-h="warn">Its own tap</span>` : ""}</div>
+    ${it.own_tap ? `<p class="t">${esc(plain(it.title) || it.title)}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(plain(it.title) || it.title)}</span></label>`}
+    ${it.own_tap ? `<p class="why">Money, a public post or a delete: approve it on its own, never in Approve all.</p>` : ""}
+    ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
+    ${it.note ? `<p class="xs mut">${esc(it.note)}</p>` : ""}
+    ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
+    <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Checking Face ID…" : "Approve with Face ID"}</button>
+      <button class="btn no" data-apno="${esc(it.id)}"${busy ? " disabled" : ""}>${busy === "no" ? "Declining…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
+function apFace(L){ const here = HQ.faceIdHere(), host = apHost(L), E = AP.enr, er = E && E.rec;
+  let h = `<section class="card" id="faceid"><h2>Face ID</h2>`;
+  if (!here) return h + `<p class="sub">This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone (the Home Screen app works too).</p></section>`;
+  if (!host) return h + `<p class="sub">Face ID approvals only work on HQ's own address, ${esc((L.rp_ids || [])[0] || "")}. Open HQ there.</p></section>`;
+  if (er && !HQ.FINAL.includes(er.st) && er.st !== "failed") h += `<div class="code" role="status"><span>Your code</span><b class="num">${esc(E.code)}</b><em>${er.st === "awaiting_telegram_approval" ? "Vesper sent a Telegram card. Approve it only if it shows this same code. It's the last Telegram tap." : "Sending to Vesper…"}</em></div>`;
+  else if (er && er.st === "completed") h += `<p class="say ok" role="status">${esc(er.say || "Face ID is set up.")}</p>`;
+  else if (er) h += `<p class="say warn" role="status">${esc(er.say || "Face ID wasn't set up.")}</p>`;
+  if (!L.faceid){
+    h += `<p class="sub">Set it up once on this phone. After that, approvals, installs and SHIP IT all happen here with your face, and the HQ key alone can never approve anything.</p>
+      <ol class="steps"><li>Tap <b>Set up Face ID</b> and look at your phone.</li><li>Vesper sends one Telegram card with a six-digit code.</li><li>Approve it there if it matches the code here.</li></ol>
+      <div class="row2"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="iPhone" aria-label="Name for this device"><button class="btn small yes" data-ap="enroll"${er && !HQ.FINAL.includes(er.st) && er.st !== "failed" ? " disabled" : ""}>Set up Face ID</button></div>`;
+    return h + `</section>`; }
+  const P = L.passkeys || [];
+  h += `<p class="sub">On for ${P.length} device${P.length === 1 ? "" : "s"}. Approving anything here asks for Face ID first.</p><div class="rows">${P.map(p => `<div class="row"><div class="g"><b>${esc(p.name || "Device")}</b><span>added ${esc(p.added ? ago(toMs(p.added)) : "")}</span></div><button class="btn small no" data-aprm="${esc(p.id)}">Remove</button></div>`).join("")}</div>
+    <div class="row2"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="iPad" aria-label="Name for another device"><button class="btn small" data-ap="enroll2">Add this device</button></div>`;
+  return h + `</section>`; }
+function apKeys(L){ const can = L.faceid && apHost(L) && HQ.faceIdHere();
+  return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper, which saves it in its settings; it is never kept on this device. Needs Face ID.</p>
+    <input id="ap-kname" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Name, like META_ADS_TOKEN" aria-label="Key name">
+    <input id="ap-kval" type="password" autocomplete="new-password" spellcheck="false" placeholder="Value" aria-label="Key value" style="margin-top:8px">
+    <p class="xs mut">Names end in _KEY, _TOKEN, _SECRET, _PASSWORD or _ID. The ones that guard approvals can't be changed from here.</p>
+    <button class="btn yes" data-ap="addkey"${can ? "" : " disabled"} style="width:100%">Save with Face ID</button></section>`; }
+function vApprovals(){
+  if (!HQ.keyStr()) return empty("Unlock HQ to see what's waiting for you.");
+  if (!apvLive()) return `<section class="card" id="apv"><h2>Approvals</h2><p class="sub">This tab turns on once the Vesper upgrade that adds Face ID approvals is installed. Until then, approve in the Ship Gate or in Telegram as before.</p></section>`;
+  loadApv(false);
+  const L = apList();
+  if (!L) return `<section class="card" id="apv"><h2>Approvals</h2>${empty(AP.rec && /failed|rejected/.test(AP.rec.st) ? "Vesper couldn't read the list just now." : "Asking Vesper for the list ($0, a few seconds).")}</section>`;
+  const W = L.items.filter(i => i.st === "waiting"), bulk = W.filter(i => !i.own_tap && !AP.busy[i.id]), sel = bulk.filter(i => AP.sel.has(i.id));
+  const can = L.faceid && apHost(L) && HQ.faceIdHere(), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
+  for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
+  let h = `<div class="grid two"><div class="stack"><section class="card" id="apv"><h2>Approvals</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
+  if (W.length){
+    h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with Face ID</button>
+      <button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button></div>`;
+    if (!L.faceid) h += `<p class="xs mut">Set up Face ID below to approve from here. You can decline without it.</p>`;
+    h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`; }
+  else h += empty("Nothing is waiting for you.");
+  if (past.length) h += `<h3>Settled in the last two days</h3><div class="rows">${past.map(i => `<div class="row"><div class="g done"><b>${esc(plain(i.title) || i.title)}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`).join("")}</div>`;
+  return h + `</section></div><div class="stack">${apFace(L)}${apKeys(L)}</div></div>`; }
+async function apApprove(ids){ const L = apList(); if (!L) return;
+  const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(Boolean); if (!its.length) return;
+  if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
+  for (const i of its) AP.busy[i.id] = "yes"; draw();
+  const rec = await HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(plain(its[0].title) || its[0].title, 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
+  apAfter(rec, its); return rec; }
+async function apDecline(ids){ const L = apList(); if (!L) return; const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(Boolean); if (!its.length) return;
+  for (const i of its) AP.busy[i.id] = "no"; draw();
+  apAfter(await HQ.sendSigned({t: "decline", ids: its.map(i => i.id)}, "Declined: " + cut(plain(its[0].title) || its[0].title, 70), "", []), its); }
+function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of its) delete AP.busy[i.id]; draw(); return; }
+  for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id)}); }
+function apSettle(){ let again = false;                      // a command Vesper answered: refresh the list, free the buttons
+  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }
+  AP.wait = (AP.wait || []).filter(w => !w.gone);
+  if (AP.enr && AP.enr.rec && HQ.FINAL.includes(AP.enr.rec.st) && !AP.enr.seen){ AP.enr.seen = again = true; }
+  for (const r of S.sig) if (HQ.FINAL.includes(r.st) && !AP.done.has(r.id)){ AP.done.add(r.id); again = true;
+    if (r.st !== "completed") for (const k of Object.keys(DEC)) if (DEC[k].id === r.id){ delete DEC[k]; HQ.ls.set("hq2-dec", DEC); } }   // not approved: the Ship Gate card comes back
+  if (again) loadApv(true); }
+async function apAddKey(){ const n = $("#ap-kname"), v = $("#ap-kval"), name = String((n && n.value) || "").trim().toUpperCase(), value = String((v && v.value) || "");
+  if (!KEYOK.test(name) || !KEYEND.test(name)) return HQ.toast("Key names are capital letters and underscores, ending in _KEY, _TOKEN, _SECRET, _PASSWORD or _ID.", "warn");
+  if (/APPROVAL|^ALLOWED_|^TELEGRAM_/.test(name)) return HQ.toast("That one guards who can approve things, so it can't be set from HQ.", "warn");
+  if (!value || value !== value.trim() || /[\r\n'\\]/.test(value)) return HQ.toast("The value is empty or has a line break, quote or backslash.", "warn");
+  const lines = [name + "|" + HQ.hex(await HQ.sha256(value))];
+  if (v) v.value = "";                                        // gone from the screen before Face ID even asks
+  const rec = await HQ.sendSigned({t: "addkey", name, value}, "Save the key " + name, "addkey", lines);
+  if (rec && n) n.value = ""; }
+async function apEnroll(more){ const d = $("#ap-dev"), L = apList(); if (!L) return;
+  const r = await HQ.enroll(String((d && d.value) || "").trim() || (more ? "Another device" : "iPhone"), !!L.faceid); if (r){ AP.enr = r; draw(); } }
+async function apRemove(id){ const L = apList(), p = L && (L.passkeys || []).find(x => x.id === id); if (!p) return;
+  if (!(AP.arm === "rm|" + id && Date.now() - AP.armT < 5e3)){ AP.arm = "rm|" + id; AP.armT = Date.now(); HQ.toast("Tap Remove again to take " + (p.name || "this device") + " off. It needs Face ID.", "warn"); return; }
+  AP.arm = ""; await HQ.sendSigned({t: "passkey", op: "remove", pid: id}, "Remove " + (p.name || "a device") + " from Face ID approvals", "remove", ["remove|" + id.slice(0, 16)]); }
+/** The Ship Gate's Approve for an install or a NEEDS MATTHEW change: with Face ID set up, it goes through the list. */
+function apGateItem(it){ const L = apList(); if (!L || !L.faceid || !apHost(L) || !HQ.faceIdHere()) return null;
+  const id = (it.kind === "pr" ? "ship:" : it.kind === "upgrade" ? "install:" : "") + it.n; return L.items.find(x => x.id === id && x.st === "waiting") || null; }
+
 // ---------- lock ----------
 function drawLock(){ const el = $("#lock"), need = !HQ.keyStr(); el.hidden = !need; if (!need || el.dataset.on) return; el.dataset.on = 1;
   el.innerHTML = `<h2>Unlock HQ on this device</h2><p class="mut" style="margin:0">Open HQ from Vesper's private link, or paste that link here. Once per device. The key stays on this device.</p>
@@ -274,27 +376,35 @@ function tryUnlock(){ const inp = $("#ukey"), msg = $("#umsg"), m = String((inp 
   inp.value = ""; msg.textContent = "Unlocking…"; $("#lock").hidden = true; location.hash = "k=" + m[1]; }
 
 // ---------- draw ----------
-const PANES = {overview: vOverview, growth: vGrowth, system: vSystem}, last = {};
+const PANES = {overview: vOverview, growth: vGrowth, approvals: vApprovals, system: vSystem}, last = {};
 let queued = false;
 function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock();
   for (const b of $$("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
+  { const L = apList(), n = L ? apWaiting().length : S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, b = $("#tabs [data-tab=approvals]");
+    if (b) b.textContent = "Approvals" + (n ? " (" + n + ")" : ""); }
+  if (apvLive()) loadApv(false);
   for (const k of Object.keys(PANES)){ const el = $("#t-" + k); el.hidden = k !== UI.tab; }
-  const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
-  const typed = {}; for (const i of $$("input[id^=ask-]", el)) typed[i.id] = i.value;
+  const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
+  const typed = {}; for (const i of $$("input[id^=ask-], input[id^=ap-]", el)) typed[i.id] = i.value;
   const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; el.innerHTML = html;
     for (const id in typed){ const i = $("#" + id); if (i) i.value = typed[id]; }
     if (keep){ const i = $("#" + keep.id); if (i){ i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch(e){} } } }
   if (HQ.keyStr() && !finRec && S.box.on !== false) loadFin(); }); }
 function loadFin(){ finRec = {st: "sending"}; HQ.ask({t: "read", q: "finance", range: "30d"}).then(r => { finRec = r || {st: "failed"}; if (!r) setTimeout(() => { finRec = null; draw(); }, 120e3); }); }
-HQ.on(() => { if (finRec && finRec.result && finRec.result.fin) fin = finRec.result.fin; draw(); });
+HQ.on(() => { if (finRec && finRec.result && finRec.result.fin) fin = finRec.result.fin; apSettle(); draw(); });
 
 function setTab(t){ if (!PANES[t]) return; UI.tab = t; HQ.ls.set("hq2-tab", t); scrollTo(0, 0); draw(); }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
 $("#tabs").addEventListener("keydown", e => { if (!/Arrow(Left|Right)/.test(e.key)) return; const T = Object.keys(PANES), i = T.indexOf(UI.tab), n = T[(i + (e.key === "ArrowRight" ? 1 : T.length - 1)) % T.length]; setTab(n); $(`#tabs [data-tab=${n}]`).focus(); });
 document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.open){ d.open ? UI.open.add(d.dataset.open) : UI.open.delete(d.dataset.open); } }, true);
+document.addEventListener("change", e => { const c = e.target.closest && e.target.closest("[data-apsel]"); if (c){ c.checked ? AP.sel.add(c.dataset.apsel) : AP.sel.delete(c.dataset.apsel); draw(); } });
 document.addEventListener("input", e => { if (e.target.id === "q"){ UI.q = e.target.value; const f = $("#feedlist"); if (f) f.innerHTML = feedHTML(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "ukey") tryUnlock(); if (e.key === "Enter" && e.target.id && e.target.id.startsWith("ask-")) devSend(e.target.id.slice(4)); });
 async function decide(it, yes){ let cmd, label;
+  const li = yes && (it.kind === "pr" || it.kind === "upgrade") ? apGateItem(it) : null;
+  if (li){ const rec = await apApprove([li.id]); if (!rec) return draw();
+    label = "Approved " + (it.kind === "pr" ? "app change #" : "Vesper upgrade #") + it.n + " with Face ID";
+    DEC[it.key] = {v: "yes", at: Date.now(), label, id: rec.id}; HQ.ls.set("hq2-dec", DEC); return draw(); }
   if (it.kind === "pr"){ cmd = yes ? {t: "ship", n: it.n} : {t: "hold", n: it.n}; label = (yes ? "Approved" : "Rejected") + " app change #" + it.n; }
   else if (it.kind === "upgrade"){ cmd = yes ? {t: "install", n: it.n} : {t: "text", text: "Rejected in HQ: don't install Vesper upgrade #" + it.n + "."}; label = (yes ? "Approved" : "Rejected") + " Vesper upgrade #" + it.n; }
   else { const what = it.kind === "email" && it.who ? "the email to " + it.who + (it.title ? " (" + it.title + ")" : "") : it.title;
@@ -306,6 +416,16 @@ function devSend(id){ const i = $("#ask-" + id), v = String((i && i.value) || ""
   HQ.send({t: "text", text: "From HQ, for the " + name + " (" + tool + "): " + v}, name + ": " + cut(v, 60)).then(r => { if (r && i) i.value = ""; }); }
 document.addEventListener("click", e => {
   if (e.target.closest("#ugo")) return tryUnlock();
+  const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();
+    if (k === "all") return apApprove(W.filter(i => !i.own_tap && !AP.busy[i.id]).map(i => i.id));
+    if (k === "sel") return apApprove(W.filter(i => !i.own_tap && AP.sel.has(i.id)).map(i => i.id));
+    if (k === "enroll" || k === "enroll2") return apEnroll(k === "enroll2");
+    if (k === "addkey") return apAddKey(); return; }
+  const ay = e.target.closest("[data-apyes]"); if (ay && !ay.disabled) return apApprove([ay.dataset.apyes]);
+  const an = e.target.closest("[data-apno]"); if (an && !an.disabled){ const id = an.dataset.apno;
+    if (AP.arm === "no|" + id && Date.now() - AP.armT < 5e3){ AP.arm = ""; return apDecline([id]); }
+    AP.arm = "no|" + id; AP.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
+  const ar = e.target.closest("[data-aprm]"); if (ar) return apRemove(ar.dataset.aprm);
   const d = e.target.closest("[data-dec]"); if (d){ const it = M.gate.find(x => x.key === d.dataset.k); if (!it) return; const want = d.dataset.dec + "";
     if (UI.arm === it.key + "|" + want && Date.now() - UI.armT < 5e3){ UI.arm = ""; d.disabled = true; decide(it, want === "yes"); return; }
     UI.arm = it.key + "|" + want; UI.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
@@ -316,5 +436,5 @@ document.addEventListener("click", e => {
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), blockers: () => { M = build(); return blockers(); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), blockers: () => { M = build(); return blockers(); }, approvals: () => apList(), refreshApprovals: () => { AP.loading = false; loadApv(true); }};     // tests/hq_v2.mjs
 })();

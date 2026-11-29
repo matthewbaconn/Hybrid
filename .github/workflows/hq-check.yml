@@ -5,7 +5,7 @@ name: HQ check
 # a real phone-sized and desktop browser with fake feeds. Screenshots are kept for review.
 on:
   pull_request:
-    paths: ["hq/**", "api/hq_state.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", ".github/workflows/hq-check.yml"]
+    paths: ["hq/**", "api/hq_state.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_approvals.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", ".github/workflows/hq-check.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "22"}
       - name: Syntax
-        run: node --check api/worker.js && node --check api/hq_state.mjs && node --check hq/core.js && node --check hq/v2.js
+        run: node --check api/worker.js && node --check api/hq_state.mjs && node --check hq/core.js && node --check hq/v2.js && node --check tests/hq_approvals.mjs
       - name: Install tools
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
@@ -30,6 +30,8 @@ jobs:
         run: cd api && node ../tests/hq_state.mjs
       - name: HQ v2 on a phone and a desktop
         run: SHOTS=/tmp/hq-shots node tests/hq_v2.mjs
+      - name: "Approvals with Face ID (a virtual passkey; every signature checked as Vesper checks it)"
+        run: SHOTS=/tmp/hq-shots node tests/hq_approvals.mjs
       - name: The old command floor still works at /hq/floor/
         run: SHOTS=/tmp/hq-shots node tests/hq_floor.mjs
       - uses: actions/upload-artifact@v4
