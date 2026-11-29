@@ -3690,8 +3690,8 @@ async function submitAuth(){
   a.name = v("a-name").trim(); a.email = v("a-email").trim(); const pw = v("a-pass"); a.agree = !!(document.getElementById("a-agree") || {}).checked;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)){ a.err = "Enter a valid email."; render(); return; }
   if (pw.length < 8){ a.err = up ? "Use a password of at least 8 characters." : "Enter your password."; render(); return; }
-  if (up){ a.heardNote = v("a-heard-note").trim().slice(0, 60); if (!a.heard){ a.err = "Pick where you heard about Mileset."; render(); return; } }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms."; render(); return; }
+  if (up){ a.heardNote = v("a-heard-note").trim().slice(0, 60); if (!a.heard){ a.err = "Pick where you heard about Mileset."; render(); return; } }
   a.busy = true; a.err = ""; render();
   try {
     const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard, heard_note: a.heard === "other" ? a.heardNote || undefined : undefined} : {email: a.email, password: pw});
