@@ -75,6 +75,30 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const pm = HP.buildPlan({goal, raceDate: goal === "everyday" ? null : "2027-03-07", days: [0, 1, 3, 4, 6], longDay: 6, weekly: 15, longest: 6, hours: 6, lifts: 2, fitLevel: "some", liftDays: [1, 4]}, today);
   t(pm.weeks.slice(0, 4).every(w => [1, 4].every(d => w.days[d].sessions.some(s => s.type === "lift"))), goal + ": lifts land on the pinned Tue + Fri");
 }
+// Picked cardio days on everyday strength plans (Nov 29: a member couldn't change his cardio days). One cardio session on
+// each picked day and none on the others; lifts go to the other days first; no pick = the plan exactly as before.
+{ const cardioOn = w => w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0);
+  const liftsOf = w => w.days.flatMap(d => d.sessions).filter(s => s.type === "lift").length;
+  const base = {goal: "everyday", bodyGoal: "lose", fitLevel: "some", cardio: "mix", days: [0, 1, 2, 3, 4, 5], longDay: 5, lifts: 3, liftExp: "Some"};
+  const none = HP.buildPlan(base, today), picked = HP.buildPlan({...base, cardioDays: [1, 3, 5]}, today);
+  t(picked.weeks.every(w => cardioOn(w).join() === "1,3,5"), "everyday: cardio only on the picked Tue, Thu, Sat, every week (incl. circuits)");
+  t(picked.weeks.every(w => w.days.every(d => d.sessions.filter(s => s.type !== "lift").length <= 1)), "everyday: one cardio session per picked day");
+  t(picked.weeks.every(w => liftsOf(w) === liftsOf(none.weeks[picked.weeks.indexOf(w)])), "everyday: the number of lifts stays the same");
+  t(picked.weeks.slice(0, 4).every(w => [0, 2, 4].every(d => w.days[d].sessions.some(s => s.type === "lift"))), "everyday: lifts move to the days without cardio");
+  t(picked.weeks.every(w => w.days[5].sessions.some(s => s.long)), "everyday: the longer session stays on its day when it's a cardio day");
+  const moved = HP.buildPlan({...base, days: [0, 2, 4, 6], longDay: 6, lifts: 2, fitLevel: "regular", cardio: "run", bodyGoal: "maintain", cardioDays: [0, 2]}, today);
+  t(moved.weeks.every(w => cardioOn(w).join() === "0,2") && moved.weeks.every(w => w.days[2].sessions.some(s => s.long)), "everyday: longer session moves to the last cardio day if its day isn't one");
+  const all = HP.buildPlan({...base, days: [0, 1, 2, 3], longDay: 3, lifts: 4, bodyGoal: "gain", liftExp: "Lots", cardioDays: [0, 1, 2, 3], liftDays: [0, 2]}, today);
+  t(all.weeks.every(w => cardioOn(w).join() === "0,1,2,3" && [0, 2].every(d => w.days[d].sessions.some(s => s.type === "lift"))), "everyday: every day cardio + pinned lifts: both kept, lifts share days");
+  t(all.weeks.every(w => w.days.every(d => d.sessions.length <= 2)), "everyday: never more than 2 sessions a day");
+  const junk = HP.buildPlan({...base, cardioDays: ["x", 9, -1, 2.5, 6]}, today);   // 6 = Sunday, not a training day
+  t(JSON.stringify(junk.weeks) === JSON.stringify(none.weeks), "everyday: junk or non-training cardio days are ignored (same plan as no pick)");
+  const run = {goal: "half", raceDate: "2027-03-07", days: [0, 2, 4, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2};
+  t(JSON.stringify(HP.buildPlan({...run, cardioDays: [0]}, today).weeks) === JSON.stringify(HP.buildPlan(run, today).weeks), "running plans ignore cardio days");
+  const hy = {goal: "hyrox", raceDate: "2027-03-07", days: [0, 1, 3, 4, 6], longDay: 6, hours: 6, lifts: 2};
+  t(JSON.stringify(HP.buildPlan({...hy, cardioDays: [1]}, today).weeks) === JSON.stringify(HP.buildPlan(hy, today).weeks), "HYROX plans ignore cardio days");
+  t(JSON.stringify(HP.cardioPins({cardioDays: [5, "3", 3, 8]})) === "[3,5]", "cardio days are cleaned and sorted");
+}
 // Nov 17: easy pace is optional in setup ("leave it blank"). Blank = paces from current miles, slower for fewer miles;
 // older profiles without a pace keep the 10:00 default (their plans don't change).
 { const base = {goal: "5k", raceDate: HP.addDays(today, 70), days: [1, 3, 6], longDay: 6, longest: 3, prDist: "none", prSec: null, easyPace: null};
