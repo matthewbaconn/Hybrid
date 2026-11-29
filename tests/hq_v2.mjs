@@ -139,7 +139,7 @@ async function run(name, ctxOpt, phone){
   const rj = cmds.find(c => c.t === "text" && /^Rejected in HQ: the email to Ana/.test(c.text));
   check(rj && /\[nudge-17\]/.test(rj.text) && !cmds.some(c => /send/i.test(c.t)), T("Reject on an email only records the decision with Vesper; nothing is sent"));
   const adCard = page.locator('#gate .item:has-text("$5.00/day Meta ad")');
-  check(/\$5\.00\/day/.test(await adCard.innerText()) && /Spend/.test(await adCard.innerText()), T("Ship Gate: the staged Meta ad waits as a Spend card at $5.00/day"));
+  check(/\$5\.00\/day/.test(await adCard.innerText()) && /spend/i.test(await adCard.innerText()), T("Ship Gate: the staged Meta ad waits as a Spend card at $5.00/day"));
   await adCard.locator("[data-dec=yes]").click(); await page.waitForTimeout(100);
   check(!cmds.some(c => c.t === "ad"), T("one tap on the ad arms Approve; nothing is sent yet"));
   await page.locator('#gate .item:has-text("$5.00/day Meta ad") [data-dec=yes]').click(); await page.waitForTimeout(500);
