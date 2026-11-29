@@ -298,6 +298,9 @@ const LONG_RUN_CAP = {hyrox: 9, tri_sprint: 6, tri_olympic: 9, tri_half: 13, tri
 const hm = m => { m = Math.round(m / 5) * 5; return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; };
 /* Lifting days the athlete pinned in setup (0 = Mon … 6 = Sun), cleaned: whole days, no repeats, at most 4. Empty = the plan picks. */
 const liftPins = p => Array.isArray(p.liftDays) ? [...new Set(p.liftDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].slice(0, 4) : [];
+/* Cardio days the athlete picked for an everyday strength plan (p.cardioDays, Nov 29: a member couldn't move his cardio).
+   Same cleaning as lifting days, sorted. Empty = the plan picks, exactly as before. Only everyday (strength + cardio) plans use it. */
+const cardioPins = p => Array.isArray(p.cardioDays) ? [...new Set(p.cardioDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b) : [];
 function buildMulti(p, today){
   const goal = p.goal, R = RACES[goal], kind = R.kind, fit = fitnessFrom(p), P = {...fit.pace};
   P.G = P.T;
@@ -404,7 +407,9 @@ function buildMulti(p, today){
       const liftMin = newbie ? 40 : 50;
       for (let k = 0; k < nL; k++){ const L = LIFTS[LK[k]]; list.push({s: S("lift", L.title + (light ? " · light" : ""), liftMin, light ? L.steps.map(x => x.replace(/^(.*?)(\d) ×/, (m, a, n) => a + Math.max(2, n - 1) + " ×")) : L.steps,
         bg === "gain" ? "Lifting is what turns extra food into muscle instead of fat. Add a little weight or a rep each week." : bg === "lose" ? "Lifting keeps your muscle while you lose fat, so the weight that comes off is the right kind." : "Strength keeps you capable, protects your joints and raises the calories you burn at rest."), hard: !newbie && k === 0}); }
-      const nC = Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
+      // picked cardio days: one cardio session on each of them, no more, no fewer (the weekly cardio minutes stay the same)
+      const cPick = cardioPins(p).filter(d => days.includes(d)).length;
+      const nC = cPick || Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
       const mods = cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
       const circuit = bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
       for (let k = 0; k < nC; k++){
@@ -439,18 +444,24 @@ function buildMulti(p, today){
     const put = (d, s) => wk[d].sessions.push(s), free = days.filter(d => d !== raceIdx);
     list.filter(x => x.fixed != null).forEach(x => put(x.fixed, x.s));
     if (raceIdx == null){
+      // everyday plans: cardio only on the picked cardio days; the longer session moves to the last of them if its day isn't one
+      const cPins = kind === "fit" ? cardioPins(p).filter(d => free.includes(d)) : [], isCardio = x => cPins.length > 0 && x.s.type !== "lift";
+      const lDay = cPins.length && !cPins.includes(longDay) ? cPins[cPins.length - 1] : longDay;
       const L1 = list.find(x => x.long), L2 = list.find(x => x.long2), brick = list.find(x => x.with === "long");
-      if (L1){ put(longDay, L1.s); if (brick) put(longDay, brick.s); }
-      if (L2){ const d2 = free.find(d => d !== longDay && gap(d, longDay) === 1) ?? free.filter(d => d !== longDay).sort((a, b) => gap(b, longDay) - gap(a, longDay))[0]; put(d2 != null ? d2 : longDay, L2.s); }
-      const hardDays = [longDay];
-      const pins = liftPins(p).filter(d => free.includes(d)), pinOf = (x, d) => x.s.type === "lift" && pins.length ? (pins.includes(d) && !wk[d].sessions.some(s => s.type === "lift") ? 0 : 1) : 0;
+      if (L1){ put(lDay, L1.s); if (brick) put(lDay, brick.s); }
+      if (L2){ const d2 = free.find(d => d !== lDay && gap(d, lDay) === 1) ?? free.filter(d => d !== lDay).sort((a, b) => gap(b, lDay) - gap(a, lDay))[0]; put(d2 != null ? d2 : lDay, L2.s); }
+      const hardDays = [lDay];
+      const pins = liftPins(p).filter(d => free.includes(d)), pinOf = (x, d) => x.s.type === "lift" && pins.length ? (pins.includes(d) && !wk[d].sessions.some(s => s.type === "lift") ? 0 : 1)
+        : x.s.type === "lift" && cPins.length ? (cPins.includes(d) ? 1 : 0) : 0;   // no lifting days picked: lifts go to the days without cardio first
+      // a cardio session may only use a picked cardio day that has no cardio yet (falls back to any day only if none is left)
+      const cOnly = (x, ds) => { if (!isCardio(x)) return ds; const c = ds.filter(d => cPins.includes(d) && !wk[d].sessions.some(s => s.type !== "lift")); return c.length ? c : ds; };
       list.filter(x => x.hard && !x.long && !x.long2).forEach(x => {
-        const d = free.filter(d => d !== longDay && wk[d].sessions.length < 2).sort((a, b) => (pinOf(x, a) - pinOf(x, b)) || (Math.min(...hardDays.map(h => gap(b, h))) - Math.min(...hardDays.map(h => gap(a, h)))) || (wk[a].sessions.length - wk[b].sessions.length))[0];
+        const d = cOnly(x, free.filter(d => d !== lDay && wk[d].sessions.length < 2)).sort((a, b) => (pinOf(x, a) - pinOf(x, b)) || (Math.min(...hardDays.map(h => gap(b, h))) - Math.min(...hardDays.map(h => gap(a, h)))) || (wk[a].sessions.length - wk[b].sessions.length))[0];
         if (d != null){ put(d, x.s); hardDays.push(d); }
       });
       list.filter(x => !x.hard && !x.long && !x.long2 && x.with !== "long").forEach(x => {
-        const d = free.filter(d => wk[d].sessions.length < 2 && !(x.s.type === "lift" && d === longDay && !pins.includes(d)) && !wk[d].sessions.some(s => s.type === x.s.type))
-          .sort((a, b) => (pinOf(x, a) - pinOf(x, b)) || (wk[a].sessions.length - wk[b].sessions.length) || (gap(b, longDay) - gap(a, longDay)))[0];
+        const d = cOnly(x, free.filter(d => wk[d].sessions.length < 2 && !(x.s.type === "lift" && d === lDay && !pins.includes(d)) && !wk[d].sessions.some(s => s.type === x.s.type)))
+          .sort((a, b) => (pinOf(x, a) - pinOf(x, b)) || (wk[a].sessions.length - wk[b].sessions.length) || (gap(b, lDay) - gap(a, lDay)))[0];
         if (d != null) put(d, x.s);
       });
     }
@@ -1133,5 +1144,5 @@ function swapCheck(plan, a, b, dropA){        // dropA: a is a missed day, so wh
   return scan().filter(m => !before.includes(m));   // only what this move adds, not what the week already had
 }
 
-root.HP = {zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {cardioPins, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
