@@ -125,7 +125,7 @@ await check("Build a plan (4 steps)", async () => {
   if (await page.inputValue("#s-goal") !== "1:45:00") throw new Error("goal time didn't format: " + await page.inputValue("#s-goal"));
   await page.click('[data-act="next"]');
   await page.fill("#s-weekly", "22"); await page.fill("#s-longest", "8"); await page.click('label.opt:has(input[name="prDist"][value="10k"])'); await page.click("#s-pr"); await page.keyboard.type("4830");
-  await page.click('[data-act="next"]'); await page.click('label.opt:has(input[name="lifts"][value="3"])'); await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "182"); await page.fill("#s-gw", "175");
+  await page.click('[data-act="next"]'); await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "182"); await page.fill("#s-gw", "175");
   await page.click('[data-act="next"]'); await page.click('[data-act="next"]');
   await page.waitForSelector(".hub-hero", {timeout: 15000}); await noOverflow(); await shot("02-today");
   const t = await page.innerText(".hub-hero h3");
