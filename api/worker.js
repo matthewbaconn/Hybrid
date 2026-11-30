@@ -214,11 +214,11 @@ async function site(req, host, env, ctx){
    then never counted as visits; they show up only as the diagnostic label "own". ?count=on takes it off again. */
 const OWN_COOKIE = "ms_own";
 function isOwn(req){ return new RegExp("(?:^|;\\s*)" + OWN_COOKIE + "=1(?:;|$)").test(req.headers.get("Cookie") || ""); }
-function ownSwitch(host, u, off){
+function ownSwitch(host, u, off){   // Location is always one path on our own host: never "//other.site" (open redirect, gate review Nov 29)
   const clean = new URL(u.toString()); clean.searchParams.delete("count");
   const dom = (host === "milesetapp.com" || host.endsWith(".milesetapp.com")) ? "; Domain=milesetapp.com" : "";
   const cookie = OWN_COOKIE + "=" + (off ? "1; Max-Age=63072000" : "; Max-Age=0") + "; Path=/; Secure; HttpOnly; SameSite=Lax" + dom;
-  return new Response(null, {status: 302, headers: {"Location": clean.pathname + clean.search + clean.hash, "Set-Cookie": cookie,
+  return new Response(null, {status: 302, headers: {"Location": "/" + clean.pathname.replace(/^[\/\\]+/, "") + clean.search + clean.hash, "Set-Cookie": cookie,
     "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
 }
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|curl|wget|python|headless|lighthouse|monitor|uptime|pingdom|playwright/i;

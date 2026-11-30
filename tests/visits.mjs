@@ -44,6 +44,16 @@ const CV = W.slice(W.indexOf("function countView"), W.indexOf("async function st
 ok(/if \(own \|\| !ua/.test(CV) && /const own = isOwn\(req\)/.test(CV), "own browsers are never counted as visits (page_views skipped)");
 ok(/OWN_COOKIE \+ "=" \+ \(off \? "1; Max-Age/.test(W) && /HttpOnly; SameSite=Lax/.test(W), "the own-browser cookie holds only the fixed value 1, HttpOnly");
 ok(/cnt === "off" \|\| cnt === "on"\) return ownSwitch/.test(W), "?count=off / ?count=on switch a browser's own-visit cookie");
+// open redirect guard (gate review Nov 29): run ownSwitch itself on hostile paths; Location must stay a single-slash path on our host
+const OS = W.slice(W.indexOf("function ownSwitch"), W.indexOf("\n}\n", W.indexOf("function ownSwitch")) + 2);
+const ownSwitchFn = new Function("OWN_COOKIE", OS + "\nreturn ownSwitch;")("ms_own");
+for (const bad of ["https://milesetapp.com//evil.example/x?count=off", "https://milesetapp.com/%2F%2Fevil.example?count=off", "https://milesetapp.com/\\evil.example/x?count=off", "https://milesetapp.com///evil.example?count=on"]) {
+  const loc = ownSwitchFn("milesetapp.com", new URL(bad), true).headers.get("Location");
+  const res = new URL(loc, "https://milesetapp.com/");
+  ok(res.host === "milesetapp.com" && /^\/(?![\/\\])/.test(loc), "?count= redirect stays on our site for " + bad + " (Location " + loc + ")");
+}
+{ const loc = ownSwitchFn("milesetapp.com", new URL("https://milesetapp.com/fueling-calculator?count=off&src=ig#top"), true).headers.get("Location");
+  ok(loc === "/fueling-calculator?src=ig#top", "?count=off keeps the page, its other tags and the anchor (" + loc + ")"); }
 ok(/DELETE FROM page_view_kinds WHERE day < \?/.test(W), "diagnostic rows are pruned after 30 days");
 console.log(failed ? failed + " visit-kind check(s) failed" : "visit kinds: all checks pass");
 process.exit(failed ? 1 : 0);
