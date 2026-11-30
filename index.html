@@ -548,6 +548,8 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 input::placeholder{color:var(--muted);opacity:.8}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
+.keepmi{display:grid;gap:6px;margin-top:6px}.keepmi label{font-size:15px;color:var(--muted)}.keepmi label b{font-size:22px;color:var(--ink);margin-right:2px}
+.keepmi input[type=range]{width:100%;accent-color:var(--accent-2);min-height:32px}.keepmi-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
 .opt{position:relative}
 .opt input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .opt span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--sunk);font-weight:600;border:1px solid transparent;transition:background-color .15s,color .15s}
@@ -3543,6 +3545,7 @@ function renderTraining(part){
     (plan.multi ? '<dt>Training now</dt><dd>' + (p.hours || '–') + ' h/week' + (p.swimLevel ? ' · swim: ' + {new: "learning", ok: "comfortable", strong: "strong"}[p.swimLevel] : '') + (p.longRide ? ' · longest ride ' + p.longRide + ' mi' : '') + '</dd>' : '') +
     '<dt>' + (plan.multi ? 'Training days' : 'Run days') + '</dt><dd>' + p.days.map(d => DAYS[d]).join(", ") + '</dd><dt>' + (plan.multi ? 'Long session' : 'Long run') + '</dt><dd>' + DAYF[p.longDay] + '</dd>' +
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
+    (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + HP.keepMiOf(p) + ' mi a week</dd>' : '') +
     (p.goal === "everyday" && p.cardioDays && p.cardioDays.length ? '<dt>Cardio days</dt><dd>' + p.cardioDays.map(d => DAYS[d]).join(", ") + '</dd>' : '') + (p.weight ? '<dt>Weight</dt><dd>' + p.weight + ' lb' + (p.goalWeight ? ' → ' + p.goalWeight + ' lb' : '') + '</dd>' : '') +
     '</dl><button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
   if (part) return S[part] || '';
@@ -3724,6 +3727,15 @@ function progressHtml(){
 }
 
 /* ============ setup flow ============ */
+/* Keep my running mileage (Nov 30, Matthew: "build an option with a slider that you can adjust your mileage per week").
+   Everyday strength plans with Running as the cardio: on, the plan's runs add up to the miles on the slider every week. */
+const keepMiDefault = p => Math.max(HP.KEEP_MI[0], Math.min(HP.KEEP_MI[1], Math.round(p.keepMi || p.weekly || 15)));
+function keepMiField(p){
+  const on = !!p.keepMi, mi = keepMiDefault(p);
+  return '<div class="q" id="s-keep"><span class="ql">Keep my running mileage <small>Optional</small></span><p class="hint" style="margin-top:0">Already running distance? Turn it on and your runs hold the miles you pick every week, with one longer run, while lifting stays the main focus.</p>' +
+    optList("keepRun", [["0","Off"],["1","On"]], on ? "1" : "0") +
+    (on ? '<div class="keepmi"><label for="s-keepmi"><b id="s-keepv">' + mi + '</b> mi a week</label><input id="s-keepmi" type="range" min="' + HP.KEEP_MI[0] + '" max="' + HP.KEEP_MI[1] + '" step="1" value="' + mi + '" aria-describedby="s-keepv"><div class="keepmi-ends" aria-hidden="true"><span>' + HP.KEEP_MI[0] + '</span><span>' + HP.KEEP_MI[1] + ' mi</span></div></div>' : '') + '</div>';
+}
 function blankProfile(){ return {name:"", goal:"half", raceDate: addDays(TODAY, 84), goalSec:null, weekly:15, longest:6, prDist:"none", prSec:null, easyPace:null, weight:null, goalWeight:null, lifts:2, liftExp:"Some", days:[0,2,4,6], longDay:6}; }
 function optList(name, items, cur, type){ return '<div class="opts' + (name === "days" || name === "liftDays" || name === "cardioDays" ? ' days' : '') + '" role="group">' + items.map(([v, l]) => '<label class="opt"><input type="' + (type || "radio") + '" name="' + name + '" value="' + v + '"' + ((type === "checkbox" ? cur.includes(+v) : String(cur) === String(v)) ? ' checked' : '') + '><span>' + l + '</span></label>').join("") + '</div>'; }
 function renderSetup(){
@@ -3764,6 +3776,7 @@ function renderSetup(){
     if (k === "fit") body = '<h2 class="sec-t">Where are you starting?</h2>' +
       '<div class="q"><span class="ql">How active are you right now?</span>' + optList("fitLevel", [["new","Not active right now"],["some","1–2 days a week"],["regular","3 or more days a week"]], p.fitLevel || "some") + '</div>' +
       '<div class="q"><span class="ql">Favorite cardio</span>' + optList("cardio", [["walk","Walking"],["run","Running"],["bike","Cycling"],["mix","A mix"]], p.cardio || "walk") + '</div>' +
+      (p.cardio === "run" ? keepMiField(p) : '') +
       '<p class="hint">New to exercise? You\'ll start gently and build up every week. Running starts as walk-run intervals.</p>';
     else if (noRun) body = '<h2 class="sec-t">Where is your fitness now?</h2>' + extra;
     else body = '<h2 class="sec-t">' + (k ? 'Where is your fitness now?' : 'Where is your running now?') + '</h2>' + extra +
@@ -3798,14 +3811,18 @@ function readStep(){
     if (/^fit-/.test(ng)){ p.bodyGoal = ng.slice(4); ng = "everyday"; if (p.bodyGoal === "maintain") p.goalWeight = null; }
     if (ng !== p.goal){ p.raceName = null; p.raceCity = null; p.raceUrl = null; } p.goal = ng;
     p.swimEvent = radio("swimEvent") || p.swimEvent; p.bikeEvent = radio("bikeEvent") || p.bikeEvent;
-    if (p.goal === "everyday"){ p.raceDate = null; p.goalSec = null; p.raceName = null; } else delete p.cardioDays;   // cardio days are for everyday plans only
+    if (p.goal === "everyday"){ p.raceDate = null; p.goalSec = null; p.raceName = null; } else { delete p.cardioDays; delete p.keepMi; }   // cardio days and kept running miles are for everyday plans only
     if (p.goal !== "fitness" && p.goal !== "everyday" && document.getElementById("s-date")){ p.raceDate = v("s-date") || p.raceDate; const g = document.getElementById("s-goal") ? v("s-goal") : ""; p.goalSec = g ? parseTime(g) : null;
       if (g && !p.goalSec) return "Type the goal time as numbers, like 14500 for 1:45:00.";
       if (!p.raceDate || p.raceDate <= TODAY) return "Pick a race date from tomorrow on."; }
   } else if (st.step === 1){
     const k = (RACES[p.goal] || {}).kind;
     if (k === "fit"){ p.fitLevel = radio("fitLevel") || p.fitLevel || "some"; p.cardio = radio("cardio") || p.cardio || "walk"; p.hours = null;
-      if (p.cardio === "run" && p.fitLevel === "regular"){ p.weekly = p.weekly || 8; p.longest = p.longest || 3; } p.prDist = "none"; p.prSec = null; return ""; }
+      if (p.cardio === "run" && p.fitLevel === "regular"){ p.weekly = p.weekly || 8; p.longest = p.longest || 3; } p.prDist = "none"; p.prSec = null;
+      if (p.cardio === "run" && document.getElementById("s-keep")){ const sl = document.getElementById("s-keepmi");
+        if (radio("keepRun") === "1") p.keepMi = sl ? Math.max(HP.KEEP_MI[0], Math.min(HP.KEEP_MI[1], Math.round(+sl.value) || keepMiDefault(p))) : keepMiDefault(p); else delete p.keepMi; }
+      else if (p.cardio !== "run") delete p.keepMi;
+      return ""; }
     if (k){ p.hours = num("s-hours"); if (p.hours == null || p.hours < 0 || p.hours > 40) return "Enter roughly how many hours a week you train now (0 is fine).";
       p.swimLevel = radio("swimLevel") || p.swimLevel || "ok"; if (document.getElementById("s-ride")){ p.longRide = num("s-ride"); if (p.longRide != null && (p.longRide < 0 || p.longRide > 300)) return "Enter your longest ride in miles."; } }
     if (k === "swim" || k === "bike") return "";
@@ -4244,7 +4261,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "145";
+const APP_VERSION = "146";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4366,8 +4383,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-11-29.3";
+const NEW_ID = "2026-11-30";
 const NEWS = [
+  ["run", "Keep your running miles on a strength plan", "On an everyday strength plan with Running as your cardio, open Settings > Race, training days and lifting, turn on Keep my running mileage and slide to your miles a week. Your runs hold that distance, with one longer run, around your lifting.", "settings", null, "2026-11-30"],
   ["spark", "A recap after every workout", "Tap the notification when a workout syncs: you get the session's numbers, your week against the plan, the coach's note, what's next and food for the rest of the day.", null, null, "2026-11-29.3"],
   ["cal", "Pick your cardio days", "On an everyday strength plan, open Settings > Race, training days and lifting and tick your cardio days on the last step. The plan puts one cardio session on each and your lifting on the others.", "settings", null, "2026-11-29"],
   ["moon", "Pause your plan when you're sick or away", "On Today, tap Sick, hurt or away? Pause your plan. Pick 3 days to 2 weeks: those days turn to rest, then your first week back is easy and shorter. Tap I'm back to start early.", null, null, "2026-11-29"],
@@ -5271,6 +5289,7 @@ document.addEventListener("click", ev => {
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener("input", ev => {
+  if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = ev.target.value; return; }
   if (ev.target.id === "chg-q" && chg){ chg.q = ev.target.value; const r = $("#chg-res"); if (r) r.innerHTML = chgList(); return; }
   if (!["s-goal", "s-pr", "s-easy", "a-wp"].includes(ev.target.id)) return;
   const el = ev.target, f = fmtDigits(el.value);
@@ -5295,7 +5314,7 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); return; }
   if (!setup) return;
   const n = ev.target.name;
-  if (n === "goal" || n === "prDist" || n === "swimEvent" || n === "bikeEvent"){ readStepSoft(); render(); }
+  if (n === "goal" || n === "prDist" || n === "swimEvent" || n === "bikeEvent" || n === "cardio" || n === "keepRun"){ readStepSoft(); render(); }
   if (n === "days"){ readStepSoft(); render(); }
 });
 /* height, weight, age, sex and daily activity: used for the resting burn (BMR) and daily calories */
