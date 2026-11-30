@@ -2,6 +2,7 @@ import "../plan.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind } from "./visits.mjs";
+import { hqState } from "./hq_state.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -66,10 +67,16 @@ async function auth(req, env){
   await touchSeen(env, row.id);
   return row;
 }
-/* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). Members whose sign-up has no
-   source (no ?src= tag) are asked ONCE, optionally: "How did you hear about Mileset?". The answer (or "skip") goes in
-   users.src_answer (add-only migration 0030) and never overwrites the tagged src. Owner-only while in PREVIEW. */
-const SRC_ANSWERS = ["friend", "matthew", "instagram", "search", "club", "other", "skip"];
+/* Source question (funnel question 1, Matthew Nov 17 1:35pm; product/log.md queued priority). The answer goes in
+   users.src_answer (add-only migration 0030) and never overwrites the tagged src.
+   Nov 29 (Matthew: "Do both", to "ask every new member where they heard of you"): the sign-up form asks it
+   of EVERY new member, tagged or not. Later Nov 29 (Matthew: "yes" to letting new members skip it) it's optional: a
+   member who skips it at sign-up is stored as "skip", like Skip on the Today card, so they aren't asked again.
+   Both the ?src= tag and the answer are kept. "Other" carries a short typed note in users.src_note (add-only migration 0039). The API still accepts a sign-up without an answer (an older app cached on
+   a phone, scripts), and those members get the one-time optional card on Today below, as before.
+   "club" was "A run club or gym" until Nov 29; it is "A run club" now and gyms are "gym". */
+const SRC_ANSWERS = ["instagram", "tiktok", "friend", "matthew", "search", "gym", "club", "creator", "other", "skip"];
+const srcNote = (a, n) => a === "other" ? String(n || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || null : null;
 async function askSource(env, user){
   if (!(await previewOk(env, user, "source"))) return false;
   try {
@@ -977,9 +984,18 @@ async function sourceCounts(env){
   const P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
   const K = "CASE WHEN COALESCE(NULLIF(u.src, ''), 'unknown') IN ('unknown', 'direct') AND u.src_answer IS NOT NULL AND u.src_answer != 'skip' " +
     "THEN 'said-' || u.src_answer ELSE COALESCE(NULLIF(u.src, ''), 'unknown') END";
-  const rows = (await env.DB.prepare("SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained FROM users u WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
-  const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0};
+  // Workout #1 and #2 within 7 days (Nov 28): distinct days with a check-off or a synced/logged workout in the member's
+  // first 7 days (sign-up day + 6). w1_7d = 1+ such days, w2_7d = 2+, plan holders only, so Vesper can grade each
+  // angle by who came back for a second workout instead of by clicks. Counts only.
+  const IN7 = c => c + " >= substr(u2.created, 1, 10) AND " + c + " < date(u2.created, '+7 days')";
+  const W = "WITH w AS (SELECT user_id, COUNT(*) AS n FROM (" +
+    "SELECT d.user_id AS user_id, substr(d.key, 1, 10) AS dd FROM done d JOIN users u2 ON u2.id = d.user_id WHERE " + IN7("substr(d.key, 1, 10)") +
+    " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + IN7("a.date") + ") GROUP BY user_id) ";
+  const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+    "SUM(" + P + " AND COALESCE(w.n, 0) >= 1) AS w1_7d, SUM(" + P + " AND COALESCE(w.n, 0) >= 2) AS w2_7d " +
+    "FROM users u LEFT JOIN w ON w.user_id = u.id WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
+  const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0, w1_7d: r.w1_7d || 0, w2_7d: r.w2_7d || 0};
   return out;
 }
 async function saveFunnelDaily(env){
@@ -1466,6 +1482,11 @@ async function route(req, env, path, ctx){
     if (/^[a-z0-9_-]{1,48}$/.test(src)){   // first link source (?src=), for sign-ups by channel; never blocks the sign-up
       try { await env.DB.prepare("UPDATE users SET src = ? WHERE id = ?").bind(src, id).run(); } catch(e){ console.log("src", e && e.message); }
     }
+    // "Where did you hear about Mileset?" from the sign-up form (Nov 29): kept beside the tag; a missing or unknown answer never blocks the sign-up
+    const heard = String(b.heard || "");
+    if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
+      try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
+    }
     if (ctx && !/@example\.com$/.test(email)){
       ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
       ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
@@ -1646,6 +1667,15 @@ async function route(req, env, path, ctx){
     try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES (?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid).run();
       return {id: r.meta.last_row_id}; }
     catch(e){ if (cid !== null && /UNIQUE/i.test(String(e && e.message))){ const old = await env.DB.prepare("SELECT id FROM hq_box WHERE box = ? AND d = ? AND cid = ?").bind(hb[1], d, cid).first(); if (old) return {id: old.id, dup: true}; } throw e; } }
+  // HQ v2 (Matthew, Nov 29): the whole live state in one read, counts only plus Vesper's sealed rows (api/hq_state.mjs).
+  // Read-only. The mailbox name is the pass: one Vesper writes to, or a 404.
+  if (M === "GET" && path === "/api/hq-state"){
+    const box = String(new URL(req.url).searchParams.get("box") || "");
+    if (!/^[a-f0-9]{64}$/.test(box)) throw new HttpError(400, "Bad request.");
+    await limit(env, "hqstate:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END});
+    if (!st) throw new HttpError(404, "No HQ here.");
+    return st; }
   if ((M === "GET" || M === "POST") && path.startsWith("/api/weekly/")) return await weeklyPage(req, env, path.slice(12));
   if (path === "/api/unsubscribe"){
     const q = new URL(req.url).searchParams, uid = String(q.get("u") || ""), sig = String(q.get("s") || "");
@@ -1756,7 +1786,7 @@ async function route(req, env, path, ctx){
     if (!(await previewOk(env, user, "source"))) throw new HttpError(404, "Not found.");
     const b = await body(req), a = String((b && b.answer) || "");
     if (!SRC_ANSWERS.includes(a)) throw new HttpError(400, "Pick one of the answers.");
-    await env.DB.prepare("UPDATE users SET src_answer = ? WHERE id = ? AND src_answer IS NULL").bind(a, user.id).run();
+    await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ? AND src_answer IS NULL").bind(a, srcNote(a, b && b.note), user.id).run();
     return {ok: true};
   }
   if (M === "GET" && path === "/api/me"){

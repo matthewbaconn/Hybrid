@@ -1,0 +1,94 @@
+# HQ_CONTEXT: how Mileset's command center fits together
+
+HQ (`/hq/` on the app's address) is the owner's 24/7 command center. HQ v2 (Nov 29, 2026) shows the whole business in
+three tabs: **Overview**, **Growth & Money** and **System & Logs**, under a slim heartbeat bar. This file is the
+permanent map for any Claude session working on it. The repo is public: no secrets, keys, member data or account
+numbers belong here.
+
+## The pieces
+
+| Piece | What it is | How HQ sees it |
+|---|---|---|
+| **Mileset** | The app (`index.html`, `plan.js`) and its Cloudflare Worker API (`api/worker.js`, D1 database `hybrid`). Training plans and coaching for runners and hybrid athletes. | Live counts through `/api/hq-state` |
+| **Founding 100** | The first 100 members before Jan 1, 2027 are free for life (`FOUNDING_MAX`, `FOUNDING_END` in the Worker). | `founding` in `/api/hq-state` |
+| **Garmin sync** | Workouts arrive from Garmin (and Strava, Apple Health). When both Garmin and Strava have a workout, the Garmin copy is kept. | Counted as training in activation and retention |
+| **Strong at 180** | The owner's own plan page. **Off limits**: HQ never reads, shows or changes it. | Not shown |
+| **Claude Duet** | Claude as the owner's chief of staff, on the Claude Ultra plan. Drafts outreach for approval; never sends on its own. | Heartbeat dot. Ultra usage % has no live source yet ("not connected yet") |
+| **Vesper Relay** | Mileset's backend engine (separate `vesper-relay` repo). Runs the scheduled workers, the ship gate, the spend ledger and the encrypted HQ mailbox, and offers MCP tools to Claude. | Sealed heartbeat (`tel`) and sealed private office (`state`) in the HQ mailbox, plus `hq.json` / `hq-full.json` on the `vesper/hq-data` branch |
+| **Mac** | The owner's Mac. Vesper runs jobs on it with `trigger_mac`. | `hq2.dev.mac` in the office, if Vesper sends it |
+| **Stark** | The owner's Windows laptop. Vesper runs jobs on it with `trigger_stark`. | `hq2.dev.stark` |
+| **Govee lights** | Smart lights. Vesper controls them with `control_govee`. | `hq2.dev.govee`, if Vesper sends it |
+
+### Vesper's MCP tools (as of Nov 29)
+The original plan named 10; Vesper offers these 22 today:
+`read_ceo_state`, `read_worker_scorecard`, `refresh_scorecard`, `read_lessons`, `read_roadmap`, `save_idea`,
+`read_next_moves`, `mark_move_done`, `read_stalled_members`, `log_experiment`, `read_experiments`, `log_event`,
+`read_recent_events`, `read_member_voice`, `read_device_results`, `trigger_mac`, `trigger_stark`, `control_govee`, `alert`,
+`meta_get_top_organic_posts`, `meta_stage_or_launch_ad`, `meta_sync_ad_insights` (the Meta ads engine, vesper-relay `metaads.py`).
+HQ's System & Logs tab lists them (`TOOLS` in `hq/v2.js`); keep that list in step when a tool is added or removed.
+A tool shows Ready while Vesper Relay's heartbeat is healthy, or Vesper can report each tool in `hq2.tools`.
+
+## Files
+- `hq/index.html` + `hq/v2.js`: HQ v2 (the page and its drawing code).
+- `hq/core.js`: shared data layer (key handling, sealing, mailbox, sync loop, plain-English helpers). Used by v2 and the old floor.
+- `hq/floor/`: the v1 "command floor", kept as a fallback (`hq/ui.js`).
+- `api/hq_state.mjs`: the `/api/hq-state` endpoint. `api/worker.js` routes it.
+- `tests/hq_state.mjs` (endpoint, local API), `tests/hq_v2.mjs` (page, phone + desktop), `tests/hq_floor.mjs` (old floor). CI: `.github/workflows/hq-check.yml`.
+
+## The key and the mailbox
+The owner opens HQ from Vesper's private link (`#k=<key>`). The key stays on the device (`localStorage` `hq-k`) and is
+never sent anywhere. The mailbox name is `sha256("mileset-hq-box-v1:" + key)`. Everything private travels sealed with
+AES-256-GCM: Vesper's heartbeat (`aad mileset-hq-tel-v1`), its office (`mileset-hq-v1`), HQ's commands
+(`mileset-hq-cmd-v1`) and Vesper's answers (`mileset-hq-ack-v1`). The server only ever stores sealed envelopes.
+
+## `/api/hq-state`: the whole live state in one read
+`GET /api/hq-state?box=<mailbox name>` (rate limited; 400 for a bad name, 404 for a mailbox Vesper doesn't write to).
+Counts only, never names, emails or ids. Real members only (`REAL()`: no test or owner accounts).
+
+```
+{ v: 2, now,
+  founding:   {max, claimed, left, ends},
+  members:    {total, ...funnel counts},
+  activation: {signed_up, first_workout, with_plan, rate, within_72h: {eligible, trained}},
+  retention:  {eligible, week1, week2},            // plan holders 14+ days in: trained days 0-6, then 7-13
+  stalled_72h:{total, with_plan, app_emailed},     // 72+ h in, no workout yet; how many got the app's own email
+  signups:    {d1, d7, last_at},
+  sources:    {<source>: {signed_up, trained, w1_7d, w2_7d}},
+  visits:     {site_7d, app_7d, days: [[day, site, app]]},
+  history:    [[day, signed_up, plan, trained, stuck]],   // last 30 days
+  server:     {cron_last_ok, events_24h: [{kind, ok, failed}]},
+  vesper:     {relay_last_seen, office_at, tel: <sealed>, state: <sealed>},   // HQ opens these on the device
+  github:     {ok, pulls: [...], runs: [...]},     // public lists, cached at the edge
+  not_connected: [{key, what, why}] }              // figures with no live source, shown as "not connected yet"
+```
+
+## What Vesper can add to its office (`hq2`) to light up more of HQ
+HQ already reads these if present; until then it says "not connected yet" or "not reporting yet", never a made-up number.
+- `hq2.dev.{mac,stark,govee}`: `{ts, ok, busy, on}` from each device's last check-in.
+- `hq2.scorecard`: the `read_worker_scorecard` object (`cards`, `retired`, `at`). Ranks the Worker Scorecard and counts active vs retired workers.
+- `hq2.claude`: `{pct, reset_at}` for Claude Ultra usage. Without it the bar shows a countdown to Monday.
+- `hq2.actions`: `{used, cap}` GitHub Actions minutes for the month (budget 2,000).
+- `hq2.mrr`: monthly recurring revenue, once pricing is live.
+- `hq2.social.{ig,fb,tt}`: `{reach, clicks}` per channel. Sign-ups per channel come from the app's own tagged links.
+- Founder emails waiting for approval go in the office's asks (`a`) as `{k: "email", id, who, title, trigger, preview}`.
+  `who` is a first name only. Never put an email address in the office.
+- `hq2.ads`: the $5.00/day Meta ads engine. `{ready, missing: [key names], blocked, cap, pause_at, dest, synced_at,
+  live, staged, recent, today, spend_total, clicks_total, signups_total}`. Key names only, never values or the ad
+  account number. Until `ready`, "What we're missing" shows the one-step setup card with `META_ADS_TOKEN`,
+  `META_AD_ACCOUNT_ID` and `META_PAGE_ID`; once ready, Money & Burn shows today's ad spend against $5.00.
+- A staged ad goes in the asks (`a`) as `{k: "ad", id, title, cost: 5, url, why}`. Its Approve sends the sealed
+  command `{t: "ad", id, v: "launch", budget: 5}` (Reject: `v: "reject"`). Vesper turns that one ad on only for exactly
+  $5.00/day; it pauses itself at $5.00 spent in a day and at $10 spent with no sign-ups, then stages the next post.
+
+## Guardrails (the owner's words, Nov 29)
+- Never send outbound emails, spend ad budget, delete data, merge risky changes or upgrade servers without the
+  owner's explicit approval in the Ship Gate. HQ's Approve and Reject only hand the decision to Vesper through the
+  mailbox (`ship`, `hold`, `install`, `ad` or a plain text command); Vesper's own approval path carries it out. HQ itself
+  sends, spends, merges and changes nothing.
+- Always check Gmail (the milesetapp inbox and the hello@ inbox) before staging a stalled-member email, so no member gets
+  duplicate outreach. The app already sends its own first-workout email (`stalled_72h.app_emailed`).
+- The $5.00 daily spend cap and the 2,000-minute monthly GitHub Actions budget are enforced automatically by Vesper.
+  HQ shows amber at 80% and the hard pause at 100%.
+- Never use the Meta ad account the owner has ruled out.
+- App changes ship only through the hourly ship gate; changes marked `NEEDS MATTHEW` wait for his OK.
+- Plain English on the Overview and Growth tabs; raw logs only in System & Logs.

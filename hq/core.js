@@ -9,7 +9,7 @@ const API = "https://hybrid-api.hybridapp.workers.dev", GH = "https://api.github
 const RAW = "https://raw.githubusercontent.com/matthewbaconn/Hybrid/vesper/hq-data/";
 const CAP = 5;                                             // Matthew's daily cap (Nov 20); the feed's own figure wins when present
 const S = {pub: null, priv: null, privErr: "", order: null, orderAt: 0, checks: {}, runs: null, live: null, me: null, meErr: "", tel: null, telAt: 0, telSkew: 0, telOn: null,
-           box: {on: null, since: 0, tried: 0}, out: [], reads: [], opt: {}, at: 0, busy: false, seen: ""};
+           box: {on: null, since: 0, tried: 0}, out: [], reads: [], sig: [], opt: {}, at: 0, busy: false, seen: ""};
 const subs = [];
 const emit = () => { for (const f of subs) try { f(); } catch(e){ console.error(e); } };
 const ls = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
@@ -78,6 +78,20 @@ async function loadMe(){ let t = null; try { t = localStorage.getItem("hp-token"
   if (!t){ S.me = null; S.meErr = "signin"; return; }
   try { S.me = await get(API + "/api/me", {headers: {Authorization: "Bearer " + t}}); S.meErr = ""; } catch(e){ S.meErr = e.status === 401 ? "signin" : "offline"; } }
 
+// ---------- HQ v2 (Nov 29): the whole live state in one read (/api/hq-state, api/hq_state.mjs) ----------
+// Counts from the Mileset database, Vesper's sealed heartbeat and office (opened here, on this device, with the key)
+// and GitHub's public lists, all in one answer. If it isn't live yet, every older read below still runs as before.
+async function loadState(){ const K = await keys(); if (!K || S.hsOn === false && Date.now() - (S.hsTried || 0) < 10 * 60e3) return;
+  try { const j = await get(API + "/api/hq-state?box=" + K.box); S.hs = j; S.hsAt = Date.now(); S.hsOn = true;
+    if (j.now) S.telSkew = Date.parse(j.now) - Date.now();
+    const V = j.vesper || {};
+    if (V.tel && (!S.telId || V.tel.id >= S.telId)) try { S.tel = await unseal(V.tel, "mileset-hq-tel-v1"); S.telId = V.tel.id; S.telAt = Date.now(); S.telOn = true; } catch(e){}
+    if (V.state) try { const p = await unseal(V.state, "mileset-hq-v1"); if (!S.priv || String(p.t) >= String(S.priv.t)){ S.priv = p; S.privErr = ""; S.privLive = Date.now(); } } catch(e){}
+    const G = j.github; if (G && G.ok){ S.order = G.pulls; S.orderAt = Date.now(); S.orderErr = false; ls.set("hq-order2", {at: S.orderAt, list: S.order}); S.runs = G.runs; S.ghVia = "state"; }
+    else S.ghVia = ""; }
+  catch(e){ if (e.status === 404 || e.status === 405 || e.status === 400){ S.hsOn = false; S.hsTried = Date.now(); } } }
+const ghFresh = () => S.ghVia === "state" && Date.now() - (S.hsAt || 0) < 3 * 60e3;   // hq-state already brought GitHub's lists
+
 // ---------- telemetry: Vesper's sealed heartbeat (spend vs the cap, relay, gate). Read-only, no AI, $0 ----------
 async function loadTel(){ const K = await keys(); if (!K || S.telOn === false && Date.now() - (S.telTried || 0) < 10 * 60e3) return;
   try { const j = await get(API + "/api/hq/tel/" + K.box); S.telOn = true; S.telSkew = j.now ? Date.parse(j.now) - Date.now() : 0;
@@ -127,12 +141,13 @@ async function ask(cmd, fresh){ const key = JSON.stringify(cmd), old = S.reads.f
   rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd}; S.reads.unshift(rec); S.reads = S.reads.slice(0, 24);
   emit(); await post(rec); if (rec.st === "manual") rec.st = "failed"; emit(); tick(); return rec; }
 /** A status from Vesper about one command: awaiting_telegram_approval, running, completed, rejected or failed. */
-function gotAck(a, rowId){ const id = a.command_id || a.id, r = S.out.find(x => x.id === id) || S.reads.find(x => x.id === id); if (!r || FINAL.includes(r.st)) return;
+function gotAck(a, rowId){ const id = a.command_id || a.id, r = S.out.find(x => x.id === id) || S.reads.find(x => x.id === id) || S.sig.find(x => x.id === id); if (!r || FINAL.includes(r.st)) return;
   if (rowId && r.row && rowId <= r.row) return; r.row = rowId || r.row;
   const st = a.status || (a.ok === false ? "failed" : "completed"), was = r.st;
   r.st = st; r.say = String(a.say || r.say || ""); r.ackAt = Date.now(); if (a.result) r.result = a.result; if (a.cost != null) r.cost = +a.cost; if (a.why) r.why = a.why; if (a.tier) r.tier = a.tier;
   if (r.silent){ emit(); return; }                 // a tab's own read (roster, member, pipeline): no toast, never stored on the device
-  ls.set("hq-out", S.out); if (st === was) return;
+  if (!r.mem) ls.set("hq-out", S.out); if (st === was) return;
+  if (r.mem){ emit(); toast(r.say || (st === "completed" ? "Done: " + r.label : r.label), st === "completed" ? "ok" : "warn"); return; }   // Approvals: Vesper's own words
   if (st === "awaiting_telegram_approval") toast("Approve it in Telegram" + (r.cost ? " (about " + money(r.cost) + ")" : "") + ": " + r.label, "warn");
   else if (st === "completed" && !r.result) toast("Done: " + (r.say || r.label), "ok");
   else if (st === "rejected" || st === "failed") toast((st === "rejected" ? "Not run: " : "Failed: ") + (r.say || r.label), "warn");
@@ -143,10 +158,10 @@ const phrase = c => c.t === "ship" ? "SHIP IT " + c.n : c.t === "hold" ? "hold "
   : c.t === "greenlight" ? "greenlight " + c.n : c.t === "focus" ? ({normal: "resume", class: "ghost protocol 3 hours", paused: "pause"})[c.mode] : c.t === "defer" ? "remind me tomorrow: " + c.title : String(c.text || "");
 async function post(rec){
   const K = await keys(); if (!K){ rec.st = "locked"; return; }
-  if (S.box.on === false){ rec.st = "manual"; copy(phrase(rec.cmd)); return; }
+  if (S.box.on === false){ rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); return; }
   try { rec.env = rec.env || await seal(rec.cmd, "mileset-hq-cmd-v1");        // a retry resends the same sealed command and id
     const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...rec.env})});
-    if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; copy(phrase(rec.cmd)); }
+    if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); }
     else if (!r.ok) throw new Error("http " + r.status); else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
   catch(e){ rec.st = "offline"; } }
 /** Send Vesper a command. The screen updates at once (optimistic); Vesper's confirmation follows. */
@@ -169,6 +184,58 @@ const optv = k => { const o = S.opt[k]; if (!o) return undefined; if (k.startsWi
 function copy(t){ try { navigator.clipboard.writeText(t).catch(() => {}); } catch(e){} }
 let toastFn = () => {}; const toast = (t, kind) => toastFn(t, kind);
 
+// ---------- Approvals with Face ID (Nov 29): HQ can say yes, but only with his face or finger ----------
+// Stark drives his signed-in Chrome, which holds the HQ key, so the key alone must never approve anything. An approval,
+// a new passkey, removing one, or a new key for Vesper carries a passkey assertion (WebAuthn, user verification
+// required) over a challenge naming this command's id, its time, the operation and every item with its exact head.
+// Vesper checks it against the passkeys it holds (vesper/passkey.py). These commands live in memory only: never written
+// to this device's storage, never queued offline, never copied for Telegram (a key's value is dropped once it is sent).
+const faceIdHere = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+const sha256 = async x => new Uint8Array(await crypto.subtle.digest("SHA-256", typeof x === "string" ? enc.encode(x) : x));
+const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+const challengeText = (cid, ts, op, lines) => ["mileset-hq-approve-v1", String(cid), String(Math.trunc(ts)), String(op), ...lines.map(String)].join("\n");
+/** the six digits HQ and Vesper's one-time Telegram card both show for a new passkey (same as passkey.code_of) */
+async function codeOf(spki){ const h = await sha256(spki), v = (h[0] * 16777216 + h[1] * 65536 + h[2] * 256 + h[3]) % 1e6, s = String(v).padStart(6, "0");
+  return s.slice(0, 3) + " " + s.slice(3); }
+async function faceId(challenge){ const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: 60000}});
+  const r = c.response; return {id: c.id, cdj: b64u(r.clientDataJSON), ad: b64u(r.authenticatorData), sig: b64u(r.signature)}; }
+/** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
+ *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
+async function sendSigned(cmd, label, op, lines){
+  if (!(await keys())){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
+  if (S.box.on === false){ toast("HQ's command link is off right now, so this still goes through Telegram.", "warn"); return null; }
+  if (navigator.onLine === false){ toast("You're offline. Approvals aren't queued: try again when you're back.", "warn"); return null; }
+  const id = uuid(), ts = Date.now(), rec = {id, at: ts, label, st: "sending", tier: 2, mem: true, op: op || cmd.t};
+  let pk = null;
+  if (op){ if (!faceIdHere()){ toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
+    try { pk = await faceId(await sha256(challengeText(id, ts, op, lines || []))); }
+    catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID was cancelled. Nothing was sent." : "Face ID didn't work here. Nothing was sent.", "warn"); return null; } }
+  rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd, ...(pk ? {pk} : {})};
+  S.sig.unshift(rec); S.sig = S.sig.slice(0, 20); emit();
+  await post(rec);
+  if (rec.cmd.value != null) rec.cmd = {...rec.cmd, value: undefined};          // a key's value never stays on this device
+  rec.env = undefined;
+  if (rec.st === "offline" || rec.st === "manual" || rec.st === "locked"){ rec.st = "failed"; toast("That didn't reach Vesper. Nothing was approved; try again.", "warn"); }
+  emit(); tick(); return rec; }
+/** Make a passkey on this device for HQ's own site (Face ID, Touch ID or the device PIN). {rec, code} or null.
+ *  The first one is confirmed by one Telegram card showing the same code; a later one needs Face ID from one already set up. */
+async function enroll(name, already){
+  if (!faceIdHere()){ toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
+  let c;
+  try { c = await navigator.credentials.create({publicKey: {rp: {id: location.hostname, name: "Mileset HQ"},
+      user: {id: crypto.getRandomValues(new Uint8Array(16)), name: "Mileset HQ approvals", displayName: "Mileset HQ approvals"},
+      challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}],
+      authenticatorSelection: {residentKey: "required", requireResidentKey: true, userVerification: "required"}, attestation: "none", timeout: 60000}}); }
+  catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID setup was cancelled." : "This device couldn't make a passkey for HQ.", "warn"); return null; }
+  const R = c.response, raw = R.getPublicKey && R.getPublicKey();
+  if (!raw){ toast("This browser is too old to set up Face ID for HQ. Update iOS or use Safari.", "warn"); return null; }
+  const spki = new Uint8Array(raw), cred = {id: c.id, spki: b64u(spki), alg: R.getPublicKeyAlgorithm(), rp: location.hostname, name: String(name || "My device").slice(0, 40)};
+  const code = await codeOf(spki);
+  const rec = already ? await sendSigned({t: "passkey", op: "enroll", cred}, "Add " + cred.name + " for Face ID approvals", "enroll", [c.id + "|" + hex(await sha256(spki))])
+                      : await sendSigned({t: "passkey", op: "enroll", cred}, "Set up Face ID approvals", "", []);
+  if (rec) rec.code = code;
+  return rec ? {rec, code} : null; }
+
 // ---------- sync engine: fast while you're looking, silent when you're not ----------
 const due = {}, every = (k, ms) => { if (Date.now() - (due[k] || 0) >= ms){ due[k] = Date.now(); return true; } return false; };
 let timer = null, fastUntil = 0;
@@ -176,20 +243,21 @@ async function tick(force){
   if (document.visibilityState !== "visible" && !force) return;
   if (S.busy) return; S.busy = true; emit();
   const jobs = [];
+  if (force || every("hs", 30e3)) jobs.push(loadState());
   if (force || every("box", Date.now() < fastUntil ? 3e3 : 10e3)) jobs.push(boxPoll());
   if (force || every("live", 15e3)) jobs.push(loadLive());
   if (force || every("tel", 10e3)) jobs.push(loadTel());
   if (force || every("pub", 60e3)) jobs.push(loadPub(force === "user"));
   if (force || every("priv", S.privLive && Date.now() - S.privLive < 3 * 60e3 ? 5 * 60e3 : 60e3)) jobs.push(loadPriv(force === "user"));
-  if (force === "user" || every("order", 5 * 60e3)) jobs.push(loadOrder());
-  if (force === "user" || every("runs", 10 * 60e3)) jobs.push(loadRuns());
+  if ((force === "user" || every("order", 5 * 60e3)) && !ghFresh()) jobs.push(loadOrder());
+  if ((force === "user" || every("runs", 10 * 60e3)) && !ghFresh()) jobs.push(loadRuns());
   if (force || every("me", 5 * 60e3)) jobs.push(loadMe());
   await Promise.allSettled(jobs);
   if (jobs.length && (S.pub || S.priv || S.live)) S.at = Date.now();
   S.busy = false; emit(); }
 function start(){ stop(); timer = setInterval(tick, 3000); }
 function stop(){ if (timer){ clearInterval(timer); timer = null; } }
-function syncNow(user){ for (const k in due) if (user || ["box", "live", "pub", "priv", "tel"].includes(k)) due[k] = 0; start(); return tick(user ? "user" : true); }
+function syncNow(user){ for (const k in due) if (user || ["hs", "box", "live", "pub", "priv", "tel"].includes(k)) due[k] = 0; start(); return tick(user ? "user" : true); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); else stop(); });
 addEventListener("focus", () => { if (!timer) syncNow(); }); addEventListener("pageshow", e => { if (e.persisted) syncNow(); }); addEventListener("online", () => syncNow());
 addEventListener("pagehide", stop);
@@ -242,8 +310,8 @@ function model(){
   const incidents = ((P.inc || {}).rows || []).filter(r => r[2] !== "closed");
   const ok = pub.ok !== false && !incidents.some(r => r[1] === "critical");
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
-          feed: (P.f || []).slice(0, 60), me: P.me || null}; }
+          feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, enroll, faceIdHere, challengeText, codeOf, sha256, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();

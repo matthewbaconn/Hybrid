@@ -1,0 +1,220 @@
+// HQ Approvals with Face ID (hq/core.js sendSigned + enroll, hq/v2.js Approvals tab): node tests/hq_approvals.mjs
+// Serves the repo on localhost, fakes Vesper's heartbeat, GitHub and the HQ mailbox, and plays Vesper's side of the
+// approval rules (vesper/approvals.py + vesper/passkey.py) in this file, checking every passkey assertion exactly as
+// Vesper does: the challenge (command id, time, operation, every item with its head), the origin, the site, user
+// verification and the ES256 signature. Chromium's virtual authenticator stands in for Face ID.
+// Checks: an older Vesper never gets the new read; setup sends no assertion and shows the same six digits Vesper's
+// Telegram card will; Approve all leaves out money, posts and deletes; a change that moved after he looked is refused;
+// Decline needs no Face ID; a key's value never stays on the device; the Ship Gate's Approve goes through Face ID
+// once it is set up. Everything below is a TEST-ONLY fixture with a throwaway key; it is never published.
+import { chromium } from "playwright";
+import { fileURLToPath } from "node:url";
+import http from "node:http";
+import fs from "node:fs";
+import crypto from "node:crypto";
+const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
+if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
+const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
+const KEYB = crypto.randomBytes(32), KEY = KEYB.toString("base64url"), BOX = crypto.createHash("sha256").update("mileset-hq-box-v1:" + KEY).digest("hex");
+const seal = (obj, aad) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", KEYB, iv); c.setAAD(Buffer.from(aad));
+  const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]); return {iv: iv.toString("base64url"), ct: ct.toString("base64url")}; };
+const open = (env, aad) => { const b = Buffer.from(env.ct, "base64url"), d = crypto.createDecipheriv("aes-256-gcm", KEYB, Buffer.from(env.iv, "base64url")); d.setAAD(Buffer.from(aad)); d.setAuthTag(b.subarray(b.length - 16));
+  return JSON.parse(Buffer.concat([d.update(b.subarray(0, b.length - 16)), d.final()]).toString()); };
+const sha = x => crypto.createHash("sha256").update(x).digest();
+const iso = m => new Date(Date.now() - m * 60000).toISOString().slice(0, 19) + "Z";
+
+// ---- Vesper's side, as in vesper/approvals.py and vesper/passkey.py ----
+const OWN = /\$\s*\d|\bspend|\bpay(ment)?\b|\bbuy\b|\bdelete|\bpost(s|ing)?\b|\bpublish/i;
+const challenge = (cid, ts, op, lines) => sha(["mileset-hq-approve-v1", cid, String(Math.trunc(ts)), op, ...lines].join("\n"));
+const codeOf = spki => { const v = sha(spki).readUInt32BE(0) % 1e6, s = String(v).padStart(6, "0"); return s.slice(0, 3) + " " + s.slice(3); };
+const now = () => Date.now() / 1000;
+function freshItems(){ const t = now() - 600;
+  return {"install:367": {id: "install:367", kind: "install", n: 367, sha: "aaa367", title: "TEST Vesper upgrade: approvals", st: "waiting", at: t},
+    "ship:190": {id: "ship:190", kind: "ship", n: 190, sha: "bbb190", title: "TEST HQ change that needs you", st: "waiting", at: t + 1},
+    "card:ab12": {id: "card:ab12", kind: "card", what: "restart the Mac worker", details: "TEST details", sha: "ccc", title: "restart the Mac worker", st: "waiting", at: t + 2},
+    "card:cd34": {id: "card:cd34", kind: "card", what: "spend $20 on a TEST ad", details: "", sha: "ddd", title: "spend $20 on a TEST ad", st: "waiting", at: t + 3},
+    "ship:192": {id: "ship:192", kind: "ship", n: 192, sha: "eee192", title: "TEST gate change", st: "waiting", at: t + 4}}; }
+const ownTap = it => it.kind === "card" && OWN.test((it.what || "") + "\n" + (it.details || ""));
+const lineOf = it => it.id + "|" + (it.sha || "");
+
+async function run(){
+  const browser = await chromium.launch(), ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2});
+  const page = await ctx.newPage(), cmds = [], box = [], cErr = [];
+  let apv = false, items = freshItems(), creds = [], pending = null, keysSaved = [], origin = "";
+  const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
+  const listing = () => Object.values(items).map(it => ({...it, own_tap: ownTap(it), sign: lineOf(it), upd: it.upd || it.at})).sort((a, b) => a.at - b.at);
+  function verify(pk, want){
+    if (!pk || !pk.id) return "Face ID is needed for this";
+    let cdjRaw, cdj; try { cdjRaw = Buffer.from(pk.cdj, "base64url"); cdj = JSON.parse(cdjRaw); } catch(e){ return "the Face ID answer didn't come through"; }
+    if (cdj.type !== "webauthn.get") return "that wasn't a Face ID check";
+    if (Buffer.compare(Buffer.from(cdj.challenge, "base64url"), want)) return "the Face ID check was for something else (the list changed)";
+    if (cdj.origin !== origin) return "the Face ID check came from the wrong site";
+    const ad = Buffer.from(pk.ad, "base64url");
+    if (Buffer.compare(ad.subarray(0, 32), sha("localhost"))) return "wrong site";
+    if (!(ad[32] & 1) || !(ad[32] & 4)) return "Face ID (or your device passcode) has to confirm it, not just a tap";
+    const cr = creds.find(x => x.id === pk.id); if (!cr) return "that passkey isn't set up for HQ approvals";
+    const count = ad.readUInt32BE(33); if ((count || cr.count) && count <= cr.count) return "counter went backwards";
+    const key = crypto.createPublicKey({key: Buffer.from(cr.spki, "base64url"), format: "der", type: "spki"});
+    if (!crypto.verify("sha256", Buffer.concat([ad, sha(cdjRaw)]), key, Buffer.from(pk.sig, "base64url"))) return "the Face ID signature didn't check out";
+    cr.count = count; return ""; }
+  const vesper = c => {
+    if (c.t === "read" && c.q === "approvals") return say(c, "completed", {result: {title: "Approvals", lines: [], items: listing(), faceid: creds.length > 0,
+      passkeys: creds.map(x => ({id: x.id.slice(0, 16), name: x.name, added: x.added, rp: x.rp})), rp_ids: ["localhost"],
+      inbox: [{id: "n2", at: Date.now() / 1000 - 60, text: "TEST budget stop <b>bold</b>", kind: "budget", urgent: true, unread: true, tg: false},
+              {id: "n1", at: Date.now() / 1000 - 600, text: "TEST installed #360\nline two", kind: "upgrade", urgent: false, unread: false, tg: false}]}});
+    if (c.t === "read") return say(c, "completed", {result: {title: "Finance", lines: ["burn"]}});
+    if (c.t === "decline"){ for (const i of c.ids || []) if (items[i] && items[i].st === "waiting") Object.assign(items[i], {st: "declined", upd: now(), via: "HQ"}); return say(c, "completed", {say: "Declined 1. Nothing ran."}); }
+    if (c.t === "approve"){ const chosen = (c.ids || []).map(i => items[i]);
+      if (!chosen.length || chosen.some(x => !x || x.st !== "waiting")) return say(c, "rejected", {say: "One of those is no longer on the list. Nothing ran."});
+      if (chosen.length > 1 && chosen.some(ownTap)) return say(c, "rejected", {say: "Money, public posts and deletes need their own tap. Nothing ran."});
+      const why = verify(c.pk, challenge(c.command_id, c.ts, "approve", chosen.map(lineOf)));
+      if (why) return say(c, "rejected", {say: why[0].toUpperCase() + why.slice(1) + ". Nothing ran."});
+      for (const x of chosen) Object.assign(x, {st: "approved", upd: now(), via: "HQ, Face ID"});
+      return say(c, "completed", {say: "Approved " + chosen.length + "."}); }
+    if (c.t === "passkey" && c.op === "enroll"){ const cr = c.cred || {};
+      if (!creds.length){ pending = {...cr, count: 0}; return say(c, "awaiting_telegram_approval", {say: "One last Telegram tap: approve the card that shows " + codeOf(Buffer.from(cr.spki, "base64url")) + ".", code: codeOf(Buffer.from(cr.spki, "base64url"))}); }
+      const why = verify(c.pk, challenge(c.command_id, c.ts, "enroll", [cr.id + "|" + sha(Buffer.from(cr.spki, "base64url")).toString("hex")]));
+      if (why) return say(c, "rejected", {say: why});
+      creds.push({...cr, count: 0, added: now()}); return say(c, "completed", {say: "Added. This device can approve now."}); }
+    if (c.t === "passkey" && c.op === "remove"){ const why = verify(c.pk, challenge(c.command_id, c.ts, "remove", ["remove|" + String(c.pid).slice(0, 16)]));
+      if (why) return say(c, "rejected", {say: why}); creds = creds.filter(x => !x.id.startsWith(c.pid)); return say(c, "completed", {say: "Removed."}); }
+    if (c.t === "addkey"){ const why = verify(c.pk, challenge(c.command_id, c.ts, "addkey", [c.name + "|" + sha(String(c.value)).toString("hex")]));
+      if (why) return say(c, "rejected", {say: why + ". Nothing was saved."}); keysSaved.push(c.name); return say(c, "completed", {say: c.name + " added. Vesper uses it from now on."}); }
+    say(c, "awaiting_telegram_approval", {say: "Waiting for your OK."}); };
+  const tel = () => ({at: Math.round(now()) - 20, spend: {today: 0.5, cap: 5, limit: 5, paused: false, reason: "", month: 3, month_cap: 17}, ...(apv ? {apv: {v: 1, waiting: listing().filter(i => i.st === "waiting").length, faceid: creds.length > 0}} : {})});
+  const PRIV = {v: 1, t: iso(1), d: [], f: [], a: [], money: {today: 0.5, today_cap: 5}, inc: {rows: []}, x: {}, hq2: {mode: "normal", holds: [], approved: []}};
+  const PULLS = [{number: 192, title: "TEST gate change", html_url: "https://github.com/matthewbaconn/Hybrid/pull/192", head: {ref: "claude/gate", sha: "eee192"}, draft: false, state: "open",
+    created_at: iso(300), merged_at: null, body: "NEEDS MATTHEW: changes how approvals work.\n\nMore."}];
+  page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
+  const json = (route, obj, status = 200) => route.fulfill({status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(obj)});
+  await ctx.route(/^https:\/\//, async route => { const q = route.request(), u = q.url();
+    if (/\/api\/hq-state/.test(u)) return json(route, {error: "not here"}, 404);
+    if (/hq-data\/hq\.json|contents\/hq\.json/.test(u)) return json(route, {v: 1, t: iso(1), ok: true, r: [], tl: []});
+    if (/hq-full\.json/.test(u)) return json(route, {v: 1, ...seal(PRIV, "mileset-hq-v1")});
+    if (/\/pulls\?/.test(u)) return json(route, PULLS);
+    if (/check-runs/.test(u)) return json(route, {check_runs: [{name: "Ship Gate Guard", status: "completed", conclusion: "success"}]});
+    if (/actions\/runs/.test(u)) return json(route, {workflow_runs: []});
+    if (/\/api\/founding/.test(u)) return json(route, {left: 80, max: 100, members: 20});
+    if (/\/api\/me$/.test(u)) return json(route, {error: "no"}, 401);
+    if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 9, ...seal(tel(), "mileset-hq-tel-v1")}, now: new Date().toISOString()});
+    if (/\/api\/hq\/box\//.test(u)){
+      if (q.method() === "OPTIONS") return route.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}});
+      if (q.method() === "POST"){ const b = JSON.parse(q.postData()), c = open(b, "mileset-hq-cmd-v1"); cmds.push(c); vesper(c); return json(route, {id: cmds.length}, 201); }
+      const since = +new URL(u).searchParams.get("since") || 0; return json(route, {rows: box.filter(r => r.id > since)}); }
+    return route.fulfill({status: 404, body: ""}); });
+  const base = await serve(); origin = base; const BASE = base + "/hq/";
+  const txt = s => page.innerText(s).catch(() => ""), shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/approvals-${n}.png`, fullPage: true}) : null;
+  const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, {timeout: ms || 9000}).catch(() => {});
+  const sync = () => page.evaluate(() => HQ.syncNow());
+  const settle = async (fn, arg) => { for (let k = 0; k < 20; k++){ if (await page.evaluate(fn, arg).catch(() => false)) return; await sync(); await page.waitForTimeout(500); } };   // polls the mailbox until fn is true
+  const apReads = () => cmds.filter(c => c.t === "read" && c.q === "approvals").length;
+
+  // Face ID: Chromium's virtual platform authenticator (user verification on, like Face ID)
+  const cdp = await ctx.newCDPSession(page); await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {options: {protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true}});
+
+  // 1. unlock; an older Vesper (no approvals in its heartbeat) never gets the new read
+  await page.goto(BASE + "#k=" + KEY); await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]");
+  check(await page.locator("#tabs [role=tab]").count() === 4, "four tabs, Approvals among them");
+  await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(1500);
+  check(/turns on once the Vesper upgrade/.test(await txt("#t-approvals")) && apReads() === 0, "older Vesper: the tab says what it waits for and sends Vesper nothing new");
+
+  // 2. the upgrade is in: the list arrives; nothing can be approved before Face ID
+  apv = true; await sync();
+  await wait(() => /TEST Vesper upgrade/.test(document.querySelector("#t-approvals").textContent));
+  const t0 = await txt("#t-approvals");
+  check(apReads() >= 1 && /TEST Vesper upgrade/.test(t0) && /restart the Mac worker/.test(t0) && /Its own tap/i.test(t0), "the list shows installs, changes and cards; the money card is marked its own tap");
+  check(/Approvals \(5\)/.test(await txt("#tabs")), "the tab shows how many wait");
+  check(await page.isDisabled("[data-ap=all]") && await page.isVisible("[data-ap=enroll]"), "before Face ID is set up, Approve all is off and Set up Face ID shows");
+  check(await page.locator("[data-apsel='card:cd34']").count() === 0 && await page.locator("[data-apsel='install:367']").count() === 1, "the money card has no checkbox (never in a batch)");
+  await shot("1-list");
+  { const ib = await txt("#t-approvals #inbox"), raw = await page.innerHTML("#t-approvals #inbox").catch(() => "");
+    check(/From Vesper/.test(ib) && /TEST budget stop <b>bold<\/b>/.test(ib) && !/<b>bold/.test(raw) && /Urgent/.test(ib) && /New/.test(ib) && /TEST installed #360/.test(ib),
+      "From Vesper: Vesper's messages show in HQ, urgent and new marked, text never run as HTML");
+    await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(200);
+    check(/TEST budget stop/.test(await txt("#t-overview")), "From Vesper also shows on Overview");
+    check(await page.evaluate(() => !Object.keys(localStorage).some(k => /TEST budget stop/.test(localStorage.getItem(k) || ""))), "From Vesper is never written to this device's storage");
+    await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(200); }
+
+  // 3. set up Face ID: no assertion is sent, and HQ shows the same code Vesper's Telegram card will
+  await page.click("[data-ap=enroll]");
+  await settle(() => /Telegram card/.test((document.querySelector(".code") || {}).textContent || ""));
+  const en = cmds.find(c => c.t === "passkey" && c.op === "enroll");
+  const code = en ? codeOf(Buffer.from(en.cred.spki, "base64url")) : "x";
+  check(en && !en.pk && en.cred.rp === "localhost" && en.cred.alg === -7 && en.cred.id.length >= 16, "setup sends the new public key (ES256, this site) and no approval");
+  check(new RegExp(code).test(await txt(".code")) && /Telegram card/.test(await txt(".code")), "HQ shows the six-digit code (" + code + ") to match on the one Telegram card");
+  await shot("2-code");
+  creds.push({...pending, added: now()}); say(en, "completed", {say: "Face ID is set up. You can approve from HQ now."});        // his one Telegram tap
+  await sync(); await wait(() => !document.querySelector("[data-ap=all]").disabled);
+  check(/Face ID is set up/.test(await txt("#faceid")) && !(await page.isDisabled("[data-ap=all]")), "after his Telegram tap, Face ID is on and Approve all works");
+
+  // 4. a change that moved after he looked is refused (the challenge names its head)
+  await page.evaluate(() => HQ.syncNow()); await page.waitForTimeout(300);
+  items["ship:190"].sha = "moved190";
+  await page.click("[data-apyes='ship:190']"); await wait(() => /list changed/.test(document.querySelector("#toast").textContent));
+  check(/list changed/.test(await txt("#toast")) && items["ship:190"].st === "waiting", "a change whose head moved after he looked is refused; nothing ran");
+  await page.waitForTimeout(2500); await sync(); await wait(() => !document.querySelector("[data-apyes='ship:190']") || !document.querySelector("[data-apyes='ship:190']").disabled);
+
+  // 5. Approve all: one Face ID, installs + changes + ordinary cards, never the money card
+  const n0 = cmds.length; await page.click("[data-ap=all]");
+  await settle(() => /HQ, Face ID/.test((document.querySelector("#apv") || {}).textContent || ""));
+  const all = cmds.slice(n0).find(c => c.t === "approve");
+  check(all && all.ids.includes("install:367") && all.ids.includes("ship:190") && all.ids.includes("card:ab12") && all.ids.includes("ship:192") && !all.ids.includes("card:cd34") && all.pk && all.pk.sig,
+    "Approve all: one command with a Face ID signature, money card left out (" + (all ? all.ids.join(", ") : "none") + ")");
+  check(items["install:367"].st === "approved" && items["card:cd34"].st === "waiting", "Vesper accepted the signature; the money card still waits");
+  check(/Settled in the last two days/i.test(await txt("#apv")) && /HQ, Face ID/.test(await txt("#apv")), "settled items show who approved and how");
+
+  // 6. the money card on its own; then Decline needs no Face ID
+  await page.click("[data-apyes='card:cd34']"); await wait(() => true, null, 300); await page.waitForTimeout(800);
+  const one = cmds.filter(c => c.t === "approve").pop();
+  check(one && one.ids.length === 1 && one.ids[0] === "card:cd34" && items["card:cd34"].st === "approved", "a money card is approved on its own tap");
+  items["ship:192"] = {...freshItems()["ship:192"]};                  // Approve all took it; bring it back to test Decline
+  await page.evaluate(() => HQ.v2.refreshApprovals());
+  await settle(() => { const b = document.querySelector("[data-apno='ship:192']"); return !!b && !b.disabled; });
+  await page.click("[data-apno='ship:192']"); await page.waitForTimeout(100);
+  check(!cmds.some(c => c.t === "decline"), "one tap arms Decline; nothing is sent yet");
+  await page.click("[data-apno='ship:192']"); await page.waitForTimeout(800);
+  const dc = cmds.find(c => c.t === "decline");
+  check(dc && !dc.pk && dc.ids[0] === "ship:192" && items["ship:192"].st === "declined", "the second tap declines, with no Face ID needed");
+
+  // 7. add a key: signed over name + hash; the value leaves the screen and is never stored
+  await page.fill("#ap-kname", "meta_ads_token"); await page.fill("#ap-kval", "TEST-value-123");
+  await page.click("[data-ap=addkey]"); await wait(() => /META_ADS_TOKEN added/.test(document.querySelector("#toast").textContent));
+  const ak = cmds.find(c => c.t === "addkey");
+  check(ak && ak.name === "META_ADS_TOKEN" && keysSaved.includes("META_ADS_TOKEN"), "Add a key: the name goes upper-case and Vesper accepts the Face ID over name + value hash");
+  check(await page.inputValue("#ap-kval") === "", "the value is cleared from the screen");
+  const stored = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(HQ.S.sig.map(r => r.cmd)) + JSON.stringify(HQ.S.out));
+  check(!/TEST-value-123/.test(stored) && !/"pk"/.test(await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)))), "the key's value and Face ID answers are never kept on the device");
+  check(!(await page.evaluate(() => HQ.S.out.some(r => /approve|passkey|addkey|decline/.test(r.cmd && r.cmd.t)))), "approvals never enter the offline queue");
+
+  // 8. the Ship Gate's Approve goes through Face ID once it is set up
+  items["ship:192"] = {...freshItems()["ship:192"]}; await page.waitForTimeout(1500); await page.evaluate(() => HQ.v2.refreshApprovals());
+  await wait(() => (HQ.v2.approvals() || {items: []}).items.some(i => i.id === "ship:192" && i.st === "waiting"));
+  await page.click("#tabs [data-tab=overview]"); await wait(() => /TEST gate change/.test(document.querySelector("#gate").textContent));
+  await page.waitForTimeout(500);
+  const g0 = cmds.length, yes = '#gate .item:has-text("TEST gate change") [data-dec=yes]';
+  await page.click(yes); await page.waitForTimeout(100); await page.click(yes); await page.waitForTimeout(1200);
+  const ga = cmds.slice(g0).find(c => c.t === "approve" || c.t === "ship");
+  check(ga && ga.t === "approve" && ga.ids[0] === "ship:192" && ga.pk && items["ship:192"].st === "approved", "Ship Gate Approve on a NEEDS MATTHEW change uses Face ID, not a bare SHIP IT");
+  await shot("3-after");
+
+  // 9. layout
+  await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Approvals: no sideways scroll on a phone");
+  check(!cErr.length, "no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : ""));
+  await browser.close();
+}
+let srvUrl = null;
+function serve(){ if (srvUrl) return srvUrl;
+  const TYPES = {html: "text/html", js: "text/javascript", json: "application/json", png: "image/png", webmanifest: "application/manifest+json"};
+  const srv = http.createServer((q, r) => { const f = here("../") + decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/+/, "").replace(/\/$/, "/index.html");
+    if (f.includes("..") || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); }
+    r.writeHead(200, {"Content-Type": TYPES[f.split(".").pop()] || "application/octet-stream"}); fs.createReadStream(f).pipe(r); });
+  // WebAuthn needs a real site name, so this one test runs on localhost (127.0.0.1 can't hold a passkey)
+  return srvUrl = new Promise(k => srv.listen(0, "127.0.0.1", () => k(`http://localhost:${srv.address().port}`))); }
+
+await run();
+console.log(ok.length + " passed, " + errs.length + " failed");
+if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
+console.log("HQ Approvals OK: Face ID setup, signed approvals, own-tap money, refused stale heads, keys never stored");
+process.exit(0);

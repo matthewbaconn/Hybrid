@@ -1,0 +1,212 @@
+// HQ v2 (hq/index.html + hq/core.js + hq/v2.js): node tests/hq_v2.mjs   (no network needed; SHOTS=dir saves screenshots)
+// Serves the repo, fakes /api/hq-state, Vesper's feeds, GitHub and the HQ mailbox, then checks on an iPhone-sized phone
+// and a desktop: the heartbeat bar, plain-English alerts, the three tabs, the Ship Gate (Approve/Reject only hand the
+// decision to Vesper, sealed with the key), live numbers (never hard-coded), "not connected yet" for figures with no
+// source, no member email addresses on screen, no sideways scroll and no console errors.
+// Everything below is a TEST-ONLY fixture, encrypted with a throwaway key; it is never published.
+import { chromium } from "playwright";
+import { fileURLToPath } from "node:url";
+import http from "node:http";
+import fs from "node:fs";
+import crypto from "node:crypto";
+const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
+if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
+const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
+const KEYB = crypto.randomBytes(32), KEY = KEYB.toString("base64url"), BOX = crypto.createHash("sha256").update("mileset-hq-box-v1:" + KEY).digest("hex");
+const seal = (obj, aad) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", KEYB, iv); c.setAAD(Buffer.from(aad));
+  const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]); return {iv: iv.toString("base64url"), ct: ct.toString("base64url")}; };
+const open = (env, aad) => { const b = Buffer.from(env.ct, "base64url"), d = crypto.createDecipheriv("aes-256-gcm", KEYB, Buffer.from(env.iv, "base64url")); d.setAAD(Buffer.from(aad)); d.setAuthTag(b.subarray(b.length - 16));
+  return JSON.parse(Buffer.concat([d.update(b.subarray(0, b.length - 16)), d.final()]).toString()); };
+const iso = m => new Date(Date.now() - m * 60000).toISOString().slice(0, 19) + "Z", day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const todayAt = h => { const d = new Date(); d.setHours(h, 0, 0, 0); return Math.min(d.getTime(), Date.now() - 60e3); };
+
+const SC = {day: day(0), at: iso(60), retired: [{key: "clubs", name: "Run clubs & gyms"}], cards: [
+  {key: "retention", name: "Retention", number: "members who logged a first workout", value: 6, of: 18, verdict: "flat", kpi: {kpi: "members who logged a first workout", value: 9, of: 18, rate_pct: 50, target_pct: 60}},
+  {key: "social", name: "Organic social", value: 1, of: 5, verdict: "up", kpi: {kpi: "bio clicks to sign-ups", value: 5, of: null, rate_pct: null, target_pct: 5}},
+  {key: "clubs", name: "Run clubs & gyms", value: 0, of: 0, verdict: "flat", kpi: {kpi: "sign-ups from club links", value: 0, of: null}},
+  {key: "seo", name: "Search & app store", value: 0, of: 415, verdict: "down", kpi: {kpi: "site visits to sign-ups", value: 0, of: 415, rate_pct: 0, target_pct: 2}}]};
+const PRIV = {v: 1, t: iso(1),
+  d: [{id: "worker", s: "i", last: iso(20), next: iso(-37), runs: 7}, {id: "growth-sprint", s: "i", last: iso(200), next: iso(-600), runs: 1}],
+  f: [[iso(20), "worker", "ok", "TEST ship gate: #118 live"], [iso(90), "growth-sprint", "failed", "TEST growth-sprint timeout in status/growth.json"]],
+  a: [{k: "email", id: "nudge-17", who: "Ana Runner", title: "First-workout check-in", trigger: "No workout 72 hours after joining", preview: "Hi Ana, it's Matthew. What got in the way of Day 1? TEST", why: "Gmail checked: no earlier mail to her"},
+      {k: "pr", repo: "vesper-relay", n: 77, title: "TEST Vesper upgrade", url: "", why: "protected: needs your tap"},
+      {k: "ad", id: "ad7", title: "Run your top post as a $5.00/day Meta ad", cost: 5, url: "", why: "TEST Reel with 12 saves, 4 shares and 900 reach."}],
+  money: {today: 0.67, today_cap: 5, month: 8.27, month_cap: 17}, inc: {rows: []}, x: {},
+  hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
+        brief: {lines: ["TEST overnight: the ship gate shipped one fix."]},
+        ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}}};
+const pull = (n, t, ref, o) => ({n, t, url: "https://github.com/matthewbaconn/Hybrid/pull/" + n, ref, sha: "sha" + n, draft: false, open: true, c: iso(5000 - n), m: null, b: "Plain summary of change " + n + ".", ...(o || {})});
+const PULLS = [pull(2, "TEST feature change", "claude/feature"), pull(1, "TEST held change", "claude/smoke", {b: "NEEDS MATTHEW: adds a workflow.\n\nRuns a phone test."}),
+  pull(5, "TEST shipped change", "claude/done", {open: false, m: iso(120)})];
+const RUNS = [{name: "Nightly check", st: "success", at: iso(600), url: "", title: ""}, {name: "Smoke test", st: "success", at: iso(700), url: "", title: ""}, {name: "hq_check", st: "skipped", at: iso(800), url: "", title: ""}];
+const PUB = {v: 1, t: iso(1), ok: true, r: [["worker", "i", iso(20), iso(-37), 7], ["growth-sprint", "i", iso(200), iso(-600), 1]],
+  tl: [[new Date(todayAt(1)).toISOString(), "worker", true], [new Date(todayAt(2)).toISOString(), "audit", true], [new Date(todayAt(3)).toISOString(), "growth-sprint", false]]};
+
+async function run(name, ctxOpt, phone){
+  const browser = await chromium.launch(), ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
+  let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
+  const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
+  const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
+  const vesper = c => { if (c.t === "read"){ say(c, "completed", {ok: true, result: {title: "Finance", lines: ["burn"], fin: FIN}}); return; }
+    say(c, "awaiting_telegram_approval", {say: "Waiting for your OK.", tier: 2}); };
+  const tel = () => ({at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
+  const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed},
+    activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
+    stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
+    visits: {site_7d: 415, app_7d: 120, days: Array.from({length: 14}, (_, i) => [day(i - 13), 30 + i, 8])}, history: Array.from({length: 10}, (_, i) => [day(i - 9), 10 + i, 8 + i, 4 + (i >> 1), 2]),
+    server: {cron_last_ok: iso(30), events_24h: [{kind: "push", ok: 12, failed: 0}, {kind: "weekly_email", ok: 1, failed: 0}]},
+    vesper: {relay_last_seen: iso(telAge / 60), office_at: iso(1), tel: {id: 9, at: iso(telAge / 60), ...seal(tel(), "mileset-hq-tel-v1")}, state: {id: 8, at: iso(1), ...seal(PRIV, "mileset-hq-v1")}},
+    github: {ok: true, pulls: PULLS, runs: RUNS},
+    not_connected: [{key: "claude_usage", what: "Claude Ultra usage", why: "no live source reaches HQ yet"}, {key: "mrr", what: "MRR", why: "pricing isn't live"}, {key: "meta_ads", what: "Meta Ads", why: "no server access yet"}]}; };
+  page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
+  const json = (route, obj, status = 200) => route.fulfill({status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(obj)});
+  await ctx.route(/^https:\/\//, async route => { const q = route.request(), u = q.url();
+    if (/\/api\/hq-state\?box=/.test(u)) return new URL(u).searchParams.get("box") === BOX ? json(route, state()) : json(route, {error: "No HQ here."}, 404);
+    if (/hq-data\/hq\.json|contents\/hq\.json/.test(u)) return json(route, PUB);
+    if (/hq-full\.json/.test(u)) return json(route, {v: 1, ...seal(PRIV, "mileset-hq-v1")});
+    if (/\/pulls\?/.test(u)) return json(route, PULLS.map(p => ({number: p.n, title: p.t, html_url: p.url, head: {ref: p.ref, sha: p.sha}, draft: p.draft, state: p.open ? "open" : "closed", created_at: p.c, merged_at: p.m, body: p.b})));
+    if (/check-runs/.test(u)) return json(route, {check_runs: [{name: "Ship Gate Guard", status: "completed", conclusion: checksGuard}, {name: "checks", status: "completed", conclusion: "success"}]});
+    if (/actions\/runs/.test(u)) return json(route, {workflow_runs: []});
+    if (/\/api\/founding/.test(u)) return json(route, {left: 100 - claimed, max: 100, members: claimed});
+    if (/\/api\/me$/.test(u)) return json(route, {error: "no"}, 401);
+    if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 9, ...seal(tel(), "mileset-hq-tel-v1")}, now: new Date().toISOString()});
+    if (/\/api\/hq\/box\//.test(u)){
+      if (q.method() === "OPTIONS") return route.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}});
+      if (q.method() === "POST"){ const b = JSON.parse(q.postData()), c = open(b, "mileset-hq-cmd-v1"); cmds.push(c); vesper(c); return json(route, {id: cmds.length}, 201); }
+      const since = +new URL(u).searchParams.get("since") || 0; return json(route, {rows: box.filter(r => r.id > since)}); }
+    return route.fulfill({status: 404, body: ""}); });
+  const srvBase = await serve(), BASE = srvBase + "/hq/", T = w => name + ": " + w, shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/${name}-${n}.png`, fullPage: true}) : null;
+  const txt = s => page.innerText(s).catch(() => "");
+  const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, {timeout: ms || 9000}).catch(() => {});
+
+  // 1. locked: unlock card, heartbeat bar, three tabs, nothing private
+  await page.goto(BASE); await page.waitForSelector("#beats .beat");
+  check(await page.isVisible("#lock") && /private link/.test(await txt("#lock")), T("without the key HQ says how to unlock"));
+  check(await page.locator("#tabs [role=tab]").count() === 4 && /Overview/.test(await txt("#tabs")) && /Growth & Money/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && /System & Logs/.test(await txt("#tabs")), T("four tabs: Overview, Growth & Money, Approvals, System & Logs"));
+  const locked = await page.content();   // GitHub's public change list may show; nothing from Vesper's sealed office may
+  check(!/\bAna\b|nudge-17|TEST Vesper upgrade|TEST overnight|TEST ship gate|growth\.json|TEST post/.test(locked), T("without the key no private words are shown"));
+  await shot("1-locked");
+
+  // 2. unlock with the private link
+  await page.goto(BASE + "#k=" + KEY); await page.reload();
+  await wait(() => /Vesper Relay/.test(document.querySelector("#beats").textContent) && document.querySelector('[data-beat=relay]').dataset.h === "ok");
+  const bar = await txt("#beats");
+  check(await page.getAttribute("[data-beat=relay]", "data-h") === "ok" && /seen \d+s ago/.test(bar), T("heartbeat: Vesper Relay green with a last-seen time"));
+  check(/usage not connected · resets in \d/.test(bar) && await page.getAttribute("[data-beat=claude]", "data-h") === "off", T("heartbeat: Claude/Duet usage says not connected, with the Monday reset countdown"));
+  check(await page.getAttribute("[data-beat=stark]", "data-h") === "ok" && await page.getAttribute("[data-beat=mac]", "data-h") === "off" && /not reporting yet/.test(bar), T("heartbeat: Stark green from its check-in, Mac not reporting yet"));
+  check(/Workers/.test(bar) && /3 active · 1 retired/.test(bar), T("heartbeat: active vs retired workers from the scorecard (" + (bar.match(/\d+ active[^\n]*/) || [""])[0] + ")"));
+  check(await page.getAttribute("[data-beat=workers]", "data-h") === "ok" && !(await txt("#alerts")), T("no alert while everything is on time"));
+  check(hsCalls > 0, T("the page reads /api/hq-state"));
+
+  // 3. Overview: brief, live numbers, money, social, gaps
+  await wait(() => /Spend today/.test(document.querySelector("#brief").textContent) && /\$0\.67/.test(document.querySelector("#brief").textContent));
+  const brief = await txt("#brief");
+  check(/\$0\.67/.test(brief) && /of the \$5\.00 cap/.test(brief) && /need your OK|needs your OK/.test(brief), T("5-second brief: spend vs cap and what needs approval"));
+  const fd = await txt("#founding");
+  check(/18 \/ 100 · 82 left/.test(fd) && /9 \/ 18 · 50%/.test(fd) && /Week 1/.test(fd) && /60%/.test(fd) && /30%/.test(fd), T("Founding 100: 18/100, 82 left; activation 9/18 = 50%; week 1 vs week 2 retention"));
+  await wait(() => /AI cost per member who trained/.test(document.querySelector("#money").textContent) && /\$2\.38/.test(document.querySelector("#money").textContent));
+  const mo = await txt("#money");
+  check(await page.locator("#money .bars i").count() === 30 && /\$2\.38/.test(mo), T("Money: 30-day spend chart and AI cost per member who trained ($21.40 ÷ 9)"));
+  const vals = await page.$$eval("#money .bars .val", L => L.map(e => e.textContent.trim()));
+  check(vals.length === 30 && vals.every(v => /^\$\d+\.\d\d$/.test(v)) && vals[29] === "$1.13", T("every bar in the spend chart shows its own number (last day " + vals[29] + ")"));
+  check(!/\d{4}-\d\d-\d\d/.test(await txt("#money .axis")), T("chart dates read like Nov 29, not 2026-11-29"));
+  check(/GitHub Actions minutes/.test(mo) && /2,000/.test(mo) && /Not connected yet/.test(mo) && /MRR/.test(mo), T("Money & Burn: Actions minutes vs 2,000 and MRR say not connected yet, never a made-up number"));
+  const so = await txt("#social");
+  check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 6, T("Social channels: reach and clicks say not connected yet, sign-ups have bars with numbers"));
+  const ms = await txt("#missing");
+  check(/Haven't trained yet/.test(ms) && /\b7\b/.test(ms) && /first-workout email to 6/.test(ms) && !/Stage All Nudges/i.test(ms), T("What we're missing: stalled count, no Stage All Nudges button"));
+  check(/can't see yet/.test(ms) && /Meta Ads/.test(ms) && /MRR/.test(ms), T("What we're missing: missing data pipes listed"));
+  check(/Anything broken/.test(ms) && /(Nothing is broken|Nothing is blocked)/.test(ms), T("What we're missing: blockers in one sentence"));
+  const ad = await txt("#ads-setup"), pill = k => page.locator(`#ads-setup p:has(code:text-is("${k}")) .pill`).innerText();
+  check(/One step/.test(ad) && /META_ADS_TOKEN/.test(ad) && /META_AD_ACCOUNT_ID/.test(ad) && /META_PAGE_ID/.test(ad) && !/\d{9,}/.test(ad), T("What we're missing: the Meta ads setup card names the 3 server keys (no account numbers)"));
+  check(await pill("META_ADS_TOKEN") === "Missing" && await pill("META_AD_ACCOUNT_ID") === "Missing" && await pill("META_PAGE_ID") === "Set", T("setup card: each key shows Missing or Set from Vesper's own report"));
+
+  // 4. Ship Gate: only things waiting for him, with big Approve / Reject
+  await wait(() => /Ship Gate Guard: Pass/.test(document.querySelector("#gate").textContent));
+  const gate = await txt("#gate");
+  check(/TEST held change/.test(gate) && !/TEST feature change/.test(gate) && /Ship Gate Guard: Pass/.test(gate), T("Ship Gate: the app change that needs him, with a plain Pass from the Ship Gate Guard"));
+  check(/Email to Ana\b/.test(gate) && !/Ana Runner/.test(gate) && /72 hours/.test(gate) && /TEST Vesper upgrade/.test(gate), T("Ship Gate: founder email (first name, 72h trigger) and the Vesper upgrade"));
+  check(/background tasks ran automatically today/.test(gate) && /3 background tasks/.test(gate) && !(await page.isVisible("#gate details.auto li")), T("Ship Gate: routine runs fold into one collapsed line"));
+  const yes = page.locator('#gate .item:has-text("TEST held change") [data-dec=yes]'), hb = await yes.boundingBox();
+  check(hb && hb.height >= 48, T("Approve buttons are large (" + (hb ? Math.round(hb.height) : 0) + "px tall)"));
+  await page.click('#gate details.pv summary'); check(await page.isVisible('#gate details.pv div'), T("the email preview expands"));
+  await yes.click(); await page.waitForTimeout(150);
+  check(/Tap again to approve/.test(await txt('#gate .item:has-text("TEST held change")')) && !cmds.some(c => c.t === "ship"), T("one tap arms Approve; nothing is sent yet"));
+  await page.locator('#gate .item:has-text("TEST held change") [data-dec=yes]').click();
+  await wait(() => !/TEST held change/.test(document.querySelector("#gate .gate").textContent.split("Approved")[0]));
+  await page.waitForTimeout(400);
+  check(cmds.some(c => c.t === "ship" && c.n === 1), T("second tap hands Approve to Vesper as a sealed ship command (Vesper's own approval path)"));
+  check(/Approved app change #1/.test(await txt("#gate")), T("the decision shows as sent, and the card leaves the gate"));
+  const em = page.locator('#gate .item:has-text("Email to Ana") [data-dec=no]'); await em.click(); await page.waitForTimeout(100); await page.locator('#gate .item:has-text("Email to Ana") [data-dec=no]').click();
+  await wait(() => true, null, 300); await page.waitForTimeout(500);
+  const rj = cmds.find(c => c.t === "text" && /^Rejected in HQ: the email to Ana/.test(c.text));
+  check(rj && /\[nudge-17\]/.test(rj.text) && !cmds.some(c => /send/i.test(c.t)), T("Reject on an email only records the decision with Vesper; nothing is sent"));
+  const adCard = page.locator('#gate .item:has-text("$5.00/day Meta ad")');
+  check(/\$5\.00\/day/.test(await adCard.innerText()) && /spend/i.test(await adCard.innerText()), T("Ship Gate: the staged Meta ad waits as a Spend card at $5.00/day"));
+  await adCard.locator("[data-dec=yes]").click(); await page.waitForTimeout(100);
+  check(!cmds.some(c => c.t === "ad"), T("one tap on the ad arms Approve; nothing is sent yet"));
+  await page.locator('#gate .item:has-text("$5.00/day Meta ad") [data-dec=yes]').click(); await page.waitForTimeout(500);
+  check(cmds.some(c => c.t === "ad" && c.id === "ad7" && c.v === "launch" && c.budget === 5) && !cmds.some(c => c.t === "text" && /Meta ad/.test(c.text)), T("second tap sends the sealed ad command for that one ad at $5.00/day"));
+  check(/Approved the \$5\.00\/day Meta ad/.test(await txt("#gate")), T("the ad decision shows as sent"));
+  check(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(await page.innerText("body")), T("no email address anywhere on the page"));
+  await shot("2-overview");
+
+  // 5. alerts: relay misses its window, spend nears the cap
+  telAge = 1300; spendToday = 4.2; await page.evaluate(() => HQ.syncNow());
+  await wait(() => document.querySelector("[data-beat=relay]").dataset.h === "bad");
+  const al = await txt("#alerts");
+  check(await page.getAttribute("[data-beat=relay]", "data-h") === "bad" && /Vesper Relay hasn't checked in for \d+m/.test(al), T("relay misses its heartbeat window: red dot and a plain-English alert"));
+  check(/84% of the \$5\.00 cap/.test(al), T("spend at 80%+ raises an amber alert"));
+  spendToday = 5; await page.evaluate(() => HQ.syncNow()); await wait(() => /reached the \$5\.00 cap/.test(document.querySelector("#alerts").textContent));
+  check(/reached the \$5\.00 cap/.test(await txt("#alerts")) && /paused/i.test(await txt("#money")), T("spend at 100%: hard-pause alert and the pause shows in Money & Burn"));
+  await shot("3-alerts");
+  telAge = 20; spendToday = 0.67; claimed = 19; await page.evaluate(() => HQ.syncNow()); await wait(() => /19 \/ 100/.test(document.querySelector("#founding").textContent));
+  check(/19 \/ 100 · 81 left/.test(await txt("#founding")), T("Founding numbers are live, never hard-coded (18 becomes 19)"));
+
+  // 6. Growth & Money
+  await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
+  const sc = await txt("#score"), rows = await page.$$eval("#score .hbar b", L => L.map(b => b.textContent));
+  check(rows[0] === "Retention" && rows.includes("Run clubs & gyms") && /retired/.test(sc), T("Worker Scorecard ranked by progress to target, retired worker shown (" + rows.join(", ") + ")"));
+  check(await page.getAttribute('#score .row:has-text("Run clubs") .meter', "data-h") === "off" && await page.getAttribute('#score .row:has-text("Organic social") .meter', "data-h") === "ok", T("scorecard colors: winners green, auto-retired gray"));
+  check(/Instagram followers/.test(await txt("#channels")) && /412/.test(await txt("#channels")) && /Not connected yet/.test(await txt("#channels")), T("channel breakdown with Meta Ads and TikTok marked not connected"));
+  check(/Instagram bio link/.test(await txt("#sources")) && /Invite from member Chloe/.test(await txt("#sources")) && /Not tagged/.test(await txt("#sources")) && /Instagram/.test(await txt("#sources")) && /415 website/.test(await txt("#history")) && await page.locator("#history .bars").count() === 2, T("sign-up sources in plain words, daily spend history and visits"));
+  check(await page.locator("#history .bars .val").count() === 44 && (await page.$$eval("#history .bars:not(.money) .val", L => L.map(e => e.textContent)))[13] === "51", T("every bar in Day by day shows its number (30 spend + 14 visits)"));
+  await shot("4-growth");
+
+  // 7. System & Logs
+  await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
+  check(await page.locator("#tools .row").count() === 22 && /Count members with no first workout/.test(await txt("#tools")) && /Stage the \$5\.00\/day Meta ad/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")) && !/_/.test(await txt("#tools")), T("System: every Vesper tool in plain words with a live status"));
+  check(/Mac/.test(await txt("#devices")) && /Stark/.test(await txt("#devices")) && /Govee/.test(await txt("#devices")) && /Live/.test(await txt("#mailbox")), T("System: device controls and the encrypted mailbox"));
+  const n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(400);
+  check(cmds.length === n0 + 1 && /control_govee/.test(cmds[cmds.length - 1].text), T("a device button only asks Vesper (which confirms before anything runs)"));
+  await page.click("#rawfeed summary"); await page.fill("#q", "timeout"); await page.waitForTimeout(100);
+  const feed = await txt("#feedlist"); check(/growth-sprint/.test(feed) && !/#118 live/.test(feed), T("raw activity feed is searchable"));
+  check(/status\/growth\.json/.test(feed), T("raw technical text stays in System & Logs"));
+  await shot("5-system");
+
+  // 8. plain words: no snake_case or raw codes outside the technical log and the exact key names he types into Vesper's server keys
+  for (const t of ["overview", "growth", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
+    const words = await page.evaluate(() => { const c = document.querySelector("main").cloneNode(true); for (const f of c.querySelectorAll("#rawfeed, #ads-setup code")) f.remove(); return c.innerText; });
+    const bad = words.match(/\b\w+_\w+\b|\b\d{4}-\d\d-\d\d\b|awaiting_telegram/g);
+    check(!bad, T(t + ": no underscores or raw dates on screen" + (bad ? " (" + bad.slice(0, 4).join(", ") + ")" : ""))); }
+
+  // 9. layout
+  for (const t of ["overview", "growth", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T(t + ": no sideways scroll")); }
+  check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
+  await browser.close();
+}
+let srvUrl = null;
+function serve(){ if (srvUrl) return srvUrl;
+  const TYPES = {html: "text/html", js: "text/javascript", json: "application/json", png: "image/png", webmanifest: "application/manifest+json"};
+  const srv = http.createServer((q, r) => { const f = here("../") + decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/+/, "").replace(/\/$/, "/index.html");
+    if (f.includes("..") || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); }
+    r.writeHead(200, {"Content-Type": TYPES[f.split(".").pop()] || "application/octet-stream"}); fs.createReadStream(f).pipe(r); });
+  return srvUrl = new Promise(k => srv.listen(0, "127.0.0.1", () => k(`http://127.0.0.1:${srv.address().port}`))); }
+
+await run("phone", {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"}, true);
+await run("desktop", {viewport: {width: 1366, height: 900}}, false);
+console.log(ok.length + " passed, " + errs.length + " failed");
+if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
+console.log("HQ v2 OK: heartbeat bar, alerts, three tabs, Ship Gate hand-off, live numbers, not-connected labels, phone + desktop");
+process.exit(0);

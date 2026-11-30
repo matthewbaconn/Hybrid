@@ -49,6 +49,12 @@ try {
   await p.waitForSelector("#authform", {timeout: 5000});
   t(await p.locator("#a-saveplan").count() === 1 && /Your plan is ready/.test(await p.innerText("#a-saveplan")), "after the 4 steps: the account form says the plan is ready to save");
   t(await p.inputValue("#a-name") === "Vis", "the first name typed in the plan is already in the account form");
+  // Preview your hybrid week (Nov 28): their own first week, before the email field
+  t(await p.locator("#a-preview").count() === 1 && await p.locator("#a-preview li").count() === 7, "the account form shows a 7-day 'Preview your hybrid week' built from their answers");
+  const pv = await p.innerText("#a-preview");
+  t(/Preview your hybrid week/.test(pv) && /Half/i.test(pv) && /3 lifting days/.test(pv), "the preview names their race goal and their 3 lifting days (" + pv.split("\n").slice(0, 2).join(" | ") + ")");
+  t(await p.evaluate(() => { const a = document.getElementById("a-preview"), e = document.getElementById("a-email"); return !!(a && e && (a.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "the sample week comes before the email field");
+  t(!calls.some(c => c.startsWith("PUT /api/profile") || c.startsWith("POST /api/signup")), "showing the preview sends nothing to the server");
   t(!calls.some(c => c.startsWith("PUT /api/profile")), "nothing was saved to the server before an account exists");
   t(await p.evaluate(() => !!JSON.parse(localStorage.getItem("hp-pending") || "null")), "the finished plan is kept in the browser in case they reload");
   await p.click('#authform [data-act="authback"]');
@@ -58,7 +64,7 @@ try {
   t(await p.inputValue("#s-w") === "182", "...with every answer kept");
   await p.click('[data-act="next"]');
   await p.click('[data-act="next"]'); await p.waitForSelector("#a-saveplan", {timeout: 5000});
-  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
   await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(calls.some(c => c === 'PROFILE {"goal":"half","name":"Vis"}'), "signing up saves the plan they built (" + calls.filter(c => c.startsWith("PROFILE")).join(",") + ")");
   t(calls.indexOf("POST /api/signup") < calls.findIndex(c => c.startsWith("PUT /api/profile")), "the plan is saved after the account is made");
@@ -69,7 +75,7 @@ try {
   ({ctx, p, calls} = await page());
   await steps(p); await p.click('[data-act="next"]'); await p.waitForSelector("#authform");
   await p.reload(); await p.waitForSelector(".welcome h1");
-  await p.click('.welcome [data-act="authsignup"]'); await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.click('.welcome [data-act="authsignup"]'); await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
   await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(calls.some(c => c.startsWith('PROFILE {"goal":"half"')), "after a reload, signing up still saves the plan they built");
   await ctx.close();

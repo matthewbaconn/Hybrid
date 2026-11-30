@@ -1,4 +1,4 @@
-// HQ command floor (hq/index.html + core.js + ui.js): node tests/hq_floor.mjs   (no network needed; SHOTS=dir saves screenshots)
+// HQ command floor (hq/floor/index.html + hq/core.js + hq/ui.js; moved off /hq/ by HQ v2, Nov 29): node tests/hq_floor.mjs   (no network needed; SHOTS=dir saves screenshots)
 // Serves the repo, fakes Vesper's feeds, GitHub, the member count, the owner's Mileset account and the HQ mailbox, then
 // checks on a 390x844 phone and a desktop: the same private-key flow as before, all 16 modules present and in plain
 // words, commands sealed with the key (the key itself never leaves the device), instant screen updates, polling that
@@ -46,7 +46,7 @@ const srv = http.createServer((q, r) => { const f = here("../") + decodeURICompo
   if (f.includes("..") || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); }
   r.writeHead(200, {"Content-Type": TYPES[f.split(".").pop()] || "application/octet-stream"}); fs.createReadStream(f).pipe(r); });
 await new Promise(k => srv.listen(0, "127.0.0.1", k));
-const BASE = `http://127.0.0.1:${srv.address().port}/hq/`;
+const BASE = `http://127.0.0.1:${srv.address().port}/hq/floor/`;
 const browser = await chromium.launch();
 
 async function run(name, ctxOpt, phone){
@@ -434,7 +434,7 @@ async function run(name, ctxOpt, phone){
 await run("phone", {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"}, true);
 await run("desktop", {viewport: {width: 1440, height: 900}}, false);
 // static: the page keeps the old key bootstrap and a strict content policy
-const src = fs.readFileSync(here("../hq/index.html"), "utf8"), js = fs.readFileSync(here("../hq/core.js"), "utf8") + fs.readFileSync(here("../hq/ui.js"), "utf8");
+const src = fs.readFileSync(here("../hq/floor/index.html"), "utf8"), js = fs.readFileSync(here("../hq/core.js"), "utf8") + fs.readFileSync(here("../hq/ui.js"), "utf8");
 check(/localStorage\.getItem\("hq-k"\)/.test(src) && /start_url: base \+ "#k=" \+ k/.test(src), "static: the home-screen key bootstrap is unchanged");
 check(/http-equiv="Content-Security-Policy"/.test(src) && /form-action 'none'/.test(src) && /default-src 'none'/.test(src), "static: strict Content-Security-Policy");
 check(!/\beval\s*\(|new Function\s*\(|document\.cookie|sendBeacon|api\.telegram\.org/.test(js), "static: no eval, cookies, beacons or Telegram calls");
