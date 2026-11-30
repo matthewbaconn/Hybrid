@@ -26,19 +26,34 @@ const cases = [
   ["test", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.7390.37 Safari/537.36"],
   ["none", ""], ["other", "Mozilla/5.0"]];
 for (const [want, ua] of cases) ok(visitKind(ua) === want, want + " <- " + (ua.slice(0, 70) || "(empty)") + " (got " + visitKind(ua) + ")");
+ok(visitKind(cases[0][1], "", true) === "own" && visitKind(cases[0][1], "prefetch", true) === "own" && visitKind("", "", true) === "own", "the team's own browsers (ms_own cookie) get the label own, whatever else they send");
 ok(visitKind(cases[0][1], "prefetch") === "prefetch" && visitKind(cases[0][1], "prerender") === "prefetch", "browser prefetches are their own label");
 // privacy: only a fixed label ever comes out, whatever the input
 const hostile = ["jane.doe@gmail.com", "Jane Doe 555-0100", "<script>alert(1)</script>", "x".repeat(5000), "'; DROP TABLE users; --", "\u0000‮", "Mozilla/5.0 (iPhone) token=sk-ant-AAAA"];
 const outs = [...cases.map(c => visitKind(c[1])), ...hostile.map(h => visitKind(h)), ...hostile.map(h => visitKind(cases[0][1], h))];
-ok(outs.every(o => KIND_LABELS.includes(o)) && KIND_LABELS.length === 10, "only one of " + KIND_LABELS.length + " fixed labels can come out (" + KIND_LABELS.join(", ") + ")");
+ok(outs.every(o => KIND_LABELS.includes(o)) && KIND_LABELS.length === 11, "only one of " + KIND_LABELS.length + " fixed labels can come out (" + KIND_LABELS.join(", ") + ")");
 // storage: the table holds day, path, kind and a count, nothing else; the worker binds only those
 const mig = readFileSync(join(API, "migrations", "0025_page_view_kinds.sql"), "utf8");
 const cols = [...mig.matchAll(/^\s+(\w+)\s+(TEXT|INTEGER)/gm)].map(m => m[1]);
 ok(cols.join() === "day,path,kind,n", "page_view_kinds has only day, path, kind, n (" + cols.join() + ")");
 const W = readFileSync(join(API, "worker.js"), "utf8");
 const ins = W.match(/INSERT INTO page_view_kinds[^"]*"\)\s*\.bind\(([^)]*\([^)]*\))\)/);
-ok(ins && ins[1].replace(/\s/g, "") === "day,p,visitKind(ua,purpose)", "the worker stores only day, page and the label (" + (ins ? ins[1] : "not found") + ")");
+ok(ins && ins[1].replace(/\s/g, "") === "day,p,visitKind(ua,purpose,own)", "the worker stores only day, page and the label (" + (ins ? ins[1] : "not found") + ")");
 ok((W.match(/page_view_kinds/g) || []).length === 2 && !/CF-Connecting-IP|cf-connecting-ip/.test(W.slice(W.indexOf("function countView"), W.indexOf("async function stravaToken"))), "no other use of the table, and no IP read in the visit counter");
+const CV = W.slice(W.indexOf("function countView"), W.indexOf("async function stravaToken"));
+ok(/if \(own \|\| !ua/.test(CV) && /const own = isOwn\(req\)/.test(CV), "own browsers are never counted as visits (page_views skipped)");
+ok(/OWN_COOKIE \+ "=" \+ \(off \? "1; Max-Age/.test(W) && /HttpOnly; SameSite=Lax/.test(W), "the own-browser cookie holds only the fixed value 1, HttpOnly");
+ok(/cnt === "off" \|\| cnt === "on"\) return ownSwitch/.test(W), "?count=off / ?count=on switch a browser's own-visit cookie");
+// open redirect guard (gate review Nov 29): run ownSwitch itself on hostile paths; Location must stay a single-slash path on our host
+const OS = W.slice(W.indexOf("function ownSwitch"), W.indexOf("\n}\n", W.indexOf("function ownSwitch")) + 2);
+const ownSwitchFn = new Function("OWN_COOKIE", OS + "\nreturn ownSwitch;")("ms_own");
+for (const bad of ["https://milesetapp.com//evil.example/x?count=off", "https://milesetapp.com/%2F%2Fevil.example?count=off", "https://milesetapp.com/\\evil.example/x?count=off", "https://milesetapp.com///evil.example?count=on"]) {
+  const loc = ownSwitchFn("milesetapp.com", new URL(bad), true).headers.get("Location");
+  const res = new URL(loc, "https://milesetapp.com/");
+  ok(res.host === "milesetapp.com" && /^\/(?![\/\\])/.test(loc), "?count= redirect stays on our site for " + bad + " (Location " + loc + ")");
+}
+{ const loc = ownSwitchFn("milesetapp.com", new URL("https://milesetapp.com/fueling-calculator?count=off&src=ig#top"), true).headers.get("Location");
+  ok(loc === "/fueling-calculator?src=ig#top", "?count=off keeps the page, its other tags and the anchor (" + loc + ")"); }
 ok(/DELETE FROM page_view_kinds WHERE day < \?/.test(W), "diagnostic rows are pruned after 30 days");
 console.log(failed ? failed + " visit-kind check(s) failed" : "visit kinds: all checks pass");
 process.exit(failed ? 1 : 0);

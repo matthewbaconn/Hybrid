@@ -191,6 +191,8 @@ async function site(req, host, env, ctx){
   if (go.hop) return new Response(hqHop(), {headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
     "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}});
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", {status: 405});
+  const cnt = u.searchParams.get("count");
+  if (cnt === "off" || cnt === "on") return ownSwitch(host, u, cnt === "off");
   if (/^\/(\.claude|\.github|CLAUDE(\.local)?\.md|api\/|tests\/|mail\/)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   const shared = /^\/(brand\/|privacy\.html$|icon-|apple-touch-icon)/.test(u.pathname);
   const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
@@ -206,7 +208,19 @@ async function site(req, host, env, ctx){
   return new Response(r.body, {status: r.status, headers: h});
 }
 /* Website visits: one counter per page per day. Counts only: no IP, no cookie, nothing about the person.
-   Real page loads only (GET, 200, HTML, not a known bot or link preview), on the public site and the app's front door. */
+   Real page loads only (GET, 200, HTML, not a known bot or link preview), on the public site and the app's front door.
+   Our own browsers (Nov 29, Matthew: "Write the fix"): opening any page with ?count=off sets the fixed cookie ms_own=1
+   (the same value for everyone who sets it, so it can't tell one browser from another) and that browser's loads are
+   then never counted as visits; they show up only as the diagnostic label "own". ?count=on takes it off again. */
+const OWN_COOKIE = "ms_own";
+function isOwn(req){ return new RegExp("(?:^|;\\s*)" + OWN_COOKIE + "=1(?:;|$)").test(req.headers.get("Cookie") || ""); }
+function ownSwitch(host, u, off){   // Location is always one path on our own host: never "//other.site" (open redirect, gate review Nov 29)
+  const clean = new URL(u.toString()); clean.searchParams.delete("count");
+  const dom = (host === "milesetapp.com" || host.endsWith(".milesetapp.com")) ? "; Domain=milesetapp.com" : "";
+  const cookie = OWN_COOKIE + "=" + (off ? "1; Max-Age=63072000" : "; Max-Age=0") + "; Path=/; Secure; HttpOnly; SameSite=Lax" + dom;
+  return new Response(null, {status: 302, headers: {"Location": "/" + clean.pathname.replace(/^[\/\\]+/, "") + clean.search + clean.hash, "Set-Cookie": cookie,
+    "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
+}
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|curl|wget|python|headless|lighthouse|monitor|uptime|pingdom|playwright/i;
 function viewPath(host, pathname){
   const kind = siteKind(host); if (!kind) return null;
@@ -220,11 +234,12 @@ function countView(env, ctx, req, host, u, r){
     if (req.method !== "GET" || r.status !== 200 || !/text\/html/i.test(r.headers.get("Content-Type") || "")) return;
     const ua = req.headers.get("User-Agent") || "", purpose = req.headers.get("Purpose") || req.headers.get("Sec-Purpose") || "";
     const p = viewPath(host, u.pathname); if (!p) return;
+    const own = isOwn(req);
     const day = new Date().toISOString().slice(0, 10);
     // Nov 17 diagnostic: every page load (robots and tests too) as one broad label; only the label is stored (api/visits.mjs)
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_view_kinds (day, path, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, path, kind) DO UPDATE SET n = n + 1")
-      .bind(day, p, visitKind(ua, purpose)).run().catch(() => {}));
-    if (!ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose)) return;
+      .bind(day, p, visitKind(ua, purpose, own)).run().catch(() => {}));
+    if (own || !ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose)) return;
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_views (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1")
       .bind(day, p).run().catch(() => {}));
   } catch(e){}
