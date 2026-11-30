@@ -176,4 +176,10 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const r = HP.stressNudge({high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 30, 2);
   t(r && r.kind === "rest" && /rest/.test(r.body), "stress: a very stressful day with low readiness suggests taking the day off");
 }
+{ // Brand check (Matthew, Nov 30): run here because PR checks run this file on every pull request (pr-checks.yml is protected)
+  const {spawnSync} = await import("node:child_process"), {fileURLToPath} = await import("node:url");
+  const br = spawnSync(process.execPath, [fileURLToPath(new URL("./brand.mjs", import.meta.url))], {encoding: "utf8"});
+  for (const l of (br.stdout || "").split("\n")) if (/^FAIL /.test(l)) console.log("FAIL brand: " + l.slice(5));
+  t(br.status === 0, "brand check: no retired logo or old brand name in member emails, the app or the site (tests/brand.mjs)");
+}
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
