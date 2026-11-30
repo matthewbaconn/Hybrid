@@ -300,6 +300,10 @@ const hm = m => { m = Math.round(m / 5) * 5; return m >= 60 ? Math.floor(m / 60)
 const liftPins = p => Array.isArray(p.liftDays) ? [...new Set(p.liftDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].slice(0, 4) : [];
 /* Cardio days the athlete picked for an everyday strength plan (p.cardioDays, Nov 29: a member couldn't move his cardio).
    Same cleaning as lifting days, sorted. Empty = the plan picks, exactly as before. Only everyday (strength + cardio) plans use it. */
+/* Running miles a week to keep on an everyday strength plan (p.keepMi, Nov 30: a member who lifts first but still runs
+   distance asked to keep their mileage). Only with Running as the cardio. 0 = off, so every plan without it builds exactly as before. */
+const KEEP_MI = [6, 50];
+const keepMiOf = p => p && p.goal === "everyday" && p.cardio === "run" && +p.keepMi > 0 ? Math.max(KEEP_MI[0], Math.min(KEEP_MI[1], Math.round(+p.keepMi))) : 0;
 const cardioPins = p => Array.isArray(p.cardioDays) ? [...new Set(p.cardioDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b) : [];
 function buildMulti(p, today){
   const goal = p.goal, R = RACES[goal], kind = R.kind, fit = fitnessFrom(p), P = {...fit.pace};
@@ -412,7 +416,17 @@ function buildMulti(p, today){
       const nC = cPick || Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
       const mods = cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
       const circuit = bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
-      for (let k = 0; k < nC; k++){
+      // keep my running mileage: the cardio is runs that add up to the miles picked (80% in a lighter week), one longer run
+      // on the long day and the rest easy, with strides on one. More runs than cardio days share a lifting day, so none gets too long.
+      const keepMi = keepMiOf(p);
+      if (keepMi){
+        const wkMi = keepMi * (light ? .8 : 1), nR = cPick || Math.min(days.length, Math.max(nC, Math.ceil(keepMi / 7)));
+        const L = half(Math.max(3, Math.min(14, nR === 1 ? wkMi : Math.max(wkMi * .3, wkMi / nR)))), e = nR > 1 ? Math.min(L, half(Math.max(3, Math.min(10, (wkMi - L) / (nR - 1))))) : 0;
+        list.push({s: {...runEasy(L, "Long easy run", "Your one longer run keeps your distance up while lifting stays the main focus."), long: true}, long: true});
+        for (let k = 1; k < nR; k++){ const r = runEasy(e, "Easy run", "Easy miles hold your running fitness without taking away from your lifting.");
+          list.push({s: k === 1 ? {...r, steps: r.steps.concat([["Finish with 6 × 20 s strides, full recovery", null, null]])} : r}); }
+      }
+      for (let k = 0; k < nC && !keepMi; k++){
         const isLong = k === 0, mode = mods[k % mods.length];
         if (circuit && k === nC - 1){
           list.push({s: S("cardio", "Circuit · 25 min", 25, ["Warm up: 5 min brisk walk or easy cardio", (ph === "Peak" ? "5" : "4") + " rounds, 40 s on and 20 s off: bodyweight squats · push-ups (on your knees is fine) · mountain climbers · reverse lunges · plank", "Cool down: 5 min easy walk"], "Short circuits build fitness fast and need no equipment."), hard: true});
@@ -453,17 +467,26 @@ function buildMulti(p, today){
       const hardDays = [lDay];
       const pins = liftPins(p).filter(d => free.includes(d)), pinOf = (x, d) => x.s.type === "lift" && pins.length ? (pins.includes(d) && !wk[d].sessions.some(s => s.type === "lift") ? 0 : 1)
         : x.s.type === "lift" && cPins.length ? (cPins.includes(d) ? 1 : 0) : 0;   // no lifting days picked: lifts go to the days without cardio first
+      // keep-mileage plans: a leg lift stays off the day before the long run when another day works
+      const legPen = (x, d) => kind === "fit" && keepMiOf(p) && x.s.type === "lift" && /lower|legs|full body/i.test(x.s.title) && (d + 1) % 7 === lDay ? 1 : 0;
       // a cardio session may only use a picked cardio day that has no cardio yet (falls back to any day only if none is left)
       const cOnly = (x, ds) => { if (!isCardio(x)) return ds; const c = ds.filter(d => cPins.includes(d) && !wk[d].sessions.some(s => s.type !== "lift")); return c.length ? c : ds; };
       list.filter(x => x.hard && !x.long && !x.long2).forEach(x => {
-        const d = cOnly(x, free.filter(d => d !== lDay && wk[d].sessions.length < 2)).sort((a, b) => (pinOf(x, a) - pinOf(x, b)) || (Math.min(...hardDays.map(h => gap(b, h))) - Math.min(...hardDays.map(h => gap(a, h)))) || (wk[a].sessions.length - wk[b].sessions.length))[0];
+        const d = cOnly(x, free.filter(d => d !== lDay && wk[d].sessions.length < 2)).sort((a, b) => (pinOf(x, a) - pinOf(x, b)) || (legPen(x, a) - legPen(x, b)) || (Math.min(...hardDays.map(h => gap(b, h))) - Math.min(...hardDays.map(h => gap(a, h)))) || (wk[a].sessions.length - wk[b].sessions.length))[0];
         if (d != null){ put(d, x.s); hardDays.push(d); }
       });
       list.filter(x => !x.hard && !x.long && !x.long2 && x.with !== "long").forEach(x => {
         const d = cOnly(x, free.filter(d => wk[d].sessions.length < 2 && !(x.s.type === "lift" && d === lDay && !pins.includes(d)) && !wk[d].sessions.some(s => s.type === x.s.type)))
-          .sort((a, b) => (pinOf(x, a) - pinOf(x, b)) || (wk[a].sessions.length - wk[b].sessions.length) || (gap(b, lDay) - gap(a, lDay)))[0];
+          .sort((a, b) => (pinOf(x, a) - pinOf(x, b)) || (legPen(x, a) - legPen(x, b)) || (wk[a].sessions.length - wk[b].sessions.length) || (gap(b, lDay) - gap(a, lDay)))[0];
         if (d != null) put(d, x.s);
       });
+      // keep-mileage plans: a leg lift that still landed the day before the long run trades places with an upper-body lift
+      if (kind === "fit" && keepMiOf(p)){
+        const legs = s => s.type === "lift" && /lower|legs|full body/i.test(s.title), eve = (lDay + 6) % 7, li = wk[eve].sessions.findIndex(legs);
+        const legNear = d => [-1, 1].some(k => d + k !== eve && d + k >= 0 && d + k <= 6 && wk[d + k].sessions.some(legs));   // no back-to-back leg days
+        const o = li < 0 ? -1 : days.filter(d => d !== eve && d !== lDay && wk[d].sessions.some(s => s.type === "lift" && !legs(s))).sort((a, b) => (legNear(a) - legNear(b)) || (gap(b, lDay) - gap(a, lDay)))[0];
+        if (li > -1 && o != null && o > -1){ const oi = wk[o].sessions.findIndex(s => s.type === "lift" && !legs(s)), t = wk[eve].sessions[li]; wk[eve].sessions[li] = wk[o].sessions[oi]; wk[o].sessions[oi] = t; }
+      }
     }
     const totMin = wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.min || 0), 0), 0);
     weeks.push({n: i + 1, start: ws, phase: kind === "fit" ? phase.replace("Base", "Foundation").replace("Peak", "Push") : phase, miles: half(wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), hours: Math.round(totMin / 6) / 10, days: wk});
@@ -1185,5 +1208,5 @@ function swapCheck(plan, a, b, dropA){        // dropA: a is a missed day, so wh
   return scan().filter(m => !before.includes(m));   // only what this move adds, not what the week already had
 }
 
-root.HP = {cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);

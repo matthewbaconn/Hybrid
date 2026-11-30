@@ -99,6 +99,31 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(JSON.stringify(HP.buildPlan({...hy, cardioDays: [1]}, today).weeks) === JSON.stringify(HP.buildPlan(hy, today).weeks), "HYROX plans ignore cardio days");
   t(JSON.stringify(HP.cardioPins({cardioDays: [5, "3", 3, 8]})) === "[3,5]", "cardio days are cleaned and sorted");
 }
+// Keep my running mileage (Nov 30, Matthew: a slider for miles a week on the strength plan). Runs add up to the slider's miles
+// (80% in a lighter week), one longer run on the long day, leg lifts off the day before it; off = the plan exactly as before.
+{ const mi = w => w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0);
+  const runs = w => w.days.flatMap(d => d.sessions).filter(s => s.type === "easy");
+  const legsOn = (w, d) => w.days[d].sessions.some(s => s.type === "lift" && /lower|legs|full body/i.test(s.title));
+  const base = {goal: "everyday", bodyGoal: "maintain", fitLevel: "regular", cardio: "run", days: [0, 1, 3, 5, 6], longDay: 6, lifts: 4, liftExp: "Lots"};
+  for (const k of [12, 25, 40]){
+    const pl = HP.buildPlan({...base, keepMi: k}, today), full = pl.weeks.filter(w => !/lighter/.test(w.phase)), light = pl.weeks.filter(w => /lighter/.test(w.phase));
+    t(full.every(w => Math.abs(mi(w) - k) <= 2), "keep " + k + " mi: every normal week plans about " + k + " mi (" + full[0].miles + ")");
+    t(light.every(w => Math.abs(mi(w) - k * .8) <= 2), "keep " + k + " mi: lighter weeks plan about 80%");
+    t(pl.weeks.every(w => w.days[6].sessions.some(s => s.long && s.mi >= Math.max(...runs(w).map(r => r.mi)))), "keep " + k + " mi: the longest run is on the long day");
+    t(pl.weeks.every(w => w.days.flatMap(d => d.sessions).filter(s => s.type === "lift").length === 4), "keep " + k + " mi: all 4 lifts stay");
+    t(pl.weeks.every(w => !legsOn(w, 5)), "keep " + k + " mi: no leg lift the day before the long run");
+    t(pl.weeks.every(w => w.days.every(d => d.sessions.length <= 2)), "keep " + k + " mi: never more than 2 sessions a day");
+  }
+  const off = HP.buildPlan(base, today);
+  t(mi(off.weeks[1]) < 20 && mi(HP.buildPlan({...base, keepMi: 30}, today).weeks[1]) >= 28, "keep mileage on holds 30 mi where the plan alone gives under 20");
+  for (const x of [{keepMi: 0}, {keepMi: null}, {keepMi: "x"}, {cardio: "walk", keepMi: 30}, {cardio: "mix", keepMi: 30}])
+    t(JSON.stringify(HP.buildPlan({...base, ...x}, today).weeks) === JSON.stringify(HP.buildPlan({...base, cardio: x.cardio || base.cardio}, today).weeks), "keep mileage off or not running cardio (" + JSON.stringify(x) + "): plan exactly as before");
+  const half = {goal: "half", raceDate: "2027-03-07", days: [0, 2, 4, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2};
+  t(JSON.stringify(HP.buildPlan({...half, keepMi: 40}, today).weeks) === JSON.stringify(HP.buildPlan(half, today).weeks), "running plans ignore keep mileage");
+  t(HP.keepMiOf({...base, keepMi: 200}) === 50 && HP.keepMiOf({...base, keepMi: 2}) === 6, "kept miles are held between 6 and 50");
+  const cd = HP.buildPlan({...base, keepMi: 24, cardioDays: [1, 3, 6]}, today);
+  t(cd.weeks.every(w => w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join() === "1,3,6"), "keep mileage + picked cardio days: runs only on those days");
+}
 // Nov 17: easy pace is optional in setup ("leave it blank"). Blank = paces from current miles, slower for fewer miles;
 // older profiles without a pace keep the 10:00 default (their plans don't change).
 { const base = {goal: "5k", raceDate: HP.addDays(today, 70), days: [1, 3, 6], longDay: 6, longest: 3, prDist: "none", prSec: null, easyPace: null};
