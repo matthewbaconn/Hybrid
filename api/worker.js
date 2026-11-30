@@ -1111,8 +1111,10 @@ async function sendMail(env, payload, batch = false){
   }
   return send(fallback);
 }
-const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px"><tr><td style="padding-right:12px"><img src="https://app.hybrdrunning.com/brand/profile-240.png" width="52" height="52" alt="Mileset" style="display:block;border-radius:12px;border:0"></td>' +
-  '<td style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-weight:800;font-size:20px;letter-spacing:-.02em;color:#111">Mileset</td></tr></table>';
+/* every member email opens with the current Mileset mark (stroked bolt, Nov 14 brand) and the MILESET wordmark, like the app header.
+   Nov 30: it still showed the old solid-bolt picture from before the rename; tests/brand.mjs now fails on any retired logo. */
+const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px"><tr><td style="padding-right:12px"><img src="https://app.hybrdrunning.com/brand/mileset-mark-192.png" width="52" height="52" alt="Mileset" style="display:block;border-radius:12px;border:0"></td>' +
+  '<td style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-weight:900;font-size:20px;letter-spacing:.08em;color:#111">MILESET</td></tr></table>';
 /* welcome email to each new member, signed by Matthew */
 async function welcomeMail(env, id, name, email){
   if (!env.RESEND_API_KEY) return;
