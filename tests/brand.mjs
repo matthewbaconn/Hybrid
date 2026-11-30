@@ -1,0 +1,85 @@
+// Brand check (Matthew, Nov 30, 2026: the member emails still showed the old logo, "stuff like that should've already
+// been caught by workers"). Fails when a member email, the app or the site points at a retired logo or uses an old
+// brand name (HYBRD, HYBRD Running, Hybrid as the brand). Pure Node, no network, runs in a second.
+//   node tests/brand.mjs      (tests/plan_features.mjs also runs it, so every pull request's checks include it)
+// Legit leftovers are allowed by name below: the @hybrdrunning Instagram handle (until the rename), the old
+// hybrdrunning.com domain (still served and rewritten to milesetapp.com by brandLinks), internal ids and AI rules.
+import {readFileSync, readdirSync, existsSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {join, dirname} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+let bad = 0;
+const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
+const read = f => readFileSync(join(ROOT, f), "utf8");
+const sha = f => createHash("sha256").update(readFileSync(join(ROOT, f))).digest("hex");
+
+// logos members must never see again: the file names, and the pictures themselves (so a copy under a new name fails too)
+const RETIRED_FILES = ["brand/hybrid-300.png"];
+const RETIRED_NAMES = ["profile-240.png", "hybrid-300.png"];            // retired paths: nothing may point at them
+const RETIRED_SHA = {
+  "790aff89710cfb911f124ad3e3db977cbaf49bfc570d5fe12dd468c99e6588a3": "old solid-bolt HYBRD picture (brand/profile-240.png, Nov 12)",
+  "c64d8fb7109edfc9862f614a392a6615b2b453ccaf61b89f507c3d117ef0768d": "old solid-bolt HYBRD picture (brand/hybrid-300.png)",
+};
+// the current Mileset marks (stroked bolt, Nov 14 brand) an email may show
+const EMAIL_LOGOS = ["brand/mileset-mark-192.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+
+// what members see: the app, the site, privacy page, manifest, the one-off member email, and the Worker (emails, push)
+const htmlIn = d => readdirSync(join(ROOT, d)).filter(f => f.endsWith(".html")).map(f => d + "/" + f);
+const SURFACES = ["index.html", "plan.js", "sw.js", "privacy.html", "manifest.webmanifest", "mail/outbox.json", "api/worker.js", ...htmlIn("home")]
+  .filter(f => existsSync(join(ROOT, f)));
+
+// 1. no retired logo file is referenced anywhere members can see
+for (const f of SURFACES){
+  const hits = RETIRED_NAMES.filter(n => read(f).includes(n));
+  t(!hits.length, f + ": no retired logo" + (hits.length ? " (points at " + hits.join(", ") + ")" : ""));
+}
+
+// 2. every picture in an email is a current Mileset mark: hosted (absolute https), sized, alt text, file exists, not an old picture
+const worker = read("api/worker.js");
+const imgs = [...worker.matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
+t(imgs.length > 0, "the Worker's emails have a logo");
+for (const tag of imgs){
+  const src = (tag.match(/\bsrc="([^"]+)"/) || [])[1] || "";
+  const path = src.replace(/^https:\/\/app\.(hybrdrunning|milesetapp)\.com\//, "");
+  t(/^https:\/\//.test(src), "email logo is a hosted https image: " + src);
+  t(EMAIL_LOGOS.includes(path), "email logo is a current Mileset mark: " + path);
+  t(/\bwidth="\d+"/.test(tag) && /\balt="Mileset"/.test(tag), "email logo has a width and alt=\"Mileset\"");
+  if (existsSync(join(ROOT, path))) t(!RETIRED_SHA[sha(path)], path + " is not an old picture" + (RETIRED_SHA[sha(path)] ? " (" + RETIRED_SHA[sha(path)] + ")" : ""));
+  else t(false, path + " exists in the repo (Pages serves it)");
+}
+const head = (worker.match(/const MAIL_HEAD = ([\s\S]*?);\n/) || [])[1] || "";
+t(/>MILESET</.test(head), "the email header wordmark says MILESET, like the app header");
+t((worker.match(/\+ MAIL_HEAD|MAIL_HEAD \+/g) || []).length >= 5, "welcome, first workout, nudge, member update and password reset emails all use the shared header");
+
+// 3. every current mark file differs from the retired pictures
+for (const f of [...EMAIL_LOGOS, "brand/mileset-profile-1024.png", "brand/profile-240.png"].filter(f => existsSync(join(ROOT, f))))
+  t(!RETIRED_SHA[sha(f)], f + " is not an old picture");
+t(RETIRED_FILES.every(f => !existsSync(join(ROOT, f)) || !SURFACES.some(s => read(s).includes(f.split("/").pop()))), "retired logo files are unused");
+
+// 4. no old brand name in anything members read
+const OLD = /\bHYBRD\b|\bhybrd[ -]running\b|\bhybrid[ -]running\b|\bHybrid app\b|\bWelcome to Hybrid\b|\bHybrid team\b/i;
+const ALLOW = [                                                             // lines that keep an old name on purpose
+  /Never write HYBRD/,                                                     // the AI email writer's rule
+  /hybrd\|\\\*\\\*/,                                                       // the regex that rejects AI drafts naming HYBRD
+  /HYBRD Food/,                                                            // Matthew's own claude.ai connector name (only he sees it)
+  /workoutSourceId: "HYBRD"/,                                              // Garmin's id for workouts already sent (renaming duplicates them)
+];
+const strip = line => line
+  .replace(/https?:\/\/[^\s"'<>)]+/g, " ")                                 // links: old domains are still served
+  .replace(/@?hybrdrunning(\.com)?/gi, " ")                                // the Instagram handle and old domain
+  .replace(/\b[\w.-]*hybridrunnin\.com\b/gi, " ");                         // old typo domain the app redirects
+for (const f of SURFACES){
+  const hits = read(f).split("\n").map((l, i) => [i + 1, l]).filter(([, l]) => !ALLOW.some(a => a.test(l)) && OLD.test(strip(l)));
+  t(!hits.length, f + ": no old brand name" + (hits.length ? " (line " + hits.slice(0, 3).map(([n, l]) => n + ": " + strip(l).match(OLD)[0]).join("; line ") + ")" : ""));
+}
+const mf = JSON.parse(read("manifest.webmanifest"));
+t(mf.name === "Mileset" && (mf.short_name || "Mileset") === "Mileset", "home-screen name is Mileset");
+t(/<title>Mileset/.test(read("index.html")), "app title is Mileset");
+
+// 5. the check itself catches what it should (so it can't silently pass)
+t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app")) && !OLD.test(strip("Follow @hybrdrunning at https://app.hybrdrunning.com/")) && !OLD.test(strip("a hybrid athlete plan")),
+  "brand check: flags old names, keeps the handle, the domain and 'hybrid athlete'");
+
+console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
