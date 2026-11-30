@@ -197,7 +197,13 @@ const challengeText = (cid, ts, op, lines) => ["mileset-hq-approve-v1", String(c
 /** the six digits HQ and Vesper's one-time Telegram card both show for a new passkey (same as passkey.code_of) */
 async function codeOf(spki){ const h = await sha256(spki), v = (h[0] * 16777216 + h[1] * 65536 + h[2] * 256 + h[3]) % 1e6, s = String(v).padStart(6, "0");
   return s.slice(0, 3) + " " + s.slice(3); }
-async function faceId(challenge){ const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: 60000}});
+/** Nov 30: this phone remembers the passkeys it made for HQ, and Face ID asks only for one Vesper actually holds (S.pkIds,
+ *  the first 16 characters of each id from the Approvals list). Repeated setup tries leave extra "Mileset HQ approvals"
+ *  passkeys in iCloud Keychain, and without this the phone could offer one Vesper never added. */
+const myKeys = () => ls.get("hq-pk", []).filter(id => typeof id === "string" && (S.pkIds || []).includes(id.slice(0, 16)));
+async function faceId(challenge){ const mine = myKeys();
+  const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: 60000,
+    ...(mine.length ? {allowCredentials: mine.map(id => ({type: "public-key", id: b64(id)}))} : {})}});
   const r = c.response; return {id: c.id, cdj: b64u(r.clientDataJSON), ad: b64u(r.authenticatorData), sig: b64u(r.signature)}; }
 /** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
  *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
@@ -218,7 +224,8 @@ async function sendSigned(cmd, label, op, lines){
   if (rec.st === "offline" || rec.st === "manual" || rec.st === "locked"){ rec.st = "failed"; toast("That didn't reach Vesper. Nothing was approved; try again.", "warn"); }
   emit(); tick(); return rec; }
 /** Make a passkey on this device for HQ's own site (Face ID, Touch ID or the device PIN). {rec, code} or null.
- *  The first one is confirmed by one Telegram card showing the same code; a later one needs Face ID from one already set up. */
+ *  The first one is confirmed by one Telegram card showing the same code, or by his typed "faceid <code>" to Vesper in
+ *  Telegram (Nov 30); a later one needs Face ID from one already set up. */
 async function enroll(name, already){
   if (!faceIdHere()){ toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
   let c;
@@ -229,6 +236,7 @@ async function enroll(name, already){
   catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID setup was cancelled." : "This device couldn't make a passkey for HQ.", "warn"); return null; }
   const R = c.response, raw = R.getPublicKey && R.getPublicKey();
   if (!raw){ toast("This browser is too old to set up Face ID for HQ. Update iOS or use Safari.", "warn"); return null; }
+  ls.set("hq-pk", [...ls.get("hq-pk", []).filter(x => x !== c.id), c.id].slice(-6));
   const spki = new Uint8Array(raw), cred = {id: c.id, spki: b64u(spki), alg: R.getPublicKeyAlgorithm(), rp: location.hostname, name: String(name || "My device").slice(0, 40)};
   const code = await codeOf(spki);
   const rec = already ? await sendSigned({t: "passkey", op: "enroll", cred}, "Add " + cred.name + " for Face ID approvals", "enroll", [c.id + "|" + hex(await sha256(spki))])

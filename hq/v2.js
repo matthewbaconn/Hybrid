@@ -325,6 +325,7 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set()};
 const apvLive = () => !!(S.tel && S.tel.apv);
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
+  S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
   for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || null; };
 // A card is Vesper's own words for what will run, so it is shown exactly as written; installs and app changes get plain().
 const apT = it => it.kind === "card" ? String(it.title || it.what || "") : (plain(it.title) || String(it.title || ""));
@@ -353,12 +354,12 @@ function apFace(L){ const here = HQ.faceIdHere(), host = apHost(L), E = AP.enr, 
   let h = `<section class="card" id="faceid"><h2>Face ID</h2>`;
   if (!here) return h + `<p class="sub">This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone (the Home Screen app works too).</p></section>`;
   if (!host) return h + `<p class="sub">Face ID approvals only work on HQ's own address, ${esc((L.rp_ids || [])[0] || "")}. Open HQ there.</p></section>`;
-  if (er && !HQ.FINAL.includes(er.st) && er.st !== "failed") h += `<div class="code" role="status"><span>Your code</span><b class="num">${esc(E.code)}</b><em>${er.st === "awaiting_telegram_approval" ? "Vesper sent a Telegram card. Approve it only if it shows this same code. It's the last Telegram tap." : "Sending to Vesper…"}</em></div>`;
+  if (er && !HQ.FINAL.includes(er.st) && er.st !== "failed") h += `<div class="code" role="status"><span>Your code</span><b class="num">${esc(E.code)}</b><em>${er.st === "awaiting_telegram_approval" ? esc(er.say || "Vesper sent a Telegram card. Approve it only if it shows this same code, or send Vesper faceid and this code in Telegram.") : "Sending to Vesper…"}</em></div>`;
   else if (er && er.st === "completed") h += `<p class="say ok" role="status">${esc(er.say || "Face ID is set up.")}</p>`;
   else if (er) h += `<p class="say warn" role="status">${esc(er.say || "Face ID wasn't set up.")}</p>`;
   if (!L.faceid){
     h += `<p class="sub">Set it up once on this phone. After that, approvals, installs and SHIP IT all happen here with your face, and the HQ key alone can never approve anything.</p>
-      <ol class="steps"><li>Tap <b>Set up Face ID</b> and look at your phone.</li><li>Vesper sends one Telegram card with a six-digit code.</li><li>Approve it there if it matches the code here.</li></ol>
+      <ol class="steps"><li>Tap <b>Set up Face ID</b> and look at your phone.</li><li>Vesper sends one Telegram card with a six-digit code.</li><li>Approve it there if it matches the code here. If the card is gone, send Vesper <b>faceid</b> and the code instead.</li></ol>
       <div class="row2"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="iPhone" aria-label="Name for this device"><button class="btn small yes" data-ap="enroll"${er && !HQ.FINAL.includes(er.st) && er.st !== "failed" ? " disabled" : ""}>Set up Face ID</button></div>`;
     return h + `</section>`; }
   const P = L.passkeys || [];
