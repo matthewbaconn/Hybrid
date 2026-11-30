@@ -38,6 +38,13 @@ try {
   ok((await pm("Checked", "skip")).pm === "sent" && (await pm("Checked", "shown")).pm === "sent", "the first answer stands (a later skip or shown doesn't overwrite sent)");
   ok((await pm("Synced", "skip")).pm === "skip", "Not now without a shown first still counts as an answer");
   await pm("Old", "shown"); ok((await pm("Old", "bogus")).pm === "shown", "unknown values are ignored");
+  // Day-7 question (backlog #4, migration 0040): one fixed answer per member, which question, first answer stands; totals only
+  const q7 = async (k, body) => (await (await fetch(API + "/api/settings", {method: "PUT", headers: {"Content-Type": "application/json", Authorization: "Bearer " + tok[k]}, body: JSON.stringify(body)})).json()).settings || {};
+  let qs = await q7("Checked", {q7: "hard", q7k: "quit"}); ok(qs.q7 === "hard" && qs.q7k === "quit" && /^\d{4}-\d\d-\d\d$/.test(qs.q7_at || ""), "day-7 answer saved with its question and day");
+  ok((await q7("Checked", {q7: "good", q7k: "quit"})).q7 === "hard", "day-7: the first answer stands");
+  ok(!(await q7("Synced", {q7: "<b>free text</b>", q7k: "quit"})).q7, "day-7: only the fixed answers are kept (free text ignored)");
+  qs = await q7("Synced", {q7: "time", q7k: "nonsense"}); ok(qs.q7 === "time" && qs.q7k === "quit", "day-7: an unknown question kind falls back to quit");
+  await q7("Old", {q7: "time", q7k: "start"}); await q7("Robot", {q7: "sync", q7k: "start"});
   await pm("Robot", "sent");   // test account: never counted
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
   sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${id.Owner}', 'owner', '${day(0)}');`);
@@ -106,6 +113,8 @@ try {
   ok(sw("w2_7d") === 1, "by_source w2_7d: only Planonly trained on 2 different days; two check-offs on one day count once (" + sw("w2_7d") + ")");
   ok(Object.values(bsw).every(v => v.w2_7d <= v.w1_7d && v.w1_7d <= v.trained), "per source: w2_7d <= w1_7d <= trained");
   ok(sw("trained") === (sql("SELECT trained FROM funnel_daily ORDER BY day DESC LIMIT 1")[0] || {}).trained, "per-source trained still adds up to funnel_daily.trained");
+  let q7d = {}; try { q7d = JSON.parse((sql("SELECT q7 FROM funnel_daily ORDER BY day DESC LIMIT 1")[0] || {}).q7 || "{}"); } catch(e){}
+  ok(q7d["quit:hard"] === 1 && q7d["quit:time"] === 1 && q7d["start:time"] === 1 && !q7d["start:sync"] && Object.keys(q7d).length === 3, "funnel_daily.q7: totals per question:answer, test accounts left out (" + JSON.stringify(q7d) + ")");
 } catch(e){ ok(false, "test crashed: " + (e && e.message) + " " + (e && e.cause && e.cause.message) + " " + (e && e.stack || "").split("\n").slice(1,3).join(" ")); }
 stop();
 console.log(failed ? failed + " check(s) failed" : "ALL PASS");
