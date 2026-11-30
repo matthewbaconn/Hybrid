@@ -27,9 +27,15 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
 const err = () => p.innerText("#s-err");
 const tick = async d => p.click('label.opt:has(input[name="cardioDays"][value="' + d + '"])');
-const cardioOn = () => p.evaluate(() => { const w = plan.weeks[1]; return w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join(); });
+const cardioOn = () => p.evaluate(pr => { const w = HP.buildPlan(pr).weeks[1]; return w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join(); }, saved);
 const toLastStep = async () => { for (let i = 0; i < 3; i++){ await p.click('[data-act="next"]'); await p.waitForTimeout(250); } await p.waitForSelector("#s-cardiodays"); };
-const editPlan = async () => { await p.evaluate(() => go("settings")); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?"); };
+// The app's code runs inside one closure (no page globals), so these steps drive the screens like a member does and
+// rebuild the plan from the saved profile with plan.js (HP.buildPlan, the same call the app makes). Nov 30: the old
+// page.evaluate(() => plan / go() / renderTraining()) probes crashed on every run, so this test never really ran.
+const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms){ if (f()) return true; await p.waitForTimeout(100); } return false; };
+const built = async () => { await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(300); };
+const editPlan = async () => { await p.evaluate(() => document.querySelector('[data-act="menu"]').click()); await p.click('[data-scr="set-train"]'); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?"); };
+const setupHtml = async () => { await p.click('#tabbar [data-tab="training"]'); await p.click('[data-scr="t-setup"]'); await p.waitForTimeout(300); const h = await p.innerHTML("#app"); await p.click('#tabbar [data-tab="today"]').catch(() => {}); await p.waitForTimeout(200); return h; };
 try {
   await p.goto("http://localhost:8098/index.html");
   await p.waitForSelector("h2.sec-t >> text=What's your goal?", {timeout: 15000});
@@ -57,22 +63,22 @@ try {
   await tick(1); await tick(0); await tick(2); await p.click('[data-act="next"]'); await p.waitForTimeout(300);
   t(/longer session is cardio/.test(await err()), "the longer session day must be a cardio day");
   await tick(6); await p.click('[data-act="next"]');
-  await p.waitForFunction(() => typeof plan !== "undefined" && plan && plan.weeks, null, {timeout: 15000});
+  await built(); await until(() => saved);
   t(saved && saved.goal === "everyday" && JSON.stringify(saved.cardioDays) === "[0,2,6]", "the picked cardio days are saved on the plan");
   t(await cardioOn() === "0,2,6", "the plan puts cardio on Mon, Wed and Sun only");
   // change them later from Settings
   await editPlan(); await toLastStep();
   t(await p.isChecked('input[name="cardioDays"][value="0"]') && await p.isChecked('input[name="cardioDays"][value="6"]'), "editing the plan shows the cardio days already picked");
   await tick(0); await tick(4); await p.click('[data-act="next"]');
-  await p.waitForFunction(() => plan && plan.profile && JSON.stringify(plan.profile.cardioDays) === "[2,4,6]", null, {timeout: 15000}).catch(() => {});
+  await until(() => saved && JSON.stringify(saved.cardioDays) === "[2,4,6]"); await built();
   t(saved && JSON.stringify(saved.cardioDays) === "[2,4,6]" && await cardioOn() === "2,4,6", "changing them rebuilds the plan around the new days");
-  t(/Cardio days<\/dt><dd>Wed, Fri, Sun</.test(await p.evaluate(() => renderTraining("setup"))), "Your setup lists the cardio days");
-  if (SHOTS) await p.evaluate(() => go("today")), await p.waitForTimeout(1500), await p.screenshot({path: SHOTS + "/cardio-days-today.png"});
+  t(/Cardio days<\/dt><dd>Wed, Fri, Sun</.test(await setupHtml()), "Your setup lists the cardio days");
+  if (SHOTS) await p.waitForTimeout(1500), await p.screenshot({path: SHOTS + "/cardio-days-today.png"});
   // clearing them goes back to the plan picking
   await editPlan(); await toLastStep();
   for (const d of [2, 4, 6]) await tick(d);
   await p.click('[data-act="next"]');
-  await p.waitForFunction(() => plan && plan.profile && !("cardioDays" in plan.profile), null, {timeout: 15000}).catch(() => {});
+  await until(() => saved && !("cardioDays" in saved)); await built();
   t(saved && !("cardioDays" in saved), "unticking all of them removes the pick");
 } catch(e){ t(false, "test crashed: " + (e && e.message || e)); }
 await b.close(); srv.close();
