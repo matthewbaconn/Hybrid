@@ -9,6 +9,7 @@
 //   - the longer-session day follows the week (Saturday here) and coaching shows as tips, never as a block
 //   - keeping running miles with no run day ticked asks for one
 //   - Your setup lists the week, and editing from Settings shows it ticked as saved
+//   - the goal box ("run 10 miles a weak and lose weight") fills setup in and says what it understood
 // Plan logic for own weeks is in tests/plan_features.mjs.
 // Run: node tests/own_week.mjs  (serves this folder itself)
 import {chromium} from "playwright";
@@ -38,6 +39,14 @@ const body = async () => { await p.fill("#s-ft", "6"); await p.fill("#s-in", "1"
 try {
   await p.goto("http://localhost:8096/index.html");
   await p.waitForSelector("h2.sec-t >> text=What's your goal?", {timeout: 15000});
+  // the goal box: plain words fill setup in, and say what they understood
+  await p.fill("#s-gtext", "hello"); await p.click('[data-act="gread"]'); await p.waitForTimeout(200);
+  t(/couldn.t tell/.test(await p.innerText(".gbox")), "goal box: says when it can't tell");
+  await p.fill("#s-gtext", "I want to run 10 miles a weak and lose weight"); await p.click('[data-act="gread"]'); await p.waitForSelector(".gsaid");
+  t(/Lose weight/.test(await p.innerText(".gsaid")) && /10 mi a week/.test(await p.innerText(".gsaid")) && await p.isChecked('input[name="goal"][value="fit-lose"]'), "goal box: shows what it understood and picks Lose weight");
+  await next(); await p.waitForSelector('input[name="cardio"]');
+  t(await p.isChecked('input[name="cardio"][value="run"]') && await p.isChecked('input[name="keepRun"][value="1"]') && await p.inputValue("#s-keepmi") === "10", "goal box: running kept at 10 mi on the next step");
+  await p.click('[data-act="prev"]'); await p.waitForTimeout(200);
   // a running goal gets the grid too
   await p.click('label.opt:has(input[value="half"])');
   await p.fill("#s-date", new Date(Date.now() + 84 * 864e5).toISOString().slice(0, 10));

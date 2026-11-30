@@ -192,4 +192,23 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const eve = HP.buildPlan({...fit, liftDays: [1, 3, 4], lifts: 3}, today).weeks[1].days[4].sessions.find(isLift);
   t(eve && /upper/i.test(eve.title), "own week: the lift the day before the longer run is upper body when another lift can swap (" + (eve && eve.title) + ")");
 }
+
+{ // Goal box (Nov 30, Matthew: "a typing spot where you can just put 'I want to get strong and get faster' or 'I want to run 10 miles a weak and lose weight'")
+  const g = HP.goalFromText;
+  const a = g("I want to get strong and get faster");
+  t(a && a.goal === "everyday" && a.bodyGoal === "maintain" && a.lifts === 3 && a.cardio === "run" && a.keepMi === 15, "goal box: strong and faster is a strength plan with running kept");
+  const b = g("I want to run 10 miles a weak and lose weight");
+  t(b && b.goal === "everyday" && b.bodyGoal === "lose" && b.cardio === "run" && b.keepMi === 10, "goal box: 10 miles a weak (typo) and lose weight");
+  const c = g("strength train while maintaining 25 mile weeks");
+  t(c && c.goal === "everyday" && c.keepMi === 25 && c.lifts === 3, "goal box: 25 mile weeks with strength");
+  const d = g("half marathon in the spring, lift 2 days a week");
+  t(d && d.goal === "half" && d.lifts === 2 && !d.days, "goal box: a race with a lifting count (the count isn't read as training days)");
+  const e = g("40k a week marathon training, 6 days a week");
+  t(e && e.goal === "marathon" && e.weekly === 25 && e.days.length === 6 && e.longDay === 6, "goal box: km a week and days a week");
+  t(g("build muscle and bulk").bodyGoal === "gain" && g("run 4 days a week").goal === "fitness", "goal box: gain and plain running");
+  t(g("hello there") === null && g("") === null, "goal box: says when it can't tell");
+  t(a.said.length >= 2 && a.said.every(x => typeof x === "string" && x.length < 120), "goal box: plain lines saying what it understood");
+  const pl = HP.buildPlan({days: [0, 2, 4, 6], longDay: 6, ...b, said: undefined, heightIn: 70, weight: 190, goalWeight: 180, age: 30}, today);
+  t(pl.weeks.length > 2, "goal box answers build a plan");
+}
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
