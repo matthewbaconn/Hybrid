@@ -998,6 +998,15 @@ async function sourceCounts(env){
   const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0, w1_7d: r.w1_7d || 0, w2_7d: r.w2_7d || 0};
   return out;
 }
+// The day-7 question (backlog #4, Nov 30): totals of the members' own one-tap answers, {"quit:hard": n, "start:time": n, ...}.
+// Answers are a fixed list (Q7_ANSWERS), so nothing a member typed can reach here; real members only, nobody named.
+const Q7_ANSWERS = ["hard", "time", "unsure", "sync", "good", "skip"];
+async function q7Counts(env){
+  const rows = (await env.DB.prepare("SELECT json_extract(st.data, '$.q7k') AS k, json_extract(st.data, '$.q7') AS a, COUNT(*) AS n " +
+    "FROM settings st JOIN users u ON u.id = st.user_id WHERE " + REAL("u.") + " AND json_extract(st.data, '$.q7') IS NOT NULL GROUP BY 1, 2").all()).results || [];
+  const out = {}; for (const r of rows) if (Q7_ANSWERS.includes(r.a)) out[(r.k === "start" ? "start" : "quit") + ":" + r.a] = r.n || 0;
+  return out;
+}
 async function saveFunnelDaily(env){
   const f = await funnelCounts(env), now = new Date().toISOString();
   let bySrc = null; try { bySrc = JSON.stringify(await sourceCounts(env)); } catch(e){ console.log("by_source", e && e.message); }
@@ -1007,9 +1016,12 @@ async function saveFunnelDaily(env){
   const put = (extra, vals) => env.DB.prepare("INSERT OR REPLACE INTO funnel_daily (" + cols + extra + ", updated) VALUES (" + Array(base.length + vals.length + 1).fill("?").join(",") + ")").bind(...base, ...vals, now).run();
   // before migration 0038 (by_source), 0037 (partner ask) or 0036 (stuck split) runs, the older columns still get today's row
   const pmv = [...stuck, f.pm_shown, f.pm_sent, f.pm_skip];
-  try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source", [...pmv, bySrc]); }
+  let q7 = null; try { q7 = JSON.stringify(await q7Counts(env)); } catch(e){ console.log("q7", e && e.message); }
+  // before migration 0040 (q7) runs, the row is written without it
+  try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7", [...pmv, bySrc, q7]); }
+  catch(eq){ try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source", [...pmv, bySrc]); }
   catch(e0){ try { await put(sc + ", pm_shown, pm_sent, pm_skip", pmv); }
-  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } }
+  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } }
 }
 
 async function cron(env, ctx){
@@ -2023,6 +2035,8 @@ async function route(req, env, path, ctx){
     for (const k of ["hr_pct_max", "hr_pct_lthr"]) if (Array.isArray(b[k]) && b[k].length === 4 && b[k].every((x, i) => Number.isFinite(x) && x >= 30 && x <= 120 && (!i || x > b[k][i - 1]))) next[k] = b[k].map(x => Math.round(x));
     // the partner ask (#146): shown, then sent or skip; the first answer stands (counts only, see funnelCounts)
     if (["shown", "sent", "skip"].includes(b.pm) && cur.pm !== "sent" && cur.pm !== "skip" && !(b.pm === "shown" && cur.pm)){ next.pm = b.pm; next.pm_at = now().slice(0, 10); }
+    // the day-7 question (backlog #4): one answer from a fixed list, which question it answered, the day; the first answer stands
+    if (Q7_ANSWERS.includes(b.q7) && !cur.q7){ next.q7 = b.q7; next.q7k = b.q7k === "start" ? "start" : "quit"; next.q7_at = now().slice(0, 10); }
     // the member's own yes or no to the AI coach, with when they gave it (see aiState)
     if (typeof b.ai === "boolean" && b.ai !== cur.ai){ next.ai = b.ai; next.ai_at = now(); await logEvent(env, "ai_consent", true, b.ai ? "on" : "off"); }
     await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify(next)).run();
@@ -2249,7 +2263,8 @@ async function route(req, env, path, ctx){
   }
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
-    return {funnel: await funnelCounts(env)};
+    let q7 = {}; try { q7 = await q7Counts(env); } catch(e){}
+    return {funnel: await funnelCounts(env), q7};
   }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
