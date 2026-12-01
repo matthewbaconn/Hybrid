@@ -11,8 +11,12 @@
 // actually writing to. That is Matthew's HQ and Vesper's own server; a stranger with a made-up name gets a 404.
 // It only reads: nothing here sends, spends, merges or changes anything.
 import { publicEventsSQL } from "./events_safe.mjs";
+import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
 
 export const HQ_STATE_VERSION = 2;
+// a real person's visit: one of the REAL_KINDS on one of the site's pages (fixed strings from api/visits.mjs, never input)
+const REAL_VISIT = "(kind IN (" + REAL_KINDS.map(k => "'" + k + "'").join(", ") + ") AND (path IN (" +
+  [...SITE_PAGES].map(p => "'" + p.replace(/'/g, "") + "'").join(", ") + ") OR path LIKE '/founding/%'))";
 const GH_REPO = "matthewbaconn/Hybrid";
 
 // Sources HQ shows but this endpoint has no live feed for yet. HQ prints them as "not connected yet", never as a number.
@@ -78,8 +82,12 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     safe(() => DB.prepare("SELECT COUNT(*) AS eligible, SUM(" + TRAINED_ON(D0, "date(u.created, '+7 days')") + ") AS w1, " +
       "SUM(" + TRAINED_ON("date(u.created, '+7 days')", "date(u.created, '+14 days')") + ") AS w2 FROM users u WHERE " + REAL("u.") + " AND " + P + " AND u.created <= ?").bind(c14).first(), null),
     safe(() => DB.prepare("SELECT SUM(u.created >= ?) AS d1, SUM(u.created >= ?) AS d7, MAX(u.created) AS last_at FROM users u WHERE " + REAL("u.")).bind(c1, c7).first(), null),
-    safe(async () => (await DB.prepare("SELECT day, SUM(CASE WHEN path LIKE 'app:%' THEN 0 ELSE n END) AS site, SUM(CASE WHEN path LIKE 'app:%' THEN n ELSE 0 END) AS app " +
-      "FROM page_views WHERE day >= ? GROUP BY day ORDER BY day").bind(day(nowMs - 13 * 864e5)).all()).results, []),
+    // Dec 1 (Matthew: "It should be real people that actually go on my website"): visits = real people only (a phone,
+    // computer or in-app browser, on one of the site's real pages; api/visits.mjs). Read from the labelled counts, so the
+    // days before the fix are cleaned too. raw = every page load of any kind (robots, tests, scanners, our own browsers).
+    safe(async () => (await DB.prepare("SELECT day, SUM(CASE WHEN " + REAL_VISIT + " AND path NOT LIKE 'app:%' THEN n ELSE 0 END) AS site, " +
+      "SUM(CASE WHEN " + REAL_VISIT + " AND path LIKE 'app:%' THEN n ELSE 0 END) AS app, SUM(n) AS raw " +
+      "FROM page_view_kinds WHERE day >= ? GROUP BY day ORDER BY day").bind(day(nowMs - 13 * 864e5)).all()).results, []),
     safe(async () => (await DB.prepare("SELECT day, signed_up, plan, trained, stuck FROM funnel_daily ORDER BY day DESC LIMIT 30").all()).results, []),
     safe(async () => (await DB.prepare(publicEventsSQL("")).all()).results, []),
     safe(async () => (await DB.prepare("SELECT MAX(ts) AS at FROM events WHERE kind = 'cron' AND ok = 1").first()).at, null),
@@ -99,7 +107,8 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     stalled_72h: stalled ? {total: n(stalled.total), with_plan: n(stalled.with_plan), app_emailed: n(stalled.app_emailed)} : null,
     signups: signups ? {d1: n(signups.d1), d7: n(signups.d7), last_at: signups.last_at || null} : null,
     sources: sources || {},
-    visits: {site_7d: v7.reduce((t, r) => t + n(r.site), 0), app_7d: v7.reduce((t, r) => t + n(r.app), 0), days: visits.map(r => [r.day, n(r.site), n(r.app)])},
+    visits: {site_7d: v7.reduce((t, r) => t + n(r.site), 0), app_7d: v7.reduce((t, r) => t + n(r.app), 0), raw_7d: v7.reduce((t, r) => t + n(r.raw), 0),
+             real_only: true, days: visits.map(r => [r.day, n(r.site), n(r.app)])},
     history: hist.slice().reverse().map(r => [r.day, n(r.signed_up), n(r.plan), n(r.trained), n(r.stuck)]),
     server: {cron_last_ok: cron, events_24h: events.map(r => ({kind: r.kind, ok: r.ok_24h, failed: n(r.failed_24h)}))},
     vesper: {relay_last_seen: tel ? tel.at : null, office_at: state ? state.at : null, tel: sealed(tel), state: sealed(state)},

@@ -33,6 +33,9 @@ const PRIV = {v: 1, t: iso(1),
       {k: "pr", repo: "vesper-relay", n: 77, title: "TEST Vesper upgrade", url: "", why: "protected: needs your tap"},
       {k: "ad", id: "ad7", title: "Run your top post as a $5.00/day Meta ad", cost: 5, url: "", why: "TEST Reel with 12 saves, 4 shares and 900 reach."}],
   money: {today: 0.67, today_cap: 5, month: 8.27, month_cap: 17}, inc: {rows: []}, x: {},
+  use: {days: [-6, -5, -4, -3, -2, -1, 0].map(day), duet: {today: 14, from: iso(60 * 40)},
+        roles: {worker: [[24, 96], [24, 53], [25, 144], [11, 5], [16, 314], [24, 214], [11, 222]], audit: [[1, 18], [1, 13], [1, 29], [1, 12], [1, 20], [1, 30], [1, 16]],
+                "growth-sprint": [[1, 5], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]}},
   hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}, mac: {ts: Date.now() / 1000 - 3 * 86400}}, duet: {t: iso(12), n24: 5}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
         brief: {lines: ["TEST overnight: the ship gate shipped one fix."]},
         ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}},
@@ -105,7 +108,7 @@ async function run(name, ctxOpt, phone){
   await wait(() => /Vesper Relay/.test(document.querySelector("#beats").textContent) && document.querySelector('[data-beat=relay]').dataset.h === "ok");
   const bar = await txt("#beats");
   check(await page.getAttribute("[data-beat=relay]", "data-h") === "ok" && /seen \d+s ago/.test(bar), T("heartbeat: Vesper Relay green with a last-seen time"));
-  check(/active · last activity 12 min ago · usage not tracked/.test(bar) && !/not connected/.test(bar) && await page.getAttribute("[data-beat=claude]", "data-h") === "ok", T("heartbeat: Claude/Duet shows its last activity from Vesper's feed, never 'not connected'"));
+  check(/active · last activity 12 min ago · jobs 238 min today/.test(bar) && !/not connected/.test(bar) && await page.getAttribute("[data-beat=claude]", "data-h") === "ok", T("heartbeat: Claude/Duet shows its last activity from Vesper's feed, never 'not connected'"));
   check(await page.getAttribute("[data-beat=stark]", "data-h") === "ok" && await page.getAttribute("[data-beat=mac]", "data-h") === "off" && /asleep or off · seen 3 days ago/.test(bar), T("heartbeat: Stark green from its check-in, a Mac quiet for 3 days is grey 'asleep or off', not red"));
   check(/Workers/.test(bar) && /3 active · 3 paused · 1 retired/.test(bar), T("heartbeat: active, paused and retired workers (" + (bar.match(/\d+ active[^\n]*/) || [""])[0] + ")"));
   check(await page.getAttribute("[data-beat=workers]", "data-h") === "ok" && !(await txt("#alerts")), T("no alert while everything is on time, and none for paused roles"));
@@ -210,6 +213,16 @@ async function run(name, ctxOpt, phone){
   if (SHOTS) await page.locator("#socials").screenshot({path: `${SHOTS}/${name}-4a-social.png`, style: "#bar, #toast { visibility: hidden !important; }"});
   check(/Instagram bio link/.test(await txt("#sources")) && /Invite from member Chloe/.test(await txt("#sources")) && /Not tagged/.test(await txt("#sources")) && /Instagram/.test(await txt("#sources")) && /415 website/.test(await txt("#history")) && await page.locator("#history .bars").count() === 2, T("sign-up sources in plain words, daily spend history and visits"));
   check(await page.locator("#history .bars .val").count() === 44 && (await page.$$eval("#history .bars:not(.money) .val", L => L.map(e => e.textContent)))[13] === "51", T("every bar in Day by day shows its number (30 spend + 14 visits)"));
+  // 6a. Duet usage (Matthew, Dec 1: "make sure that we're tracking the duet usage on my headquarters")
+  const us = await txt("#usage"), uro = await txt("#usage [data-chart=use] .ro");
+  check(/Duet usage/.test(us) && /Today\s*238 min\s*12 runs/.test(us) && /Last 7 days\s*1,191 min\s*143 runs/.test(us) && /Most used this week\s*Ship gate\s*1,048 min/.test(us),
+    T("Duet usage: today and the last 7 days of Claude plan minutes and runs, from Vesper's run log (" + us.split("\n").slice(0, 8).join(" / ") + ")"));
+  check(await page.locator("#usage [data-chart=use] .vcol").count() === 7 && await page.locator("#usage [data-chart=use] .vcol.on").count() === 1
+    && await page.locator("#usage [data-chart=use] .vcol").nth(6).getAttribute("class").then(c => /\bon\b/.test(c)) && /: 238 min$/.test(uro.trim()), T("Duet usage: 7 daily bars with today highlighted (" + uro.trim() + ")"));
+  await page.locator("#usage [data-chart=use] .vcol").nth(6).click(); await page.waitForTimeout(100);
+  check(/Last 7 days: 1191 min/.test(await txt("#usage [data-chart=use] .ro")), T("Duet usage: tapping today again shows the week's total"));
+  check(/Ship gate\s*11 runs · 222 min\s*135 runs · 1,048 min/.test(await txt('#usage tr[data-use="worker"]')) && /Nightly audit/.test(us) && /Growth Sprint\s*–\s*1 run · 5 min/.test(await txt('#usage tr[data-use="growth-sprint"]')), T("Duet usage: a row per job with today and the week"));
+  check(/Claude Duet itself/.test(us) && /Not tracked/.test(us) && /7:30 brief/.test(us) && /Today Duet wrote 14 updates to the shared activity log, the last one 12 min ago/.test(us), T("Duet usage: Duet's own chats and routines say Not tracked, with today's real activity count"));
   await shot("4-growth");
 
   // 6b. The office: one desk per agent with live status; paused and retired look calm, not broken
