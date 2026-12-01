@@ -45,7 +45,7 @@ try {
   await p.click('[data-act="next"]'); await p.waitForTimeout(300);
   t(/leave height and age both empty/.test(await err(p)) && !!(await p.$("#s-ft")), "height without age: a clear message, still on the body step (" + await err(p) + ")");
   await p.fill("#s-ft", "");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-long", {timeout: 5000});
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000});
   t(true, "weight alone moves on to the week step");
   await p.click('[data-act="next"]'); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1500);
   t(!!state.saved && state.saved.weight === 160 && state.saved.heightIn == null && state.saved.age == null, "the plan builds and saves weight with no height or age (" + JSON.stringify(state.saved && {w: state.saved.weight, h: state.saved.heightIn, a: state.saved.age}) + ")");
