@@ -44,6 +44,7 @@ try {
   await p.fill("#s-w", "160"); await p.fill("#s-ft", "5");
   await p.click('[data-act="next"]'); await p.waitForTimeout(300);
   t(/leave height and age both empty/.test(await err(p)) && !!(await p.$("#s-ft")), "height without age: a clear message, still on the body step (" + await err(p) + ")");
+  t(await p.inputValue("#s-w") === "160", "the weight they typed is still there after the message");
   await p.fill("#s-ft", "");
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000});
   t(true, "weight alone moves on to the week step");

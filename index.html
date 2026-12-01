@@ -4904,7 +4904,11 @@ document.addEventListener("click", ev => {
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
   if (act === "next"){
-    if (setup.step >= 0){ const e = readStep(); if (e){ setup.err = e; render(); const el = $("#s-err"); if (el) el.scrollIntoView({block:"center"}); return; } }
+    if (setup.step >= 0){ const e = readStep(); if (e){ setup.err = e;
+      // keep what they typed (Dec 1): the re-render fills fields from the saved answers, which an error leaves unsaved
+      const typed = Array.from(document.querySelectorAll(".setup input[id], .setup select[id]")).filter(f => !/^(radio|checkbox)$/.test(f.type)).map(f => [f.id, f.value]);
+      render(); typed.forEach(([id, val]) => { const f = document.getElementById(id); if (f && !/^(radio|checkbox)$/.test(f.type)) f.value = val; });
+      const el = $("#s-err"); if (el) el.scrollIntoView({block:"center"}); return; } }
     setup.err = ""; setup.resumed = false; setup.step++;
     // funnel question 4 (Nov 17): remember the furthest setup step a member reached, so we can see where people stop
     if (mode === "account" && !plan && setup.step >= 1) api("POST", "/api/account/setup-step", {step: setup.step}).catch(() => {});
