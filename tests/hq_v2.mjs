@@ -209,10 +209,10 @@ async function run(name, ctxOpt, phone){
   await shot("4b-office");
 
   // 6c. The live board (Matthew, Dec 1: "build it but make it smooth and steady and live, it shouldnt be confusing")
-  await page.waitForSelector("#live .stage b[data-n]"); await wait(() => /415/.test(document.querySelector("#live .flow").textContent));
+  await page.waitForSelector("#live .stage b[data-n]"); await wait(() => [...document.querySelectorAll("#live .stage b[data-n]")].map(b => b.textContent).join() === "415,3,9,7");
   const lv = await txt("#live"), lane = n => txt(`#live [data-lane=${n}]`);
   check(/Live · updated/.test(await txt("#live .lv-st")) && await page.getAttribute("#live .lv-st", "data-h") === "ok", T("live board: says it's live and how fresh"));
-  check(/People find us[\s\S]*415[\s\S]*They join[\s\S]*3[\s\S]*First workout[\s\S]*9[\s\S]*Keep training[\s\S]*7/.test(lv), T("live board: the business flow shows visits, sign-ups, first workouts and active members"));
+  check(/People find us[\s\S]*415[\s\S]*They join[\s\S]*3[\s\S]*First workout[\s\S]*9[\s\S]*Keep training[\s\S]*7/i.test(lv), T("live board: the business flow shows visits, sign-ups, first workouts and active members"));
   check(/Claude Duet/.test(await lane("run")) && /Growth Sprint/.test(await lane("run")) && /Next up:/.test(await lane("run")), T("live board: Running now shows Duet, the worker mid-run and who's next"));
   check(/Waiting on you/.test(await lane("wait")) && await page.locator("#live [data-list=wait] li").count() >= 1, T("live board: Waiting on you lists what needs him"));
   const dn = await lane("done");
