@@ -562,10 +562,15 @@ function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => 
   for (const k of Object.keys(PANES)){ const el = $("#t-" + k); el.hidden = k !== UI.tab; }
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
   const typed = {}; for (const i of $$("input[id^=ask-], input[id^=ap-]", el)) typed[i.id] = i.value;
-  const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; el.innerHTML = html;
+  const box = UI.tab === "office" ? officeBox(el) : el;          // the live board sits above the office and is patched in place, never redrawn
+  const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; box.innerHTML = html;
     for (const id in typed){ const i = $("#" + id); if (i) i.value = typed[id]; }
     if (keep){ const i = $("#" + keep.id); if (i){ i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch(e){} } } }
+  if (UI.tab === "office" && HQ.board) try { HQ.board.draw($("#lb"), boardCtx()); } catch(e){ console.error(e); }
   if (HQ.keyStr() && !finRec && S.box.on !== false) loadFin(); }); }
+// The live board (board.js) gets its own box above the office, built once, so redrawing the office never touches it.
+function officeBox(el){ let rest = $("#office-rest", el); if (!rest){ el.innerHTML = `<div id="lb"></div><div id="office-rest" class="gap"></div>`; rest = $("#office-rest", el); last.office = null; } return rest; }
+function boardCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, gate: M.gate || [], JOB, setTab, relayAge: HQ.relayAge()}; }
 function loadFin(){ finRec = {st: "sending"}; HQ.ask({t: "read", q: "finance", range: "30d"}).then(r => { finRec = r || {st: "failed"}; if (!r) setTimeout(() => { finRec = null; draw(); }, 120e3); }); }
 HQ.on(() => { if (finRec && finRec.result && finRec.result.fin) fin = finRec.result.fin; apSettle(); draw(); });
 
@@ -627,5 +632,5 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), blockers: () => { M = build(); return blockers(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }};     // tests/hq_v2.mjs
 })();

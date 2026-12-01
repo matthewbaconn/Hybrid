@@ -50,8 +50,11 @@ async function run(name, ctxOpt, phone){
   const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
   const vesper = c => { if (c.t === "read"){ say(c, "completed", {ok: true, result: {title: "Finance", lines: ["burn"], fin: FIN}}); return; }
     say(c, "awaiting_telegram_approval", {say: "Waiting for your OK.", tier: 2}); };
-  const tel = () => ({at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
-  const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed},
+  let evs = [[iso(4), "duet", "content", "Claude Code: wrote this week's Reel captions"], [iso(5), "stark", "browser", "Instagram post failed: upload didn't go through"],
+    [iso(30), "vesper", "outreach", "Sent 3 founding invites, one to test.runner@example.com"], [iso(50), "mac", "research", "Checked run club pages for new sign-up links"],
+    [iso(70), "vesper", "member_email", "Day 1 nudge went to 2 new members"]];
+  const tel = () => ({ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
+  const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed, active_d7: 7},
     activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
     stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
     visits: {site_7d: 415, app_7d: 120, days: Array.from({length: 14}, (_, i) => [day(i - 13), 30 + i, 8])}, history: Array.from({length: 10}, (_, i) => [day(i - 9), 10 + i, 8 + i, 4 + (i >> 1), 2]),
@@ -204,6 +207,42 @@ async function run(name, ctxOpt, phone){
   await page.click('#office .desk[data-desk="worker"] summary'); await page.waitForTimeout(100);
   check(await page.isVisible('#office .desk[data-desk="worker"] .dh, #office .desk[data-desk="worker"] .dh0'), T("office: tapping a desk opens its last few jobs"));
   await shot("4b-office");
+
+  // 6c. The live board (Matthew, Dec 1: "build it but make it smooth and steady and live, it shouldnt be confusing")
+  await page.waitForSelector("#live .stage b[data-n]"); await wait(() => [...document.querySelectorAll("#live .stage b[data-n]")].map(b => b.textContent).join() === "415,3,9,7");
+  const lv = await txt("#live"), lane = n => txt(`#live [data-lane=${n}]`);
+  check(/Live · updated/.test(await txt("#live .lv-st")) && await page.getAttribute("#live .lv-st", "data-h") === "ok", T("live board: says it's live and how fresh"));
+  check(/People find us[\s\S]*415[\s\S]*They join[\s\S]*3[\s\S]*First workout[\s\S]*9[\s\S]*Keep training[\s\S]*7/i.test(lv), T("live board: the business flow shows visits, sign-ups, first workouts and active members"));
+  check(/Claude Duet/.test(await lane("run")) && /Growth Sprint/.test(await lane("run")) && /Next up:/.test(await lane("run")), T("live board: Running now shows Duet, the worker mid-run and who's next"));
+  check(/Waiting on you/.test(await lane("wait")) && await page.locator("#live [data-list=wait] li").count() >= 1, T("live board: Waiting on you lists what needs him"));
+  const dn = await lane("done");
+  check(/Reel captions/.test(dn) && !/Claude Code:/.test(dn) && /Sent 3 founding invites/.test(dn) && /#118 live/.test(dn), T("live board: Done today mixes the shared activity log with worker runs, in plain words"));
+  check(await page.locator('#live [data-list=done] li[data-tone=bad]').count() >= 1, T("live board: a failure today is marked"));
+  check(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(await page.innerText("body")), T("live board: no email address on screen"));
+  await page.click('#live .stage[data-stage=join]'); await wait(() => document.querySelector("#live .sjobs.open"));
+  check(/founding invites/.test(await txt("#live .sjobs")) && await page.getAttribute('#live .stage[data-stage=join]', "aria-expanded") === "true", T("live board: tapping a stage shows today's work that helps it"));
+  await page.click('#live .stage[data-stage=join]');
+  await page.click('#live [data-list=team] li[data-agent=stark]'); await wait(() => document.querySelector("#lb-sheet.in"));
+  const sh = await txt("#lb-sheet .lbs");
+  check(/Stark/.test(sh) && /went wrong today/.test(sh) && /Instagram post failed/.test(sh), T("live board: tapping a teammate opens their day, failures first"));
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#lb-sheet").hidden);
+  check(await page.isHidden("#lb-sheet"), T("live board: Escape closes the teammate sheet"));
+  await page.click('#live [data-list=team] li[data-agent=growth-sprint]'); await wait(() => document.querySelector("#lb-sheet.in"));
+  check(/Growth Sprint/.test(await txt("#lb-sheet .lbs")) && /Next run|Working|Idle/.test(await txt("#lb-sheet .lbs")), T("live board: a worker's sheet shows its status and next run"));
+  await page.click("#lb-sheet .lbs-x"); await wait(() => document.querySelector("#lb-sheet").hidden);
+  // steady: a new event slides in without redrawing the rows already there
+  await page.evaluate(() => { for (const li of document.querySelectorAll("#live li")) li.__keep = 1; });
+  evs = [[iso(0.2), "vesper", "content", "Queued tomorrow's carousel"], ...evs]; await page.evaluate(() => HQ.syncNow());
+  await wait(() => /tomorrow's carousel/.test(document.querySelector("#live [data-lane=done]").textContent));
+  const kept = await page.evaluate(() => { const L = [...document.querySelectorAll("#live [data-list=done] li")]; return {neu: L.filter(li => !li.__keep).length, old: L.filter(li => li.__keep).length}; });
+  check(/tomorrow's carousel/.test(await lane("done")) && kept.neu === 1 && kept.old >= 5, T("live board: new activity slides in; rows already showing stay put (" + JSON.stringify(kept) + ")"));
+  telAge = 1300; await page.evaluate(() => HQ.syncNow()); await wait(() => document.querySelector("#live.stale"));
+  check(/Not live/.test(await txt("#live .lv-st")) && await page.locator("#live.stale").count() === 1, T("live board: old data is said out loud and dimmed"));
+  telAge = 20; await page.evaluate(() => HQ.syncNow()); await wait(() => !document.querySelector("#live.stale"));
+  await page.click('#live [data-lb-go]').catch(() => {}); await page.waitForTimeout(150);
+  check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true" || !(await page.isVisible("#live [data-lb-go]")), T("live board: Open Approvals goes to the Approvals tab"));
+  await page.click("#tabs [data-tab=office]"); await page.waitForSelector("#live");
+  await shot("4c-live-board");
 
   // 7. System & Logs
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
