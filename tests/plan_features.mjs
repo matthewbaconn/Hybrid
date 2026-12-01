@@ -176,6 +176,22 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const r = HP.stressNudge({high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 30, 2);
   t(r && r.kind === "rest" && /rest/.test(r.body), "stress: a very stressful day with low readiness suggests taking the day off");
 }
+
+{ // Lay out your own week (Nov 30, Matthew: "it won't let me pick the same day for either ... You should be able to set it up however you want")
+  const on = (w, f) => w.days.map((d, i) => d.sessions.some(f) ? i : -1).filter(i => i > -1).join();
+  const isLift = s => s.type === "lift", isRun = s => s.type !== "lift" && s.type !== "rest", mi = w => w.days.reduce((a, d) => a + d.sessions.reduce((x, s) => x + (s.mi || 0), 0), 0);
+  const fit = {goal: "everyday", bodyGoal: "maintain", fitLevel: "regular", cardio: "run", keepMi: 25, ownWeek: 1, liftDays: [0, 1, 2, 3, 4], cardioDays: [0, 1, 2, 3, 5], days: [0, 1, 2, 3, 4, 5], longDay: 5, lifts: 5};
+  const w = HP.buildPlan(fit, today).weeks[1];
+  t(on(w, isLift) === "0,1,2,3,4" && on(w, isRun) === "0,1,2,3,5", "own week: lifts and runs land on exactly the ticked days, the same day included");
+  t(Math.abs(mi(w) - 25) <= 2, "own week: kept miles still add up (" + mi(w) + " mi)");
+  t(w.days[5].sessions.some(s => s.mi && s.mi === Math.max(...w.days.flatMap(d => d.sessions.map(x => x.mi || 0)))), "own week: the longer run is on the picked day");
+  const r = HP.buildPlan({goal: "half", raceDate: "2027-02-21", weekly: 22, longest: 8, ownWeek: 1, days: [0, 1, 3, 5, 6], liftDays: [0, 3], lifts: 2, longDay: 6}, today).weeks[2];
+  t(on(r, isLift) === "0,3" && on(r, isRun) === "0,1,3,5,6", "own week on a half plan: lifts go on run days when ticked that way");
+  const six = HP.buildPlan({...fit, liftDays: [0, 1, 2, 3, 4, 5], lifts: 6}, today).weeks[1];
+  t(on(six, isLift) === "0,1,2,3,4,5", "own week: more than four lift days are kept, not cut to four");
+  const eve = HP.buildPlan({...fit, liftDays: [1, 3, 4], lifts: 3}, today).weeks[1].days[4].sessions.find(isLift);
+  t(eve && /upper/i.test(eve.title), "own week: the lift the day before the longer run is upper body when another lift can swap (" + (eve && eve.title) + ")");
+}
 { // Brand check (Matthew, Nov 30): run here because PR checks run this file on every pull request (pr-checks.yml is protected)
   const {spawnSync} = await import("node:child_process"), {fileURLToPath} = await import("node:url");
   const br = spawnSync(process.execPath, [fileURLToPath(new URL("./brand.mjs", import.meta.url))], {encoding: "utf8"});

@@ -556,6 +556,11 @@ input::placeholder{color:var(--muted);opacity:.8}
 .opt input:checked + span{background:var(--accent-soft);border-color:var(--accent);color:#F3C9CA}
 .opt input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 .opts.days .opt span{min-width:46px;justify-content:center;padding:0 10px}
+.wkgrid{display:grid;gap:6px}.wkd{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.wkd b{color:var(--muted);font-weight:700}
+.wkd .opt span{width:100%;justify-content:center;box-sizing:border-box}
+.wkd .wk-r input:checked + span{background:color-mix(in srgb,var(--easy) 16%,transparent);border-color:var(--easy);color:var(--ink)}
+.wkd .wk-l input:checked + span{background:color-mix(in srgb,var(--lift) 16%,transparent);border-color:var(--lift);color:var(--ink)}
+.wktips{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:4px}
 .err{color:var(--crit);font-size:13.5px;min-height:1em}
 .nav{display:flex;gap:10px}
 .nav .btn{flex:1}
@@ -3544,6 +3549,7 @@ function renderTraining(part){
     (p.goal !== "swim" && p.goal !== "bike" ? '<dt>Running now</dt><dd>' + (p.weekly || 0) + ' mi/week · long ' + (p.longest || 0) + ' mi</dd>' : '') +
     (plan.multi ? '<dt>Training now</dt><dd>' + (p.hours || '–') + ' h/week' + (p.swimLevel ? ' · swim: ' + {new: "learning", ok: "comfortable", strong: "strong"}[p.swimLevel] : '') + (p.longRide ? ' · longest ride ' + p.longRide + ' mi' : '') + '</dd>' : '') +
     '<dt>' + (plan.multi ? 'Training days' : 'Run days') + '</dt><dd>' + p.days.map(d => DAYS[d]).join(", ") + '</dd><dt>' + (plan.multi ? 'Long session' : 'Long run') + '</dt><dd>' + DAYF[p.longDay] + '</dd>' +
+    (p.ownWeek ? '<dt>Your week</dt><dd>' + DAYS.map((d, i) => { const r = (p.goal === "everyday" ? (p.cardioDays || []) : p.days).includes(i), l = (p.liftDays || []).includes(i); return r || l ? d + ' ' + (r && l ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') + ' + lift' : r ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') : 'lift') : ''; }).filter(Boolean).join(" · ") + '</dd>' : '') +
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
     (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + HP.keepMiOf(p) + ' mi a week</dd>' : '') +
     (p.goal === "everyday" && p.cardioDays && p.cardioDays.length ? '<dt>Cardio days</dt><dd>' + p.cardioDays.map(d => DAYS[d]).join(", ") + '</dd>' : '') + (p.weight ? '<dt>Weight</dt><dd>' + p.weight + ' lb' + (p.goalWeight ? ' → ' + p.goalWeight + ' lb' : '') + '</dd>' : '') +
@@ -3786,22 +3792,60 @@ function renderSetup(){
       (p.prDist && p.prDist !== "none" ? '<div class="q"><label for="s-pr">Your time</label><input id="s-pr" inputmode="numeric" placeholder="' + ({"5k":"24:30","10k":"52:00","half":"1:55:00","marathon":"4:10:00"}[p.prDist]) + '" value="' + (p.prSec ? fmtTime(p.prSec) : '') + '"></div>'
         : '<div class="q"><label for="s-easy">Typical easy pace (per mile, optional)</label><input id="s-easy" inputmode="numeric" placeholder="10:30" value="' + (p.easyPace ? fmtPace(p.easyPace) : '') + '"><p class="hint">Not sure? Leave it blank. Your plan starts at an easy, conversational effort.</p></div>');
   } else if (st.step === 2){
+    const grid = !(RACES[p.goal] || {}).kind || p.goal === "everyday";   // running and strength plans pick their lifting days on the week grid
     body = '<h2 class="sec-t">' + (p.goal === "everyday" ? 'Strength and your body' : 'Strength and body') + '</h2>' +
-      '<div class="q"><span class="ql">Lifting days per week</span>' + optList("lifts", [["0","None"],["1","1"],["2","2"],["3","3"],["4","4"]], p.lifts) + '</div>' +
+      (grid ? '' : '<div class="q"><span class="ql">Lifting days per week</span>' + optList("lifts", [["0","None"],["1","1"],["2","2"],["3","3"],["4","4"]], p.lifts) + '</div>') +
       '<div class="q"><span class="ql">Lifting experience</span>' + optList("liftExp", [["New","New to it"],["Some","Some"],["Lots","Years"]], p.liftExp) + '</div>' +
       bodyFields(p, "s");
   } else if (st.step === 3){
     const mk = !!(RACES[p.goal] || {}).kind, fit = p.goal === "everyday";
-    body = '<h2 class="sec-t">' + (fit ? 'When can you work out?' : mk ? 'When can you train?' : 'When can you run?') + '</h2>' +
+    if (!mk || fit){ seedWeek(st, p); const runs = fit ? (p.cardioDays || []) : p.days, longFrom = (fit && runs.length ? runs : p.days).slice().sort((a, b) => a - b);
+      if (st.longKeep == null) st.longKeep = longFrom.includes(p.longDay);   // a saved long day stays; otherwise follow the week until they pick one
+      if (longFrom.length && (!st.longKeep || !longFrom.includes(p.longDay))){ p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1]; st.longKeep = false; }
+      body = '<h2 class="sec-t">Lay out your week</h2>' + weekGrid(p, fit) +
+        (longFrom.length ? '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : 'Long run day') + '</label><select id="s-long">' + longFrom.map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select></div>' : '');
+    } else body = '<h2 class="sec-t">' + (fit ? 'When can you work out?' : mk ? 'When can you train?' : 'When can you run?') + '</h2>' +
       '<div class="q"><span class="ql">' + (mk ? 'Training days' : 'Run days') + ' (pick 3–6)</span>' + optList("days", DAYS.map((d, i) => [i, d]), p.days, "checkbox") + '</div>' +
       '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : mk ? 'Long session day' : 'Long run day') + '</label><select id="s-long">' + p.days.slice().sort((a, b) => a - b).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select></div>' +
       (feat.liftdays && p.lifts > 0 ? '<div class="q" id="s-liftdays"><span class="ql">Lifting days <small>Optional</small></span><p class="hint" style="margin-top:0">Gym on set days? Pick up to ' + p.lifts + (mk ? ' from your training days' : '') + ' and the plan keeps your lifts there and builds the running around them. Leave blank and we pick.</p>' + optList("liftDays", DAYS.map((d, i) => [i, d]), p.liftDays || [], "checkbox") + '</div>' : '') +
-      (fit ? '<div class="q" id="s-cardiodays"><span class="ql">Cardio days <small>Optional</small></span><p class="hint" style="margin-top:0">Pick which training days are for cardio and the plan puts one cardio session on each, with your lifting on the other days. Your longer session is cardio, so it goes on one of these. Leave blank and we pick.</p>' + optList("cardioDays", DAYS.map((d, i) => [i, d]), p.cardioDays || [], "checkbox") + '</div>' : '') +
-      '<div class="q"><label for="s-city">Where do you usually train? <small>Optional</small></label><small class="hint" style="margin:0">Used for the weather, the best time to run, and heat-adjusted paces.</small>' +
+      (fit ? '<div class="q" id="s-cardiodays"><span class="ql">Cardio days <small>Optional</small></span><p class="hint" style="margin-top:0">Pick which training days are for cardio and the plan puts one cardio session on each, with your lifting on the other days. Your longer session is cardio, so it goes on one of these. Leave blank and we pick.</p>' + optList("cardioDays", DAYS.map((d, i) => [i, d]), p.cardioDays || [], "checkbox") + '</div>' : '');
+    body += '<div class="q"><label for="s-city">Where do you usually train? <small>Optional</small></label><small class="hint" style="margin:0">Used for the weather, the best time to run, and heat-adjusted paces.</small>' +
       '<div class="cityrow"><input id="s-city" autocomplete="address-level2" placeholder="City, e.g. Vero Beach, FL" value="' + esc(st.city != null ? st.city : ((wxLoc() || {}).place || "")) + '"><button class="btn" type="button" data-act="sgeo">' + (st.geoBusy ? 'Finding…' : 'Use my location') + '</button></div></div>';
   }
   const back = st.resumed && st.step > 0 ? '<p class="hint" role="status">Welcome back. Your answers are saved, so you can pick up right here.</p>' : '';
   return header() + '<section class="setup view">' + bars + back + body + '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="next">' + (st.step === 3 ? 'Build my plan' : 'Next') + '</button></div></section>';
+}
+/* Lay out your week (Nov 30, Matthew: "it won't let me pick the same day for either. Make this easier to do"). Running and
+   everyday strength plans: each day gets a Run (or Cardio) chip and a Lift chip; tick both to do both that day, neither to rest.
+   The plan then follows the ticks exactly (p.ownWeek in plan.js). Coaching rules stay as tips under the grid, never blocks. */
+function seedWeek(st, p){   // first visit: tick what the plan would do today, so nothing moves unless the member moves it
+  if (p.ownWeek || st.seeded === p.goal) return; st.seeded = p.goal;   // re-seed when the goal changes (a half grid had no lifts to carry over)
+  const vals = () => JSON.stringify([p.liftDays, p.cardioDays, p.days]);
+  if (st.pre && st.seedVals === vals()) for (const k of ["liftDays", "cardioDays", "days"]){ if (st.pre[k] === undefined) delete p[k]; else p[k] = st.pre[k]; }   // goal changed: undo the last suggestion first
+  st.pre = {liftDays: p.liftDays, cardioDays: p.cardioDays, days: p.days}; st.seed = null;   // what the plan had before the grid, kept for an untouched grid
+  try {
+    const fit = p.goal === "everyday", pl = buildPlan({...p}), w = pl.weeks.find((x, i) => i >= 1 && !/lighter|Taper|Race/.test(x.phase)) || pl.weeks[0];
+    const on = f => w.days.map((d, i) => d.sessions.some(f) ? i : -1).filter(i => i > -1);
+    if (!p.liftDays && (fit || p.lifts > 0)){ const l = on(s => s.type === "lift"); if (l.length) p.liftDays = l; }
+    if (fit && !p.cardioDays){ const c = on(s => s.type !== "lift"); if (c.length) p.cardioDays = c; }
+  } catch(e){}
+  st.seed = weekKey(p.goal === "everyday" ? (p.cardioDays || []) : p.days, p.liftDays || []);
+  st.seedVals = vals();
+}
+function weekKey(runs, lifts){ return JSON.stringify([runs.slice().sort((a, b) => a - b), lifts.slice().sort((a, b) => a - b)]); }
+function weekGrid(p, fit){
+  const runN = fit ? "cardioDays" : "days", runs = fit ? (p.cardioDays || []) : p.days, lifts = p.liftDays || [];
+  const runL = !fit || p.cardio === "run" ? "Run" : "Cardio", chip = (cls, n, i, on, l) => '<label class="opt ' + cls + '"><input type="checkbox" name="' + n + '" value="' + i + '"' + (on ? ' checked' : '') + '><span>' + l + '</span></label>';
+  return '<div class="q" id="s-week"><p class="hint" style="margin-top:0">Tick what you do each day. Tick both to ' + runL.toLowerCase() + ' and lift the same day; leave a day blank to rest. Your coach fills in the workouts.</p>' +
+    '<div class="wkgrid" role="group" aria-label="Your week">' + DAYS.map((d, i) => '<div class="wkd"><b>' + d + '</b>' + chip("wk-r", runN, i, runs.includes(i), runL) + chip("wk-l", "liftDays", i, lifts.includes(i), "Lift") + '</div>').join("") + '</div>' +
+    weekTips(p, fit, runL.toLowerCase()) + '</div>';
+}
+function weekTips(p, fit, word){
+  const runs = fit ? (p.cardioDays || []) : p.days, lifts = p.liftDays || [], out = [];
+  if (runs.some(d => lifts.includes(d))) out.push("On days you " + word + " and lift, " + word + " first, or split them morning and evening. Easy days pair best with lifting.");
+  if (runs.includes(p.longDay) && lifts.includes((p.longDay + 6) % 7)) out.push("You lift the day before your " + (fit ? "longer session" : "long run") + ": that day gets upper body when your week has one, so your legs stay fresh.");
+  if (new Set(runs.concat(lifts)).size === 7) out.push("No rest day. One day off a week helps your body absorb the training.");
+  return out.length ? '<ul class="wktips" id="s-tips">' + out.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul>' : '';
 }
 function readStep(){
   const st = setup, p = st.p, v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id)); return isFinite(x) ? x : null; };
@@ -3835,9 +3879,28 @@ function readStep(){
       if (raw && (!t || t < 300 || t > 1200)) return "Type your easy pace as numbers, like 1030 for 10:30, or leave it blank.";
       p.easyPace = t || null; p.paceUnknown = !t; p.prSec = null; p.prDist = "none"; }
   } else if (st.step === 2){
-    p.lifts = +(radio("lifts") || 0); p.liftExp = radio("liftExp") || p.liftExp;
-    if (p.liftDays){ p.liftDays = p.liftDays.slice(0, p.lifts); if (!p.liftDays.length) delete p.liftDays; }
+    if (document.querySelector('input[name="lifts"]')) p.lifts = +(radio("lifts") || 0);
+    p.liftExp = radio("liftExp") || p.liftExp;
+    if (p.liftDays && !p.ownWeek){ p.liftDays = p.liftDays.slice(0, p.lifts); if (!p.liftDays.length) delete p.liftDays; }
     const be = readBody(p, "s"); if (be) return be;
+  } else if (st.step === 3 && document.getElementById("s-week")){
+    const fit = p.goal === "everyday", picks = n => Array.from(document.querySelectorAll('input[name="' + n + '"]:checked')).map(e => +e.value).sort((a, b) => a - b);
+    const runs = picks(fit ? "cardioDays" : "days"), lifts = picks("liftDays");
+    if (!p.ownWeek && st.pre && st.seed && weekKey(runs, lifts) === st.seed){   // untouched grid: build exactly the plan they'd have had (Dec 1 audit)
+      for (const k of ["liftDays", "cardioDays", "days"]){ if (st.pre[k] === undefined) delete p[k]; else p[k] = st.pre[k]; }
+      st.seeded = null;   // a later visit ticks the same suggestion again
+    } else {
+      p.ownWeek = 1; p.lifts = lifts.length;
+      if (lifts.length) p.liftDays = lifts; else delete p.liftDays;
+      if (fit){ if (runs.length) p.cardioDays = runs; else delete p.cardioDays; p.days = [...new Set(runs.concat(lifts))].sort((a, b) => a - b); }
+      else p.days = runs;
+    }
+    const ld = document.getElementById("s-long"), longFrom = fit && runs.length ? runs : p.days; if (ld) p.longDay = +ld.value;
+    if (longFrom.length && (!st.longKeep || !longFrom.includes(p.longDay))){ p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1]; st.longKeep = false; }
+    const ce = document.getElementById("s-city"); if (ce){ setup.city = ce.value.trim().slice(0, 80); if (setup.city !== "Your location") delete setup.geo; }
+    if (fit && p.days.length < 2) return "Tick at least 2 days to train.";
+    if (fit && HP.keepMiOf(p) && !runs.length) return "Tick at least one run day to keep your miles, or turn off Keep my running mileage.";
+    if (!fit && p.days.length < 3) return "Tick at least 3 run days.";
   } else if (st.step === 3){
     p.days = Array.from(document.querySelectorAll('input[name="days"]:checked')).map(e => +e.value);
     const ld = document.getElementById("s-long"); p.longDay = ld ? +ld.value : p.longDay;
@@ -4261,7 +4324,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "147";
+const APP_VERSION = "148";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4383,8 +4446,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-11-30.2";
+const NEW_ID = "2026-11-30.3";
 const NEWS = [
+  ["cal", "Lay out your own week", "Open Settings > Race, training days and lifting and go to the last step. Tick Run, Lift or both for each day, leave a day blank to rest, and the plan follows it exactly, runs and lifts on the same day included.", "settings", null, "2026-11-30.3"],
   ["help", "One quick question after your first week", "A week after you join, Today asks what almost made you quit (or what's kept you from starting). One tap, and it points you to what helps: a lighter plan, a pause, today's workout or linking your watch.", null, null, "2026-11-30.2"],
   ["run", "Keep your running miles on a strength plan", "On an everyday strength plan with Running as your cardio, open Settings > Race, training days and lifting, turn on Keep my running mileage and slide to your miles a week. Your runs hold that distance, with one longer run, around your lifting.", "settings", null, "2026-11-30"],
   ["spark", "A recap after every workout", "Tap the notification when a workout syncs: you get the session's numbers, your week against the plan, the coach's note, what's next and food for the rest of the day.", null, null, "2026-11-29.3"],
@@ -5347,7 +5411,8 @@ document.addEventListener("change", ev => {
   if (!setup) return;
   const n = ev.target.name;
   if (n === "goal" || n === "prDist" || n === "swimEvent" || n === "bikeEvent" || n === "cardio" || n === "keepRun"){ readStepSoft(); render(); }
-  if (n === "days"){ readStepSoft(); render(); }
+  if (ev.target.id === "s-long" && document.getElementById("s-week")) setup.longKeep = true;
+  if (n === "days" || (document.getElementById("s-week") && (n === "liftDays" || n === "cardioDays"))){ readStepSoft(); render(); }
 });
 /* height, weight, age, sex and daily activity: used for the resting burn (BMR) and daily calories */
 function bodyFields(p, pre){

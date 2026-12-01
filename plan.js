@@ -259,7 +259,23 @@ function buildPlan(p, today){
       // pinned lifting days (p.liftDays, picked in setup) go first; the rest are placed as before. Never on race day or the day before.
       const pinL = liftPins(p).filter(d => d !== raceIdx && (raceIdx == null || d < raceIdx - 1));
       const nL = Math.min(4, p.lifts || 0);
-      if (nL){
+      if (p.ownWeek){
+        // the athlete laid out their own week (Nov 30, Matthew: lift and run the same day): lifts go on exactly the days
+        // they ticked, run days included, as many as they ticked. Race day and the day before stay lift-free.
+        const picks = pinL, n = picks.length, hardD = [longDay].concat(qDays), eveHard = d => hardD.includes((d + 1) % 7);
+        const names = n <= 4 ? (LIFT_SETS[n] || []).slice() : Array.from({length: n}, (_, k) => ["lower", "upper", "dura", "size", "full"][k % 5]);
+        const legK = k => k === "lower" || k === "dura" || k === "full";
+        // a leg session the day before the long run or a workout trades with an upper-body one that isn't (soft rule: if none, it stays)
+        const legNear = (d, skip) => picks.some((d2, j) => j !== skip && legK(names[j]) && Math.abs(d2 - d) === 1);   // avoid back-to-back leg days
+        picks.forEach((d, k) => { if (!legK(names[k]) || !eveHard(d)) return;
+          const sw = picks.map((d2, j) => j).filter(j => !legK(names[j]) && !eveHard(picks[j])).sort((a, b) => legNear(picks[a], k) - legNear(picks[b], k))[0];
+          if (sw != null){ const t = names[k]; names[k] = names[sw]; names[sw] = t; } });
+        picks.forEach((d, k) => {
+          const L = LIFTS[names[k]], taper = ph === "Taper" || ph === "Race week" || isLight, run = days[d].sessions.some(s => s.type !== "lift");
+          days[d].sessions.push({type:"lift", title: L.title + (taper ? " · light" : ""), mi: 0, steps: L.steps.map(s => [taper ? s.replace(/^(.*?)(\d) ×/, (m, a, n) => a + Math.max(2, n - 1) + " ×") : s, null, null]),
+            why: run ? "Run first, then lift. Pairing them on one day keeps your other days free to recover." : "Strength keeps you durable and holds on to muscle while running volume climbs."});
+        });
+      } else if (nL){
         const names = LIFT_SETS[nL], order = pinL.slice(0, nL);
         qDays.forEach(d => { if (!order.includes(d)) order.push(d); });
         for (let d = 0; d < 7; d++) if (!order.includes(d) && d !== longDay && d !== raceIdx && (raceIdx == null || d < raceIdx - 1)) order.push(d);
@@ -297,7 +313,10 @@ const LONG_RIDE = {tri_sprint: 100, tri_olympic: 150, tri_half: 225, tri_full: 3
 const LONG_RUN_CAP = {hyrox: 9, tri_sprint: 6, tri_olympic: 9, tri_half: 13, tri_full: 18};
 const hm = m => { m = Math.round(m / 5) * 5; return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; };
 /* Lifting days the athlete pinned in setup (0 = Mon … 6 = Sun), cleaned: whole days, no repeats, at most 4. Empty = the plan picks. */
-const liftPins = p => Array.isArray(p.liftDays) ? [...new Set(p.liftDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].slice(0, 4) : [];
+/* p.ownWeek (Nov 30): the athlete laid out their week day by day, so every ticked lifting day counts (up to 7) and the plan
+   follows the ticks exactly, a run and a lift on the same day included. Profiles without it build exactly as before. */
+const liftPins = p => { const l = Array.isArray(p.liftDays) ? [...new Set(p.liftDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))] : [];
+  return p.ownWeek ? l.sort((a, b) => a - b) : l.slice(0, 4); };
 /* Cardio days the athlete picked for an everyday strength plan (p.cardioDays, Nov 29: a member couldn't move his cardio).
    Same cleaning as lifting days, sorted. Empty = the plan picks, exactly as before. Only everyday (strength + cardio) plans use it. */
 /* Running miles a week to keep on an everyday strength plan (p.keepMi, Nov 30: a member who lifts first but still runs
@@ -406,19 +425,21 @@ function buildMulti(p, today){
       list.push({s: S("lift", "Dryland strength · 35 min", 35, ["Pull-ups or lat pulldown 3 × 8", "Push-ups 3 × 12", "Band pull-aparts 3 × 15", "Goblet squat 3 × 10", "Dead bug 3 × 10 / side"], "Strong lats and core hold your stroke together when tired.")});
     } else if (kind === "fit"){
       const lvl = p.fitLevel || "some", cardio = p.cardio || "walk", bg = p.bodyGoal || "maintain", newbie = lvl === "new" || p.liftExp === "New";
-      const nL = Math.max(1, Math.min(days.length - 1, 4, Math.max(p.lifts === 0 ? 1 : 2, p.lifts || 0) + (bg === "gain" && days.length >= 5 ? 1 : 0)));
-      const LK = newbie ? ["easyA", "easyB", "easyA", "easyB"] : nL >= 4 ? ["upper", "lower", "upper", "lower"] : nL === 3 ? ["full", "upper", "lower"] : ["full", "lower"];
+      // own week (p.ownWeek): exactly one lift on each ticked lifting day and one cardio session on each ticked cardio day, no more, no fewer
+      const own = !!p.ownWeek, ownL = own ? liftPins(p).filter(d => days.includes(d)).length : 0;
+      const nL = own ? ownL : Math.max(1, Math.min(days.length - 1, 4, Math.max(p.lifts === 0 ? 1 : 2, p.lifts || 0) + (bg === "gain" && days.length >= 5 ? 1 : 0)));
+      const LK = newbie ? Array.from({length: Math.max(4, nL)}, (_, k) => k % 2 ? "easyB" : "easyA") : nL >= 4 ? Array.from({length: nL}, (_, k) => k % 2 ? "lower" : "upper") : nL === 3 ? ["full", "upper", "lower"] : ["full", "lower"];
       const liftMin = newbie ? 40 : 50;
       for (let k = 0; k < nL; k++){ const L = LIFTS[LK[k]]; list.push({s: S("lift", L.title + (light ? " · light" : ""), liftMin, light ? L.steps.map(x => x.replace(/^(.*?)(\d) ×/, (m, a, n) => a + Math.max(2, n - 1) + " ×")) : L.steps,
         bg === "gain" ? "Lifting is what turns extra food into muscle instead of fat. Add a little weight or a rep each week." : bg === "lose" ? "Lifting keeps your muscle while you lose fat, so the weight that comes off is the right kind." : "Strength keeps you capable, protects your joints and raises the calories you burn at rest."), hard: !newbie && k === 0}); }
       // picked cardio days: one cardio session on each of them, no more, no fewer (the weekly cardio minutes stay the same)
       const cPick = cardioPins(p).filter(d => days.includes(d)).length;
-      const nC = cPick || Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
+      const nC = own ? cPick : cPick || Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
       const mods = cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
       const circuit = bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
       // keep my running mileage: the cardio is runs that add up to the miles picked (80% in a lighter week), one longer run
       // on the long day and the rest easy, with strides on one. More runs than cardio days share a lifting day, so none gets too long.
-      const keepMi = keepMiOf(p);
+      const keepMi = own && !cPick ? 0 : keepMiOf(p);
       if (keepMi){
         const wkMi = keepMi * (light ? .8 : 1), nR = cPick || Math.min(days.length, Math.max(nC, Math.ceil(keepMi / 7)));
         const L = half(Math.max(3, Math.min(14, nR === 1 ? wkMi : Math.max(wkMi * .3, wkMi / nR)))), e = nR > 1 ? Math.min(L, half(Math.max(3, Math.min(10, (wkMi - L) / (nR - 1))))) : 0;
@@ -457,7 +478,24 @@ function buildMulti(p, today){
     // place: race week fixed → long on long day (+ brick) → second long next to it → hard days spread out → the rest on the emptiest days (max 2 a day)
     const put = (d, s) => wk[d].sessions.push(s), free = days.filter(d => d !== raceIdx);
     list.filter(x => x.fixed != null).forEach(x => put(x.fixed, x.s));
-    if (raceIdx == null){
+    if (raceIdx == null && kind === "fit" && p.ownWeek){
+      // own week: cardio first on each ticked cardio day (the longer one on the long day), then a lift on each ticked lifting day.
+      // A day ticked for both gets both, cardio listed first. Soft rule: a leg lift the day before the longer session trades
+      // places with an upper-body lift when there is one; otherwise it stays where they put it.
+      const cD = cardioPins(p).filter(d => days.includes(d)), lD = liftPins(p).filter(d => days.includes(d));
+      const lDay = cD.includes(longDay) ? longDay : cD[cD.length - 1];
+      const cards = list.filter(x => x.s.type !== "lift"), lifts = list.filter(x => x.s.type === "lift");
+      const longC = cards.find(x => x.long) || cards[0];
+      if (longC && lDay != null) put(lDay, longC.s);
+      const restC = cD.filter(d => d !== lDay); cards.filter(x => x !== longC).forEach((x, k) => { if (restC[k] != null) put(restC[k], x.s); });
+      lifts.forEach((x, k) => { if (lD[k] != null) put(lD[k], x.s); });
+      if (lDay != null){
+        const legs = s => s.type === "lift" && /lower|legs|full body/i.test(s.title), eve = (lDay + 6) % 7, li = wk[eve].sessions.findIndex(legs);
+        const legNear = d => [-1, 1].some(k => d + k !== eve && d + k >= 0 && d + k <= 6 && wk[d + k].sessions.some(legs));   // avoid back-to-back leg days
+        const o = li < 0 ? -1 : lD.filter(d => d !== eve && wk[d].sessions.some(s => s.type === "lift" && !legs(s))).sort((a, b) => legNear(a) - legNear(b))[0];
+        if (li > -1 && o != null){ const oi = wk[o].sessions.findIndex(s => s.type === "lift" && !legs(s)), t = wk[eve].sessions[li]; wk[eve].sessions[li] = wk[o].sessions[oi]; wk[o].sessions[oi] = t; }
+      }
+    } else if (raceIdx == null){
       // everyday plans: cardio only on the picked cardio days; the longer session moves to the last of them if its day isn't one
       const cPins = kind === "fit" ? cardioPins(p).filter(d => free.includes(d)) : [], isCardio = x => cPins.length > 0 && x.s.type !== "lift";
       const lDay = cPins.length && !cPins.includes(longDay) ? cPins[cPins.length - 1] : longDay;

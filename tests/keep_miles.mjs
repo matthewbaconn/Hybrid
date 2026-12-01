@@ -54,7 +54,6 @@ try {
   if (SHOTS) await p.waitForTimeout(800), await p.screenshot({path: SHOTS + "/keep-miles-slider.png", fullPage: true});
   await next(); await p.waitForSelector("#s-ft");
   await p.fill("#s-ft", "6"); await p.fill("#s-in", "1"); await p.fill("#s-age", "24"); await p.fill("#s-w", "190");
-  await pick("lifts", "3");
   await next(); await p.waitForSelector("#s-long"); await p.click('[data-act="next"]');
   await built(); await until(() => saved);
   t(saved && saved.goal === "everyday" && saved.keepMi === 30, "the kept miles are saved on the plan");
