@@ -1,0 +1,44 @@
+name: Daily sign-up test
+
+# Every morning (~6:10 am Eastern) a phone-sized browser signs up the way a new visitor does: milesetapp.com, the
+# "Claim a free-for-life spot" button, the app, the 4 plan steps, Create account, Today. Then the test account is
+# deleted. It is an @example.com account: never emailed, never counted as a member, a sign-up or a visit.
+# A failure shows in HQ as an alert naming the step that broke (hq/v2.js reads this workflow's latest run on main).
+# It is HQ only: Vesper's sweep texts for the post-deploy smoke test alone, never for this one.
+# Matthew, Dec 1, 2026: "Add a daily synthetic sign-up through milesetapp.com ... that alerts in HQ, never Telegram".
+on:
+  schedule:
+    - cron: "10 11 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: ["tests/signup_flow.mjs", ".github/workflows/signup-test.yml"]
+
+concurrency:
+  group: signup-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  signup:
+    runs-on: ubuntu-24.04     # the browser-test tool doesn't support the newest runner image yet
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Sign up through milesetapp.com
+        run: node tests/signup_flow.mjs
+      - name: Save screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signup-test
+          path: signup-shots
+          retention-days: 7

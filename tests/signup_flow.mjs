@@ -1,0 +1,129 @@
+// Daily sign-up flow test (Matthew, Dec 1, 2026: "395 site visits, 0 sign-ups in 7 days. Add a daily synthetic sign-up
+// through milesetapp.com ... that alerts in HQ, never Telegram, if any step breaks").
+// A phone-sized browser does exactly what a new visitor does: opens milesetapp.com, taps "Claim a free-for-life spot",
+// lands in the app, builds a plan (4 steps), creates an account on the "Your plan is ready" form and reaches Today. Then
+// it checks the account and its plan on the server and deletes the account.
+// - The account is <...>@example.com: the server never emails it (no owner notice, no welcome mail, no member email) and
+//   leaves it out of every member count, the funnel and the sign-up sources (REAL() in api/worker.js).
+// - The browser is marked "Playwright MilesetTest", so its two page loads are never counted as website visits (BOT_UA).
+// - The AI coach is never used, so a run costs $0.
+// Result: exit 0 when every step passed; otherwise exit 1 with the step that broke in a "Sign-up test" error annotation,
+// which HQ reads and shows as an alert (hq/v2.js signupTest). Vesper's sweep only texts for the post-deploy smoke test,
+// so a failure here is HQ only (Matthew: never Telegram).
+//   node tests/signup_flow.mjs                       (live; CHROME=/path/to/chrome if Playwright's browser isn't installed)
+//   SITE=https://milesetapp.com/ API=https://hybrid-api.hybridapp.workers.dev node tests/signup_flow.mjs
+import {chromium} from "playwright";
+import fs from "node:fs";
+
+const SITE = process.env.SITE || "https://milesetapp.com/";
+const API = process.env.API || "https://hybrid-api.hybridapp.workers.dev";
+const APP = /^https:\/\/app\.(milesetapp|hybrdrunning)\.com\//;
+const SHOTS = "signup-shots";
+const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1 Playwright MilesetTest";
+const email = "signup-test-" + Date.now() + "@example.com", pass = "signup-check-" + Math.random().toString(36).slice(2, 10);
+fs.mkdirSync(SHOTS, {recursive: true});
+
+// The visit counter must skip this browser, or every run adds a fake website visit (same guard as tests/e2e.mjs).
+{ const w = fs.readFileSync(new URL("../api/worker.js", import.meta.url), "utf8"), m = w.match(/const BOT_UA = \/(.+)\/i;/);
+  if (!m || !new RegExp(m[1], "i").test(UA)){ console.log("::error title=Sign-up test::Test setup: the visit counter would count this test as a website visit"); process.exit(1); } }
+
+const done = [];
+let step = "", token = null, signupStatus = null, signupErr = "";
+const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
+const ctx = await b.newContext({viewport: {width: 390, height: 844}, userAgent: UA, isMobile: true, hasTouch: true});
+const page = await ctx.newPage();
+page.setDefaultTimeout(20000);
+await page.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap/, r => r.abort());
+page.on("response", async r => { if (/\/api\/signup$/.test(new URL(r.url()).pathname) && r.request().method() === "POST"){
+  signupStatus = r.status(); if (!r.ok()) signupErr = (await r.json().catch(() => ({}))).error || ""; } });
+
+async function run(name, fn){ step = name; await fn(); done.push(name); console.log("ok   " + name); }
+const api = (method, path) => fetch(API + path, {method, headers: {Origin: "https://app.milesetapp.com", Authorization: "Bearer " + token}})
+  .then(async r => ({status: r.status, j: await r.json().catch(() => ({}))}));
+
+let failed = null;
+try {
+  await run("Website loads", async () => {
+    const r = await page.goto(SITE, {waitUntil: "domcontentloaded", timeout: 30000});
+    if (!r || r.status() !== 200) throw new Error("milesetapp.com answered HTTP " + (r && r.status()));
+    await page.waitForSelector("h1");
+    if (!/Train for anything/.test(await page.innerText("h1"))) throw new Error("the homepage headline is missing");
+  });
+  await run("Website button opens the app", async () => {
+    const cta = page.locator('a:has-text("Claim a free-for-life spot")').first();
+    if (!await cta.count()) throw new Error('no "Claim a free-for-life spot" button on the homepage');
+    const href = await cta.getAttribute("href");
+    if (!APP.test(href || "")) throw new Error("the button points at " + href + ", not the app");
+    await cta.click();
+    await page.waitForURL(APP, {timeout: 30000});
+    await page.waitForSelector(".welcome h1", {timeout: 30000});
+    if (!await page.locator('.welcome [data-act="next"]').count()) throw new Error('the app opened without its "Build my free plan" button');
+  });
+  await run("Build a plan", async () => {
+    await page.click('.welcome [data-act="next"]');
+    await page.waitForSelector("#s-name"); await page.fill("#s-name", "Signuptest");
+    await page.click('[data-act="next"]');
+    await page.waitForSelector("#s-weekly"); await page.click('[data-act="next"]');
+    await page.waitForSelector("#s-w"); await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "180");
+    await page.click('[data-act="next"]');
+    await page.waitForSelector("#s-week"); await page.click('[data-act="next"]');   // "Build my plan"
+  });
+  await run("Account form shows", async () => {
+    await page.waitForSelector("#authform", {timeout: 30000});
+    if (!await page.locator("#a-saveplan").count()) throw new Error('the account form opened without "Your plan is ready"');
+    if (!await page.locator("#a-agree").count()) throw new Error("the 18+ / terms box is missing");
+  });
+  await run("Create the account", async () => {
+    await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.check("#a-agree");
+    await page.click('#authform [type="submit"]');
+    try { await page.waitForSelector(".hub-hero", {timeout: 30000}); }
+    catch(e){
+      const shown = await page.locator("#authform .err").first().innerText().catch(() => "");
+      throw new Error(signupStatus && signupStatus !== 200 ? "the server refused it (HTTP " + signupStatus + (signupErr ? ": " + signupErr : "") + ")"
+        : signupStatus == null ? "tapping Create account sent nothing to the server" + (shown ? " (form says: " + shown + ")" : "")
+        : "the account was made but Today never opened" + (shown ? " (form says: " + shown + ")" : ""));
+    }
+    token = await page.evaluate(() => localStorage.getItem("hp-token"));
+    if (!token) throw new Error("Today opened but the app holds no sign-in");
+  });
+  await run("Plan saved to the account", async () => {
+    let me = await api("GET", "/api/me");
+    for (let i = 0; i < 5 && me.status === 200 && !(me.j.profile && me.j.profile.goal); i++){   // the app saves the plan just after sign-up
+      await page.waitForTimeout(2000); me = await api("GET", "/api/me"); }
+    if (me.status !== 200) throw new Error("the new account can't load (HTTP " + me.status + ")");
+    if (!me.j.profile || !me.j.profile.goal) throw new Error("the account exists but the plan they built wasn't saved to it");
+    if ((me.j.user || {}).email !== email) throw new Error("the server returned a different account");
+  });
+} catch(e){
+  failed = {step, why: String(e && e.message || e).split("\n")[0].slice(0, 220)};
+  await page.screenshot({path: SHOTS + "/failed.png", fullPage: true}).catch(() => {});
+}
+
+// Always remove the test account, even after a failure. The sign-in comes from the app, or from logging in if the
+// account was made but the app never got the sign-in.
+let deleted = "no account was made";
+try {
+  if (!token && signupStatus === 200){
+    const r = await fetch(API + "/api/login", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://app.milesetapp.com"}, body: JSON.stringify({email, password: pass})});
+    token = (await r.json().catch(() => ({}))).token || null;
+  }
+  if (token){
+    const r = await api("DELETE", "/api/account");
+    deleted = r.status === 200 && r.j.ok ? "deleted" : "NOT deleted (HTTP " + r.status + ")";
+    if (deleted !== "deleted" && !failed) failed = {step: "Delete the test account", why: "the test account wasn't removed (HTTP " + r.status + ")"};
+  }
+} catch(e){ deleted = "NOT deleted (" + String(e && e.message || e).slice(0, 80) + ")"; if (!failed) failed = {step: "Delete the test account", why: deleted}; }
+await b.close();
+
+const lines = ["## Daily sign-up test", "", ...done.map(s => "- ✅ " + s)];
+if (failed) lines.push("- ❌ " + failed.step + ": " + failed.why);
+lines.push("", "Test account: " + deleted + ".");
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+fs.writeFileSync(SHOTS + "/result.json", JSON.stringify({ok: !failed, passed: done, failed, deleted, at: new Date().toISOString()}));
+console.log(lines.join("\n"));
+if (failed){
+  // HQ reads this annotation (title "Sign-up test") to say which step broke. Keep it one plain line.
+  console.log("::error title=Sign-up test::" + failed.step + ": " + failed.why.replace(/[\r\n%]/g, " "));
+  process.exit(1);
+}
+console.log("Sign-up works end to end: website, app, plan, account, Today.");

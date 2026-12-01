@@ -33,6 +33,11 @@ A tool shows Ready while Vesper Relay's heartbeat is healthy, or Vesper can repo
 - `hq/core.js`: shared data layer (key handling, sealing, mailbox, sync loop, plain-English helpers). Used by v2 and the old floor.
 - `hq/floor/`: the v1 "command floor", kept as a fallback (`hq/ui.js`).
 - `api/hq_state.mjs`: the `/api/hq-state` endpoint. `api/worker.js` routes it.
+- `hq/signup-test.js`: the daily sign-up test alert (Dec 1). Reads the latest finished run on main of
+  `.github/workflows/signup-test.yml` (`tests/signup_flow.mjs`: milesetapp.com > app > plan > account > Today, then the
+  @example.com test account is deleted) from GitHub's public API, at most every 15 minutes. A failed run is a red alert
+  naming the broken step (the run's "Sign-up test" annotation); no run for 26 h is amber. HQ only, never Telegram.
+  Tested by `tests/hq_signup_alert.mjs`.
 - `tests/hq_state.mjs` (endpoint, local API), `tests/hq_v2.mjs` (page, phone + desktop), `tests/hq_floor.mjs` (old floor). CI: `.github/workflows/hq-check.yml`.
 
 ## The key and the mailbox
