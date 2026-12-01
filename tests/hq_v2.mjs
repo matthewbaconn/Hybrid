@@ -143,7 +143,7 @@ async function run(name, ctxOpt, phone){
   check(!/\d{4}-\d\d-\d\d/.test(await txt("#money .axis")), T("chart dates read like Nov 29, not 2026-11-29"));
   check(/GitHub Actions minutes/.test(mo) && /2,000/.test(mo) && /Not connected yet/.test(mo) && /MRR/.test(mo), T("Money & Burn: Actions minutes vs 2,000 and MRR say not connected yet, never a made-up number"));
   const so = await txt("#social");
-  check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 3 && /\b55\b/.test(so), T("Social channels: Instagram and Facebook use the week's reach, TikTok and missing clicks say not connected yet"));
+  check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 4 && /\b55\b/.test(so), T("Social channels: Instagram and Facebook use the week's reach; link clicks (no taps read) and TikTok say not connected yet"));
   await page.click("#social [data-gosoc]"); await wait(() => document.querySelector("#socials") && !document.querySelector("#t-growth").hidden);
   check(await page.evaluate(() => !!document.querySelector("#socials") && !document.querySelector("#t-growth").hidden), T("Overview's social card opens the Social media section"));
   await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#social");
