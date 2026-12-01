@@ -3819,7 +3819,7 @@ function renderSetup(){
    everyday strength plans: each day gets a Run (or Cardio) chip and a Lift chip; tick both to do both that day, neither to rest.
    The plan then follows the ticks exactly (p.ownWeek in plan.js). Coaching rules stay as tips under the grid, never blocks. */
 function seedWeek(st, p){   // first visit: tick what the plan would do today, so nothing moves unless the member moves it
-  if (st.seeded || p.ownWeek) return; st.seeded = 1;
+  if (p.ownWeek || st.seeded === p.goal) return; st.seeded = p.goal;   // re-seed when the goal changes (a half grid had no lifts to carry over)
   try {
     const fit = p.goal === "everyday", pl = buildPlan({...p}), w = pl.weeks.find((x, i) => i >= 1 && !/lighter|Taper|Race/.test(x.phase)) || pl.weeks[0];
     const on = f => w.days.map((d, i) => d.sessions.some(f) ? i : -1).filter(i => i > -1);
