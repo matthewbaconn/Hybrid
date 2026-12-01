@@ -92,3 +92,17 @@ HQ already reads these if present; until then it says "not connected yet" or "no
 - Never use the Meta ad account the owner has ruled out.
 - App changes ship only through the hourly ship gate; changes marked `NEEDS MATTHEW` wait for his OK.
 - Plain English on the Overview and Growth tabs; raw logs only in System & Logs.
+
+## The owner's decisions (Nov 29, 2026)
+He picked these on Nov 29 ("Yes, go with your picks"). Keep every HQ change in line with them.
+1. **Email approval:** reviewed outreach and member nudge emails send without asking (up to 15 first-time emails a
+   day). Replies stay on cards. Every other outbound email waits for his Approve in HQ.
+2. **72-hour stalled-member check-ins: off.** The app's own first-workout email covers it; nothing extra is sent.
+3. **One brain:** Claude Duet decides; Vesper computes and carries out. Vesper stops its own planning alongside Duet.
+4. **The HQ approval is the final OK.** No second confirmation in Telegram. HQ's approvals are signed with his Face ID
+   passkey (vesper-relay #367), because the HQ key alone also sits in a browser profile Stark drives.
+5. **Old member emails:** new ones stop going into the repo and the current files are cleaned; git history is not
+   rewritten.
+
+Also decided Nov 29 ("I want that"): one daily approval batch in HQ instead of a text per change, and small low-risk
+changes such as website wording keep shipping through the hourly ship gate on their own, shown in HQ afterward.

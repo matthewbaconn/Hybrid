@@ -99,6 +99,31 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(JSON.stringify(HP.buildPlan({...hy, cardioDays: [1]}, today).weeks) === JSON.stringify(HP.buildPlan(hy, today).weeks), "HYROX plans ignore cardio days");
   t(JSON.stringify(HP.cardioPins({cardioDays: [5, "3", 3, 8]})) === "[3,5]", "cardio days are cleaned and sorted");
 }
+// Keep my running mileage (Nov 30, Matthew: a slider for miles a week on the strength plan). Runs add up to the slider's miles
+// (80% in a lighter week), one longer run on the long day, leg lifts off the day before it; off = the plan exactly as before.
+{ const mi = w => w.days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0);
+  const runs = w => w.days.flatMap(d => d.sessions).filter(s => s.type === "easy");
+  const legsOn = (w, d) => w.days[d].sessions.some(s => s.type === "lift" && /lower|legs|full body/i.test(s.title));
+  const base = {goal: "everyday", bodyGoal: "maintain", fitLevel: "regular", cardio: "run", days: [0, 1, 3, 5, 6], longDay: 6, lifts: 4, liftExp: "Lots"};
+  for (const k of [12, 25, 40]){
+    const pl = HP.buildPlan({...base, keepMi: k}, today), full = pl.weeks.filter(w => !/lighter/.test(w.phase)), light = pl.weeks.filter(w => /lighter/.test(w.phase));
+    t(full.every(w => Math.abs(mi(w) - k) <= 2), "keep " + k + " mi: every normal week plans about " + k + " mi (" + full[0].miles + ")");
+    t(light.every(w => Math.abs(mi(w) - k * .8) <= 2), "keep " + k + " mi: lighter weeks plan about 80%");
+    t(pl.weeks.every(w => w.days[6].sessions.some(s => s.long && s.mi >= Math.max(...runs(w).map(r => r.mi)))), "keep " + k + " mi: the longest run is on the long day");
+    t(pl.weeks.every(w => w.days.flatMap(d => d.sessions).filter(s => s.type === "lift").length === 4), "keep " + k + " mi: all 4 lifts stay");
+    t(pl.weeks.every(w => !legsOn(w, 5)), "keep " + k + " mi: no leg lift the day before the long run");
+    t(pl.weeks.every(w => w.days.every(d => d.sessions.length <= 2)), "keep " + k + " mi: never more than 2 sessions a day");
+  }
+  const off = HP.buildPlan(base, today);
+  t(mi(off.weeks[1]) < 20 && mi(HP.buildPlan({...base, keepMi: 30}, today).weeks[1]) >= 28, "keep mileage on holds 30 mi where the plan alone gives under 20");
+  for (const x of [{keepMi: 0}, {keepMi: null}, {keepMi: "x"}, {cardio: "walk", keepMi: 30}, {cardio: "mix", keepMi: 30}])
+    t(JSON.stringify(HP.buildPlan({...base, ...x}, today).weeks) === JSON.stringify(HP.buildPlan({...base, cardio: x.cardio || base.cardio}, today).weeks), "keep mileage off or not running cardio (" + JSON.stringify(x) + "): plan exactly as before");
+  const half = {goal: "half", raceDate: "2027-03-07", days: [0, 2, 4, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2};
+  t(JSON.stringify(HP.buildPlan({...half, keepMi: 40}, today).weeks) === JSON.stringify(HP.buildPlan(half, today).weeks), "running plans ignore keep mileage");
+  t(HP.keepMiOf({...base, keepMi: 200}) === 50 && HP.keepMiOf({...base, keepMi: 2}) === 6, "kept miles are held between 6 and 50");
+  const cd = HP.buildPlan({...base, keepMi: 24, cardioDays: [1, 3, 6]}, today);
+  t(cd.weeks.every(w => w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join() === "1,3,6"), "keep mileage + picked cardio days: runs only on those days");
+}
 // Nov 17: easy pace is optional in setup ("leave it blank"). Blank = paces from current miles, slower for fewer miles;
 // older profiles without a pace keep the 10:00 default (their plans don't change).
 { const base = {goal: "5k", raceDate: HP.addDays(today, 70), days: [1, 3, 6], longDay: 6, longest: 3, prDist: "none", prSec: null, easyPace: null};
@@ -150,5 +175,46 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
     "stress: Garmin's 'stressful' counts only when it's well above the member's normal");
   const r = HP.stressNudge({high_s: 150 * 60, avg: 70, qualifier: "very_stressful"}, 30, 2);
   t(r && r.kind === "rest" && /rest/.test(r.body), "stress: a very stressful day with low readiness suggests taking the day off");
+}
+
+{ // Lay out your own week (Nov 30, Matthew: "it won't let me pick the same day for either ... You should be able to set it up however you want")
+  const on = (w, f) => w.days.map((d, i) => d.sessions.some(f) ? i : -1).filter(i => i > -1).join();
+  const isLift = s => s.type === "lift", isRun = s => s.type !== "lift" && s.type !== "rest", mi = w => w.days.reduce((a, d) => a + d.sessions.reduce((x, s) => x + (s.mi || 0), 0), 0);
+  const fit = {goal: "everyday", bodyGoal: "maintain", fitLevel: "regular", cardio: "run", keepMi: 25, ownWeek: 1, liftDays: [0, 1, 2, 3, 4], cardioDays: [0, 1, 2, 3, 5], days: [0, 1, 2, 3, 4, 5], longDay: 5, lifts: 5};
+  const w = HP.buildPlan(fit, today).weeks[1];
+  t(on(w, isLift) === "0,1,2,3,4" && on(w, isRun) === "0,1,2,3,5", "own week: lifts and runs land on exactly the ticked days, the same day included");
+  t(Math.abs(mi(w) - 25) <= 2, "own week: kept miles still add up (" + mi(w) + " mi)");
+  t(w.days[5].sessions.some(s => s.mi && s.mi === Math.max(...w.days.flatMap(d => d.sessions.map(x => x.mi || 0)))), "own week: the longer run is on the picked day");
+  const r = HP.buildPlan({goal: "half", raceDate: "2027-02-21", weekly: 22, longest: 8, ownWeek: 1, days: [0, 1, 3, 5, 6], liftDays: [0, 3], lifts: 2, longDay: 6}, today).weeks[2];
+  t(on(r, isLift) === "0,3" && on(r, isRun) === "0,1,3,5,6", "own week on a half plan: lifts go on run days when ticked that way");
+  const six = HP.buildPlan({...fit, liftDays: [0, 1, 2, 3, 4, 5], lifts: 6}, today).weeks[1];
+  t(on(six, isLift) === "0,1,2,3,4,5", "own week: more than four lift days are kept, not cut to four");
+  const eve = HP.buildPlan({...fit, liftDays: [1, 3, 4], lifts: 3}, today).weeks[1].days[4].sessions.find(isLift);
+  t(eve && /upper/i.test(eve.title), "own week: the lift the day before the longer run is upper body when another lift can swap (" + (eve && eve.title) + ")");
+}
+{ // Brand check (Matthew, Nov 30): run here because PR checks run this file on every pull request (pr-checks.yml is protected)
+  const {spawnSync} = await import("node:child_process"), {fileURLToPath} = await import("node:url");
+  const br = spawnSync(process.execPath, [fileURLToPath(new URL("./brand.mjs", import.meta.url))], {encoding: "utf8"});
+  for (const l of (br.stdout || "").split("\n")) if (/^FAIL /.test(l)) console.log("FAIL brand: " + l.slice(5));
+  t(br.status === 0, "brand check: no retired logo or old brand name in member emails, the app or the site (tests/brand.mjs)");
+}
+
+{ // Goal box (Nov 30, Matthew: "a typing spot where you can just put 'I want to get strong and get faster' or 'I want to run 10 miles a weak and lose weight'")
+  const g = HP.goalFromText;
+  const a = g("I want to get strong and get faster");
+  t(a && a.goal === "everyday" && a.bodyGoal === "maintain" && a.lifts === 3 && a.cardio === "run" && a.keepMi === 15, "goal box: strong and faster is a strength plan with running kept");
+  const b = g("I want to run 10 miles a weak and lose weight");
+  t(b && b.goal === "everyday" && b.bodyGoal === "lose" && b.cardio === "run" && b.keepMi === 10, "goal box: 10 miles a weak (typo) and lose weight");
+  const c = g("strength train while maintaining 25 mile weeks");
+  t(c && c.goal === "everyday" && c.keepMi === 25 && c.lifts === 3, "goal box: 25 mile weeks with strength");
+  const d = g("half marathon in the spring, lift 2 days a week");
+  t(d && d.goal === "half" && d.lifts === 2 && !d.days, "goal box: a race with a lifting count (the count isn't read as training days)");
+  const e = g("40k a week marathon training, 6 days a week");
+  t(e && e.goal === "marathon" && e.weekly === 25 && e.days.length === 6 && e.longDay === 6, "goal box: km a week and days a week");
+  t(g("build muscle and bulk").bodyGoal === "gain" && g("run 4 days a week").goal === "fitness", "goal box: gain and plain running");
+  t(g("hello there") === null && g("") === null, "goal box: says when it can't tell");
+  t(a.said.length >= 2 && a.said.every(x => typeof x === "string" && x.length < 120), "goal box: plain lines saying what it understood");
+  const pl = HP.buildPlan({days: [0, 2, 4, 6], longDay: 6, ...b, said: undefined, heightIn: 70, weight: 190, goalWeight: 180, age: 30}, today);
+  t(pl.weeks.length > 2, "goal box answers build a plan");
 }
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

@@ -75,6 +75,8 @@ try {
     t(/Easing back in/.test(hero) && /Easy (long )?run/.test(hero), "the week back: today's run is easy with 'Easing back in' (" + hero.slice(0, 80).replace(/\n/g, " ") + ")");
     await p.$eval(".hub-hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(3500); await shot(p, "pause-back");
     await p.click('#tabbar [data-tab="plan"]').catch(() => {}); await p.waitForTimeout(400);
+    // the Plan tab opens on this week; on a Monday yesterday is last week, so step back one week first (was red every Monday)
+    if (!(await p.$("#d-" + add(today, -1)))){ await p.click('.weekhead [data-act="wk"][data-dir="-1"]').catch(() => {}); await p.waitForTimeout(400); }
     t(/Plan paused\. Rest up\./.test(await txt(p, "#d-" + add(today, -1))), "Plan tab: yesterday shows 'Plan paused. Rest up.'");
     await ctx.close(); }
   // 3. settings row

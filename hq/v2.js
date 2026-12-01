@@ -59,25 +59,33 @@ function build(){
     note: age == null ? (unlocked ? "no heartbeat yet" : "locked") : "seen " + agoS(age)});
   if (age != null && age > 900) alerts.push({h: "bad", text: "Vesper Relay hasn't checked in for " + dur(age * 1000) + ". It normally checks in every minute, so the numbers here may be old and nothing new will run until it's back."});
   else if (age == null && unlocked && hs) alerts.push({h: "bad", text: "Vesper Relay hasn't sent a heartbeat to HQ yet, so its live status is unknown."});
-  const cl = h2.claude || null, reset = cl && cl.reset_at ? toMs(cl.reset_at) : nextMonday();
-  beats.push({id: "claude", name: "Claude · Duet", h: cl && cl.pct != null ? (cl.pct >= 90 ? "bad" : cl.pct >= 75 ? "warn" : "ok") : "off",
-    note: (cl && cl.pct != null ? Math.round(cl.pct) + "% of Ultra used" : "usage not connected") + " · resets in " + dur(reset - Date.now())});
+  // Dec 1 (Matthew: "why is duet not connected"): there is no usage feed for the Claude plan, so the tile showed
+  // "usage not connected", which read as Duet being down. It now shows Duet's last activity in Vesper's shared feed
+  // (hq2.duet), and plan usage only if a real number ever arrives.
+  const cl = h2.claude || null, du = h2.duet || null, duA = du && du.t ? (t - toMs(du.t)) / 1000 : NaN;
+  if (cl && cl.pct != null){ const reset = cl.reset_at ? toMs(cl.reset_at) : nextMonday();
+    beats.push({id: "claude", name: "Claude · Duet", h: cl.pct >= 90 ? "bad" : cl.pct >= 75 ? "warn" : "ok", note: Math.round(cl.pct) + "% of Ultra used · resets in " + dur(reset - Date.now())}); }
+  else beats.push({id: "claude", name: "Claude · Duet", h: duA >= 0 && duA <= 86400 ? "ok" : "off",
+    note: duA >= 0 ? (duA <= 86400 ? "active · " : "quiet · ") + "last activity " + agoS(duA) + " · usage not tracked" : "usage not tracked"});
+  // his Mac and Stark's laptop sleep or get shut: a day without a check-in is "asleep or off" (grey), never an error
   const dev = h2.dev || {};
   for (const [id, name] of [["mac", "Mac"], ["stark", "Stark"], ["govee", "Govee lights"]]){ const d = dev[id];
     if (!d){ beats.push({id, name, h: "off", note: "not reporting yet"}); continue; }
     const a = (t - toMs(d.ts || d.at)) / 1000, ok = d.ok !== false;
-    beats.push({id, name, h: !ok || !(a >= 0) ? "bad" : a <= 900 ? "ok" : a <= 86400 ? "warn" : "bad",
-      note: (a >= 0 ? (a <= 900 ? "online · " : a <= 86400 ? "idle · " : "offline · ") + "seen " + agoS(a) : "no check-in time") + (d.busy ? " · busy" : "") + (d.on === true ? " · on" : d.on === false ? " · off" : "")}); }
+    beats.push({id, name, h: !ok || !(a >= 0) ? "bad" : a <= 900 ? "ok" : a <= 86400 ? "warn" : "off",
+      note: (a >= 0 ? (a <= 900 ? "online · " : a <= 86400 ? "idle · " : "asleep or off · ") + "seen " + agoS(a) : "no check-in time") + (d.busy ? " · busy" : "") + (d.on === true ? " · on" : d.on === false ? " · off" : "")}); }
   // workers: the scorecard's active vs auto-retired growth workers, plus every scheduled desk's heartbeat window
   const retired = new Set(((sc && sc.retired) || []).map(r => typeof r === "string" ? r : r.key || r.name));
-  // a run counts as missed only when Vesper has published since it was due and still hasn't moved it
+  // a run counts as missed only when Vesper has published since it was due and still hasn't moved it; a role he paused
+  // (or one retired) has no run due (Dec 1: Social, Scorecard and Sunday Graphics showed "missed" after he turned them off)
   const desks = Object.values(m.desks || {}), late = [], pubT = Math.max(toMs(m.pub && m.pub.t) || 0, toMs(P.t) || 0);
+  const paused = desks.filter(d => dst(d) === "paused").length;
   for (const d of desks){ if (/retired|off|disabled/i.test(dst(d))) retired.add(d.id);
     const nx = toMs(d.next); if (nx > 0 && nx < pubT - 30 * 60e3 && !/paused|offline|retired|off/i.test(dst(d))) late.push({d, by: t - nx}); }
   const scoreActive = sc && sc.cards ? sc.cards.filter(c => !retired.has(c.key)).length : null;
-  const active = scoreActive != null ? scoreActive : desks.filter(d => !retired.has(d.id)).length;
+  const active = scoreActive != null ? scoreActive : desks.filter(d => !retired.has(d.id) && dst(d) !== "paused").length;
   beats.push({id: "workers", name: "Workers", h: !desks.length && !sc ? "off" : late.length ? "warn" : desks.some(d => dst(d) === "failed") ? "warn" : "ok",
-    note: (desks.length || sc ? active + " active · " + retired.size + " retired" : "no roster yet") + (late.length ? " · " + late.length + " late" : "")});
+    note: (desks.length || sc ? active + " active · " + (paused ? paused + " paused · " : "") + retired.size + " retired" : "no roster yet") + (late.length ? " · " + late.length + " late" : "")});
   for (const x of late.slice(0, 3)) alerts.push({h: "warn", text: ROLE(x.d.id) + " missed its " + when(toMs(x.d.next)) + " run (" + dur(x.by) + " late)."});
   // money
   const sp = m.spend, ps = HQ.pauseState(), spCap = sp.cap || DAY_CAP;
