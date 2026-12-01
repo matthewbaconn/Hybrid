@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carb Loading Calculator: How Many Carbs to Eat Before Your Race · Mileset</title>
+<meta name="description" content="Free carb loading calculator for marathon, half marathon, triathlon and HYROX: grams of carbs per day, per meal, and race-morning breakfast.">
+<meta property="og:title" content="Carb loading calculator · Mileset">
+<meta property="og:description" content="Grams of carbs per day, per meal and for race morning. Free.">
+<meta property="og:image" content="https://milesetapp.com/fuel.jpg">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://milesetapp.com/carb-loading-calculator">
+<link rel="icon" href="icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Carb loading calculator", "url": "https://milesetapp.com/carb-loading-calculator", "applicationCategory": "HealthApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many days before a marathon should I carb load?", "acceptedAnswer": {"@type": "Answer", "text": "Start about two days out. Muscle glycogen tops up over roughly 36 to 48 hours of high carbohydrate intake, so for a marathon that means the two days before race day."}}, {"@type": "Question", "name": "How many grams of carbs per day for carb loading?", "acceptedAnswer": {"@type": "Answer", "text": "For events over 90 minutes, 10 to 12 g/kg of body weight per day. 8 g/kg works for many people who find more hard to eat."}}, {"@type": "Question", "name": "Will carb loading make me gain weight?", "acceptedAnswer": {"@type": "Answer", "text": "A little, usually 2 to 4 lb. Every gram of stored glycogen holds water. It is fuel, not fat, and it comes off in the days after the race."}}, {"@type": "Question", "name": "Do I need to carb load for a half marathon or HYROX?", "acceptedAnswer": {"@type": "Answer", "text": "If you will be out for more than 90 minutes, a two-day load helps. If you finish in 60 to 90 minutes, one carb-rich day before is enough."}}]}]}</script>
+<style>
+:root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
+  --easy:#22D3EE;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;
+  --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(760px,100% - 40px);margin:0 auto}
+.nav{border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--f-display);text-decoration:none}
+.brand img{width:30px;height:30px;border-radius:7px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;border:0;font:700 15.5px/1 var(--f-body);text-decoration:none;cursor:pointer;background:var(--accent);color:#fff}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14.5px}
+.tag{display:inline-block;padding:7px 12px;border-radius:999px;background:rgba(224,70,76,.12);color:#ff8a8f;font:700 12.5px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;margin-top:36px}
+h1{font:800 clamp(34px,5.4vw,54px)/1.05 var(--f-display);letter-spacing:-.03em;margin:16px 0 12px}
+h1 em{font-style:normal;color:var(--accent-2)}
+.lead{color:var(--muted);margin:0 0 26px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;margin:0 0 18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:14.5px;margin-bottom:6px}
+label small{display:block;color:var(--muted);font-weight:400}
+input,select{width:100%;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:500 16px var(--f-body);padding:0 12px}
+.dur{display:flex;gap:8px}.dur input{text-align:center}
+.out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 14px}
+@media(max-width:560px){.out{grid-template-columns:1fr 1fr}}
+.stat{background:var(--sunk);border-radius:10px;padding:14px}
+.stat span{display:block;color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.stat b{display:block;font:800 30px/1.1 var(--f-display);margin-top:6px}
+.stat b small{font-size:15px;color:var(--muted);font-weight:600}
+.plan{margin:0;padding-left:20px;color:var(--ink)}.plan li{margin:4px 0}
+.note{color:var(--muted);font-size:15px}
+h2{font:800 24px/1.2 var(--f-display);margin:30px 0 10px}
+/* Nov 27: one tagged sign-up button above the fold (site visit -> sign-up was the biggest leak) */
+.go{margin:-8px 0 26px}
+.btn.go-btn{min-height:54px;padding:0 28px;font-size:17px;background:#BE383E;box-shadow:0 8px 22px rgba(190,56,62,.35)}
+.btn.go-btn:hover{background:#cf434a}
+/* Nov 29: calculator -> plan handoff (tests/calc_handoff.mjs) */
+.handoff{margin:4px 0 0}.handoff .btn{width:100%}
+@media(max-width:560px){.btn.go-btn{width:100%}}
+.cta{background:linear-gradient(135deg,#800000,#BE383E);border:0}
+.cta p{margin:6px 0 16px;color:#ffe3e4}
+.cta .btn{background:#fff;color:#800000}
+.src{font-size:14px;color:var(--muted)}.src li{margin:6px 0}
+table.meals{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+table.meals th,table.meals td{text-align:left;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15.5px}
+table.meals th{color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+table.meals td:last-child,table.meals th:last-child{text-align:right}
+h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}
+.bul{margin:0 0 10px;padding-left:20px}.bul li{margin:6px 0}
+.faq p{margin:0 0 6px;color:var(--muted)}
+footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="">Mileset</a><a class="btn sm" href="https://app.milesetapp.com/?src=calc-carbload">Open the app</a></div></header>
+<main class="wrap">
+<span class="tag">Free tool</span>
+<h1>How many <em>carbs</em> should you load before race day?</h1>
+<p class="lead">Grams per day, per meal and for race-morning breakfast, from your weight and how long you'll be racing.</p>
+<p class="go"><a class="btn go-btn" href="https://app.milesetapp.com/?src=calc-carbload">Build my free plan</a></p>
+
+<section class="card">
+  <div class="row">
+    <div><label for="w">Weight<small>Pounds</small></label><input id="w" type="number" inputmode="numeric" min="60" max="500" value="175"></div>
+    <div><label for="r">Race<small>Pre-fills a typical finish time</small></label>
+      <select id="r"><option value="5K">5K</option><option value="10K">10K</option><option value="HYROX">HYROX</option><option value="Half marathon">Half marathon</option><option value="Marathon" selected>Marathon</option><option value="Olympic triathlon">Olympic triathlon</option><option value="70.3 triathlon">70.3 triathlon</option><option value="140.6 triathlon">140.6 triathlon</option><option value="Other long event">Other long event</option></select></div>
+    <div><label>Expected finish time<small>Hours and minutes</small></label>
+      <div class="dur"><input id="h" type="number" inputmode="numeric" min="0" max="48" value="4" aria-label="Hours"><input id="m" type="number" inputmode="numeric" min="0" max="59" value="15" aria-label="Minutes"></div></div>
+    <div><label for="lv">Loading level<small>Pick lower if big meals upset your stomach</small></label>
+      <select id="lv"><option value="8">Moderate, 8 g/kg</option><option value="10" selected>Standard, 10 g/kg</option><option value="12">High, 12 g/kg</option></select></div>
+  </div>
+</section>
+
+<section class="card" aria-live="polite">
+  <div class="out">
+    <div class="stat"><span>Carbs per day</span><b id="day">–</b></div>
+    <div class="stat"><span>Loading days</span><b id="days">–</b></div>
+    <div class="stat"><span>Race breakfast</span><b id="bf">–</b></div>
+  </div>
+  <p class="note" id="why"></p>
+  <div id="detail">
+    <table class="meals"><thead><tr><th>Meal</th><th id="per">Carbs</th></tr></thead><tbody id="meals"></tbody></table>
+    <h3>What that looks like</h3>
+    <p class="note" style="margin:0 0 6px">Each of these is about 50 g of carbs.</p>
+    <ul class="bul note">
+      <li>1 large bagel</li>
+      <li>1 heaping cup of cooked white rice (about 1.1 cup)</li>
+      <li>1.2 cups of cooked pasta</li>
+      <li>2 medium bananas</li>
+      <li>24 oz of sports drink</li>
+      <li>3 tbsp of honey or maple syrup</li>
+      <li>2 oz of pretzels</li>
+      <li>16 oz of orange juice</li>
+      <li>4 slices of white bread</li>
+    </ul>
+    <p class="note" id="bagels"></p>
+  </div>
+  <p class="note" id="bfnote"></p>
+  <p class="handoff"><a class="btn" href="https://app.milesetapp.com/?src=calc-carbload">Plan race week in the app</a></p>
+</section>
+
+<section class="card cta">
+  <h2 style="margin:0">Race week, planned</h2>
+  <p>Mileset builds your plan to race day, tapers it for you, and sets daily calorie, protein, carb and fat targets from your training. Log a meal with a photo, a barcode or a few words. The first 100 members before Jan 1, 2027 get it free for life.</p>
+  <a class="btn" href="https://app.milesetapp.com/?src=calc-carbload">Start free</a>
+</section>
+
+<h2>How to carb load without feeling awful</h2>
+<ul class="bul">
+  <li>Keep training short and easy those days. The taper does this for you.</li>
+  <li>Eat the carbs instead of piling them on top of a normal high-fat, high-fiber diet. Swap whole grains and salads for white rice, bagels, pasta, potatoes without skin and juice.</li>
+  <li>Keep protein moderate and fat low so there's room on the plate.</li>
+  <li>Spread it over the day. Liquid carbs help.</li>
+  <li>Don't try new foods.</li>
+  <li>Expect to be 2 to 4 lb heavier on race morning. Every gram of stored glycogen holds water. That's fuel, not fat.</li>
+</ul>
+
+<h2>Who needs it</h2>
+<ul class="bul">
+  <li>Events over 90 minutes benefit most: marathon, 70.3, long trail races.</li>
+  <li>60 to 90 minutes (most half marathons for faster runners, HYROX): one carb-rich day is enough.</li>
+  <li>Under an hour (5K, 10K): no loading. Eat a normal dinner.</li>
+</ul>
+
+<h2>Common questions</h2>
+<div class="faq">
+  <h3>How many days before a marathon should I carb load?</h3>
+  <p>Start about two days out. Muscle glycogen tops up over roughly 36 to 48 hours of high carbohydrate intake, so for a marathon that means the two days before race day.</p>
+  <h3>How many grams of carbs per day for carb loading?</h3>
+  <p>For events over 90 minutes, 10 to 12 g/kg of body weight per day. 8 g/kg works for many people who find more hard to eat.</p>
+  <h3>Will carb loading make me gain weight?</h3>
+  <p>A little, usually 2 to 4 lb. Every gram of stored glycogen holds water. It is fuel, not fat, and it comes off in the days after the race.</p>
+  <h3>Do I need to carb load for a half marathon or HYROX?</h3>
+  <p>If you will be out for more than 90 minutes, a two-day load helps. If you finish in 60 to 90 minutes, one carb-rich day before is enough.</p>
+</div>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Thomas DT, Erdman KA, Burke LM. Nutrition and athletic performance (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada joint position). <i>Med Sci Sports Exerc</i> 2016;48(3):543–568.</li>
+  <li>Burke LM, Hawley JA, Wong SHS, Jeukendrup AE. Carbohydrates for training and competition. <i>J Sports Sci</i> 2011;29(Suppl 1):S17–S27.</li>
+  <li>Bussau VA, Fairchild TJ, Rao A, Steele P, Fournier PA. Carbohydrate loading in human muscle: an improved 1 day protocol. <i>Eur J Appl Physiol</i> 2002;87(3):290–295.</li>
+</ul>
+<p class="note">Also see: <a href="/fueling-calculator">how many carbs to eat during the race</a>, <a href="/calorie-calculator-for-runners">daily calories and macros</a>, <a href="/race-pace-calculator">race pace calculator</a>, <a href="/marathon-plan-with-lifting">marathon plan with lifting</a>.</p>
+<p class="note">General information for healthy adults, not medical advice. If you have diabetes or another condition, talk to your doctor or a sports dietitian first.</p>
+</main>
+<footer class="wrap">© Mileset · <a href="/">Home</a> · <a href="/fueling-calculator">Fueling calculator</a> · <a href="/calorie-calculator-for-runners">Calorie calculator</a> · <a href="/race-pace-calculator">Race pace calculator</a> · <a href="/hyrox-pace-calculator">HYROX pace calculator</a> · <a href="/marathon-plan-with-lifting">Marathon plan with lifting</a> · <a href="/running-and-strength-training-plan">Running and strength training plan</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms">Terms</a></footer>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const TIMES = {"5K":[0,28],"10K":[0,58],"HYROX":[1,20],"Half marathon":[2,0],"Marathon":[4,15],"Olympic triathlon":[2,45],"70.3 triathlon":[6,0],"140.6 triathlon":[13,0],"Other long event":[3,0]};
+  const SPLIT = [["Breakfast",.25],["Lunch",.25],["Afternoon snack",.15],["Dinner",.25],["Evening snack",.10]];
+  const r5 = x => Math.round(x / 5) * 5;
+  function blank(msg){
+    $("day").textContent = "–"; $("days").textContent = "–"; $("bf").textContent = "–";
+    $("why").textContent = msg || ""; $("bfnote").textContent = ""; $("detail").hidden = true;
+  }
+  function calc(){
+    const lb = +$("w").value, mins = (+$("h").value || 0) * 60 + (+$("m").value || 0);
+    if (!isFinite(lb) || lb <= 0 || !isFinite(mins) || mins <= 0){ blank("Enter your weight and finish time."); return; }
+    const kg = lb / 2.2046, bf = r5(2 * kg), bf1 = r5(kg);
+    let days = 0, gkg = 0, why = "";
+    if (mins < 60){ why = "Under an hour, your normal stores cover it. Eat a normal, carb-rich dinner the night before and a light breakfast."; }
+    else if (mins < 90){ days = 1; gkg = 8; why = "60 to 90 minutes: one carb-rich day before, at 8 g/kg. The loading level above doesn't apply here."; }
+    else { days = 2; gkg = +$("lv").value; why = "Over 90 minutes: load for the 2 days before, the usual 36 to 48 hours, at " + gkg + " g/kg."; }
+    const perDay = days ? r5(gkg * kg) : 0;
+    $("day").innerHTML = days ? perDay + " <small>g</small>" : "–";
+    $("days").innerHTML = days + " <small>" + (days === 1 ? "day" : "days") + "</small>";
+    $("bf").innerHTML = bf + " <small>g</small>";
+    $("why").textContent = why;
+    $("bfnote").textContent = "Race morning: 2 g/kg (" + bf + " g) about 3 hours before the start, or 1 g/kg (" + bf1 + " g) if you only have an hour. The guideline range is 1 to 4 g/kg, 1 to 4 hours before.";
+    $("detail").hidden = !days;
+    if (days){
+      $("per").textContent = days === 2 ? "Carbs, each of the 2 days" : "Carbs, the day before";
+      const tb = $("meals"); tb.innerHTML = "";
+      SPLIT.forEach(s => { const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td"); a.textContent = s[0]; b.textContent = r5(perDay * s[1]) + " g"; tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr); });
+      const k = Math.round(perDay / 50 * 2) / 2;
+      $("bagels").textContent = "That's about " + k + " bagels' worth a day.";
+    }
+  }
+  $("r").addEventListener("change", () => { const t = TIMES[$("r").value]; if (t){ $("h").value = t[0]; $("m").value = t[1]; } calc(); });
+  ["w","h","m","lv"].forEach(id => $(id).addEventListener("input", calc));
+  calc();
+})();
+</script>
+<script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
+   (this site's localStorage, first one wins) and every "open the app" link carries it, so the app records the real channel
+   instead of this page's own tag. No tag: the page's own ?src= stays. Nothing but the tag is stored. tests/src_persist.mjs */
+(function(){ try {
+  var q = new URLSearchParams(location.search), L = localStorage;
+  var s = String(q.get("src") || q.get("utm_source") || (q.get("fbclid") ? "fb" : "") || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-");
+  var r = String(q.get("ref") || "").toLowerCase();
+  if (/^[a-z0-9_-]{1,48}$/.test(s) && !L.getItem("ms-src")) L.setItem("ms-src", s);
+  if (/^[a-f0-9]{8}$/.test(r) && !L.getItem("ms-ref")) L.setItem("ms-ref", r);
+  s = L.getItem("ms-src"); r = L.getItem("ms-ref"); if (!s && !r) return;
+  var a = document.querySelectorAll('a[href^="https://app.milesetapp.com/"]');
+  for (var i = 0; i < a.length; i++){
+    var u = new URL(a[i].href); if (!/^\/(index\.html)?$/.test(u.pathname)) continue;
+    if (s) u.searchParams.set("src", s); else if (r) u.searchParams.delete("src");   // invite with no channel tag: the app labels it "invite"
+    if (r) u.searchParams.set("ref", r); a[i].href = u.toString();
+  }
+} catch(e){} })();</script>
+</body>
+</html>
