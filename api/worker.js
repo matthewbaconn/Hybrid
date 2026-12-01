@@ -2,6 +2,7 @@ import "../plan.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind } from "./visits.mjs";
+import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { hqState } from "./hq_state.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
@@ -205,6 +206,9 @@ async function site(req, host, env, ctx){
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
   h.set("X-Frame-Options", "DENY"); h.set("Content-Security-Policy", "frame-ancestors 'none'"); h.set("Referrer-Policy", "strict-origin-when-cross-origin");
   if (env && ctx) countView(env, ctx, req, host, u, r);
+  // Dec 1: Microsoft Clarity on the public website only, off while CLARITY_ID is empty, never for our own browsers (api/clarity.mjs)
+  const tag = clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)});
+  if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
 }
 /* Website visits: one counter per page per day. Counts only: no IP, no cookie, nothing about the person.
