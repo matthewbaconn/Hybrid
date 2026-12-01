@@ -115,7 +115,7 @@ async function run(){
 
   // 1. unlock; an older Vesper (no approvals in its heartbeat) never gets the new read
   await page.goto(BASE + "#k=" + KEY); await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]");
-  check(await page.locator("#tabs [role=tab]").count() === 4, "four tabs, Approvals among them");
+  check(await page.locator("#tabs [role=tab]").count() === 5, "five tabs, Approvals among them");
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(1500);
   check(/turns on once the Vesper upgrade/.test(await txt("#t-approvals")) && apReads() === 0, "older Vesper: the tab says what it waits for and sends Vesper nothing new");
 
@@ -124,7 +124,7 @@ async function run(){
   await wait(() => /TEST Vesper upgrade/.test(document.querySelector("#t-approvals").textContent));
   const t0 = await txt("#t-approvals");
   check(apReads() >= 1 && /TEST Vesper upgrade/.test(t0) && /restart the Mac worker/.test(t0) && /Its own tap/i.test(t0), "the list shows installs, changes and cards; the money card is marked its own tap");
-  check(/Approvals \(5\)/.test(await txt("#tabs")), "the tab shows how many wait");
+  check(/Approvals( \(5\)|\s*5\b)/.test(await txt("#tabs")) && await page.locator("#tabs [data-tab=approvals] b.tn").getAttribute("aria-label") === "5 waiting", "the tab shows how many wait (a corner badge on a phone)");
   check(await page.isDisabled("[data-ap=all]") && await page.isVisible("[data-ap=enroll]"), "before Face ID is set up, Approve all is off and Set up Face ID shows");
   check(await page.locator("[data-apsel='card:cd34']").count() === 0 && await page.locator("[data-apsel='install:367']").count() === 1, "the money card has no checkbox (never in a batch)");
   await shot("1-list");

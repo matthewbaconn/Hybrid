@@ -83,7 +83,8 @@ async function run(name, ctxOpt, phone){
   // 1. locked: unlock card, heartbeat bar, three tabs, nothing private
   await page.goto(BASE); await page.waitForSelector("#beats .beat");
   check(await page.isVisible("#lock") && /private link/.test(await txt("#lock")), T("without the key HQ says how to unlock"));
-  check(await page.locator("#tabs [role=tab]").count() === 4 && /Overview/.test(await txt("#tabs")) && /Growth & Money/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && /System & Logs/.test(await txt("#tabs")), T("four tabs: Overview, Growth & Money, Approvals, System & Logs"));
+  check(await page.locator("#tabs [role=tab]").count() === 5 && /Overview/.test(await txt("#tabs")) && (phone ? /Growth/ : /Growth & Money/).test(await txt("#tabs")) && /Office/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && (phone ? /System/ : /System & Logs/).test(await txt("#tabs")), T("five tabs: Overview, Growth & Money, Office, Approvals, System & Logs (short names on a phone)"));
+  check(await page.evaluate(() => { const b = [...document.querySelectorAll("#tabs [role=tab]")].map(x => x.getBoundingClientRect()); return b.every(r => Math.abs(r.top - b[0].top) < 2 && r.height < 60); }), T("all five tabs fit on one line"));
   const locked = await page.content();   // GitHub's public change list may show; nothing from Vesper's sealed office may
   check(!/\bAna\b|nudge-17|TEST Vesper upgrade|TEST overnight|TEST ship gate|growth\.json|TEST post/.test(locked), T("without the key no private words are shown"));
   await shot("1-locked");
@@ -98,6 +99,24 @@ async function run(name, ctxOpt, phone){
   check(/Workers/.test(bar) && /3 active · 3 paused · 1 retired/.test(bar), T("heartbeat: active, paused and retired workers (" + (bar.match(/\d+ active[^\n]*/) || [""])[0] + ")"));
   check(await page.getAttribute("[data-beat=workers]", "data-h") === "ok" && !(await txt("#alerts")), T("no alert while everything is on time, and none for paused roles"));
   check(hsCalls > 0, T("the page reads /api/hq-state"));
+
+  // 2b. How Mileset is doing: bar graphs he can read and tap, from /api/hq-state only
+  await wait(() => document.querySelectorAll("#pulse [data-chart=mem] .vcol").length > 0);
+  const mem = "#pulse [data-chart=mem]", vis = "#pulse [data-chart=vis]", ro = s => txt(s + " .ro");
+  check(await page.locator(mem + " .vcol").count() === 9 && /Last 9 days: 9 joined · 4 first workouts/.test(await ro(mem)), T("graph: new members and first workouts per day, from the nightly running totals (" + await ro(mem) + ")"));
+  check(await page.locator(vis + " .vcol").count() === 14 && /Last 14 days: 511 website visits · 112 app visits/.test(await ro(vis)), T("graph: visits per day, website and app stacked (" + await ro(vis) + ")"));
+  check(await page.locator("#pulse .fgrid i").count() === 100 && await page.locator("#pulse .fgrid i.on").count() === 18, T("graph: Founding 100 as 100 squares, 18 filled"));
+  const pu = await txt("#pulse");
+  check(/From joining to training/.test(pu) && /Did a first workout/.test(pu) && /Where members come from/.test(pu) && /Instagram bio link/.test(pu), T("graph: joining-to-training funnel and where members come from, in plain words"));
+  await page.locator(mem + " .vcol").nth(8).click(); await page.waitForTimeout(100);
+  const r1 = await ro(mem);
+  check(/^[A-Z][a-z]{2} \d{1,2}: 1 joined · \d+ first workouts?$/.test(r1.trim()) && await page.locator(mem + " .vcol.on").count() === 1, T("tapping a bar shows that day's exact numbers (" + r1.trim() + ")"));
+  await page.locator(mem + " .vcol").nth(8).click(); await page.waitForTimeout(100);
+  check(/Last 9 days/.test(await ro(mem)) && !(await page.locator(mem + " .vcol.on").count()), T("tapping the same bar again goes back to the totals"));
+  await page.click("#pulse [data-range='28']"); await page.waitForTimeout(150);
+  check(await page.getAttribute("#pulse [data-range='28']", "aria-pressed") === "true" && await page.locator(vis + " .vcol").count() === 14, T("4-week button switches the range (visits stay at the 14 days the server keeps)"));
+  await page.click("#pulse [data-range='14']"); await page.waitForTimeout(150);
+  await shot("2b-pulse");
 
   // 3. Overview: brief, live numbers, money, social, gaps
   await wait(() => /Spend today/.test(document.querySelector("#brief").textContent) && /\$0\.67/.test(document.querySelector("#brief").textContent));
@@ -174,6 +193,18 @@ async function run(name, ctxOpt, phone){
   check(await page.locator("#history .bars .val").count() === 44 && (await page.$$eval("#history .bars:not(.money) .val", L => L.map(e => e.textContent)))[13] === "51", T("every bar in Day by day shows its number (30 spend + 14 visits)"));
   await shot("4-growth");
 
+  // 6b. The office: one desk per agent with live status; paused and retired look calm, not broken
+  await page.click("#tabs [data-tab=office]"); await page.waitForSelector("#office .desk");
+  const desk = id => txt(`#office .desk[data-desk="${id}"]`), of = await txt("#office");
+  check(/Front office/.test(of) && /Workers/.test(of) && /Computers/.test(of) && /\d+ working · \d+ idle · \d+ paused/.test(of), T("office: front office, workers and computers, with a one-line headcount"));
+  check(/Working/.test(await desk("duet")) && /Last activity 12 min ago · 5 updates today/.test(await desk("duet")), T("office: Claude Duet's desk shows Working and its last activity"));
+  check(/Online/.test(await desk("vesper")) && /Next ship gate/.test(await desk("vesper")), T("office: Vesper online, with the next ship gate time"));
+  check(await page.getAttribute('#office .desk[data-desk="instagram"]', "data-st") === "paused" && /Paused/.test(await desk("instagram")) && /Turned off, no runs scheduled/.test(await desk("instagram")) && !/missed|late|stuck/i.test(await desk("instagram")), T("office: a paused worker reads Paused and turned off, never missed or stuck"));
+  check(/Online|Busy/.test(await desk("stark")) && /Asleep or off/.test(await desk("mac")) && await page.getAttribute('#office .desk[data-desk="mac"]', "data-st") === "asleep", T("office: Stark online, a quiet Mac is grey 'Asleep or off'"));
+  await page.click('#office .desk[data-desk="worker"] summary'); await page.waitForTimeout(100);
+  check(await page.isVisible('#office .desk[data-desk="worker"] .dh, #office .desk[data-desk="worker"] .dh0'), T("office: tapping a desk opens its last few jobs"));
+  await shot("4b-office");
+
   // 7. System & Logs
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
   check(await page.locator("#tools .row").count() === 22 && /Count members with no first workout/.test(await txt("#tools")) && /Stage the \$5\.00\/day Meta ad/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")) && !/_/.test(await txt("#tools")), T("System: every Vesper tool in plain words with a live status"));
@@ -186,14 +217,16 @@ async function run(name, ctxOpt, phone){
   await shot("5-system");
 
   // 8. plain words: no snake_case or raw codes outside the technical log and the exact key names he types into Vesper's server keys
-  for (const t of ["overview", "growth", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
+  for (const t of ["overview", "growth", "office", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
     const words = await page.evaluate(() => { const c = document.querySelector("main").cloneNode(true); for (const f of c.querySelectorAll("#rawfeed, #ads-setup code")) f.remove(); return c.innerText; });
     const bad = words.match(/\b\w+_\w+\b|\b\d{4}-\d\d-\d\d\b|awaiting_telegram/g);
     check(!bad, T(t + ": no underscores or raw dates on screen" + (bad ? " (" + bad.slice(0, 4).join(", ") + ")" : ""))); }
 
   // 9. layout
-  for (const t of ["overview", "growth", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
+  for (const t of ["overview", "growth", "office", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T(t + ": no sideways scroll")); }
+  const tw = await page.evaluate(() => { const n = document.querySelector("#tabs"), r = n.getBoundingClientRect(); return {ok: n.scrollWidth <= n.clientWidth + 1 && [...n.children].every(b => b.getBoundingClientRect().right <= r.right + 1), say: innerWidth + "px wide, row " + n.clientWidth + "/" + n.scrollWidth + ": " + [...n.children].map(b => b.innerText.replace(/\s+/g, " ") + " " + Math.round(b.getBoundingClientRect().width)).join(", ")}; });
+  check(tw.ok, T("the tab row fits, Approvals count included (" + tw.say + ")"));
   check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await browser.close();
 }
@@ -209,5 +242,5 @@ await run("phone", {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, i
 await run("desktop", {viewport: {width: 1366, height: 900}}, false);
 console.log(ok.length + " passed, " + errs.length + " failed");
 if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
-console.log("HQ v2 OK: heartbeat bar, alerts, three tabs, Ship Gate hand-off, live numbers, not-connected labels, phone + desktop");
+console.log("HQ v2 OK: heartbeat bar, alerts, five tabs, bar graphs, the office, Ship Gate hand-off, live numbers, not-connected labels, phone + desktop");
 process.exit(0);

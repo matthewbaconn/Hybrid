@@ -237,7 +237,108 @@ function vAdsSetup(){ const A = M.h2.ads || null; if (A && A.ready) return "";
     ${A && A.blocked ? `<p class="xs mut" style="margin:8px 0 0">The ad account in <code>META_AD_ACCOUNT_ID</code> is the one you ruled out, so it counts as missing. Use your other ad account.</p>` : ""}
     <p class="xs mut" style="margin:8px 0 0">${A ? "Vesper reads these from its own server keys each time it updates HQ." : "Vesper hasn't reported its ad keys yet, so all three are shown."}</p></div>`; }
 
-function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
+// ---------- How Mileset is doing (Dec 1, Matthew: "make the hq just a bit more interactive with bar graphs and things i can
+// read to see how we (mileset) is doing"). Real counts only, all from /api/hq-state: tap or hover a bar for its exact numbers.
+const PU = {range: HQ.ls.get("hq2-range", 14) === 28 ? 28 : 14, sel: {}};
+// funnel_daily keeps running totals, one row a day; the day's new members / first workouts are the rise from the row before
+function dailyNew(hist){ const out = [];
+  for (let i = 1; i < (hist || []).length; i++){ const a = hist[i - 1], b = hist[i]; out.push([b[0], Math.max(0, (+b[1] || 0) - (+a[1] || 0)), Math.max(0, (+b[3] || 0) - (+a[3] || 0))]); }
+  return out; }
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
+// vertical bars, one column per day; series side by side (or stacked). Each column is a button carrying its own readout.
+function vchart(id, rows, series, o){ o = o || {};
+  const tot = r => o.stack ? r.v.reduce((a, b) => a + b, 0) : Math.max(...r.v), mx = Math.max(1, ...rows.map(tot)), n = rows.length, mid = Math.floor((n - 1) / 2);
+  const say = r => series.map((s, k) => plural(r.v[k], s.one, s.many)).join(" · ");
+  const sum = series.map((s, k) => rows.reduce((a, r) => a + r.v[k], 0)), sel = PU.sel[id], pick = sel != null && rows[sel] ? rows[sel] : null;
+  const ro = pick ? dayLbl(pick.d) + ": " + say(pick) : (o.span || "Last " + n + " days") + ": " + series.map((s, k) => plural(sum[k], s.one, s.many)).join(" · ");
+  return `<figure class="vc" data-chart="${esc(id)}"><p class="ro num" aria-live="polite" data-total="${esc((o.span || "Last " + n + " days") + ": " + series.map((s, k) => plural(sum[k], s.one, s.many)).join(" · "))}">${esc(ro)}</p>
+    <div class="vb${o.stack ? " stk" : ""}${n > 16 ? " tight" : ""}"><span class="ymax num">${esc(mx)}</span>${rows.map((r, i) => `<button type="button" class="vcol${sel === i ? " on" : ""}" data-tip="${esc(id)}:${i}" data-ro="${esc(dayLbl(r.d) + ": " + say(r))}" aria-label="${esc(dayLbl(r.d) + ": " + say(r))}">
+      <span class="grp">${series.map((s, k) => `<i class="${s.cls}${r.v[k] ? "" : " z"}" style="height:${r.v[k] ? Math.max(4, Math.round(100 * r.v[k] / mx)) : 0}%"></i>`).join("")}</span></button>`).join("")}</div>
+    <div class="axis"><span>${esc(rows[0] ? dayLbl(rows[0].d) : "")}</span>${n > 4 ? `<span>${esc(dayLbl(rows[mid].d))}</span>` : ""}<span>${esc(rows[n - 1] ? dayLbl(rows[n - 1].d) : "")}</span></div>
+    <div class="lgd">${series.map(s => `<span><i class="${s.cls}"></i>${esc(s.label)}</span>`).join("")}</div></figure>`; }
+function hrows(list, mxv){ const mx = Math.max(1, mxv || Math.max(...list.map(r => r.a)));
+  return `<div class="hb">${list.map(r => `<div class="hr" title="${esc(r.name + ": " + r.say)}"><span class="hn">${esc(r.name)}</span><span class="ht"><u class="a" style="width:${Math.round(100 * r.a / mx)}%"></u>${r.b != null ? `<u class="b" style="width:${Math.round(100 * r.b / mx)}%"></u>` : ""}</span><span class="hv num">${esc(r.v)}</span></div>`).join("")}</div>`; }
+function vPulse(){ const hs = M.hs;
+  let h = `<section class="card" id="pulse"><div class="phd"><div><h2>How Mileset is doing</h2><p class="sub">Live from the app, real members only. Tap a bar for that day's numbers.</p></div>
+    <div class="seg" role="group" aria-label="Days shown">${[14, 28].map(r => `<button type="button" data-range="${r}" aria-pressed="${PU.range === r}">${r === 14 ? "2 weeks" : "4 weeks"}</button>`).join("")}</div></div>`;
+  if (!hs) return h + empty(HQ.keyStr() ? "Waiting for the live numbers." : "Unlock HQ to see how Mileset is doing.") + `</section>`;
+  const D = dailyNew(hs.history).slice(-PU.range), f = hs.founding || {}, a = hs.activation || {}, V = hs.visits || {}, su = hs.signups || {};
+  h += `<div class="pg"><div class="pc"><h3>New members and first workouts</h3>` + (D.length >= 2 ? vchart("mem", D.map(r => ({d: r[0], v: [r[1], r[2]]})),
+      [{cls: "s-red", label: "Joined", one: "joined", many: "joined"}, {cls: "s-sky", label: "Did a first workout", one: "first workout"}], {span: "Last " + D.length + " days"})
+    : empty("The day-by-day history starts filling in after a couple of nights.")) + `</div>`;
+  const VD = (V.days || []).slice(-PU.range);
+  h += `<div class="pc"><h3>Visits per day</h3>` + (VD.length ? vchart("vis", VD.map(r => ({d: r[0], v: [+r[1] || 0, +r[2] || 0]})),
+      [{cls: "s-sky", label: "Website", one: "website visit"}, {cls: "s-ink", label: "App", one: "app visit"}], {stack: true, span: "Last " + VD.length + " days"})
+      + `<p class="xs dim" style="margin:8px 0 0">Your own visits are left out. The server keeps 14 days of visits.</p>` : empty("No visits counted yet.")) + `</div>`;
+  // Founding 100: one square per spot, and the pace at last week's rate
+  if (f.max){ const cl = +f.claimed || 0, left = +f.left || 0, wk = +su.d7 || 0, end = f.ends ? Date.parse(f.ends) : NaN;
+    let pace = wk ? "At last week's pace (" + plural(wk, "new member") + "), the last spot fills in about " + plural(Math.ceil(left / wk), "week") : "No new members in the last 7 days.";
+    if (wk && end > 0){ const fillAt = Date.now() + Math.ceil(left / wk) * 7 * 864e5; pace += fillAt <= end ? ", before the " + dayLbl(new Date(end).toISOString()) + " deadline." : ", after the " + dayLbl(new Date(end).toISOString()) + " deadline."; }
+    else if (wk) pace += ".";
+    h += `<div class="pc"><h3>Founding 100</h3><p class="fbig num"><b>${esc(cl)}</b> claimed <span class="dim">·</span> <b class="mut">${esc(left)}</b> <span class="mut">left</span></p>
+      <div class="fgrid" role="img" aria-label="${esc(cl + " of " + f.max + " Founding spots claimed")}">${Array.from({length: f.max}, (_, i) => `<i${i < cl ? ' class="on"' : ""}></i>`).join("")}</div>
+      <p class="xs mut" style="margin:10px 0 0">${esc(pace)}</p></div>`; }
+  // where people drop off, then where they come from
+  if (a.signed_up){ const S0 = a.signed_up, row = (name, v) => ({name, a: v, v: v + " · " + Math.round(100 * v / S0) + "%", say: v + " of " + S0});
+    const src = Object.entries(hs.sources || {}).map(([k, v]) => ({name: srcName(k), s: +v.signed_up || 0, t: +v.trained || 0})).sort((x, y) => y.s - x.s);
+    const top = src.slice(0, 5), rest = src.slice(5).reduce((m, r) => ({name: "Everything else", s: m.s + r.s, t: m.t + r.t}), {name: "Everything else", s: 0, t: 0});
+    if (rest.s) top.push(rest);
+    h += `<div class="pc"><h3>From joining to training</h3>${hrows([row("Joined", S0), row("Made a plan", +a.with_plan || 0), row("Did a first workout", +a.first_workout || 0)], S0)}
+      <h3>Where members come from</h3>${top.length ? hrows(top.map(r => ({name: r.name, a: r.s, b: r.t, v: r.s + " · " + r.t + " trained", say: r.s + " joined, " + r.t + " trained"}))) +
+      `<div class="lgd"><span><i class="s-red"></i>Joined</span><span><i class="s-sky"></i>Trained</span></div>` : empty("No sign-up sources yet.")}</div>`; }
+  return h + `</div></section>`; }
+
+// ---------- The office (Dec 1, same ask: "a little office with my agents working"). Every desk is a real agent: Claude Duet,
+// Vesper, each scheduled worker in Vesper's roster, and the two computers. Paused and retired desks look paused, never broken
+// (same states as the heartbeat: Vesper sends p/r for roles he turned off, Dec 1).
+const JOB = {"ceo-shift": "Runs the business three times a day", worker: "Tests and ships app changes every hour", audit: "Deep check and fixes every night",
+  "product-lead": "Builds what beats the competition", "growth-sprint": "Works on filling the Founding 100", instagram: "Instagram and Facebook posts",
+  scorecard: "Weekly CEO scorecard", "monday-email": "Weekly member email (the app sends it now)", "friday-review": "Friday CEO review",
+  graphics: "Sunday Instagram graphics", "dev-lead": "Vesper's own upgrades"};
+const DSK = {w: ["work", "Working"], x: ["stuck", "Stuck"], f: ["warn", "Last run failed"], i: ["idle", "Idle"], s: ["idle", "Idle"], n: ["idle", "Hasn't run yet"],
+  p: ["paused", "Paused"], o: ["paused", "Off"], r: ["retired", "Retired"]};
+const DH = {work: "brand", stuck: "warn", warn: "warn", idle: "ok", paused: "off", retired: "off", asleep: "off"};
+const RANK = {work: 0, stuck: 1, warn: 2, idle: 3, asleep: 4, paused: 5, retired: 6};
+const initials = s => String(s || "").replace(/[^A-Za-z ]/g, " ").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+const agoT = v => { const ms = toMs(v); return ms > 0 ? ago(ms) : ""; };
+function officeDesks(){ const t = now(), h2 = M.h2 || {}, x = M.m.x || {}, out = [];
+  const du = h2.duet || null, duA = du && du.t ? (t - toMs(du.t)) / 1000 : NaN;
+  out.push({id: "duet", room: "front", name: "Claude Duet", init: "CD", job: "Your chief of staff: plans, writes and decides",
+    st: duA >= 0 && duA <= 900 ? "work" : duA >= 0 && duA <= 86400 ? "idle" : "asleep", label: duA >= 0 && duA <= 900 ? "Working" : duA >= 0 && duA <= 86400 ? "Idle" : "Quiet",
+    line: duA >= 0 ? "Last activity " + agoS(duA) + (du.n24 != null ? " · " + plural(+du.n24, "update") + " today" : "") : "Hasn't reported to HQ yet"});
+  const rb = M.beats.find(b => b.id === "relay"), gate = M.m.desks && M.m.desks.worker;
+  out.push({id: "vesper", room: "front", name: "Vesper", init: "V", job: "Runs the workers, the ship gate and your approvals",
+    st: rb && rb.h === "ok" ? "work" : rb && rb.h === "warn" ? "idle" : rb && rb.h === "bad" ? "stuck" : "asleep", label: rb && rb.h === "ok" ? "Online" : rb && rb.h === "warn" ? "Slow to check in" : rb && rb.h === "bad" ? "Not checking in" : "Locked",
+    line: rb ? cap1(rb.note) : "", next: gate && toMs(gate.next) > t ? "Next ship gate " + when(toMs(gate.next)) : ""});
+  for (const d of Object.values(M.m.desks || {})){ if (d.drill || d.id === "drill") continue;
+    const [st, label] = DSK[d.s] || ["idle", cap1(dst(d))], nx = toMs(d.next), off = st === "paused" || st === "retired";
+    const nm = ROLE(d.id), role = x.roles && x.roles[d.id], job = JOB[d.id] || (role && role.name ? cut(String(role.name).replace(/^Mileset\s+/i, "").replace(/\s*\(.*$/, ""), 60) : "");
+    const lastT = agoT(d.last), sum = plain(d.sum || "");
+    out.push({id: d.id, room: "team", name: nm, init: initials(nm), job, st, label: st === "paused" ? "Paused" : label,
+      line: st === "stuck" ? "Started " + (lastT || "a while ago") + " and hasn't finished" : st === "work" ? "Now: " + (sum || "on a run") + (lastT ? " · started " + lastT : "") : sum ? "Last: " + cut(sum, 110) + (lastT ? " · " + lastT : "") : lastT ? "Last run " + lastT : off ? "" : "No run yet",
+      next: !off && nx > t ? "Next run " + when(nx) : off ? (st === "paused" ? "Turned off, no runs scheduled" : "No longer runs") : "",
+      hist: (d.hist || []).slice(0, 4).map(r => ({at: r[0], ok: r[1] !== "failed", what: plain(r[2] || "") || (r[1] === "failed" ? "Didn't finish" : "Finished")}))}); }
+  const dev = h2.dev || {};
+  for (const [id, name, job] of [["stark", "Stark", "Windows laptop: browser jobs in your signed-in Chrome"], ["mac", "Mac", "Your Mac: research jobs"]]){ const d = dev[id];
+    const a = d ? (t - toMs(d.ts || d.at)) / 1000 : NaN, on = a >= 0 && a <= 900;
+    out.push({id, room: "devices", name, init: name[0], job, st: !d ? "asleep" : d.ok === false ? "warn" : on ? (d.busy ? "work" : "idle") : "asleep",
+      label: !d ? "Not reporting" : d.ok === false ? "Needs a look" : on ? (d.busy ? "Busy" : "Online") : "Asleep or off", line: a >= 0 ? "Checked in " + agoS(a) : "Hasn't checked in yet"}); }
+  return out; }
+function deskHTML(k){ const key = "desk:" + k.id, H = k.hist || [];
+  return `<details class="desk" data-st="${k.st}" data-desk="${esc(k.id)}" data-open="${esc(key)}"${UI.open.has(key) ? " open" : ""}><summary>
+    <div class="scene" aria-hidden="true"><span class="hd">${esc(k.init)}</span><span class="mon"><em></em><em></em><em></em></span><span class="tb"></span></div>
+    <div class="dt"><b>${esc(k.name)}</b><span class="pill" data-h="${DH[k.st] || "off"}">${esc(k.label)}</span></div>
+    ${k.job ? `<p class="dj">${esc(k.job)}</p>` : ""}${k.line ? `<p class="dl">${esc(k.line)}</p>` : ""}${k.next ? `<p class="dn">${esc(k.next)}</p>` : ""}</summary>
+    ${H.length ? `<ol class="dh">${H.map(r => `<li${r.ok ? "" : ' class="bad"'}><time>${esc(agoT(r.at))}</time> ${esc(cut(r.what, 140))}</li>`).join("")}</ol>` : `<p class="dh0">No finished runs to show yet.</p>`}</details>`; }
+function vOffice(){ const K = officeDesks().sort((a, b) => (RANK[a.st] - RANK[b.st]) || a.name.localeCompare(b.name)), team = K.filter(k => k.room === "team");
+  const c = s => team.filter(k => k.st === s).length, bad = c("stuck") + c("warn");
+  const head = [c("work") + " working", c("idle") + " idle", c("paused") ? c("paused") + " paused" : "", c("retired") ? c("retired") + " retired" : ""].filter(Boolean).join(" · ");
+  const room = (r, title, sub) => { const L = K.filter(k => k.room === r); return L.length ? `<div class="room"><h3>${esc(title)}</h3>${sub ? `<p class="xs mut" style="margin:-4px 0 12px">${esc(sub)}</p>` : ""}<div class="floor">${L.map(deskHTML).join("")}</div></div>` : ""; };
+  return `<section class="card" id="office"><h2>The office</h2><p class="sub">Who's at their desk right now. Tap a desk to see its last few jobs.</p>
+    <p class="osum"><b class="num">${esc(team.length ? head : "No workers reporting yet")}</b>${bad ? ` <span class="pill" data-h="warn">${esc(plural(bad, "desk needs", "desks need"))} a look</span>` : team.length ? ` <span class="pill" data-h="ok">Nothing stuck</span>` : ""}</p>
+    ${room("front", "Front office", "")}${room("team", "Workers", "Vesper's scheduled workers. Paused ones are turned off on purpose.")}${room("devices", "Computers", "")}</section>`; }
+
+function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;
@@ -451,12 +552,12 @@ function tryUnlock(){ const inp = $("#ukey"), msg = $("#umsg"), m = String((inp 
   inp.value = ""; msg.textContent = "Unlocking…"; $("#lock").hidden = true; location.hash = "k=" + m[1]; }
 
 // ---------- draw ----------
-const PANES = {overview: vOverview, growth: vGrowth, approvals: vApprovals, system: vSystem}, last = {};
+const PANES = {overview: vOverview, growth: vGrowth, office: vOffice, approvals: vApprovals, system: vSystem}, last = {};
 let queued = false;
 function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock();
   for (const b of $$("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
   { const L = apList(), n = L ? apWaiting().length : S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, b = $("#tabs [data-tab=approvals]");
-    if (b) b.textContent = "Approvals" + (n ? " (" + n + ")" : ""); }
+    if (b){ const h = "Approvals" + (n ? `<span class="lg"> (${n})</span><b class="sh tn" aria-label="${n} waiting">${n}</b>` : ""); if (b.innerHTML !== h) b.innerHTML = h; } }
   if (apvLive()) loadApv(false);
   for (const k of Object.keys(PANES)){ const el = $("#t-" + k); el.hidden = k !== UI.tab; }
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
@@ -507,7 +608,21 @@ document.addEventListener("click", e => {
     UI.arm = it.key + "|" + want; UI.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
   const ds = e.target.closest("[data-devsend]"); if (ds) return devSend(ds.dataset.devsend);
   const g = e.target.closest("[data-govee]"); if (g) HQ.send({t: "text", text: "From HQ, for the Govee lights (control_govee): turn the lights " + g.dataset.govee + "."}, "Govee lights " + g.dataset.govee);
-  const b = e.target.closest("[data-beat]"); if (b) setTab(b.dataset.beat === "workers" || b.dataset.beat === "relay" || /mac|stark|govee/.test(b.dataset.beat) ? "system" : "overview"); });
+  const b = e.target.closest("[data-beat]"); if (b) setTab(b.dataset.beat === "workers" ? "office" : b.dataset.beat === "relay" || /mac|stark|govee/.test(b.dataset.beat) ? "system" : "overview");
+  const rg = e.target.closest("[data-range]"); if (rg){ PU.range = +rg.dataset.range === 28 ? 28 : 14; PU.sel = {}; HQ.ls.set("hq2-range", PU.range); draw(); return; }
+  const tp = e.target.closest("[data-tip]"); if (tp){ pickBar(tp, true); return; } });
+// a bar's numbers show in its chart's readout line; tap the same bar again to go back to the totals
+// a tap picks a day (tap it again for the totals); a mouse hover only previews, so it never undoes a click
+function pickBar(el, toggle){ const [id, i] = el.dataset.tip.split(":"), fig = el.closest(".vc"), ro = fig && fig.querySelector(".ro"); if (!ro) return;
+  if (toggle) PU.sel[id] = PU.sel[id] === +i ? null : +i;
+  const show = toggle ? PU.sel[id] === +i : true;
+  for (const c of fig.querySelectorAll(".vcol")) c.classList.toggle("on", show && c === el);
+  ro.textContent = show ? el.dataset.ro : ro.dataset.total; }
+function unhover(fig){ const ro = fig.querySelector(".ro"), id = fig.dataset.chart, sel = PU.sel[id], cols = fig.querySelectorAll(".vcol");
+  cols.forEach((c, k) => c.classList.toggle("on", sel === k)); ro.textContent = sel != null && cols[sel] ? cols[sel].dataset.ro : ro.dataset.total; }
+document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const tp = e.target.closest && e.target.closest(".vcol[data-tip]"); if (tp) pickBar(tp, false); });
+document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || !e.target.closest) return; const fig = e.target.closest(".vc[data-chart]");
+  if (fig && !(e.relatedTarget && fig.contains(e.relatedTarget) && e.relatedTarget.closest(".vcol"))) unhover(fig); });
 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
