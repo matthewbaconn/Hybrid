@@ -41,10 +41,10 @@ try {
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft", {timeout: 5000});
   const lbl = await p.evaluate(() => [document.querySelector('label[for="s-ft"]').textContent, document.querySelector('label[for="s-age"]').textContent]);
   t(lbl.every(x => /optional/.test(x)), "10K plan: Height and Age are marked optional (" + lbl.join(" / ") + ")");
-  await p.fill("#s-ft", "5");
+  await p.fill("#s-w", "160"); await p.fill("#s-ft", "5");
   await p.click('[data-act="next"]'); await p.waitForTimeout(300);
   t(/leave height and age both empty/.test(await err(p)) && !!(await p.$("#s-ft")), "height without age: a clear message, still on the body step (" + await err(p) + ")");
-  await p.fill("#s-ft", ""); await p.fill("#s-w", "160");
+  await p.fill("#s-ft", "");
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-long", {timeout: 5000});
   t(true, "weight alone moves on to the week step");
   await p.click('[data-act="next"]'); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1500);
