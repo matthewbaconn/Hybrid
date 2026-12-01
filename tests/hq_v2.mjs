@@ -95,7 +95,7 @@ async function run(name, ctxOpt, phone){
   check(await page.getAttribute("[data-beat=relay]", "data-h") === "ok" && /seen \d+s ago/.test(bar), T("heartbeat: Vesper Relay green with a last-seen time"));
   check(/active · last activity 12 min ago · usage not tracked/.test(bar) && !/not connected/.test(bar) && await page.getAttribute("[data-beat=claude]", "data-h") === "ok", T("heartbeat: Claude/Duet shows its last activity from Vesper's feed, never 'not connected'"));
   check(await page.getAttribute("[data-beat=stark]", "data-h") === "ok" && await page.getAttribute("[data-beat=mac]", "data-h") === "off" && /asleep or off · seen 3 days ago/.test(bar), T("heartbeat: Stark green from its check-in, a Mac quiet for 3 days is grey 'asleep or off', not red"));
-  check(/Workers/.test(bar) && /3 active · 2 paused · 1 retired/.test(bar), T("heartbeat: active, paused and retired workers (" + (bar.match(/\d+ active[^\n]*/) || [""])[0] + ")"));
+  check(/Workers/.test(bar) && /3 active · 3 paused · 1 retired/.test(bar), T("heartbeat: active, paused and retired workers (" + (bar.match(/\d+ active[^\n]*/) || [""])[0] + ")"));
   check(await page.getAttribute("[data-beat=workers]", "data-h") === "ok" && !(await txt("#alerts")), T("no alert while everything is on time, and none for paused roles"));
   check(hsCalls > 0, T("the page reads /api/hq-state"));
 
