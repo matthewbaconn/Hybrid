@@ -556,6 +556,12 @@ input::placeholder{color:var(--muted);opacity:.8}
 .opt input:checked + span{background:var(--accent-soft);border-color:var(--accent);color:#F3C9CA}
 .opt input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 .opts.days .opt span{min-width:46px;justify-content:center;padding:0 10px}
+.gbox textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 14px;border-radius:6px;border:1px solid transparent;background:var(--sunk);color:var(--ink);resize:vertical}
+.gbox textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(190,50,55,.3)}.gbox textarea::placeholder{color:var(--muted);opacity:.8}
+.gbox .btn{margin-top:8px}
+.gsaid{margin-top:12px;padding:12px 14px;border-radius:8px;background:color-mix(in srgb,var(--easy) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--easy) 30%,transparent)}
+.gsaid ul{margin:6px 0 0;padding-left:18px}.gsaid li{margin:2px 0}.gsaid .hint{margin:8px 0 0}
+.gor{margin-top:18px}
 .wkgrid{display:grid;gap:6px}.wkd{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.wkd b{color:var(--muted);font-weight:700}
 .wkd .opt span{width:100%;justify-content:center;box-sizing:border-box}
 .wkd .wk-r input:checked + span{background:color-mix(in srgb,var(--easy) 16%,transparent);border-color:var(--easy);color:var(--ink)}
@@ -3762,7 +3768,7 @@ function renderSetup(){
   let body = "";
   if (st.step === 0){
     const cg = p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal, noRace = p.goal === "fitness" || p.goal === "everyday";
-    body = '<h2 class="sec-t">What\'s your goal?</h2>' +
+    body = '<h2 class="sec-t">What\'s your goal?</h2>' + goalBox(st) +
       '<div class="q"><label for="s-name">First name</label><input id="s-name" autocomplete="given-name" placeholder="Optional" value="' + esc(p.name) + '"></div>' +
       '<div class="q"><span class="ql">Get fitter and healthier</span><p class="hint">No race needed. Strength and cardio you can do from home or the gym, with food targets for your goal.</p>' + optList("goal", [["fit-lose","Lose weight"],["fit-maintain","Maintain and get fitter"],["fit-gain","Gain weight and muscle"]], cg) + '</div>' +
       '<div class="q"><span class="ql">Running</span>' + optList("goal", [["5k","5K"],["10k","10K"],["half","Half marathon"],["marathon","Marathon"],["50k","50K trail / ultra"],["fitness","Run fitter, no race"]], cg) + '</div>' +
@@ -3818,6 +3824,29 @@ function renderSetup(){
 /* Lay out your week (Nov 30, Matthew: "it won't let me pick the same day for either. Make this easier to do"). Running and
    everyday strength plans: each day gets a Run (or Cardio) chip and a Lift chip; tick both to do both that day, neither to rest.
    The plan then follows the ticks exactly (p.ownWeek in plan.js). Coaching rules stay as tips under the grid, never blocks. */
+/* Goal box (Nov 30): type what you want in plain words and setup fills itself in. HP.goalFromText reads it on the phone,
+   with simple rules, so nothing typed here is sent anywhere. The member sees what it understood and can change any of it. */
+function goalBox(st){
+  return '<div class="q gbox"><label for="s-gtext">Tell your coach what you want <small>Optional</small></label>' +
+    '<textarea id="s-gtext" rows="2" maxlength="200" placeholder="Like &quot;I want to get strong and get faster&quot; or &quot;run 10 miles a week and lose weight&quot;">' + esc(st.gtext || "") + '</textarea>' +
+    '<button class="btn" type="button" data-act="gread">Fill it in</button>' +
+    (st.gsaid ? '<div class="gsaid" role="status"><b>Here\'s what I understood</b><ul>' + st.gsaid.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><p class="hint">It\'s filled in below and on the next steps. Change anything that\'s off.</p></div>'
+      : st.gmiss ? '<p class="hint" role="status">I couldn\'t tell from that. Pick a goal below, or try something like "lift 3 days and run 15 miles a week".</p>' : '') +
+    '</div><p class="ql gor">Or pick a goal yourself</p>';
+}
+function applyGoalText(){
+  const st = setup, p = st.p, el = document.getElementById("s-gtext"), ne = document.getElementById("s-name"), txt = el ? el.value.trim().slice(0, 200) : "";
+  if (ne) p.name = ne.value.trim().slice(0, 20);
+  st.gtext = txt; const r = txt ? HP.goalFromText(txt) : null;
+  if (!r){ st.gsaid = null; st.gmiss = !!txt; return render(); }
+  const {said, ...f} = r;
+  if (f.goal !== p.goal){ p.raceName = null; p.raceCity = null; p.raceUrl = null; }
+  Object.assign(p, f);
+  if (p.goal === "everyday"){ p.raceDate = null; p.goalSec = null; if (p.bodyGoal === "maintain") p.goalWeight = null; if (!f.keepMi) delete p.keepMi; }
+  else { delete p.cardioDays; delete p.keepMi; if (p.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } }
+  delete p.liftDays; delete p.cardioDays; delete p.ownWeek; st.seeded = 0; st.pre = st.seed = st.seedVals = null; st.longKeep = null;   // the week grid re-ticks from what was typed
+  st.gsaid = said; st.gmiss = false; st.err = ""; render();
+}
 function seedWeek(st, p){   // first visit: tick what the plan would do today, so nothing moves unless the member moves it
   if (p.ownWeek || st.seeded === p.goal) return; st.seeded = p.goal;   // re-seed when the goal changes (a half grid had no lifts to carry over)
   const vals = () => JSON.stringify([p.liftDays, p.cardioDays, p.days]);
@@ -4324,7 +4353,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "148";
+const APP_VERSION = "149";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4446,8 +4475,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-11-30.3";
+const NEW_ID = "2026-11-30.4";
 const NEWS = [
+  ["spark", "Tell your coach what you want", "Starting a plan, or changing yours in Settings > Race, training days and lifting? Type something like \"get strong and get faster\" or \"run 10 miles a week and lose weight\" and tap Fill it in. Setup fills itself in and shows what it understood, so you can change anything.", "settings", null, "2026-11-30.4"],
   ["cal", "Lay out your own week", "Open Settings > Race, training days and lifting and go to the last step. Tick Run, Lift or both for each day, leave a day blank to rest, and the plan follows it exactly, runs and lifts on the same day included.", "settings", null, "2026-11-30.3"],
   ["help", "One quick question after your first week", "A week after you join, Today asks what almost made you quit (or what's kept you from starting). One tap, and it points you to what helps: a lighter plan, a pause, today's workout or linking your watch.", null, null, "2026-11-30.2"],
   ["run", "Keep your running miles on a strength plan", "On an everyday strength plan with Running as your cardio, open Settings > Race, training days and lifting, turn on Keep my running mileage and slide to your miles a week. Your runs hold that distance, with one longer run, around your lifting.", "settings", null, "2026-11-30"],
@@ -5074,6 +5104,7 @@ document.addEventListener("click", ev => {
     req.then(j => { crews = j.crews || crews; if (act === "crewleave"){ toast("You left the crew."); go("crews"); } else { toast("Saved."); render(); } }).catch(e => toast(e.message));
     return;
   }
+  if (act === "gread"){ applyGoalText(); return; }
   if (act === "raceclear"){ readStepSoft(); Object.assign(setup.p, {raceName: null, raceCity: null, raceUrl: null}); render(); return; }
   if (act === "doc"){ openDoc(a.dataset.k); return; }
   if (act === "consent"){

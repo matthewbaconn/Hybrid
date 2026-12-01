@@ -1246,5 +1246,50 @@ function swapCheck(plan, a, b, dropA){        // dropA: a is a missed day, so wh
   return scan().filter(m => !before.includes(m));   // only what this move adds, not what the week already had
 }
 
-root.HP = {keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+/* Goal box (Nov 30, Matthew: "a typing spot where you can just put 'I want to get strong and get faster' or 'I want to run
+   10 miles a weak and lose weight'"). Reads plain words on the phone, with simple rules: nothing is sent anywhere.
+   Returns the setup answers it could tell, plus plain lines saying what it understood, or null when it couldn't tell. */
+const goalFromText = raw => {
+  let t = " " + String(raw || "").toLowerCase().replace(/[’']/g, "").replace(/\bweak\b|\bwk\b|\bwks\b/g, m => m === "wks" ? "weeks" : "week").replace(/[^a-z0-9.\s]/g, " ").replace(/\s+/g, " ") + " ";
+  const W = {one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, once: 1, twice: 2};
+  t = t.replace(/\b(one|two|three|four|five|six|seven|once|twice)\b/g, m => " " + W[m] + (m === "once" || m === "twice" ? " times" : "") + " ");
+  const has = re => re.test(t), out = {}, said = [];
+  // miles a week ("25 mile weeks", "10 miles a week", "40k a week")
+  let wk = null; const mw = t.match(/(\d+(?:\.\d+)?)\s*(miles?|mi|kms?|kilometers?|k)\s*(?:a|per|each|every|\/)?\s*weeks?\b/) || t.match(/(\d+(?:\.\d+)?)\s*(miles?|mi|kms?|kilometers?|k)\s*weekly/);
+  if (mw){ wk = +mw[1] * (/^k/.test(mw[2]) ? 0.621 : 1); t = t.replace(mw[0], " "); wk = Math.round(wk); if (!(wk > 0 && wk <= 150)) wk = null; }
+  const race = has(/half\s*marathon|\b13\.1\b|\bhalf\b/) ? "half" : has(/\bmarathon\b|\b26\.2\b/) ? "marathon" : has(/\b50\s*k\b|\bultra\b/) ? "50k" : has(/\b10\s*k\b/) ? "10k" : has(/\b5\s*k\b/) ? "5k" : has(/\bhyrox\b/) ? "hyrox" : null;
+  const strong = has(/strong|strength|\blift|weights|\bgym\b|muscle|\btone|toned|bulk|\bbuild\b|squat|bench|deadlift/);
+  const running = !!race || wk != null || has(/\brun|running|\bjog|faster|speed|\bpace|\bmiles?\b|endurance|cardio/);
+  const lose = has(/\blose|losing|weight loss|\bfat\b|\blean|\bcut\b|cutting|\bslim|\bshed|\bdrop\b/), gain = !lose && has(/\bgain|bulk|bigger|\bmass\b|put on (weight|size)|build muscle/);
+  const take = res => { for (const re of res){ const m = t.match(re); if (m){ t = t.replace(m[0], " "); return Math.max(1, Math.min(7, +m[1])); } } return null; };
+  const liftN = take([/(?:lift|lifting|gym|strength|weights)\D{0,14}?(\d)\s*(?:days?|x|times)(?:\s*(?:a|per|each)\s*week)?/, /(\d)\s*(?:days?|x|times)\s*(?:a |per )?(?:week )?(?:of )?(?:lifting|lift|gym|strength|weights)/]);
+  const runN = take([/(?:run|running|cardio|jog)\D{0,14}?(\d)\s*(?:days?|x|times)(?:\s*(?:a|per|each)\s*week)?/, /(\d)\s*(?:days?|x|times)\s*(?:a |per )?(?:week )?(?:of )?(?:running|runs?|cardio)/]);
+  const allN = take([/(\d)\s*(?:days?|x|times)\s*(?:a|per|each)\s*week/]) || (runN && liftN ? Math.min(7, runN + liftN) : runN);
+  if (!race && !strong && !running && !lose && !gain) return null;
+  const spread = {1: [5], 2: [2, 5], 3: [0, 2, 5], 4: [0, 2, 4, 6], 5: [0, 1, 3, 5, 6], 6: [0, 1, 2, 3, 5, 6], 7: [0, 1, 2, 3, 4, 5, 6]};
+  if (race){
+    out.goal = race; said.push("Train for a " + ({half: "half marathon", marathon: "marathon", "50k": "50K or ultra"}[race] || RACES[race].name) + ". Add your race date next.");
+    if (wk != null){ out.weekly = wk; said.push("You run about " + wk + " mi a week now."); }
+    out.lifts = liftN || (strong ? 3 : 2); said.push("Lift " + out.lifts + " days a week" + (strong ? ", to get stronger." : "."));
+    if (lose || gain) said.push(lose ? "Lose weight: add a goal weight on the body step." : "Gain weight: add a goal weight on the body step.");
+  } else if (strong || lose || gain){
+    out.goal = "everyday"; out.bodyGoal = lose ? "lose" : gain ? "gain" : "maintain";
+    said.push(lose ? "Lose weight, with food targets to match." : gain ? "Gain weight and muscle, with food targets to match." : "Get stronger and fitter.");
+    out.lifts = liftN || (strong ? 3 : 2); said.push("Lift " + out.lifts + " days a week.");
+    if (running){ out.cardio = "run";
+      const keep = wk != null ? wk : has(/faster|speed|\bpace/) ? 15 : null;
+      if (keep != null){ out.keepMi = Math.max(KEEP_MI[0], Math.min(KEEP_MI[1], keep)); said.push("Run about " + out.keepMi + " mi a week" + (wk == null ? " to get faster (change it on the next step)." : ".")); }
+      else said.push("Running is your cardio.");
+      if (out.keepMi >= 10 || has(/faster|speed/)) out.fitLevel = "regular"; }
+  } else {
+    out.goal = "fitness"; said.push("Run fitter, no race.");
+    if (wk != null){ out.weekly = wk; said.push("About " + wk + " mi a week."); }
+    out.lifts = liftN || 2; said.push("Lift " + out.lifts + " days a week to stay durable.");
+  }
+  const n = allN && (out.goal !== "everyday" || allN >= out.lifts) && (out.goal === "everyday" || allN >= 3) ? allN : null;
+  if (n){ out.days = spread[n]; out.longDay = out.days.includes(6) ? 6 : out.days[out.days.length - 1]; said.push("Train " + n + " days a week."); }
+  out.said = said; return out;
+};
+
+root.HP = {goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
