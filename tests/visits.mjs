@@ -113,5 +113,20 @@ r = L({path: "/", status: 404}); ok(!r.views.length && !r.kinds.length, "a 404 i
 const CORE = readFileSync(join(API, "..", "hq", "core.js"), "utf8"), APP = readFileSync(join(API, "..", "index.html"), "utf8");
 ok(/function markOwn\(\)[^]*fetch\("\/\?count=off"/.test(CORE) && /S\.hsOn = true; markOwn\(\)/.test(CORE) && /S\.me\.owner\) markOwn\(\)/.test(CORE), "HQ marks the owner's browser once it opens with the owner's key");
 ok(/function markOwnBrowser\(\)[^]*fetch\("\/\?count=off"/.test(APP) && /isOwner = !!j\.owner; if \(isOwner\) markOwnBrowser\(\)/.test(APP), "the app marks the browser only when the owner is signed in");
+// Clarity (#207) skips the same mark: the cookie HQ (app.milesetapp.com/hq/) and the app set with ?count=off reaches the
+// public website, where Clarity runs, so the owner's marked browsers are left out of the recordings with no manual step
+{ const {clarityTag} = await import(join(API, "clarity.mjs"));
+  const W2 = readFileSync(join(API, "worker.js"), "utf8");
+  ok(/own: isOwn\(req\)/.test(W2), "Clarity's skip reads the same isOwn mark that the visit counter reads");
+  const isOwnFn = new Function("OWN_COOKIE", fnSrc("isOwn") + "\nreturn isOwn;")("ms_own");
+  for (const from of ["app.milesetapp.com", "milesetapp.com"]){
+    const sc = ownSwitchFn(from, new URL("https://" + from + "/?count=off"), true).headers.get("Set-Cookie");
+    const pair = sc.split(";")[0], dom = (/;\s*Domain=([^;]+)/i.exec(sc) || [])[1] || from;
+    ok(dom === "milesetapp.com" && /Max-Age=63072000/.test(sc), "the mark from " + from + " covers the whole website for two years");
+    const req = {headers: new Headers({Cookie: "a=b; " + pair})};
+    const own = isOwnFn(req);
+    ok(own && clarityTag({id: "abc123xyz", host: "milesetapp.com", method: "GET", status: 200, contentType: "text/html", own}) === "",
+      "a browser marked from " + from + " gets no Clarity tag on milesetapp.com"); }
+}
 console.log(failed ? failed + " visit-kind check(s) failed" : "visit kinds: all checks pass");
 process.exit(failed ? 1 : 0);
