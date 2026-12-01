@@ -3844,18 +3844,24 @@ function applyGoalText(){
   Object.assign(p, f);
   if (p.goal === "everyday"){ p.raceDate = null; p.goalSec = null; if (p.bodyGoal === "maintain") p.goalWeight = null; if (!f.keepMi) delete p.keepMi; }
   else { delete p.cardioDays; delete p.keepMi; if (p.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } }
-  delete p.liftDays; delete p.cardioDays; delete p.ownWeek; st.seeded = 0; st.longKeep = null;   // the week grid re-ticks from what was typed
+  delete p.liftDays; delete p.cardioDays; delete p.ownWeek; st.seeded = 0; st.pre = st.seed = st.seedVals = null; st.longKeep = null;   // the week grid re-ticks from what was typed
   st.gsaid = said; st.gmiss = false; st.err = ""; render();
 }
 function seedWeek(st, p){   // first visit: tick what the plan would do today, so nothing moves unless the member moves it
-  if (st.seeded || p.ownWeek) return; st.seeded = 1;
+  if (p.ownWeek || st.seeded === p.goal) return; st.seeded = p.goal;   // re-seed when the goal changes (a half grid had no lifts to carry over)
+  const vals = () => JSON.stringify([p.liftDays, p.cardioDays, p.days]);
+  if (st.pre && st.seedVals === vals()) for (const k of ["liftDays", "cardioDays", "days"]){ if (st.pre[k] === undefined) delete p[k]; else p[k] = st.pre[k]; }   // goal changed: undo the last suggestion first
+  st.pre = {liftDays: p.liftDays, cardioDays: p.cardioDays, days: p.days}; st.seed = null;   // what the plan had before the grid, kept for an untouched grid
   try {
     const fit = p.goal === "everyday", pl = buildPlan({...p}), w = pl.weeks.find((x, i) => i >= 1 && !/lighter|Taper|Race/.test(x.phase)) || pl.weeks[0];
     const on = f => w.days.map((d, i) => d.sessions.some(f) ? i : -1).filter(i => i > -1);
     if (!p.liftDays && (fit || p.lifts > 0)){ const l = on(s => s.type === "lift"); if (l.length) p.liftDays = l; }
     if (fit && !p.cardioDays){ const c = on(s => s.type !== "lift"); if (c.length) p.cardioDays = c; }
   } catch(e){}
+  st.seed = weekKey(p.goal === "everyday" ? (p.cardioDays || []) : p.days, p.liftDays || []);
+  st.seedVals = vals();
 }
+function weekKey(runs, lifts){ return JSON.stringify([runs.slice().sort((a, b) => a - b), lifts.slice().sort((a, b) => a - b)]); }
 function weekGrid(p, fit){
   const runN = fit ? "cardioDays" : "days", runs = fit ? (p.cardioDays || []) : p.days, lifts = p.liftDays || [];
   const runL = !fit || p.cardio === "run" ? "Run" : "Cardio", chip = (cls, n, i, on, l) => '<label class="opt ' + cls + '"><input type="checkbox" name="' + n + '" value="' + i + '"' + (on ? ' checked' : '') + '><span>' + l + '</span></label>';
@@ -3909,10 +3915,15 @@ function readStep(){
   } else if (st.step === 3 && document.getElementById("s-week")){
     const fit = p.goal === "everyday", picks = n => Array.from(document.querySelectorAll('input[name="' + n + '"]:checked')).map(e => +e.value).sort((a, b) => a - b);
     const runs = picks(fit ? "cardioDays" : "days"), lifts = picks("liftDays");
-    p.ownWeek = 1; p.lifts = lifts.length;
-    if (lifts.length) p.liftDays = lifts; else delete p.liftDays;
-    if (fit){ if (runs.length) p.cardioDays = runs; else delete p.cardioDays; p.days = [...new Set(runs.concat(lifts))].sort((a, b) => a - b); }
-    else p.days = runs;
+    if (!p.ownWeek && st.pre && st.seed && weekKey(runs, lifts) === st.seed){   // untouched grid: build exactly the plan they'd have had (Dec 1 audit)
+      for (const k of ["liftDays", "cardioDays", "days"]){ if (st.pre[k] === undefined) delete p[k]; else p[k] = st.pre[k]; }
+      st.seeded = null;   // a later visit ticks the same suggestion again
+    } else {
+      p.ownWeek = 1; p.lifts = lifts.length;
+      if (lifts.length) p.liftDays = lifts; else delete p.liftDays;
+      if (fit){ if (runs.length) p.cardioDays = runs; else delete p.cardioDays; p.days = [...new Set(runs.concat(lifts))].sort((a, b) => a - b); }
+      else p.days = runs;
+    }
     const ld = document.getElementById("s-long"), longFrom = fit && runs.length ? runs : p.days; if (ld) p.longDay = +ld.value;
     if (longFrom.length && (!st.longKeep || !longFrom.includes(p.longDay))){ p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1]; st.longKeep = false; }
     const ce = document.getElementById("s-city"); if (ce){ setup.city = ce.value.trim().slice(0, 80); if (setup.city !== "Your location") delete setup.geo; }

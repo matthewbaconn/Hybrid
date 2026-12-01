@@ -27,8 +27,14 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
 const next = async () => { await p.click('[data-act="next"]'); await p.waitForTimeout(300); };
 const pick = async (name, v) => { await p.click('label.opt:has(input[name="' + name + '"][value="' + v + '"])'); await p.waitForTimeout(250); };
-const wkMiles = () => p.evaluate(() => plan.weeks[1].days.reduce((a, d) => a + d.sessions.reduce((x, s) => x + (s.mi || 0), 0), 0));
-const editPlan = async () => { await p.evaluate(() => go("settings")); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?"); };
+const wkMiles = () => p.evaluate(pr => HP.buildPlan(pr).weeks[1].days.reduce((a, d) => a + d.sessions.reduce((x, s) => x + (s.mi || 0), 0), 0), saved);
+// The app's code runs inside one closure (no page globals), so these steps drive the screens like a member does and
+// rebuild the plan from the saved profile with plan.js (HP.buildPlan, the same call the app makes). Nov 30: the old
+// page.evaluate(() => plan / go() / renderTraining()) probes crashed on every run, so this test never really ran.
+const until = async (f, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms){ if (f()) return true; await p.waitForTimeout(100); } return false; };
+const built = async () => { await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(300); };
+const editPlan = async () => { await p.evaluate(() => document.querySelector('[data-act="menu"]').click()); await p.click('[data-scr="set-train"]'); await p.waitForSelector('[data-act="edit"]'); await p.click('[data-act="edit"]'); await p.waitForSelector("h2.sec-t >> text=What's your goal?"); };
+const setupHtml = async () => { await p.click('#tabbar [data-tab="training"]'); await p.click('[data-scr="t-setup"]'); await p.waitForTimeout(300); const h = await p.innerHTML("#app"); await p.click('#tabbar [data-tab="today"]').catch(() => {}); await p.waitForTimeout(200); return h; };
 const finish = async () => { for (let i = 0; i < 2; i++) await next(); await p.waitForSelector("#s-long"); await p.click('[data-act="next"]'); };
 try {
   await p.goto("http://localhost:8097/index.html");
@@ -49,23 +55,23 @@ try {
   await next(); await p.waitForSelector("#s-ft");
   await p.fill("#s-ft", "6"); await p.fill("#s-in", "1"); await p.fill("#s-age", "24"); await p.fill("#s-w", "190");
   await next(); await p.waitForSelector("#s-long"); await p.click('[data-act="next"]');
-  await p.waitForFunction(() => typeof plan !== "undefined" && plan && plan.weeks, null, {timeout: 15000});
+  await built(); await until(() => saved);
   t(saved && saved.goal === "everyday" && saved.keepMi === 30, "the kept miles are saved on the plan");
   const m1 = await wkMiles();
   t(Math.abs(m1 - 30) <= 2, "the plan's runs add up to about 30 mi a week (" + m1 + ")");
-  t(/Running kept<\/dt><dd>30 mi a week</.test(await p.evaluate(() => renderTraining("setup"))), "Your setup lists the kept miles");
-  if (SHOTS) await p.evaluate(() => go("week")), await p.waitForTimeout(1200), await p.screenshot({path: SHOTS + "/keep-miles-week.png", fullPage: true});
+  t(/Running kept<\/dt><dd>30 mi a week</.test(await setupHtml()), "Your setup lists the kept miles");
+  if (SHOTS) await p.click('#tabbar [data-tab="plan"]'), await p.waitForTimeout(1200), await p.screenshot({path: SHOTS + "/keep-miles-week.png", fullPage: true});
   // change it later from Settings
   await editPlan(); await next(); await p.waitForSelector("#s-keepmi");
   t(await p.inputValue("#s-keepmi") === "30", "editing the plan shows the slider where it was");
   await p.fill("#s-keepmi", "18"); await finish();
-  await p.waitForFunction(() => plan && plan.profile && plan.profile.keepMi === 18, null, {timeout: 15000}).catch(() => {});
+  await until(() => saved && saved.keepMi === 18); await built();
   const m2 = await wkMiles();
   t(saved && saved.keepMi === 18 && Math.abs(m2 - 18) <= 2, "moving the slider rebuilds the plan around the new miles (" + m2 + ")");
   // turning it off goes back to the plan picking
   await editPlan(); await next(); await p.waitForSelector("#s-keep");
   await pick("keepRun", "0"); await finish();
-  await p.waitForFunction(() => plan && plan.profile && !("keepMi" in plan.profile), null, {timeout: 15000}).catch(() => {});
+  await until(() => saved && !("keepMi" in saved)); await built();
   t(saved && !("keepMi" in saved), "turning it off removes the kept miles");
 } catch(e){ t(false, "test crashed: " + (e && e.message || e)); }
 await b.close(); srv.close();

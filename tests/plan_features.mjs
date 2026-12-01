@@ -192,6 +192,12 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const eve = HP.buildPlan({...fit, liftDays: [1, 3, 4], lifts: 3}, today).weeks[1].days[4].sessions.find(isLift);
   t(eve && /upper/i.test(eve.title), "own week: the lift the day before the longer run is upper body when another lift can swap (" + (eve && eve.title) + ")");
 }
+{ // Brand check (Matthew, Nov 30): run here because PR checks run this file on every pull request (pr-checks.yml is protected)
+  const {spawnSync} = await import("node:child_process"), {fileURLToPath} = await import("node:url");
+  const br = spawnSync(process.execPath, [fileURLToPath(new URL("./brand.mjs", import.meta.url))], {encoding: "utf8"});
+  for (const l of (br.stdout || "").split("\n")) if (/^FAIL /.test(l)) console.log("FAIL brand: " + l.slice(5));
+  t(br.status === 0, "brand check: no retired logo or old brand name in member emails, the app or the site (tests/brand.mjs)");
+}
 
 { // Goal box (Nov 30, Matthew: "a typing spot where you can just put 'I want to get strong and get faster' or 'I want to run 10 miles a weak and lose weight'")
   const g = HP.goalFromText;

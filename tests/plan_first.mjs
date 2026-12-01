@@ -38,6 +38,9 @@ async function steps(p){
   await p.fill("#s-weekly", "22"); await p.fill("#s-longest", "8"); await p.click('label.opt:has(input[name="prDist"][value="10k"])'); await p.click("#s-pr"); await p.keyboard.type("4830");
   await p.click('[data-act="next"]'); await p.fill("#s-ft", "5"); await p.fill("#s-in", "10"); await p.fill("#s-age", "30"); await p.fill("#s-w", "182"); await p.fill("#s-gw", "175");
   await p.click('[data-act="next"]');
+  // Lay out your week: step 2 no longer asks how many lifting days, so tick a third Lift day on the grid
+  await p.waitForSelector("#s-week");
+  await p.click('#s-week label.wk-l:has(input[name="liftDays"]:not(:checked))');
 }
 try {
   let {ctx, p, calls} = await page();
