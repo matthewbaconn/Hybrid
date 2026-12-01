@@ -112,6 +112,14 @@ what the change is, and then when I say yes, it should go right away ... I want 
   there too (money, member data, emails). Describe only what the diff does; never a member's details. Example:
   "The Today screen shows a short rest-day card on rest days. Members see one line and a stretch link, nothing else
   changes. To undo it, say undo 214."
+- Previews (Matthew, Dec 1, 11:29 AM: "I want a preview of what it looks like, or what it does, or how it works, in
+  simple, plain language, and then I'll approve it"): his HQ card shows a phone picture and a desktop picture of the
+  change next to the description. The gate takes them from the build it tested locally with
+  `node tests/preview_shots.mjs --url http://localhost:8000/<screen> --out <relay>/previews/pr-<n>/<head7>` (test
+  members only, never the live site or a real member) and won't pre-check without them. Make your PR easy to picture:
+  say in `## For Matthew` which screen to open (for example "Today, on a rest day"). If nothing changes on any screen
+  (an email's wording, an API rule), the description says what it does instead and the gate records why there's no
+  picture. There's no hosted preview link: a preview site would use the live API and member data.
 - The hourly gate tests a public PR exactly as before (every check, its own full test, the daily sign-up test green on
   main) but does not merge it; it leaves a "Ship gate: pre-checked" comment. Vesper then shows it on HQ Approvals with
   that description, only once every check on that exact commit is green. Anything red never reaches him: it goes back

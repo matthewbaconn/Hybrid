@@ -35,7 +35,8 @@ function freshItems(){ const t = now() - 600;
     "card:cd34": {id: "card:cd34", kind: "card", what: "spend $20 on a TEST ad", details: "", sha: "ddd", title: "spend $20 on a TEST ad", st: "waiting", at: t + 3},
     "ship:192": {id: "ship:192", kind: "ship", n: 192, sha: "eee192", title: "TEST gate change", st: "waiting", at: t + 4},
     "golive:300": {id: "golive:300", kind: "golive", n: 300, sha: "fff300", title: "TEST rest-day card", st: "waiting", at: t + 5,
-      details: "TEST The Today screen shows a rest-day card. Members see it on rest days. To undo it, say undo 300."}}; }
+      details: "TEST The Today screen shows a rest-day card. Members see it on rest days. To undo it, say undo 300.", shots: ["mobile", "desktop"]}}; }
+const PVJPG = "data:image/jpeg;base64," + fs.readFileSync(here("label.jpg")).toString("base64");   // stands in for the gate's preview
 const ownTap = it => it.kind === "card" && OWN.test((it.what || "") + "\n" + (it.details || ""));
 const lineOf = it => it.id + "|" + (it.sha || "");
 
@@ -64,6 +65,8 @@ async function run(){
       passkeys: creds.map(x => ({id: x.id.slice(0, 16), name: x.name, added: x.added, rp: x.rp})), rp_ids: ["localhost"],
       inbox: [{id: "n2", at: Date.now() / 1000 - 60, text: "TEST budget stop <b>bold</b>", kind: "budget", urgent: true, unread: true, tg: false},
               {id: "n1", at: Date.now() / 1000 - 600, text: "TEST installed #360\nline two", kind: "upgrade", urgent: false, unread: false, tg: false}]}});
+    if (c.t === "read" && c.q === "preview"){ const it = items[c.id];      // as vesper/golive.py preview(): waiting golive items only
+      return say(c, "completed", {result: it && it.kind === "golive" && it.st === "waiting" && (it.shots || []).includes(c.v) ? {img: PVJPG, v: c.v} : {none: "no preview of that kind for this change"}}); }
     if (c.t === "read") return say(c, "completed", {result: {title: "Finance", lines: ["burn"]}});
     if (c.t === "decline"){ for (const i of c.ids || []) if (items[i] && items[i].st === "waiting") Object.assign(items[i], {st: "declined", upd: now(), via: "HQ"}); return say(c, "completed", {say: "Declined 1. Nothing ran."}); }
     if (c.t === "approve"){ const chosen = (c.ids || []).map(i => items[i]);
@@ -130,6 +133,14 @@ async function run(){
   check(/Goes live when you approve #300/.test(t0) && await page.isVisible("[data-apid='golive:300'] p.live")
     && /To undo it, say undo 300/.test(await txt("[data-apid='golive:300'] p.live")) && await page.locator("[data-apid='golive:300'] details").count() === 0,
     "Dec 1: a public change shows its plain-language description in full, with how to undo it");
+  await wait(() => document.querySelectorAll("[data-apid='golive:300'] .shots img").length === 2, null, 8000);
+  { const alts = await page.locator("[data-apid='golive:300'] .shots img").evaluateAll(a => a.map(i => i.alt + "|" + (i.naturalWidth > 0) + "|" + i.src.slice(0, 23)));
+    const pvReads = cmds.filter(c => c.t === "read" && c.q === "preview");
+    check(alts.length === 2 && alts.every(a => /\|true\|data:image\/jpeg;base64,/.test(a)) && /phone/.test(alts[0]) && /computer/.test(alts[1])
+      && pvReads.length === 2 && pvReads.every(c => c.id === "golive:300") && await page.locator("[data-apid='ship:190'] .shots").count() === 0,
+      "Dec 1, 11:29 AM: a public change shows its phone and desktop previews next to the description (read through the mailbox)");
+    const stored = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+    check(!/data:image\/jpeg/.test(stored), "the preview pictures are never stored on the device"); }
   check(await page.isDisabled("[data-ap=all]") && await page.isVisible("[data-ap=enroll]"), "before Face ID is set up, Approve all is off and Set up Face ID shows");
   check(await page.locator("[data-apsel='card:cd34']").count() === 0 && await page.locator("[data-apsel='install:367']").count() === 1, "the money card has no checkbox (never in a batch)");
   await shot("1-list");
@@ -219,6 +230,9 @@ function serve(){ if (srvUrl) return srvUrl;
   return srvUrl = new Promise(k => srv.listen(0, "127.0.0.1", () => k(`http://localhost:${srv.address().port}`))); }
 
 await run();
+{ // the gate's preview pictures (tests/preview_shots.mjs): local build only, both JPEGs small enough for one HQ mailbox row
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [here("preview_shots.mjs"), "--selftest"], {encoding: "utf8", timeout: 120000});
+  check(r.status === 0, "preview_shots.mjs: refuses the live site, and makes a phone and a desktop JPEG under 25,000 bytes"); if (r.status) console.log(r.stdout + r.stderr); }
 console.log(ok.length + " passed, " + errs.length + " failed");
 if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
 console.log("HQ Approvals OK: Face ID setup, signed approvals, own-tap money, refused stale heads, keys never stored");

@@ -432,7 +432,7 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
 // Yes needs Face ID on this device; the HQ key alone can't approve. Money, public posts and deletes keep their own tap.
 // Declining needs no Face ID (saying no changes nothing). Nothing here is stored on this device.
-const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set()};
+const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), pv: {}};
 const apvLive = () => !!(S.tel && S.tel.apv);
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
@@ -448,6 +448,22 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
   AP.loading = true; AP.at = Date.now();
   const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
+// Dec 1, 11:29 AM (Matthew: "I want a preview of what it looks like, or what it does, or how it works"): a public change
+// shows the gate's phone and desktop pictures of the build it tested. Each is read through the sealed mailbox when the
+// card is drawn and kept in memory only (never on the device); a new head (upd) reads the new pictures.
+const PVW = {mobile: "On a phone", desktop: "On a computer"}, PVIMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + v; let r = AP.pv[k];
+  if (!r || (r.st === "failed" && Date.now() - (r.at || 0) > 60e3)){
+    r = AP.pv[k] = {st: "sending", at: Date.now()};
+    HQ.ask({t: "read", q: "preview", id: it.id, v}, true).then(x => { if (x) AP.pv[k] = x; else AP.pv[k] = {st: "failed", at: Date.now()}; draw(); },
+      () => { AP.pv[k] = {st: "failed", at: Date.now()}; draw(); }); }
+  const res = r.result || {}, img = r.st === "completed" && PVIMG.test(res.img || "") ? res.img : "";
+  const msg = img ? "" : r.st === "completed" || r.st === "failed" || r.st === "rejected" ? (res.none || "The picture couldn't be loaded.") : "Loading the picture…";
+  return `<figure class="shot ${v}">${img ? `<img src="${esc(img)}" alt="Preview: ${esc(PVW[v])}">` : `<div class="ph xs mut">${esc(msg)}</div>`}<figcaption class="xs mut">${esc(PVW[v])}</figcaption></figure>`; }
+function apShots(it){ if (it.kind !== "golive" || it.st !== "waiting") return "";
+  const vs = ["mobile", "desktop"].filter(v => (it.shots || []).includes(v));
+  if (!vs.length) return it.noshots ? `<p class="xs mut">Nothing to see on screen: ${esc(cut(it.noshots, 200))}</p>` : "";
+  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>`; }
 function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
 function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, can = L.faceid && apHost(L) && HQ.faceIdHere();
@@ -458,6 +474,7 @@ function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + 
     ${it.own_tap ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
     ${it.own_tap ? `<p class="why">Money, a public post or a delete: approve it on its own, never in Approve all.</p>` : ""}
     ${live ? `<p class="why live">${esc(cut(it.details, 900))}</p>` : ""}
+    ${apShots(it)}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
     ${it.note ? `<p class="xs mut">${esc(it.note)}</p>` : ""}
     ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
