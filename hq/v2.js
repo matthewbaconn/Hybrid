@@ -95,6 +95,7 @@ function build(){
   const act = h2.actions || null;
   if (act && act.used != null && act.used >= (act.cap || ACTIONS_CAP)) alerts.push({h: "bad", text: "GitHub Actions minutes for the month are used up (" + act.used + " of " + (act.cap || ACTIONS_CAP) + ")."});
   for (const r of m.incidents || []) if (r[1] === "critical") alerts.push({h: "bad", text: plain(r[3] || r[0] || "A critical incident is open.")});
+  if (window.HQ_SIGNUP_TEST) for (const a of window.HQ_SIGNUP_TEST()) alerts.push(a);   // daily sign-up test (hq/signup-test.js)
   return {m, hs, h2, P, sc, beats, alerts, late, retired, active, sp, spCap, spPct, ps, act, gate: gateItems(m), autos: autos(m), fails: failing(m)}; }
 
 function gateItems(m){ const P = m.P || {}, out = [], t = Date.now();
