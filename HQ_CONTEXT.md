@@ -13,7 +13,7 @@ numbers belong here.
 | **Founding 100** | The first 100 members before Jan 1, 2027 are free for life (`FOUNDING_MAX`, `FOUNDING_END` in the Worker). | `founding` in `/api/hq-state` |
 | **Garmin sync** | Workouts arrive from Garmin (and Strava, Apple Health). When both Garmin and Strava have a workout, the Garmin copy is kept. | Counted as training in activation and retention |
 | **Strong at 180** | The owner's own plan page. **Off limits**: HQ never reads, shows or changes it. | Not shown |
-| **Claude Duet** | Claude as the owner's chief of staff, on the Claude Ultra plan. Drafts outreach for approval; never sends on its own. | Heartbeat dot. Ultra usage % has no live source yet ("not connected yet"). The Growth tab's Duet usage panel shows runs and minutes per day for the scheduled Claude jobs; Duet's own chats, threads and routines show "Not tracked" |
+| **Claude Duet** | Claude as the owner's chief of staff, on the Claude Ultra plan. Drafts outreach for approval; never sends on its own. | Heartbeat dot. Ultra usage % has no live source yet ("not connected yet"). The Growth tab's Duet usage panel shows runs and minutes per day for the scheduled Claude jobs; Claude Duet's own work shows as pieces of work logged per day (one per thing its chats, threads and routines finish; Claude reports no minutes for Duet) |
 | **Vesper Relay** | Mileset's backend engine (separate `vesper-relay` repo). Runs the scheduled workers, the ship gate, the spend ledger and the encrypted HQ mailbox, and offers MCP tools to Claude. | Sealed heartbeat (`tel`) and sealed private office (`state`) in the HQ mailbox, plus `hq.json` / `hq-full.json` on the `vesper/hq-data` branch |
 | **Mac** | The owner's Mac. Vesper runs jobs on it with `trigger_mac`. | `hq2.dev.mac` in the office, if Vesper sends it |
 | **Stark** | The owner's Windows laptop. Vesper runs jobs on it with `trigger_stark`. | `hq2.dev.stark` |
@@ -78,7 +78,7 @@ Counts only, never names, emails or ids. Real members only (`REAL()`: no test or
 HQ already reads these if present; until then it says "not connected yet" or "not reporting yet", never a made-up number.
 - `hq2.dev.{mac,stark,govee}`: `{ts, ok, busy, on}` from each device's last check-in.
 - `hq2.scorecard`: the `read_worker_scorecard` object (`cards`, `retired`, `at`). Ranks the Worker Scorecard and counts active vs retired workers.
-- `P.use` (top level of the office, not `hq2`): `{days, roles: {role: [[runs, minutes] x7]}, duet: {today, from}}` from `status/log/*.jsonl` and the activity feed, last 7 ET days with today last. Feeds the Duet usage panel; without it the panel shows today and 7-day totals from `d` and `x.work7`.
+- `P.use` (top level of the office, not `hq2`): `{days, roles: {role: [[runs, minutes] x7]}, duet: {today, from, days: [count or null x7], full}}` from `status/log/*.jsonl` and the activity feed, last 7 ET days with today last. Feeds the Duet usage panel; without it the panel shows today and 7-day totals from `d` and `x.work7`.
 - `hq2.claude`: `{pct, reset_at}` for Claude Ultra usage. Without it the bar shows a countdown to Monday.
 - `hq2.actions`: `{used, cap}` GitHub Actions minutes for the month (budget 2,000).
 - `hq2.mrr`: monthly recurring revenue, once pricing is live.

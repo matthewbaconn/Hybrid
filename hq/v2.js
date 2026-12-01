@@ -66,7 +66,7 @@ function build(){
   if (cl && cl.pct != null){ const reset = cl.reset_at ? toMs(cl.reset_at) : nextMonday();
     beats.push({id: "claude", name: "Claude · Duet", h: cl.pct >= 90 ? "bad" : cl.pct >= 75 ? "warn" : "ok", note: Math.round(cl.pct) + "% of Ultra used · resets in " + dur(reset - Date.now())}); }
   else beats.push({id: "claude", name: "Claude · Duet", h: duA >= 0 && duA <= 86400 ? "ok" : "off",
-    note: (duA >= 0 ? (duA <= 86400 ? "active · " : "quiet · ") + "last activity " + agoS(duA) + " · " : "") + (useToday(P) != null ? "jobs " + useToday(P).toLocaleString() + " min today" : "usage not tracked")});
+    note: (duA >= 0 ? (duA <= 86400 ? "active · " : "quiet · ") + "last activity " + agoS(duA) + " · " : "") + (useToday(P) != null ? "jobs " + useToday(P).toLocaleString() + " min" + (duetToday(P) != null ? " · Duet " + duetToday(P).toLocaleString() + " done" : "") + " today" : du && du.n24 != null ? "Duet " + du.n24 + " done in 24h" : "usage not tracked")});
   // his Mac and Stark's laptop sleep or get shut: a day without a check-in is "asleep or off" (grey), never an error
   const dev = h2.dev || {};
   for (const [id, name] of [["mac", "Mac"], ["stark", "Stark"], ["govee", "Govee lights"]]){ const d = dev[id];
@@ -101,6 +101,7 @@ function build(){
 // today's minutes of scheduled Claude work (Vesper's run log, P.use), for the heartbeat tile; null when Vesper hasn't sent it
 function useToday(P){ const U = P && P.use; if (!U || !Array.isArray(U.days) || !U.days.length || !U.roles) return null;
   return Object.values(U.roles).reduce((a, v) => a + (+((v[U.days.length - 1] || [])[1]) || 0), 0); }
+function duetToday(P){ const D = P && P.use && P.use.duet; return D && Array.isArray(D.days) && D.days.length ? +D.days[D.days.length - 1] || 0 : null; }
 function gateItems(m){ const P = m.P || {}, out = [], t = Date.now();
   for (const p of m.needs) out.push({key: "pr:" + p.n, kind: "pr", n: p.n, pr: p, url: p.url, title: plain(p.t),
     why: plain(String(p.b || "").replace(/^\s*NEEDS MATTHEW:?\s*/i, "").split(/\n\s*\n/)[0]).slice(0, 260)});
@@ -439,11 +440,25 @@ function vUsage(){ const u = usage(), du = M.h2.duet || null;
     h += `<h3>By job</h3><table><thead><tr><th>Job</th><th>Today</th><th>Last 7 days</th></tr></thead><tbody>${R.filter(r => r.t[0] || r.t[1] || (r.w && (r.w[0] || r.w[1]))).map(r =>
       `<tr data-use="${esc(r.id)}"><td>${esc(ROLE(r.id))}</td><td class="num">${r.t[0] || r.t[1] ? esc(plural(r.t[0], "run")) + " · " + esc(fmtN(r.t[1])) + " min" : "–"}</td><td class="num">${r.w ? esc(plural(r.w[0], "run")) + " · " + esc(fmtN(r.w[1])) + " min" : "–"}</td></tr>`).join("")}</tbody></table>`
       + `<p class="xs dim" style="margin:8px 0 0">Minutes run from each job's start to its finish, from Vesper's run log. A job still running counts as a run, and its minutes land when it finishes.</p>`; }
-  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
-  const dc = u && u.duet && u.duet.today != null ? (toMs(u.duet.from) <= d0.getTime() ? "" : "at least ") + plural(+u.duet.today || 0, "update") : "";
-  h += `<h3>Claude Duet itself</h3><p class="nc"><span class="pill" data-h="off">Not tracked</span> Your main chat, its threads and Duet's routines (the 7:30 brief, 4:30 sweep, check-ins and reply watch) don't record when they start or finish, and there's no plan usage feed HQ can read, so there are no runs or minutes to show for them.</p>`;
-  const la = du && du.t ? toMs(du.t) : NaN;
-  if (dc || la > 0) h += `<p class="xs mut" style="margin:6px 0 0">${dc ? "Today Duet wrote " + esc(dc) + " to the shared activity log" + (la > 0 ? ", the last one " + esc(ago(la)) : "") + "." : "Duet's last activity was " + esc(ago(la)) + "."}</p>`;
+  // Dec 1 (Matthew: "fix duet usage tracker"): Duet's own part used to read "Not tracked". Claude reports no minutes
+  // for Duet, but every chat, thread and routine logs one line per piece of work it finishes, and Vesper now keeps a
+  // lasting per-day tally of those lines (use.duet.days, `full` = first day counted in full). That is what shows here.
+  const DU = u && u.duet, la = du && du.t ? toMs(du.t) : NaN, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  h += `<h3>Claude Duet itself</h3>`;
+  if (DU && Array.isArray(DU.days) && Array.isArray((M.P.use || {}).days) && DU.days.length === M.P.use.days.length){
+    const D = M.P.use.days, full = DU.full == null ? D.length : +DU.full, first = DU.days.findIndex(v => v != null);
+    const today = +DU.days[D.length - 1] || 0, wk = DU.days.reduce((a, v) => a + (+v || 0), 0), part = full > first || first > 0;
+    h += `<div class="kv"><div><span>Today</span><b class="num">${esc(fmtN(today))}</b><span>${today === 1 ? "piece" : "pieces"} of work logged${full >= D.length ? " since counting began" : ""}</span></div>`
+      + `<div><span>Last 7 days</span><b class="num">${esc(fmtN(wk))}</b><span>${part ? "at least, counting began " + esc(dayLbl(D[Math.max(0, first)])) : "pieces of work logged"}</span></div>`
+      + `<div><span>Last activity</span><b>${la > 0 ? esc(ago(la)) : "–"}</b><span>${la > 0 && Date.now() - la <= 86400000 ? "active today" : "quiet"}</span></div></div>`;
+    if (first >= 0 && first < D.length - 1){ const rows = D.slice(first).map((d, i) => ({d, v: [+DU.days[first + i] || 0]}));
+      if (!("duet" in PU.sel)) PU.sel.duet = rows.length - 1;
+      h += vchart("duet", rows, [{cls: "s-sky", label: "Work Duet logged", one: "piece of work", many: "pieces of work"}], {span: "Last " + rows.length + " days"}); }
+    else h += `<p class="xs mut" style="margin:10px 0 0">The day-by-day chart fills in from tomorrow.</p>`;
+    h += `<p class="xs dim" style="margin:8px 0 0">One for each thing your main chat, a thread or a routine (the 7:30 brief, 4:30 sweep, check-ins and reply watch) finished and logged. Claude doesn't report how many minutes Duet uses, so this counts work, not time.</p>`; }
+  else { const dc = DU && DU.today != null ? (toMs(DU.from) <= d0.getTime() ? "" : "at least ") + plural(+DU.today || 0, "piece") + " of work" : "";
+    h += `<p class="xs mut" style="margin:0">${dc ? "Today Duet logged " + esc(dc) + (la > 0 ? ", the last " + esc(ago(la)) : "") + ". The day-by-day count appears once Vesper's next update is installed."
+      : la > 0 ? "Duet's last activity was " + esc(ago(la)) + ". The day-by-day count appears once Vesper's next update is installed." : "Waiting for Duet's first logged work."}</p>`; }
   return h + `</section>`; }
 // Partner run clubs and gyms (Nov 29): each has a Founding page whose links tag sign-ups club_<slug> / gym_<slug>
 // (tools/partner-pages.mjs, home/founding/partners.json). Joins that list to the live per-source counts, so a partner
