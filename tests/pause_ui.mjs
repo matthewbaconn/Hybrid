@@ -26,7 +26,7 @@ const b = await chromium.launch();
 async function open(j){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), saved = [];
   p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
-  await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ck-" + new Date().toISOString().slice(0, 10), "1"); } catch(e){} });
+  await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-new", "9999"), localStorage.setItem("hy-nod1p", "1")); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ck-" + new Date().toISOString().slice(0, 10), "1"); } catch(e){} });
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()).pathname;
     if (u === "/api/profile" && r.request().method() === "PUT") saved.push(JSON.parse(r.request().postData()).profile);

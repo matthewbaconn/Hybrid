@@ -25,7 +25,7 @@ const b = await chromium.launch();
 // one browser context per case; init = localStorage to set before the app loads, iphone = Safari tab without web push
 async function open({profile, init = {}, iphone = false}){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, ...(iphone ? {userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"} : {})});
-  await ctx.addInitScript(([init, iphone]) => { try { localStorage.setItem("hp-token", "test"); for (const k in init) if (localStorage.getItem(k) == null) localStorage.setItem(k, init[k]); /* first load only: a reload keeps what the app saved */ } catch(e){}
+  await ctx.addInitScript(([init, iphone]) => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nod1p", "1"); for (const k in init) if (localStorage.getItem(k) == null) localStorage.setItem(k, init[k]); /* first load only: a reload keeps what the app saved */ } catch(e){}
     if (iphone){ try { delete window.PushManager; } catch(e){} }
     // headless Chromium reports "denied"; a phone that was never asked reports "default"
     else try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){} }, [init, iphone]);

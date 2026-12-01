@@ -394,6 +394,9 @@ button{cursor:pointer}
 .wrng{margin-left:auto;display:flex;gap:2px;background:var(--sunk);border-radius:6px;padding:2px}.wrng button{border:0;background:none;color:var(--muted);font:600 12px var(--f-body);padding:5px 9px;border-radius:5px}.wrng button.on{background:var(--card,#1a1d24);color:var(--ink)}
 .wsum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 8px;font-size:13px;color:var(--muted)}.wsum b{color:var(--ink);font:700 16px var(--f-display)}
 .nask{text-align:center;padding-top:26px}.nask h2{font:700 21px/1.2 var(--f-display);margin:12px 0 8px}.nask p{color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 18px}.nask .btn+.btn{margin-top:8px}
+.d1p .d1p-k{margin:0;font:800 12px/1 var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:#BE383E}.d1p h2{margin:8px 0 2px}
+.d1p-w{display:grid;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#2B0B0D,#160709);border:1px solid #5a1a1e}.d1p-w span{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#D4585C}.d1p-w b{font:700 19px/1.25 var(--f-display);color:#fff}.d1p-w em{font-style:normal;font-size:13.5px;color:var(--muted)}
+.d1p p{margin:4px 0 6px}.d1p .d1p-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;background:#BE383E;border-color:#BE383E;font-size:16.5px}.d1p .d1p-go svg{width:18px;height:18px}.d1p .linkbtn{justify-self:center;margin-top:2px}
 .nask-i{width:54px;height:54px;margin:0 auto;border-radius:14px;background:var(--accent);display:grid;place-items:center;color:#fff}.nask-i svg{width:26px;height:26px}
 .mlist li{align-items:flex-start}.mlist .fi span{display:block}.mtags{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .cityrow{display:flex;gap:8px}.cityrow input{flex:1;min-width:0}.cityrow .btn{flex:none;padding:0 12px;font-size:14px}
@@ -3164,6 +3167,39 @@ function firstCard(day){
     '<div class="row"><button class="btn primary" type="button" data-act="fwsee" data-date="' + nx.date + '">' + ic("cal") + 'See it in your plan</button>' +
     (watchAsk() ? '<button class="btn" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + 'Link your watch</button>' : '') + '</div></section>';
 }
+/* Day 1 prompt (Vesper experiment app-d1-prompt, Matthew, Dec 1, 2026: "Start all three"; 6 members had a plan and no
+   first workout). The Day-1 button on Today's card is easy to scroll past, so on a workout day a member who has never
+   checked off or synced a workout gets one sheet when the app opens: today's session and one button that starts it (runs
+   with steps open Start with my phone, lift days open the session). Once a day, on 3 different days at most, never on
+   top of another sheet, gone after the first workout. Nothing leaves the app: no email, no push. What the member did
+   with it (d1p = shown, then tap or skip, plus the day it first showed) goes to their own settings so the nightly can
+   count it (funnel_daily.exp, totals only) and Vesper can grade it at day 7. */
+const D1P_MAX = 3;
+let d1pOn = false, d1pRep = {};
+function d1pReport(k){
+  if (mode !== "account" || d1pRep[k] || (k !== "shown" && uset.d1p === "tap")) return;
+  d1pRep[k] = 1; api("PUT", "/api/settings", {d1p: k}).then(j => { uset = j.settings || uset; }).catch(() => {});
+}
+function d1Prompt(){
+  if (!API || mode !== "account" || !plan || setup || authv || $(".back") || !me || !me.id) return;
+  const x = dayOne(); if (!x || x.built) return;   // the day the plan is built, the first-plan sheet already leads with Day 1
+  let off = ""; try { off = localStorage.getItem("hy-nod1p") || ""; } catch(e){} if (off) return;   // hy-nod1p: automated tests of other screens
+  const u8 = me.id.slice(0, 8); let st = ""; try { st = localStorage.getItem("hy-d1p") || ""; } catch(e){}
+  let [last, n, who] = st.split(" "); if (who !== u8){ last = ""; n = 0; }   // another account used this phone
+  n = +n || 0; if (last === TODAY || Math.max(n, +uset.d1p_n || 0) >= D1P_MAX) return;
+  try { localStorage.setItem("hy-d1p", TODAY + " " + (n + 1) + " " + u8); } catch(e){}
+  d1pOn = true; d1pReport("shown");
+  const s = x.s, lift = s.type === "lift", tt = estTime(s), min = lift ? s.min || 50 : tt ? Math.max(5, Math.round(tt / 300) * 5) : null;
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask d1p" role="dialog" aria-modal="true" aria-labelledby="d1p-h"><p class="d1p-k">Day 1</p>' +
+    '<h2 id="d1p-h">' + 'Your first workout is today' + '</h2>' +
+    '<div class="d1p-w"><span>' + esc(TYPE[s.type] || "Workout") + '</span><b>' + esc(s.title.split(" ·")[0]) + '</b>' +
+    '<em>' + [min ? 'About ' + min + ' min' : '', !lift && s.mi && !minOnly(s) ? s.mi + ' mi' : '', lift && s.steps ? s.steps.length + ' exercises' : ''].filter(Boolean).join(' · ') + '</em></div>' +
+    '<p>' + (x.play ? 'Start with my phone talks you through every step. No watch needed.' : lift ? 'Every exercise, set and rep is written out. Open it and go.' : 'Every step is written out. Open it and go.') + ' The first one is the hardest to start.</p>' +
+    '<button class="btn primary block d1p-go" type="button" data-act="d1pgo" data-key="' + x.key + '">' + ic(x.play ? "run" : "bolt") + (x.play ? 'Start it now' : 'Open today\'s workout') + '</button>' +
+    '<button class="linkbtn" type="button" data-act="d1pskip">Not today</button></div>';
+  document.body.appendChild(b);
+}
 /* Where did this member hear about Mileset? Asked at sign-up of every new member (Nov 29; srcAsk below). Optional since
    Nov 29 (Matthew: "yes" to letting new members skip it): no pick sends "skip", so Today doesn't ask again.
    Tapping the picked answer again clears it. Members who signed up before that, with no ?src= tag, get it once here on Today, optional (features.source). */
@@ -4353,7 +4389,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "149";
+const APP_VERSION = "150";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4475,8 +4511,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-11-30.4";
+const NEW_ID = "2026-12-01";
 const NEWS = [
+  ["bolt", "Day 1 opens with a Start button", "Haven't done your first workout yet? On a workout day, Mileset opens with today's session and one button to start it. Start with my phone talks you through runs, no watch needed.", null, null, "2026-12-01"],
   ["spark", "Tell your coach what you want", "Starting a plan, or changing yours in Settings > Race, training days and lifting? Type something like \"get strong and get faster\" or \"run 10 miles a week and lose weight\" and tap Fill it in. Setup fills itself in and shows what it understood, so you can change anything.", "settings", null, "2026-11-30.4"],
   ["cal", "Lay out your own week", "Open Settings > Race, training days and lifting and go to the last step. Tick Run, Lift or both for each day, leave a day blank to rest, and the plan follows it exactly, runs and lifts on the same day included.", "settings", null, "2026-11-30.3"],
   ["help", "One quick question after your first week", "A week after you join, Today asks what almost made you quit (or what's kept you from starting). One tap, and it points you to what helps: a lighter plan, a pause, today's workout or linking your watch.", null, null, "2026-11-30.2"],
@@ -4554,7 +4591,7 @@ function wnPill(on){
   document.body.appendChild(b);
 }
 function askNotif(first){
-  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back")) return;
+  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || (d1pOn && !first)) return;   // the Day 1 prompt was this open's one ask
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
   if (ios && !(first && isIOS && !standalone())) return;
   const denied = !ios && Notification.permission === "denied"; let last = 0; try { last = +localStorage.getItem("hy-nask") || 0; } catch(e){}
@@ -5238,6 +5275,8 @@ document.addEventListener("click", ev => {
     return;
   }
   if (/^cyc/.test(act) && cycAct(act, a)) return;
+  if (act === "d1pgo"){ d1pReport("tap"); closeMenu(); const x = dayOne(); if (x && x.key === a.dataset.key && x.play) playerOpen(x.s, x.key); else go("session"); return; }
+  if (act === "d1pskip"){ d1pReport("skip"); closeMenu(); return; }
   if (act === "d1start"){ if ($(".back")) closeMenu(); const x = dayOne(); if (x && x.key === a.dataset.key && x.play) playerOpen(x.s, x.key); else go("session"); return; }
   if (act === "play"){ const [d, i] = [a.dataset.key.slice(0, 10), +a.dataset.key.slice(11)], day = dayOf(d), sx = day && day.sessions[i]; if (sx) playerOpen(sx, a.dataset.key); return; }
   if (act === "runby"){
@@ -5508,7 +5547,7 @@ function hideSplash(){
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } if (movedHere) setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } if (movedHere) setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); autoSync(true); setTimeout(d1Prompt, 650); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 })();
 </script>

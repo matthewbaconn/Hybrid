@@ -1007,6 +1007,18 @@ async function q7Counts(env){
   const out = {}; for (const r of rows) if (Q7_ANSWERS.includes(r.a)) out[(r.k === "start" ? "start" : "quit") + ":" + r.a] = r.n || 0;
   return out;
 }
+// In-app experiments (migration 0041), totals only, real members with a plan only. app-d1-prompt (Dec 1): the Day 1 sheet.
+// "trained" = a check-off or a synced/logged workout on or after the day the sheet first showed (same workout rule as
+// funnelCounts); "trained_7d" = within 7 days of that day, the window Vesper grades on.
+async function expCounts(env){
+  const P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", A = "json_extract(st.data, '$.d1p_at')";
+  const T = w => "(EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= " + A + w("substr(d.key, 1, 10)") + ") OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + A + w("a.date") + "))";
+  const r = await env.DB.prepare("SELECT COUNT(*) AS shown, SUM(json_extract(st.data, '$.d1p') = 'tap') AS tapped, SUM(json_extract(st.data, '$.d1p') = 'skip') AS skipped, " +
+    "SUM(" + T(() => "") + ") AS trained, SUM(" + T(c => " AND " + c + " < date(" + A + ", '+7 days')") + ") AS trained_7d, MIN(" + A + ") AS since " +
+    "FROM settings st JOIN users u ON u.id = st.user_id WHERE " + REAL("u.") + " AND " + P + " AND " + A + " IS NOT NULL").first();
+  return {"app-d1-prompt": {shown: r && r.shown || 0, tapped: r && r.tapped || 0, skipped: r && r.skipped || 0, trained: r && r.trained || 0, trained_7d: r && r.trained_7d || 0, since: r && r.since || null}};
+}
 async function saveFunnelDaily(env){
   const f = await funnelCounts(env), now = new Date().toISOString();
   let bySrc = null; try { bySrc = JSON.stringify(await sourceCounts(env)); } catch(e){ console.log("by_source", e && e.message); }
@@ -1017,11 +1029,13 @@ async function saveFunnelDaily(env){
   // before migration 0038 (by_source), 0037 (partner ask) or 0036 (stuck split) runs, the older columns still get today's row
   const pmv = [...stuck, f.pm_shown, f.pm_sent, f.pm_skip];
   let q7 = null; try { q7 = JSON.stringify(await q7Counts(env)); } catch(e){ console.log("q7", e && e.message); }
-  // before migration 0040 (q7) runs, the row is written without it
-  try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7", [...pmv, bySrc, q7]); }
+  let exp = null; try { exp = JSON.stringify(await expCounts(env)); } catch(e){ console.log("exp", e && e.message); }
+  // before migration 0041 (exp) or 0040 (q7) runs, the row is written without them
+  try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, exp", [...pmv, bySrc, q7, exp]); }
+  catch(ex){ try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7", [...pmv, bySrc, q7]); }
   catch(eq){ try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source", [...pmv, bySrc]); }
   catch(e0){ try { await put(sc + ", pm_shown, pm_sent, pm_skip", pmv); }
-  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } }
+  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } }
 }
 
 async function cron(env, ctx){
@@ -2036,6 +2050,9 @@ async function route(req, env, path, ctx){
     // the partner ask (#146): shown, then sent or skip; the first answer stands (counts only, see funnelCounts)
     if (["shown", "sent", "skip"].includes(b.pm) && cur.pm !== "sent" && cur.pm !== "skip" && !(b.pm === "shown" && cur.pm)){ next.pm = b.pm; next.pm_at = now().slice(0, 10); }
     // the day-7 question (backlog #4): one answer from a fixed list, which question it answered, the day; the first answer stands
+    // the Day 1 prompt (experiment app-d1-prompt): shown (the first day it showed, and on how many days), then tap or skip; a tap stands
+    if (b.d1p === "shown"){ if (!cur.d1p) next.d1p = "shown"; if (!cur.d1p_at) next.d1p_at = now().slice(0, 10); if (cur.d1p_day !== now().slice(0, 10)){ next.d1p_day = now().slice(0, 10); next.d1p_n = Math.min(99, (+cur.d1p_n || 0) + 1); } }
+    if ((b.d1p === "tap" || b.d1p === "skip") && cur.d1p !== "tap"){ next.d1p = b.d1p; if (!cur.d1p_at) next.d1p_at = now().slice(0, 10); }
     if (Q7_ANSWERS.includes(b.q7) && !cur.q7){ next.q7 = b.q7; next.q7k = b.q7k === "start" ? "start" : "quit"; next.q7_at = now().slice(0, 10); }
     // the member's own yes or no to the AI coach, with when they gave it (see aiState)
     if (typeof b.ai === "boolean" && b.ai !== cur.ai){ next.ai = b.ai; next.ai_at = now(); await logEvent(env, "ai_consent", true, b.ai ? "on" : "off"); }
@@ -2263,8 +2280,8 @@ async function route(req, env, path, ctx){
   }
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
-    let q7 = {}; try { q7 = await q7Counts(env); } catch(e){}
-    return {funnel: await funnelCounts(env), q7};
+    let q7 = {}, exp = {}; try { q7 = await q7Counts(env); } catch(e){} try { exp = await expCounts(env); } catch(e){}
+    return {funnel: await funnelCounts(env), q7, exp};
   }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");

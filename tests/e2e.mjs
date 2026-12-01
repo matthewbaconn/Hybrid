@@ -66,7 +66,7 @@ const ensure = async (sel, sc) => { if (!(await page.$(sel))) await open(sc); };
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({viewport: {width: 390, height: 844}, userAgent: iPhone, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
-await ctx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); } catch(e){} });   // skip the "turn on notifications?" pop-up
+await ctx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Date.now())); (localStorage.setItem("hy-nonew", "1"), localStorage.setItem("hy-nod1p", "1")); } catch(e){} });   // skip the "turn on notifications?" pop-up
 const page = await ctx.newPage();
 const consoleErrors = [];
 page.on("pageerror", e => consoleErrors.push("[" + step + "] " + e.message));
@@ -879,7 +879,7 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   await swipeBack(page); if (await page.$(".adet-h")) out.push("iPhone: the swipe left the workout open"); if (!(await page.isVisible("#tabbar"))) out.push("iPhone: the swipe on a workout left the app");
   // Android: the phone's own Back closes the open screen, and a swipe with the phone's Back on the same gesture is one Back
   const actx = await browser.newContext({viewport: {width: 390, height: 844}, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 Playwright MilesetTest", deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await ctx.storageState()});
-  await actx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); } catch(e){} });
+  await actx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Date.now())); (localStorage.setItem("hy-nonew", "1"), localStorage.setItem("hy-nod1p", "1")); } catch(e){} });
   try {
     const ap = await actx.newPage(), atab = async t => { await ap.click('#tabbar [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});

@@ -26,7 +26,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z"}, profile, activities: [], done: [], features: {}, strava: {available: false, connected: false}, source: "ig"}});
   return r.fulfill({json: {}});
 });
-await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
+await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-new", "9999"), localStorage.setItem("hy-nod1p", "1")); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
 try {
   await p.goto("http://localhost:8096/"); await p.waitForTimeout(800);
   const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");

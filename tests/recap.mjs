@@ -47,7 +47,7 @@ async function open(src, opt = {}){
     if (u.pathname === "/api/ask") return r.fulfill({json: {answer: "Sleep, easy carbs and an easy 3 tomorrow.", actions: []}});
     return r.fulfill({json: {ok: true}});
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
+  await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-nonew", "1"), localStorage.setItem("hy-nod1p", "1")); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
   await p.goto("http://localhost:8097/index.html" + (opt.hash == null ? "#recap=a-today" : opt.hash));
   return {p, ctx, calls};
 }

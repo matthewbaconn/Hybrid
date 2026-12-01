@@ -45,6 +45,15 @@ try {
   ok(!(await q7("Synced", {q7: "<b>free text</b>", q7k: "quit"})).q7, "day-7: only the fixed answers are kept (free text ignored)");
   qs = await q7("Synced", {q7: "time", q7k: "nonsense"}); ok(qs.q7 === "time" && qs.q7k === "quit", "day-7: an unknown question kind falls back to quit");
   await q7("Old", {q7: "time", q7k: "start"}); await q7("Robot", {q7: "sync", q7k: "start"});
+  // Day 1 prompt (experiment app-d1-prompt, migration 0041): shown (first day kept, days counted), then tap or skip; a tap stands
+  let dp = await q7("Old", {d1p: "shown"}); ok(dp.d1p === "shown" && dp.d1p_at === day(0) && dp.d1p_n === 1, "Day 1 prompt shown: saved with the day it first showed (" + JSON.stringify([dp.d1p, dp.d1p_at, dp.d1p_n]) + ")");
+  ok((await q7("Old", {d1p: "shown"})).d1p_n === 1, "Day 1 prompt: shown twice the same day counts one day");
+  ok((await q7("Old", {d1p: "skip"})).d1p === "skip", "Day 1 prompt: Not today = skip");
+  await q7("Planonly", {d1p: "shown"}); ok((await q7("Planonly", {d1p: "tap"})).d1p === "tap", "Day 1 prompt: Start = tap");
+  dp = await q7("Planonly", {d1p: "skip"}); ok(dp.d1p === "tap" && (await q7("Planonly", {d1p: "shown"})).d1p === "tap", "Day 1 prompt: a tap stands (a later skip or shown doesn't overwrite it)");
+  ok((await q7("Checked", {d1p: "<script>"})).d1p === undefined, "Day 1 prompt: unknown values are ignored");
+  dp = await q7("Checked", {d1p: "tap"}); ok(dp.d1p === "tap" && dp.d1p_at === day(0), "Day 1 prompt: a tap without a shown first still gets its day");
+  await q7("Robot", {d1p: "tap"}); await q7("Noplan", {d1p: "shown"});   // test account and a member with no plan: never counted
   await pm("Robot", "sent");   // test account: never counted
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
   sql(`INSERT OR IGNORE INTO not_members (user_id, why, created) VALUES ('${id.Owner}', 'owner', '${day(0)}');`);
@@ -105,7 +114,8 @@ try {
   sql(`INSERT INTO done (user_id, key) VALUES ('${id.Planonly}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Planonly}', '${day(-8)}-1');
        INSERT INTO done (user_id, key) VALUES ('${id.Checked}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Checked}', '${day(-10)}-1');
        INSERT INTO done (user_id, key) VALUES ('${id.Noplan}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Noplan}', '${day(-9)}-0');
-       INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-9)}-0');`);
+       INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-10)}-0'); INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-9)}-0');
+       UPDATE settings SET data = json_set(data, '$.d1p_at', '${day(-9)}') WHERE user_id IN ('${id.Old}', '${id.Planonly}', '${id.Checked}', '${id.Robot}', '${id.Noplan}');`);
   await tick();
   let bsw = {}; try { bsw = JSON.parse((sql("SELECT by_source FROM funnel_daily ORDER BY day DESC LIMIT 1")[0] || {}).by_source || "{}"); } catch(e){}
   const sw = k => Object.values(bsw).reduce((a, v) => a + (v[k] || 0), 0);
@@ -115,6 +125,13 @@ try {
   ok(sw("trained") === (sql("SELECT trained FROM funnel_daily ORDER BY day DESC LIMIT 1")[0] || {}).trained, "per-source trained still adds up to funnel_daily.trained");
   let q7d = {}; try { q7d = JSON.parse((sql("SELECT q7 FROM funnel_daily ORDER BY day DESC LIMIT 1")[0] || {}).q7 || "{}"); } catch(e){}
   ok(q7d["quit:hard"] === 1 && q7d["quit:time"] === 1 && q7d["start:time"] === 1 && !q7d["start:sync"] && Object.keys(q7d).length === 3, "funnel_daily.q7: totals per question:answer, test accounts left out (" + JSON.stringify(q7d) + ")");
+  // Day 1 prompt totals, all first shown 9 days ago: Planonly (tap) trained the next day (inside 7 days); Checked (tap) trained
+  // 8 days later (counts as trained, not trained_7d; its day-10 check-off came before the prompt); Old (skip) never trained.
+  // Robot (test account) and Noplan (no plan) are left out.
+  let ex = {}; try { ex = JSON.parse((sql("SELECT exp FROM funnel_daily ORDER BY day DESC LIMIT 1")[0] || {}).exp || "{}")["app-d1-prompt"] || {}; } catch(e){}
+  ok(ex.shown === 3 && ex.tapped === 2 && ex.skipped === 1 && ex.trained === 2 && ex.trained_7d === 1 && ex.since === day(-9), "funnel_daily.exp app-d1-prompt: shown 3, tapped 2, skipped 1, trained 2, trained within 7 days 1 (" + JSON.stringify(ex) + ")");
+  const ow2 = await (await fetch(API + "/api/admin/funnel", {headers: {Authorization: "Bearer " + tok.Owner}})).json();
+  ok(ow2.exp && ow2.exp["app-d1-prompt"] && ow2.exp["app-d1-prompt"].shown === 3, "owner's /api/admin/funnel also returns the experiment totals");
 } catch(e){ ok(false, "test crashed: " + (e && e.message) + " " + (e && e.cause && e.cause.message) + " " + (e && e.stack || "").split("\n").slice(1,3).join(" ")); }
 stop();
 console.log(failed ? failed + " check(s) failed" : "ALL PASS");

@@ -30,7 +30,7 @@ async function page(share){
     if (u.pathname === "/api/invites") return r.fulfill({json: {joined: have, plan: have, reward: {have, need: 2, earned: have >= 2, requested: null}}});
     return r.fulfill({json: {ok: true}});
   });
-  await ctx.addInitScript(sh => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){}
+  await ctx.addInitScript(sh => { try { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-new", "9999"), localStorage.setItem("hy-nod1p", "1")); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){}
     window.__shared = []; if (sh) navigator.share = d => { window.__shared.push(d.text); return Promise.resolve(); }; }, share);
   return {ctx, p};
 }
@@ -83,7 +83,7 @@ try {
   t(!(await p.$(".pmc")), "a check-off and a synced run on the same day count once");
   left = 0; await open(p, base({done: days(4)}));
   t(!(await p.$(".pmc")), "no Founding 100 spots left: no ask");
-  left = 83; have = 1; await p.evaluate(() => localStorage.clear()); await p.evaluate(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); });
+  left = 83; have = 1; await p.evaluate(() => localStorage.clear()); await p.evaluate(() => { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-new", "9999"), localStorage.setItem("hy-nod1p", "1")); });
   await open(p, base({done: days(3)}));
   t(/1 of 2/.test(await p.$eval(".pmc", e => e.innerText).catch(() => "")), "a member already part-way to the reward sees 1 of 2");
   await ctx.close();

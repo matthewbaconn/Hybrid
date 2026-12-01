@@ -24,7 +24,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   if (m === "PUT" && u.pathname === "/api/profile"){ saved = JSON.parse(r.request().postData()).profile; return r.fulfill({json: {ok: true}}); }
   return r.fulfill({json: {}});
 });
-await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
+await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-nonew", "1"), localStorage.setItem("hy-nod1p", "1")); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
 const draft = () => p.evaluate(() => JSON.parse(localStorage.getItem("hp-setup") || "null"));
 const title = () => p.innerText("h2.sec-t");
 try {

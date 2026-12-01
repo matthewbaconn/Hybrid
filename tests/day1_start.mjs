@@ -35,7 +35,7 @@ async function open(j, {asked = true, wait = true, morning = false} = {}){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage();
   if (morning){ const m = new Date(); m.setHours(8, 5, 0, 0); await p.clock.setFixedTime(m); }   // 8am: the morning check-in survey shows
   p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
-  await ctx.addInitScript(asked => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); if (asked) localStorage.setItem("hy-nask", String(Date.now())); } catch(e){}
+  await ctx.addInitScript(asked => { try { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-new", "9999"), localStorage.setItem("hy-nod1p", "1")); if (asked) localStorage.setItem("hy-nask", String(Date.now())); } catch(e){}
     try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){} }, asked);
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()).pathname;

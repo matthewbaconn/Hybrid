@@ -30,7 +30,7 @@ async function page(){
     if (u.pathname === "/api/invites") return r.fulfill({json: {joined: 0, plan: 0, reward: {have: 0, need: 2}}});
     return r.fulfill({json: {ok: true}});
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
+  await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-new", "9999"), localStorage.setItem("hy-nod1p", "1")); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
   return {ctx, p};
 }
 const open = async (p, j) => { me = j; await p.goto("http://localhost:8097/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(900); };

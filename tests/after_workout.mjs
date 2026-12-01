@@ -32,7 +32,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   if (m === "PUT" && /\/api\/activity\/.+\/name/.test(u.pathname)){ renamed = JSON.parse(r.request().postData()).name; return r.fulfill({json: {name: renamed, src_name: "Morning Run"}}); }
   return r.fulfill({json: {}});
 });
-await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){}
+await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); (localStorage.setItem("hy-nonew", "1"), localStorage.setItem("hy-nod1p", "1")); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){}
   window.__shared = null; navigator.canShare = () => true; navigator.share = async d => { const f = d.files[0]; const bm = await createImageBitmap(f); const oc = new OffscreenCanvas(bm.width, bm.height), g = oc.getContext("2d"); g.drawImage(bm, 0, 0); window.__shared = {name: f.name, w: bm.width, h: bm.height, corner: g.getImageData(4, 4, 1, 1).data[3]}; }; });
 await p.goto("http://localhost:8098/index.html");
 const sheet = await p.waitForSelector(".back.apl .apls", {timeout: 10000}).catch(() => null);

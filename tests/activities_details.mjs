@@ -11,7 +11,7 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 const b = await chromium.launch(), p = await b.newPage({viewport: {width: 390, height: 844}});
 const errs = []; p.on("pageerror", e => errs.push(e.message));
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap/, r => r.abort());
-await p.addInitScript(() => { try { localStorage.setItem("hy-nonew", "1"); } catch(e){} });
+await p.addInitScript(() => { try { (localStorage.setItem("hy-nonew", "1"), localStorage.setItem("hy-nod1p", "1")); } catch(e){} });
 await p.goto("http://localhost:8097/index.html?local=1");
 await p.click('[data-act="sample"]'); await p.waitForSelector(".hub-hero");
 await p.evaluate(() => { const b = [...document.querySelectorAll("nav button, .tabbar button, [data-tab]")].find(x => /activit/i.test(x.textContent + (x.dataset.tab || ""))); b && b.click(); });
