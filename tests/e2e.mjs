@@ -74,11 +74,14 @@ page.on("pageerror", e => consoleErrors.push("[" + step + "] " + e.message));
 // problem, not the app's (Nov 15 nightly: open-meteo timed out -> 2 false failures on a commit that passed an hour before).
 const OUTSIDE = /open-meteo\.com/;
 const outsideTrouble = [];
-if (process.env.E2E_BLOCK_OUTSIDE) await page.route(OUTSIDE, r => r.abort("timedout"));   // test of the test: weather service "down" must give a not-run, never a failure
+if (process.env.E2E_BLOCK_OUTSIDE) await page.route(OUTSIDE, r => process.env.E2E_BLOCK_OUTSIDE === "503" ? r.fulfill({status: 503, body: "down"}) : r.abort("timedout"));   // test of the test: weather service "down" (timeout, or E2E_BLOCK_OUTSIDE=503) must give a not-run, never a failure
 const outsideInFlight = new Set();
 page.on("request", r => { if (OUTSIDE.test(r.url())) outsideInFlight.add(r.url()); });
 page.on("requestfinished", r => outsideInFlight.delete(r.url()));
 page.on("requestfailed", r => { outsideInFlight.delete(r.url()); if (OUTSIDE.test(r.url())) outsideTrouble.push(new URL(r.url()).host + " " + ((r.failure() && r.failure().errorText) || "failed")); });
+// An outside service answering with a server error (Dec 1 live nightly: open-meteo 503) is the same outage as a timeout:
+// the request "finishes", so record it here too. Only 5xx/429 from OUTSIDE hosts; our own API's errors still fail.
+page.on("response", r => { if (OUTSIDE.test(r.url()) && (r.status() >= 500 || r.status() === 429)) outsideTrouble.push(new URL(r.url()).host + " HTTP " + r.status()); });
 // Requests a check cuts off on purpose (route.abort): Chrome logs one "Failed to load resource" line for each. Each
 // deliberate abort excuses exactly ONE such line for that exact URL; anything beyond that is still an error
 // (Nov 17: the ask-bar dead-network step tripped the live nightly this way while the app behaved correctly).
@@ -91,6 +94,7 @@ page.on("console", m => {
   if (/^Failed to load resource: net::ERR_FAILED$/.test(t) && selfAborted.get(k) > 0){ selfAborted.set(k, selfAborted.get(k) - 1); return; }
   if (/fonts\.g|favicon|ERR_NAME/.test(t) || (step === "Delete account" && /401/.test(t))) return;
   if (/net::ERR_/.test(t) && OUTSIDE.test(u)) return;                                       // outside service down/slow: not an app error
+  if (/status of (5\d\d|429)\b/.test(t) && OUTSIDE.test(u)) return;                        // outside service answered 5xx/429: its outage, not an app error
   consoleErrors.push("[" + step + "] " + t + (u && /Failed to load resource/.test(t) ? " (" + u.split("?")[0] + ")" : ""));   // name the URL so the next failure is diagnosable
 });
 const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", fullPage: !screen});   // screen = just what the phone shows (for things pinned to the bottom)
