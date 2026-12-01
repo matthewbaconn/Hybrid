@@ -23,9 +23,10 @@ const todayAt = h => { const d = new Date(); d.setHours(h, 0, 0, 0); return Math
 
 const SC = {day: day(0), at: iso(60), retired: [{key: "clubs", name: "Run clubs & gyms"}], cards: [
   {key: "retention", name: "Retention", number: "members who logged a first workout", value: 6, of: 18, verdict: "flat", kpi: {kpi: "members who logged a first workout", value: 9, of: 18, rate_pct: 50, target_pct: 60}},
-  {key: "social", name: "Organic social", value: 1, of: 5, verdict: "up", kpi: {kpi: "bio clicks to sign-ups", value: 5, of: null, rate_pct: null, target_pct: 5}},
+  {key: "social", name: "Organic social", value: 1, of: 5, num: "5 sign-ups, 1 first workout", verdict: "up", kpi: {kpi: "bio clicks to sign-ups", value: 5, of: null, rate_pct: null, target_pct: 5}},
   {key: "clubs", name: "Run clubs & gyms", value: 0, of: 0, verdict: "flat", kpi: {kpi: "sign-ups from club links", value: 0, of: null}},
-  {key: "seo", name: "Search & app store", value: 0, of: 415, verdict: "down", kpi: {kpi: "site visits to sign-ups", value: 0, of: 415, rate_pct: 0, target_pct: 2}}]};
+  // Vesper #399 (Dec 1): growth workers carry a text number in `num` and no usable value/of
+  {key: "seo", name: "Search & app store", num: "0 sign-ups, 0 first workouts", verdict: "down", kpi: {kpi: "sign-ups from site pages (% = logged a first workout)", value: null, of: null, rate_pct: null, target_pct: 30}}]};
 const PRIV = {v: 1, t: iso(1),
   d: [{id: "worker", s: "i", last: iso(20), next: iso(-37), runs: 7}, {id: "growth-sprint", s: "i", last: iso(200), next: iso(-600), runs: 1},
       {id: "instagram", s: "p", last: iso(5000), next: "", runs: 0}, {id: "scorecard", s: "p", last: iso(11000), next: "", runs: 0}],
@@ -206,6 +207,9 @@ async function run(name, ctxOpt, phone){
   await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
   const sc = await txt("#score"), rows = await page.$$eval("#score .hbar b", L => L.map(b => b.textContent));
   check(rows[0] === "Retention" && rows.includes("Run clubs & gyms") && /retired/.test(sc), T("Worker Scorecard ranked by progress to target, retired worker shown (" + rows.join(", ") + ")"));
+  const scv = await page.$$eval("#score .hbar", L => Object.fromEntries(L.map(h => [h.querySelector("b").textContent, h.querySelector(".v").textContent])));
+  check(scv["Retention"] === "9 / 18" && scv["Organic social"] === "5 sign-ups, 1 first workout" && scv["Search & app store"] === "0 sign-ups, 0 first workouts" && !/\bof\b|None|undefined|null|NaN/.test(Object.values(scv).join(" ")), T("scorecard numbers: growth workers show their sign-ups text, Retention keeps value / of (" + JSON.stringify(scv) + ")"));
+  if (SHOTS) await page.locator("#score").screenshot({path: `${SHOTS}/${name}-4b-score.png`, style: "#bar, #toast { visibility: hidden !important; }"});
   check(await page.getAttribute('#score .row:has-text("Run clubs") .meter', "data-h") === "off" && await page.getAttribute('#score .row:has-text("Organic social") .meter', "data-h") === "ok", T("scorecard colors: winners green, auto-retired gray"));
   check(/Instagram followers/.test(await txt("#channels")) && /\b73\b/.test(await txt("#channels")) && /Not connected yet/.test(await txt("#channels")), T("channel breakdown with Meta Ads and TikTok marked not connected"));
   const soc = await txt("#socials");
