@@ -32,6 +32,9 @@ jobs:
         run: cd api && node ../tests/hq_state.mjs
       - name: "Approve one change from a chat link (Vesper-signed links, one Face ID answer, bound to one change)"
         run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_ok.mjs
+      - name: "Approve-link screenshots in the log too (test data only), for the chat preview"
+        if: always()
+        run: for f in /tmp/hq-shots/approve-link-*.png; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done; true
       - name: HQ v2 on a phone and a desktop
         run: SHOTS=/tmp/hq-shots node tests/hq_v2.mjs
       - name: "Approvals with Face ID (a virtual passkey; every signature checked as Vesper checks it)"
