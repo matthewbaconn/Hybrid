@@ -1,0 +1,39 @@
+ok   Settings > Notifications has Add workouts to my calendar
+ok   tapping it hands the phone mileset-workouts.ics (mileset-workouts.ics)
+ok   the file holds the next 2 weeks of workouts (7 events for 4 run days a week, today's done)
+ok   every workout falls in the next 14 days (2026-12-04 to 2026-12-14)
+ok   each starts at the usual run time, 6:30 AM (063000)
+ok   each has a 30-minute alert
+ok   a workout already checked off is left out
+ok   valid iCalendar lines (CRLF, one calendar)
+ok   the first-plan reminder sheet offers it too
+ALL PASS
+ok   never trained, rest day: the first-workout card shows
+ok   it names the next session and its day (Your first workoutEasy run · 9 miThursdayRest today, or start now: Do it today s)
+ok   no watch linked: it offers Link your watch
+ok   See it in your plan opens the Plan tab
+ok   and that day is on screen
+ok   never trained, workout within a week: the card offers Do it today
+ok   Do it today: the rest-day card goes
+ok   and today's Day 1 card shows with its start button
+ok   and the saved plan carries the swap, so Move can put it back ([["2026-12-03","2026-12-01"]])
+ok   trained already: no Do it today
+ok   Link your watch opens Devices and apps
+ok   Strava linked: no Link your watch button
+ok   first workout tomorrow: shown once, not twice (Your first workout)
+ok   checked off a workout before: no card
+ok   synced a workout before: no card
+ok   a day with a session: no rest-day card
+ok   plan built today, a day with a session: hint opens with Day 1 is today, says tap I did it, keeps Link your watch (Your plan is ready. Day 1: Easy run, about 90 min. Start wit)
+ok   run day: hint points to Start with my phone (no watch needed)
+ok   plan built 3 days ago, never trained: hint says the first workout is today, not Day 1 (Your first workout is today: Easy run, about 90 min. Start w)
+ALL PASS
+ok   10K plan: Height and Age are marked optional (Height (optional) / Age (optional))
+ok   height without age: a clear message, still on the body step (Enter your age, or leave height and age both empty.)
+ok   the weight they typed is still there after the message
+ok   weight alone moves on to the week step
+ok   the plan builds and saves weight with no height or age ({"w":160})
+ok   Today still shows a calorie target
+ok   lose-weight plan: Height is not marked optional
+ok   lose-weight plan: height and age still required (Enter your height in feet and inches.)
+ALL PASS
