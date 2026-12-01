@@ -130,5 +130,7 @@ $("go").addEventListener("click", () => {
   .catch(e => { busy = false; $("go").disabled = false; const n = (e && e.name) || "Error";
     say("Face ID didn't finish (" + (FACE_WHY[n] || "the phone said " + n) + "). Nothing was approved; you can try again.", "warn"); });
 });
+// A second link opened in the same tab only changes the part after #, which doesn't reload the page: reload so it shows that link.
+addEventListener("hashchange", () => location.reload());
 start();
 </script></body></html>

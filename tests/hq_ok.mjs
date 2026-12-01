@@ -117,6 +117,7 @@ try {
     await cdp.send("WebAuthn.addVirtualAuthenticator", {options: {protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true}});
     const shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/approve-link-${n}.png`, fullPage: true}) : null;
     const txt = s => page.innerText(s).catch(() => "");
+    const open = async u => { await page.goto("about:blank"); await page.goto(base + u); };   // a fresh load each time (a link differs only after #)
     // his HQ passkey, made on this "phone" the way HQ makes it (what Vesper holds: id + public key)
     await page.goto(base + "/hq/ok/");
     const cred = await page.evaluate(async () => { const c = await navigator.credentials.create({publicKey: {challenge: new Uint8Array(32), rp: {id: "localhost", name: "Mileset HQ"},
@@ -140,13 +141,13 @@ try {
 
     // 5a. a link signed by another key: no Face ID offered
     const F = makeLink({key: other.privateKey}); sql(`INSERT INTO hq_ok (h, rec, sig, created, expires) VALUES ('${F.h}', '${F.body.rec.replace(/'/g, "''")}', '${JSON.stringify({ts: F.body.ts, nonce: F.body.nonce, exp: F.body.exp, sig: F.body.sig})}', '${new Date().toISOString()}', '${new Date(Date.now() + 9e5).toISOString()}');`);
-    await page.goto(base + "/hq/ok/#t=" + F.t); await page.waitForSelector("#msg:not([hidden])", {timeout: 9000}).catch(() => {});
-    ok(/wasn't made by Vesper/.test(await txt("#msg")) && !(await page.isVisible("#go")), "a link signed by any other key is refused on the page, no Face ID button");
+    await open("/hq/ok/#t=" + F.t); await page.waitForSelector("#msg:not([hidden])", {timeout: 9000}).catch(() => {});
+    const m5a = await txt("#msg"); ok(/wasn't made by Vesper/.test(m5a) && !(await page.isVisible("#go")), "a link signed by any other key is refused on the page, no Face ID button" + (/wasn't made by Vesper/.test(m5a) ? "" : " (page said: " + m5a + ")"));
 
     // 5b. the real thing
     const L = makeLink({keys: [cred.id]});
     ok((await call("POST", "/api/hq/ok", L.body)).s === 200, "page test link stored");
-    await page.goto(base + "/hq/ok/#t=" + L.t); await page.waitForSelector("#go", {state: "visible", timeout: 9000}).catch(() => {});
+    await open("/hq/ok/#t=" + L.t); await page.waitForSelector("#go", {state: "visible", timeout: 9000}).catch(() => {});
     ok((await txt("#title")).includes("TEST New welcome screen") && (await txt("#what")).includes("bigger Start button") && (await txt("#undo")).includes("Undo in HQ"), "the page shows the one change, what changes and how to undo it");
     ok(/Works once/.test(await txt("#left")), "the page says the link works once and for how long");
     await shot("1-ready");
@@ -168,9 +169,9 @@ try {
 
     // 5c. a link that ran out
     const X = makeLink({keys: [cred.id], exp: now() + 2}); await call("POST", "/api/hq/ok", X.body); await sleep(3000);
-    await page.goto(base + "/hq/ok/#t=" + X.t); await page.waitForSelector("#msg:not([hidden])", {timeout: 9000}).catch(() => {});
+    await open("/hq/ok/#t=" + X.t); await page.waitForSelector("#msg:not([hidden])", {timeout: 9000}).catch(() => {});
     ok(/ran out/.test(await txt("#msg")) && (await page.isDisabled("#go").catch(() => true)), "a link that ran out offers no Face ID");
-    await page.goto(base + "/hq/ok/"); await page.waitForSelector("#msg:not([hidden])", {timeout: 9000}).catch(() => {});
+    await open("/hq/ok/"); await page.waitForSelector("#msg:not([hidden])", {timeout: 9000}).catch(() => {});
     ok(/incomplete/.test(await txt("#msg")), "a link without its secret part says so");
     ok(!errs.length, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
     await browser.close(); }
