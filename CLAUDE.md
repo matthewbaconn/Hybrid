@@ -96,9 +96,30 @@ Then report what you did in one line.
   alerts Matthew. A red guard is never "fixed" by changing the guard.
 - No "SHIP IT" for normal work (Matthew, Nov 18, 2026: "1" = drop it). Every claude/ PR, product-team features
   included, goes live once the gate's independent test passes. Only a HOLD item (spends money or adds a paid
-  service, changes existing member data, security/auth/secrets/DNS/.github/infrastructure, first contact or a new
-  kind of bulk email, anything irreversible) starts its body with "NEEDS MATTHEW: <why>" and waits for his
-  "SHIP IT <n>".
+  service, changes existing member data, security/auth/secrets/DNS/infrastructure, a .github/ change beyond a narrow
+  workflow edit, first contact or a new kind of bulk email, anything irreversible) starts its body with
+  "NEEDS MATTHEW: <why>" and waits for his yes.
+
+**Internal changes never wait for him (Matthew, Dec 1, 2026: "All of this should be solved by my workers. I shouldn't
+have to do this constantly ... only ask me when you need to spend money or you're putting something public")**
+- Three kinds of PR. Pick one before you title it:
+  1. Internal: only `hq/`, `tests/`, `docs/`, `tools/`, `vesper-hud/`, `.claude/`, root `*.md` files, or a narrow edit
+     of an existing workflow (a backup, a check, a schedule). Never "NEEDS MATTHEW". The gate worker is the second
+     worker that reviews and tests it, and it goes live at the next run; "undo <n>" takes it back.
+  2. Public: anything members or the public see, or that goes out under his name (app, website, SEO pages, member
+     emails, brand files). One plain description and previews, then his yes (his Dec 1 rule above).
+  3. Hold: money, security/auth/sessions/secrets (including HQ's signing and keys), existing member data, DNS, a new
+     kind of email, anything irreversible. "NEEDS MATTHEW: <why>", with the why being one of these.
+- Being HQ-only, a doc, a backup fix or a worker change is never a reason for NEEDS MATTHEW on its own.
+- A narrow workflow edit only modifies an existing `.github/workflows/*.yml` that isn't pr-checks, protect-guard,
+  ship-gate-guard, api or pages, and no changed line touches secrets, tokens, permissions, `uses:` actions, triggers,
+  a web address, a database write or a wrangler deploy/secret/delete. The ship gate checks this itself
+  (vesper-relay tools/ship_gate.py `workflow_hold`); anything else under `.github/` is a hold.
+- The Hybrid half of a change whose Vesper half is a protected upgrade doesn't ask for a second yes: if it works
+  safely on its own, it's internal and ships alone. If it needs the upgrade first, put a line
+  `Waits for vesper-relay #<n>` in its body instead of NEEDS MATTHEW; the gate holds it until #<n> is installed (his
+  install tap is the one yes), then ships it.
+- Protected Vesper installs and security code keep his Face ID exactly as before.
 
 **Going live: tell Matthew, and let him undo it (Matthew, Nov 18, 2026: "I should be notified when things go live
 and what they are and I should be allowed to say something like 'I don't like that' or take that back or undo that")**
