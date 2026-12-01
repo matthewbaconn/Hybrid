@@ -26,20 +26,21 @@ const SC = {day: day(0), at: iso(60), retired: [{key: "clubs", name: "Run clubs 
   {key: "clubs", name: "Run clubs & gyms", value: 0, of: 0, verdict: "flat", kpi: {kpi: "sign-ups from club links", value: 0, of: null}},
   {key: "seo", name: "Search & app store", value: 0, of: 415, verdict: "down", kpi: {kpi: "site visits to sign-ups", value: 0, of: 415, rate_pct: 0, target_pct: 2}}]};
 const PRIV = {v: 1, t: iso(1),
-  d: [{id: "worker", s: "i", last: iso(20), next: iso(-37), runs: 7}, {id: "growth-sprint", s: "i", last: iso(200), next: iso(-600), runs: 1}],
+  d: [{id: "worker", s: "i", last: iso(20), next: iso(-37), runs: 7}, {id: "growth-sprint", s: "i", last: iso(200), next: iso(-600), runs: 1},
+      {id: "instagram", s: "p", last: iso(5000), next: "", runs: 0}, {id: "scorecard", s: "p", last: iso(11000), next: "", runs: 0}],
   f: [[iso(20), "worker", "ok", "TEST ship gate: #118 live"], [iso(90), "growth-sprint", "failed", "TEST growth-sprint timeout in status/growth.json"]],
   a: [{k: "email", id: "nudge-17", who: "Ana Runner", title: "First-workout check-in", trigger: "No workout 72 hours after joining", preview: "Hi Ana, it's Matthew. What got in the way of Day 1? TEST", why: "Gmail checked: no earlier mail to her"},
       {k: "pr", repo: "vesper-relay", n: 77, title: "TEST Vesper upgrade", url: "", why: "protected: needs your tap"},
       {k: "ad", id: "ad7", title: "Run your top post as a $5.00/day Meta ad", cost: 5, url: "", why: "TEST Reel with 12 saves, 4 shares and 900 reach."}],
   money: {today: 0.67, today_cap: 5, month: 8.27, month_cap: 17}, inc: {rows: []}, x: {},
-  hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
+  hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}, mac: {ts: Date.now() / 1000 - 3 * 86400}}, duet: {t: iso(12), n24: 5}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
         brief: {lines: ["TEST overnight: the ship gate shipped one fix."]},
         ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}}};
 const pull = (n, t, ref, o) => ({n, t, url: "https://github.com/matthewbaconn/Hybrid/pull/" + n, ref, sha: "sha" + n, draft: false, open: true, c: iso(5000 - n), m: null, b: "Plain summary of change " + n + ".", ...(o || {})});
 const PULLS = [pull(2, "TEST feature change", "claude/feature"), pull(1, "TEST held change", "claude/smoke", {b: "NEEDS MATTHEW: adds a workflow.\n\nRuns a phone test."}),
   pull(5, "TEST shipped change", "claude/done", {open: false, m: iso(120)})];
 const RUNS = [{name: "Nightly check", st: "success", at: iso(600), url: "", title: ""}, {name: "Smoke test", st: "success", at: iso(700), url: "", title: ""}, {name: "hq_check", st: "skipped", at: iso(800), url: "", title: ""}];
-const PUB = {v: 1, t: iso(1), ok: true, r: [["worker", "i", iso(20), iso(-37), 7], ["growth-sprint", "i", iso(200), iso(-600), 1]],
+const PUB = {v: 1, t: iso(1), ok: true, r: [["worker", "i", iso(20), iso(-37), 7], ["growth-sprint", "i", iso(200), iso(-600), 1], ["instagram", "p", iso(5000), "", 0], ["graphics", "p", iso(12000), "", 0]],
   tl: [[new Date(todayAt(1)).toISOString(), "worker", true], [new Date(todayAt(2)).toISOString(), "audit", true], [new Date(todayAt(3)).toISOString(), "growth-sprint", false]]};
 
 async function run(name, ctxOpt, phone){
@@ -92,10 +93,10 @@ async function run(name, ctxOpt, phone){
   await wait(() => /Vesper Relay/.test(document.querySelector("#beats").textContent) && document.querySelector('[data-beat=relay]').dataset.h === "ok");
   const bar = await txt("#beats");
   check(await page.getAttribute("[data-beat=relay]", "data-h") === "ok" && /seen \d+s ago/.test(bar), T("heartbeat: Vesper Relay green with a last-seen time"));
-  check(/usage not connected · resets in \d/.test(bar) && await page.getAttribute("[data-beat=claude]", "data-h") === "off", T("heartbeat: Claude/Duet usage says not connected, with the Monday reset countdown"));
-  check(await page.getAttribute("[data-beat=stark]", "data-h") === "ok" && await page.getAttribute("[data-beat=mac]", "data-h") === "off" && /not reporting yet/.test(bar), T("heartbeat: Stark green from its check-in, Mac not reporting yet"));
-  check(/Workers/.test(bar) && /3 active · 1 retired/.test(bar), T("heartbeat: active vs retired workers from the scorecard (" + (bar.match(/\d+ active[^\n]*/) || [""])[0] + ")"));
-  check(await page.getAttribute("[data-beat=workers]", "data-h") === "ok" && !(await txt("#alerts")), T("no alert while everything is on time"));
+  check(/active · last activity 12 min ago · usage not tracked/.test(bar) && !/not connected/.test(bar) && await page.getAttribute("[data-beat=claude]", "data-h") === "ok", T("heartbeat: Claude/Duet shows its last activity from Vesper's feed, never 'not connected'"));
+  check(await page.getAttribute("[data-beat=stark]", "data-h") === "ok" && await page.getAttribute("[data-beat=mac]", "data-h") === "off" && /asleep or off · seen 3 days ago/.test(bar), T("heartbeat: Stark green from its check-in, a Mac quiet for 3 days is grey 'asleep or off', not red"));
+  check(/Workers/.test(bar) && /3 active · 3 paused · 1 retired/.test(bar), T("heartbeat: active, paused and retired workers (" + (bar.match(/\d+ active[^\n]*/) || [""])[0] + ")"));
+  check(await page.getAttribute("[data-beat=workers]", "data-h") === "ok" && !(await txt("#alerts")), T("no alert while everything is on time, and none for paused roles"));
   check(hsCalls > 0, T("the page reads /api/hq-state"));
 
   // 3. Overview: brief, live numbers, money, social, gaps
