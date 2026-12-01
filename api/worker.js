@@ -1967,7 +1967,7 @@ async function route(req, env, path, ctx){
       .bind(x.id, user.id, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
     if (x.type === "run") ctx.waitUntil(afterNewActivities(env, user.id, [x.id], "manual").catch(e => console.log("manual review", e && e.stack || e)));
     // PostHog (off until POSTHOG_KEY): the type only, hand-logged workouts only, never Strava or Garmin (api/growth_tools.mjs)
-    if (!/@example\.com$/.test(user.email || "")) ctx.waitUntil(track(env, "workout_logged", user.id, {type: x.type, source: "manual"}));
+    if (ctx && !/@example\.com$/.test(user.email || "")) ctx.waitUntil(track(env, "workout_logged", user.id, {type: x.type, source: "manual"}));
     return {activity: x};
   }
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})$/);

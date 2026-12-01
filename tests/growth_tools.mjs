@@ -61,7 +61,7 @@ ok(s.init.headers["X-Sentry-Auth"].includes("sentry_key=0123456789abcdef01234567
 ok(lines.length === 3 && lines[1].type === "event" && lines[2].exception.values[0].type === "TypeError" && lines[2].tags.where === "POST /api/activity", "one event with the error type and route");
 const v = lines[2].exception.values[0].value;
 ok(!/jo@example\.com|https?:\/\/|ZZZZ|12345678/.test(s.init.body), "emails, URLs, tokens and long numbers are scrubbed from the message and stack");
-ok(v.includes("[email]") && v.includes("[url]") && v.includes("[token]") && v.includes("[number]"), "scrubbed parts are marked");
+ok(v.includes("[email]") && v.includes("[url]") && /\[(token|x)\]/.test(v) && /\[(number|id)\]/.test(v), "scrubbed parts are marked");
 ok(!("request" in lines[2]) && !("user" in lines[2]) && !("server_name" in lines[2]), "no request, user or server details");
 ok(JSON.parse(G.sentryRequest(env, e, "evil\nwhere<script>").init.body.split("\n")[2]).tags.where === "other", "an odd where-label becomes other");
 calls = 0; let sent = 0;
@@ -80,4 +80,12 @@ const T = readFileSync(join(ROOT, "api", "wrangler.toml"), "utf8");
 ok(!/POSTHOG_KEY|SENTRY_DSN/.test(T.split("[triggers]")[0].split("[vars]")[1] || ""), "keys are secrets, never plain vars in wrangler.toml");
 const P = readFileSync(join(ROOT, "privacy.html"), "utf8");
 ok(/<strong>PostHog<\/strong>/.test(P) && /<strong>Sentry<\/strong>/.test(P), "the privacy page lists PostHog and Sentry");
+// Second-worker review (Dec 1): shorter tokens, IPs, hex ids, JWTs and key=value secrets are scrubbed too; stacks keep code locations only
+for (const [raw, leak] of [["Bearer abc123def456 failed", "abc123def456"], ["from 203.0.113.9", "203.0.113.9"], ["from 2001:db8::1", "2001:db8::1"],
+  ["user ab12cd34ef56 missing", "ab12cd34ef56"], ["token=sk_1234567890abcdef", "sk_1234567890abcdef"], ["password: hunter2", "hunter2"],
+  ["mail bob@localhost now", "bob@localhost"], ["eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig", "eyJzdWIiOiIxIn0"]])
+  ok(!G.scrub(raw).includes(leak), "scrub removes " + leak);
+ok(G.scrub("D1_ERROR: no such table: foo at 12:30") === "D1_ERROR: no such table: foo at 12:30", "ordinary error text and times are kept");
+const fr = G.stackFrames("TypeError: bob@x.com broke on 203.0.113.9\n    at route (worker.js:1970:12)\n    at async fetch (worker.js:2325:5)");
+ok(fr.includes("at route (worker.js:1970:12)") && !fr.includes("bob") && !fr.includes("203.0"), "the stack sent keeps only code locations, not the message");
 process.exit(failed ? 1 : 0);

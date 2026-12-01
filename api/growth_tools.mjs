@@ -10,7 +10,7 @@
 //     aggregated or anonymized, and our privacy page says Garmin data goes only to the providers needed to run Mileset.
 //   - The person is a one-way hash of the member id: no email, no name, no IP (geoip off), no health or workout numbers.
 // Sentry: one error report per server error or failed cron, scrubbed: the route, the error type and a clipped message
-//   with emails and long tokens removed. Never a request body, header, query string or member id. At most 20 a minute
+//   with emails, addresses, codes and ids removed, and only the stack's code locations. Never a request body, header, query string or member id. At most 20 a minute
 //   per Worker instance, to stay inside the free plan.
 // Tested by tests/growth_tools.mjs (pure Node, no network).
 
@@ -77,11 +77,21 @@ export function sentryDsn(env){
 /** Error text with anything that could identify a person or unlock something taken out. Pure. */
 export function scrub(s, n){
   return String(s || "")
-    .replace(/[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}/gi, "[email]")
+    .replace(/[^\s@<>"']+@[^\s@<>"']+/g, "[email]")
     .replace(/https?:\/\/[^\s"'<>]+/gi, "[url]")
-    .replace(/[A-Za-z0-9_\-]{24,}/g, "[token]")
+    .replace(/eyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*){1,2}/g, "[token]")
+    .replace(/\b(bearer|basic|token|key|secret|password|passwd|pass|auth|authorization|cookie|code)\b(\s*[:=]\s*|\s+)[^\s,;]+/gi, "$1 [x]")
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[ip]")
+    .replace(/\b[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}\b/gi, m => /[0-9a-f]/i.test(m) && m.includes("::") || m.split(":").length > 3 ? "[ip]" : m)
+    .replace(/[A-Za-z0-9_\-]{16,}/g, "[token]")
+    .replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{8,}\b/gi, "[id]")
     .replace(/\b\d{6,}\b/g, "[number]")
     .slice(0, n || 300);
+}
+
+/** Only the "at function (file:line)" frames of a stack, scrubbed: no message text, so no SQL or member text. Pure. */
+export function stackFrames(st){
+  return String(st || "").split("\n").filter(l => /^\s*at\s/.test(l)).slice(0, 15).map(l => scrub(l.trim(), 160)).join("\n");
 }
 
 const WHERE_RE = /^[A-Z]{0,7} ?[a-z/:_-]{1,48}$/;
@@ -97,7 +107,7 @@ export function sentryRequest(env, err, where, eventId, ts){
   const event = {event_id: id, timestamp: t, platform: "javascript", level: "error", environment: "production",
     logger: "mileset-worker", tags: {where: w},
     exception: {values: [{type, value: scrub(err && err.message, 300)}]},
-    extra: {stack: scrub(err && err.stack, 2000)}};
+    extra: {stack: stackFrames(err && err.stack)}};
   const body = JSON.stringify({event_id: id, sent_at: t}) + "\n" + JSON.stringify({type: "event"}) + "\n" + JSON.stringify(event) + "\n";
   return {url: "https://" + d.host + "/api/" + d.project + "/envelope/", init: {method: "POST",
     headers: {"Content-Type": "application/x-sentry-envelope",
