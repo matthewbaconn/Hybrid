@@ -1202,7 +1202,7 @@ function loadAccount(j){
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = j.strava || strava; garmin = j.garmin || {available: false, connected: false, last_push: null};
-  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; isOwner = !!j.owner; feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
+  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
   const dr = plan ? null : setupDraft.get(me.id);
@@ -1248,6 +1248,11 @@ const weightNow = () => { const a = avgWeight(TODAY); return a || (plan && plan.
 const avgWeight = end => HP.avgW(weights, end);
 const {ADJ} = HP;
 let dev = {};
+// Dec 1 (Matthew: "make sure you're not tracking my visits"): when the owner is signed in, mark this browser as ours (the
+// ?count=off switch, re-sent weekly) so the website's visit count never includes Matthew's own phone or laptop.
+function markOwnBrowser(){ try { if (!/(^|\.)(milesetapp|hybrdrunning)\.com$/.test(location.hostname)) return;
+  if (Date.now() - (+localStorage.getItem("hp-own-at") || 0) < 7 * 864e5) return; localStorage.setItem("hp-own-at", String(Date.now()));
+  fetch("/?count=off", {cache: "no-store", credentials: "same-origin", redirect: "manual"}).catch(() => {}); } catch(e){} }
 function devMap(list){ if (!list) return null; const m = {}; list.forEach(x => m[x.date] = x); return m; }                                // date -> {sleep_h, rhr, hrv, steps, active_cal} from Apple Health
 const sigOn = d => HP.devSignals(dev, d);
 const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig);
@@ -4353,7 +4358,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "149";
+const APP_VERSION = "150";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
