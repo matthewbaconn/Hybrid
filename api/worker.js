@@ -3,7 +3,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind } from "./visits.mjs";
 import { hqState } from "./hq_state.mjs";
-import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, appHome, siteHome, isLive, NEW } from "./domains.mjs";
+import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
 // Runs on Cloudflare Workers with a D1 database (binding DB). Secrets: ANTHROPIC_API_KEY.
@@ -201,6 +201,7 @@ async function site(req, host, env, ctx){
   const loc = h.get("Location");
   if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
   h.delete("x-github-request-id"); h.set("X-Content-Type-Options", "nosniff");
+  const rt = robotsTag(host, env); if (rt) h.set("X-Robots-Tag", rt);   // Dec 1: the old app address stays out of Google (api/domains.mjs)
   // Nov 16: no other website may show Mileset inside a frame (a hidden frame could trick a signed-in member into tapping
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
   h.set("X-Frame-Options", "DENY"); h.set("Content-Security-Policy", "frame-ancestors 'none'"); h.set("Referrer-Policy", "strict-origin-when-cross-origin");
