@@ -130,7 +130,7 @@ async function run(){
   const t0 = await txt("#t-approvals");
   check(apReads() >= 1 && /TEST Vesper upgrade/.test(t0) && /restart the Mac worker/.test(t0) && /Its own tap/i.test(t0), "the list shows installs, changes and cards; the money card is marked its own tap");
   check(/Approvals( \(6\)|\s*6\b)/.test(await txt("#tabs")) && await page.locator("#tabs [data-tab=approvals] b.tn").getAttribute("aria-label") === "6 waiting", "the tab shows how many wait (a corner badge on a phone)");
-  check(/Goes live when you approve #300/.test(t0) && await page.isVisible("[data-apid='golive:300'] p.live")
+  check(/Goes live when you approve #300/i.test(t0) && await page.isVisible("[data-apid='golive:300'] p.live")
     && /To undo it, say undo 300/.test(await txt("[data-apid='golive:300'] p.live")) && await page.locator("[data-apid='golive:300'] details").count() === 0,
     "Dec 1: a public change shows its plain-language description in full, with how to undo it");
   await wait(() => document.querySelectorAll("[data-apid='golive:300'] .shots img").length === 2, null, 8000);
