@@ -76,13 +76,19 @@ async function loadLive(){ try { S.live = await get(API + "/api/founding"); S.li
 // The owner's own Mileset account, read on this device only (same browser sign-in as the app). Never sent to Vesper.
 async function loadMe(){ let t = null; try { t = localStorage.getItem("hp-token"); } catch(e){}
   if (!t){ S.me = null; S.meErr = "signin"; return; }
-  try { S.me = await get(API + "/api/me", {headers: {Authorization: "Bearer " + t}}); S.meErr = ""; } catch(e){ S.meErr = e.status === 401 ? "signin" : "offline"; } }
+  try { S.me = await get(API + "/api/me", {headers: {Authorization: "Bearer " + t}}); S.meErr = ""; if (S.me && S.me.owner) markOwn(); } catch(e){ S.meErr = e.status === 401 ? "signin" : "offline"; } }
+
+// Dec 1 (Matthew: "make sure you're not tracking my visits"): once HQ opens with the owner's key, this browser is marked
+// as one of ours (the same ?count=off switch, re-sent weekly), so the website never counts Matthew's phone or laptop.
+function markOwn(){ try { if (!/(^|\.)(milesetapp|hybrdrunning)\.com$/.test(location.hostname)) return;
+  if (Date.now() - (+ls.get("hq-own-at", 0) || 0) < 7 * 864e5) return; ls.set("hq-own-at", Date.now());
+  fetch("/?count=off", {cache: "no-store", credentials: "same-origin", redirect: "manual"}).catch(() => {}); } catch(e){} }
 
 // ---------- HQ v2 (Nov 29): the whole live state in one read (/api/hq-state, api/hq_state.mjs) ----------
 // Counts from the Mileset database, Vesper's sealed heartbeat and office (opened here, on this device, with the key)
 // and GitHub's public lists, all in one answer. If it isn't live yet, every older read below still runs as before.
 async function loadState(){ const K = await keys(); if (!K || S.hsOn === false && Date.now() - (S.hsTried || 0) < 10 * 60e3) return;
-  try { const j = await get(API + "/api/hq-state?box=" + K.box); S.hs = j; S.hsAt = Date.now(); S.hsOn = true;
+  try { const j = await get(API + "/api/hq-state?box=" + K.box); S.hs = j; S.hsAt = Date.now(); S.hsOn = true; markOwn();
     if (j.now) S.telSkew = Date.parse(j.now) - Date.now();
     const V = j.vesper || {};
     if (V.tel && (!S.telId || V.tel.id >= S.telId)) try { S.tel = await unseal(V.tel, "mileset-hq-tel-v1"); S.telId = V.tel.id; S.telAt = Date.now(); S.telOn = true; } catch(e){}

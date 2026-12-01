@@ -269,7 +269,7 @@ function vPulse(){ const hs = M.hs;
   const VD = (V.days || []).slice(-PU.range);
   h += `<div class="pc"><h3>Visits per day</h3>` + (VD.length ? vchart("vis", VD.map(r => ({d: r[0], v: [+r[1] || 0, +r[2] || 0]})),
       [{cls: "s-sky", label: "Website", one: "website visit"}, {cls: "s-ink", label: "App", one: "app visit"}], {stack: true, span: "Last " + VD.length + " days"})
-      + `<p class="xs dim" style="margin:8px 0 0">Your own visits are left out. The server keeps 14 days of visits.</p>` : empty("No visits counted yet.")) + `</div>`;
+      + `<p class="xs dim" style="margin:8px 0 0">Real people only: robots, scanners, cloud browsers, our own tests and your devices are left out.` + (V.raw_7d != null ? ` All page loads, raw, last 7 days: ${esc(V.raw_7d)}.` : "") + ` The server keeps 14 days of visits.</p>` : empty("No visits counted yet.")) + `</div>`;
   // Founding 100: one square per spot, and the pace at last week's rate
   if (f.max){ const cl = +f.claimed || 0, left = +f.left || 0, wk = +su.d7 || 0, end = f.ends ? Date.parse(f.ends) : NaN;
     let pace = wk ? "At last week's pace (" + plural(wk, "new member") + "), the last spot fills in about " + plural(Math.ceil(left / wk), "week") : "No new members in the last 7 days.";

@@ -1,7 +1,7 @@
 import "../plan.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
-import { visitKind } from "./visits.mjs";
+import { visitKind, isSitePage, isRealKind } from "./visits.mjs";
 import { hqState } from "./hq_state.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
@@ -211,7 +211,12 @@ async function site(req, host, env, ctx){
    Real page loads only (GET, 200, HTML, not a known bot or link preview), on the public site and the app's front door.
    Our own browsers (Nov 29, Matthew: "Write the fix"): opening any page with ?count=off sets the fixed cookie ms_own=1
    (the same value for everyone who sets it, so it can't tell one browser from another) and that browser's loads are
-   then never counted as visits; they show up only as the diagnostic label "own". ?count=on takes it off again. */
+   then never counted as visits; they show up only as the diagnostic label "own". ?count=on takes it off again.
+   Dec 1 (Matthew: "It should be real people that actually go on my website"): page_views now counts only the kinds a
+   person can be (phone, computer, in-app browser) on one of the site's real pages, from a home or phone network.
+   Cloud networks (our own cloud browsers, GitHub's test machines, scanners), pages the site doesn't have, our own tagged
+   scripts and generic "Mozilla/5.0" loads stay out. Every load is still kept, under its label, in the diagnostic table:
+   that's the raw total. HQ and Vesper read both, and say which is which. */
 const OWN_COOKIE = "ms_own";
 function isOwn(req){ return new RegExp("(?:^|;\\s*)" + OWN_COOKIE + "=1(?:;|$)").test(req.headers.get("Cookie") || ""); }
 function ownSwitch(host, u, off){   // Location is always one path on our own host: never "//other.site" (open redirect, gate review Nov 29)
@@ -233,13 +238,16 @@ function countView(env, ctx, req, host, u, r){
   try {
     if (req.method !== "GET" || r.status !== 200 || !/text\/html/i.test(r.headers.get("Content-Type") || "")) return;
     const ua = req.headers.get("User-Agent") || "", purpose = req.headers.get("Purpose") || req.headers.get("Sec-Purpose") || "";
-    const p = viewPath(host, u.pathname); if (!p) return;
-    const own = isOwn(req);
+    let p = viewPath(host, u.pathname); if (!p) return;
+    const own = isOwn(req), page = isSitePage(p), cf = req.cf || {};
+    if (!page) p = "(scan)";                  // a page the site doesn't have: one bucket, never the probed path itself
     const day = new Date().toISOString().slice(0, 10);
+    // only the network number and its name are read (never the address), and only to sort the load into one label
+    const kind = visitKind(ua, purpose, own, {asn: cf.asn, org: cf.asOrganization, page});
     // Nov 17 diagnostic: every page load (robots and tests too) as one broad label; only the label is stored (api/visits.mjs)
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_view_kinds (day, path, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, path, kind) DO UPDATE SET n = n + 1")
-      .bind(day, p, visitKind(ua, purpose, own)).run().catch(() => {}));
-    if (own || !ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose)) return;
+      .bind(day, p, kind).run().catch(() => {}));
+    if (own || !ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose) || !isRealKind(kind)) return;
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_views (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1")
       .bind(day, p).run().catch(() => {}));
   } catch(e){}
