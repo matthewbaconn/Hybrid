@@ -82,6 +82,13 @@ HQ already reads these if present; until then it says "not connected yet" or "no
 - `hq2.actions`: `{used, cap}` GitHub Actions minutes for the month (budget 2,000).
 - `hq2.mrr`: monthly recurring revenue, once pricing is live.
 - `hq2.social.{ig,fb,tt}`: `{reach, clicks}` per channel. Sign-ups per channel come from the app's own tagged links.
+- `soc` (top level of the office, Dec 1): the **Social media** section at the top of Growth & Money. Vesper's `social.py`
+  reads Instagram and the Facebook Page every 6 hours, GET only, never an ad account. `{at, every_h, fol: [[day, ig, fb]],
+  ig: {ok, err, user, followers, count, d7: {views, reach, engaged, interactions, taps}, reach_days: [[day, n]],
+  posts: [{t, kind, cap, url, reach, views, likes, comments, saves, shares}]}, fb: {ok, err, name, followers, d7: {views,
+  engaged, follows, visits}, view_days, posts}, tt: {connected: false, why}}`. Captions' first words and post links only,
+  never a key. Overview's Social channels card and Social accounts fall back to these 7-day numbers and followers.
+  TikTok shows "Not connected yet" until a Mileset TikTok is connected and read.
 - Founder emails waiting for approval go in the office's asks (`a`) as `{k: "email", id, who, title, trigger, preview}`.
   `who` is a first name only. Never put an email address in the office.
 - `hq2.ads`: the $5.00/day Meta ads engine. `{ready, missing: [key names], blocked, cap, pause_at, dest, synced_at,

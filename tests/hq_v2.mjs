@@ -35,7 +35,15 @@ const PRIV = {v: 1, t: iso(1),
   money: {today: 0.67, today_cap: 5, month: 8.27, month_cap: 17}, inc: {rows: []}, x: {},
   hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}, mac: {ts: Date.now() / 1000 - 3 * 86400}}, duet: {t: iso(12), n24: 5}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
         brief: {lines: ["TEST overnight: the ship gate shipped one fix."]},
-        ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}}};
+        ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}},
+  // Dec 1: HQ's Social section (Vesper's social.py, read only)
+  soc: {at: iso(30), every_h: 6, fol: [[day(-3), 70, 0], [day(-2), 71, 0], [day(-1), 72, 0], [day(0), 73, 0]], tt: {connected: false, why: "No Mileset TikTok account is connected yet."},
+    ig: {ok: true, user: "hybrdrunning", followers: 73, following: 40, count: 21, read: iso(30), d7: {views: 195, reach: 55, engaged: 12, interactions: 26},
+      reach_days: Array.from({length: 14}, (_, i) => [day(i - 14), [3, 9, 20, 111, 6, 14, 8, 40, 12, 5, 7, 96, 15, 6][i]]),
+      posts: [{t: iso(3 * 1440), kind: "Reel", cap: "TEST Leg day ruined your tempo run? Here's the fix", url: "https://www.instagram.com/reel/test1/", reach: 38, views: 90, likes: 4, comments: 0, saves: 1, shares: 0},
+        {t: iso(10 * 1440), kind: "Carousel", cap: "TEST 5 hybrid sessions for a busy week", url: "https://www.instagram.com/p/test2/", reach: 96, views: 140, likes: 9, comments: 2}]},
+    fb: {ok: true, name: "Mileset", followers: 0, likes: 0, read: iso(30), d7: {views: 5, engaged: 1}, view_days: [[day(-1), 4]],
+      posts: [{t: iso(2 * 1440), kind: "Post", cap: "TEST Founding 100 is open", url: "https://www.facebook.com/test3", views: 7, likes: 2, comments: 1}]}}};
 const pull = (n, t, ref, o) => ({n, t, url: "https://github.com/matthewbaconn/Hybrid/pull/" + n, ref, sha: "sha" + n, draft: false, open: true, c: iso(5000 - n), m: null, b: "Plain summary of change " + n + ".", ...(o || {})});
 const PULLS = [pull(2, "TEST feature change", "claude/feature"), pull(1, "TEST held change", "claude/smoke", {b: "NEEDS MATTHEW: adds a workflow.\n\nRuns a phone test."}),
   pull(5, "TEST shipped change", "claude/done", {open: false, m: iso(120)})];
@@ -135,7 +143,10 @@ async function run(name, ctxOpt, phone){
   check(!/\d{4}-\d\d-\d\d/.test(await txt("#money .axis")), T("chart dates read like Nov 29, not 2026-11-29"));
   check(/GitHub Actions minutes/.test(mo) && /2,000/.test(mo) && /Not connected yet/.test(mo) && /MRR/.test(mo), T("Money & Burn: Actions minutes vs 2,000 and MRR say not connected yet, never a made-up number"));
   const so = await txt("#social");
-  check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 6, T("Social channels: reach and clicks say not connected yet, sign-ups have bars with numbers"));
+  check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 3 && /\b55\b/.test(so), T("Social channels: Instagram and Facebook use the week's reach, TikTok and missing clicks say not connected yet"));
+  await page.click("#social [data-gosoc]"); await wait(() => document.querySelector("#socials") && !document.querySelector("#t-growth").hidden);
+  check(await page.evaluate(() => !!document.querySelector("#socials") && !document.querySelector("#t-growth").hidden), T("Overview's social card opens the Social media section"));
+  await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#social");
   const ms = await txt("#missing");
   check(/Haven't trained yet/.test(ms) && /\b7\b/.test(ms) && /first-workout email to 6/.test(ms) && !/Stage All Nudges/i.test(ms), T("What we're missing: stalled count, no Stage All Nudges button"));
   check(/can't see yet/.test(ms) && /Meta Ads/.test(ms) && /MRR/.test(ms), T("What we're missing: missing data pipes listed"));
@@ -191,7 +202,12 @@ async function run(name, ctxOpt, phone){
   const sc = await txt("#score"), rows = await page.$$eval("#score .hbar b", L => L.map(b => b.textContent));
   check(rows[0] === "Retention" && rows.includes("Run clubs & gyms") && /retired/.test(sc), T("Worker Scorecard ranked by progress to target, retired worker shown (" + rows.join(", ") + ")"));
   check(await page.getAttribute('#score .row:has-text("Run clubs") .meter', "data-h") === "off" && await page.getAttribute('#score .row:has-text("Organic social") .meter', "data-h") === "ok", T("scorecard colors: winners green, auto-retired gray"));
-  check(/Instagram followers/.test(await txt("#channels")) && /412/.test(await txt("#channels")) && /Not connected yet/.test(await txt("#channels")), T("channel breakdown with Meta Ads and TikTok marked not connected"));
+  check(/Instagram followers/.test(await txt("#channels")) && /\b73\b/.test(await txt("#channels")) && /Not connected yet/.test(await txt("#channels")), T("channel breakdown with Meta Ads and TikTok marked not connected"));
+  const soc = await txt("#socials");
+  check(/Social media/.test(soc) && /\b73\b/.test(soc) && /@hybrdrunning · 21 posts/.test(soc) && /Mileset Page/.test(soc) && /195/.test(soc) && /Accounts reached/.test(soc), T("Social media: Instagram and Facebook followers and the last 7 days"));
+  check((await page.$$eval('#socials [data-soc=instagram] .sposts .row', L => L.length)) === 2 && /Reel/.test(soc) && /38 reached · 90 views · 4 likes · 0 comments · 1 saves/.test(soc) && (await page.$$eval('#socials a.so', L => L.map(a => a.target + " " + a.rel + " " + a.href))).every(x => /^_blank noopener noreferrer https:\/\/www\.(instagram|facebook)\.com\//.test(x)), T("Social media: recent posts with their numbers and an Open link to each"));
+  check(/TikTok/.test(await txt('#socials [data-soc=tiktok]')) && /Not connected yet/.test(await txt('#socials [data-soc=tiktok]')) && await page.locator("#socials .bars").count() === 2 && /Read only/.test(soc), T("Social media: TikTok says not connected yet, followers and reach charts, read only"));
+  if (SHOTS) await page.locator("#socials").screenshot({path: `${SHOTS}/${name}-4a-social.png`});
   check(/Instagram bio link/.test(await txt("#sources")) && /Invite from member Chloe/.test(await txt("#sources")) && /Not tagged/.test(await txt("#sources")) && /Instagram/.test(await txt("#sources")) && /415 website/.test(await txt("#history")) && await page.locator("#history .bars").count() === 2, T("sign-up sources in plain words, daily spend history and visits"));
   check(await page.locator("#history .bars .val").count() === 44 && (await page.$$eval("#history .bars:not(.money) .val", L => L.map(e => e.textContent)))[13] === "51", T("every bar in Day by day shows its number (30 spend + 14 visits)"));
   await shot("4-growth");

@@ -208,11 +208,14 @@ function vFounding(){ const hs = M.hs;
 const CH = [["ig", "Instagram", /^(said-)?(ig|insta)/i], ["fb", "Facebook / Meta", /^(said-)?(fb|facebook|meta|ad)/i], ["tt", "TikTok", /^(said-)?(tt|tiktok)/i]];
 function social(){ const so = M.h2.social || {}, src = (M.hs && M.hs.sources) || {};
   return CH.map(([k, name, re]) => { const s = so[k] || {}; let su = 0; for (const [key, v] of Object.entries(src)) if (re.test(key)) su += v.signed_up || 0;
-    return {k, name, reach: s.reach != null ? +s.reach : null, clicks: s.clicks != null ? +s.clicks : null, signups: M.hs ? su : null}; }); }
+    const so2 = (M.P && M.P.soc) || {}, d7 = k === "ig" ? so2.ig && so2.ig.d7 : k === "fb" ? so2.fb && so2.fb.d7 : null;   // Dec 1: the Social section's 7-day numbers
+    const reach = s.reach != null ? +s.reach : d7 && d7.reach != null ? +d7.reach : d7 && d7.views != null ? +d7.views : null, clicks = s.clicks != null ? +s.clicks : d7 && d7.taps != null ? +d7.taps : null;
+    return {k, name, reach, clicks, signups: M.hs ? su : null}; }); }
 function vSocial(){ const L = social(), mx = k => Math.max(1, ...L.map(c => c[k] || 0)), col = {reach: "var(--sky)", clicks: "var(--ink2)", signups: "var(--brand)"};
   const row = (c, k, l) => `<div class="r"><span>${l}</span>${c[k] == null ? `<span class="nc2">Not connected yet</span>` : `<div class="meter"><u style="width:${Math.round(100 * c[k] / mx(k))}%;background:${col[k]}"></u></div><span class="num v">${esc(c[k])}</span>`}</div>`;
-  return `<section class="card" id="social"><h2>Social channels</h2><p class="sub">Sign-ups are counted by the app from tagged links, all time. Reach and link clicks show up once each channel's data is connected.</p>
-    <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div></section>`; }
+  return `<section class="card" id="social"><h2>Social channels</h2><p class="sub">Sign-ups are counted by the app from tagged links, all time. Reach and profile link taps are the last 7 days.</p>
+    <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div>
+    <button class="btn small gap" data-gosoc="1">See followers and posts</button></section>`; }
 
 function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, heldFail = M.gate.filter(it => it.kind === "pr" && S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
   if (f.length) parts.push("the " + f.slice(0, 2).map(r => "“" + words(r.name) + "”").join(" and ") + " check" + (f.length > 1 ? "s" : "") + " failed on the live app");
@@ -352,8 +355,8 @@ function vScore(){ const sc = M.sc;
   h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
     <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p></div>`).join("");
   return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.</p>` : ""}</section>`; }
-function vChannels(){ const so = M.h2.social || {}, fol = so.ig_followers, ads = so.ads;
-  let h = `<section class="card" id="channels"><h2>Social accounts</h2><p class="sub">Mileset's own Instagram, Facebook, Meta ads and TikTok.</p><div class="kv">
+function vChannels(){ const so = M.h2.social || {}, sig = M.P && M.P.soc && M.P.soc.ig, fol = sig && sig.followers != null ? [sig.followers, String(sig.read || "").slice(0, 10)] : so.ig_followers, ads = so.ads;
+  let h = `<section class="card" id="channels"><h2>Social accounts</h2><p class="sub">Mileset's post queue, Meta ads and TikTok. Followers and posts are in Social media above.</p><div class="kv">
     <div><span>Instagram followers</span><b class="num">${fol ? esc(fol[0]) : "–"}</b><span>${fol ? "counted " + esc(dayLbl(fol[1])) : "not counted yet"}</span></div>
     <div><span>Posts scheduled</span><b class="num">${so.queue ? so.queue.length : "–"}</b><span>${so.queue ? "in the post queue" : "queue not reported yet"}</span></div></div>`;
   h += `<h3>Meta Ads</h3>` + (ads ? `<div class="kv"><div><span>Spend</span><b class="num">${esc(money(ads.spend))}</b></div><div><span>Clicks</span><b class="num">${esc(ads.clicks)}</b></div><div><span>Sign-ups</span><b class="num">${esc(ads.conv)}</b></div></div>`
@@ -371,7 +374,36 @@ function vHistory(){ const hs = M.hs, F = fin;
   const H = (hs && hs.history) || [];
   h += `<h3>Members so far, by day</h3>` + (H.length ? `<table><thead><tr><th>Day</th><th>Signed up</th><th>Built a plan</th><th>Trained</th><th>Stuck</th></tr></thead><tbody>${H.slice(-14).reverse().map(r => `<tr><td>${esc(dayLbl(r[0]))}</td>${r.slice(1).map(x => `<td class="num">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : empty("No funnel history yet."));
   return h + `</section>`; }
-function vGrowth(){ return `<div class="grid two"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div>`; }
+// HQ's Social section (Dec 1, Matthew on a call: "a section for my social media where it shows me the followers, the analytics, the
+// posts for TikTok, Instagram, and Facebook"). Vesper reads Instagram and the Facebook Page every 6 hours, read only, into the private office's "soc".
+const nf = n => n == null || n === "" || isNaN(+n) ? "–" : Number(n).toLocaleString();
+function socStats(L){ return `<div class="sst">${L.filter(x => x).map(([l, v]) => `<div><b class="num">${esc(nf(v))}</b><span>${esc(l)}</span></div>`).join("")}</div>`; }
+function socPosts(L, kind){ if (!L || !L.length) return empty("No posts read yet.");
+  return `<div class="rows sposts">${L.slice(0, 8).map(p => { const n = [];
+      if (p.reach != null) n.push(nf(p.reach) + " reached"); if (p.views != null) n.push(nf(p.views) + " views");
+      n.push(nf(p.likes) + " likes", nf(p.comments) + " comments"); if (p.saves) n.push(nf(p.saves) + " saves"); if (p.shares) n.push(nf(p.shares) + " shares");
+      const link = /^https:\/\/(www\.)?(instagram|facebook)\.com\//.test(p.url || "") ? `<a class="so" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open this post on ${kind}">Open</a>` : "";
+      return `<div class="row"><div class="g"><b>${p.kind ? `<span class="pill">${esc(p.kind)}</span> ` : ""}${esc(cut(p.cap || "(no caption)", 90))}</b><span>${esc(dayLbl(String(p.t || "").slice(0, 10)))} · ${esc(n.join(" · "))}</span></div>${link}</div>`; }).join("")}</div>`; }
+function socSide(x, name, sub, stats, posts, kind){ const off = !x || (!x.ok && x.followers == null);
+  const warn = x && !x.ok && x.err ? `<p class="nc"><span class="pill" data-h="warn">Couldn't refresh</span> ${esc(cut(x.err, 120))}${x.followers != null ? ". Showing the last numbers read." : ""}</p>` : "";
+  return `<div class="pc soc" data-soc="${kind.toLowerCase()}"><h3>${esc(name)}</h3><p class="xs mut">${esc(sub)}</p>${off && !warn ? empty(name + " numbers haven't been read yet.") :
+    `<p class="big num">${esc(nf(x.followers))}</p><p class="xs mut" style="margin-top:-4px">followers</p>${warn}<h4>Last 7 days</h4>${socStats(stats)}<h4>Recent posts</h4>${socPosts(x.posts, kind)}`}</div>`; }
+function vSocialSec(){ const soc = M.P && M.P.soc;
+  const head = `<h2>Social media</h2><p class="sub">Mileset's Instagram, Facebook and TikTok: followers, the last 7 days and recent posts.`;
+  if (!soc) return `<section class="card" id="socials">${head}</p>${empty("Vesper hasn't sent the social numbers yet. They arrive with its next update, within 6 hours.")}</section>`;
+  const ig = soc.ig, fb = soc.fb, tt = soc.tt || {}, F = (soc.fol || []).filter(r => r[1] != null || r[2] != null), d7i = (ig && ig.d7) || {}, d7f = (fb && fb.d7) || {};
+  let h = `<section class="card" id="socials">${head} Vesper reads them every ${esc(soc.every_h || 6)} hours${soc.at ? ", last " + esc(ago(soc.at)) : ""}. Read only: nothing is posted or changed from here.</p><div class="grid three">`;
+  h += socSide(ig, "Instagram", ig && ig.user ? "@" + ig.user + (ig.count != null ? " · " + nf(ig.count) + " posts" : "") : "Mileset's account",
+    [["Views", d7i.views], ["Accounts reached", d7i.reach], ["Interactions", d7i.interactions], d7i.taps != null ? ["Profile link taps", d7i.taps] : null], ig && ig.posts, "Instagram");
+  h += socSide(fb, "Facebook", fb && fb.name ? fb.name + " Page" : "Mileset's Page",
+    [["Views", d7f.views], ["Engagements", d7f.engaged], d7f.follows != null ? ["New follows", d7f.follows] : null, d7f.visits != null ? ["Page visits", d7f.visits] : null], fb && fb.posts, "Facebook");
+  h += `<div class="pc soc" data-soc="tiktok"><h3>TikTok</h3><p class="xs mut">Mileset's account</p>${nc("TikTok", tt.why || "no Mileset TikTok account is connected yet")}</div></div>`;
+  h += `<div class="grid two gap"><div class="pc"><h3>Followers over time</h3>${F.length >= 2 ? bars(F.slice(-30), 1, "", "Instagram followers per day") + `<p class="xs mut">Instagram, one count a day.${F.some(r => r[2]) ? " Facebook today: " + esc(nf(F[F.length - 1][2])) + "." : ""}</p>`
+      : empty(F.length ? "Counting started " + esc(dayLbl(F[0][0])) + ". A chart appears once there are a few days to compare." : "Counting starts with Vesper's first read.")}</div>`;
+  const R = (ig && ig.reach_days) || [];
+  h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
+  return h + `</section>`; }
+function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div>`; }
 // Partner run clubs and gyms (Nov 29): each has a Founding page whose links tag sign-ups club_<slug> / gym_<slug>
 // (tools/partner-pages.mjs, home/founding/partners.json). Joins that list to the live per-source counts, so a partner
 // that has brought nobody yet still shows. Counts only, never names of members.
@@ -598,6 +630,7 @@ function devSend(id){ const i = $("#ask-" + id), v = String((i && i.value) || ""
   HQ.send({t: "text", text: "From HQ, for the " + name + " (" + tool + "): " + v}, name + ": " + cut(v, 60)).then(r => { if (r && i) i.value = ""; }); }
 document.addEventListener("click", e => {
   if (e.target.closest("#ugo")) return tryUnlock();
+  if (e.target.closest("[data-gosoc]")){ setTab("growth"); return setTimeout(() => { const el = $("#socials"); if (el) el.scrollIntoView({block: "start"}); }, 60); }
   const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();
     if (k === "all") return apApprove(W.filter(i => !i.own_tap && !AP.busy[i.id]).map(i => i.id));
     if (k === "sel") return apApprove(W.filter(i => !i.own_tap && AP.sel.has(i.id)).map(i => i.id));
