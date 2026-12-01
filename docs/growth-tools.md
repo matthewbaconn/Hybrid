@@ -9,10 +9,10 @@ terms risk were left out. Workers read this before reaching for a new tool.
 | Tool | What it does for Mileset | Where | Cost |
 |---|---|---|---|
 | Unlighthouse (MIT) | Runs Lighthouse on every page of milesetapp.com and lists the slowest pages and failing SEO checks, so SEO and site workers fix what Google actually sees | `node tools/site-audit.mjs` (summary in `site-audit/summary.md`) | Free, no account |
-| PostHog (free cloud plan) | Sign-up to first-logged-workout funnel by `?src=` link, so growth workers see which Reels and outreach bring members who train, not just clicks | `api/growth_tools.mjs`, server-side only | Free up to 1M events a month; extra events are dropped, never billed |
-| Sentry (free Developer plan) | Server and cron errors in one inbox, scrubbed, so bugs get fixed before members report them | `api/growth_tools.mjs` | Free plan; the automatic 14-day Business trial ends on its own, no card |
+| PostHog (free cloud plan, separate PR #233) | Sign-up to first-logged-workout funnel by `?src=` link, so growth workers see which Reels and outreach bring members who train, not just clicks | `api/growth_tools.mjs`, server-side only | Free up to 1M events a month; extra events are dropped, never billed |
+| Sentry (free Developer plan, separate PR #233) | Server and cron errors in one inbox, scrubbed, so bugs get fixed before members report them | `api/growth_tools.mjs` | Free plan; the automatic 14-day Business trial ends on its own, no card |
 
-PostHog and Sentry are off until their keys are Worker secrets (`POSTHOG_KEY`, `SENTRY_DSN`). The accounts are on
+PostHog and Sentry arrive with PR #233 and are off until their keys are Worker secrets (`POSTHOG_KEY`, `SENTRY_DSN`). The accounts are on
 milesetapp@gmail.com (made Dec 1). Keys never go in this repo, a PR, a log or a chat; refer to them by name only.
 
 ### Site audit, for workers
@@ -20,7 +20,10 @@ milesetapp@gmail.com (made Dec 1). Keys never go in this repo, a PR, a log or a 
 - Fix SEO checks that fail on many pages first (titles, meta descriptions, canonical, crawlable links), then the
   slowest pages. Website changes the public sees follow the usual rule: plain description and preview to Matthew first.
 - Scans carry the `ms_own=1` cookie, so they never count as visits and never show in Clarity.
-- Needs Chrome: it downloads its own the first time, or set `CHROME_PATH`.
+- Needs Chrome: it uses an installed Chrome if it finds one and downloads one otherwise; `CHROME_PATH` forces a specific one.
+- Re-read an earlier scan without scanning again: `node tools/site-audit.mjs --summarize site-audit`.
+- Treat "couldn't run" checks and pages with no detailed report as unknown, not passing.
+- `npx` pins Unlighthouse itself, not everything it pulls in; the first run needs the internet.
 
 ### PostHog, what it receives
 Two events, sent by the Worker: `signed_up` (with the `?src=` tag) and `workout_logged` (hand-logged workouts only,
