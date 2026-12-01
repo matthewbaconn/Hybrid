@@ -18,16 +18,19 @@ const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-up
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
 const post = async (box, n) => { for (let i = 0; ; i++){ try { const r = await fetch(API + "/api/hq/box/" + box, {method: "POST", headers: {"Content-Type": "application/json", "CF-Connecting-IP": "10.0.0." + n},
     body: JSON.stringify({d: "in", cid: crypto.randomUUID(), iv: "A".repeat(16), ct: "B".repeat(40)})}); return r.status; } catch(e){ if (i >= 20) throw e; await sleep(700); } } };
-const fill = (box, minutesAgo) => { const t = new Date(Date.now() - minutesAgo * 60e3).toISOString(), rows = [];
-  for (let i = 0; i < 200; i++) rows.push(`('${box}', 'in', '${"A".repeat(16)}', '${"B".repeat(40)}', '${t}', '${crypto.randomUUID()}')`);
-  sql("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES " + rows.join(", ")); };
+const fill = (box, minutesAgo, count = 200) => { const t = new Date(Date.now() - minutesAgo * 60e3).toISOString();
+  for (let k = 0; k < count; k += 250){ const rows = [];
+    for (let i = k; i < Math.min(count, k + 250); i++) rows.push(`('${box}', 'in', '${"A".repeat(16)}', '${"B".repeat(40)}', '${t}', '${crypto.randomUUID()}')`);
+    sql("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES " + rows.join(", ")); } };
 try {
   const oldBox = "a".repeat(64), busyBox = "b".repeat(64);
   fill(oldBox, 90);                    // 200 handled commands from 90 minutes ago (what Matthew's box looked like)
   fill(busyBox, 5);                    // 200 in the last five minutes (a flood)
   ok(await post(oldBox, 1) === 200, "200 old, handled rows no longer block a new command (the Dec 1 'didn't reach Vesper')");
   ok(await post(busyBox, 2) === 429, "200 rows in the last hour still stop a flood");
+  const fullBox = "c".repeat(64); fill(fullBox, 600, 2000);   // a slow flood: 2,000 kept rows, none in the last hour
+  ok(await post(fullBox, 3) === 429, "2,000 kept rows stop a slow flood from growing the table for two days");
 } catch(e){ console.log("::error::" + (e && e.stack || e)); failed++; }
 finally { stop(); }
-console.log(failed ? `${failed} failed` : "HQ mailbox cap OK: counts the last hour only");
+console.log(failed ? `${failed} failed` : "HQ mailbox cap OK: 200 an hour, 2,000 kept");
 process.exit(failed ? 1 : 0);
