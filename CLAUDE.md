@@ -115,7 +115,7 @@ what the change is, and then when I say yes, it should go right away ... I want 
 - Previews (Matthew, Dec 1, 11:29 AM: "I want a preview of what it looks like, or what it does, or how it works, in
   simple, plain language, and then I'll approve it"): his HQ card shows a phone picture and a desktop picture of the
   change next to the description. The gate takes them from the build it tested locally with
-  `node tests/preview_shots.mjs --url http://localhost:8000/<screen> --out <relay>/previews/pr-<n>/<head7>` (test
+  `node tests/gate_shots.mjs --url http://localhost:8000/<screen> --out <relay>/previews/pr-<n>/<head7>` (test
   members only, never the live site or a real member) and won't pre-check without them. Make your PR easy to picture:
   say in `## For Matthew` which screen to open (for example "Today, on a rest day"). If nothing changes on any screen
   (an email's wording, an API rule), the description says what it does instead and the gate records why there's no
@@ -178,6 +178,15 @@ Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one time
 - Background checks with `/loop` go to Haiku agents (usually `vesper-infra`), never the main session.
 - Hygiene: suggest `/clear` when switching between coding and marketing work, and `/mcp` to switch off
   Buffer/Meta Ads while coding.
+
+## Feature audit and previews (Matthew, Dec 1, 2026)
+- `docs/feature-audit.md` lists every feature Mileset has. Read it before pitching or building anything: never pitch
+  what it lists, and update it in the same PR when a feature ships or goes away (keep its scout-have block true).
+- Every change built for his yes comes with a preview: "When I tell you to do something, I want you to do it and then
+  send me a preview of it, not just a bunch of words." Phone and desktop screenshots of the preview build, before and
+  after (add a scene to `tests/preview_shots.mjs`, push the `claude/preview-shots` branch with your branch in
+  `PREVIEW_BRANCHES`, collect the pictures from the `preview-out/<run id>` branch), plus a 2-4 sentence plain
+  description of what changes, what people see and how to undo it.
 
 ## Brand voice (Instagram, ads, emails)
 An experienced endurance and hybrid coach: practical, science-backed, encouraging, direct.

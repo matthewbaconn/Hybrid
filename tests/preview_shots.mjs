@@ -1,79 +1,80 @@
-// Preview pictures for Matthew's HQ card (Dec 1, 11:29 AM: "I want a preview of what it looks like, or what it does, or
-// how it works ... and then I'll approve it"). The ship gate runs this on the build it just tested locally, never on the
-// live site, and saves one phone and one desktop JPEG small enough for one sealed HQ mailbox row (25,000 bytes each).
-//
-//   node tests/preview_shots.mjs --url http://localhost:8000/#today --out <relay>/previews/pr-<n>/<head7> [--setup x.mjs]
-//
-// --setup: a small module whose default export is `async (page, {url, size}) => {}`; it runs after the page loads, for
-// a screen behind sign-in (sign in a TEST member on the local API) or a tap away. Writes <out>-mobile.jpg and
-// <out>-desktop.jpg and prints their sizes. `--selftest` checks this script against a local test page.
-import { chromium } from "playwright";
-import { pathToFileURL } from "node:url";
-import http from "node:http";
-import path from "node:path";
-import fs from "node:fs";
-
-export const MAX = 25000;                                   // vesper/golive.py MAX_SHOT
-const SIZES = {mobile: {viewport: {width: 390, height: 844}, scales: [1, 0.75, 0.6, 0.5], isMobile: true, hasTouch: true},
-               desktop: {viewport: {width: 1280, height: 800}, scales: [0.5, 0.4, 0.3], isMobile: false, hasTouch: false}};
-const QUALITY = [70, 55, 42, 32, 24, 18];
-const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/;
-
-const arg = (a, k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : ""; };
-
-export async function shoot({url, out, setup}){
-  if (!LOCAL.test(url || "")) throw new Error("previews come from the local test build only (http://localhost...), never the live site");
-  if (!out) throw new Error("--out <dir>/<head7> is needed");
-  fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true});
-  const fn = setup ? (await import(pathToFileURL(path.resolve(setup)).href)).default : null;
-  const browser = await chromium.launch(), done = {};
-  try {
-    for (const [size, S] of Object.entries(SIZES)){
-      let best = null;
-      for (const scale of S.scales){
-        const ctx = await browser.newContext({viewport: S.viewport, deviceScaleFactor: scale, isMobile: S.isMobile, hasTouch: S.hasTouch});
-        const page = await ctx.newPage();
-        await page.goto(url, {waitUntil: "networkidle", timeout: 30000}).catch(() => page.goto(url, {waitUntil: "load", timeout: 30000}));
-        if (fn) await fn(page, {url, size});
-        await page.waitForTimeout(600);
-        for (const quality of QUALITY){
-          const buf = await page.screenshot({type: "jpeg", quality, animations: "disabled"});
-          best = buf; if (buf.length <= MAX) break;
-        }
-        await ctx.close();
-        if (best && best.length <= MAX) break;
-      }
-      if (!best || best.length > MAX) throw new Error(`the ${size} picture stays over ${MAX} bytes; pick a simpler screen or pass --no-shots to the gate`);
-      const file = `${out}-${size}.jpg`; fs.writeFileSync(file, best); done[size] = {file, bytes: best.length};
-    }
-  } finally { await browser.close(); }
-  return done;
+// Preview screenshots for a pre-built change (Matthew, Dec 1, 2026: "When I tell you to do something, I want you to do
+// it and then send me a preview of it, not just a bunch of words"). Serves one checkout of the app on this machine, mocks
+// the API in the browser (made-up member, no live data, nothing leaves the machine) and saves phone and desktop PNGs of
+// each named scene.
+//   ROOT=<checkout> OUT=<folder> SCENES=today,setup,calendar node tests/preview_shots.mjs
+// Run it once on main (the "before") and once on the change's branch (the "after"). Add a scene here for new screens.
+import {chromium} from "playwright";
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+const root = path.resolve(process.env.ROOT || path.join(path.dirname(new URL(import.meta.url).pathname), ".."));
+const out = path.resolve(process.env.OUT || "previews"); fs.mkdirSync(out, {recursive: true});
+const scenes = (process.env.SCENES || "today,setup,calendar").split(",").map(x => x.trim()).filter(Boolean);
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
+const PORT = 8091;
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+  fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
+const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+const today = iso(new Date()), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
+const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7, monday = add(today, -dw(today));
+const USER = {id: "u1", name: "Casey Runner", email: "casey@example.com", terms_at: "2026-11-01T10:00:00Z", created: today};
+// never trained, plan built today, today and tomorrow are rest days, first run the day after tomorrow
+const REST = {name: "Casey", goal: "10k", raceDate: add(today, 70), weekly: 12, longest: 5, prDist: "none", days: [dw(add(today, 2)), dw(add(today, 4)), dw(add(today, 6))], longDay: dw(add(today, 6)), lifts: 0, liftExp: "Some", weight: 160, start: monday, built: today, pv: 2};
+const PUSH = {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0};
+const me = profile => ({user: USER, profile, activities: [], done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: PUSH, settings: {tz: "America/New_York", run_time: "07:00", morning: "07:00", bedtime: "21:30"}});
+const VIEWS = {phone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, desktop: {viewport: {width: 1280, height: 860}, deviceScaleFactor: 1}};
+const b = await chromium.launch(); let bad = 0; const saved = [];
+async function page(view, j, init = {}){
+  const ctx = await b.newContext(VIEWS[view]);
+  await ctx.addInitScript(init => { try { localStorage.setItem("hp-token", "preview"); localStorage.setItem("hy-new", "9999"); for (const k in init) localStorage.setItem(k, init[k]); } catch(e){}
+    try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){} }, init);
+  const p = await ctx.newPage();
+  p.on("pageerror", e => { console.log("page error: " + e.message); bad++; });
+  await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+  await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/me" ? j : {ok: true}}); });
+  await p.goto("http://localhost:" + PORT + "/"); await p.waitForTimeout(2200);
+  return {p, ctx};
 }
-
-async function selftest(){
-  const html = `<!doctype html><meta name=viewport content="width=device-width"><body style="font:16px system-ui;margin:0">
-    <h1 style="background:#ff5a1f;color:#fff;padding:20px">TEST preview</h1>${"<p>Line of text for the preview test.</p>".repeat(40)}`;
-  const srv = http.createServer((q, r) => { r.writeHead(200, {"Content-Type": "text/html"}); r.end(html); }).listen(0);
-  const port = srv.address().port, dir = fs.mkdtempSync(path.join((await import("node:os")).tmpdir(), "pv-"));
-  const errs = [], check = (c, what) => { console.log((c ? "ok   " : "FAIL ") + what); if (!c) errs.push(what); };
-  try {
-    let refused = false; try { await shoot({url: "https://milesetapp.com/", out: path.join(dir, "x")}); } catch(e){ refused = /local test build/.test(e.message); }
-    check(refused, "refuses the live site");
-    const r = await shoot({url: `http://localhost:${port}/`, out: path.join(dir, "abc1234")});
-    for (const v of ["mobile", "desktop"]){
-      const b = fs.readFileSync(r[v].file);
-      check(b[0] === 0xff && b[1] === 0xd8 && b.length <= MAX && r[v].file.endsWith(`abc1234-${v}.jpg`), `${v}: a JPEG of ${b.length} bytes, within ${MAX}`);
-    }
-  } finally { srv.close(); }
-  console.log(errs.length ? `${errs.length} failed` : "all passed"); process.exit(errs.length ? 1 : 0);
+const shot = async (p, name) => { const f = path.join(out, name + ".png"); await p.screenshot({path: f}); saved.push(f); };
+const click = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
+// scroll so el sits just under the fixed header
+const show = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }, sel).then(() => p.waitForTimeout(300));
+async function wizard(p, toBody){   // a new member building a 10K plan; stops at Your body, or builds the plan
+  await p.waitForSelector("#s-date", {timeout: 15000});
+  await p.click('label.opt:has(input[value="10k"])'); await p.fill("#s-date", add(today, 70));
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
+  if (toBody) return;
+  await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "30"); await p.fill("#s-w", "160");
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000}); await p.click('[data-act="next"]');
 }
-
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href){
-  const a = process.argv.slice(2);
-  if (a.includes("--selftest")) await selftest();
-  else {
-    try { const r = await shoot({url: arg(a, "--url"), out: arg(a, "--out"), setup: arg(a, "--setup")});
-      for (const [v, x] of Object.entries(r)) console.log(`${v}: ${x.file} (${x.bytes} bytes)`); }
-    catch(e){ console.error("STOP: " + e.message); process.exit(2); }
-  }
-}
+const SCENES = {
+  // Today for a brand-new member whose first day is a rest day; then what "Do it today" leads to, where the button exists
+  async today(view){
+    const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now())});
+    await show(p, ".fwc");
+    await shot(p, "today-first-workout-" + view);
+    if (await p.$(".fwc [data-act=fwnow]")){ await click(p, ".fwc [data-act=fwnow]"); await p.waitForTimeout(4500); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, "today-after-do-it-today-" + view); }
+    await ctx.close();
+  },
+  // plan setup, the Your body step of a 10K plan (what a new runner types before seeing a plan)
+  async setup(view){
+    const {p, ctx} = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
+    await wizard(p, true); await show(p, 'label[for="s-ft"]');
+    await shot(p, "setup-your-body-" + view);
+    await ctx.close();
+  },
+  // the reminder sheet right after a first plan is built, and Settings > Notifications
+  async calendar(view){
+    const n = await page(view, {...me(null), profile: null});
+    await wizard(n.p, false); await n.p.waitForSelector(".nask", {timeout: 8000}); await n.p.waitForTimeout(500);
+    await shot(n.p, "calendar-first-plan-sheet-" + view); await n.ctx.close();
+    const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now())});
+    await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700);
+    if (await p.$("[data-act=calics]")) await show(p, "[data-act=calics]");
+    await shot(p, "calendar-settings-notifications-" + view);
+    await ctx.close();
+  },
+};
+for (const s of scenes) for (const v of Object.keys(VIEWS)){ try { await SCENES[s](v); } catch(e){ console.log("scene " + s + " (" + v + ") failed: " + e.message); bad++; } }
+await b.close(); srv.close();
+console.log(saved.map(f => "saved " + path.relative(process.cwd(), f)).join("\n"));
+process.exit(bad && !saved.length ? 1 : 0);

@@ -43,7 +43,7 @@ const lineOf = it => it.id + "|" + (it.sha || "");
 async function run(){
   const browser = await chromium.launch(), ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2});
   const page = await ctx.newPage(), cmds = [], box = [], cErr = [];
-  let apv = false, items = freshItems(), creds = [], pending = null, keysSaved = [], origin = "";
+  let apv = false, items = freshItems(), creds = [], pending = null, keysSaved = [], origin = "", noList = false;
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const listing = () => Object.values(items).map(it => ({...it, own_tap: ownTap(it), sign: lineOf(it), upd: it.upd || it.at})).sort((a, b) => a.at - b.at);
   function verify(pk, want){
@@ -61,6 +61,7 @@ async function run(){
     if (!crypto.verify("sha256", Buffer.concat([ad, sha(cdjRaw)]), key, Buffer.from(pk.sig, "base64url"))) return "the Face ID signature didn't check out";
     cr.count = count; return ""; }
   const vesper = c => {
+    if (c.t === "read" && c.q === "approvals" && noList) return;          // too big for the mailbox: no answer ever lands
     if (c.t === "read" && c.q === "approvals") return say(c, "completed", {result: {title: "Approvals", lines: [], items: listing(), faceid: creds.length > 0,
       passkeys: creds.map(x => ({id: x.id.slice(0, 16), name: x.name, added: x.added, rp: x.rp})), rp_ids: ["localhost"],
       inbox: [{id: "n2", at: Date.now() / 1000 - 60, text: "TEST budget stop <b>bold</b>", kind: "budget", urgent: true, unread: true, tg: false},
@@ -86,7 +87,9 @@ async function run(){
     if (c.t === "addkey"){ const why = verify(c.pk, challenge(c.command_id, c.ts, "addkey", [c.name + "|" + sha(String(c.value)).toString("hex")]));
       if (why) return say(c, "rejected", {say: why + ". Nothing was saved."}); keysSaved.push(c.name); return say(c, "completed", {say: c.name + " added. Vesper uses it from now on."}); }
     say(c, "awaiting_telegram_approval", {say: "Waiting for your OK."}); };
-  const tel = () => ({at: Math.round(now()) - 20, spend: {today: 0.5, cap: 5, limit: 5, paused: false, reason: "", month: 3, month_cap: 17}, ...(apv ? {apv: {v: 1, waiting: listing().filter(i => i.st === "waiting").length, faceid: creds.length > 0}} : {})});
+  const tel = () => ({at: Math.round(now()) - 20, spend: {today: 0.5, cap: 5, limit: 5, paused: false, reason: "", month: 3, month_cap: 17}, ...(apv ? {apv: {v: 1, waiting: listing().filter(i => i.st === "waiting").length, faceid: creds.length > 0,
+    w: listing().filter(i => i.st === "waiting").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: i.own_tap, sign: i.sign, url: i.kind === "card" ? "" : "https://github.com/x/y/pull/" + i.n})),
+    pk: creds.map(x => ({id: x.id.slice(0, 16), name: x.name})), rp: ["localhost"]}} : {})});
   const PRIV = {v: 1, t: iso(1), d: [], f: [], a: [], money: {today: 0.5, today_cap: 5}, inc: {rows: []}, x: {}, hq2: {mode: "normal", holds: [], approved: []}};
   const PULLS = [{number: 192, title: "TEST gate change", html_url: "https://github.com/matthewbaconn/Hybrid/pull/192", head: {ref: "claude/gate", sha: "eee192"}, draft: false, state: "open",
     created_at: iso(300), merged_at: null, body: "NEEDS MATTHEW: changes how approvals work.\n\nMore."}];
@@ -214,6 +217,24 @@ async function run(){
   check(ga && ga.t === "approve" && ga.ids[0] === "ship:192" && ga.pk && items["ship:192"].st === "approved", "Ship Gate Approve on a NEEDS MATTHEW change uses Face ID, not a bare SHIP IT");
   await shot("3-after");
 
+  // 8b. Dec 1: the full list never comes back (too big for the mailbox); the heartbeat's short list still lets him approve an install
+  noList = true; items["install:391"] = {id: "install:391", kind: "install", n: 391, sha: "fff391", title: "TEST secret title", st: "waiting", at: now() - 60};
+  items["card:ef56"] = {id: "card:ef56", kind: "card", what: "TEST card words", details: "", sha: "ggg", title: "TEST card words", st: "waiting", at: now() - 50};
+  await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]"); await page.click("#tabs [data-tab=approvals]");
+  await wait(() => /short list/i.test(document.querySelector("#t-approvals").textContent), null, 30000);
+  { const tl = await txt("#t-approvals");
+    check(/short list/i.test(tl) && /Vesper upgrade #391/i.test(tl) && !/TEST secret title|TEST card words/.test(tl), "full list missing: the short list names installs by number, no titles");
+    check(!(await page.isDisabled("[data-apyes='install:391']")) && await page.isDisabled("[data-apyes='card:ef56']") && await page.isDisabled("[data-apno='card:ef56']")
+      && await page.locator("[data-ap=all]").count() === 0, "short list: installs approve one at a time; Vesper's asks wait for the full list");
+    await shot("4-short"); }
+  { const s0 = cmds.length; await page.click("[data-apyes='install:391']");
+    for (let k = 0; k < 20 && items["install:391"].st === "waiting"; k++){ await sync(); await page.waitForTimeout(500); }
+    const a = cmds.slice(s0).find(c => c.t === "approve");
+    check(a && a.ids.length === 1 && a.ids[0] === "install:391" && a.pk && items["install:391"].st === "approved", "short list: Approve with Face ID signs the exact head and Vesper accepts it"); }
+  noList = false; await page.evaluate(() => HQ.v2.refreshApprovals());
+  await wait(() => /TEST card words/.test(document.querySelector("#t-approvals").textContent), null, 15000);
+  check(!/short list/i.test(await txt("#t-approvals")) && /TEST card words/.test(await txt("#t-approvals")), "once the full list comes back, it replaces the short list");
+
   // 9. layout
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Approvals: no sideways scroll on a phone");
@@ -230,9 +251,9 @@ function serve(){ if (srvUrl) return srvUrl;
   return srvUrl = new Promise(k => srv.listen(0, "127.0.0.1", () => k(`http://localhost:${srv.address().port}`))); }
 
 await run();
-{ // the gate's preview pictures (tests/preview_shots.mjs): local build only, both JPEGs small enough for one HQ mailbox row
-  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [here("preview_shots.mjs"), "--selftest"], {encoding: "utf8", timeout: 120000});
-  check(r.status === 0, "preview_shots.mjs: refuses the live site, and makes a phone and a desktop JPEG under 25,000 bytes"); if (r.status) console.log(r.stdout + r.stderr); }
+{ // the gate's preview pictures (tests/gate_shots.mjs): local build only, both JPEGs small enough for one HQ mailbox row
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [here("gate_shots.mjs"), "--selftest"], {encoding: "utf8", timeout: 120000});
+  check(r.status === 0, "gate_shots.mjs: refuses the live site, and makes a phone and a desktop JPEG under 25,000 bytes"); if (r.status) console.log(r.stdout + r.stderr); }
 console.log(ok.length + " passed, " + errs.length + " failed");
 if (errs.length){ console.log("FAILED:\n- " + errs.join("\n- ")); process.exit(1); }
 console.log("HQ Approvals OK: Face ID setup, signed approvals, own-tap money, refused stale heads, keys never stored");
