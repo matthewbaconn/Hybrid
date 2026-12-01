@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";
+import { SRCH } from "./hq_search_fixture.mjs";   // Search on Google (hq/search.js)
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
@@ -36,6 +37,7 @@ const PRIV = {v: 1, t: iso(1),
   hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}, mac: {ts: Date.now() / 1000 - 3 * 86400}}, duet: {t: iso(12), n24: 5}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
         brief: {lines: ["TEST overnight: the ship gate shipped one fix."]},
         ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}}};
+PRIV.srch = SRCH;   // Vesper's search worker block: the "Search on Google" section on Growth & Money (tests/hq_search.mjs has the rest)
 const pull = (n, t, ref, o) => ({n, t, url: "https://github.com/matthewbaconn/Hybrid/pull/" + n, ref, sha: "sha" + n, draft: false, open: true, c: iso(5000 - n), m: null, b: "Plain summary of change " + n + ".", ...(o || {})});
 const PULLS = [pull(2, "TEST feature change", "claude/feature"), pull(1, "TEST held change", "claude/smoke", {b: "NEEDS MATTHEW: adds a workflow.\n\nRuns a phone test."}),
   pull(5, "TEST shipped change", "claude/done", {open: false, m: iso(120)})];
@@ -254,6 +256,12 @@ async function run(name, ctxOpt, phone){
   const feed = await txt("#feedlist"); check(/growth-sprint/.test(feed) && !/#118 live/.test(feed), T("raw activity feed is searchable"));
   check(/status\/growth\.json/.test(feed), T("raw technical text stays in System & Logs"));
   await shot("5-system");
+
+  // 7b. Search on Google (hq/search.js, top of Growth & Money): every site's Google page in plain words
+  await page.click("#tabs [data-tab=growth]"); await wait(() => /Page 6/.test((document.querySelector("#search") || {}).innerText || ""));
+  const sr = await txt("#search");
+  check(await page.locator("#search .srch-site").count() === 4 && /Page 6/.test(sr) && /Page 4/.test(sr) && /Not tracked/.test(sr) && /Station Splits/.test(sr), T("Search on Google: a card per site with its Google page, and the worker's title idea"));
+  if (SHOTS) await page.locator("#search").screenshot({path: `${SHOTS}/${name}-4s-search.png`}).catch(() => {});
 
   // 8. plain words: no snake_case or raw codes outside the technical log and the exact key names he types into Vesper's server keys
   for (const t of ["overview", "growth", "office", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);

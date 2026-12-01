@@ -118,3 +118,18 @@ He picked these on Nov 29 ("Yes, go with your picks"). Keep every HQ change in l
 
 Also decided Nov 29 ("I want that"): one daily approval batch in HQ instead of a text per change, and small low-risk
 changes such as website wording keep shipping through the hourly ship gate on their own, shown in HQ afterward.
+
+## Search on Google (Dec 1, 2026)
+Matthew: "set up a spot on the hq that shows all my sites and where they are when searched up on google like how far
+back, for all my sites, and also all the visits ... we should have a workler that is trying to figure out how to
+maximize clicks and relevancy of sites so they are clicked on more".
+- `hq/search.js` draws the "Search on Google" section at the top of Growth & Money (hooked into `PANES.growth` in
+  `hq/v2.js`). One card per site (milesetapp.com, app.milesetapp.com, hybrdrunning.com, app.hybrdrunning.com): Google
+  page ("Page 6, about result #51"), times shown, clicks, click rate, this week vs last, a daily chart, the searches it
+  shows for, and real visits from `/api/hq-state` (site_7d / app_7d).
+- Data: the sealed office's `srch` block, built by vesper-relay `vesper/search.py` from `status/search-rank.json`. The
+  daily search worker (a Claude Code routine, 6:19am ET) refreshes that file from Google Search Console through
+  Windsor.ai, and adds title/description ideas. It proposes only: any change to a public page comes to Matthew as a
+  preview with a plain description first.
+- A site Search Console can't read says "Not tracked" with the reason, never zeros. Tests: `tests/hq_search.mjs`
+  (fixture `tests/hq_search_fixture.mjs`, also used by `tests/hq_v2.mjs`).

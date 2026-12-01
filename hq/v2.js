@@ -552,7 +552,7 @@ function tryUnlock(){ const inp = $("#ukey"), msg = $("#umsg"), m = String((inp 
   inp.value = ""; msg.textContent = "Unlocking…"; $("#lock").hidden = true; location.hash = "k=" + m[1]; }
 
 // ---------- draw ----------
-const PANES = {overview: vOverview, growth: vGrowth, office: vOffice, approvals: vApprovals, system: vSystem}, last = {};
+const PANES = {overview: vOverview, growth: () => (HQ.search ? HQ.search.html() : "") + vGrowth(), office: vOffice, approvals: vApprovals, system: vSystem}, last = {};   // Search on Google: hq/search.js
 let queued = false;
 function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock();
   for (const b of $$("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
