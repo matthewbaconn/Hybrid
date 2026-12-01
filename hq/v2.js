@@ -610,11 +610,17 @@ document.addEventListener("click", e => {
   const rg = e.target.closest("[data-range]"); if (rg){ PU.range = +rg.dataset.range === 28 ? 28 : 14; PU.sel = {}; HQ.ls.set("hq2-range", PU.range); draw(); return; }
   const tp = e.target.closest("[data-tip]"); if (tp){ pickBar(tp, true); return; } });
 // a bar's numbers show in its chart's readout line; tap the same bar again to go back to the totals
+// a tap picks a day (tap it again for the totals); a mouse hover only previews, so it never undoes a click
 function pickBar(el, toggle){ const [id, i] = el.dataset.tip.split(":"), fig = el.closest(".vc"), ro = fig && fig.querySelector(".ro"); if (!ro) return;
-  const off = toggle && PU.sel[id] === +i; PU.sel[id] = off ? null : +i;
-  for (const c of fig.querySelectorAll(".vcol")) c.classList.toggle("on", !off && c === el);
-  ro.textContent = off ? ro.dataset.total : el.dataset.ro; }
+  if (toggle) PU.sel[id] = PU.sel[id] === +i ? null : +i;
+  const show = toggle ? PU.sel[id] === +i : true;
+  for (const c of fig.querySelectorAll(".vcol")) c.classList.toggle("on", show && c === el);
+  ro.textContent = show ? el.dataset.ro : ro.dataset.total; }
+function unhover(fig){ const ro = fig.querySelector(".ro"), id = fig.dataset.chart, sel = PU.sel[id], cols = fig.querySelectorAll(".vcol");
+  cols.forEach((c, k) => c.classList.toggle("on", sel === k)); ro.textContent = sel != null && cols[sel] ? cols[sel].dataset.ro : ro.dataset.total; }
 document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const tp = e.target.closest && e.target.closest(".vcol[data-tip]"); if (tp) pickBar(tp, false); });
+document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || !e.target.closest) return; const fig = e.target.closest(".vc[data-chart]");
+  if (fig && !(e.relatedTarget && fig.contains(e.relatedTarget) && e.relatedTarget.closest(".vcol"))) unhover(fig); });
 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
