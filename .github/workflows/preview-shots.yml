@@ -1,0 +1,39 @@
+name: Preview shots
+
+# Matthew, Dec 1, 2026: every pre-built change comes with a preview of what it looks like. Pushing a branch named
+# claude/preview-shots* takes phone and desktop screenshots of main (before) and of each branch listed in
+# PREVIEW_BRANCHES (after) with tests/preview_shots.mjs (mocked API, made-up member, no secrets, no live data) and
+# uploads them as a build artifact. Read-only: it never merges, deploys or comments.
+on:
+  push:
+    branches: ["claude/preview-shots*"]
+
+permissions:
+  contents: read
+
+env:
+  PREVIEW_BRANCHES: "claude/first-workout-today:today claude/quicker-setup:setup claude/calendar-add:calendar"
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Browser
+        run: npm i --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      - name: Shots
+        run: |
+          set -e
+          for pair in $PREVIEW_BRANCHES; do
+            br="${pair%%:*}"; scene="${pair##*:}"; name="${br#claude/}"
+            git worktree add -q "/tmp/before-$name" origin/main
+            git worktree add -q "/tmp/after-$name" "origin/$br"
+            ROOT="/tmp/before-$name" OUT="shots/$name/before" SCENES="$scene" node tests/preview_shots.mjs
+            ROOT="/tmp/after-$name" OUT="shots/$name/after" SCENES="$scene" node tests/preview_shots.mjs
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: preview-shots, path: shots, retention-days: 14}
