@@ -381,7 +381,8 @@ function socStats(L){ return `<div class="sst">${L.filter(x => x).map(([l, v]) =
 function socPosts(L, kind){ if (!L || !L.length) return empty("No posts read yet.");
   return `<div class="rows sposts">${L.slice(0, 8).map(p => { const n = [];
       if (p.reach != null) n.push(nf(p.reach) + " reached"); if (p.views != null) n.push(nf(p.views) + " views");
-      n.push(nf(p.likes) + " likes", nf(p.comments) + " comments"); if (p.saves) n.push(nf(p.saves) + " saves"); if (p.shares) n.push(nf(p.shares) + " shares");
+      const pl = (v, one) => nf(v) + " " + one + (+v === 1 ? "" : "s");
+      n.push(pl(p.likes, "like"), pl(p.comments, "comment")); if (p.saves) n.push(pl(p.saves, "save")); if (p.shares) n.push(pl(p.shares, "share"));
       const link = /^https:\/\/(www\.)?(instagram|facebook)\.com\//.test(p.url || "") ? `<a class="so" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open this post on ${kind}">Open</a>` : "";
       return `<div class="row"><div class="g"><b>${p.kind ? `<span class="pill">${esc(p.kind)}</span> ` : ""}${esc(cut(p.cap || "(no caption)", 90))}</b><span>${esc(dayLbl(String(p.t || "").slice(0, 10)))} · ${esc(n.join(" · "))}</span></div>${link}</div>`; }).join("")}</div>`; }
 function socSide(x, name, sub, stats, posts, kind){ const off = !x || (!x.ok && x.followers == null);
@@ -397,7 +398,7 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
     [["Views", d7i.views], ["Accounts reached", d7i.reach], ["Interactions", d7i.interactions], d7i.taps != null ? ["Profile link taps", d7i.taps] : null], ig && ig.posts, "Instagram");
   h += socSide(fb, "Facebook", fb && fb.name ? fb.name + " Page" : "Mileset's Page",
     [["Views", d7f.views], ["Engagements", d7f.engaged], d7f.follows != null ? ["New follows", d7f.follows] : null, d7f.visits != null ? ["Page visits", d7f.visits] : null], fb && fb.posts, "Facebook");
-  h += `<div class="pc soc" data-soc="tiktok"><h3>TikTok</h3><p class="xs mut">Mileset's account</p>${nc("TikTok", tt.why || "no Mileset TikTok account is connected yet")}</div></div>`;
+  h += `<div class="pc soc" data-soc="tiktok"><h3>TikTok</h3><p class="xs mut">Mileset's account</p><p class="nc"><span class="pill" data-h="off">Not connected yet</span> ${esc(tt.why || "No Mileset TikTok account is connected yet.")}</p></div></div>`;
   h += `<div class="grid two gap"><div class="pc"><h3>Followers over time</h3>${F.length >= 2 ? bars(F.slice(-30), 1, "", "Instagram followers per day") + `<p class="xs mut">Instagram, one count a day.${F.some(r => r[2]) ? " Facebook today: " + esc(nf(F[F.length - 1][2])) + "." : ""}</p>`
       : empty(F.length ? "Counting started " + esc(dayLbl(F[0][0])) + ". A chart appears once there are a few days to compare." : "Counting starts with Vesper's first read.")}</div>`;
   const R = (ig && ig.reach_days) || [];
