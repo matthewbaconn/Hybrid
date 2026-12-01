@@ -85,6 +85,8 @@ catch(e){ failed++; console.log("::error::clarity tag test failed"); }
 // (mail fallback, the switch, CORS for both domains, reset links, /api/home) on its own local API.
 try { execFileSync("node", [new URL("./domains.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::domain move test failed"); }
+try { execFileSync("node", [new URL("./security.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::security headers test failed"); }
 try { execFileSync("node", [new URL("./domain_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::domain mail test failed"); }
 // The Garmin backfill test (Nov 23, incident fail-other) rides along for the same reason, on its own local API.

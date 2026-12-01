@@ -164,7 +164,7 @@ function vItem(it){ const armed = UI.arm && UI.arm.startsWith(it.key + "|") && D
     ${it.kind === "email" ? `<p class="why">${esc(it.trigger || "No workout 72 hours after joining")}${it.title ? " · " + esc(it.title) : ""}</p>` : it.why ? `<p class="why">${esc(cut(it.why, 260))}</p>` : ""}
     ${checksLine(it)}
     ${it.preview ? `<details class="pv" data-open="pv:${esc(it.key)}"${UI.open.has("pv:" + it.key) ? " open" : ""}><summary>Read the email</summary><div>${esc(it.preview)}</div></details>` : ""}
-    ${it.url ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
+    ${/^https:\/\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
     <div class="acts"><button class="btn yes" data-dec="yes" data-k="${esc(it.key)}"${blocked ? " disabled title=\"Paused: today's spend cap is reached\"" : ""}>${armed === "yes" ? "Tap again to approve" : "Approve"}</button>
       <button class="btn no" data-dec="no" data-k="${esc(it.key)}">${armed === "no" ? "Tap again to reject" : "Reject"}</button></div></article>`; }
 function decRow(d){ const r = S.out.find(x => x.id === d.id) || S.sig.find(x => x.id === d.id), st = r ? cmdSt(r.st) : "Sent";
