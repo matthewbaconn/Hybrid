@@ -52,7 +52,7 @@ const SCENES = {
     const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now())});
     await show(p, ".fwc");
     await shot(p, "today-first-workout-" + view);
-    if (await p.$(".fwc [data-act=fwnow]")){ await click(p, ".fwc [data-act=fwnow]"); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, "today-after-do-it-today-" + view); }
+    if (await p.$(".fwc [data-act=fwnow]")){ await click(p, ".fwc [data-act=fwnow]"); await p.waitForTimeout(4500); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, "today-after-do-it-today-" + view); }
     await ctx.close();
   },
   // plan setup, the Your body step of a 10K plan (what a new runner types before seeing a plan)
