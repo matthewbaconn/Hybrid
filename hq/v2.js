@@ -555,7 +555,7 @@ let queued = false;
 function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock();
   for (const b of $$("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
   { const L = apList(), n = L ? apWaiting().length : S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, b = $("#tabs [data-tab=approvals]");
-    if (b) b.textContent = "Approvals" + (n ? " (" + n + ")" : ""); }
+    if (b){ const h = "Approvals" + (n ? `<span class="lg"> (${n})</span><b class="sh tn" aria-label="${n} waiting">${n}</b>` : ""); if (b.innerHTML !== h) b.innerHTML = h; } }
   if (apvLive()) loadApv(false);
   for (const k of Object.keys(PANES)){ const el = $("#t-" + k); el.hidden = k !== UI.tab; }
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;

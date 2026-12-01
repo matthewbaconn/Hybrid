@@ -225,6 +225,7 @@ async function run(name, ctxOpt, phone){
   // 9. layout
   for (const t of ["overview", "growth", "office", "system"]){ await page.click(`#tabs [data-tab=${t}]`); await page.waitForTimeout(150);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T(t + ": no sideways scroll")); }
+  check(await page.evaluate(() => { const n = document.querySelector("#tabs"), r = n.getBoundingClientRect(); return n.scrollWidth <= n.clientWidth + 1 && [...n.children].every(b => b.getBoundingClientRect().right <= r.right + 1); }), T("the tab row fits, Approvals count included"));
   check(!cErr.length, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await browser.close();
 }

@@ -157,6 +157,10 @@ input[type=password]{width:100%;font:inherit;font-size:16px;color:var(--ink);bac
 
 /* tabs: short names on a phone so five fit on one line */
 nav#tabs .sh{display:none} @media (max-width:640px){ nav#tabs .lg{display:none} nav#tabs .sh{display:inline} nav#tabs button{padding:8px 6px} }
+/* on a phone the Approvals count is a small badge on the tab's corner, so five tabs still fit at 360px */
+nav#tabs button{position:relative;white-space:nowrap}
+nav#tabs b.tn{display:none}
+@media (max-width:640px){ nav#tabs b.tn{display:grid;place-items:center;position:absolute;top:-5px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--brand);color:#fff;font-size:11px;font-weight:750;line-height:1;box-shadow:0 0 0 2px var(--bg)} }
 
 /* How Mileset is doing (Dec 1): tap a bar, its numbers show in the line above the chart. Red = joined, sky = trained/website. */
 .phd{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap} .phd .sub{margin-bottom:14px}
@@ -234,5 +238,5 @@ nav#tabs .sh{display:none} @media (max-width:640px){ nav#tabs .lg{display:none} 
 <footer>Approve and Reject only pass your decision to Vesper's approval path; nothing is sent, spent, merged or changed from this page by itself. In Approvals, only Face ID on your device says yes: the HQ key alone can't approve anything. <a href="floor/">Old command floor</a></footer>
 <div id="toast" role="status" hidden></div>
 <script src="core.js?v=4"></script>
-<script src="v2.js?v=6"></script>
+<script src="v2.js?v=7"></script>
 </body></html>
