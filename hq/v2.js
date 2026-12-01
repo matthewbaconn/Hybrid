@@ -415,12 +415,13 @@ function vUsage(){ const u = usage(), du = M.h2.duet || null;
   if (DU && Array.isArray(DU.days) && Array.isArray((M.P.use || {}).days) && DU.days.length === M.P.use.days.length){
     const D = M.P.use.days, full = DU.full == null ? D.length : +DU.full, first = DU.days.findIndex(v => v != null);
     const today = +DU.days[D.length - 1] || 0, wk = DU.days.reduce((a, v) => a + (+v || 0), 0), part = full > first || first > 0;
-    h += `<div class="kv"><div><span>Today</span><b class="num">${esc(fmtN(today))}</b><span>${full >= D.length ? "at least " : ""}${today === 1 ? "piece" : "pieces"} of work logged</span></div>`
+    h += `<div class="kv"><div><span>Today</span><b class="num">${esc(fmtN(today))}</b><span>${today === 1 ? "piece" : "pieces"} of work logged${full >= D.length ? " since counting began" : ""}</span></div>`
       + `<div><span>Last 7 days</span><b class="num">${esc(fmtN(wk))}</b><span>${part ? "at least, counting began " + esc(dayLbl(D[Math.max(0, first)])) : "pieces of work logged"}</span></div>`
       + `<div><span>Last activity</span><b>${la > 0 ? esc(ago(la)) : "–"}</b><span>${la > 0 && Date.now() - la <= 86400000 ? "active today" : "quiet"}</span></div></div>`;
-    if (first >= 0){ const rows = D.slice(first).map((d, i) => ({d, v: [+DU.days[first + i] || 0]}));
+    if (first >= 0 && first < D.length - 1){ const rows = D.slice(first).map((d, i) => ({d, v: [+DU.days[first + i] || 0]}));
       if (!("duet" in PU.sel)) PU.sel.duet = rows.length - 1;
       h += vchart("duet", rows, [{cls: "s-sky", label: "Work Duet logged", one: "piece of work", many: "pieces of work"}], {span: "Last " + rows.length + " days"}); }
+    else h += `<p class="xs mut" style="margin:10px 0 0">The day-by-day chart fills in from tomorrow.</p>`;
     h += `<p class="xs dim" style="margin:8px 0 0">One for each thing your main chat, a thread or a routine (the 7:30 brief, 4:30 sweep, check-ins and reply watch) finished and logged. Claude doesn't report how many minutes Duet uses, so this counts work, not time.</p>`; }
   else { const dc = DU && DU.today != null ? (toMs(DU.from) <= d0.getTime() ? "" : "at least ") + plural(+DU.today || 0, "piece") + " of work" : "";
     h += `<p class="xs mut" style="margin:0">${dc ? "Today Duet logged " + esc(dc) + (la > 0 ? ", the last " + esc(ago(la)) : "") + ". The day-by-day count appears once Vesper's next update is installed."
