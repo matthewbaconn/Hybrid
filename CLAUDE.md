@@ -148,6 +148,15 @@ Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one time
 - Hygiene: suggest `/clear` when switching between coding and marketing work, and `/mcp` to switch off
   Buffer/Meta Ads while coding.
 
+## Feature audit and previews (Matthew, Dec 1, 2026)
+- `docs/feature-audit.md` lists every feature Mileset has. Read it before pitching or building anything: never pitch
+  what it lists, and update it in the same PR when a feature ships or goes away (keep its scout-have block true).
+- Every change built for his yes comes with a preview: "When I tell you to do something, I want you to do it and then
+  send me a preview of it, not just a bunch of words." Phone and desktop screenshots of the preview build, before and
+  after (add a scene to `tests/preview_shots.mjs`, push the `claude/preview-shots` branch with your branch in
+  `PREVIEW_BRANCHES`, collect the pictures from the `preview-out/<run id>` branch), plus a 2-4 sentence plain
+  description of what changes, what people see and how to undo it.
+
 ## Brand voice (Instagram, ads, emails)
 An experienced endurance and hybrid coach: practical, science-backed, encouraging, direct.
 Short and punchy. One idea per line. No generic fitness fluff, no hype words, no fake urgency.
