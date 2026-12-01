@@ -30,6 +30,13 @@ A tool shows Ready while Vesper Relay's heartbeat is healthy, or Vesper can repo
 
 ## Files
 - `hq/index.html` + `hq/v2.js`: HQ v2 (the page and its drawing code).
+- `hq/board.js`: the live board at the top of the Office tab (Dec 1). The business flow (site visits, sign-ups, first
+  workouts, active members from `/api/hq-state`, with today's agent jobs under the stage each helps), three lanes
+  (Running now, Waiting on you, Done today) and the team, where tapping anyone opens their day, next run and failures.
+  Reads `tel.ev` (the shared activity feed's last 24 h: `[time, source, category, summary]`, newest first, 40 at most)
+  and `tel.run` (workers mid-run: `[role, started]`) from Vesper's minute heartbeat, plus Approvals' waiting list,
+  the office desks and the worker run feed. Built once and patched in place (keyed rows, counted numbers), so it never
+  flickers; when the heartbeat is old it says so and dims. Read-only. Tested in `tests/hq_v2.mjs` (6c).
 - `hq/core.js`: shared data layer (key handling, sealing, mailbox, sync loop, plain-English helpers). Used by v2 and the old floor.
 - `hq/floor/`: the v1 "command floor", kept as a fallback (`hq/ui.js`).
 - `api/hq_state.mjs`: the `/api/hq-state` endpoint. `api/worker.js` routes it.
