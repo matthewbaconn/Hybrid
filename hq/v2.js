@@ -66,7 +66,7 @@ function build(){
   if (cl && cl.pct != null){ const reset = cl.reset_at ? toMs(cl.reset_at) : nextMonday();
     beats.push({id: "claude", name: "Claude · Duet", h: cl.pct >= 90 ? "bad" : cl.pct >= 75 ? "warn" : "ok", note: Math.round(cl.pct) + "% of Ultra used · resets in " + dur(reset - Date.now())}); }
   else beats.push({id: "claude", name: "Claude · Duet", h: duA >= 0 && duA <= 86400 ? "ok" : "off",
-    note: duA >= 0 ? (duA <= 86400 ? "active · " : "quiet · ") + "last activity " + agoS(duA) + " · usage not tracked" : "usage not tracked"});
+    note: (duA >= 0 ? (duA <= 86400 ? "active · " : "quiet · ") + "last activity " + agoS(duA) + " · " : "") + (useToday(P) != null ? "jobs " + useToday(P).toLocaleString() + " min today" : "usage not tracked")});
   // his Mac and Stark's laptop sleep or get shut: a day without a check-in is "asleep or off" (grey), never an error
   const dev = h2.dev || {};
   for (const [id, name] of [["mac", "Mac"], ["stark", "Stark"], ["govee", "Govee lights"]]){ const d = dev[id];
@@ -98,6 +98,9 @@ function build(){
   if (window.HQ_SIGNUP_TEST) for (const a of window.HQ_SIGNUP_TEST()) alerts.push(a);   // daily sign-up test (hq/signup-test.js)
   return {m, hs, h2, P, sc, beats, alerts, late, retired, active, sp, spCap, spPct, ps, act, gate: gateItems(m), autos: autos(m), fails: failing(m)}; }
 
+// today's minutes of scheduled Claude work (Vesper's run log, P.use), for the heartbeat tile; null when Vesper hasn't sent it
+function useToday(P){ const U = P && P.use; if (!U || !Array.isArray(U.days) || !U.days.length || !U.roles) return null;
+  return Object.values(U.roles).reduce((a, v) => a + (+((v[U.days.length - 1] || [])[1]) || 0), 0); }
 function gateItems(m){ const P = m.P || {}, out = [], t = Date.now();
   for (const p of m.needs) out.push({key: "pr:" + p.n, kind: "pr", n: p.n, pr: p, url: p.url, title: plain(p.t),
     why: plain(String(p.b || "").replace(/^\s*NEEDS MATTHEW:?\s*/i, "").split(/\n\s*\n/)[0]).slice(0, 260)});
@@ -371,7 +374,44 @@ function vHistory(){ const hs = M.hs, F = fin;
   const H = (hs && hs.history) || [];
   h += `<h3>Members so far, by day</h3>` + (H.length ? `<table><thead><tr><th>Day</th><th>Signed up</th><th>Built a plan</th><th>Trained</th><th>Stuck</th></tr></thead><tbody>${H.slice(-14).reverse().map(r => `<tr><td>${esc(dayLbl(r[0]))}</td>${r.slice(1).map(x => `<td class="num">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : empty("No funnel history yet."));
   return h + `</section>`; }
-function vGrowth(){ return `<div class="grid two"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div>`; }
+function vGrowth(){ return `<div class="grid two"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+// ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
+// How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
+// today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
+// "Claude plan usage" line used). Until that arrives: today's desks and Vesper's 7-day totals, with no chart.
+// Claude Duet's own chats, threads and routines log no start or finish anywhere, so that part says "Not tracked", never a guess.
+const fmtN = n => (+n || 0).toLocaleString();
+function usage(){ const U = (M.P || {}).use, m = M.m;
+  if (U && Array.isArray(U.days) && U.days.length && U.roles && typeof U.roles === "object"){ const n = U.days.length, V = Object.values(U.roles);
+    const at = (v, i, k) => +((v[i] || [])[k]) || 0;
+    const rows = Object.entries(U.roles).map(([id, v]) => ({id, t: [at(v, n - 1, 0), at(v, n - 1, 1)], w: v.reduce((a, x, i) => [a[0] + at(v, i, 0), a[1] + at(v, i, 1)], [0, 0])}));
+    const per = U.days.map((d, i) => ({d, v: [V.reduce((a, v) => a + at(v, i, 1), 0)], r: V.reduce((a, v) => a + at(v, i, 0), 0)}));
+    return {rows, per, duet: U.duet || null}; }
+  const W = (m.x || {}).work7 || null, D = m.desks || {}, ids = new Set([...Object.keys(W || {}), ...Object.values(D).filter(d => !d.pubOnly && (d.runs || d.min)).map(d => d.id)]);
+  if (!ids.size) return null;
+  const rows = [...ids].filter(id => id !== "drill").map(id => { const d = D[id] || {}, w = W && W[id];
+    return {id, t: [+d.runs || 0, +d.min || 0], w: w ? [(+w.ok || 0) + (+w.failed || 0) + (+w.skipped || 0), +w.min || 0] : null}; });
+  return {rows, per: null, duet: null}; }
+function vUsage(){ const u = usage(), du = M.h2.duet || null;
+  let h = `<section class="card" id="usage"><h2>Duet usage</h2><p class="sub">How much of your Claude plan gets used each day. No extra money: it counts against the plan's limits, and is kept separate from AI spend.</p>`;
+  if (!u) h += empty(HQ.keyStr() ? "Waiting for Vesper's run log." : "Unlock HQ to see the plan usage.");
+  else { const R = u.rows.slice().sort((a, b) => ((b.w ? b.w[1] : b.t[1]) - (a.w ? a.w[1] : a.t[1])) || (b.t[0] - a.t[0])), tot = k => R.reduce((a, r) => a + r.t[k], 0);
+    const has7 = R.some(r => r.w), w = k => R.reduce((a, r) => a + (r.w ? r.w[k] : 0), 0), top = R.find(r => r.w ? r.w[1] : r.t[1]);
+    h += `<div class="kv"><div><span>Today</span><b class="num">${esc(fmtN(tot(1)))} min</b><span>${esc(plural(tot(0), "run"))} by scheduled Claude jobs</span></div>`
+      + `<div><span>Last 7 days</span><b class="num">${has7 ? esc(fmtN(w(1))) + " min" : "–"}</b><span>${has7 ? esc(plural(w(0), "run")) : "Vesper hasn't sent the week yet"}</span></div>`
+      + `<div><span>Most used${has7 ? " this week" : " today"}</span><b>${top ? esc(ROLE(top.id)) : "–"}</b><span>${top ? esc(fmtN(top.w ? top.w[1] : top.t[1])) + " min" : "nothing ran yet"}</span></div></div>`;
+    if (u.per){ if (!("use" in PU.sel)) PU.sel.use = u.per.length - 1;     // today starts highlighted; tap it again for the week
+      h += `<h3>Minutes the scheduled jobs ran, per day</h3>` + vchart("use", u.per, [{cls: "s-red", label: "Minutes of Claude work", one: "min", many: "min"}], {span: "Last " + u.per.length + " days"}); }
+    else h += `<p class="xs mut" style="margin:10px 0 0">The day-by-day chart appears once Vesper's next update is installed.</p>`;
+    h += `<h3>By job</h3><table><thead><tr><th>Job</th><th>Today</th><th>Last 7 days</th></tr></thead><tbody>${R.filter(r => r.t[0] || r.t[1] || (r.w && (r.w[0] || r.w[1]))).map(r =>
+      `<tr data-use="${esc(r.id)}"><td>${esc(ROLE(r.id))}</td><td class="num">${r.t[0] || r.t[1] ? esc(plural(r.t[0], "run")) + " · " + esc(fmtN(r.t[1])) + " min" : "–"}</td><td class="num">${r.w ? esc(plural(r.w[0], "run")) + " · " + esc(fmtN(r.w[1])) + " min" : "–"}</td></tr>`).join("")}</tbody></table>`
+      + `<p class="xs dim" style="margin:8px 0 0">Minutes run from each job's start to its finish, from Vesper's run log. A job still running counts as a run, and its minutes land when it finishes.</p>`; }
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const dc = u && u.duet && u.duet.today != null ? (toMs(u.duet.from) <= d0.getTime() ? "" : "at least ") + plural(+u.duet.today || 0, "update") : "";
+  h += `<h3>Claude Duet itself</h3><p class="nc"><span class="pill" data-h="off">Not tracked</span> Your main chat, its threads and Duet's routines (the 7:30 brief, 4:30 sweep, check-ins and reply watch) don't record when they start or finish, and there's no plan usage feed HQ can read, so there are no runs or minutes to show for them.</p>`;
+  const la = du && du.t ? toMs(du.t) : NaN;
+  if (dc || la > 0) h += `<p class="xs mut" style="margin:6px 0 0">${dc ? "Today Duet wrote " + esc(dc) + " to the shared activity log" + (la > 0 ? ", the last one " + esc(ago(la)) : "") + "." : "Duet's last activity was " + esc(ago(la)) + "."}</p>`;
+  return h + `</section>`; }
 // Partner run clubs and gyms (Nov 29): each has a Founding page whose links tag sign-ups club_<slug> / gym_<slug>
 // (tools/partner-pages.mjs, home/founding/partners.json). Joins that list to the live per-source counts, so a partner
 // that has brought nobody yet still shows. Counts only, never names of members.
@@ -613,7 +653,7 @@ document.addEventListener("click", e => {
     UI.arm = it.key + "|" + want; UI.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
   const ds = e.target.closest("[data-devsend]"); if (ds) return devSend(ds.dataset.devsend);
   const g = e.target.closest("[data-govee]"); if (g) HQ.send({t: "text", text: "From HQ, for the Govee lights (control_govee): turn the lights " + g.dataset.govee + "."}, "Govee lights " + g.dataset.govee);
-  const b = e.target.closest("[data-beat]"); if (b) setTab(b.dataset.beat === "workers" ? "office" : b.dataset.beat === "relay" || /mac|stark|govee/.test(b.dataset.beat) ? "system" : "overview");
+  const b = e.target.closest("[data-beat]"); if (b) setTab(b.dataset.beat === "workers" ? "office" : b.dataset.beat === "claude" ? "growth" : b.dataset.beat === "relay" || /mac|stark|govee/.test(b.dataset.beat) ? "system" : "overview");
   const rg = e.target.closest("[data-range]"); if (rg){ PU.range = +rg.dataset.range === 28 ? 28 : 14; PU.sel = {}; HQ.ls.set("hq2-range", PU.range); draw(); return; }
   const tp = e.target.closest("[data-tip]"); if (tp){ pickBar(tp, true); return; } });
 // a bar's numbers show in its chart's readout line; tap the same bar again to go back to the totals
