@@ -23,25 +23,43 @@ await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); 
 const p = await ctx.newPage();
 p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
-const doneKey = today + "-0";
+const doneKey = [0, 1, 2, 3, 4, 5, 6].map(k => add(today, k)).find(d => PROF.days.includes(dw(d))) + "-0";   // the next run day, already checked off
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url());
   return r.fulfill({json: u.pathname === "/api/me" ? {user: {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z"}, profile: PROF, activities: [], done: [doneKey], features: {},
     strava: {available: false, connected: false}, push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, settings: {tz: "America/New_York", run_time: "06:30"}} : {ok: true}}); });
+const click = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
 try {
   await p.goto("http://localhost:" + PORT + "/"); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(800);
-  const c = await p.evaluate(() => { const x = calIcs(Date.UTC(2026, 11, 1)); const exp = []; for (let k = 0; k < 14; k++){ const d = addDays(TODAY, k), day = dayOf(d); if (day && !day.paused) day.sessions.forEach((s, i) => { if (!done[d + "-" + i]) exp.push(d.replace(/-/g, "")); }); } return {text: x.text, n: x.n, exp}; });
-  const ev = c.text.split("BEGIN:VEVENT").length - 1, starts = [...c.text.matchAll(/DTSTART:(\d{8})T(\d{6})/g)];
-  t(c.n > 0 && ev === c.n && c.n === c.exp.length, "the file holds every planned workout of the next 14 days (" + c.n + " events, " + c.exp.length + " planned)");
-  t(starts.length && starts.every(m => m[2] === "063000" || m[2] > "063000"), "each starts at the usual run time, 6:30 AM (" + (starts[0] || [])[2] + ")");
-  t((c.text.match(/TRIGGER:-PT30M/g) || []).length === c.n, "each has a 30-minute alert");
-  t(!c.text.includes("UID:" + doneKey + "@"), "a workout already checked off is left out");
-  t(/^BEGIN:VCALENDAR\r\n/.test(c.text) && /END:VCALENDAR\r\n$/.test(c.text) && !/[^\r]\n/.test(c.text), "valid iCalendar lines (CRLF, one calendar)");
-  await p.evaluate(() => go("set-notif")); await p.waitForTimeout(600);
+  await click("[data-act=menu]"); await p.waitForTimeout(400); await click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
   t(!!(await p.$("[data-act=calics]")), "Settings > Notifications has Add workouts to my calendar");
-  const [dl] = await Promise.all([p.waitForEvent("download", {timeout: 5000}), p.click("[data-act=calics]")]);
+  const [dl] = await Promise.all([p.waitForEvent("download", {timeout: 5000}), click("[data-act=calics]")]);
   t(dl.suggestedFilename() === "mileset-workouts.ics", "tapping it hands the phone mileset-workouts.ics (" + dl.suggestedFilename() + ")");
-  await p.evaluate(() => { closeMenu(); try { localStorage.removeItem("hy-nask"); } catch(e){} askNotif(true); }); await p.waitForTimeout(500);
-  t(!!(await p.$(".nask [data-act=calics]")), "the first-plan reminder sheet offers it too");
+  const text = fs.readFileSync(await dl.path(), "utf8");
+  const ev = text.split("BEGIN:VEVENT").length - 1, starts = [...text.matchAll(/DTSTART:(\d{8})T(\d{6})/g)];
+  const days = starts.map(m => m[1].slice(0, 4) + "-" + m[1].slice(4, 6) + "-" + m[1].slice(6, 8));
+  t(ev >= 5 && ev <= 9 && starts.length === ev, "the file holds the next 2 weeks of workouts (" + ev + " events for 4 run days a week, today's done)");
+  t(days.every(d => d >= today && d <= add(today, 13)), "every workout falls in the next 14 days (" + days[0] + " to " + days[days.length - 1] + ")");
+  t(starts.every(m => m[2] === "063000"), "each starts at the usual run time, 6:30 AM (" + (starts[0] || [])[2] + ")");
+  t((text.match(/TRIGGER:-PT30M/g) || []).length === ev, "each has a 30-minute alert");
+  t(!text.includes("UID:" + doneKey + "@"), "a workout already checked off is left out");
+  t(/^BEGIN:VCALENDAR\r\n/.test(text) && /END:VCALENDAR\r\n$/.test(text) && !/[^\r]\n/.test(text), "valid iCalendar lines (CRLF, one calendar)");
+  // a brand-new member building a first plan sees it on the reminder sheet
+  const ctx2 = await b.newContext({viewport: {width: 390, height: 844}});
+  await ctx2.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); } catch(e){}
+    try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){} });
+  const q = await ctx2.newPage(); q.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
+  await q.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+  await q.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url());
+    return r.fulfill({json: u.pathname === "/api/me" ? {user: {id: "u2", name: "New Runner", email: "u2@t.test", terms_at: "2026-11-01T10:00:00Z"}, profile: null, activities: [], done: [], features: {},
+      strava: {available: false, connected: false}, push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, settings: {tz: "America/New_York"}} : {ok: true}}); });
+  await q.goto("http://localhost:" + PORT + "/"); await q.waitForSelector("#s-date", {timeout: 15000});
+  await q.click('label.opt:has(input[value="10k"])'); await q.fill("#s-date", add(today, 70));
+  await q.click('[data-act="next"]'); await q.waitForSelector("#s-weekly"); await q.click('[data-act="next"]'); await q.waitForSelector("#s-ft");
+  await q.fill("#s-ft", "5"); await q.fill("#s-in", "9"); await q.fill("#s-age", "30"); await q.fill("#s-w", "160");
+  await q.click('[data-act="next"]'); await q.waitForSelector("#s-week", {timeout: 5000}); await q.click('[data-act="next"]');
+  await q.waitForSelector(".nask", {timeout: 8000});
+  t(!!(await q.$(".nask [data-act=calics]")), "the first-plan reminder sheet offers it too");
+  await ctx2.close();
 } catch(e){ console.log("FAIL error: " + e.message); bad++; }
 await b.close(); srv.close();
 console.log(bad ? bad + " FAILED" : "ALL PASS"); process.exit(bad ? 1 : 0);
