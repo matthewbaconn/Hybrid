@@ -13,7 +13,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/first-workout-today:today claude/quicker-setup:setup claude/calendar-add:calendar"
+  PREVIEW_BRANCHES: "claude/first-workout-today:today:first_card claude/quicker-setup:setup:quick_setup claude/calendar-add:calendar:calendar_add"
 
 jobs:
   shots:
@@ -30,12 +30,15 @@ jobs:
         run: |
           set -e
           for pair in $PREVIEW_BRANCHES; do
-            br="${pair%%:*}"; scene="${pair##*:}"; name="${br#claude/}"
+            IFS=: read -r br scene test <<< "$pair"; name="${br#claude/}"
             git worktree add -q "/tmp/before-$name" origin/main
             git worktree add -q "/tmp/after-$name" "origin/$br"
+            ln -s "$GITHUB_WORKSPACE/node_modules" "/tmp/after-$name/node_modules"
+            if [ -n "$test" ]; then (cd "/tmp/after-$name" && node "tests/$test.mjs") | tee "shots-$name-test.txt" || echo "TEST FAILED: $test" | tee -a "shots-$name-test.txt"; fi
             ROOT="/tmp/before-$name" OUT="shots/$name/before" SCENES="$scene" node tests/preview_shots.mjs
             ROOT="/tmp/after-$name" OUT="shots/$name/after" SCENES="$scene" node tests/preview_shots.mjs
           done
+          mkdir -p shots && cat shots-*-test.txt > shots/tests.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with: {name: preview-shots, path: shots, retention-days: 14}
       - name: Pictures branch

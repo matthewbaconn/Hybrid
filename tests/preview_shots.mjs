@@ -35,34 +35,42 @@ async function page(view, j, init = {}){
   return {p, ctx};
 }
 const shot = async (p, name) => { const f = path.join(out, name + ".png"); await p.screenshot({path: f}); saved.push(f); };
+const click = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
+// scroll so el sits just under the fixed header
+const show = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }, sel).then(() => p.waitForTimeout(300));
+async function wizard(p, toBody){   // a new member building a 10K plan; stops at Your body, or builds the plan
+  await p.waitForSelector("#s-date", {timeout: 15000});
+  await p.click('label.opt:has(input[value="10k"])'); await p.fill("#s-date", add(today, 70));
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
+  if (toBody) return;
+  await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "30"); await p.fill("#s-w", "160");
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000}); await p.click('[data-act="next"]');
+}
 const SCENES = {
   // Today for a brand-new member whose first day is a rest day; then what "Do it today" leads to, where the button exists
   async today(view){
     const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now())});
-    await p.evaluate(() => { const c = document.querySelector(".fwc"); if (c) c.scrollIntoView({block: "center"}); }); await p.waitForTimeout(300);
+    await show(p, ".fwc");
     await shot(p, "today-first-workout-" + view);
-    if (await p.$(".fwc [data-act=fwnow]")){ await p.click(".fwc [data-act=fwnow]"); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, "today-after-do-it-today-" + view); }
+    if (await p.$(".fwc [data-act=fwnow]")){ await click(p, ".fwc [data-act=fwnow]"); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, "today-after-do-it-today-" + view); }
     await ctx.close();
   },
   // plan setup, the Your body step of a 10K plan (what a new runner types before seeing a plan)
   async setup(view){
     const {p, ctx} = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
-    await p.waitForSelector("h2.sec-t >> text=What's your goal?", {timeout: 15000});
-    await p.click('label.opt:has(input[value="10k"])'); await p.fill("#s-date", add(today, 70));
-    await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
-    await p.evaluate(() => document.querySelector("#s-ft").scrollIntoView({block: "start"})); await p.waitForTimeout(300);
+    await wizard(p, true); await show(p, 'label[for="s-ft"]');
     await shot(p, "setup-your-body-" + view);
     await ctx.close();
   },
-  // the reminder sheet right after a first plan, and Settings > Notifications
+  // the reminder sheet right after a first plan is built, and Settings > Notifications
   async calendar(view){
-    const {p, ctx} = await page(view, me(REST));
-    await p.evaluate(() => { try { localStorage.removeItem("hy-nask"); } catch(e){} if (typeof askNotif === "function"){ const o = document.querySelector(".back"); if (o) o.remove(); askNotif(true); } }); await p.waitForTimeout(700);
-    await shot(p, "calendar-first-plan-sheet-" + view);
-    await p.evaluate(() => { const o = document.querySelector(".back"); if (o) o.remove(); go("set-notif"); }); await p.waitForTimeout(700);
+    const n = await page(view, {...me(null), profile: null});
+    await wizard(n.p, false); await n.p.waitForSelector(".nask", {timeout: 8000}); await n.p.waitForTimeout(500);
+    await shot(n.p, "calendar-first-plan-sheet-" + view); await n.ctx.close();
+    const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now())});
+    await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700);
+    if (await p.$("[data-act=calics]")) await show(p, "[data-act=calics]");
     await shot(p, "calendar-settings-notifications-" + view);
-    const ics = await p.evaluate(() => typeof calIcs === "function" ? calIcs().text : "");
-    if (ics){ fs.writeFileSync(path.join(out, "calendar-sample.ics"), ics); saved.push(path.join(out, "calendar-sample.ics")); }
     await ctx.close();
   },
 };
