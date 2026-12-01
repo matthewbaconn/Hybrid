@@ -439,7 +439,7 @@ const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray
   for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || null; };
 // A card is Vesper's own words for what will run, so it is shown exactly as written; installs and app changes get plain().
 const apT = it => it.kind === "card" ? String(it.title || it.what || "") : (plain(it.title) || String(it.title || ""));
-const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking"};
+const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking", golive: "Goes live when you approve"};
 const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, nothing ran", done: "No longer waiting", failed: "Approved, but it failed"};
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
 function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) return;
@@ -451,10 +451,13 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
 function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
 function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, can = L.faceid && apHost(L) && HQ.faceIdHere();
-  const det = [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
+  // Dec 1 (Matthew: "I want a description in plain language to me of what the change is"): a public change shows its
+  // "For Matthew" description in full, never folded away; his Face ID puts it live straight away.
+  const live = it.kind === "golive" && it.details, det = live ? "" : [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
   return `<article class="item" data-apid="${esc(it.id)}"><div class="k">${esc(AKIND[it.kind] || "Decision")}${it.n ? " #" + esc(it.n) : ""} · waiting ${esc(ago(toMs(it.at)))}${it.own_tap ? ` <span class="pill" data-h="warn">Its own tap</span>` : ""}</div>
     ${it.own_tap ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
     ${it.own_tap ? `<p class="why">Money, a public post or a delete: approve it on its own, never in Approve all.</p>` : ""}
+    ${live ? `<p class="why live">${esc(cut(it.details, 900))}</p>` : ""}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
     ${it.note ? `<p class="xs mut">${esc(it.note)}</p>` : ""}
     ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}

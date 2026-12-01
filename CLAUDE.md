@@ -90,15 +90,38 @@ Then report what you did in one line.
   `.github/`. Put it on a `claude/<name>` branch and open a pull request. Then stop.
 - The ship gate is the hourly Claude worker. It tests each PR independently, merges it, and checks the live app.
   No other session merges an app PR or writes a comment starting "Ship gate:", not even its own PR, not even
-  when Matthew says "ship it" in the chat: tell him it lands within the hour, or, only for a HOLD PR, that
-  texting Vesper "SHIP IT <n>" approves it. The session that wrote a change cannot be its independent test.
+  when Matthew says "ship it" in the chat: tell him it lands within the hour, or, for a public change, that it
+  goes live the moment he approves it in HQ. The session that wrote a change cannot be its independent test.
 - `.github/workflows/ship-gate-guard.yml` turns red on any app commit that reaches `main` another way, and Vesper
   alerts Matthew. A red guard is never "fixed" by changing the guard.
-- No "SHIP IT" for normal work (Matthew, Nov 18, 2026: "1" = drop it). Every claude/ PR, product-team features
-  included, goes live once the gate's independent test passes. Only a HOLD item (spends money or adds a paid
-  service, changes existing member data, security/auth/secrets/DNS/.github/infrastructure, first contact or a new
-  kind of bulk email, anything irreversible) starts its body with "NEEDS MATTHEW: <why>" and waits for his
-  "SHIP IT <n>".
+- No "SHIP IT" for normal work (Matthew, Nov 18, 2026: "1" = drop it). Internal claude/ PRs (HQ, tests, docs,
+  tools) go live once the gate's independent test passes. Public changes go live on his yes in HQ (next section).
+  A HOLD item (spends money or adds a paid service, changes existing member data, security/auth/secrets/DNS/
+  .github/infrastructure, first contact or a new kind of bulk email, anything irreversible) still starts its body
+  with "NEEDS MATTHEW: <why>".
+
+**Public changes: a plain description first, live the moment he says yes (Matthew, Dec 1, 2026: "Before we ever do
+like a live app change or a website change or anything like that, I want a description in plain language to me of
+what the change is, and then when I say yes, it should go right away ... I want everything to be safe and smooth")**
+- Public = anything members or the public see, or that goes out under his name: the app (`index.html`, `plan.js`,
+  `sw.js`), the website (`home/`, `privacy.html`), member emails (`mail/`), the API (`api/`) and brand files. Internal =
+  only `hq/`, `tests/`, `docs/`, `tools/`, `vesper-hud/`, `.claude/` or root `*.md` files. One public file makes the
+  whole PR public. Undo and revert PRs (`claude/undo-<n>`, `claude/revert-<n>`) keep the hourly path.
+- Every PR body has a section headed exactly `## For Matthew`: 2 to 4 plain sentences, no jargon, saying what changes,
+  what members or the public will see, and how to undo it ("say undo <n>" or Rollback in HQ). Name any HOLD reason
+  there too (money, member data, emails). Describe only what the diff does; never a member's details. Example:
+  "The Today screen shows a short rest-day card on rest days. Members see one line and a stretch link, nothing else
+  changes. To undo it, say undo 214."
+- The hourly gate tests a public PR exactly as before (every check, its own full test, the daily sign-up test green on
+  main) but does not merge it; it leaves a "Ship gate: pre-checked" comment. Vesper then shows it on HQ Approvals with
+  that description, only once every check on that exact commit is green. Anything red never reaches him: it goes back
+  to the product lead.
+- His Face ID in HQ merges it straight away. If main moved since the test, Vesper brings it up to date and every
+  check runs again first; a failure goes back to the worker with a PR comment and an HQ note, nothing deploys. After
+  the deploy, the live smoke test, the nightly check and the daily sign-up test run; if one fails, Vesper asks for the
+  rollback at once and tells him in HQ.
+- A new commit after the pre-check takes it off his list until the gate tests it again. Never write a "Ship gate:"
+  comment yourself.
 
 **Going live: tell Matthew, and let him undo it (Matthew, Nov 18, 2026: "I should be notified when things go live
 and what they are and I should be allowed to say something like 'I don't like that' or take that back or undo that")**

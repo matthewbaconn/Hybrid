@@ -33,7 +33,9 @@ function freshItems(){ const t = now() - 600;
     "ship:190": {id: "ship:190", kind: "ship", n: 190, sha: "bbb190", title: "TEST HQ change that needs you", st: "waiting", at: t + 1},
     "card:ab12": {id: "card:ab12", kind: "card", what: "restart the Mac worker", details: "TEST details", sha: "ccc", title: "restart the Mac worker", st: "waiting", at: t + 2},
     "card:cd34": {id: "card:cd34", kind: "card", what: "spend $20 on a TEST ad", details: "", sha: "ddd", title: "spend $20 on a TEST ad", st: "waiting", at: t + 3},
-    "ship:192": {id: "ship:192", kind: "ship", n: 192, sha: "eee192", title: "TEST gate change", st: "waiting", at: t + 4}}; }
+    "ship:192": {id: "ship:192", kind: "ship", n: 192, sha: "eee192", title: "TEST gate change", st: "waiting", at: t + 4},
+    "golive:300": {id: "golive:300", kind: "golive", n: 300, sha: "fff300", title: "TEST rest-day card", st: "waiting", at: t + 5,
+      details: "TEST The Today screen shows a rest-day card. Members see it on rest days. To undo it, say undo 300."}}; }
 const ownTap = it => it.kind === "card" && OWN.test((it.what || "") + "\n" + (it.details || ""));
 const lineOf = it => it.id + "|" + (it.sha || "");
 
@@ -124,7 +126,10 @@ async function run(){
   await wait(() => /TEST Vesper upgrade/.test(document.querySelector("#t-approvals").textContent));
   const t0 = await txt("#t-approvals");
   check(apReads() >= 1 && /TEST Vesper upgrade/.test(t0) && /restart the Mac worker/.test(t0) && /Its own tap/i.test(t0), "the list shows installs, changes and cards; the money card is marked its own tap");
-  check(/Approvals( \(5\)|\s*5\b)/.test(await txt("#tabs")) && await page.locator("#tabs [data-tab=approvals] b.tn").getAttribute("aria-label") === "5 waiting", "the tab shows how many wait (a corner badge on a phone)");
+  check(/Approvals( \(6\)|\s*6\b)/.test(await txt("#tabs")) && await page.locator("#tabs [data-tab=approvals] b.tn").getAttribute("aria-label") === "6 waiting", "the tab shows how many wait (a corner badge on a phone)");
+  check(/Goes live when you approve #300/.test(t0) && await page.isVisible("[data-apid='golive:300'] p.live")
+    && /To undo it, say undo 300/.test(await txt("[data-apid='golive:300'] p.live")) && await page.locator("[data-apid='golive:300'] details").count() === 0,
+    "Dec 1: a public change shows its plain-language description in full, with how to undo it");
   check(await page.isDisabled("[data-ap=all]") && await page.isVisible("[data-ap=enroll]"), "before Face ID is set up, Approve all is off and Set up Face ID shows");
   check(await page.locator("[data-apsel='card:cd34']").count() === 0 && await page.locator("[data-apsel='install:367']").count() === 1, "the money card has no checkbox (never in a batch)");
   await shot("1-list");
