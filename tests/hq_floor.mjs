@@ -49,6 +49,16 @@ await new Promise(k => srv.listen(0, "127.0.0.1", k));
 const BASE = `http://127.0.0.1:${srv.address().port}/hq/floor/`;
 const browser = await chromium.launch();
 
+// Face ID stand-in (Dec 1): a change sent from HQ now asks for Face ID. This page runs on 127.0.0.1, where a real passkey
+// can't work, so navigator.credentials.get answers with a dummy assertion; tests/hq_approvals.mjs checks real signatures.
+// window.__faceNo = true makes the next ask act like a cancel.
+const FACE = () => { window.__faceAsks = 0; const b = () => new Uint8Array([1, 2, 3]).buffer;
+  if (navigator.credentials) navigator.credentials.get = async () => { window.__faceAsks++;
+    if (window.__faceNo){ window.__faceNo = false; throw new DOMException("cancelled", "NotAllowedError"); }
+    return {id: "test-face", response: {clientDataJSON: b(), authenticatorData: b(), signature: b()}}; }; };
+const FACECHECK = cs => { const ch = cs.filter(c => HQ.tier(c) === 2 && !["ship", "install", "hold"].includes(c.t)), clean = c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== "_cid"));
+  return {n: ch.length, bad: ch.filter(c => !c.pk || !c.pk.sig || c.pk.id !== "test-face" || c.pkw !== HQ.faceText(clean(c))).length, reads: cs.filter(c => c.t === "read" && (c.pk || c.pkw)).length}; };
+
 async function run(name, ctxOpt, phone){
   const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", telBreaker = false, noSignal = false;
   // a stand-in for Vesper's server: Tier 1 reads answer at once; anything else waits for a (simulated) Telegram Approve
@@ -101,7 +111,7 @@ async function run(name, ctxOpt, phone){
         cmds.push({...c, _cid: b.cid}); seenCid.set(b.cid, cmds.length); vesper(c); return json(route, {id: cmds.length}, 201); }
       const since = +new URL(u).searchParams.get("since") || 0; return json(route, {rows: box.filter(r => r.id > since)}); }
     return route.fulfill({status: 404, body: ""}); });
-  await page.addInitScript(() => { try { localStorage.setItem("hp-token", "t".repeat(64)); } catch(e){} });
+  await page.addInitScript(() => { try { localStorage.setItem("hp-token", "t".repeat(64)); } catch(e){} }); await page.addInitScript(FACE);
   const shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/${name}-${n}.png`}) : null;
   const T = what => `${name}: ${what}`;
 
@@ -428,6 +438,8 @@ async function run(name, ctxOpt, phone){
   // fallback when the mailbox isn't deployed yet
   boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.click('#focus [data-m="' + (await page.getAttribute('#focus [data-m="normal"]', "aria-pressed") === "true" ? "class" : "normal") + '"]'); await page.waitForTimeout(400);
   check(/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a command is copied for Telegram instead of lost"));
+  { const f = await page.evaluate(FACECHECK, cmds);
+    check(f.n >= 3 && f.bad === 0 && f.reads === 0, T(`every change sent from the floor carries his Face ID over that exact command; reads don't ask (${f.n} changes, ${f.bad} without)`)); }
   check(cErr.length === 0, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await ctx.close(); }
 
