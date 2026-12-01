@@ -72,7 +72,7 @@ async function run(){
       for (const x of chosen) Object.assign(x, {st: "approved", upd: now(), via: "HQ, Face ID"});
       return say(c, "completed", {say: "Approved " + chosen.length + "."}); }
     if (c.t === "passkey" && c.op === "enroll"){ const cr = c.cred || {};
-      if (!creds.length){ pending = {...cr, count: 0}; return say(c, "awaiting_telegram_approval", {say: "One last Telegram tap: approve the card that shows " + codeOf(Buffer.from(cr.spki, "base64url")) + ".", code: codeOf(Buffer.from(cr.spki, "base64url"))}); }
+      if (!creds.length){ pending = {...cr, count: 0}; return say(c, "awaiting_telegram_approval", {say: "One last Telegram step: tap Approve on the card that shows " + codeOf(Buffer.from(cr.spki, "base64url")) + ", or send Vesper faceid " + codeOf(Buffer.from(cr.spki, "base64url")) + " there.", code: codeOf(Buffer.from(cr.spki, "base64url"))}); }
       const why = verify(c.pk, challenge(c.command_id, c.ts, "enroll", [cr.id + "|" + sha(Buffer.from(cr.spki, "base64url")).toString("hex")]));
       if (why) return say(c, "rejected", {say: why});
       creds.push({...cr, count: 0, added: now()}); return say(c, "completed", {say: "Added. This device can approve now."}); }
@@ -138,11 +138,11 @@ async function run(){
 
   // 3. set up Face ID: no assertion is sent, and HQ shows the same code Vesper's Telegram card will
   await page.click("[data-ap=enroll]");
-  await settle(() => /Telegram card/.test((document.querySelector(".code") || {}).textContent || ""));
+  await settle(() => /Telegram/.test((document.querySelector(".code") || {}).textContent || ""));      // Vesper's own step text (Nov 30)
   const en = cmds.find(c => c.t === "passkey" && c.op === "enroll");
   const code = en ? codeOf(Buffer.from(en.cred.spki, "base64url")) : "x";
   check(en && !en.pk && en.cred.rp === "localhost" && en.cred.alg === -7 && en.cred.id.length >= 16, "setup sends the new public key (ES256, this site) and no approval");
-  check(new RegExp(code).test(await txt(".code")) && /Telegram card/.test(await txt(".code")), "HQ shows the six-digit code (" + code + ") to match on the one Telegram card");
+  check(new RegExp(code).test(await txt(".code")) && /Telegram/.test(await txt(".code")) && /faceid/.test(await txt(".code")), "HQ shows the six-digit code (" + code + ") and Vesper's step: the Telegram card, or faceid and the code");
   await shot("2-code");
   creds.push({...pending, added: now()}); say(en, "completed", {say: "Face ID is set up. You can approve from HQ now."});        // his one Telegram tap
   await sync(); await wait(() => !document.querySelector("[data-ap=all]").disabled);
