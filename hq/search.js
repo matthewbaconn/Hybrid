@@ -30,8 +30,8 @@ const OPP = {no_clicks: "Shown, not clicked", near_top: "Close to page 1", brand
 
 // The visits HQ already counts (real people only once #212 is live): website and app, last 7 days.
 function visits(key, hs){ const v = hs && hs.visits; if (!v) return null;
-  if (key === "milesetapp.com") return {n: v.site_7d, what: "people on the website"};
-  if (key === "app.milesetapp.com") return {n: v.app_7d, what: "people opening the app"};
+  if (key === "milesetapp.com" && v.site_7d != null) return {n: v.site_7d, what: "people on the website"};
+  if (key === "app.milesetapp.com" && v.app_7d != null) return {n: v.app_7d, what: "people opening the app"};
   return null; }
 
 function trend(wk){ if (!wk) return "";
@@ -51,8 +51,8 @@ function chart(days){ if (!days || days.length < 2) return "";
 
 function siteCard(s, hs){
   const v = visits(s.key, hs), w = where(s.pos);
-  const big = !s.tracked ? `<b class="srch-big dim">Not tracked</b>` : w ? `<b class="srch-big">${esc(w)}</b><span class="xs mut">about result #${esc(Math.round(s.pos))} on average</span>`
-    : `<b class="srch-big dim">Not showing yet</b>`;
+  const big = !s.tracked ? `<b class="srch-big srch-none dim">Not tracked</b>` : w ? `<b class="srch-big">${esc(w)}</b><span class="xs mut">about result #${esc(Math.round(s.pos))} on average</span>`
+    : `<b class="srch-big srch-none dim">Not showing yet</b>`;
   const stats = s.tracked ? `<div class="srch-kv"><div><span>Shown on Google</span><b class="num">${num(s.impr)}</b></div><div><span>Clicks</span><b class="num">${num(s.clicks)}</b></div>
       <div><span>Click rate</span><b class="num">${pctS(s.ctr)}</b></div>${v ? `<div><span>Visits, 7 days</span><b class="num">${num(v.n)}</b></div>` : ""}</div>` :
     v ? `<div class="srch-kv"><div><span>Visits, 7 days</span><b class="num">${num(v.n)}</b></div></div>` : "";
@@ -92,9 +92,9 @@ function html(){
 
 const CSS = `#search .srch-sites{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
 #search .srch-site{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start;min-width:0}
-#search .srch-site header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+#search .srch-site header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:flex-start} #search .srch-site header>div:first-child{min-width:0;flex:1 1 150px}
 #search .srch-site h3{margin:0;font-size:17px;word-break:break-word} #search .srch-site header p{margin:2px 0 0}
-#search .srch-where{text-align:right;display:grid;justify-items:end;flex:none} #search .srch-big{font-size:26px;font-weight:800;line-height:1.1}
+#search .srch-where{text-align:right;display:grid;justify-items:end;flex:none} #search .srch-big{font-size:26px;font-weight:800;line-height:1.1} #search .srch-none{font-size:16px;font-weight:700;padding-top:3px}
 #search .srch-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
 #search .srch-kv>div{display:grid;gap:2px} #search .srch-kv span{color:var(--mut);font-size:12.5px} #search .srch-kv b{font-size:19px;font-weight:750}
 #search .srch-tr{margin:0} #search .srch-up{color:var(--ok);font-weight:650} #search .srch-down{color:var(--warn);font-weight:650}
