@@ -41,7 +41,7 @@ APP_URL = "https://app.milesetapp.com/"
 MILESET_DOMAIN = "on"
 # Microsoft Clarity project ID for the public website (Dec 1, 2026; api/clarity.mjs). Empty = off, no tag on any page.
 # Paste the ID from clarity.microsoft.com > Settings > Overview (the short code, e.g. "abc123xyz"). Never on the app.
-CLARITY_ID = ""
+CLARITY_ID = "zmaldr5xsv"
 # Vesper's server signing key, PUBLIC half (Ed25519, raw 32 bytes, base64). Checks signed admin actions such as
 # "Resend welcome" from HQ. The private half never leaves Vesper's server. Same key as keys/owner.pub in the vesper-relay repo.
 VESPER_ADMIN_PUB = "f3dxoMfc47NLascPsXRAnHtjR7W+FUMaEDOTtG74K94="

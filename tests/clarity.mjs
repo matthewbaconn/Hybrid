@@ -48,7 +48,8 @@ ok(SITE.indexOf("clarityTag(") > SITE.indexOf("countView("), "visit counting is 
 ok((W.match(/clarity\.ms/g) || []).length === 0, "no Clarity address or ID hard-coded in the worker");
 const T = readFileSync(join(ROOT, "api", "wrangler.toml"), "utf8");
 const vars = T.slice(T.indexOf("[vars]"), T.indexOf("[triggers]"));
-ok(/^CLARITY_ID = ""$/m.test(vars), "wrangler.toml ships CLARITY_ID empty under [vars] (off until Matthew sends the ID)");
+{ const m = vars.match(/^CLARITY_ID = "([^"]*)"$/m);
+  ok(m && (m[1] === "" || clarityId({CLARITY_ID: m[1]}) === m[1]), "wrangler.toml sets CLARITY_ID under [vars] to a valid ID or empty (off) (" + (m ? JSON.stringify(m[1]) : "missing") + ")"); }
 const P = readFileSync(join(ROOT, "privacy.html"), "utf8");
 ok(/Microsoft Clarity/.test(P) && !/doesn't use advertising or tracking cookies/.test(P), "the privacy page says the website uses Clarity");
 for (const f of ["index.html", "home/index.html"]) ok(!/clarity\.ms/.test(readFileSync(join(ROOT, f), "utf8")), f + " has no Clarity tag of its own (the Worker adds it)");
