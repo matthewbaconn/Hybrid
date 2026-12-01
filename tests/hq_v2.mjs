@@ -279,6 +279,33 @@ async function run(name, ctxOpt, phone){
   await page.click("#tabs [data-tab=office]"); await page.waitForSelector("#live");
   await shot("4c-live-board");
 
+  // 6d. The live office (Matthew, Dec 1: "each little agent ... as a person, animated obviously, working like a whole office",
+  //     "a very cool layout on my desktop while it's just chilling", "maximized, to its highest potential ... and live")
+  await page.waitForSelector("#ao canvas"); await wait(() => typeof HQ !== "undefined" && HQ.office && HQ.office.agents().length >= 7 && HQ.office.layout());
+  const ag = await page.evaluate(() => HQ.office.agents()), byId = Object.fromEntries(ag.map(a => [a.id, a]));
+  check(["duet", "vesper", "worker", "growth-sprint", "instagram", "stark", "mac"].every(id => byId[id]) && !byId.clubs, T("live office: a person at a desk for every agent, Stark and the Mac included (" + ag.length + ")"));
+  check(new Set(ag.map(a => a.team)).size >= 4 && (await page.evaluate(() => HQ.office.layout().rooms)).includes("boss"), T("live office: a room per team plus your corner office"));
+  check(byId.duet.st === "work" && /Reel captions/.test(byId.duet.task) && !/Claude Code:/.test(byId.duet.task), T("live office: Claude Duet is typing, its bubble says what it's on in plain words"));
+  check(byId.instagram.st === "paused" && byId.mac.st === "asleep" && byId.stark.task !== undefined, T("live office: paused and asleep agents sit still, not working"));
+  check(await page.evaluate(() => HQ.office.waiting()) >= 1, T("live office: your desk counts what waits on your yes"));
+  const sz = await page.evaluate(() => { const c = document.querySelector("#ao canvas"), r = c.getBoundingClientRect(); return {w: r.width, h: r.height, box: document.querySelector("#ao").clientWidth}; });
+  check(sz.w >= sz.box - 2 && sz.h >= 480, T("live office: the scene fills the width and most of the screen (" + Math.round(sz.w) + "x" + Math.round(sz.h) + ")"));
+  check(/working/.test(await page.getAttribute("#ao canvas", "aria-label")) && await page.locator("#ao .ao-sr [data-ao-who]").count() === ag.length, T("live office: screen readers get a summary and a button per person"));
+  await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+  const pt = await page.evaluate(() => HQ.office.where("duet")); await page.mouse.click(pt.x, pt.y); await wait(() => document.querySelector("#lb-sheet.in"));
+  check(/Claude Duet/.test(await txt("#lb-sheet .lbs")), T("live office: tapping a person opens their day"));
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#lb-sheet").hidden);
+  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4d-office.png`});
+  await page.click("#ao [data-ao-full]"); await wait(() => !document.querySelector("#ao-amb").hidden && document.querySelector("#ao-amb .aa-stage canvas"));
+  await wait(() => [...document.querySelectorAll("#ao-amb .aa-tick dd")].map(d => d.textContent).join() === "19,9,81,1");
+  check([...await page.locator("#ao-amb .aa-tick dd").allInnerTexts()].join() === "19,9,81,1" && /Members[\s\S]*First workouts[\s\S]*Founding spots left[\s\S]*Sign-ups/.test(await txt("#ao-amb .aa-tick")), T("full screen: live ticker with members, first workouts, Founding spots left and sign-ups"));
+  check(/waits? for your yes/.test(await txt("#ao-amb .aa-w")) && await page.locator("#ao-amb .aa-w li").count() >= 1, T("full screen: what waits on your yes is pinned at the top"));
+  check(/Reel captions/.test(await page.textContent("#ao-amb .aa-run")) && !/@/.test(await page.textContent("#ao-amb .aa-run")), T("full screen: the latest activity runs along the bottom, no email addresses"));
+  check(await page.evaluate(() => { const c = document.querySelector("#ao-amb canvas").getBoundingClientRect(); return c.width <= innerWidth && document.documentElement.scrollWidth <= innerWidth + 1; }), T("full screen: nothing spills sideways"));
+  await page.waitForTimeout(1200); if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-4e-ambient.png`});
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao-amb").hidden);
+  check(await page.isHidden("#ao-amb") && await page.locator("#ao .ao-home canvas").count() === 1, T("full screen: Escape puts the office back on the tab"));
+
   // 7. System & Logs
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
   check(await page.locator("#tools .row").count() === 22 && /Count members with no first workout/.test(await txt("#tools")) && /Stage the \$5\.00\/day Meta ad/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")) && !/_/.test(await txt("#tools")), T("System: every Vesper tool in plain words with a live status"));

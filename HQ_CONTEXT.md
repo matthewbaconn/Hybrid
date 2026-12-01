@@ -37,6 +37,18 @@ A tool shows Ready while Vesper Relay's heartbeat is healthy, or Vesper can repo
   and `tel.run` (workers mid-run: `[role, started]`) from Vesper's minute heartbeat, plus Approvals' waiting list,
   the office desks and the worker run feed. Built once and patched in place (keyed rows, counted numbers), so it never
   flickers; when the heartbeat is old it says so and dims. Read-only. Tested in `tests/hq_v2.mjs` (6c).
+- `hq/office.js`: the live office above the live board (Dec 1). A canvas scene with a room per team (your corner
+  office, front office, growth floor, engineering, strategy, machine room) joined by a red running track. Every agent
+  is a person at a desk (Stark and the Mac are robots): typing while working, coffee when idle, head down when asleep,
+  an empty chair when paused, a red ring when stuck. Bubbles show what each is doing (desk status, `tel.run` and the
+  shared feed via `HQ.board.events()`); new finished work pops a bubble. Waiting approvals are a paper stack and flag on
+  your desk, and the agent who asked walks over the track with the paper. Tap anyone for the board's day sheet, your
+  desk for Approvals. "Full screen" (or `/hq/?office`) opens `#ao-amb`, a desk-monitor display: the scene, a ticker
+  (members, first workouts, Founding spots left, sign-ups in 24 h from `/api/hq-state`), the waiting strip, a running
+  activity line, the clock, and a screen wake lock. Sign-in is untouched (the device's key, as everywhere in HQ).
+  Hooks in by wrapping `HQ.board.draw`, so v2.js and board.js stay as they are. About 30 frames a second, paused when
+  the tab is hidden or the scene is off screen; reduced motion stops walking and swaying. Read-only. `HQ.office` has
+  test hooks. Tested in `tests/hq_v2.mjs` (6d).
 - `hq/core.js`: shared data layer (key handling, sealing, mailbox, sync loop, plain-English helpers). Used by v2 and the old floor.
 - `hq/floor/`: the v1 "command floor", kept as a fallback (`hq/ui.js`).
 - `api/hq_state.mjs`: the `/api/hq-state` endpoint. `api/worker.js` routes it.
