@@ -3911,7 +3911,7 @@ function readStep(){
     if (document.querySelector('input[name="lifts"]')) p.lifts = +(radio("lifts") || 0);
     p.liftExp = radio("liftExp") || p.liftExp;
     if (p.liftDays && !p.ownWeek){ p.liftDays = p.liftDays.slice(0, p.lifts); if (!p.liftDays.length) delete p.liftDays; }
-    const be = readBody(p, "s"); if (be) return be;
+    const be = readBody(p, "s", p.goal !== "everyday"); if (be) return be;   // race and run goals: height and age optional (Dec 1 audit)
   } else if (st.step === 3 && document.getElementById("s-week")){
     const fit = p.goal === "everyday", picks = n => Array.from(document.querySelectorAll('input[name="' + n + '"]:checked')).map(e => +e.value).sort((a, b) => a - b);
     const runs = picks(fit ? "cardioDays" : "days"), lifts = picks("liftDays");
@@ -4353,7 +4353,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "149";
+const APP_VERSION = "150";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4475,8 +4475,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-11-30.4";
+const NEW_ID = "2026-12-01.2";
 const NEWS = [
+  ["bolt", "Quicker plan setup", "Training for a race? Height and age are optional on the Your body step now: skip them to get your plan faster, and add them any time in Settings > Account and profile for sharper calorie targets.", null, null, "2026-12-01.2"],
   ["spark", "Tell your coach what you want", "Starting a plan, or changing yours in Settings > Race, training days and lifting? Type something like \"get strong and get faster\" or \"run 10 miles a week and lose weight\" and tap Fill it in. Setup fills itself in and shows what it understood, so you can change anything.", "settings", null, "2026-11-30.4"],
   ["cal", "Lay out your own week", "Open Settings > Race, training days and lifting and go to the last step. Tick Run, Lift or both for each day, leave a day blank to rest, and the plan follows it exactly, runs and lifts on the same day included.", "settings", null, "2026-11-30.3"],
   ["help", "One quick question after your first week", "A week after you join, Today asks what almost made you quit (or what's kept you from starting). One tap, and it points you to what helps: a lighter plan, a pause, today's workout or linking your watch.", null, null, "2026-11-30.2"],
@@ -5448,14 +5449,14 @@ document.addEventListener("change", ev => {
 /* height, weight, age, sex and daily activity: used for the resting burn (BMR) and daily calories */
 function bodyFields(p, pre){
   const ft = p.heightIn ? Math.floor(p.heightIn / 12) : "", inch = p.heightIn ? Math.round((p.heightIn - ft * 12) * 10) / 10 : "", ev = p.goal === "everyday", bg = p.bodyGoal;
-  const showGoal = !ev || bg !== "maintain";
-  return '<h3 class="sub-t">Your body</h3><div class="two"><div class="q"><label for="' + pre + '-ft">Height</label><div class="hgt"><span class="unit"><input id="' + pre + '-ft" inputmode="numeric" placeholder="5" value="' + ft + '"> ft</span><span class="unit"><input id="' + pre + '-in" inputmode="decimal" placeholder="10" value="' + inch + '"> in</span></div></div>' +
-    '<div class="q"><label for="' + pre + '-age">Age</label><input id="' + pre + '-age" inputmode="numeric" placeholder="30" value="' + (p.age ?? '') + '"></div></div>' +
+  const showGoal = !ev || bg !== "maintain", opt = ev ? '' : ' <small>(optional)</small>';
+  return '<h3 class="sub-t">Your body</h3><div class="two"><div class="q"><label for="' + pre + '-ft">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-ft" inputmode="numeric" placeholder="5" value="' + ft + '"> ft</span><span class="unit"><input id="' + pre + '-in" inputmode="decimal" placeholder="10" value="' + inch + '"> in</span></div></div>' +
+    '<div class="q"><label for="' + pre + '-age">Age' + opt + '</label><input id="' + pre + '-age" inputmode="numeric" placeholder="30" value="' + (p.age ?? '') + '"></div></div>' +
     '<div class="two"><div class="q"><label for="' + pre + '-w">Weight (lb)</label><input id="' + pre + '-w" inputmode="decimal" placeholder="180" value="' + (p.weight ?? '') + '"></div>' +
     (showGoal ? '<div class="q"><label for="' + pre + '-gw">Goal weight (lb)</label><input id="' + pre + '-gw" inputmode="decimal" placeholder="' + (ev && bg === "lose" ? 'Needed' : 'Optional') + '" value="' + (p.goalWeight ?? '') + '"></div>' : '<div></div>') + '</div>' +
     '<div class="q"><span class="ql">Sex</span><p class="hint">Used in the resting-calorie formula. Female athletes can also turn on cycle-aware training (it stays on your phone).</p>' + optList(pre + "sex", [["m","Male"],["f","Female"],["x","Prefer not to say"]], p.sex || "") + '</div>' +
     '<div class="q"><span class="ql">Outside of workouts, your day is…</span>' + optList(pre + "daily", [["sit","Mostly sitting"],["some","On my feet some"],["feet","On my feet most of the day"]], p.daily || "some") + '</div>' +
-    '<p class="hint">Mileset works out your resting burn (BMR) from your height, weight, age and sex, adds your daily activity and workouts, then sets food targets for your goal.</p>';
+    '<p class="hint">Mileset works out your resting burn (BMR) from your height, weight, age and sex, adds your daily activity and workouts, then sets food targets for your goal.' + (ev || pre !== "s" ? '' : ' Skip height and age to start faster: your targets use your weight and workouts, and you can add both later in Settings > Account and profile.') + '</p>';
 }
 function readBody(p, pre, optional){
   const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id)); return isFinite(x) ? x : null; };
@@ -5468,10 +5469,10 @@ function readBody(p, pre, optional){
     if (gw != null && gw < w * .8) return "For a goal more than 20% below your current weight, please work with a doctor or registered dietitian. Mileset won't set targets for it.";
     p.weight = Math.round(w * 10) / 10; p.goalWeight = gw == null ? null : Math.round(gw * 10) / 10; p.sex = radio(pre + "sex") || p.sex; p.daily = radio(pre + "daily") || p.daily; return "";
   }
-  if (!(ft >= 4 && ft <= 7) || inch < 0 || inch >= 12) return "Enter your height in feet and inches.";
+  if (!(ft >= 4 && ft <= 7) || inch < 0 || inch >= 12) return optional ? "Enter your height in feet and inches, or leave height and age both empty." : "Enter your height in feet and inches.";
   const h = ft * 12 + inch; if (h < 54 || h > 90) return "Enter your height in feet and inches.";
   if (!(w >= 80 && w <= 500)) return "Enter your weight in pounds.";
-  if (!(age >= 18 && age <= 100)) return "Mileset is for adults 18 and older. Enter your age.";
+  if (!(age >= 18 && age <= 100)) return optional && age == null ? "Enter your age, or leave height and age both empty." : "Mileset is for adults 18 and older. Enter your age.";
   p.heightIn = h; p.weight = Math.round(w * 10) / 10; p.age = Math.round(age); p.sex = radio(pre + "sex") || p.sex || "x"; p.daily = radio(pre + "daily") || p.daily || "some";
   p.goalWeight = gw;
   if (ev && bg === "lose" && gw == null) return "Add a goal weight so Mileset can set your targets.";
