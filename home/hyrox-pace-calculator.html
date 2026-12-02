@@ -70,7 +70,9 @@ footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
 .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
 .hms{display:flex;gap:8px}.hms input{text-align:center}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
+.fmt{margin:6px 0 4px}
+h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
 .splits{max-height:360px;overflow:auto}
 .hide{display:none}
 .st{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.st:last-child{border-bottom:0}
@@ -125,11 +127,20 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
 
 <h2>The race format</h2>
 <p class="note">A HYROX race is eight 1 km runs, each followed by a station: SkiErg 1,000 m, Sled Push 50 m, Sled Pull 50 m, Burpee Broad Jumps 80 m, Rowing 1,000 m, Farmers Carry 200 m, Sandbag Lunges 100 m, then Wall Balls. Weights and wall ball reps depend on your division, so check your division's official rules before you set station targets.</p>
+<table class="fmt"><thead><tr><th>#</th><th>Run</th><th>Station</th><th>Distance</th></tr></thead><tbody><tr><td>1</td><td>1 km</td><td>SkiErg</td><td>1,000 m</td></tr><tr><td>2</td><td>1 km</td><td>Sled Push</td><td>50 m</td></tr><tr><td>3</td><td>1 km</td><td>Sled Pull</td><td>50 m</td></tr><tr><td>4</td><td>1 km</td><td>Burpee Broad Jumps</td><td>80 m</td></tr><tr><td>5</td><td>1 km</td><td>Rowing</td><td>1,000 m</td></tr><tr><td>6</td><td>1 km</td><td>Farmers Carry</td><td>200 m</td></tr><tr><td>7</td><td>1 km</td><td>Sandbag Lunges</td><td>100 m</td></tr><tr><td>8</td><td>1 km</td><td>Wall Balls</td><td>Reps by division</td></tr></tbody></table>
 <h2>Where the time goes</h2>
 <p class="note">Running is about half the race, so your run pace moves your finish the most. An analysis of over 460,000 individual results found that in the Open divisions, running made up about 47% of the time gap between the top 15% and the middle of the field, and the eight stations about 42%. The stations with the biggest proportional gaps were Burpee Broad Jumps, Wall Balls, Sled Pull and Sandbag Lunges.</p>
 <p class="note">Consistency matters too. In a small look at London 2022 Pro results, podium athletes had a median gap of 17 seconds between their fastest and slowest of runs 2 to 7; the comparison group's gap was about twice that, and they spent more time in the Roxzone. The lesson: pick a run pace you can hold after the sleds, and walk into stations with a plan instead of standing around.</p>
 <h2>How to use the card</h2>
 <p class="note">Run 1 always feels easy. Hold your planned pace there, because going out fast costs you on the sleds and lunges. If you're behind the clock after the sled pull, don't chase it on run 4; most of the race is still ahead.</p>
+
+<h2>Questions</h2>
+<h3>How is a HYROX finish time calculated?</h3>
+<p class="note">A HYROX race is eight 1 km runs, each followed by a station. Add your eight run splits, your eight station times and your time in the Roxzone between them. This calculator does that from your run pace and station times.</p>
+<h3>What should my HYROX run pace be?</h3>
+<p class="note">Enter your goal finish time and your expected station times. The calculator subtracts the station time and gives the 1 km run pace you need. Pick a pace you can hold after the sleds, not your fresh 1 km pace.</p>
+<h3>Which HYROX stations cost the most time?</h3>
+<p class="note">Running is about half the race. Among the stations, an analysis of Open and Pro results found the biggest proportional gaps at Burpee Broad Jumps, Wall Balls, Sled Pull and Sandbag Lunges.</p>
 
 <h2>Sources</h2>
 <ul class="src">
