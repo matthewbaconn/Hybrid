@@ -13,7 +13,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/first-workout-today:today:first_card claude/quicker-setup:setup:quick_setup claude/calendar-add:calendar:calendar_add"
+  PREVIEW_BRANCHES: "claude/auto-paces:paces:auto_paces"
 
 jobs:
   shots:
