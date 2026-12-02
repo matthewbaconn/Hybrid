@@ -596,11 +596,11 @@ function apFace(L){ const here = HQ.faceIdHere(), host = apHost(L), E = AP.enr, 
   if (!hasMine || !desk) h += `<div class="row2 apdev"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="${esc(hasMine ? (desk ? "Another computer" : "iPad") : D.name)}" aria-label="Name for this device"><button class="btn small${desk && !hasMine ? " yes" : ""}" data-ap="enroll2"${busyEnr ? " disabled" : ""}>${desk ? "Add this computer" : "Add this device"}</button></div>`;
   return h + `</section>`; }
 function apKeys(L){ const can = L.faceid && apHost(L) && HQ.faceIdHere();
-  return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper, which saves it in its settings; it is never kept on this device. Needs Face ID.</p>
+  return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper, which saves it in its settings; it is never kept on this device. Needs ${esc(CHK())}.</p>
     <input id="ap-kname" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Name, like META_ADS_TOKEN" aria-label="Key name">
     <input id="ap-kval" type="password" autocomplete="new-password" spellcheck="false" placeholder="Value" aria-label="Key value" style="margin-top:8px">
     <p class="xs mut">Names end in _KEY, _TOKEN, _SECRET, _PASSWORD or _ID. The ones that guard approvals can't be changed from here.</p>
-    <button class="btn yes" data-ap="addkey"${can ? "" : " disabled"} style="width:100%">Save with Face ID</button></section>`; }
+    <button class="btn yes" data-ap="addkey"${can ? "" : " disabled"} style="width:100%">Save with ${esc(CHK())}</button></section>`; }
 function vApprovals(){
   if (!HQ.keyStr()) return empty("Unlock HQ to see what's waiting for you.");
   if (!apvLive()) return `<section class="card" id="apv"><h2>Approvals</h2><p class="sub">This tab turns on once the Vesper upgrade that adds Face ID approvals is installed. Until then, approve in the Ship Gate or in Telegram as before.</p></section>`;
