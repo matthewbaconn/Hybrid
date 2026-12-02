@@ -526,12 +526,13 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
 // Yes needs Face ID on this device; the HQ key alone can't approve. Money, public posts and deletes keep their own tap.
 // Declining needs no Face ID (saying no changes nothing). Nothing here is stored on this device.
-const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), res: null};
+const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set()};
+const apvLive = () => !!(S.tel && S.tel.apv);
 // Dec 2 (Matthew, 8:54pm: "It was buggy and not mobile friendly"): the device's own word for its check (Face ID on his
 // iPhone, Windows Hello on his PC); Vesper's answer stays on the tab instead of a toast that vanishes; a batch Vesper
 // hasn't answered in AP_LATE says so but keeps its buttons held (no double send) until AP_GIVEUP; on a phone Approve all sits at the bottom of the screen.
 const CHK = () => (HQ.DEV && HQ.DEV.check) || "Face ID", AP_LATE = 180e3, AP_GIVEUP = 600e3;
-const apvLive = () => !!(S.tel && S.tel.apv);
+AP.res = null;
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
   for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || apShort(); };
@@ -566,14 +567,14 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
 function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
-function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && L.faceid && apHost(L) && HQ.faceIdHere(), back = /didn't go through|Not tried/i.test(it.note || "");
+function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && L.faceid && apHost(L) && HQ.faceIdHere();
   const det = [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
   return `<article class="item" data-apid="${esc(it.id)}"><div class="k">${esc(AKIND[it.kind] || "Decision")}${it.n ? " #" + esc(it.n) : ""} · waiting ${esc(ago(toMs(it.at)))}${it.own_tap ? ` <span class="pill" data-h="warn">Its own tap</span>` : ""}</div>
     ${it.own_tap || L.lite ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
     ${it.own_tap ? `<p class="why">Money, a public post or a delete: approve it on its own, never in Approve all.</p>` : ""}
     ${ok ? "" : `<p class="why">Its words are in the full list, which hasn't come through yet, so it waits until then.</p>`}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
-    ${it.note ? `<p class="xs ${back ? "apback" : "mut"}">${esc(it.note)}</p>` : ""}
+    ${it.note ? `<p class="xs ${/didn't go through|Not tried/i.test(it.note) ? "apback" : "mut"}">${esc(it.note)}</p>` : ""}
     ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
     <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Checking " + esc(CHK()) + "…" : busy === "sent" ? "Approving…" : "Approve"}</button>
       <button class="btn no" data-apno="${esc(it.id)}"${busy || !ok ? " disabled" : ""}>${busy === "no" ? "Declining…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
