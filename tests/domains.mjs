@@ -1,6 +1,6 @@
 // milesetapp.com move (Matthew, Nov 21, 2026): which address serves what, before and after the MILESET_DOMAIN switch.
 // Pure, no network:  node tests/domains.mjs
-import {siteRoute, hqHop, allowOrigin, returnFor, appHome, siteHome, isLive, SITE_HOSTS, ORIGINS, siteKind} from "../api/domains.mjs";
+import {siteRoute, hqHop, allowOrigin, returnFor, appHome, siteHome, isLive, SITE_HOSTS, ORIGINS, siteKind, robotsTag} from "../api/domains.mjs";
 import {readFileSync} from "node:fs";
 
 let failed = 0;
@@ -58,6 +58,23 @@ const hq = readFileSync(new URL("../hq/index.html", import.meta.url), "utf8"), h
 ok(/location\.hash\.match\(\/k=\(\[A-Za-z0-9_-\]\{40,\}\)\/\)/.test(hq) && /location\.hash\.match\(\/k=\(\[A-Za-z0-9_-\]\{40,\}\)\/\)/.test(hqNext),
    "HQ pages take the key from #k=... wherever it sits in the #part");
 // (#open= is read by the new HQ in #122 with /(?:^#|&)open=/, so "#k=...&open=approvals" from the hop works there too)
+
+// search engines (Dec 1): only the old app address says noindex, and only after the switch; app.milesetapp.com stays listed
+ok(robotsTag("app.hybrdrunning.com", ON) === "noindex", "on: the old app address tells search engines noindex");
+for (const h of ["app.milesetapp.com", "milesetapp.com", "www.milesetapp.com"])
+  ok(robotsTag(h, ON) === null && robotsTag(h, OFF) === null, "stays indexable: " + h);
+ok(robotsTag("app.hybrdrunning.com", OFF) === null && robotsTag("app.hybrdrunning.com", {}) === null, "off: the old app address is still home, so it stays indexable");
+ok(robotsTag("hybrdrunning.com", ON) === null && robotsTag("app.hybrdrunning.com.evil.com", ON) === null && robotsTag("APP.milesetapp.com", ON) === null, "noindex matches the old app host exactly, nothing else");
+ok(r("app.hybrdrunning.com", "/", "?m=1", ON).serve, "on: the old app address still serves (no redirect: members stay signed in)");
+const worker = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
+const siteFn = worker.slice(worker.indexOf("async function site("), worker.indexOf("\n}", worker.indexOf("async function site(")));
+ok(/const rt = robotsTag\(host, env\); if \(rt\) h\.set\("X-Robots-Tag", rt\);/.test(siteFn), "worker: every page and file served through site() carries the header the host calls for");
+ok(!/Set-Cookie|cookie/i.test(siteFn.slice(siteFn.indexOf("robotsTag"), siteFn.indexOf("robotsTag") + 120)), "worker: the noindex line touches no cookie or session");
+const robots = readFileSync(new URL("../robots.txt", import.meta.url), "utf8");
+ok(!/^Disallow:\s*\/\s*$/m.test(robots), "robots.txt lets crawlers fetch the app address, so they can see the noindex");
+const appHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+ok(appHtml.includes('<link rel="canonical" href="https://app.milesetapp.com/">') && !/<meta name="robots" content="[^"]*noindex/i.test(appHtml),
+   "app page: canonical names app.milesetapp.com and the page itself carries no noindex (the new address stays listed)");
 
 // CORS and sign-in returns
 for (const o of ["https://app.milesetapp.com", "https://milesetapp.com", "https://www.milesetapp.com", "https://app.hybrdrunning.com", "https://hybrdrunning.com"])

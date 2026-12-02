@@ -168,7 +168,7 @@ function vItem(it){ const armed = UI.arm && UI.arm.startsWith(it.key + "|") && D
     ${it.kind === "email" ? `<p class="why">${esc(it.trigger || "No workout 72 hours after joining")}${it.title ? " · " + esc(it.title) : ""}</p>` : it.why ? `<p class="why">${esc(cut(it.why, 260))}</p>` : ""}
     ${checksLine(it)}
     ${it.preview ? `<details class="pv" data-open="pv:${esc(it.key)}"${UI.open.has("pv:" + it.key) ? " open" : ""}><summary>Read the email</summary><div>${esc(it.preview)}</div></details>` : ""}
-    ${it.url ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
+    ${/^https:\/\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
     <div class="acts"><button class="btn yes" data-dec="yes" data-k="${esc(it.key)}"${blocked ? " disabled title=\"Paused: today's spend cap is reached\"" : ""}>${armed === "yes" ? "Tap again to approve" : "Approve"}</button>
       <button class="btn no" data-dec="no" data-k="${esc(it.key)}">${armed === "no" ? "Tap again to reject" : "Reject"}</button></div></article>`; }
 function decRow(d){ const r = S.out.find(x => x.id === d.id) || S.sig.find(x => x.id === d.id), st = r ? cmdSt(r.st) : "Sent";
@@ -190,13 +190,16 @@ function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
     : `<div class="m"><div class="l"><span>GitHub Actions minutes</span><b class="num">– of ${ACTIONS_CAP.toLocaleString()}</b></div>${nc("Vesper doesn't send this number yet", "the app's own checks are free because its code is public")}</div>`;
   h += `<h3>AI spend per day, last 30 days</h3>` + (F && F.days && F.days.length > 1 ? bars(F.days, 1, "money", "AI spend per day") + `<p class="xs mut" style="margin:6px 0 0">${esc(money(F.burn))} in 30 days · about ${esc(money(F.run30))} a month at this rate</p>` : empty(finRec && /failed|rejected/.test(finRec.st) ? "Vesper couldn't read its spend ledger just now." : HQ.keyStr() ? "Asking Vesper for its spend ledger (a few seconds, $0)." : "Unlock HQ to see the burn."));
   const AD = M.h2.ads; if (AD && AD.ready){ const L = AD.live, st = (AD.staged || [])[0];
-    h += `<div class="m" id="ads-money"><div class="l"><span>Meta ad today</span><b class="num">${esc(money(AD.today || 0))} of ${esc(money(AD.cap || 5))}</b></div>${meter(100 * (AD.today || 0) / (AD.cap || 5), hOf(100 * (AD.today || 0) / (AD.cap || 5)))}
-      <p class="xs mut" style="margin:6px 0 0">${L ? "Running. " : st ? "An ad waits for your Approve in the Ship Gate. " : "No ad running. "}${esc(money(AD.spend_total || 0))} spent in all · ${esc(AD.clicks_total || 0)} clicks · ${esc(AD.signups_total || 0)} sign-ups · pauses itself at ${esc(money(AD.pause_at || 10))} with no sign-ups.</p></div>`; }
+    h += `<div class="m" id="ads-money"><div class="l"><span>Engine ad today</span><b class="num">${esc(money(AD.today || 0))} of ${esc(money(AD.cap || 5))}</b></div>${meter(100 * (AD.today || 0) / (AD.cap || 5), hOf(100 * (AD.today || 0) / (AD.cap || 5)))}
+      <p class="xs mut" style="margin:6px 0 0">${L ? "Running. " : st ? "An ad waits for your Approve in the Ship Gate. " : "No engine ad running. "}${outsideLine(AD)}${esc(money(AD.spend_total || 0))} spent in all · ${esc(AD.clicks_total || 0)} clicks · ${esc(AD.signups_total || 0)} sign-ups · pauses itself at ${esc(money(AD.pause_at || 10))} with no sign-ups.</p></div>`; }
   const runners = hs && hs.activation ? hs.activation.first_workout : null;
   h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div>
     <div><span>Monthly revenue (MRR)</span>${M.h2.mrr != null ? `<b class="num">${esc(money(M.h2.mrr))}</b>` : `<b>–</b><span class="pill" data-h="off">Not connected yet</span>`}<span>${esc(F && F.revenue_note ? plain(F.revenue_note) : "No pricing data reaches HQ yet.")}</span></div></div>`;
   return h + `</section>`; }
 
+function outsideLine(AD){ const O = (AD.outside || []).filter(a => a.status === "active");
+  if (!O.length) return ""; const td = O.reduce((s, a) => s + ((a.today || {}).spend || 0), 0);
+  return (O.length === 1 ? "Your own ad from Ads Manager is running (" : O.length + " of your own ads from Ads Manager are running (") + esc(money(td)) + " today, outside the engine's $5 cap). "; }
 function vFounding(){ const hs = M.hs;
   let h = `<section class="card" id="founding"><h2>Members</h2><p class="sub">Live from the app. Real members only, so test accounts and yours are left out.</p>`;
   if (!hs) return h + empty(HQ.keyStr() ? "Waiting for the live numbers." : "Unlock HQ to see the live numbers.") + `</section>`;
@@ -229,7 +232,8 @@ function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, he
   const inc = (M.m.incidents || []).length; if (inc) parts.push(inc + " incident" + (inc > 1 ? "s are" : " is") + " open");
   if (!parts.length) return needs ? "Nothing is broken. " + needs + " app change" + (needs > 1 ? "s wait" : " waits") + " only for your OK." : "Nothing is blocked and the latest checks on the live app passed.";
   const s = parts.join(", "); return s.charAt(0).toUpperCase() + s.slice(1) + "."; }
-function vMissing(){ const hs = M.hs, st = hs && hs.stalled_72h, NC = (hs && hs.not_connected) || [];
+function vMissing(){ const hs = M.hs, st = hs && hs.stalled_72h, AR = M.h2.ads && M.h2.ads.ready,
+    NC = ((hs && hs.not_connected) || []).filter(n => !(AR && n.key === "meta_ads"));   // Dec 1: once Vesper reports its Meta keys, that pipe is connected
   return `<section class="grid three" id="missing" aria-label="What we're missing">
     <div class="card"><h2>Haven't trained yet</h2><p class="sub">Members who joined 3+ days ago and haven't logged a workout.</p>${st ? `<p class="big num">${esc(st.total)}</p>
       <p class="mut sm" style="margin:6px 0 0">${esc(st.with_plan)} of them built a plan. The app already sent its own first-workout email to ${esc(st.app_emailed)}.</p>` : empty("Waiting for the live numbers.")}</div>
@@ -239,7 +243,7 @@ const AD_KEYS = ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID", "META_PAGE_ID"];
 function vAdsSetup(){ const A = M.h2.ads || null; if (A && A.ready) return "";
   const miss = A ? A.missing || [] : AD_KEYS;
   return `<div class="card" id="ads-setup" style="grid-column:1/-1"><h2>Turn on the $5.00/day Meta ads engine</h2>
-    <p class="sub">One step: add these 3 keys to Vesper's server keys, then restart Vesper. Nothing spends until you tap Approve on the ad in the Ship Gate.</p>
+    <p class="sub">One step: add these 3 keys to Vesper's server keys. Vesper picks them up within a few minutes, no restart. Nothing spends until you tap Approve on the ad in the Ship Gate.</p>
     <div class="miss">${AD_KEYS.map(k => `<p class="sm"><code>${k}</code> <span class="pill" data-h="${A && !miss.includes(k) ? "ok" : "off"}">${A ? (miss.includes(k) ? "Missing" : "Set") : "Not reported yet"}</span></p>`).join("")}</div>
     ${A && A.blocked ? `<p class="xs mut" style="margin:8px 0 0">The ad account in <code>META_AD_ACCOUNT_ID</code> is the one you ruled out, so it counts as missing. Use your other ad account.</p>` : ""}
     <p class="xs mut" style="margin:8px 0 0">${A ? "Vesper reads these from its own server keys each time it updates HQ." : "Vesper hasn't reported its ad keys yet, so all three are shown."}</p></div>`; }
@@ -345,11 +349,14 @@ function vOffice(){ const K = officeDesks().sort((a, b) => (RANK[a.st] - RANK[b.
     <p class="osum"><b class="num">${esc(team.length ? head : "No workers reporting yet")}</b>${bad ? ` <span class="pill" data-h="warn">${esc(plural(bad, "desk needs", "desks need"))} a look</span>` : team.length ? ` <span class="pill" data-h="ok">Nothing stuck</span>` : ""}</p>
     ${room("front", "Front office", "")}${room("team", "Workers", "Vesper's scheduled workers. Paused ones are turned off on purpose.")}${room("devices", "Computers", "")}</section>`; }
 
-function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
+// Dec 1 redesign: the home page (hq/home.js) leads, and everything the overview showed before stays below it as "The details"
+function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvN: S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, gate: M.gate || [],
+  social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
+function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;
-  let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
+  let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number and works on it by itself every day. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
   if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
   // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number.
   // Growth workers (Vesper #399, Dec 1) carry their number as text in `num` ("5 sign-ups, 2 first workouts"): show it as is.
@@ -359,16 +366,46 @@ function vScore(){ const sc = M.sc;
     const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, num, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => (a.ret - b.ret) || (b.prog - a.prog));
   for (const x of (sc.retired || [])) if (!L.some(l => l.c.key === (x.key || x))) L.push({c: {name: x.name || x.key || x, kpi: {}}, v: 0, of: 0, r: 0, prog: 0, ret: true});
   h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.num ? esc(x.num) : x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
-    <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p></div>`).join("");
-  return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.</p>` : ""}</section>`; }
+    <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p>${x.ret ? "" : workDay(x.c)}</div>`).join("");
+  const mt = sc.models_today || {}, mtl = Object.entries(mt).filter(([, v]) => v && v.runs).map(([k, v]) => v.runs + " " + k + " run" + (v.runs > 1 ? "s" : ""));
+  const P2 = (sc.proposals || [])[0];
+  return h + (P2 ? `<p class="sm" style="margin:10px 0 0"><span class="pill" data-h="warn">New angle proposed</span> ${esc((L.find(l => l.c.key === P2.worker) || {c: {name: words(P2.worker)}}).c.name)}: ${esc(cut(P2.angle, 160))} <span class="mut">Not used until you say yes.</span></p>` : "")
+    + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.${sc.slots ? " The workers run on their own at " + esc(sc.slots.join(", ")) + " every day." : ""}${sc.ai_limit != null ? " AI today: " + esc(money(sc.ai_today || 0)) + " of " + esc(money(sc.ai_limit)) + (mtl.length ? " (" + esc(mtl.join(", ")) + ")" : "") + "." : ""}</p>` : ""}</section>`; }
+// Dec 1 (Matthew: "Every day it should constantly be working on its own"): what each worker did today and does next,
+// from Vesper's workday.py. Before Vesper sends it, the card's own "doing" line shows instead.
+function workDay(c){ const did = (c.did || []).filter(Boolean);
+  if (!did.length && !c.next) return c.doing ? `<p class="xs" style="margin:4px 0 0"><b>Now:</b> ${esc(cut(plain(c.doing), 160))}</p>` : "";
+  return `<p class="xs" style="margin:4px 0 0"><b>Did today:</b> ${did.length ? esc(cut(did[did.length - 1], 160)) + (c.did_at ? ` <span class="dim">(${esc(c.did_at)}${c.model ? " · " + esc(c.model) : ""})</span>` : "") : "nothing yet today"}</p>`
+    + (c.draft ? `<p class="xs mut" style="margin:2px 0 0">Draft for review: “${esc(cut(c.draft, 120))}”${c.draft_check === "OK" ? " · checked" : c.draft_check ? " · " + esc(cut(c.draft_check, 60)) : ""}</p>` : "")
+    + (c.next ? `<p class="xs" style="margin:2px 0 0"><b>Next:</b> ${esc(cut(c.next, 140))}</p>` : ""); }
 function vChannels(){ const so = M.h2.social || {}, sig = M.P && M.P.soc && M.P.soc.ig, fol = sig && sig.followers != null ? [sig.followers, String(sig.read || "").slice(0, 10)] : so.ig_followers, ads = so.ads;
   let h = `<section class="card" id="channels"><h2>Social accounts</h2><p class="sub">Mileset's post queue, Meta ads and TikTok. Followers and posts are in Social media above.</p><div class="kv">
     <div><span>Instagram followers</span><b class="num">${fol ? esc(fol[0]) : "–"}</b><span>${fol ? "counted " + esc(dayLbl(fol[1])) : "not counted yet"}</span></div>
     <div><span>Posts scheduled</span><b class="num">${so.queue ? so.queue.length : "–"}</b><span>${so.queue ? "in the post queue" : "queue not reported yet"}</span></div></div>`;
-  h += `<h3>Meta Ads</h3>` + (ads ? `<div class="kv"><div><span>Spend</span><b class="num">${esc(money(ads.spend))}</b></div><div><span>Clicks</span><b class="num">${esc(ads.clicks)}</b></div><div><span>Sign-ups</span><b class="num">${esc(ads.conv)}</b></div></div>`
-    : nc("Meta Ads", "Vesper can't reach Meta yet, and no ad runs without your OK"));
+  h += `<h3>Meta Ads</h3>` + metaAds(M.h2.ads, ads);
   h += `<h3>TikTok</h3>` + (so.tt ? `<div class="kv"><div><span>Reach</span><b class="num">${esc(so.tt.reach)}</b></div><div><span>Link clicks</span><b class="num">${esc(so.tt.clicks)}</b></div></div>` : nc("TikTok", "no live numbers yet"));
   return h + `</section>`; }
+// Dec 1 (Matthew: "for the meta ads, why is there nothing there either?"): this read a field nobody sent, so it always
+// said Vesper couldn't reach Meta. It now reads Vesper's Meta block (hq2.ads): the last check, the engine's ad and the
+// ads he made himself in Ads Manager, with spend, reach, clicks and sign-ups. Read-only: nothing here changes an ad.
+const ADST = {active: ["Running", "ok"], pending_review: ["In Meta's review", "warn"], in_process: ["Being set up by Meta", "warn"], preapproved: ["Approved, starting", "warn"],
+  paused: ["Paused", "off"], campaign_paused: ["Paused", "off"], adset_paused: ["Paused", "off"], with_issues: ["Has an issue in Meta", "bad"], disapproved: ["Rejected by Meta", "bad"], ended: ["Ended", "off"],
+  live: ["Running", "ok"], paused_day_cap: ["Paused for today (hit $5)", "off"], paused_no_signups: ["Paused (no sign-ups)", "off"]};
+function adRow(a, engine){ const T = a.total || {}, D = a.today || {}, st = ADST[a.status] || [words(a.status || "unknown"), "off"];
+  const review = (a.status === "active" || a.status === "live") && !(T.impressions > 0);
+  const su = a.signups != null ? esc(a.signups) : a.app_link === false ? "–" : "–";
+  const suNote = a.signups != null ? "since it started" : a.app_link === false ? "it sends people to your Instagram profile, not the app" : "counted once its tagged link brings someone";
+  return `<div class="ad" style="padding:8px 0;border-top:1px solid var(--line)"><p class="sm" style="margin:0"><b>${esc(cut(engine ? "Engine ad: " + (a.caption || "top post") : a.name || "Ad", 70))}</b> <span class="pill" data-h="${review ? "warn" : st[1]}">${esc(review ? "Approved, Meta is still getting it ready" : st[0])}</span></p>
+    <div class="kv"><div><span>Spent</span><b class="num">${esc(money(T.spend || 0))}</b><span>${esc(money(D.spend || 0))} today</span></div><div><span>Reach</span><b class="num">${T.reach != null ? esc(T.reach) : "–"}</b><span>${T.impressions != null ? esc(T.impressions) + " views" : "people who saw it"}</span></div>
+      <div><span>Clicks</span><b class="num">${esc(T.clicks || 0)}</b><span>${T.follows ? esc(T.follows) + " follows" : "link clicks"}</span></div><div><span>Sign-ups</span><b class="num">${su}</b><span>${esc(suNote)}</span></div></div>${a.error ? `<p class="xs mut" style="margin:4px 0 0">The last read of this ad failed, so these are the numbers from before.</p>` : ""}</div>`; }
+function metaAds(A, old){
+  if (old && !A) return `<div class="kv"><div><span>Spend</span><b class="num">${esc(money(old.spend))}</b></div><div><span>Clicks</span><b class="num">${esc(old.clicks)}</b></div><div><span>Sign-ups</span><b class="num">${esc(old.conv)}</b></div></div>`;
+  if (!A) return nc("Meta Ads", "Vesper hasn't sent its Meta numbers yet");
+  if (!A.ready) return nc("Meta Ads", A.blocked ? "the ad account in Vesper's keys is the one you ruled out" : "Vesper is missing " + (A.missing || []).length + " of its 3 Meta keys (see the setup card)");
+  const ls = A.last_sync, at = (ls && ls.at) || A.synced_at;
+  const head = `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="${ls && ls.ok === false ? "warn" : "ok"}">${ls && ls.ok === false ? "Connected, last read failed" : "Connected"}</span> <span class="mut">${at ? "Checked " + esc(when(at)) + "." : "Not checked yet."}${ls && ls.ok === false && ls.error ? " " + esc(cut(plain(ls.error), 90)) : ""} Vesper checks every 3 hours, read-only.</span></p>`;
+  const rows = (A.live ? [adRow(A.live, true)] : []).concat((A.outside || []).filter(a => a.status !== "ended" || (a.total && a.total.spend > 0)).map(a => adRow(a, false)));
+  return head + (rows.length ? rows.join("") : empty("No ad is running right now.")); }
 function vSources(){ const src = (M.hs && M.hs.sources) || {}, L = Object.entries(src).sort((a, b) => b[1].signed_up - a[1].signed_up);
   return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(([k, v]) => `<tr><td title="${esc(k)}">${esc(srcName(k))}</td><td class="num">${esc(v.signed_up)}</td><td class="num">${esc(v.trained)}</td><td class="num">${esc(v.w2_7d)}</td></tr>`).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
 function vHistory(){ const hs = M.hs, F = fin;
@@ -522,7 +559,7 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
 // Yes needs Face ID on this device; the HQ key alone can't approve. Money, public posts and deletes keep their own tap.
 // Declining needs no Face ID (saying no changes nothing). Nothing here is stored on this device.
-const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set()};
+const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), pv: {}};
 const apvLive = () => !!(S.tel && S.tel.apv);
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
@@ -539,9 +576,15 @@ function apShort(){ const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? 
     items: W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap,
       sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "", note: ""}))}; }
 const apShortOk = (L, it) => !L.lite || it.kind === "install" || it.kind === "ship";
+// Dec 1 (Matthew, 2:49pm: "there's no approve all button for my Face ID"): Approve all runs in this order, because Vesper
+// carries items out in the order HQ sends them: app changes first (the HQ side of a pair, like #227 before Vesper #391),
+// then Vesper upgrades oldest number first, then Vesper's own asks.
+const AORD = {ship: 0, install: 1, card: 2, golive: 3};     // a public go-live last, after everything it may depend on
+const apOrder = its => [...its].sort((a, b) => ((AORD[a.kind] ?? 3) - (AORD[b.kind] ?? 3)) || ((+a.n || 0) - (+b.n || 0)));
+const apBulk = (L, W) => W.filter(i => !i.own_tap && !AP.busy[i.id] && apShortOk(L, i));
 // A card is Vesper's own words for what will run, so it is shown exactly as written; installs and app changes get plain().
 const apT = it => it.kind === "card" ? String(it.title || it.what || "Vesper is asking") : (plain(it.title) || String(it.title || "") || (AKIND[it.kind] || "Item") + (it.n ? " #" + it.n : ""));
-const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking"};
+const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking", golive: "Goes live when you approve"};
 const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, nothing ran", done: "No longer waiting", failed: "Approved, but it failed"};
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
 function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) return;
@@ -550,13 +593,33 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
   AP.loading = true; AP.at = Date.now(); if (!AP.last && !AP.since){ AP.since = AP.at; setTimeout(draw, AP_SHORT_MS + 500); }
   const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
+// Dec 1, 11:29 AM (Matthew: "I want a preview of what it looks like, or what it does, or how it works"): a public change
+// shows the gate's phone and desktop pictures of the build it tested. Each is read through the sealed mailbox when the
+// card is drawn and kept in memory only (never on the device); a new head (upd) reads the new pictures.
+const PVW = {mobile: "On a phone", desktop: "On a computer"}, PVIMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + v; let r = AP.pv[k];
+  if (!r || (r.st === "failed" && Date.now() - (r.at || 0) > 60e3)){
+    r = AP.pv[k] = {st: "sending", at: Date.now()};
+    HQ.ask({t: "read", q: "preview", id: it.id, v}, true).then(x => { if (x) AP.pv[k] = x; else AP.pv[k] = {st: "failed", at: Date.now()}; draw(); },
+      () => { AP.pv[k] = {st: "failed", at: Date.now()}; draw(); }); }
+  const res = r.result || {}, img = r.st === "completed" && PVIMG.test(res.img || "") ? res.img : "";
+  const msg = img ? "" : r.st === "completed" || r.st === "failed" || r.st === "rejected" ? (res.none || "The picture couldn't be loaded.") : "Loading the picture…";
+  return `<figure class="shot ${v}">${img ? `<img src="${esc(img)}" alt="Preview: ${esc(PVW[v])}">` : `<div class="ph xs mut">${esc(msg)}</div>`}<figcaption class="xs mut">${esc(PVW[v])}</figcaption></figure>`; }
+function apShots(it){ if (it.kind !== "golive" || it.st !== "waiting") return "";
+  const vs = ["mobile", "desktop"].filter(v => (it.shots || []).includes(v));
+  if (!vs.length) return it.noshots ? `<p class="xs mut">Nothing to see on screen: ${esc(cut(it.noshots, 200))}</p>` : "";
+  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>`; }
 function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
 function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && L.faceid && apHost(L) && HQ.faceIdHere();
-  const det = [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
+  // Dec 1 (Matthew: "I want a description in plain language to me of what the change is"): a public change shows its
+  // "For Matthew" description in full, never folded away; his Face ID puts it live straight away.
+  const live = it.kind === "golive" && it.details, det = live ? "" : [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
   return `<article class="item" data-apid="${esc(it.id)}"><div class="k">${esc(AKIND[it.kind] || "Decision")}${it.n ? " #" + esc(it.n) : ""} · waiting ${esc(ago(toMs(it.at)))}${it.own_tap ? ` <span class="pill" data-h="warn">Its own tap</span>` : ""}</div>
     ${it.own_tap || L.lite ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
     ${it.own_tap ? `<p class="why">Money, a public post or a delete: approve it on its own, never in Approve all.</p>` : ""}
+    ${live ? `<p class="why live">${esc(cut(it.details, 900))}</p>` : ""}
+    ${apShots(it)}
     ${ok ? "" : `<p class="why">Its words are in the full list, which hasn't come through yet, so it waits until then.</p>`}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
     ${it.note ? `<p class="xs mut">${esc(it.note)}</p>` : ""}
@@ -591,25 +654,29 @@ function vApprovals(){
   loadApv(false);
   const L = apList();
   if (!L) return `<section class="card" id="apv"><h2>Approvals</h2>${empty(AP.rec && /failed|rejected/.test(AP.rec.st) ? "Vesper couldn't read the list just now." : "Asking Vesper for the list ($0, a few seconds).")}</section>`;
-  const W = L.items.filter(i => i.st === "waiting"), bulk = W.filter(i => !i.own_tap && !AP.busy[i.id]), sel = bulk.filter(i => AP.sel.has(i.id));
+  const W = L.items.filter(i => i.st === "waiting"), bulk = apBulk(L, W), sel = bulk.filter(i => AP.sel.has(i.id));
   const can = L.faceid && apHost(L) && HQ.faceIdHere(), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
   let h = `<div class="grid two"><div class="stack"><section class="card" id="apv"><h2>Approvals</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
-  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page, and approve one at a time with Face ID.</p>`;
-  if (W.length && !L.lite){
+  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one Face ID.</p>`;
+  const fe = S.faceErr;
+  if (fe && Date.now() - fe.at < 15 * 60e3) h += `<p class="say warn" role="status" id="faceerr">Face ID didn't run last time: ${esc(fe.why)}. Nothing was sent. Tap Approve again; if it keeps happening, use Add this device under Face ID.</p>`;
+  if (W.length){
     h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with Face ID</button>
-      <button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button></div>`;
+      ${L.lite ? "" : `<button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button>`}</div>`;
     if (!L.faceid) h += `<p class="xs mut">Set up Face ID below to approve from here. You can decline without it.</p>`; }
   if (W.length) h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`;
   else h += empty("Nothing is waiting for you.");
   if (past.length) h += `<h3>Settled in the last two days</h3><div class="rows">${past.map(i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`).join("")}</div>`;
   return h + `</section>${vInbox()}</div><div class="stack">${apFace(L)}${apKeys(L)}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
-  const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i)); if (!its.length) return;
+  const its = apOrder(ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
+  // Face ID is asked first, inside his tap (sendSigned runs to navigator.credentials.get before it awaits anything);
+  // the page redraws after, so nothing slows the tap down on an iPhone.
+  const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(apT(its[0]), 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
   for (const i of its) AP.busy[i.id] = "yes"; draw();
-  const rec = await HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(apT(its[0]), 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
-  apAfter(rec, its); return rec; }
+  const rec = await p; apAfter(rec, its); return rec; }
 async function apDecline(ids){ const L = apList(); if (!L) return; const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i)); if (!its.length) return;
   for (const i of its) AP.busy[i.id] = "no"; draw();
   apAfter(await HQ.sendSigned({t: "decline", ids: its.map(i => i.id)}, "Declined: " + cut(apT(its[0]), 70), "", []), its); }
@@ -704,7 +771,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("#ugo")) return tryUnlock();
   if (e.target.closest("[data-gosoc]")){ setTab("growth"); return setTimeout(() => { const el = $("#socials"); if (el) el.scrollIntoView({block: "start"}); }, 60); }
   const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();
-    if (k === "all") return apApprove(W.filter(i => !i.own_tap && !AP.busy[i.id]).map(i => i.id));
+    if (k === "all"){ const L = apList(); return L ? apApprove(apBulk(L, W).map(i => i.id)) : undefined; }
     if (k === "sel") return apApprove(W.filter(i => !i.own_tap && AP.sel.has(i.id)).map(i => i.id));
     if (k === "enroll" || k === "enroll2") return apEnroll(k === "enroll2");
     if (k === "addkey") return apAddKey(); return; }
@@ -737,5 +804,5 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2.ads = ads; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();
