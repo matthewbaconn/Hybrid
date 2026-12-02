@@ -3,7 +3,9 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
+import { track, reportError } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
+import { pageHeaders, accountKey } from "./security.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -50,7 +52,7 @@ function corsFor(req, env){
   return {"Access-Control-Allow-Origin": allowOrigin(o, env), "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Max-Age": "86400", "Vary": "Origin"};
 }
-const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store"}});
+const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}});
 async function body(req){ try { return await req.json(); } catch { throw new HttpError(400, "Bad request."); } }
 
 async function limit(env, key){
@@ -206,10 +208,11 @@ async function site(req, host, env, ctx){
   const h = new Headers(r.headers);
   const loc = h.get("Location");
   if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
-  h.delete("x-github-request-id"); h.set("X-Content-Type-Options", "nosniff");
+  h.delete("x-github-request-id");
   // Nov 16: no other website may show Mileset inside a frame (a hidden frame could trick a signed-in member into tapping
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
-  h.set("X-Frame-Options", "DENY"); h.set("Content-Security-Policy", "frame-ancestors 'none'"); h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  // Dec 1: plus HTTPS-only (HSTS), no plug-ins or <base> re-pointing, mic/payments/USB off (api/security.mjs).
+  pageHeaders(h);
   if (env && ctx) countView(env, ctx, req, host, u, r);
   // Dec 1: Microsoft Clarity on the public website only, off while CLARITY_ID is empty, never for our own browsers (api/clarity.mjs)
   const tag = clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)});
@@ -1459,6 +1462,8 @@ async function foodMcp(req, env, key){
   const H = {"Content-Type": "application/json", "Cache-Control": "no-store"};
   if (!key || (await sha256hex(key)) !== S180_KEY_SHA) return new Response("Not found", {status: 404});
   if (req.method !== "POST") return new Response(null, {status: 405, headers: {Allow: "POST"}});
+  // Dec 1: this door spends Mileset's AI key, so even with the right link it answers at most 10 calls a minute
+  if (env.LIMITER && !(await env.LIMITER.limit({key: "foodmcp"})).success) return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32000, message: "Too many requests. Wait a minute."}}), {status: 429, headers: H});
   let m; try { m = await req.json(); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32700, message: "Parse error"}}), {status: 400, headers: H}); }
   const one = async x => {
     const ok = result => ({jsonrpc: "2.0", id: x.id, result}), bad = (code, message) => ({jsonrpc: "2.0", id: x.id ?? null, error: {code, message}});
@@ -1522,6 +1527,7 @@ async function route(req, env, path, ctx){
     if (ctx && !/@example\.com$/.test(email)){
       ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
       ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
+      ctx.waitUntil(track(env, "signed_up", id, {src}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }
@@ -1655,6 +1661,7 @@ async function route(req, env, path, ctx){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req);
     const email = String(b.email || "").trim().toLowerCase(), password = String(b.password || "");
+    await limit(env, await accountKey("login", email));   // Dec 1: many machines can't take turns guessing one member's password
     const u = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
     if (!ok) throw new HttpError(401, "Email or password is wrong.");
@@ -1806,6 +1813,7 @@ async function route(req, env, path, ctx){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), email = String(b.email || "").trim().toLowerCase().slice(0, 200);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Enter the email you signed up with.");
+    await limit(env, await accountKey("forgot", email));   // Dec 1: no flood of reset emails at one inbox from many machines
     if (!env.RESEND_API_KEY) throw new HttpError(503, "Password reset by email isn't set up yet. Email milesetapp@gmail.com and we'll help.");
     const u = await env.DB.prepare("SELECT id, name FROM users WHERE email = ?").bind(email).first();
     if (u){
@@ -2026,6 +2034,8 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created) VALUES (?, ?, 'manual', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(x.id, user.id, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
     if (x.type === "run") ctx.waitUntil(afterNewActivities(env, user.id, [x.id], "manual").catch(e => console.log("manual review", e && e.stack || e)));
+    // PostHog (off until POSTHOG_KEY): the type only, hand-logged workouts only, never Strava or Garmin (api/growth_tools.mjs)
+    if (ctx && !/@example\.com$/.test(user.email || "")) ctx.waitUntil(track(env, "workout_logged", user.id, {type: x.type, source: "manual"}));
     return {activity: x};
   }
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})$/);
@@ -2370,11 +2380,12 @@ async function route(req, env, path, ctx){
 }
 
 export default {
-  async scheduled(event, env, ctx){ ctx.waitUntil(cron(env, ctx)); },
+  // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
+  async scheduled(event, env, ctx){ ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
     if (SITE_HOSTS.has(host)){
-      try { return await site(req, host, env, ctx); } catch(e){ return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
+      try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
@@ -2384,6 +2395,7 @@ export default {
       if (e instanceof HttpError) return reply(h, {error: e.message}, e.status);
       console.log("server error", e && e.stack || e);
       ctx.waitUntil(logEvent(env, "server_error", false, req.method + " " + routeOf(path) + " " + errName(e)));
+      ctx.waitUntil(reportError(env, e, req.method + " " + routeOf(path)));   // Sentry, off until SENTRY_DSN is set
       return reply(h, {error: "Something went wrong on our side. Try again."}, 500);
     }
   }

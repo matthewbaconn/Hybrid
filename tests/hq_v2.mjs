@@ -100,7 +100,7 @@ async function run(name, ctxOpt, phone){
   // 1. locked: unlock card, heartbeat bar, three tabs, nothing private
   await page.goto(BASE); await page.waitForSelector("#beats .beat");
   check(await page.isVisible("#lock") && /private link/.test(await txt("#lock")), T("without the key HQ says how to unlock"));
-  check(await page.locator("#tabs [role=tab]").count() === 5 && /Overview/.test(await txt("#tabs")) && (phone ? /Growth/ : /Growth & Money/).test(await txt("#tabs")) && /Office/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && (phone ? /System/ : /System & Logs/).test(await txt("#tabs")), T("five tabs: Overview, Growth & Money, Office, Approvals, System & Logs (short names on a phone)"));
+  check(await page.locator("#tabs [role=tab]").count() === 5 && /Home/.test(await txt("#tabs")) && (phone ? /Growth/ : /Growth & Money/).test(await txt("#tabs")) && /Office/.test(await txt("#tabs")) && /Approvals/.test(await txt("#tabs")) && (phone ? /System/ : /System & Logs/).test(await txt("#tabs")), T("five tabs: Overview, Growth & Money, Office, Approvals, System & Logs (short names on a phone)"));
   check(await page.evaluate(() => { const b = [...document.querySelectorAll("#tabs [role=tab]")].map(x => x.getBoundingClientRect()); return b.every(r => Math.abs(r.top - b[0].top) < 2 && r.height < 60); }), T("all five tabs fit on one line"));
   const locked = await page.content();   // GitHub's public change list may show; nothing from Vesper's sealed office may
   check(!/\bAna\b|nudge-17|TEST Vesper upgrade|TEST overnight|TEST ship gate|growth\.json|TEST post/.test(locked), T("without the key no private words are shown"));
@@ -136,9 +136,34 @@ async function run(name, ctxOpt, phone){
   await shot("2b-pulse");
 
   // 3. Overview: brief, live numbers, money, social, gaps
-  await wait(() => /Spend today/.test(document.querySelector("#brief").textContent) && /\$0\.67/.test(document.querySelector("#brief").textContent));
-  const brief = await txt("#brief");
-  check(/\$0\.67/.test(brief) && /of the \$5\.00 cap/.test(brief) && /need your OK|needs your OK/.test(brief), T("5-second brief: spend vs cap and what needs approval"));
+  await wait(() => /Spend today/.test(document.querySelector("#home").textContent) && /\$0\.67/.test(document.querySelector("#home").textContent));
+  const home = await txt("#home");
+  check(/\$0\.67/.test(home) && /of the \$5\.00 daily cap/.test(home) && /needs? you\.|Nothing needs you/.test(home), T("home: one sentence on what needs him, spend vs cap"));
+  // 3a. the home page (Dec 1 redesign): the course, what needs him, workers, today, channels, usage, all on one screen
+  const course = await txt("#hcourse");
+  check(/535[\s\S]*Visits[\s\S]*18[\s\S]*Joined[\s\S]*Made a plan[\s\S]*9[\s\S]*First workout[\s\S]*30%[\s\S]*week 2/i.test(course) && /18 of 100 Founding spots/.test(course), T("home: the course from visits to week 2 (" + course.replace(/\s+/g, " ").slice(0, 120) + ")"));
+  check(await page.locator("#hcourse .hst").count() === 5 && await page.locator("#hcourse .hspark polyline").count() === 0, T("home: five stages, and no sparkline while every day had the same sign-ups"));
+  check(/Needs you/.test(home) && /waiting for your OK|Nothing is waiting/.test(await txt("#hneeds")) && await page.locator("#hcore .hcn .hbig").count() === 1, T("home: the core shows what needs him, and a Needs you panel lists it"));
+  check(await page.locator("#hcore .hleg").count() === 3 && /Spend today/.test(await txt("#hcore")) && /Founding spots/.test(await txt("#hcore")), T("home: the core's rings are named: spend, workers on target, Founding spots"));
+  // the HUD is tappable: a stage shows its read-out, a worker opens its detail
+  await page.click('#hcourse .hstb[data-k="join"]'); await page.waitForTimeout(60);
+  check(await page.getAttribute('#hcourse .hstb[data-k="join"]', "aria-pressed") === "true" && /Joined[\s\S]*member/.test(await txt("#hcourse .hread")), T("home: tapping Joined shows its read-out"));
+  if (await page.locator("#hworkers .hwb").count()){ await page.click("#hworkers .hwb >> nth=0"); await page.waitForTimeout(60);
+    check(await page.getAttribute("#hworkers .hwb >> nth=0", "aria-expanded") === "true" && await page.locator("#hworkers .hlb li.open .hwx").isVisible(), T("home: tapping a worker opens its detail"));
+    await page.click("#hworkers .hwb >> nth=0"); }
+  await page.click('#hcourse .hstb[data-k="first"]');
+  const hw = await txt("#hworkers");
+  check(await page.locator("#hworkers .hlb li").count() >= 2 && !/Clubs/i.test(hw.split("\n").filter(l => /retired/i.test(l)).join("")) && /At their desks/.test(hw), T("home: growth workers ranked, retired ones left out, desk counts"));
+  check(/Today/.test(home) && await page.locator("#htoday .hfeed li").count() >= 1 && /Reel captions/.test(await txt("#htoday")) && !/Claude Code:/.test(await txt("#htoday")), T("home: today's updates in plain words"));
+  check(/Instagram/.test(await txt("#hchannels")) && /Google/.test(await txt("#hchannels")) && /Meta ads/.test(await txt("#hchannels")), T("home: channels with Instagram, Google and Meta ads"));
+  check(/Claude jobs today/.test(await txt("#hmoney")) && /Duet today/.test(await txt("#hmoney")), T("home: spend and plan usage"));
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T("home: nothing scrolls sideways"));
+  if (!phone){ const fold = await page.evaluate(() => { const r = document.querySelector("#hmoney").getBoundingClientRect(), w = document.querySelector("#hworkers").getBoundingClientRect(); return Math.max(r.bottom, w.bottom) + scrollY; });
+    check(fold <= 1400, T("home: every panel sits in the first screenful on a desktop (" + Math.round(fold) + "px)")); }
+  await page.click("#hneeds [data-go]"); await page.waitForTimeout(120);
+  check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true", T("home: Open approvals goes to the Approvals tab"));
+  await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(120);
+  await page.evaluate(() => scrollTo(0, 0)); if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-3a-home.png`}); await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}); }
   const fd = await txt("#founding");
   check(/18 \/ 100 · 82 left/.test(fd) && /9 \/ 18 · 50%/.test(fd) && /Week 1/.test(fd) && /60%/.test(fd) && /30%/.test(fd), T("Founding 100: 18/100, 82 left; activation 9/18 = 50%; week 1 vs week 2 retention"));
   await wait(() => /AI cost per member who trained/.test(document.querySelector("#money").textContent) && /\$2\.38/.test(document.querySelector("#money").textContent));
@@ -157,6 +182,8 @@ async function run(name, ctxOpt, phone){
   check(/Haven't trained yet/.test(ms) && /\b7\b/.test(ms) && /first-workout email to 6/.test(ms) && !/Stage All Nudges/i.test(ms), T("What we're missing: stalled count, no Stage All Nudges button"));
   check(/can't see yet/.test(ms) && /Meta Ads/.test(ms) && /MRR/.test(ms), T("What we're missing: missing data pipes listed"));
   check(/Anything broken/.test(ms) && /(Nothing is broken|Nothing is blocked)/.test(ms), T("What we're missing: blockers in one sentence"));
+  const msReady = await page.evaluate(() => HQ.v2.missing({ready: true, missing: [], blocked: false}));
+  check(!/Meta Ads/.test(msReady) && /MRR/.test(msReady), T("What we're missing: once Vesper reports its Meta keys, Meta Ads leaves the can't-see list"));
   const ad = await txt("#ads-setup"), pill = k => page.locator(`#ads-setup p:has(code:text-is("${k}")) .pill`).innerText();
   check(/One step/.test(ad) && /META_ADS_TOKEN/.test(ad) && /META_AD_ACCOUNT_ID/.test(ad) && /META_PAGE_ID/.test(ad) && !/\d{9,}/.test(ad), T("What we're missing: the Meta ads setup card names the 3 server keys (no account numbers)"));
   check(await pill("META_ADS_TOKEN") === "Missing" && await pill("META_AD_ACCOUNT_ID") === "Missing" && await pill("META_PAGE_ID") === "Set", T("setup card: each key shows Missing or Set from Vesper's own report"));
@@ -316,7 +343,7 @@ async function run(name, ctxOpt, phone){
 }
 let srvUrl = null;
 function serve(){ if (srvUrl) return srvUrl;
-  const TYPES = {html: "text/html", js: "text/javascript", json: "application/json", png: "image/png", webmanifest: "application/manifest+json"};
+  const TYPES = {html: "text/html", js: "text/javascript", css: "text/css", woff2: "font/woff2", json: "application/json", png: "image/png", webmanifest: "application/manifest+json"};
   const srv = http.createServer((q, r) => { const f = here("../") + decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/^\/+/, "").replace(/\/$/, "/index.html");
     if (f.includes("..") || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); }
     r.writeHead(200, {"Content-Type": TYPES[f.split(".").pop()] || "application/octet-stream"}); fs.createReadStream(f).pipe(r); });
