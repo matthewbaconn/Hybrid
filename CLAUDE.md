@@ -136,6 +136,16 @@ what the change is, and then when I say yes, it should go right away ... I want 
   at most 200 changed lines there, touching no `NEW_ID`/`NEWS`/`PREVIEW` line and not NEEDS MATTHEW, merges at the
   next hourly run after the gate's independent test, like an undo. Only add that line when he actually asked for the
   fix in his own words. Anything else public (features, website, emails, `api/`, migrations) still waits for his yes.
+- Bug fixes a worker finds skip his yes too, under the same limits (Matthew, Dec 2, 2026: everything autonomous, he
+  shouldn't have to approve bug fixes; vesper-relay #417 adds this to `asked_fix`, and until it is installed such a PR
+  simply waits for his yes as before): same `claude/fix-` branch, "Fix: ..." title, same files and size, no
+  `NEW_ID`/`NEWS`/`PREVIEW` line, not NEEDS MATTHEW. Instead of `Matthew asked:`, the body has one line
+  `Broken behavior: <what was broken>; <how you confirmed it>`, for example `Broken behavior: 5K plans showed
+  1-minute miles; reproduced on a 5K plan and tests/plan_features.mjs failed before the fix`. Say how you confirmed it
+  (reproduced it, a failing test, a member report, an error log): a line without that, or one shorter than 25
+  characters, isn't accepted. Only use it for something that was actually broken and that you confirmed. A new
+  feature or a visible design change is never a fix: words like "redesign", "new layout", "new look" or "feature" in
+  the title or that line send it back to his yes, and such work stays NEEDS MATTHEW.
 
 **Going live: tell Matthew, and let him undo it (Matthew, Nov 18, 2026: "I should be notified when things go live
 and what they are and I should be allowed to say something like 'I don't like that' or take that back or undo that")**
