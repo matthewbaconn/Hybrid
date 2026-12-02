@@ -1,0 +1,181 @@
+# Mileset feature audit
+
+Every feature Mileset has today, in plain words. **Check this before pitching or building anything**: if it's listed
+here, it already exists, so make it easier to find or better rather than building it again.
+
+Written Dec 1, 2026 (Matthew: "Do a deep review dive audit of the app just to see what it offers"), from the code on
+main (app version 149: index.html, plan.js, api/worker.js, home/, hq/). Update it in the same PR whenever a feature
+ships or goes away. Vesper's daily feature scout (vesper-relay `vesper/featurescout.py`) and the product lead's gap
+scan read this file and the scout-have block at the bottom, and never pitch what's listed.
+
+**In short: 107 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+first workout (below).
+
+## 1. Sign-up and setup
+- Welcome screen with the pitch, Founding 100 spots left, Build my free plan, Create account, Log in, Look around with a sample runner.
+- Sample runner mode: a demo plan with sample workouts and watch data, nothing saved.
+- Website calculator handoff: `?goal=` and `?gt=` pre-fill the goal and goal time.
+- Sign-up source and referral capture (`?src=`, `?ref=`, referring site), sent with sign-up.
+- Create account: first name, email, password, optional "where did you hear about Mileset", 18+ and terms checkbox.
+- Plan preview on the sign-up screen ("Preview your hybrid week") when the plan was built first.
+- Log in, password reset by emailed link (1 hour), Terms, Health and safety, Privacy.
+- Consent gate for older accounts without accepted terms.
+- Old-domain move from app.hybrdrunning.com to app.milesetapp.com.
+- Setup wizard, 4 steps with a progress bar, saved and resumed for signed-in members.
+- "Tell your coach what you want": free text parsed on the phone into goal, miles, run and lift days.
+- Goals: Get fitter (lose, maintain, gain), 5K, 10K, Half, Marathon, 50K trail/ultra, Run fitter, HYROX, Sprint, Olympic, 70.3, 140.6, swim events (1500 m, 5K, 10K), cycling events (50K, metric century, century).
+- Find my race: worldwide race search that sets goal, date, name and city (signed-in members only).
+- Race date and optional goal time.
+- Fitness step: miles a week, longest run, a recent race or easy pace; hours a week, swim level and longest ride for multisport; activity level and favourite cardio for everyday plans.
+- Keep my running mileage switch and slider for everyday strength plans.
+- Strength and body step: lifting days and experience, height, age, weight, goal weight (with healthy guardrails), sex, daily activity.
+- Lay out your week: a 7-day grid of Run and Lift chips, double days, long-run day, tips.
+- Where do you usually train (city or location) for weather and heat-adjusted paces.
+- Building your plan screen, then "Your plan is saved. Day 1 is on Today."
+- First-plan reminder sheet ("Day 1 is today" with Start Day 1 now, or "Want a reminder?"), with the iPhone Add to Home Screen guide.
+- Day-1 card on Today with Start Day 1 now, See the workout, I did it, Link your watch.
+- First-workout card on rest days (See it in your plan, Link your watch).
+- First check-off toast ("The first one is the hardest").
+
+## 2. Today screen
+- Coach greeting that fits the day.
+- Weather strip with the best 3 hours to run.
+- Race countdown with week and phase, or week and phase pills.
+- Sync line (Garmin, Strava, notifications).
+- Plan not started and plan complete cards.
+- Paused-plan card with I'm back: start today.
+- Source question for older members.
+- AI coach consent card for Garmin members.
+- Readiness card: watch readiness ring with sleep, HRV and resting HR against your normal, the coach's morning note, or a 5-question morning check-in, or Waiting for your watch.
+- Cycle-aware training card for women (opt-in, stays on the phone).
+- Today's workout cards with See the workout and I did it, "Also today" for a second session, rest day.
+- Can't do it today? Move it. Sick, hurt or away? Pause your plan.
+- Not checked off: did you do it? (I did it, Move it, Skip it) for the last 3 days.
+- Training partner ask after the 3rd training day.
+- Day-7 question ("What almost made you quit?") with a tip card.
+- Fuel tile, morning weigh-in, Workouts, Weight and This week tiles.
+- Invite card (Bring 2 training partners) and Tomorrow preview.
+- After a synced workout, the Edit workout sheet opens once; What's new; notification ask.
+
+## 3. Plans and how they adapt
+- Week card with phase, dates, swipe between weeks, 7-day strip and weekly stats.
+- Day cards with steps, pace, heart-rate zone or feel targets, fuel tips, the reason for the session, Move, Change workout, lift swaps, log weights and reps, Mark as done, and how it went.
+- Base, build, peak and taper phases, an easier week every 4th, capped long runs, tapers by distance, gentler first weeks, walk-run intervals for beginners.
+- Lifting 0 to 4 days a week with full, lower, upper, durability and size splits; upper body the day before the long run.
+- Your own week layout followed exactly, double days included.
+- Readiness adaptation: amber trims the session, red means easy or rest.
+- Rough night: easier options as buttons.
+- Heat: outdoor paces slowed for temperature and dew point.
+- Pace feedback: paces adjust from how recent workouts went; an extra rep when they came in fast.
+- Run by pace, heart rate or feel; treadmill per run or as the default.
+- Move a day within a week, put it back, move a missed day forward, skip.
+- Pause the plan for 3 days to 2 weeks, then an easier week back.
+- Change goal, rebuild from this week, logs kept.
+
+## 4. Workouts (running and strength)
+- Today's session screen with Outside or Treadmill (mph and incline), heat note, race splits and race fueling on race day.
+- Start with my phone: a voice coach that calls each step, counts down, vibrates, tracks GPS distance, keeps the screen awake and opens a pre-filled log at the end.
+- Strength sessions with a Swap per exercise, log weights and reps, suggested next weight and reps.
+- My workouts: build up to 30 custom workouts, log them, see progress per exercise.
+- Log a workout: run, strength, bike, swim or another sport; an easy-ish sport can stand in for an easy run.
+- Check-off by tap; Strava and Garmin workouts check off on their own.
+- Change workout: pick from the library, swap exercises or make your own; syncs to Garmin.
+- Edit workout: name, how it went, sport, tag, feel, private notes, shoes.
+- Workout recap after each workout: streak, the week so far, coach's note, what's next, effort, ask your coach, share.
+
+## 5. Activities, progress and recovery
+- Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
+- Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava.
+- Progress chart: 12 weeks of run miles or training time.
+- Race prediction against your goal.
+- Training load (this week against your last 4) and fitness, fatigue and form.
+- Where your time went (30 days): easy, moderate, hard and heart-rate zone time.
+- Personal records: longest run, fastest mile, 5K and 10K pace, biggest week.
+- Strength progress per lift with sparklines.
+- Plan details: race predictions, training paces, weekly miles or hours, weight and calories, your setup.
+- Recovery tab: readiness today, 14- or 30-day trends of readiness, sleep, HRV and resting HR, and how the plan adapts.
+
+## 6. Food and fueling
+- Fuel today: calories left and protein, carbs and fat against targets set from your body, activity and training.
+- Food log for the last 30 days by meal.
+- AI food read from a description or a photo.
+- Manual entry and barcode scan (Open Food Facts).
+- Meal prep and grocery list: 2 AI preps a week sized to your targets, for your eating style.
+- Race fueling and hydration plan (carbs, fluid and sodium per hour, gels and bottles).
+- Sweat test.
+- Weigh-ins with a 7-day average, body weight chart, calories over the last 7 days, 14-day calorie check.
+- Fuel tips before, during and after each session.
+
+## 7. AI coach
+- Message your coach: a chat that knows your plan, workouts, sleep and recovery, with suggested questions.
+- The coach can offer to move a day, change a workout or open a screen; nothing changes until you tap.
+- Tell your coach how you feel; Go deeper with your coach on the detail screens; Ask about this on reviews.
+- AI morning note, workout reviews and meal preps.
+- AI opt-in switch. Strava data never goes to the AI.
+
+## 8. Watches and apps
+- Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
+- Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
+- Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight); WHOOP and Oura come through Apple Health.
+- Weather (Open-Meteo) with city search or your location and your usual run time.
+- Shoes with mileage.
+
+## 9. Reminders and emails
+- Push reminders, each with its own switch: morning check-in or readiness on waking, recap after each workout, Garmin stress nudge, Monday weekly recap, bedtime, test push.
+- "Your first workout is waiting": one push, or an email if notifications are off, 12+ hours after the plan if nothing is done.
+- Welcome email with the Founding Member number.
+- Day-7 email to members with no plan and no activity.
+- Weekly member email of what's new (Mondays), one-off member updates, unsubscribe in every email.
+
+## 10. Sharing, invites and crews
+- Share images: stats, big numbers, route, splits, heart rate and photo card.
+- Invite a friend with your link, your invite stats, and a reward (a plan review from Matthew) after 2 friends build a plan.
+- Founding 100 banner and Founding Member badge.
+- Crews: private groups with a weekly challenge and leaderboard.
+
+## 11. Settings, help and the app itself
+- Account and profile: body and goals, email, password, delete account.
+- Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
+- Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
+- What's new with "Show me" links.
+- Install to the Home Screen (Android one tap, iPhone guide); opens a saved copy when the network is slow; updates itself; refreshes on a new day.
+
+## Not member-facing (for reference)
+- Website: home page, race pace, fueling and HYROX calculators, training load check, plan pages (5K beginners, half for lifters, marathon that adapts to sleep, HYROX, triathlon), comparison pages, train together, ambassadors, links, partner club and gym pages.
+- HQ (Matthew only): overview, growth and money, office live board, approvals with Face ID, system and logs.
+- Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
+
+## Not built yet (often asked for elsewhere)
+Phone calendar sync, workout export (CSV, FIT, GPX), workouts that work fully offline, a home-screen widget, native
+Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts in (only sleep, heart and
+weight today), guided timers for lift days, training load that counts lifting, HYROX station workouts with distance
+targets. The daily feature scout ranks these against what people ask for.
+
+## Biggest gap: from plan to first workout
+HQ funnel, Dec 1, 2026: **18 members, 15 built a plan, 6 logged a first workout (33%)**. The drop is after the plan:
+9 of the 15 who built one never trained. Zero sign-ups in the last 7 days.
+
+What gets in the way, from the code:
+1. **Landing on a rest day.** The plan starts on Monday of this week, so a new member can open Today on a rest day with nothing to do but "See it in your plan". The Day-1 reminder sheet only shows when today has a session.
+2. **Body stats are required for every goal.** Height, age and weight must be typed before the account, even for a 5K runner; it's the only step with several required fields.
+3. **iPhone members leave Day 1 with no reminder.** Notifications on iPhone need Add to Home Screen first, so most iPhone visitors get no reminder at all; the server's one "first workout" push or email is the only nudge, and a failed push is never retried.
+4. **Today is crowded on day 1** (pause, invite and fuel cards before any training).
+5. **Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".
+6. **The phone-run path needs an extra Save** at the end and misses the first-workout toast.
+7. **Race search is hidden before sign-up**, so a visitor who skips the date gets a plan for a made-up race 12 weeks out.
+
+Pre-built fixes waiting for Matthew's yes (Dec 1): Do it today on a new member's rest day (1), quicker plan setup with
+height and age optional for race goals (2), and add workouts to the phone's calendar (3).
+
+## Rule for pre-built changes: previews
+Matthew, Dec 1, 2026: "When I tell you to do something, I want you to do it and then send me a preview of it, not just
+a bunch of words. I want a preview of what it looks like, or what it does, or how it works, in simple, plain language,
+and then I'll approve it." Every change built for his yes comes with phone and desktop screenshots of the preview
+build, before and after, plus the 2-4 sentence plain description: add a scene to `tests/preview_shots.mjs` and push
+the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pictures land on the branch
+`preview-out/<run id>`.
+
+<!-- scout-have:start -->
+run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
+readiness, progress_stats, treadmill, race_plan
+<!-- scout-have:end -->
