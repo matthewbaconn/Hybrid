@@ -1,0 +1,10 @@
+ok   the made-up member's runs move their paces (9:46–10:36 -> 9:38–10:28)
+ok   Today shows the paces got faster, with the new easy range
+ok   Got it hides the card
+ok   and it stays hidden after a reload
+ok   Training paces shows the updated easy range
+ok   and says when and why they moved
+ok   Turn off saves autoPace false
+ok   and the setup paces come back
+ok   Turn on brings the updated paces back
+ALL PASS
