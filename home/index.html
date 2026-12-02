@@ -39,6 +39,29 @@ img{max-width:100%;display:block}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
 .brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--f-display);text-decoration:none;letter-spacing:-.01em}
 .brand img{width:34px;height:34px;border-radius:8px}
+/* jump menu (Dec 1, Matthew: "update the tabs at the top"). One page; these only scroll to its sections. */
+.menu{display:flex;align-items:center;gap:2px;margin:0 auto 0 36px}
+.menu a{position:relative;padding:9px 12px;border-radius:8px;font:600 14.5px/1 var(--f-body);color:var(--muted);text-decoration:none;transition:color .15s,background .15s}
+.menu a:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.menu a.on{color:var(--ink)}
+.menu a.on::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:var(--accent-2)}
+.menu a:focus-visible,.menubtn:focus-visible,.brand:focus-visible,.btn:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+.navend{display:flex;align-items:center;gap:8px}
+.menubtn{display:none;width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;place-items:center;padding:0}
+.menubtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.menubtn .x{display:none}
+.menubtn[aria-expanded="true"] .x{display:block}.menubtn[aria-expanded="true"] .bars{display:none}
+#training,#recovery,#nutrition,#more,#founding,#story{scroll-margin-top:84px}
+@media (max-width:1040px){
+  .menubtn{display:grid}
+  .menu{display:none;position:absolute;left:0;right:0;top:100%;margin:0;padding:8px 20px 16px;flex-direction:column;align-items:stretch;gap:0;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 24px 40px -24px rgba(0,0,0,.9)}
+  .nav.open .menu{display:flex}
+  .menu a{padding:15px 4px;font-size:17px;border-radius:0;border-bottom:1px solid var(--line)}
+  .menu a:last-child{border-bottom:0}
+  .menu a:hover{background:none}
+  .menu a.on::after{left:auto;right:4px;top:50%;bottom:auto;width:7px;height:7px;margin-top:-3.5px;border-radius:50%}
+}
+@media (max-width:380px){.nav .btn.sm{padding:0 12px;font-size:14px}.brand{font-size:18px}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:8px;border:0;font:700 15.5px/1 var(--f-body);text-decoration:none;cursor:pointer;transition:transform .08s ease,background .15s}
 .btn:active{transform:scale(.97)}
 .btn.primary{background:var(--accent);color:#fff}
@@ -169,7 +192,18 @@ footer a:hover{color:var(--ink)}
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="brand" href="#top"><img src="icon.png" alt="">Mileset</a>
-    <a class="btn primary sm" href="https://app.milesetapp.com/?src=home">Open the app</a>
+    <nav class="menu" id="menu" aria-label="Sections">
+      <a href="#training">Training</a>
+      <a href="#recovery">Recovery</a>
+      <a href="#nutrition">Nutrition</a>
+      <a href="#more">Features</a>
+      <a href="#founding">Founding 100</a>
+      <a href="#story">Our story</a>
+    </nav>
+    <div class="navend">
+      <a class="btn primary sm" href="https://app.milesetapp.com/?src=home">Open the app</a>
+      <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
   </div>
 </header>
 
@@ -187,11 +221,11 @@ footer a:hover{color:var(--ink)}
         <p class="tool">Racing HYROX? Plan your splits with the free <a href="/hyrox-pace-calculator">HYROX race time calculator &rarr;</a></p>
         <p class="fine">Free for life for the first 100 members. Your plan in under two minutes, on any phone, no download.</p>
         <p class="day1"><b>Your plan starts with one session, today.</b>The moment your plan is built, Today shows your first session, about how long it takes, and one button to start it. No watch needed. <a href="https://app.milesetapp.com/?src=home-day1">See your Day 1 &rarr;</a></p>
-        <div class="founding bibcard"><i></i><i></i><i></i><i></i><b>Founding 100</b><strong class="fnum" id="fspots">Limited spots</strong><span>The first 100 members get Mileset free for life, including anything paid we add later. Ends Jan 1, 2027.</span></div>
+        <div class="founding bibcard" id="founding"><i></i><i></i><i></i><i></i><b>Founding 100</b><strong class="fnum" id="fspots">Limited spots</strong><span>The first 100 members get Mileset free for life, including anything paid we add later. Ends Jan 1, 2027.</span></div>
       </div>
       <div class="phones rv" aria-hidden="true">
-        <div class="phone p1"><img src="plan.jpg" alt="The Mileset Plan tab: week 1 with 20 miles, 5 runs and 3 lifts, and Monday's lower-body strength session" width="780" height="1688" loading="eager"></div>
-        <div class="phone p2"><img src="today.jpg" alt="The Mileset Today tab: 78 days to a half marathon, calories left today and a 3-mile easy run" width="780" height="1688" loading="eager"></div>
+        <div class="phone p1"><img src="plan.jpg" alt="The Mileset Plan tab: week 1 of a half marathon plan with 15 miles, 4 runs and 2 lifts, and today's easy run" width="780" height="1688" loading="eager"></div>
+        <div class="phone p2"><img src="today.jpg" alt="The Mileset Today tab: 84 days to a half marathon and today's 3-mile easy run with its pace" width="780" height="1688" loading="eager"></div>
       </div>
     </div>
   </section>
@@ -229,7 +263,7 @@ footer a:hover{color:var(--ink)}
 
   <div class="wrap">
     <section class="rows" id="how">
-      <article class="row">
+      <article class="row" id="training">
         <div class="copy rv" style="--c:var(--easy)">
           <span class="kicker">Your plan</span>
           <h2>A real plan, built for your week.</h2>
@@ -243,7 +277,7 @@ footer a:hover{color:var(--ink)}
         <div class="shot rv"><div class="phone"><img src="plan.jpg" alt="The Plan tab showing a week of sessions" width="780" height="1688" loading="eager" decoding="async"></div></div>
       </article>
 
-      <article class="row flip">
+      <article class="row flip" id="recovery">
         <div class="copy rv" style="--c:var(--long)">
           <span class="kicker">Recovery</span>
           <h2>Tired? Your plan already knows.</h2>
@@ -256,7 +290,7 @@ footer a:hover{color:var(--ink)}
         <div class="shot rv"><div class="phone"><img src="recovery.jpg" alt="The Recovery screen with readiness, sleep and legs" width="780" height="1688" loading="eager" decoding="async"></div></div>
       </article>
 
-      <article class="row">
+      <article class="row" id="nutrition">
         <div class="copy rv" style="--c:var(--lift)">
           <span class="kicker">Food</span>
           <h2>Food targets that move with your training.</h2>
@@ -279,7 +313,7 @@ footer a:hover{color:var(--ink)}
         <li class="rv" style="--c:var(--swim)"><span class="n">05</span><div><h3>Treadmill or outside, your call.</h3><p>Pick per run. Treadmill gets speeds in mph and no heat adjustment. Your watch still gets one workout, not two.</p></div></li>
       </ol>
     </section>
-    <section class="note rv" aria-labelledby="note-h">
+    <section class="note rv" id="story" aria-labelledby="note-h">
       <h2 id="note-h">Why I built this</h2>
       <p>I'm 21, in nursing school, and I work a shift that starts at 4:30 in the morning. I played football, I lift, and I ran the Marine Corps Marathon. Every plan I found assumed running was my whole life. None of them knew what to do with leg day, a bad night of sleep, or a week where school ate everything.</p>
       <p>So I built the plan I wanted: one that bends around a real schedule and still gets you to the start line ready. If something's off or missing, email me at <a href="mailto:milesetapp@gmail.com">milesetapp@gmail.com</a>. I read every one.</p>
@@ -345,6 +379,21 @@ fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){
 (function(){
   var nav = document.getElementById("nav");
   addEventListener("scroll", function(){ nav.classList.toggle("scrolled", scrollY > 8); }, {passive: true});
+  // Jump menu: on phones the button folds it open and shut; a link, Escape or a tap outside closes it.
+  var btn = document.getElementById("menubtn"), links = document.querySelectorAll("#menu a");
+  function setOpen(o){ nav.classList.toggle("open", o); btn.setAttribute("aria-expanded", o ? "true" : "false"); }
+  btn.addEventListener("click", function(){ setOpen(!nav.classList.contains("open")); });
+  links.forEach(function(a){ a.addEventListener("click", function(){ setOpen(false); }); });
+  addEventListener("keydown", function(e){ if (e.key === "Escape" && nav.classList.contains("open")){ setOpen(false); btn.focus(); } });
+  document.addEventListener("click", function(e){ if (nav.classList.contains("open") && !nav.contains(e.target)) setOpen(false); });
+  // Underline the section you're reading.
+  if ("IntersectionObserver" in window){
+    var byId = {}; links.forEach(function(a){ byId[a.getAttribute("href").slice(1)] = a; });
+    var seen = new IntersectionObserver(function(es){ es.forEach(function(e){ if (!e.isIntersecting) return;
+      links.forEach(function(a){ a.classList.remove("on"); a.removeAttribute("aria-current"); });
+      var a = byId[e.target.id]; if (a){ a.classList.add("on"); a.setAttribute("aria-current", "location"); } }); }, {rootMargin: "-45% 0px -50% 0px"});
+    Object.keys(byId).forEach(function(id){ var el = document.getElementById(id); if (el) seen.observe(el); });
+  }
   var els = document.querySelectorAll(".rv");
   if (!("IntersectionObserver" in window)){ els.forEach(function(e){ e.classList.add("in"); }); return; }
   var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -8% 0px"});
