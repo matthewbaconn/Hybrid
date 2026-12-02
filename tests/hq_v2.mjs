@@ -265,6 +265,28 @@ async function run(name, ctxOpt, phone){
     && await page.locator("#usage [data-chart=duet] .vcol").nth(3).getAttribute("class").then(c => /\bon\b/.test(c)), T("Duet usage: a bar per day since counting began, today highlighted"));
   await shot("4-growth");
 
+  // 6a. Dec 1: Meta Ads shows Vesper's real status and the ad he boosted himself; workers show Did today / Next
+  const adsBefore = PRIV.hq2.ads, cardsBefore = SC.cards;
+  PRIV.hq2.ads = {ready: true, missing: [], blocked: false, cap: 5, pause_at: 10, synced_at: iso(25), last_sync: {at: iso(25), ok: true, error: ""}, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0,
+    outside: [{id: "52551338018998", name: "Instagram post: Leg day used to wreck my long...", status: "active", created: iso(200), today: {spend: 0, impressions: 0, reach: 0, clicks: 0}, total: {spend: 0, impressions: 0, reach: 0, clicks: 0}, signups: null, app_link: false, cta: "view_instagram_profile", error: false}]};
+  SC.cards = SC.cards.map(c => ({...c, did: ["re-scored: 1 of 5 sign-ups from social that go on to train (up)", "drafted today's piece of \"lead with the first workout\" (saved for review, not sent)"], did_at: "08:36", model: "plain code, Sonnet",
+    next: "this afternoon: check today's draft against its limits and the retired angles", draft: c.key === "social" ? "Leg day used to wreck my long run. Not anymore." : "", draft_check: ""}));
+  Object.assign(SC, {slots: ["8:35", "14:05", "19:05"], ai_today: 0.09, ai_limit: 0.6, models_today: {Sonnet: {runs: 7, usd: 0.09}}});
+  await page.reload(); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#channels");
+  await wait(() => /Leg day/.test(document.querySelector("#channels").textContent));
+  const chm = await txt("#channels");
+  check(/Connected/.test(chm) && /Checked/.test(chm) && /Leg day used to wreck/.test(chm) && /Meta is still getting it ready/.test(chm) && /Instagram profile, not the app/.test(chm) && !/can't reach Meta/.test(chm) && !/\d{12,}/.test(chm),
+    T("Meta Ads: connected with the last check, the leg-day boost from Ads Manager with spend, reach, clicks and sign-ups (no ids)"));
+  const scw = await txt("#score");
+  check(/Did today:/.test(scw) && /Next:/.test(scw) && /Sonnet/.test(scw) && /Draft for review/.test(scw) && /run on their own at 8:35, 14:05, 19:05/.test(scw) && /AI today: \$0\.09 of \$0\.60/.test(scw) && !/on your go|waiting on you/i.test(scw),
+    T("Growth workers: each shows Did today and Next, the models used, and the daily runs (never 'waiting on you')"));
+  await shot("4b-growth-live");
+  await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#money");
+  check(/Your own ad from Ads Manager is running/.test(await txt("#money")), T("Money: an ad made in Ads Manager is mentioned beside the engine's cap"));
+  await shot("4c-overview-live");
+  PRIV.hq2.ads = adsBefore; SC.cards = cardsBefore; for (const k of ["slots", "ai_today", "ai_limit", "models_today"]) delete SC[k];
+  await page.reload(); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
+
   // 6b. The office: one desk per agent with live status; paused and retired look calm, not broken
   await page.click("#tabs [data-tab=office]"); await page.waitForSelector("#office .desk");
   const desk = id => txt(`#office .desk[data-desk="${id}"]`), of = await txt("#office");
