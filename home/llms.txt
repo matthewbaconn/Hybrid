@@ -1,0 +1,30 @@
+# Mileset
+
+> Mileset is one app for your training plan, strength work and food tracking: AI coaching for running, triathlon, HYROX, swimming and cycling, with calorie and macro targets that move with your training.
+
+- App: https://app.milesetapp.com/ (runs in the browser on any phone; add it to your Home Screen)
+- Founding 100: the first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.
+- Syncs with Garmin and Strava; on iPhone, sleep and heart data can come in from Apple Health.
+
+## Main pages
+- [Home](https://milesetapp.com/): what Mileset does and how it works
+- [Train together](https://milesetapp.com/train-together): start a plan with one friend
+- [Ambassadors](https://milesetapp.com/ambassadors): the founding ambassador program
+
+## Free calculators
+- [Long run fueling calculator](https://milesetapp.com/fueling-calculator): carbs per hour, gels and fluids for a long run or race
+- [Race pace calculator](https://milesetapp.com/race-pace-calculator): paces and splits for a goal time
+- [HYROX race time calculator](https://milesetapp.com/hyrox-pace-calculator): run and station splits for a HYROX goal time
+- [Training load check](https://milesetapp.com/training-load-check): whether a planned run is a risky jump from your recent longest run
+
+## Free plans
+- [5K plan for beginners](https://milesetapp.com/5k-plan-for-beginners)
+- [Half marathon plan for lifters](https://milesetapp.com/half-marathon-plan-for-lifters)
+- [Marathon plan that adapts to sleep](https://milesetapp.com/marathon-plan-that-adapts-to-sleep)
+- [HYROX training plan](https://milesetapp.com/hyrox-training-plan)
+- [Triathlon training plan](https://milesetapp.com/triathlon-training-plan)
+
+## Compare
+- [Runna alternative with food tracking](https://milesetapp.com/runna-alternative-with-food-tracking)
+- [Strava plus nutrition](https://milesetapp.com/strava-plus-nutrition)
+- [Training app with food tracking](https://milesetapp.com/training-app-with-food-tracking)
