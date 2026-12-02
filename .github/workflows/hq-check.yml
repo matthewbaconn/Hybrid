@@ -28,6 +28,8 @@ jobs:
           cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
       - name: "Daily sign-up test alert (names the broken step; GitHub faked)"
         run: node tests/hq_signup_alert.mjs
+      - name: "HQ reads during the nightly backup's export (retry, then 503 not 500; no Sentry)"
+        run: node tests/d1_busy.mjs
       - name: "The one live read (/api/hq-state, counts only, locked to the HQ mailbox)"
         run: cd api && node ../tests/hq_state.mjs
       - name: "Approve one change from a chat link (Vesper-signed links, one Face ID answer, bound to one change)"
