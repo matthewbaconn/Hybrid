@@ -1,11 +1,12 @@
 // Visitor-kind diagnostic (Nov 17, 2026): realistic user agents land in the right broad label, only a fixed label can
 // ever come out (never the user agent, an email or anything typed), and nothing but day/path/kind/count is stored.
 // Runs in PR checks from tests/webhooks.mjs (pr-checks.yml is a protected file).   node tests/visits.mjs
-import {readFileSync} from "node:fs";
+import {readFileSync, readdirSync, existsSync} from "node:fs";
 import {join, dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 const API = join(dirname(fileURLToPath(import.meta.url)), "..", "api");
-const {visitKind, KIND_LABELS} = await import(join(API, "visits.mjs"));
+const {visitKind, KIND_LABELS, SITE_PAGES, isSitePage, isCloud, isRealKind, REAL_KINDS} = await import(join(API, "visits.mjs"));
+const {siteKind} = await import(join(API, "domains.mjs"));
 let failed = 0;
 const ok = (c, m) => { console.log((c ? "ok " : "::error::") + "visit kinds: " + m); if (!c) failed++; };
 const cases = [
@@ -31,14 +32,14 @@ ok(visitKind(cases[0][1], "prefetch") === "prefetch" && visitKind(cases[0][1], "
 // privacy: only a fixed label ever comes out, whatever the input
 const hostile = ["jane.doe@gmail.com", "Jane Doe 555-0100", "<script>alert(1)</script>", "x".repeat(5000), "'; DROP TABLE users; --", "\u0000‮", "Mozilla/5.0 (iPhone) token=sk-ant-AAAA"];
 const outs = [...cases.map(c => visitKind(c[1])), ...hostile.map(h => visitKind(h)), ...hostile.map(h => visitKind(cases[0][1], h))];
-ok(outs.every(o => KIND_LABELS.includes(o)) && KIND_LABELS.length === 11, "only one of " + KIND_LABELS.length + " fixed labels can come out (" + KIND_LABELS.join(", ") + ")");
+ok(outs.every(o => KIND_LABELS.includes(o)) && KIND_LABELS.length === 13, "only one of " + KIND_LABELS.length + " fixed labels can come out (" + KIND_LABELS.join(", ") + ")");
 // storage: the table holds day, path, kind and a count, nothing else; the worker binds only those
 const mig = readFileSync(join(API, "migrations", "0025_page_view_kinds.sql"), "utf8");
 const cols = [...mig.matchAll(/^\s+(\w+)\s+(TEXT|INTEGER)/gm)].map(m => m[1]);
 ok(cols.join() === "day,path,kind,n", "page_view_kinds has only day, path, kind, n (" + cols.join() + ")");
 const W = readFileSync(join(API, "worker.js"), "utf8");
-const ins = W.match(/INSERT INTO page_view_kinds[^"]*"\)\s*\.bind\(([^)]*\([^)]*\))\)/);
-ok(ins && ins[1].replace(/\s/g, "") === "day,p,visitKind(ua,purpose,own)", "the worker stores only day, page and the label (" + (ins ? ins[1] : "not found") + ")");
+const ins = W.match(/INSERT INTO page_view_kinds[^"]*"\)\s*\.bind\(([^)]*)\)/);
+ok(ins && ins[1].replace(/\s/g, "") === "day,p,kind" && /const kind = visitKind\(ua, purpose, own, \{asn: cf\.asn, org: cf\.asOrganization, page\}\)/.test(W), "the worker stores only day, page and the label (" + (ins ? ins[1] : "not found") + ")");
 ok((W.match(/page_view_kinds/g) || []).length === 2 && !/CF-Connecting-IP|cf-connecting-ip/.test(W.slice(W.indexOf("function countView"), W.indexOf("async function stravaToken"))), "no other use of the table, and no IP read in the visit counter");
 const CV = W.slice(W.indexOf("function countView"), W.indexOf("async function stravaToken"));
 ok(/if \(own \|\| !ua/.test(CV) && /const own = isOwn\(req\)/.test(CV), "own browsers are never counted as visits (page_views skipped)");
@@ -55,5 +56,77 @@ for (const bad of ["https://milesetapp.com//evil.example/x?count=off", "https://
 { const loc = ownSwitchFn("milesetapp.com", new URL("https://milesetapp.com/fueling-calculator?count=off&src=ig#top"), true).headers.get("Location");
   ok(loc === "/fueling-calculator?src=ig#top", "?count=off keeps the page, its other tags and the anchor (" + loc + ")"); }
 ok(/DELETE FROM page_view_kinds WHERE day < \?/.test(W), "diagnostic rows are pruned after 30 days");
+
+// ---- Dec 1: real people only (Matthew: "make sure you're not tracking my visits or bot visits") ----
+const iphone = cases[0][1], mac = cases[4][1];
+// our own scripts and servers are tagged at the source and never look like a person
+for (const ua of ["MilesetVesper/1.0 (+https://milesetapp.com)", "mileset-signals", "HeyVesper/1", "vesper-web", "Vesper-HeyVesper/1.0 (Mileset)", iphone + " MilesetTest"])
+  ok(visitKind(ua) === "test", "our own automation is labelled test: " + ua);
+// cloud networks: a browser on AWS, Google Cloud, Azure (GitHub's machines), DigitalOcean is not a person
+for (const [asn, org] of [[16509, "Amazon.com, Inc."], [15169, "Google LLC"], [8075, "Microsoft Corporation"], [14061, "DigitalOcean, LLC"], [24940, "Hetzner Online GmbH"], [99999, "Some Hosting Ltd"]])
+  ok(visitKind(mac, "", false, {asn, org, page: true}) === "cloud" && visitKind(iphone, "", false, {asn, org, page: true}) === "cloud", "a browser on a cloud network is labelled cloud (" + org + ")");
+// iCloud Private Relay (Cloudflare, Akamai 36183, Fastly) and home / phone networks still count as people
+for (const [asn, org] of [[13335, "Cloudflare, Inc."], [36183, "Akamai Technologies, Inc."], [54113, "Fastly, Inc."], [7922, "Comcast Cable Communications, LLC"], [21928, "T-Mobile USA, Inc."], [7018, "AT&T Services, Inc."], [undefined, undefined]])
+  ok(visitKind(iphone, "", false, {asn, org, page: true}) === "mobile", "a phone on " + (org || "an unknown network") + " still counts as a person");
+ok(!isCloud(13335, "Cloudflare, Inc.") && !isCloud(36183, "Akamai Technologies, Inc.") && isCloud(63949, "Akamai Connected Cloud"), "Private Relay networks are not cloud; Linode (Akamai Connected Cloud) is");
+// pages the site doesn't have are scanners, whatever browser they claim
+for (const p of ["/wp-json", "/phpinfo", "/login", "/secure", "/en", "/home", "/wp-includes"]) ok(!isSitePage(p), p + " is not a site page");
+ok(visitKind(mac, "", false, {page: false}) === "scan" && visitKind(iphone, "", false, {asn: 7922, page: false}) === "scan", "a browser loading a page the site doesn't have is labelled scan");
+ok(visitKind(mac, "", true, {asn: 16509, page: false}) === "own", "own beats every other label");
+ok(REAL_KINDS.join() === "in-app,mobile,desktop" && ["other", "cloud", "scan", "own", "test", "agent", "bot", "tool", "none", "prefetch"].every(k => !isRealKind(k)), "only phone, computer and in-app browsers are real visits");
+// every page in home/ is a site page, and every listed page has its file (a new SEO page can't be silently uncounted)
+const HOME = join(API, "..", "home");
+const files = readdirSync(HOME).filter(f => f.endsWith(".html") && !/^google[0-9a-f]+\.html$/.test(f)).map(f => f === "index.html" ? "/" : "/" + f.replace(/\.html$/, ""));
+ok(files.every(p => isSitePage(p)), "every page in home/ is counted (" + files.filter(p => !isSitePage(p)).join(", ") + ")");
+const missing = [...SITE_PAGES].filter(p => p !== "app:/" && p !== "/privacy" && !files.includes(p));
+ok(!missing.length && existsSync(join(API, "..", "privacy.html")), "every listed page has its file (" + missing.join(", ") + ")");
+ok(isSitePage("/founding/vero-run-club") && !isSitePage("/founding/") && !isSitePage("/founding/a/b"), "partner pages (/founding/<slug>) count");
+// run the worker's own countView on fake requests and see which counters it writes
+const fnSrc = name => { const i = W.indexOf("function " + name); return W.slice(i, W.indexOf("\n}\n", i) + 2); };
+const BOT = W.match(/const BOT_UA = (\/.*\/i);/)[1];
+const makeCV = new Function("siteKind", "visitKind", "isSitePage", "isRealKind",
+  "const OWN_COOKIE = 'ms_own'; const BOT_UA = " + BOT + ";\n" + fnSrc("isOwn") + fnSrc("viewPath") + fnSrc("countView") + "\nreturn countView;");
+const countView = makeCV(siteKind, visitKind, isSitePage, isRealKind);
+function load({host = "milesetapp.com", path = "/", ua = mac, asn = 7922, org = "Comcast Cable Communications, LLC", cookie = "", status = 200, type = "text/html; charset=utf-8"} = {}){
+  const writes = [];
+  const env = {DB: {prepare: q => ({bind: (...a) => ({run: async () => { writes.push({table: /page_view_kinds/.test(q) ? "kinds" : "views", a}); }})})}};
+  const ctx = {waitUntil: p => p};
+  const req = {method: "GET", headers: new Headers({"User-Agent": ua, Cookie: cookie}), cf: {asn, asOrganization: org}};
+  countView(env, ctx, req, host, new URL("https://" + host + path), {status, headers: new Headers({"Content-Type": type})});
+  return {kinds: writes.filter(w => w.table === "kinds").map(w => w.a.slice(1).join(" ")), views: writes.filter(w => w.table === "views").map(w => w.a[1])};
+}
+await new Promise(r => setTimeout(r, 0));
+const L = (o) => { const r = load(o); return r; };
+let r;
+r = L({path: "/fueling-calculator"}); ok(r.views.join() === "/fueling-calculator" && r.kinds.join() === "/fueling-calculator desktop", "a person on a computer at home: counted (" + JSON.stringify(r) + ")");
+r = L({path: "/", ua: iphone, asn: 21928, org: "T-Mobile USA, Inc."}); ok(r.views.join() === "/" , "a person on a phone network: counted");
+r = L({host: "app.milesetapp.com", path: "/", ua: iphone}); ok(r.views.join() === "app:/", "the app's front door: counted");
+r = L({path: "/terms", asn: 16509, org: "Amazon.com, Inc."}); ok(!r.views.length && r.kinds.join() === "/terms cloud", "a cloud browser: raw only, labelled cloud");
+r = L({path: "/wp-json"}); ok(!r.views.length && r.kinds.join() === "(scan) scan", "a scanner probing /wp-json: raw only, one (scan) bucket, never the probed path");
+r = L({path: "/terms", cookie: "ms_own=1"}); ok(!r.views.length && r.kinds.join() === "/terms own", "Matthew's marked browser: raw only, labelled own");
+r = L({path: "/", ua: "Mozilla/5.0"}); ok(!r.views.length && r.kinds.join() === "/ other", "a bare 'Mozilla/5.0' (no device): raw only");
+r = L({path: "/", ua: "MilesetVesper/1.0 (+https://milesetapp.com)"}); ok(!r.views.length && r.kinds.join() === "/ test", "Vesper's own checks: raw only");
+r = L({path: "/", ua: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", asn: 15169}); ok(!r.views.length && r.kinds.join() === "/ bot", "Googlebot: raw only");
+r = L({path: "/", ua: iphone + " Playwright MilesetTest"}); ok(!r.views.length && r.kinds.join() === "/ test", "the daily sign-up test (Hybrid #206): raw only");
+r = L({path: "/", status: 404}); ok(!r.views.length && !r.kinds.length, "a 404 is not a page load at all");
+// the owner's browsers mark themselves: HQ (with the owner's key) and the app (signed in as the owner) send ?count=off weekly
+const CORE = readFileSync(join(API, "..", "hq", "core.js"), "utf8"), APP = readFileSync(join(API, "..", "index.html"), "utf8");
+ok(/function markOwn\(\)[^]*fetch\("\/\?count=off"/.test(CORE) && /S\.hsOn = true; markOwn\(\)/.test(CORE) && /S\.me\.owner\) markOwn\(\)/.test(CORE), "HQ marks the owner's browser once it opens with the owner's key");
+ok(/function markOwnBrowser\(\)[^]*fetch\("\/\?count=off"/.test(APP) && /isOwner = !!j\.owner; if \(isOwner\) markOwnBrowser\(\)/.test(APP), "the app marks the browser only when the owner is signed in");
+// Clarity (#207) skips the same mark: the cookie HQ (app.milesetapp.com/hq/) and the app set with ?count=off reaches the
+// public website, where Clarity runs, so the owner's marked browsers are left out of the recordings with no manual step
+{ const {clarityTag} = await import(join(API, "clarity.mjs"));
+  const W2 = readFileSync(join(API, "worker.js"), "utf8");
+  ok(/own: isOwn\(req\)/.test(W2), "Clarity's skip reads the same isOwn mark that the visit counter reads");
+  const isOwnFn = new Function("OWN_COOKIE", fnSrc("isOwn") + "\nreturn isOwn;")("ms_own");
+  for (const from of ["app.milesetapp.com", "milesetapp.com"]){
+    const sc = ownSwitchFn(from, new URL("https://" + from + "/?count=off"), true).headers.get("Set-Cookie");
+    const pair = sc.split(";")[0], dom = (/;\s*Domain=([^;]+)/i.exec(sc) || [])[1] || from;
+    ok(dom === "milesetapp.com" && /Max-Age=63072000/.test(sc), "the mark from " + from + " covers the whole website for two years");
+    const req = {headers: new Headers({Cookie: "a=b; " + pair})};
+    const own = isOwnFn(req);
+    ok(own && clarityTag({id: "abc123xyz", host: "milesetapp.com", method: "GET", status: 200, contentType: "text/html", own}) === "",
+      "a browser marked from " + from + " gets no Clarity tag on milesetapp.com"); }
+}
 console.log(failed ? failed + " visit-kind check(s) failed" : "visit kinds: all checks pass");
 process.exit(failed ? 1 : 0);
