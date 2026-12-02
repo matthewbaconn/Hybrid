@@ -122,7 +122,7 @@ async function run(){
   const txt = s => page.innerText(s).catch(() => ""), shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/approvals-${n}.png`, fullPage: true}) : null;
   const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, {timeout: ms || 9000}).catch(() => {});
   const sync = () => page.evaluate(() => HQ.syncNow());
-  const settle = async (fn, arg) => { for (let k = 0; k < 20; k++){ if (await page.evaluate(fn, arg).catch(() => false)) return; await sync(); await page.waitForTimeout(500); } };   // polls the mailbox until fn is true
+  const settle = async (fn, arg, ms) => { const end = Date.now() + (ms || 20000); while (Date.now() < end){ if (await page.evaluate(fn, arg).catch(() => false)) return true; await sync(); await page.waitForTimeout(500); } return false; };   // polls the mailbox until fn is true (or ms pass)
   const apReads = () => cmds.filter(c => c.t === "read" && c.q === "approvals").length;
 
   // Face ID: Chromium's virtual platform authenticator (user verification on, like Face ID)
@@ -224,14 +224,20 @@ async function run(){
   await page.click("#tabs [data-tab=overview]"); await wait(() => /TEST gate change/.test(document.querySelector("#gate").textContent));
   await page.waitForTimeout(500);
   const g0 = cmds.length, yes = '#gate .item:has-text("TEST gate change") [data-dec=yes]';
+  noList = true;              // Dec 2, 10:23 PM: the list asked for after his tap is slow (here it never comes), so the one on screen is from before it
   await page.click(yes); await page.waitForTimeout(100); await page.click(yes); await page.waitForTimeout(1200);
   const ga = cmds.slice(g0).find(c => c.t === "approve" || c.t === "ship");
   check(ga && ga.t === "approve" && ga.ids[0] === "ship:192" && ga.pk && items["ship:192"].st === "approved", "Ship Gate Approve on a NEEDS MATTHEW change uses Face ID, not a bare SHIP IT");
+  await settle(() => !HQ.S.sig.some(r => r.op === "approve" && !HQ.FINAL.includes(r.st)));
+  await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
+  { const L = await page.evaluate(() => HQ.v2.approvals()), it = L && L.items.find(i => i.id === "ship:192");
+    check(it && it.st === "approved" && !(await page.locator("[data-apyes='ship:192']").count()),
+      "Dec 2, 10:23 PM: once Vesper has answered, the change he just approved doesn't come back as waiting from the list asked for before his tap (" + (it ? it.st : "missing") + ")"); }
   await shot("3-after");
 
   // 8a. Dec 2, 6:35 AM (Matthew: "1 is not working"): a new install asked for after the last full list shows from the minute
   // heartbeat straight away, approvable with one Face ID, while the full list is slow; the batch answer stays short on the phone
-  noList = true; items["install:410"] = {id: "install:410", kind: "install", n: 410, sha: "lll410", title: "TEST kept-yes fix", st: "waiting", at: now() - 5};
+  items["install:410"] = {id: "install:410", kind: "install", n: 410, sha: "lll410", title: "TEST kept-yes fix", st: "waiting", at: now() - 5};
   longSay = " " + "Installing #384 (TEST a long upgrade title that goes on). Back in about five minutes. ".repeat(6);
   await page.click("#tabs [data-tab=approvals]");
   await settle(() => { const b = document.querySelector("[data-apyes='install:410']"); return !!b && !b.disabled; });

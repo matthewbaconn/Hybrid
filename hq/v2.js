@@ -566,15 +566,25 @@ const apvLive = () => !!(S.tel && S.tel.apv);
 // hasn't answered in AP_LATE says so but keeps its buttons held (no double send) until AP_GIVEUP; on a phone Approve all sits at the bottom of the screen.
 const CHK = () => (HQ.DEV && HQ.DEV.check) || "Face ID", AP_LATE = 180e3, AP_GIVEUP = 600e3;
 AP.res = null;
-const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
+const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r; AP.lastAt = AP.rec.at || 0;   // the last full list until a newer one lands, and when it was asked for
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
-  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } const L = AP.last || apShort(); return L && !L.lite ? apPlusNew(L) : L; };
+  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } const L = AP.last || apShort(); return L ? apMask(L.lite ? L : apPlusNew(L)) : L; };
 // Dec 2, 6:35 AM (Matthew: "1 is not working", the Approvals tab still empty minutes after a new install was asked for): the
 // full list is only read every 30 s and Vesper takes up to a minute to answer, so a new install or app change in the minute
 // heartbeat that the last full list hasn't got shows straight away, by number, approvable like the short list, and the
 // full list is asked for again once. Only ids the full list has never had: a settled item never comes back this way.
-AP.gone = new Set();                    // answered here: a heartbeat up to a minute old mustn't put it back as waiting
-function apPlusNew(L){ for (const id of AP.gone) if (L.items.some(i => i.id === id)) AP.gone.delete(id);
+// Dec 2, 10:23 PM (Matthew approved #256 and #417 with Face ID; a minute later #417 showed as waiting again, he tapped
+// again, then: "The hq is buggy on my phone"): when Vesper answers, the list on screen is still the one asked for before
+// his tap, and the new one takes up to a minute, so what he just answered came back with its Approve button live. Now
+// an item answered here shows as answered until a list asked for after Vesper's answer (on the short list, a heartbeat
+// sent after it) says how it stands. At most AP_GIVEUP.
+AP.gone = new Map();                    // id -> {at: when Vesper's answer landed here, st: "approved" or "declined"}
+function apMask(L){ const telAt = S.tel && S.tel.at ? S.tel.at * 1000 - (S.telSkew || 0) : 0;
+  for (const [id, g] of AP.gone) if ((L.lite ? telAt > g.at : (AP.lastAt || 0) >= g.at) || Date.now() - g.at > AP_GIVEUP) AP.gone.delete(id);
+  if (!AP.gone.size) return L;
+  return {...L, items: L.items.map(i => { const g = i.st === "waiting" && AP.gone.get(i.id);
+    return g ? {...i, st: g.st, via: "here", upd: g.at, note: "The list is catching up."} : i; })}; }
+function apPlusNew(L){
   const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : [], have = new Set(L.items.map(i => i.id));
   const add = W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string" && (i.kind === "install" || i.kind === "ship") && !have.has(i.id) && !AP.gone.has(i.id))
     .map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap, sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "",
@@ -714,7 +724,7 @@ async function apDecline(ids){ const L = apList(); if (!L) return; const its = i
 function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of its) delete AP.busy[i.id]; draw(); return; }
   for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id), at: Date.now()}); draw(); }
 function apSettle(){ let again = false;                      // a command Vesper answered: refresh the list, free the buttons
-  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids){ delete AP.busy[id]; AP.gone.add(id); } w.gone = again = true;
+  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids){ delete AP.busy[id]; if (w.rec.st === "completed") AP.gone.set(id, {at: Date.now(), st: w.rec.op === "decline" ? "declined" : "approved"}); } w.gone = again = true;
       if (w.rec.op === "approve" || w.rec.op === "decline") AP.res = {at: Date.now(), ok: w.rec.st === "completed", say: w.rec.say || (w.rec.st === "completed" ? "Done." : "That didn't go through. Nothing ran.")}; }
     else if (Date.now() - w.at > AP_GIVEUP){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }   // still nothing after 10 minutes: free the buttons
     else if (Date.now() - w.at > AP_LATE && !w.late) w.late = again = true;   // slow answer: keep the buttons held (a second tap would send it twice), re-read the list
