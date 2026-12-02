@@ -2397,7 +2397,9 @@ export default {
     catch (e){
       if (e instanceof HttpError) return reply(h, {error: e.message}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
-      if (isD1Busy(e)){ ctx.waitUntil(logEvent(env, "db_busy", false, req.method + " " + routeOf(path)));
+      // Only HQ's reads (the ones tried again): any other route that hits it still reports as before.
+      if (isD1Busy(e) && retriesWhenBusy(req.method, path)){ console.log("db busy (export running)", req.method, routeOf(path));
+        ctx.waitUntil(logEvent(env, "db_busy", false, req.method + " " + routeOf(path)));   // may not land while the export runs; the console line does
         return reply({...h, "Retry-After": String(BUSY_RETRY_AFTER)}, {error: "Busy for a moment. Try again shortly.", busy: true}, 503); }
       console.log("server error", e && e.stack || e);
       ctx.waitUntil(logEvent(env, "server_error", false, req.method + " " + routeOf(path) + " " + errName(e)));

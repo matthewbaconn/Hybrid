@@ -47,12 +47,13 @@ const w = readFileSync(here("../api/worker.js"), "utf8");
 ok(/import \{[^}]*isD1Busy[^}]*whileExportRuns[^}]*retriesWhenBusy[^}]*\} from "\.\/d1_busy\.mjs"/.test(w), "the Worker imports the busy helpers");
 const handler = w.slice(w.indexOf("async fetch(req, env, ctx){"));
 ok(/retriesWhenBusy\(req\.method, path\) \? await whileExportRuns\(go\) : await go\(\)/.test(handler), "the Worker retries only when retriesWhenBusy says so");
-const busyAt = handler.indexOf("if (isD1Busy(e))"), errAt = handler.indexOf('console.log("server error"'), sentryAt = handler.indexOf("reportError(env, e, req.method");
+const busyAt = handler.indexOf("if (isD1Busy(e) && retriesWhenBusy(req.method, path))"), errAt = handler.indexOf('console.log("server error"'), sentryAt = handler.indexOf("reportError(env, e, req.method");
 ok(busyAt > 0 && errAt > busyAt && sentryAt > errAt, "the busy answer comes before the server-error log and the Sentry report");
 const busyBlock = handler.slice(busyAt, errAt);
 ok(/503\)/.test(busyBlock) && /"Retry-After": String\(BUSY_RETRY_AFTER\)/.test(busyBlock) && /return reply/.test(busyBlock), "busy returns a 503 with Retry-After");
 ok(/logEvent\(env, "db_busy"/.test(busyBlock) && !/reportError|server_error/.test(busyBlock), "busy is logged as db_busy, not as a server error or to Sentry");
-ok(/^[a-z_]{1,40}$/.test("db_busy"), "db_busy is a kind the public event summary prints (letters and _ only, events_safe.mjs)");
+ok(/console\.log\("db busy/.test(busyBlock), "busy also leaves a console line (the db_busy row can't be written while the export runs)");
+ok(busyAt > 0, "only HQ's reads get the busy 503; any other route keeps the 500 and the Sentry report");
 
 // HQ's polls: a 503 is "try again later" (the next poll), never "this read isn't live, stop asking for 10 minutes"
 const core = readFileSync(here("../hq/core.js"), "utf8");
