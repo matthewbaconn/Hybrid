@@ -73,7 +73,9 @@ h1 em{font-style:normal;color:var(--accent-2)}
 .goals{padding:26px 0 8px}
 .goals p{color:var(--muted);font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 14px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
-.chip{padding:10px 16px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-weight:600;font-size:15px}
+.chip{padding:10px 16px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-weight:600;font-size:15px;color:inherit;text-decoration:none;transition:border-color .15s}
+.chip:hover,.chip:focus-visible{border-color:var(--c)}
+.chip:after{content:" \2192";color:var(--muted);font-weight:500}
 .chip b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:9px;vertical-align:1px;background:var(--c)}
 
 /* feature rows */
@@ -184,25 +186,28 @@ footer a:hover{color:var(--ink)}
         <div class="founding bibcard"><i></i><i></i><i></i><i></i><b>Founding 100</b><strong class="fnum" id="fspots">Limited spots</strong><span>The first 100 members get Mileset free for life, including anything paid we add later. Ends Jan 1, 2027.</span></div>
       </div>
       <div class="phones rv" aria-hidden="true">
-        <div class="phone p1"><img src="plan.jpg" alt="The Mileset Plan tab: week 1 with 20 miles, 5 runs and 3 lifts, and Monday's lower-body strength session" width="780" height="1688" loading="eager"></div>
-        <div class="phone p2"><img src="today.jpg" alt="The Mileset Today tab: 78 days to a half marathon, calories left today and a 3-mile easy run" width="780" height="1688" loading="eager"></div>
+        <div class="phone p1"><img src="plan.jpg" alt="The Mileset Plan tab: week 1 of a half marathon plan with 15 miles, 4 runs and 2 lifts, and today's easy run" width="780" height="1688" loading="eager"></div>
+        <div class="phone p2"><img src="today.jpg" alt="The Mileset Today tab: 84 days to a half marathon and today's 3-mile easy run with its pace" width="780" height="1688" loading="eager"></div>
       </div>
     </div>
   </section>
 
   <section class="goals">
     <div class="wrap rv">
-      <p>Pick your goal</p>
+      <p>Tap your goal to start your plan</p>
       <div class="chips">
-        <span class="chip" style="--c:var(--long)"><b></b>Lose weight</span>
-        <span class="chip" style="--c:var(--long)"><b></b>Build muscle</span>
-        <span class="chip" style="--c:var(--easy)"><b></b>5K to marathon</span>
-        <span class="chip" style="--c:var(--easy)"><b></b>Trail and ultra</span>
-        <span class="chip" style="--c:var(--lift)"><b></b>HYROX</span>
-        <span class="chip" style="--c:var(--work)"><b></b>Sprint and Olympic tri</span>
-        <span class="chip" style="--c:var(--work)"><b></b>70.3 and 140.6</span>
-        <span class="chip" style="--c:var(--swim)"><b></b>Open water swims</span>
-        <span class="chip" style="--c:var(--bike)"><b></b>Century rides</span>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal" style="--c:var(--long)"><b></b>Lose weight</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal" style="--c:var(--long)"><b></b>Build muscle</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal&amp;goal=5k" style="--c:var(--easy)"><b></b>5K</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal&amp;goal=10k" style="--c:var(--easy)"><b></b>10K</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal&amp;goal=half" style="--c:var(--easy)"><b></b>Half marathon</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal&amp;goal=marathon" style="--c:var(--easy)"><b></b>Marathon</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal" style="--c:var(--easy)"><b></b>Trail and ultra</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal&amp;goal=hyrox" style="--c:var(--lift)"><b></b>HYROX</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal" style="--c:var(--work)"><b></b>Sprint and Olympic tri</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal" style="--c:var(--work)"><b></b>70.3 and 140.6</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal" style="--c:var(--swim)"><b></b>Open water swims</a>
+        <a class="chip" href="https://app.milesetapp.com/?src=home-goal" style="--c:var(--bike)"><b></b>Century rides</a>
       </div>
     </div>
   </section>
