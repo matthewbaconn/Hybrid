@@ -568,7 +568,18 @@ const CHK = () => (HQ.DEV && HQ.DEV.check) || "Face ID", AP_LATE = 180e3, AP_GIV
 AP.res = null;
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
-  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || apShort(); };
+  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } const L = AP.last || apShort(); return L && !L.lite ? apPlusNew(L) : L; };
+// Dec 2, 6:35 AM (Matthew: "1 is not working", the Approvals tab still empty minutes after a new install was asked for): the
+// full list is only read every 30 s and Vesper takes up to a minute to answer, so a new install or app change in the minute
+// heartbeat that the last full list hasn't got shows straight away, by number, approvable like the short list, and the
+// full list is asked for again once. Only ids the full list has never had: a settled item never comes back this way.
+function apPlusNew(L){ const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : [], have = new Set(L.items.map(i => i.id));
+  const add = W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string" && (i.kind === "install" || i.kind === "ship") && !have.has(i.id))
+    .map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap, sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "",
+      note: "Just added. Its full description comes with the next list."}));
+  if (!add.length) return L;
+  const k = add.map(i => i.id + "|" + i.sign).join(","); if (AP.newKey !== k){ AP.newKey = k; setTimeout(() => loadApv(true), 0); }
+  return {...L, items: [...L.items, ...add]}; }
 // Dec 1 (Matthew, 12:14pm: "approvals arent popping up in hq"): when the full list doesn't come back (it had grown too big
 // for the mailbox), the minute heartbeat's short list stands in: what waits, by number, with the exact line Face ID signs.
 // Installs and app changes can be approved from it; Vesper's own asks wait for the full list, where their words are.
@@ -670,7 +681,9 @@ function vApprovals(){
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
   const busyN = W.filter(i => AP.busy[i.id] === "sent").length, chk = esc(CHK());
   let h = `<div class="grid two"><div class="stack"><section class="card apv" id="apv"><h2>Approvals${W.length ? ` <span class="pill" data-h="warn">${W.length} waiting</span>` : ""}</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
-  if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
+  if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += AP.res.say.length > 220   // Dec 2: an 8-item batch's answer filled a whole phone screen above the cards
+    ? `<details class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres" data-open="ap-res"${UI.open.has("ap-res") ? " open" : ""}><summary>${esc(cut(AP.res.say, 160))} <span class="mut">· ${esc(ago(AP.res.at))}</span></summary><div>${esc(AP.res.say)}</div></details>`
+    : `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
   if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
   if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one ${chk}.</p>`;
   const fe = S.faceErr;

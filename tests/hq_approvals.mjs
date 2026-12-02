@@ -50,7 +50,7 @@ async function run(){
   await ctx.addInitScript(() => { window.__faceInTap = []; addEventListener("click", () => { window.__tap = true; }, true); addEventListener("click", () => { window.__tap = false; });
     const C = navigator.credentials, get = C && C.get.bind(C); if (get) C.get = o => { window.__faceInTap.push(!!window.__tap); return get(o); }; });
   const page = await ctx.newPage(), cmds = [], box = [], cErr = [];
-  let apv = false, items = freshItems(), creds = [], pending = null, keysSaved = [], origin = "", noList = false;
+  let apv = false, items = freshItems(), creds = [], pending = null, keysSaved = [], origin = "", noList = false, longSay = "";
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const listing = () => Object.values(items).map(it => ({...it, own_tap: ownTap(it), sign: lineOf(it), upd: it.upd || it.at})).sort((a, b) => a.at - b.at);
   function verify(pk, want){
@@ -83,7 +83,7 @@ async function run(){
       const why = verify(c.pk, challenge(c.command_id, c.ts, "approve", chosen.map(lineOf)));
       if (why) return say(c, "rejected", {say: why[0].toUpperCase() + why.slice(1) + ". Nothing ran."});
       for (const x of chosen) Object.assign(x, {st: "approved", upd: now(), via: "HQ, Face ID"});
-      return say(c, "completed", {say: "Approved " + chosen.length + "."}); }
+      return say(c, "completed", {say: "Approved " + chosen.length + "." + longSay}); }
     if (c.t === "passkey" && c.op === "enroll"){ const cr = c.cred || {};
       if (!creds.length){ pending = {...cr, count: 0}; return say(c, "awaiting_telegram_approval", {say: "One last Telegram step: tap Approve on the card that shows " + codeOf(Buffer.from(cr.spki, "base64url")) + ", or send Vesper faceid " + codeOf(Buffer.from(cr.spki, "base64url")) + " there.", code: codeOf(Buffer.from(cr.spki, "base64url"))}); }
       const why = verify(c.pk, challenge(c.command_id, c.ts, "enroll", [cr.id + "|" + sha(Buffer.from(cr.spki, "base64url")).toString("hex")]));
@@ -228,6 +228,26 @@ async function run(){
   const ga = cmds.slice(g0).find(c => c.t === "approve" || c.t === "ship");
   check(ga && ga.t === "approve" && ga.ids[0] === "ship:192" && ga.pk && items["ship:192"].st === "approved", "Ship Gate Approve on a NEEDS MATTHEW change uses Face ID, not a bare SHIP IT");
   await shot("3-after");
+
+  // 8a. Dec 2, 6:35 AM (Matthew: "1 is not working"): a new install asked for after the last full list shows from the minute
+  // heartbeat straight away, approvable with one Face ID, while the full list is slow; the batch answer stays short on the phone
+  noList = true; items["install:410"] = {id: "install:410", kind: "install", n: 410, sha: "lll410", title: "TEST kept-yes fix", st: "waiting", at: now() - 5};
+  longSay = " " + "Installing #384 (TEST a long upgrade title that goes on). Back in about five minutes. ".repeat(6);
+  await page.click("#tabs [data-tab=approvals]");
+  await settle(() => { const b = document.querySelector("[data-apyes='install:410']"); return !!b && !b.disabled; });
+  { const tl = await txt("#t-approvals");
+    check(!(await page.isDisabled("[data-apyes='install:410']")) && /Vesper upgrade #410/.test(tl) && /Just added/.test(tl) && /Approve all 1 with Face ID/.test(await txt("[data-ap=all]")),
+      "a new install in the heartbeat shows at once with Approve and Approve all, before the full list has it");
+    const s0 = cmds.length; await page.click("[data-ap=all]");
+    for (let k = 0; k < 20 && items["install:410"].st === "waiting"; k++){ await sync(); await page.waitForTimeout(500); }
+    const a = cmds.slice(s0).find(c => c.t === "approve");
+    check(a && a.ids.join() === "install:410" && a.pk && items["install:410"].st === "approved", "that one tap signs #410's exact head and Vesper accepts it");
+    await settle(() => /Installing #384/.test((document.querySelector("#apres") || {}).textContent || ""));
+    const r = await page.evaluate(() => { const e = document.querySelector("#apres"); return e ? {tag: e.tagName, h: e.getBoundingClientRect().height, s: e.textContent} : null; });
+    check(r && r.tag === "DETAILS" && r.h < 140 && /Approved 1\./.test(r.s), "a long batch answer folds to one short line on the phone (" + (r ? r.tag + " " + Math.round(r.h) + "px" : "none") + ")"); }
+  noList = false; longSay = ""; await page.evaluate(() => HQ.v2.refreshApprovals());
+  await wait(() => (HQ.v2.approvals() || {items: []}).items.some(i => i.id === "install:410" && i.st === "approved" && i.title), null, 15000);
+  check(await page.evaluate(() => (HQ.v2.approvals() || {items: []}).items.filter(i => i.id === "install:410").length === 1), "once the full list has it, #410 shows once, from the full list");
 
   // 8b. Dec 1: the full list never comes back (too big for the mailbox); the heartbeat's short list still lets him approve an install
   noList = true; items["install:391"] = {id: "install:391", kind: "install", n: 391, sha: "fff391", title: "TEST secret title", st: "waiting", at: now() - 60};
