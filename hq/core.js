@@ -199,6 +199,24 @@ let toastFn = () => {}; const toast = (t, kind) => toastFn(t, kind);
 const faceIdHere = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
 const sha256 = async x => new Uint8Array(await crypto.subtle.digest("SHA-256", typeof x === "string" ? enc.encode(x) : x));
 const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+/** Dec 1 (Matthew, 2:49pm: "It's not letting me approve on my phone"): an iPhone only shows Face ID when it is asked
+ *  inside the tap itself. Hashing with crypto.subtle waits on the browser, so the challenge is hashed here, in plain JS,
+ *  and navigator.credentials.get runs before anything else is awaited. Same bytes as crypto.subtle (tested). */
+function sha256Sync(x){ const m = typeof x === "string" ? enc.encode(x) : new Uint8Array(x), K = sha256Sync.K || (sha256Sync.K = (() => {
+    const k = [], p = []; for (let n = 2; p.length < 64; n++){ if (p.every(q => n % q)) p.push(n); }
+    for (const q of p) k.push((Math.cbrt(q) % 1) * 4294967296 >>> 0); return k; })());
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const L = m.length, n = ((L + 9 + 63) >> 6) << 6, b = new Uint8Array(n); b.set(m); b[L] = 0x80;
+  const dv = new DataView(b.buffer); dv.setUint32(n - 8, Math.floor(L / 536870912)); dv.setUint32(n - 4, (L * 8) >>> 0);
+  const w = new Uint32Array(64), r = (v, c) => (v >>> c) | (v << (32 - c));
+  for (let o = 0; o < n; o += 64){
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) w[i] = (w[i - 16] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10))) >>> 0;
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++){ const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = bb; bb = a; a = (t1 + t2) >>> 0; }
+    [a, bb, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; }); }
+  const out = new Uint8Array(32), od = new DataView(out.buffer); H.forEach((v, i) => od.setUint32(i * 4, v)); return out; }
 const challengeText = (cid, ts, op, lines) => ["mileset-hq-approve-v1", String(cid), String(Math.trunc(ts)), String(op), ...lines.map(String)].join("\n");
 /** the six digits HQ and Vesper's one-time Telegram card both show for a new passkey (same as passkey.code_of) */
 async function codeOf(spki){ const h = await sha256(spki), v = (h[0] * 16777216 + h[1] * 65536 + h[2] * 256 + h[3]) % 1e6, s = String(v).padStart(6, "0");
@@ -213,15 +231,22 @@ async function faceId(challenge){ const mine = myKeys();
   const r = c.response; return {id: c.id, cdj: b64u(r.clientDataJSON), ad: b64u(r.authenticatorData), sig: b64u(r.signature)}; }
 /** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
  *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
+// Dec 1: every check before Face ID is synchronous, so Face ID is asked inside his tap (an iPhone drops it otherwise).
+// S.faceErr keeps the last reason Face ID didn't run, in plain words, for the Approvals tab to show.
+const FACE_WHY = {NotAllowedError: "Face ID was cancelled, timed out, or this phone has no HQ passkey for this address",
+  SecurityError: "this address isn't one HQ's passkeys are for", InvalidStateError: "this phone's passkey isn't usable here",
+  AbortError: "Face ID was interrupted", NotSupportedError: "this browser can't do passkeys"};
 async function sendSigned(cmd, label, op, lines){
-  if (!(await keys())){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
+  if (!keyStr() || !crypto.subtle){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
   if (S.box.on === false){ toast("HQ's command link is off right now, so this still goes through Telegram.", "warn"); return null; }
   if (navigator.onLine === false){ toast("You're offline. Approvals aren't queued: try again when you're back.", "warn"); return null; }
   const id = uuid(), ts = Date.now(), rec = {id, at: ts, label, st: "sending", tier: 2, mem: true, op: op || cmd.t};
   let pk = null;
-  if (op){ if (!faceIdHere()){ toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
-    try { pk = await faceId(await sha256(challengeText(id, ts, op, lines || []))); }
-    catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID was cancelled. Nothing was sent." : "Face ID didn't work here. Nothing was sent.", "warn"); return null; } }
+  if (op){ if (!faceIdHere()){ S.faceErr = {at: Date.now(), why: "this browser can't do Face ID"}; toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
+    try { pk = await faceId(sha256Sync(challengeText(id, ts, op, lines || []))); S.faceErr = null; }
+    catch(e){ const n = (e && e.name) || "Error"; S.faceErr = {at: Date.now(), name: n, why: FACE_WHY[n] || "the phone said " + n};
+      toast(n === "NotAllowedError" ? "Face ID didn't finish. Nothing was sent." : "Face ID didn't work here (" + S.faceErr.why + "). Nothing was sent.", "warn"); emit(); return null; } }
+  if (!(await keys())){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
   rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd, ...(pk ? {pk} : {})};
   S.sig.unshift(rec); S.sig = S.sig.slice(0, 20); emit();
   await post(rec);
@@ -326,6 +351,6 @@ function model(){
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
           feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, enroll, faceIdHere, challengeText, codeOf, sha256, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, enroll, faceIdHere, challengeText, codeOf, sha256, sha256Sync, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();
