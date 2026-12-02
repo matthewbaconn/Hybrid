@@ -297,6 +297,22 @@ async function run(){
   check(await page.evaluate(() => { const b = document.querySelector("#apv .bulk"); return !!b && getComputedStyle(b).position === "sticky"; }), "on a phone, Approve all stays at the bottom of the screen while the list scrolls");
   check(/with Face ID/.test(await txt("[data-ap=all]")) && (await page.locator("#t-approvals").count()) > 0 && !/Windows Hello/.test(await page.innerText("#t-approvals")), "on the iPhone the buttons say Face ID");
 
+  // 9a. Dec 2, 5:54 PM (Matthew: "every time I scroll on the app it just moves me and refreshes"): HQ redraws as its
+  // numbers change ("seen 12s ago" changes every second). On the phone, a redraw must patch the page in place: the same
+  // elements stay, the page stays where he scrolled it, and the swiped strip of status dots at the top stays put.
+  for (const tab of ["overview", "approvals"]){
+    await page.click(`#tabs [data-tab=${tab}]`); await page.waitForTimeout(400);
+    const r = await page.evaluate(async t => { document.body.style.paddingBottom = "3000px"; scrollTo(0, 300); await new Promise(z => setTimeout(z, 50));
+      const pane = document.querySelector("#t-" + t), els = [...pane.querySelectorAll("*")], b = document.querySelector("#beats"), bk = [...b.children];
+      b.style.maxWidth = "160px"; b.scrollLeft = 40; const bl = b.scrollLeft, y0 = scrollY, h0 = pane.innerHTML, bh0 = b.innerHTML;
+      const id0 = HQ.S.telId; HQ.S.telId = 1e9;              // hold this heartbeat, and age it: "seen Ns ago" changes on every redraw
+      for (let k = 0; k < 6; k++){ HQ.S.tel.at -= 7; await HQ.syncNow(); await new Promise(z => setTimeout(z, 1100)); }
+      HQ.S.telId = id0;
+      const out = {kept: els.filter(e => e.isConnected).length, total: els.length, y0, y: scrollY, redrawn: pane.innerHTML !== h0 || b.innerHTML !== bh0, beats: bk.every(e => e.isConnected), bl, bl2: b.scrollLeft};
+      document.body.style.paddingBottom = ""; b.style.maxWidth = ""; scrollTo(0, 0); return out; }, tab);
+    check(r.redrawn && r.total > 5 && r.kept >= 0.9 * r.total && Math.abs(r.y - r.y0) < 2 && r.y0 > 0 && r.beats && r.bl2 === r.bl,
+      `${tab}: on a phone, a redraw keeps the page where he scrolled it and its elements in place (${r.kept}/${r.total} kept, scroll ${r.y0}→${r.y}, dots strip ${r.bl}→${r.bl2}${r.redrawn ? "" : ", nothing redrew"})`); }
+
   // 10. Dec 2 (Matthew: "can we set it up so on my windows desktop I can approve all"): his Windows PC gets its own
   // passkey (Windows Hello), vouched for once by his iPhone over the browser's QR code; after that Approve all on the
   // PC signs with Windows Hello. The phone's passkey is copied into a roaming ("usb") authenticator standing in for the phone over QR (this Chromium has no virtual "cable") on the PC.

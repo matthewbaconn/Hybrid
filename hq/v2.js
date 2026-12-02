@@ -16,6 +16,28 @@ const DAY_CAP = 5, ACTIONS_CAP = 2000;
 function dur(ms){ if (!(ms > 0)) return "now"; const m = Math.round(ms / 60e3), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
   return d ? d + "d " + h + "h" : h ? h + "h " + mm + "m" : mm + "m"; }
 function agoS(sec){ return sec < 60 ? Math.round(sec) + "s ago" : sec < 3600 ? Math.round(sec / 60) + " min ago" : sec < 86400 ? Math.round(sec / 3600) + " h ago" : Math.round(sec / 86400) + " days ago"; }
+// Dec 2, 5:54 PM (Matthew: "every time I scroll on the app it just moves me and refreshes"): a tab used to be rebuilt
+// from scratch whenever any of its text changed, and "seen 12s ago" changes every second, so every few seconds the whole
+// page under his thumb was thrown away and drawn again (a swiped strip snapped back, pictures reloaded, a scroll in
+// progress stopped or jumped). morph() changes only what is different and keeps every other element as it is.
+// Kept as they are: a canvas, anything marked data-live (a clock that ticks by itself), the state a script sets at run
+// time (data-on, data-hi, data-c, and a style that only sets --custom properties), and what is typed in a field.
+const MKEEP = new Set(["data-on", "data-hi", "data-c"]);
+function morph(el, html){ const t = document.createElement("template"); t.innerHTML = html; mKids(el, t.content); }
+function mSame(a, b){ return a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.tagName === b.tagName && (a.id || "") === (b.id || "") && (a.getAttribute("data-k") || "") === (b.getAttribute("data-k") || "")
+  && (a.getAttribute("data-apid") || "") === (b.getAttribute("data-apid") || ""))); }
+function mKids(a, b){ const B = [...b.childNodes];
+  for (let i = 0; i < B.length; i++){ const n = B[i], o = a.childNodes[i];
+    if (!o) a.appendChild(n); else if (mSame(o, n)) mNode(o, n); else a.replaceChild(n, o); }
+  while (a.childNodes.length > B.length) a.removeChild(a.lastChild); }
+function mNode(o, n){
+  if (o.nodeType !== 1){ if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  if (o.tagName === "CANVAS") return;
+  for (const {name} of [...o.attributes]) if (!n.hasAttribute(name) && !MKEEP.has(name) && !(name === "style" && /^\s*(--[\w-]+\s*:[^;]*;?\s*)+$/.test(o.getAttribute("style") || ""))) o.removeAttribute(name);
+  for (const {name, value} of [...n.attributes]) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+  if (o.tagName === "INPUT" && (o.type === "checkbox" || o.type === "radio")) o.checked = n.hasAttribute("checked");
+  if (o.tagName === "TEXTAREA" || o.hasAttribute("data-live")) return;      // typed text, or a clock that ticks by itself
+  mKids(o, n); }
 function nextMonday(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d.getTime(); }
 // plain words for anything that arrives as a raw key (snake_case, short codes, ISO dates)
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -132,9 +154,9 @@ function bars(days, valIdx, cls, what){ const v = days.map(d => +d[valIdx] || 0)
       `<div class="col" title="${esc(lbl(i) + ": " + fmt(x))}"><span class="val${x ? "" : " z"}">${esc(fmt(x))}</span><i class="${x ? "" : "zero"}" style="height:${x ? Math.max(3, Math.round(top * x / mx)) : 1.5}%"></i></div>`).join("")}</div>
     <div class="axis"><span>${esc(lbl(0))}</span>${n > 4 ? `<span>${esc(lbl(mid))}</span>` : ""}<span>${esc(lbl(n - 1))}</span></div></figure>`; }
 
-function drawBar(){ $("#beats").innerHTML = M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join("");
+function drawBar(){ morph($("#beats"), M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join(""));
   const a = S.hsAt || S.telAt || S.at; $("#synced").textContent = S.busy ? "Syncing…" : a ? "Updated " + ago(a) : "";
-  $("#alerts").innerHTML = M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join(""); }
+  morph($("#alerts"), M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join("")); }
 
 // ---------- Tab 1: Overview ----------
 function vBrief(){ const g = M.gate.length, urgent = M.alerts.filter(a => a.h === "bad").length, night = new Date(); night.setHours(-3, 0, 0, 0);
@@ -779,7 +801,7 @@ function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => 
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
   const typed = {}; for (const i of $$("input[id^=ask-], input[id^=ap-]", el)) typed[i.id] = i.value;
   const box = UI.tab === "office" ? officeBox(el) : el;          // the live board sits above the office and is patched in place, never redrawn
-  const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; box.innerHTML = html;
+  const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; morph(box, html);
     for (const id in typed){ const i = $("#" + id); if (i) i.value = typed[id]; }
     if (keep){ const i = $("#" + keep.id); if (i){ i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch(e){} } } }
   if (UI.tab === "office" && HQ.board) try { HQ.board.draw($("#lb"), boardCtx()); } catch(e){ console.error(e); }
@@ -849,5 +871,5 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();
