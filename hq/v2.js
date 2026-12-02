@@ -351,9 +351,15 @@ function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting
 function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
+// Dec 1 (Matthew's master directive): the roadmap's Directive checklist, inside the Growth workers card (no new board).
+// Vesper sends it as hq2.directive: [{id, text, done: "YYYY-MM-DD" or ""}], ticked in the relay's ceo/directive.json.
+function vDirective(){ const D = Array.isArray(M.h2 && M.h2.directive) ? M.h2.directive : []; if (!D.length) return "";
+  const n = D.filter(x => x.done).length;
+  return `<h3 id="directive">Directive checklist</h3><p class="xs mut" style="margin:0 0 6px">${esc(n)} of ${esc(D.length)} done. Your Dec 1 directive, from the roadmap.</p>` +
+    D.map(x => `<div class="drow" style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span aria-hidden="true">${x.done ? "✓" : "○"}</span><span${x.done ? ' class="mut"' : ""}>${esc(x.text)}${x.done ? ` <span class="xs dim">· done ${esc(dayLbl(x.done))}</span>` : ""}</span></div>`).join(""); }
 function vScore(){ const sc = M.sc;
   let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
-  if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
+  if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + vDirective() + `</section>`;
   // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number.
   // Growth workers (Vesper #399, Dec 1) carry their number as text in `num` ("5 sign-ups, 2 first workouts"): show it as is.
   const txt = x => typeof x === "string" && x.trim() ? x.trim() : null;
@@ -363,7 +369,7 @@ function vScore(){ const sc = M.sc;
   for (const x of (sc.retired || [])) if (!L.some(l => l.c.key === (x.key || x))) L.push({c: {name: x.name || x.key || x, kpi: {}}, v: 0, of: 0, r: 0, prog: 0, ret: true});
   h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.num ? esc(x.num) : x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
     <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p></div>`).join("");
-  return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.</p>` : ""}</section>`; }
+  return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.</p>` : ""}${vDirective()}</section>`; }
 function vChannels(){ const so = M.h2.social || {}, sig = M.P && M.P.soc && M.P.soc.ig, fol = sig && sig.followers != null ? [sig.followers, String(sig.read || "").slice(0, 10)] : so.ig_followers, ads = so.ads;
   let h = `<section class="card" id="channels"><h2>Social accounts</h2><p class="sub">Mileset's post queue, Meta ads and TikTok. Followers and posts are in Social media above.</p><div class="kv">
     <div><span>Instagram followers</span><b class="num">${fol ? esc(fol[0]) : "–"}</b><span>${fol ? "counted " + esc(dayLbl(fol[1])) : "not counted yet"}</span></div>

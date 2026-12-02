@@ -158,6 +158,28 @@ Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one time
 - Vesper logs installs, scorecard refreshes, device results and every team report there on its own.
 - Site visit counts include Matthew's own visits unless they're filtered; never draw conversion rates from them.
 
+## Master directive (Dec 1, 2026): shared rules for every worker
+Matthew's master directive of Dec 1. Every worker, scheduled routine and Vesper job follows these, on top of the rules
+above; they never loosen them. The roadmap's "Directive checklist" (Vesper read_roadmap, also in HQ's Growth workers
+card) tracks what's done. Same text in vesper-relay `vesper/CLAUDE.md`.
+1. Duet is Matthew's one front door; Vesper is the engine. No duplicate workers, memory, boards, dashboards or assistants.
+2. Zero added spend: no paid hosting, subscriptions, API credits or hardware. Use the cheapest capable method:
+   conventional automation first, then Haiku for routine work, Sonnet for drafting and analysis, Opus only for strategy.
+3. Before building, check the tools already connected (Windsor, vidIQ, Meta Ads read-only, Canva, Buffer, Claude Docs,
+   skills). Log tool use so its benefit can be measured.
+4. No new worker unless there is a real capability gap. Workers are measured by results on the scorecard. Every test has
+   a pass line and a stop line before it starts.
+5. Lessons go into Vesper; retired angles are never repeated; read the roadmap and recent events instead of old build lists.
+6. Never ask Matthew twice about something he already decided. Quote his original yes in briefs. Consolidate approvals
+   in HQ. Use second-worker review where his rules allow it.
+7. Nothing reaches Matthew through Telegram or Vesper's alert tool. Post in Duet or the HQ inbox, only when he's needed.
+8. Keep every safeguard: his yes first for spending, public posts, accepting terms, new accounts, installs or settings on
+   his devices, account security, and sending unreleased information outside. Never weaken your own permissions. Never
+   use the Meta ad account he ruled out (see the private vesper-relay notes). Never paste secrets or member emails.
+9. Real growth beats infrastructure: sign-ups, first workouts and retention come before new tooling. Report through the
+   7:30 brief and Sunday review.
+Member emails stay paused: no worker drafts or sends member mail.
+
 ## How you work
 - You (Opus/Sonnet) own strategy, architecture and real feature work with Matthew.
 - Hand routine work to the Haiku subagents in `.claude/agents/` to save his Pro limit:
@@ -166,7 +188,9 @@ Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one time
   `vesper-comms` (members, email). Run independent agents in parallel. Give each a tight brief.
 - Code edits: targeted `Edit`s, never full-file rewrites. Test before shipping:
   `cd api && npx wrangler dev --port 8787 --local-upstream localhost:8787`, then
-  `LOCAL=1 SITE=<local copy> node tests/e2e.mjs`. Keep the design: dark, maroon #800000, red #BE383E.
+  `LOCAL=1 SITE=<local copy> node tests/e2e.mjs`. Keep the design: colors come from the "Look v2"
+  palette in the Mileset Voice Guide Doc (https://claude.ai/artifact/3F9uMimca4WmRYynAVzSDQ), the single source; never hard-code
+  a palette from memory. The live app's look changes only when Matthew asks.
 - Background checks with `/loop` go to Haiku agents (usually `vesper-infra`), never the main session.
 - Hygiene: suggest `/clear` when switching between coding and marketing work, and `/mcp` to switch off
   Buffer/Meta Ads while coding.
