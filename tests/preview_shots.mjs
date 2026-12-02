@@ -88,7 +88,7 @@ const SCENES = {
   },
   // a member whose workouts came in faster than target: Today, then Plan details > Training paces
   async paces(view){
-    const j = await fastMember(), {p, ctx} = await page(view, j, {"hy-nask": String(Date.now())});
+    const j = await fastMember(), {p, ctx} = await page(view, j, {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(j.activities.map(a => a.id))});
     if (await p.$(".autoc")) await show(p, ".autoc");
     await shot(p, "paces-today-" + view);
     await p.evaluate(() => go("t-paces")); await p.waitForTimeout(700);
