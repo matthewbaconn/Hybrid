@@ -110,7 +110,7 @@
 <header>
   <a class="brand" href="./"><span></span>Mileset</a>
   <h1>Privacy<br>Policy</h1>
-  <p class="meta">Effective November 17, 2026</p>
+  <p class="meta">Effective December 1, 2026</p>
   <div class="summary">
     <p>Mileset uses your training data to build and adjust your plan. We don't sell your data, we don't show ads, and you can disconnect Garmin or Strava or delete your account at any time.</p>
   </div>
@@ -157,6 +157,7 @@
     <p>If you set a city or share your location for the weather, we store an approximate position (rounded to about a kilometre) with your settings. If you turn on phone GPS during a workout, your position is used on your phone to measure distance; the route isn't saved. Routes from Garmin or Strava activities are stored as described above.</p>
     <h3>Website visits</h3>
     <p>We count how many times each page of the website is opened per day. It's a counter only: no cookies, no IP address, nothing about you. Mileset doesn't use advertising cookies. The public website (milesetapp.com, not the app) also uses Microsoft Clarity to see how people use its pages, such as where they click and how far they scroll, so we can make the website clearer. Clarity sets its own cookies and Microsoft handles that data under its own privacy statement. The one exception is a cookie our own team sets on its own browsers so that our visits aren't counted; it holds the same value for everyone and never reaches your browser unless you open a page with ?count=off.</p>
+    <p>To see whether Mileset is working for people, our server tells PostHog, a product analytics service, when an account is created (with the link it came from, such as an Instagram post) and when a member logs a workout by hand in Mileset (only the kind of workout, such as a run). PostHog gets a coded ID that can't be turned back into your account, never your name, email, internet address or workout numbers, and never anything from Garmin or Strava. No PostHog script or cookie runs in the app or on the website.</p>
   </section>
 
   <section id="use">
@@ -206,6 +207,14 @@
     <div class="provider">
       <strong>Garmin and Strava</strong>
       <p>Provide your data to Mileset only when you connect them. Their own privacy policies cover how they handle your data.</p>
+    </div>
+    <div class="provider">
+      <strong>PostHog</strong>
+      <p>Product analytics. Receives a coded ID, when an account was created and the link it came from, and the kind of workout when you log one by hand. Never your name, email, internet address, workout numbers, or any Garmin or Strava data.</p>
+    </div>
+    <div class="provider">
+      <strong>Sentry</strong>
+      <p>Error reports. When Mileset's server hits an error, Sentry receives the kind of error and where in our code it happened, with email addresses, links, codes and internet addresses removed. It isn't sent your account details or the request you made.</p>
     </div>
     <div class="provider">
       <strong>Resend</strong>

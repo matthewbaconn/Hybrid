@@ -81,10 +81,15 @@ catch(e){ failed++; console.log("::error::visitor-kind test failed"); }
 // The Clarity tag test (Dec 1) rides along for the same reason: website only, off without an ID, never our own browsers.
 try { execFileSync("node", [new URL("./clarity.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::clarity tag test failed"); }
+// The PostHog/Sentry test (Dec 1) rides along for the same reason: off without keys, never Strava/Garmin, scrubbed errors.
+try { execFileSync("node", [new URL("./growth_tools.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::growth tools test failed"); }
 // The milesetapp.com move tests (Nov 21) ride along for the same reason: which address serves what, and the Worker side
 // (mail fallback, the switch, CORS for both domains, reset links, /api/home) on its own local API.
 try { execFileSync("node", [new URL("./domains.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::domain move test failed"); }
+try { execFileSync("node", [new URL("./security.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::security headers test failed"); }
 try { execFileSync("node", [new URL("./domain_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::domain mail test failed"); }
 // The Garmin backfill test (Nov 23, incident fail-other) rides along for the same reason, on its own local API.
