@@ -195,6 +195,8 @@ async function run(name, ctxOpt, phone){
   check(/Haven't trained yet/.test(ms) && /\b7\b/.test(ms) && /first-workout email to 6/.test(ms) && !/Stage All Nudges/i.test(ms), T("What we're missing: stalled count, no Stage All Nudges button"));
   check(/can't see yet/.test(ms) && /Meta Ads/.test(ms) && /MRR/.test(ms), T("What we're missing: missing data pipes listed"));
   check(/Anything broken/.test(ms) && /(Nothing is broken|Nothing is blocked)/.test(ms), T("What we're missing: blockers in one sentence"));
+  const msReady = await page.evaluate(() => HQ.v2.missing({ready: true, missing: [], blocked: false}));
+  check(!/Meta Ads/.test(msReady) && /MRR/.test(msReady), T("What we're missing: once Vesper reports its Meta keys, Meta Ads leaves the can't-see list"));
   const ad = await txt("#ads-setup"), pill = k => page.locator(`#ads-setup p:has(code:text-is("${k}")) .pill`).innerText();
   check(/One step/.test(ad) && /META_ADS_TOKEN/.test(ad) && /META_AD_ACCOUNT_ID/.test(ad) && /META_PAGE_ID/.test(ad) && !/\d{9,}/.test(ad), T("What we're missing: the Meta ads setup card names the 3 server keys (no account numbers)"));
   check(await pill("META_ADS_TOKEN") === "Missing" && await pill("META_AD_ACCOUNT_ID") === "Missing" && await pill("META_PAGE_ID") === "Set", T("setup card: each key shows Missing or Set from Vesper's own report"));
