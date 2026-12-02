@@ -35,6 +35,11 @@ const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must r
 class HttpError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
 
 async function sha256(s){ return hex(await crypto.subtle.digest("SHA-256", enc.encode(s))); }
+// Dec 1: true when Vesper's server key signed msg (Ed25519, public half VESPER_ADMIN_PUB). False on anything odd.
+async function vesperSigned(env, msg, sig){
+  try { const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(env.VESPER_ADMIN_PUB), c => c.charCodeAt(0)), {name: "Ed25519"}, false, ["verify"]);
+    return await crypto.subtle.verify({name: "Ed25519"}, key, Uint8Array.from(atob(sig), c => c.charCodeAt(0)), new TextEncoder().encode(msg)); }
+  catch(e){ return false; } }
 async function hashPassword(password, salt){
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000}, key, 256);
@@ -1049,6 +1054,7 @@ async function cron(env, ctx){
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + errName(e)));
   // HQ mailbox housekeeping: commands and confirmations are kept two days (the latest "state" row stays)
   await env.DB.prepare("DELETE FROM hq_box WHERE d NOT IN ('state', 'tel') AND created < ?").bind(new Date(Date.now() - 2 * 864e5).toISOString()).run().catch(() => {});
+  await env.DB.prepare("DELETE FROM hq_ok WHERE created < ?").bind(new Date(Date.now() - 2 * 864e5).toISOString()).run().catch(() => {});   // approve links: two days
   // once a day (after 4 am local) refresh the next 7 days of workouts on each athlete's Garmin
   for (const {user_id} of (await env.DB.prepare("SELECT user_id FROM garmin_links WHERE permissions LIKE '%WORKOUT_IMPORT%'").all()).results){
     try { const L = localNow((await settingsOf(env, user_id)).tz); if (L.hm >= "04:00" && await once(env, user_id, "gwork", L.date)) await garminWorkouts(env, user_id); }
@@ -1753,6 +1759,57 @@ async function route(req, env, path, ctx){
     await logEvent(env, "welcome_resend", true, "admin");
     return {ok: true, sent: true};
   }
+  // One-change approve links (Matthew, Dec 1, 2026, 3:01 PM: "I should just be able to say do this, and it gets done").
+  // The chat sends a plain description, pictures and one link per change; the link opens hq/ok/, which shows that one
+  // change and asks his Face ID for it. This Worker only carries the pieces and can't approve anything:
+  // - only Vesper can open a link (Ed25519 with VESPER_ADMIN_PUB, within 5 minutes, each signature once), for at most
+  //   30 minutes, and the record it signs is shown as signed (the page checks the signature itself);
+  // - a link is stored by the SHA-256 of its secret part, so this table never holds a working link;
+  // - the page's Face ID answer is kept once (the first one wins) and only before the link runs out; Vesper reads it,
+  //   checks the passkey against its OWN copy of what was asked (never this table's), and only then approves;
+  // - Vesper's result is signed too. Nothing here can change the approval list, ship, install or deploy.
+  if (M === "POST" && (path === "/api/hq/ok" || path === "/api/hq/ok/result")){
+    if (!env.VESPER_ADMIN_PUB) throw new HttpError(503, "Approve links aren't set up.");
+    const b = await body(req), h = String(b.h || ""), ts = String(b.ts || ""), nonce = String(b.nonce || ""), sig = String(b.sig || "");
+    const isRes = path.endsWith("/result"), doc = String((isRes ? b.res : b.rec) || ""), exp = String(b.exp || "");
+    if (!/^[a-f0-9]{64}$/.test(h) || !/^\d{10}$/.test(ts) || !/^[a-f0-9]{16,64}$/.test(nonce) || !/^[A-Za-z0-9+/=]{80,100}$/.test(sig)
+        || !doc || doc.length > (isRes ? 2000 : 90000) || (!isRes && !/^\d{10}$/.test(exp))) throw new HttpError(400, "Bad request.");
+    try { JSON.parse(doc); } catch(e){ throw new HttpError(400, "Bad request."); }
+    const now = Date.now() / 1000;
+    if (Math.abs(now - Number(ts)) > 300) throw new HttpError(401, "Expired.");
+    if (!isRes && (Number(exp) <= now || Number(exp) > now + 1860)) throw new HttpError(400, "A link lasts 30 minutes at most.");
+    const msg = isRes ? `mileset-admin-v1|okres|${h}|${ts}|${nonce}|${await sha256(doc)}` : `mileset-admin-v1|okrec|${h}|${exp}|${ts}|${nonce}|${await sha256(doc)}`;
+    if (!(await vesperSigned(env, msg, sig))){ await limit(env, "hqok:" + (req.headers.get("CF-Connecting-IP") || "x")); throw new HttpError(401, "Not signed by Vesper."); }   // only failed tries count
+    try { await env.DB.prepare("INSERT INTO admin_log (sig_hash, kind, user_id, at) VALUES (?, ?, ?, ?)").bind(await sha256(sig), isRes ? "okres" : "okrec", h.slice(0, 16), new Date().toISOString()).run(); }
+    catch(e){ throw new HttpError(409, "That request was already used."); }
+    if (isRes){
+      const r = await env.DB.prepare("UPDATE hq_ok SET res = ? WHERE h = ? AND res IS NULL").bind(doc, h).run();
+      if (!r.meta.changes) throw new HttpError(409, "No link waiting for a result.");
+      return {ok: true}; }
+    const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM hq_ok WHERE expires > ? AND ans IS NULL").bind(new Date().toISOString()).first();
+    if (open.n >= 20) throw new HttpError(429, "Too many open links. Use the ones already sent, or let them run out.");
+    try { await env.DB.prepare("INSERT INTO hq_ok (h, rec, sig, created, expires) VALUES (?, ?, ?, ?, ?)")
+      .bind(h, doc, JSON.stringify({ts, nonce, exp, sig}), new Date().toISOString(), new Date(Number(exp) * 1000).toISOString()).run(); }
+    catch(e){ throw new HttpError(409, "That link already exists."); }
+    return {ok: true}; }
+  const okg = path.match(/^\/api\/hq\/ok\/([a-f0-9]{64})$/);
+  if (okg && M === "GET"){
+    const row = await env.DB.prepare("SELECT rec, sig, ans, res, expires FROM hq_ok WHERE h = ?").bind(okg[1]).first();
+    if (!row) throw new HttpError(404, "That link isn't there (wrong, or more than two days old).");
+    return {rec: row.rec, signed: JSON.parse(row.sig), ans: row.ans ? JSON.parse(row.ans) : null, res: row.res || null,
+      expires: row.expires, open: !row.ans && row.expires > new Date().toISOString(), now: new Date().toISOString()}; }
+  if (M === "POST" && path === "/api/hq/ok/answer"){
+    await limit(env, "hqokans:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), t = String(b.t || ""), a = b.ans;
+    if (!/^[a-f0-9]{64}$/.test(t) || !a || typeof a !== "object") throw new HttpError(400, "Bad request.");
+    const pk = {id: String(a.id || ""), cdj: String(a.cdj || ""), ad: String(a.ad || ""), sig: String(a.sig || "")};
+    if (!Object.values(pk).every(v => /^[A-Za-z0-9_-]{8,3000}$/.test(v))) throw new HttpError(400, "Bad request.");
+    const h = await sha256(t), now = new Date().toISOString();
+    const r = await env.DB.prepare("UPDATE hq_ok SET ans = ? WHERE h = ? AND ans IS NULL AND expires > ?").bind(JSON.stringify(pk), h, now).run();
+    if (!r.meta.changes){
+      const row = await env.DB.prepare("SELECT ans, expires FROM hq_ok WHERE h = ?").bind(h).first();
+      throw new HttpError(row ? 409 : 404, !row ? "That link isn't there." : row.ans ? "This link was already used." : "This link ran out. Ask for a new one in the chat."); }
+    return {ok: true}; }
   if (M === "POST" && path === "/api/password/forgot"){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), email = String(b.email || "").trim().toLowerCase().slice(0, 200);
