@@ -394,6 +394,7 @@ button{cursor:pointer}
 .wrng{margin-left:auto;display:flex;gap:2px;background:var(--sunk);border-radius:6px;padding:2px}.wrng button{border:0;background:none;color:var(--muted);font:600 12px var(--f-body);padding:5px 9px;border-radius:5px}.wrng button.on{background:var(--card,#1a1d24);color:var(--ink)}
 .wsum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 8px;font-size:13px;color:var(--muted)}.wsum b{color:var(--ink);font:700 16px var(--f-display)}
 .nask{text-align:center;padding-top:26px}.nask h2{font:700 21px/1.2 var(--f-display);margin:12px 0 8px}.nask p{color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 18px}.nask .btn+.btn{margin-top:8px}
+.nask-or{font-size:13.5px!important;margin:16px 0 8px!important}
 .nask-i{width:54px;height:54px;margin:0 auto;border-radius:14px;background:var(--accent);display:grid;place-items:center;color:#fff}.nask-i svg{width:26px;height:26px}
 .mlist li{align-items:flex-start}.mlist .fi span{display:block}.mtags{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .cityrow{display:flex;gap:8px}.cityrow input{flex:1;min-width:0}.cityrow .btn{flex:none;padding:0 12px;font-size:14px}
@@ -1202,7 +1203,7 @@ function loadAccount(j){
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = j.strava || strava; garmin = j.garmin || {available: false, connected: false, last_push: null};
-  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; isOwner = !!j.owner; feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
+  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
   const dr = plan ? null : setupDraft.get(me.id);
@@ -1248,6 +1249,11 @@ const weightNow = () => { const a = avgWeight(TODAY); return a || (plan && plan.
 const avgWeight = end => HP.avgW(weights, end);
 const {ADJ} = HP;
 let dev = {};
+// Dec 1 (Matthew: "make sure you're not tracking my visits"): when the owner is signed in, mark this browser as ours (the
+// ?count=off switch, re-sent weekly) so the website's visit count never includes Matthew's own phone or laptop.
+function markOwnBrowser(){ try { if (!/(^|\.)(milesetapp|hybrdrunning)\.com$/.test(location.hostname)) return;
+  if (Date.now() - (+localStorage.getItem("hp-own-at") || 0) < 7 * 864e5) return; localStorage.setItem("hp-own-at", String(Date.now()));
+  fetch("/?count=off", {cache: "no-store", credentials: "same-origin", redirect: "manual"}).catch(() => {}); } catch(e){} }
 function devMap(list){ if (!list) return null; const m = {}; list.forEach(x => m[x.date] = x); return m; }                                // date -> {sleep_h, rhr, hrv, steps, active_cal} from Apple Health
 const sigOn = d => HP.devSignals(dev, d);
 const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig);
@@ -4229,7 +4235,7 @@ function settingsScreen(k){
   if (k === "set-email") return acctForm("email");
   if (k === "set-password") return acctForm("password");
   if (k === "set-account") return '<section class="card" style="--tone:var(--crit)"><div class="card-h"><span class="lbl">Delete account</span></div><p class="sub">Removes your plan, food, workouts and everything else for good. This can\'t be undone.</p><button class="btn block" type="button" data-act="delacct" style="color:var(--crit)">Delete my account</button></section>';
-  if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>';
+  if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>' + (plan ? '<section class="card"><div class="card-h">' + ic("cal") + '<span class="lbl">Your calendar</span></div><p class="sub">Put the next 2 weeks of workouts in your phone\'s calendar, each at your usual run time (' + esc(hr12(+String(uset.run_time || "07:00").slice(0, 2))) + ') with an alert 30 minutes before. Change the time in Settings > Coaching and training > Running. After you change your plan, add them again.</p>' + calBtn("block") + '</section>' : '');
   if (k === "set-watch") return watchWorkoutsHtml() + healthHtml() + (garmin.connected ? '<button class="btn block" type="button" data-act="gmdisc">Disconnect Garmin</button>' : '') +
     (strava.connected ? '<button class="btn block" type="button" data-act="stdisc">Disconnect Strava' + (strava.name ? ' (' + esc(strava.name) + ')' : '') + '</button>' : '');
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
@@ -4353,7 +4359,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "150";
+const APP_VERSION = "152";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4475,9 +4481,10 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-01.2";
+const NEW_ID = "2026-12-02";
 const NEWS = [
-  ["bolt", "Quicker plan setup", "Training for a race? Height and age are optional on the Your body step now: skip them to get your plan faster, and add them any time in Settings > Account and profile for sharper calorie targets.", null, null, "2026-12-01.2"],
+  ["bolt", "Quicker plan setup", "Training for a race? Height and age are optional on the Your body step now: skip them to get your plan faster, and add them any time in Settings > Account and profile for sharper calorie targets.", null, null, "2026-12-02"],
+  ["cal", "Your workouts in your calendar", "Open Settings > Notifications and tap Add workouts to my calendar. The next 2 weeks of workouts go into your phone's calendar at your usual run time, each with an alert 30 minutes before.", "set-notif", null, "2026-12-01.3"],
   ["spark", "Tell your coach what you want", "Starting a plan, or changing yours in Settings > Race, training days and lifting? Type something like \"get strong and get faster\" or \"run 10 miles a week and lose weight\" and tap Fill it in. Setup fills itself in and shows what it understood, so you can change anything.", "settings", null, "2026-11-30.4"],
   ["cal", "Lay out your own week", "Open Settings > Race, training days and lifting and go to the last step. Tick Run, Lift or both for each day, leave a day blank to rest, and the plan follows it exactly, runs and lifts on the same day included.", "settings", null, "2026-11-30.3"],
   ["help", "One quick question after your first week", "A week after you join, Today asks what almost made you quit (or what's kept you from starting). One tap, and it points you to what helps: a lighter plan, a pause, today's workout or linking your watch.", null, null, "2026-11-30.2"],
@@ -4554,6 +4561,42 @@ function wnPill(on){
   const b = document.createElement("button"); b.id = "wnpill"; b.type = "button"; b.dataset.act = "wnback"; b.innerHTML = '‹ Back to What\'s new';
   document.body.appendChild(b);
 }
+/* Add my workouts to my calendar (Dec 1, 2026 feature audit + scout: "see planned workouts in my phone's calendar and
+   get reminded at the time I'll train" is a top wish in competitors' reviews, and on iPhone in a Safari tab Mileset can't
+   send reminders until it's on the Home Screen, so most new iPhone members leave Day 1 with no reminder at all).
+   Makes a calendar file of the next 14 days of workouts on the phone, each at the member's usual run time with a
+   30-minute alert, and hands it to the phone's calendar. Nothing is sent anywhere. One-time copy: after changing the
+   plan, add it again (same event ids, so calendars that support it update instead of duplicating). */
+const CAL_DAYS = 14;
+function calIcs(now){
+  const pad = n => String(n).padStart(2, "0"), esc2 = t => String(t).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n");
+  const rt = String(uset.run_time || "07:00"), hh = +rt.slice(0, 2) || 7, mm = +rt.slice(3, 5) || 0;
+  const stamp = new Date(now || Date.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const at = (d, m) => { const x = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), hh, mm + m); return x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate()) + "T" + pad(x.getHours()) + pad(x.getMinutes()) + "00"; };
+  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mileset//Workouts//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Mileset workouts"];
+  let n = 0;
+  for (let k = 0; k < CAL_DAYS; k++){
+    const d = addDays(TODAY, k), day = dayOf(d); if (!day || day.paused) continue;
+    day.sessions.forEach((s, i) => {
+      if (done[d + "-" + i]) return;
+      const t = estTime(s), min = s.type === "lift" ? s.min || 50 : t ? Math.max(20, Math.round(t / 300) * 5) : s.min || 45;
+      out.push("BEGIN:VEVENT", "UID:" + d + "-" + i + "@milesetapp.com", "DTSTAMP:" + stamp, "DTSTART:" + at(d, i * (min + 15)), "DTEND:" + at(d, i * (min + 15) + min),
+        "SUMMARY:" + esc2(s.title.split(" ·")[0] + " (Mileset)"), "DESCRIPTION:" + esc2((s.why ? s.why + " " : "") + "Open Mileset for the full workout: https://app.milesetapp.com/#today"),
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc2(s.title.split(" ·")[0]), "TRIGGER:-PT30M", "END:VALARM", "END:VEVENT");
+      n++;
+    });
+  }
+  out.push("END:VCALENDAR");
+  return {text: out.join("\r\n") + "\r\n", n};
+}
+function addToCal(){
+  if (!plan) return;
+  const c = calIcs(); if (!c.n){ toast("No workouts in the next 2 weeks to add."); return; }
+  const url = URL.createObjectURL(new Blob([c.text], {type: "text/calendar"})), a = document.createElement("a");
+  a.href = url; a.download = "mileset-workouts.ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast(c.n + " workouts for the next 2 weeks are on their way to your calendar, each with an alert 30 minutes before. Add them again after you change your plan.");
+}
+const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 function askNotif(first){
   if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back")) return;
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
@@ -4572,7 +4615,8 @@ function askNotif(first){
     : 'Get your readiness score when you wake up, a summary after each workout and a short Monday recap. You can change this any time in Settings.';
   b.innerHTML = '<div class="sheet nask" role="dialog" aria-modal="true" aria-labelledby="nask-h"><div class="nask-i">' + ic("bell") + '</div><h2 id="nask-h">' + h + '</h2><p>' + p + '</p>' +
     (denied ? '<button class="btn primary block" type="button" data-act="nasknot">OK</button>' : d1 ? '<button class="btn primary block" type="button" data-act="d1start" data-key="' + d1.key + '">Start Day 1 now</button><button class="btn block" type="button" data-act="' + (ios ? 'naskapp">Show me how' : 'naskyes">Turn on reminders') + '</button><button class="btn block" type="button" data-act="nasknot">Not now</button>'
-      : '<button class="btn primary block" type="button" data-act="' + (ios ? 'naskapp">Show me how' : 'naskyes">Allow') + '</button><button class="btn block" type="button" data-act="nasknot">Not now</button>') + '</div>';
+      : '<button class="btn primary block" type="button" data-act="' + (ios ? 'naskapp">Show me how' : 'naskyes">Allow') + '</button><button class="btn block" type="button" data-act="nasknot">Not now</button>') +
+    (first || ios ? '<p class="nask-or">Or put your workouts in your phone\'s calendar, with an alert before each one:</p>' + calBtn("block") : '') + '</div>';
   document.body.appendChild(b);
 }
 /* Activation (incident activation-none-trained, Nov 20, 2026: 3 of 13 members with a plan have trained, and only 2 of
@@ -5307,6 +5351,7 @@ document.addEventListener("click", ev => {
     api("POST", "/api/strava/disconnect").then(() => { strava.connected = false; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected."); }).catch(e => toast(e.message)); return;
   }
   if (act === "fday"){ captureFood(); fdate = addDays(fdate, +a.dataset.dir); if (fdate > TODAY) fdate = TODAY; fs.err = ""; fs.note = ""; render(); return; }
+  if (act === "calics"){ addToCal(); return; }
   if (act === "nasknot"){ closeMenu(); return; }
   if (act === "naskapp"){ closeMenu(); openInstall(); return; }
   if (act === "wndone"){ wnSeen(); wnPill(false); return; }

@@ -44,7 +44,9 @@ try {
        INSERT INTO done (user_id, key) VALUES ('${id.Twoweeks}', '${day(-18)}-0');
        INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-tw-2', '${id.Twoweeks}', 'strava', '${day(-10)}', 'run', 'Run', '${day(-10)}T12:00:00.000Z');
        INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-19)}-0');
-       INSERT INTO page_views (day, path, n) VALUES ('${day(-1)}', '/', 7), ('${day(-1)}', 'app:/', 3), ('${day(-30)}', '/', 99);
+       INSERT INTO page_view_kinds (day, path, kind, n) VALUES ('${day(-1)}', '/', 'mobile', 5), ('${day(-1)}', '/terms', 'desktop', 2), ('${day(-1)}', 'app:/', 'in-app', 3),
+         ('${day(-1)}', '/', 'bot', 40), ('${day(-1)}', '/', 'cloud', 6), ('${day(-1)}', '/', 'own', 4), ('${day(-1)}', '(scan)', 'scan', 3), ('${day(-1)}', '/wp-json', 'desktop', 5),
+         ('${day(-1)}', '/', 'other', 2), ('${day(-30)}', '/', 'mobile', 99);
        INSERT INTO hq_box (box, d, iv, ct, created) VALUES ('${BOX}', 'tel', '${IV}', '${CT}', '${new Date().toISOString()}');`);
   const before = JSON.stringify(sql("SELECT id, email, name, created FROM users ORDER BY id"));
 
@@ -56,7 +58,8 @@ try {
   ok(j.retention && j.retention.eligible === 2 && j.retention.week1 === 2 && j.retention.week2 === 1, "retention: of 2 plan holders 14+ days in, 2 trained in week 1 and 1 in week 2: " + JSON.stringify(j.retention));
   ok(j.stalled_72h && j.stalled_72h.total === 2 && j.stalled_72h.with_plan === 1, "stalled: 2 members past 72 hours with zero workouts, 1 with a plan (Fresh is too new): " + JSON.stringify(j.stalled_72h));
   ok(j.signups && j.signups.d1 === 1 && j.signups.d7 === 3, "sign-ups: 1 in 24 hours, 3 in 7 days: " + JSON.stringify(j.signups));
-  ok(j.visits.site_7d === 7 && j.visits.app_7d === 3, "visits: last 7 days only, site and app apart");
+  ok(j.visits.site_7d === 7 && j.visits.app_7d === 3, "visits: real people only (phone, computer, in-app on real pages), last 7 days, site and app apart: " + JSON.stringify(j.visits));
+  ok(j.visits.raw_7d === 70 && j.visits.real_only === true, "raw total kept apart: every page load of any kind in the last 7 days (70)");
   ok(j.vesper.tel && j.vesper.tel.iv === IV && j.vesper.tel.ct === CT && j.vesper.state === null && !!j.vesper.relay_last_seen, "Vesper's heartbeat comes back sealed and untouched, with when it was stored");
   ok(j.github && j.github.ok === false, "GitHub off in this test: reported as not ok, nothing invented");
   ok(Array.isArray(j.not_connected) && ["claude_usage", "actions_minutes", "mrr", "meta_ads", "tiktok"].every(k => j.not_connected.some(x => x.key === k)), "the not-connected list names every missing feed");
