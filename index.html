@@ -1187,7 +1187,7 @@ function gstep(st){
   if (!API || mode !== "none" || !GSTEPS.includes(st)) return;
   try { const k = "hp-gs-" + st; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch(e){ return; }
   let src = ""; try { src = localStorage.getItem("hp-src") || ""; } catch(e){}
-  try { fetch(API + "/api/guest-step", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({step: st, src}), keepalive: true}).catch(() => {}); } catch(e){}
+  try { fetch(API + "/api/guest-step", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({step: st, src})}).then(r => r.text()).catch(() => {}); } catch(e){}
 }
 let pendingProf = (() => { try { const x = JSON.parse(localStorage.getItem("hp-pending") || "null"); return x && x.goal ? x : null; } catch(e){ return null; } })(), pendingSetup = null;
 async function applyPending(){
