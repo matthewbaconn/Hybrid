@@ -3159,15 +3159,21 @@ function firstWorkout(){
   for (let k = 1; k <= 14; k++){ const d = addDays(TODAY, k), x = dayOf(d); if (x && x.sessions.length) return {date: d, day: x}; }
   return null;
 }
+/* Do it today (Dec 1, 2026, feature audit: a new member whose first day lands on a rest day had nothing to do, and the
+   longer the wait before a first workout, the fewer ever log one: 6 of 18 members have). The rest-day first-workout card
+   offers to swap the first workout with today's rest day, the same swap as the Move sheet (doMove), so Put it back undoes
+   it. Only for a signed-in member who has never trained, when today is free and the workout is within a week. */
+const fwNow = date => mode === "account" && !!plan && !trainedYet() && daysBetween(TODAY, date) > 0 && daysBetween(TODAY, date) <= 7 && untouched(TODAY) && !(dayOf(TODAY) || {sessions: [1]}).sessions.length && canMoveFrom(date) && canMove(TODAY);
 const watchAsk = () => mode === "account" && !strava.connected && !garmin.connected && (strava.available || garmin.available);
 function firstCard(day){
   if (day.sessions.length) return '';
   const nx = firstWorkout(); if (!nx) return '';
-  const when = dayName(nx.date);
+  const when = dayName(nx.date), now = fwNow(nx.date);
   return '<section class="card fwc" style="--tone:var(--accent)"><div class="card-h">' + ic("bolt") + '<span class="lbl">Your first workout</span></div>' +
     '<div class="fw-t"><b>' + esc(nx.day.sessions.map(s => s.title).join(" + ")) + '</b><span>' + esc(when) + '</span></div>' +
-    '<p class="sub">Rest today. When you\'ve done this one, tap I did it on Today. Runs from Strava or Garmin check off on their own.</p>' +
-    '<div class="row"><button class="btn primary" type="button" data-act="fwsee" data-date="' + nx.date + '">' + ic("cal") + 'See it in your plan</button>' +
+    '<p class="sub">' + (now ? 'Rest today, or start now: Do it today swaps it with today\'s rest day. ' : 'Rest today. ') + 'When you\'ve done it, tap I did it on Today. Runs from Strava or Garmin check off on their own.</p>' +
+    '<div class="row">' + (now ? '<button class="btn primary" type="button" data-act="fwnow" data-date="' + nx.date + '">' + ic("bolt") + 'Do it today</button>' : '') +
+    '<button class="btn' + (now ? '' : ' primary') + '" type="button" data-act="fwsee" data-date="' + nx.date + '">' + ic("cal") + 'See it in your plan</button>' +
     (watchAsk() ? '<button class="btn" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + 'Link your watch</button>' : '') + '</div></section>';
 }
 /* Where did this member hear about Mileset? Asked at sign-up of every new member (Nov 29; srcAsk below). Optional since
@@ -3422,7 +3428,7 @@ function askDo(mi, i){
   if (a.type === "open"){ closeMenu(); go(a.screen); }
 }
 /* trade two days (the Move sheet's confirm button, and the coach's "move" button) */
-function doMove(A, B){
+function doMove(A, B, msg){
   closeMenu(); mv = null;
   const undoing = isLastSwap(A, B) && untouched(A) && untouched(B);
   if (!undoing && (!canMoveFrom(A) || !canMove(B) || Math.abs(daysBetween(A, B)) > 7)){ toast("That day can't move any more."); render(); return; }
@@ -3431,7 +3437,7 @@ function doMove(A, B){
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  toast((A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""));
+  toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* the move sheet: a small calendar. Tap a day, see what your days look like after, confirm. */
@@ -4481,8 +4487,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-02";
+const NEW_ID = "2026-12-02.2";
 const NEWS = [
+  ["bolt", "Start your first workout today", "Just joined and today is a rest day? The Your first workout card on Today has Do it today: it swaps that workout with today's rest day so you can start now. The Move button puts it back.", null, null, "2026-12-02.2"],
   ["bolt", "Quicker plan setup", "Training for a race? Height and age are optional on the Your body step now: skip them to get your plan faster, and add them any time in Settings > Account and profile for sharper calorie targets.", null, null, "2026-12-02"],
   ["cal", "Your workouts in your calendar", "Open Settings > Notifications and tap Add workouts to my calendar. The next 2 weeks of workouts go into your phone's calendar at your usual run time, each with an alert 30 minutes before.", "set-notif", null, "2026-12-01.3"],
   ["spark", "Tell your coach what you want", "Starting a plan, or changing yours in Settings > Race, training days and lifting? Type something like \"get strong and get faster\" or \"run 10 miles a week and lose weight\" and tap Fill it in. Setup fills itself in and shows what it understood, so you can change anything.", "settings", null, "2026-11-30.4"],
@@ -5222,6 +5229,7 @@ document.addEventListener("click", ev => {
   if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)); wkSel = Math.max(0, Math.min(plan.weeks.length - 1, cur + +a.dataset.dir)); render(); return; }
+  if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }
   if (act === "fwsee"){ const d = a.dataset.date, wi = weekOf(d); wkSel = wi >= 0 ? wi : null; setTab("plan", true); setTimeout(() => { const el = document.getElementById("d-" + d); if (el) el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"}); }, 450); return; }
   if (act === "goday"){ const el = document.getElementById("d-" + a.dataset.date); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); return; }
   if (act === "fadd"){

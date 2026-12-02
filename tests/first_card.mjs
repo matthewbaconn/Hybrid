@@ -7,6 +7,7 @@
 //   - a member who has trained (a check-off or a synced workout) never sees the card
 //   - a day with a session keeps the old first-workout hint, now with "Link your watch"
 //   - "See it in your plan" opens the Plan tab on that day
+//   - "Do it today" (Dec 1, 2026) swaps the first workout onto today: the card goes, Day 1 shows, the profile save carries the swap
 // Run: node tests/first_card.mjs  (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -15,13 +16,14 @@ const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8099);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
-let me = null;
+let me = null, saved = null;
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage();
 p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   const u = new URL(r.request().url());
   if (u.pathname === "/api/me") return r.fulfill({json: me});
+  if (u.pathname === "/api/profile" && r.request().method() === "PUT"){ saved = JSON.parse(r.request().postData() || "{}"); return r.fulfill({json: {ok: true}}); }
   return r.fulfill({json: {}});
 });
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
@@ -44,6 +46,15 @@ try {
   await p.evaluate(() => document.querySelector(".fwc [data-act=fwsee]").click()); await p.waitForTimeout(900);
   t(await p.$eval("#tabbar [data-tab=plan]", e => e.getAttribute("aria-current") === "page"), "See it in your plan opens the Plan tab");
   t(!!(await p.$("#d-" + add(today, 2))), "and that day is on screen");
+  await open(base(restProf));
+  t(/Do it today/.test(await p.$eval(".fwc", e => e.innerText).catch(() => "")), "never trained, workout within a week: the card offers Do it today");
+  saved = null;
+  await p.evaluate(() => document.querySelector(".fwc [data-act=fwnow]").click()); await p.waitForTimeout(900);
+  t(!(await p.$(".fwc")), "Do it today: the rest-day card goes");
+  t(!!(await p.$(".hub-hero .hstart, .hfirst")), "and today's Day 1 card shows with its start button");
+  t(!!saved && JSON.stringify(saved.profile.swaps) === JSON.stringify([[add(today, 2), today]]), "and the saved plan carries the swap, so Move can put it back (" + JSON.stringify(saved && saved.profile.swaps) + ")");
+  await open(base(restProf, {activities: [{id: "a1", source: "strava", date: add(today, -1), type: "run", name: "Morning Run", mi: 3, minutes: 30}]}));
+  t(!(await p.$("[data-act=fwnow]")), "trained already: no Do it today");
   await open(base(restProf));
   await p.evaluate(() => document.querySelector(".fwc [data-scr=set-watch]").click()); await p.waitForTimeout(700);
   t(/Devices and apps/.test(await p.innerText("body")), "Link your watch opens Devices and apps");
