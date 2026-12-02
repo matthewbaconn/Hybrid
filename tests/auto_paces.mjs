@@ -14,17 +14,24 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8098);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = HP.isoLocal(new Date()), monday = HP.mondayOf(today);
-// a half-marathon plan set up 6 weeks ago, 10 weeks in (past the base weeks), workouts 4% faster than target at 6/10
+// a half-marathon plan set up a few weeks ago, workouts about 5% faster than target at 6/10. Weekly updates skip a week when
+// the change would be tiny, so it tries a few start weeks and picks one whose latest update is recent enough to show on Today.
 export function fastMember(){
-  const prof = {name: "Casey", goal: "half", raceDate: HP.addDays(monday, 7 * 6 + 6), days: [1, 3, 5, 6], longDay: 6, weekly: 25, longest: 9, prDist: "10k", prSec: 3000,
-    lifts: 0, liftExp: "Some", weight: 160, start: HP.addDays(monday, -7 * 10), built: HP.addDays(monday, -7 * 6), pv: 2, age: 30};
-  const pl = HP.buildPlan(prof, today), acts = []; let n = 0;
-  for (const w of pl.weeks) for (const d of w.days){ if (d.date >= today || d.date < prof.built) continue; d.sessions.forEach(s => {
-    if (s.type === "workout" && !s.base && HP.PACE_KEYS.includes(s.k)){ const tg = Math.round(pl.P[s.k] * .96), e = Math.round(pl.P.E[0]);
-      acts.push({id: "w" + n++, source: "garmin", date: d.date, type: "run", name: s.title, mi: 4, minutes: Math.round((2 * e + 2 * tg) / 60), laps: JSON.stringify([[1609.34, e], [1609.34, tg], [1609.34, tg], [1609.34, e]]), rpe: 6, avg_hr: 158}); }
-    else if (s.type === "easy" || s.type === "long"){ const mi = s.mi || 4; acts.push({id: "e" + n++, source: "garmin", date: d.date, type: "run", name: "Easy run", mi, minutes: Math.round(mi * (pl.P.E[0] + pl.P.E[1]) / 120), avg_hr: 142}); }
-  }); }
-  return {prof, acts};
+  let best = null;
+  for (const bw of [4, 3, 5, 6]) for (const f of [.95, .96, .94]){
+    const prof = {name: "Casey", goal: "half", raceDate: HP.addDays(monday, 7 * 6 + 6), days: [1, 3, 5, 6], longDay: 6, weekly: 25, longest: 9, prDist: "10k", prSec: 3000,
+      lifts: 0, liftExp: "Some", weight: 160, start: HP.addDays(monday, -7 * (bw + 4)), built: HP.addDays(monday, -7 * bw), pv: 2, age: 30};
+    const pl = HP.buildPlan(prof, today), acts = []; let n = 0;
+    for (const w of pl.weeks) for (const d of w.days){ if (d.date >= today || d.date < prof.built) continue; d.sessions.forEach(s => {
+      if (s.type === "workout" && !s.base && HP.PACE_KEYS.includes(s.k)){ const tg = Math.round(pl.P[s.k] * f), e = Math.round(pl.P.E[0]);
+        acts.push({id: "w" + n++, source: "garmin", date: d.date, type: "run", name: s.title, mi: 4, minutes: Math.round((2 * e + 2 * tg) / 60), laps: JSON.stringify([[1609.34, e], [1609.34, tg], [1609.34, tg], [1609.34, e]]), rpe: 6, avg_hr: 158}); }
+      else if (s.type === "easy" || s.type === "long"){ const mi = s.mi || 4; acts.push({id: "e" + n++, source: "garmin", date: d.date, type: "run", name: "Easy run", mi, minutes: Math.round(mi * (pl.P.E[0] + pl.P.E[1]) / 120), avg_hr: 142}); }
+    }); }
+    const last = HP.applyAuto(HP.buildPlan(prof, today), acts, today).auto.last;
+    best = best || {prof, acts};
+    if (last && last.to < last.from && HP.daysBetween(last.date, today) <= 6) return {prof, acts};
+  }
+  return best;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)){
   const {prof, acts} = fastMember(); let saved = prof, puts = 0;
@@ -49,7 +56,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   t(!(await p.$(".autoc")), "Got it hides the card");
   await p.reload(); await p.waitForTimeout(2200);
   t(!(await p.$(".autoc")), "and it stays hidden after a reload");
-  await p.evaluate(() => go("t-paces")); await p.waitForTimeout(500);
+  await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = "t-paces"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(500);
   let body = await p.innerText("main, #app, body");
   t(body.includes(HP.pace(expect.P, "E")) && !body.includes(HP.pace(expect.P0, "E")), "Training paces shows the updated easy range");
   t(/Paces update from your runs/.test(body) && /Last updated/.test(body) && /workouts came in faster/.test(body), "and says when and why they moved");
