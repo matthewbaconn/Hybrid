@@ -5,7 +5,7 @@ name: HQ check
 # a real phone-sized and desktop browser with fake feeds. Screenshots are kept for review.
 on:
   pull_request:
-    paths: ["hq/**", "api/hq_state.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_approvals.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", "tests/hq_signup_alert.mjs", "tests/hq_box_cap.mjs", ".github/workflows/hq-check.yml"]
+    paths: ["hq/**", "api/hq_state.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_approvals.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", "tests/hq_signup_alert.mjs", "tests/hq_ok.mjs", "tests/hq_box_cap.mjs", "api/migrations/**", ".github/workflows/hq-check.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "22"}
       - name: Syntax
-        run: node --check api/worker.js && node --check api/hq_state.mjs && node --check hq/core.js && node --check hq/v2.js && node --check hq/signup-test.js && node --check tests/hq_approvals.mjs
+        run: node --check api/worker.js && node --check api/hq_state.mjs && node --check hq/core.js && node --check hq/v2.js && node --check hq/signup-test.js && node --check tests/hq_approvals.mjs && node --check tests/hq_ok.mjs
       - name: Install tools
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
@@ -30,6 +30,11 @@ jobs:
         run: node tests/hq_signup_alert.mjs
       - name: "The one live read (/api/hq-state, counts only, locked to the HQ mailbox)"
         run: cd api && node ../tests/hq_state.mjs
+      - name: "Approve one change from a chat link (Vesper-signed links, one Face ID answer, bound to one change)"
+        run: cd api && SHOTS=/tmp/hq-shots node ../tests/hq_ok.mjs
+      - name: "Approve-link screenshots in the log too (test data only), for the chat preview"
+        if: always()
+        run: for f in /tmp/hq-shots/approve-link-*.png; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done; true
       - name: "HQ mailbox: old handled rows never block a new command"
         run: cd api && node ../tests/hq_box_cap.mjs
       - name: HQ v2 on a phone and a desktop

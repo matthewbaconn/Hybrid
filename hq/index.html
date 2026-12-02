@@ -88,7 +88,8 @@ main{max-width:1200px;margin:0 auto;padding:18px 16px}
 .gate{display:grid;gap:14px}
 .item{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card2);display:grid;gap:10px}
 .item .k{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
-.item p{margin:0} .item .t{font-weight:700;font-size:17px} .item .why{color:var(--mut);font-size:14.5px}
+.item p{margin:0} .item .t{font-weight:700;font-size:17px} .item .why{color:var(--mut);font-size:14.5px} .item .why.live{color:inherit;font-size:15.5px;line-height:1.45}
+.shots{display:grid;grid-template-columns:2fr 5fr;gap:10px;align-items:start;margin:4px 0} .shot{margin:0} .shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff} .shot .ph{display:flex;align-items:center;justify-content:center;min-height:90px;padding:8px;text-align:center;border:1px dashed var(--line);border-radius:10px} .shot figcaption{margin-top:3px} .shots .shot.desktop:only-child,.shots .shot.mobile:only-child{grid-column:1/-1;max-width:420px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:650;text-transform:none;letter-spacing:0;white-space:nowrap;color:var(--c,var(--mut));border:1px solid color-mix(in srgb,var(--c,var(--mut)) 45%,transparent);background:color-mix(in srgb,var(--c,var(--mut)) 12%,transparent)}
 details.pv summary{cursor:pointer;color:#8fd0ff;font-size:14.5px} details.pv div{margin-top:10px;padding:12px 14px;border-radius:12px;background:#0d0d11;border:1px solid var(--line);white-space:pre-wrap;font-size:14.5px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
@@ -153,6 +154,18 @@ footer{max-width:1200px;margin:8px auto 0;padding:0 16px;color:var(--dim);font-s
 .steps{margin:0 0 4px;padding-left:20px;color:var(--mut);font-size:14.5px} .steps li{margin:4px 0}
 .say.ok{color:var(--ok)} .say.warn{color:var(--warn)}
 .msgs{display:grid;gap:10px} .msg{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .msg.urgent{border-color:var(--bad)} .msg p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere} .msg .k{font-size:12px;color:var(--mut)} #faceid .say{margin:0 0 12px;font-weight:650}
+/* Approvals on a phone and a computer (Dec 2, Matthew: "It was buggy and not mobile friendly"). Scoped to #apv. */
+.apv{display:flex;flex-direction:column;gap:12px} .apv > h2,.apv > .sub,.apv > p{margin:0} .apv > h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.apv .bulk{order:1;margin:0;grid-template-columns:3fr 2fr} #faceid .row .g b .pill{display:inline-flex;font-size:11.5px;padding:1px 7px;margin-left:4px;vertical-align:1px} .apv .gate,.apv > .empty{order:2} .apv .apdone{order:4} .apv .apdone h3{margin:6px 0 10px}
+.apv .bulk:has(> :only-child){grid-template-columns:1fr} .apres{font-weight:650;overflow-wrap:anywhere} .apback{color:var(--warn);font-weight:650}
+.apdev input{flex:1;min-width:0}
+@media (max-width:700px){
+  .apv .gate{gap:10px} .apv .item{padding:14px;gap:8px} .apv .item .t{font-size:16px;line-height:1.35} .apv .acts .btn{min-height:46px;font-size:15px}
+  .apv .bulk{order:3;position:sticky;bottom:calc(var(--sb,0px) + 10px);z-index:6;grid-template-columns:1fr;gap:8px;padding:10px;border-radius:18px;
+    background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line2);box-shadow:0 10px 30px rgba(0,0,0,.55)}
+  .apv .bulk .btn{min-height:50px} .apv .bulk [data-ap=sel]:disabled{display:none}
+  .apv .pick input{width:24px;height:24px}
+}
 input[type=password]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0d0d11;border:1px solid var(--line2);border-radius:14px;padding:12px 14px}
 @media (max-width:520px){ nav#tabs{gap:4px;padding:0 10px} nav#tabs button{font-size:13.5px;padding:6px 4px} }
 
@@ -293,9 +306,9 @@ a.so{flex:none;align-self:center;min-height:36px;display:inline-flex;align-items
 </main>
 <footer>Approve and Reject only pass your decision to Vesper's approval path; nothing is sent, spent, merged or changed from this page by itself. In Approvals, only Face ID on your device says yes: the HQ key alone can't approve anything. <a href="floor/">Old command floor</a></footer>
 <div id="toast" role="status" hidden></div>
-<script src="core.js?v=7"></script>
+<script src="core.js?v=8"></script>
 <script src="signup-test.js?v=1"></script>
-<script src="v2.js?v=20"></script>
+<script src="v2.js?v=22"></script>
 <script src="home.js?v=2"></script>
 <script src="board.js?v=1"></script>
 <script src="search.js?v=1"></script>
