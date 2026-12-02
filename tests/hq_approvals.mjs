@@ -42,6 +42,10 @@ const lineOf = it => it.id + "|" + (it.sha || "");
 
 async function run(){
   const browser = await chromium.launch(), ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2});
+  // Dec 1: an iPhone shows Face ID only when it is asked inside the tap. This records, for each Face ID ask, whether the
+  // tap's own click handling was still running (true) or the ask came later, after something was awaited (false).
+  await ctx.addInitScript(() => { window.__faceInTap = []; addEventListener("click", () => { window.__tap = true; }, true); addEventListener("click", () => { window.__tap = false; });
+    const C = navigator.credentials, get = C && C.get.bind(C); if (get) C.get = o => { window.__faceInTap.push(!!window.__tap); return get(o); }; });
   const page = await ctx.newPage(), cmds = [], box = [], cErr = [];
   let apv = false, items = freshItems(), creds = [], pending = null, keysSaved = [], origin = "", noList = false;
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
@@ -181,6 +185,8 @@ async function run(){
   check(all && all.ids.includes("install:367") && all.ids.includes("ship:190") && all.ids.includes("card:ab12") && all.ids.includes("ship:192") && !all.ids.includes("card:cd34") && all.pk && all.pk.sig,
     "Approve all: one command with a Face ID signature, money card left out (" + (all ? all.ids.join(", ") : "none") + ")");
   check(items["install:367"].st === "approved" && items["card:cd34"].st === "waiting", "Vesper accepted the signature; the money card still waits");
+  check(all && all.ids.join() === "ship:190,ship:192,install:367,card:ab12", "Approve all sends app changes first, then Vesper upgrades, then asks (" + (all ? all.ids.join(", ") : "none") + ")");
+  { const f = await page.evaluate(() => window.__faceInTap.slice()); check(f.length >= 2 && f.every(Boolean), "every Face ID ask so far started inside the tap itself (" + f.join(",") + ")"); }
   check(/Settled in the last two days/i.test(await txt("#apv")) && /HQ, Face ID/.test(await txt("#apv")), "settled items show who approved and how");
 
   // 6. the money card on its own; then Decline needs no Face ID
@@ -220,20 +226,38 @@ async function run(){
   // 8b. Dec 1: the full list never comes back (too big for the mailbox); the heartbeat's short list still lets him approve an install
   noList = true; items["install:391"] = {id: "install:391", kind: "install", n: 391, sha: "fff391", title: "TEST secret title", st: "waiting", at: now() - 60};
   items["card:ef56"] = {id: "card:ef56", kind: "card", what: "TEST card words", details: "", sha: "ggg", title: "TEST card words", st: "waiting", at: now() - 50};
+  items["install:392"] = {id: "install:392", kind: "install", n: 392, sha: "hhh392", title: "TEST later upgrade", st: "waiting", at: now() - 45};
+  items["install:386"] = {id: "install:386", kind: "install", n: 386, sha: "iii386", title: "TEST older upgrade", st: "waiting", at: now() - 40};
+  items["ship:227"] = {id: "ship:227", kind: "ship", n: 227, sha: "jjj227", title: "TEST HQ half of a pair", st: "waiting", at: now() - 35};
   await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]"); await page.click("#tabs [data-tab=approvals]");
   await wait(() => /short list/i.test(document.querySelector("#t-approvals").textContent), null, 30000);
   { const tl = await txt("#t-approvals");
     check(/short list/i.test(tl) && /Vesper upgrade #391/i.test(tl) && !/TEST secret title|TEST card words/.test(tl), "full list missing: the short list names installs by number, no titles");
     check(!(await page.isDisabled("[data-apyes='install:391']")) && await page.isDisabled("[data-apyes='card:ef56']") && await page.isDisabled("[data-apno='card:ef56']")
-      && await page.locator("[data-ap=all]").count() === 0, "short list: installs approve one at a time; Vesper's asks wait for the full list");
+      && await page.locator("[data-ap=sel]").count() === 0, "short list: installs and app changes can be approved; Vesper's asks wait for the full list");
+    check(await page.isVisible("[data-ap=all]") && !(await page.isDisabled("[data-ap=all]")) && /Approve all 4 with Face ID/.test(await txt("[data-ap=all]")), "short list: Approve all is there, for the 4 installs and app changes");
     await shot("4-short"); }
   { const s0 = cmds.length; await page.click("[data-apyes='install:391']");
     for (let k = 0; k < 20 && items["install:391"].st === "waiting"; k++){ await sync(); await page.waitForTimeout(500); }
     const a = cmds.slice(s0).find(c => c.t === "approve");
     check(a && a.ids.length === 1 && a.ids[0] === "install:391" && a.pk && items["install:391"].st === "approved", "short list: Approve with Face ID signs the exact head and Vesper accepts it"); }
+  { await page.waitForTimeout(2500); await sync(); await wait(() => /Approve all 3/.test((document.querySelector("[data-ap=all]") || {}).textContent || ""), null, 15000);
+    const s0 = cmds.length; await page.click("[data-ap=all]");
+    for (let k = 0; k < 20 && items["install:392"].st === "waiting"; k++){ await sync(); await page.waitForTimeout(500); }
+    const a = cmds.slice(s0).find(c => c.t === "approve");
+    check(a && a.ids.join() === "ship:227,install:386,install:392" && a.pk && ["ship:227", "install:386", "install:392"].every(i => items[i].st === "approved") && items["card:ef56"].st === "waiting",
+      "short list: Approve all takes one Face ID, app change first then upgrades by number, Vesper's ask left for the full list (" + (a ? a.ids.join(", ") : "none") + ")");
+    const f = await page.evaluate(() => window.__faceInTap.slice()); check(f.length >= 2 && f.every(Boolean), "short list: Face ID is asked inside the tap (" + f.join(",") + ")"); }
   noList = false; await page.evaluate(() => HQ.v2.refreshApprovals());
   await wait(() => /TEST card words/.test(document.querySelector("#t-approvals").textContent), null, 15000);
   check(!/short list/i.test(await txt("#t-approvals")) && /TEST card words/.test(await txt("#t-approvals")), "once the full list comes back, it replaces the short list");
+
+  // 8c. Face ID that doesn't run says why on the card, and nothing is sent
+  items["ship:230"] = {id: "ship:230", kind: "ship", n: 230, sha: "kkk230", title: "TEST face fail", st: "waiting", at: now() - 30};
+  await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => { const b = document.querySelector("[data-apyes='ship:230']"); return !!b && !b.disabled; });
+  await page.evaluate(() => { const C = navigator.credentials, g = C.get; C.get = () => { C.get = g; return Promise.reject(new DOMException("no", "NotAllowedError")); }; });
+  { const s0 = cmds.length; await page.click("[data-apyes='ship:230']"); await page.waitForTimeout(800);
+    check(!cmds.slice(s0).some(c => c.t === "approve") && /no HQ passkey for this address/.test(await txt("#faceerr")), "Face ID that doesn't finish: nothing is sent and the card says why"); }
 
   // 9. layout
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);

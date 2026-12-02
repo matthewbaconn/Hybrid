@@ -3,6 +3,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
+import { track, reportError } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
@@ -1516,6 +1517,7 @@ async function route(req, env, path, ctx){
     if (ctx && !/@example\.com$/.test(email)){
       ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
       ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
+      ctx.waitUntil(track(env, "signed_up", id, {src}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }
@@ -1969,6 +1971,8 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created) VALUES (?, ?, 'manual', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(x.id, user.id, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
     if (x.type === "run") ctx.waitUntil(afterNewActivities(env, user.id, [x.id], "manual").catch(e => console.log("manual review", e && e.stack || e)));
+    // PostHog (off until POSTHOG_KEY): the type only, hand-logged workouts only, never Strava or Garmin (api/growth_tools.mjs)
+    if (ctx && !/@example\.com$/.test(user.email || "")) ctx.waitUntil(track(env, "workout_logged", user.id, {type: x.type, source: "manual"}));
     return {activity: x};
   }
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})$/);
@@ -2313,11 +2317,12 @@ async function route(req, env, path, ctx){
 }
 
 export default {
-  async scheduled(event, env, ctx){ ctx.waitUntil(cron(env, ctx)); },
+  // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
+  async scheduled(event, env, ctx){ ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
     if (SITE_HOSTS.has(host)){
-      try { return await site(req, host, env, ctx); } catch(e){ return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
+      try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
@@ -2327,6 +2332,7 @@ export default {
       if (e instanceof HttpError) return reply(h, {error: e.message}, e.status);
       console.log("server error", e && e.stack || e);
       ctx.waitUntil(logEvent(env, "server_error", false, req.method + " " + routeOf(path) + " " + errName(e)));
+      ctx.waitUntil(reportError(env, e, req.method + " " + routeOf(path)));   // Sentry, off until SENTRY_DSN is set
       return reply(h, {error: "Something went wrong on our side. Try again."}, 500);
     }
   }
