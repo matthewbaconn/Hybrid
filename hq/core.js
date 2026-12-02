@@ -236,11 +236,12 @@ async function faceId(challenge){ const mine = myKeys();
  *  Resolves to the fields to add ({} when none are needed), or null when Face ID was cancelled or isn't possible here. */
 const FACE_FREE = ["ship", "install", "hold"], FACE_META = ["command_id", "id", "ts", "origin", "pk", "pkw"];
 const faceText = cmd => JSON.stringify(Object.fromEntries(Object.keys(cmd).filter(k => !FACE_META.includes(k) && cmd[k] !== undefined).sort().map(k => [k, cmd[k]])));
+// Dec 2: the challenge is hashed with sha256Sync and nothing is awaited before Face ID, so an iPhone asks inside the tap.
 async function faceFor(cmd, id, ts){
   if (tier(cmd) !== 2 || FACE_FREE.includes(cmd.t)) return {};
   if (!faceIdHere()){ toast("Changes from HQ need Face ID, and this browser can't do it. Open HQ in Safari on your iPhone.", "warn"); return null; }
   const pkw = faceText(cmd);
-  try { return {pkw, pk: await faceId(await sha256(challengeText(id, ts, "cmd", [pkw])))}; }
+  try { return {pkw, pk: await faceId(sha256Sync(challengeText(id, ts, "cmd", [pkw])))}; }
   catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID was cancelled. Nothing was sent." : "Face ID didn't work here. Nothing was sent.", "warn"); return null; } }
 /** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
  *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
