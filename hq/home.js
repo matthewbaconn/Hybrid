@@ -26,7 +26,7 @@ const none = t => `<p class="h0">${esc(t)}</p>`;
 // Dec 2, Matthew: "a bit more interactive and cooler looking like Jarvis". The core is the one loud thing on the page.
 function needs(C){ const L = [], seen = new Set();
   // same rules as the live board (board.js waiting()): once the Approvals list is loaded it owns app changes and upgrades
-  for (const it of C.waiting || []){ seen.add(it.kind + ":" + it.n); L.push({kind: it.kind === "install" ? "Vesper upgrade" : it.kind === "ship" ? "App change" : "Vesper is asking", title: plain(it.title) || String(it.title || it.what || ""), n: it.n, go: "approvals"}); }
+  for (const it of C.waiting || []){ seen.add(it.kind + ":" + it.n); L.push({kind: it.kind === "install" ? "Vesper upgrade" : it.kind === "ship" ? "App change" : it.kind === "golive" ? "Goes live when you approve" : "Vesper is asking", title: plain(it.title) || String(it.title || it.what || ""), n: it.n, go: "approvals"}); }
   for (const it of C.gate || []){ if (it.n && (seen.has("ship:" + it.n) || seen.has("install:" + it.n))) continue; if (C.waiting && (it.kind === "pr" || it.kind === "upgrade")) continue;
     L.push({kind: {pr: "App change", upgrade: "Vesper upgrade", email: "Founder email", spend: "Spend", server: "Server change", ask: "Decision"}[it.kind] || "Decision", title: it.title, n: it.n, go: "overview#gate"}); }
   const n = C.waiting ? L.length : Math.max(L.length, C.apvN || 0);
