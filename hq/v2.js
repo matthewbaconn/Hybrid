@@ -66,7 +66,7 @@ function build(){
   if (cl && cl.pct != null){ const reset = cl.reset_at ? toMs(cl.reset_at) : nextMonday();
     beats.push({id: "claude", name: "Claude · Duet", h: cl.pct >= 90 ? "bad" : cl.pct >= 75 ? "warn" : "ok", note: Math.round(cl.pct) + "% of Ultra used · resets in " + dur(reset - Date.now())}); }
   else beats.push({id: "claude", name: "Claude · Duet", h: duA >= 0 && duA <= 86400 ? "ok" : "off",
-    note: duA >= 0 ? (duA <= 86400 ? "active · " : "quiet · ") + "last activity " + agoS(duA) + " · usage not tracked" : "usage not tracked"});
+    note: (duA >= 0 ? (duA <= 86400 ? "active · " : "quiet · ") + "last activity " + agoS(duA) + " · " : "") + (useToday(P) != null ? "jobs " + useToday(P).toLocaleString() + " min" + (duetToday(P) != null ? " · Duet " + duetToday(P).toLocaleString() + " done" : "") + " today" : du && du.n24 != null ? "Duet " + du.n24 + " done in 24h" : "usage not tracked")});
   // his Mac and Stark's laptop sleep or get shut: a day without a check-in is "asleep or off" (grey), never an error
   const dev = h2.dev || {};
   for (const [id, name] of [["mac", "Mac"], ["stark", "Stark"], ["govee", "Govee lights"]]){ const d = dev[id];
@@ -98,6 +98,10 @@ function build(){
   if (window.HQ_SIGNUP_TEST) for (const a of window.HQ_SIGNUP_TEST()) alerts.push(a);   // daily sign-up test (hq/signup-test.js)
   return {m, hs, h2, P, sc, beats, alerts, late, retired, active, sp, spCap, spPct, ps, act, gate: gateItems(m), autos: autos(m), fails: failing(m)}; }
 
+// today's minutes of scheduled Claude work (Vesper's run log, P.use), for the heartbeat tile; null when Vesper hasn't sent it
+function useToday(P){ const U = P && P.use; if (!U || !Array.isArray(U.days) || !U.days.length || !U.roles) return null;
+  return Object.values(U.roles).reduce((a, v) => a + (+((v[U.days.length - 1] || [])[1]) || 0), 0); }
+function duetToday(P){ const D = P && P.use && P.use.duet; return D && Array.isArray(D.days) && D.days.length ? +D.days[D.days.length - 1] || 0 : null; }
 function gateItems(m){ const P = m.P || {}, out = [], t = Date.now();
   for (const p of m.needs) out.push({key: "pr:" + p.n, kind: "pr", n: p.n, pr: p, url: p.url, title: plain(p.t),
     why: plain(String(p.b || "").replace(/^\s*NEEDS MATTHEW:?\s*/i, "").split(/\n\s*\n/)[0]).slice(0, 260)});
@@ -208,11 +212,14 @@ function vFounding(){ const hs = M.hs;
 const CH = [["ig", "Instagram", /^(said-)?(ig|insta)/i], ["fb", "Facebook / Meta", /^(said-)?(fb|facebook|meta|ad)/i], ["tt", "TikTok", /^(said-)?(tt|tiktok)/i]];
 function social(){ const so = M.h2.social || {}, src = (M.hs && M.hs.sources) || {};
   return CH.map(([k, name, re]) => { const s = so[k] || {}; let su = 0; for (const [key, v] of Object.entries(src)) if (re.test(key)) su += v.signed_up || 0;
-    return {k, name, reach: s.reach != null ? +s.reach : null, clicks: s.clicks != null ? +s.clicks : null, signups: M.hs ? su : null}; }); }
+    const so2 = (M.P && M.P.soc) || {}, d7 = k === "ig" ? so2.ig && so2.ig.d7 : k === "fb" ? so2.fb && so2.fb.d7 : null;   // Dec 1: the Social section's 7-day numbers
+    const reach = s.reach != null ? +s.reach : d7 && d7.reach != null ? +d7.reach : d7 && d7.views != null ? +d7.views : null, clicks = s.clicks != null ? +s.clicks : d7 && d7.taps != null ? +d7.taps : null;
+    return {k, name, reach, clicks, signups: M.hs ? su : null}; }); }
 function vSocial(){ const L = social(), mx = k => Math.max(1, ...L.map(c => c[k] || 0)), col = {reach: "var(--sky)", clicks: "var(--ink2)", signups: "var(--brand)"};
   const row = (c, k, l) => `<div class="r"><span>${l}</span>${c[k] == null ? `<span class="nc2">Not connected yet</span>` : `<div class="meter"><u style="width:${Math.round(100 * c[k] / mx(k))}%;background:${col[k]}"></u></div><span class="num v">${esc(c[k])}</span>`}</div>`;
-  return `<section class="card" id="social"><h2>Social channels</h2><p class="sub">Sign-ups are counted by the app from tagged links, all time. Reach and link clicks show up once each channel's data is connected.</p>
-    <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div></section>`; }
+  return `<section class="card" id="social"><h2>Social channels</h2><p class="sub">Sign-ups are counted by the app from tagged links, all time. Reach and profile link taps are the last 7 days.</p>
+    <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div>
+    <button class="btn small gap" data-gosoc="1">See followers and posts</button></section>`; }
 
 function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, heldFail = M.gate.filter(it => it.kind === "pr" && S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
   if (f.length) parts.push("the " + f.slice(0, 2).map(r => "“" + words(r.name) + "”").join(" and ") + " check" + (f.length > 1 ? "s" : "") + " failed on the live app");
@@ -269,7 +276,7 @@ function vPulse(){ const hs = M.hs;
   const VD = (V.days || []).slice(-PU.range);
   h += `<div class="pc"><h3>Visits per day</h3>` + (VD.length ? vchart("vis", VD.map(r => ({d: r[0], v: [+r[1] || 0, +r[2] || 0]})),
       [{cls: "s-sky", label: "Website", one: "website visit"}, {cls: "s-ink", label: "App", one: "app visit"}], {stack: true, span: "Last " + VD.length + " days"})
-      + `<p class="xs dim" style="margin:8px 0 0">Your own visits are left out. The server keeps 14 days of visits.</p>` : empty("No visits counted yet.")) + `</div>`;
+      + `<p class="xs dim" style="margin:8px 0 0">Real people only: robots, scanners, cloud browsers, our own tests and your devices are left out.` + (V.raw_7d != null ? ` All page loads, raw, last 7 days: ${esc(V.raw_7d)}.` : "") + ` The server keeps 14 days of visits.</p>` : empty("No visits counted yet.")) + `</div>`;
   // Founding 100: one square per spot, and the pace at last week's rate
   if (f.max){ const cl = +f.claimed || 0, left = +f.left || 0, wk = +su.d7 || 0, end = f.ends ? Date.parse(f.ends) : NaN;
     let pace = wk ? "At last week's pace (" + plural(wk, "new member") + "), the last spot fills in about " + plural(Math.ceil(left / wk), "week") : "No new members in the last 7 days.";
@@ -344,16 +351,18 @@ function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div class="
 function vScore(){ const sc = M.sc;
   let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
   if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
-  // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number
-  const L = sc.cards.map(c => { const k = c.kpi && c.kpi.value != null ? c.kpi : {value: c.value, of: c.of}, v = k.value, of = k.of || null;
-    const r = k.rate_pct != null ? k.rate_pct : of ? Math.round(100 * v / of) : null, tgt = k.target_pct || null;
-    const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => (a.ret - b.ret) || (b.prog - a.prog));
+  // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number.
+  // Growth workers (Vesper #399, Dec 1) carry their number as text in `num` ("5 sign-ups, 2 first workouts"): show it as is.
+  const txt = x => typeof x === "string" && x.trim() ? x.trim() : null;
+  const L = sc.cards.map(c => { const k = c.kpi && c.kpi.value != null ? c.kpi : {value: c.value, of: c.of}, v = k.value, of = k.of || null, num = txt(c.num) || txt(c.kpi && c.kpi.num);
+    const r = k.rate_pct != null ? k.rate_pct : of && v != null ? Math.round(100 * v / of) : null, tgt = k.target_pct || null;
+    const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, num, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => (a.ret - b.ret) || (b.prog - a.prog));
   for (const x of (sc.retired || [])) if (!L.some(l => l.c.key === (x.key || x))) L.push({c: {name: x.name || x.key || x, kpi: {}}, v: 0, of: 0, r: 0, prog: 0, ret: true});
-  h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
+  h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.num ? esc(x.num) : x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
     <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p></div>`).join("");
   return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.</p>` : ""}</section>`; }
-function vChannels(){ const so = M.h2.social || {}, fol = so.ig_followers, ads = so.ads;
-  let h = `<section class="card" id="channels"><h2>Social accounts</h2><p class="sub">Mileset's own Instagram, Facebook, Meta ads and TikTok.</p><div class="kv">
+function vChannels(){ const so = M.h2.social || {}, sig = M.P && M.P.soc && M.P.soc.ig, fol = sig && sig.followers != null ? [sig.followers, String(sig.read || "").slice(0, 10)] : so.ig_followers, ads = so.ads;
+  let h = `<section class="card" id="channels"><h2>Social accounts</h2><p class="sub">Mileset's post queue, Meta ads and TikTok. Followers and posts are in Social media above.</p><div class="kv">
     <div><span>Instagram followers</span><b class="num">${fol ? esc(fol[0]) : "–"}</b><span>${fol ? "counted " + esc(dayLbl(fol[1])) : "not counted yet"}</span></div>
     <div><span>Posts scheduled</span><b class="num">${so.queue ? so.queue.length : "–"}</b><span>${so.queue ? "in the post queue" : "queue not reported yet"}</span></div></div>`;
   h += `<h3>Meta Ads</h3>` + (ads ? `<div class="kv"><div><span>Spend</span><b class="num">${esc(money(ads.spend))}</b></div><div><span>Clicks</span><b class="num">${esc(ads.clicks)}</b></div><div><span>Sign-ups</span><b class="num">${esc(ads.conv)}</b></div></div>`
@@ -371,7 +380,88 @@ function vHistory(){ const hs = M.hs, F = fin;
   const H = (hs && hs.history) || [];
   h += `<h3>Members so far, by day</h3>` + (H.length ? `<table><thead><tr><th>Day</th><th>Signed up</th><th>Built a plan</th><th>Trained</th><th>Stuck</th></tr></thead><tbody>${H.slice(-14).reverse().map(r => `<tr><td>${esc(dayLbl(r[0]))}</td>${r.slice(1).map(x => `<td class="num">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : empty("No funnel history yet."));
   return h + `</section>`; }
-function vGrowth(){ return `<div class="grid two"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div>`; }
+// HQ's Social section (Dec 1, Matthew on a call: "a section for my social media where it shows me the followers, the analytics, the
+// posts for TikTok, Instagram, and Facebook"). Vesper reads Instagram and the Facebook Page every 6 hours, read only, into the private office's "soc".
+const nf = n => n == null || n === "" || isNaN(+n) ? "–" : Number(n).toLocaleString();
+function socStats(L){ return `<div class="sst">${L.filter(x => x).map(([l, v]) => `<div><b class="num">${esc(nf(v))}</b><span>${esc(l)}</span></div>`).join("")}</div>`; }
+function socPosts(L, kind){ if (!L || !L.length) return empty("No posts read yet.");
+  return `<div class="rows sposts">${L.slice(0, 8).map(p => { const n = [];
+      if (p.reach != null) n.push(nf(p.reach) + " reached"); if (p.views != null) n.push(nf(p.views) + " views");
+      const pl = (v, one) => nf(v) + " " + one + (+v === 1 ? "" : "s");
+      n.push(pl(p.likes, "like"), pl(p.comments, "comment")); if (p.saves) n.push(pl(p.saves, "save")); if (p.shares) n.push(pl(p.shares, "share"));
+      const link = /^https:\/\/(www\.)?(instagram|facebook)\.com\//.test(p.url || "") ? `<a class="so" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open this post on ${kind}">Open</a>` : "";
+      return `<div class="row"><div class="g"><b>${p.kind ? `<span class="pill">${esc(p.kind)}</span> ` : ""}${esc(cut(p.cap || "(no caption)", 90))}</b><span>${esc(dayLbl(String(p.t || "").slice(0, 10)))} · ${esc(n.join(" · "))}</span></div>${link}</div>`; }).join("")}</div>`; }
+function socSide(x, name, sub, stats, posts, kind){ const off = !x || (!x.ok && x.followers == null);
+  const warn = x && !x.ok && x.err ? `<p class="nc"><span class="pill" data-h="warn">Couldn't refresh</span> ${esc(cut(x.err, 120))}${x.followers != null ? ". Showing the last numbers read." : ""}</p>` : "";
+  return `<div class="pc soc" data-soc="${kind.toLowerCase()}"><h3>${esc(name)}</h3><p class="xs mut">${esc(sub)}</p>${off && !warn ? empty(name + " numbers haven't been read yet.") :
+    `<p class="big num">${esc(nf(x.followers))}</p><p class="xs mut" style="margin-top:-4px">followers</p>${warn}<h4>Last 7 days</h4>${socStats(stats)}<h4>Recent posts</h4>${socPosts(x.posts, kind)}`}</div>`; }
+function vSocialSec(){ const soc = M.P && M.P.soc;
+  const head = `<h2>Social media</h2><p class="sub">Mileset's Instagram, Facebook and TikTok: followers, the last 7 days and recent posts.`;
+  if (!soc) return `<section class="card" id="socials">${head}</p>${empty("Vesper hasn't sent the social numbers yet. They arrive with its next update, within 6 hours.")}</section>`;
+  const ig = soc.ig, fb = soc.fb, tt = soc.tt || {}, F = (soc.fol || []).filter(r => r[1] != null || r[2] != null), d7i = (ig && ig.d7) || {}, d7f = (fb && fb.d7) || {};
+  let h = `<section class="card" id="socials">${head} Vesper reads them every ${esc(soc.every_h || 6)} hours${soc.at ? ", last " + esc(ago(soc.at)) : ""}. Read only: nothing is posted or changed from here.</p><div class="grid three">`;
+  h += socSide(ig, "Instagram", ig && ig.user ? "@" + ig.user + (ig.count != null ? " · " + nf(ig.count) + " posts" : "") : "Mileset's account",
+    [["Views", d7i.views], ["Accounts reached", d7i.reach], ["Interactions", d7i.interactions], d7i.taps != null ? ["Profile link taps", d7i.taps] : null], ig && ig.posts, "Instagram");
+  h += socSide(fb, "Facebook", fb && fb.name ? fb.name + " Page" : "Mileset's Page",
+    [["Views", d7f.views], ["Engagements", d7f.engaged], d7f.follows != null ? ["New follows", d7f.follows] : null, d7f.visits != null ? ["Page visits", d7f.visits] : null], fb && fb.posts, "Facebook");
+  h += `<div class="pc soc" data-soc="tiktok"><h3>TikTok</h3><p class="xs mut">Mileset's account</p><p class="nc"><span class="pill" data-h="off">Not connected yet</span> ${esc(tt.why || "No Mileset TikTok account is connected yet.")}</p></div></div>`;
+  h += `<div class="grid two gap"><div class="pc"><h3>Followers over time</h3>${F.length >= 2 ? bars(F.slice(-30), 1, "", "Instagram followers per day") + `<p class="xs mut">Instagram, one count a day.${F.some(r => r[2]) ? " Facebook today: " + esc(nf(F[F.length - 1][2])) + "." : ""}</p>`
+      : empty(F.length ? "Counting started " + esc(dayLbl(F[0][0])) + ". A chart appears once there are a few days to compare." : "Counting starts with Vesper's first read.")}</div>`;
+  const R = (ig && ig.reach_days) || [];
+  h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
+  return h + `</section>`; }
+function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+// ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
+// How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
+// today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
+// "Claude plan usage" line used). Until that arrives: today's desks and Vesper's 7-day totals, with no chart.
+// Claude Duet's own chats, threads and routines log no start or finish anywhere, so that part says "Not tracked", never a guess.
+const fmtN = n => (+n || 0).toLocaleString();
+function usage(){ const U = (M.P || {}).use, m = M.m;
+  if (U && Array.isArray(U.days) && U.days.length && U.roles && typeof U.roles === "object"){ const n = U.days.length, V = Object.values(U.roles);
+    const at = (v, i, k) => +((v[i] || [])[k]) || 0;
+    const rows = Object.entries(U.roles).map(([id, v]) => ({id, t: [at(v, n - 1, 0), at(v, n - 1, 1)], w: v.reduce((a, x, i) => [a[0] + at(v, i, 0), a[1] + at(v, i, 1)], [0, 0])}));
+    const per = U.days.map((d, i) => ({d, v: [V.reduce((a, v) => a + at(v, i, 1), 0)], r: V.reduce((a, v) => a + at(v, i, 0), 0)}));
+    return {rows, per, duet: U.duet || null}; }
+  const W = (m.x || {}).work7 || null, D = m.desks || {}, ids = new Set([...Object.keys(W || {}), ...Object.values(D).filter(d => !d.pubOnly && (d.runs || d.min)).map(d => d.id)]);
+  if (!ids.size) return null;
+  const rows = [...ids].filter(id => id !== "drill").map(id => { const d = D[id] || {}, w = W && W[id];
+    return {id, t: [+d.runs || 0, +d.min || 0], w: w ? [(+w.ok || 0) + (+w.failed || 0) + (+w.skipped || 0), +w.min || 0] : null}; });
+  return {rows, per: null, duet: null}; }
+function vUsage(){ const u = usage(), du = M.h2.duet || null;
+  let h = `<section class="card" id="usage"><h2>Duet usage</h2><p class="sub">How much of your Claude plan gets used each day. No extra money: it counts against the plan's limits, and is kept separate from AI spend.</p>`;
+  if (!u) h += empty(HQ.keyStr() ? "Waiting for Vesper's run log." : "Unlock HQ to see the plan usage.");
+  else { const R = u.rows.slice().sort((a, b) => ((b.w ? b.w[1] : b.t[1]) - (a.w ? a.w[1] : a.t[1])) || (b.t[0] - a.t[0])), tot = k => R.reduce((a, r) => a + r.t[k], 0);
+    const has7 = R.some(r => r.w), w = k => R.reduce((a, r) => a + (r.w ? r.w[k] : 0), 0), top = R.find(r => r.w ? r.w[1] : r.t[1]);
+    h += `<div class="kv"><div><span>Today</span><b class="num">${esc(fmtN(tot(1)))} min</b><span>${esc(plural(tot(0), "run"))} by scheduled Claude jobs</span></div>`
+      + `<div><span>Last 7 days</span><b class="num">${has7 ? esc(fmtN(w(1))) + " min" : "–"}</b><span>${has7 ? esc(plural(w(0), "run")) : "Vesper hasn't sent the week yet"}</span></div>`
+      + `<div><span>Most used${has7 ? " this week" : " today"}</span><b>${top ? esc(ROLE(top.id)) : "–"}</b><span>${top ? esc(fmtN(top.w ? top.w[1] : top.t[1])) + " min" : "nothing ran yet"}</span></div></div>`;
+    if (u.per){ if (!("use" in PU.sel)) PU.sel.use = u.per.length - 1;     // today starts highlighted; tap it again for the week
+      h += `<h3>Minutes the scheduled jobs ran, per day</h3>` + vchart("use", u.per, [{cls: "s-red", label: "Minutes of Claude work", one: "min", many: "min"}], {span: "Last " + u.per.length + " days"}); }
+    else h += `<p class="xs mut" style="margin:10px 0 0">The day-by-day chart appears once Vesper's next update is installed.</p>`;
+    h += `<h3>By job</h3><table><thead><tr><th>Job</th><th>Today</th><th>Last 7 days</th></tr></thead><tbody>${R.filter(r => r.t[0] || r.t[1] || (r.w && (r.w[0] || r.w[1]))).map(r =>
+      `<tr data-use="${esc(r.id)}"><td>${esc(ROLE(r.id))}</td><td class="num">${r.t[0] || r.t[1] ? esc(plural(r.t[0], "run")) + " · " + esc(fmtN(r.t[1])) + " min" : "–"}</td><td class="num">${r.w ? esc(plural(r.w[0], "run")) + " · " + esc(fmtN(r.w[1])) + " min" : "–"}</td></tr>`).join("")}</tbody></table>`
+      + `<p class="xs dim" style="margin:8px 0 0">Minutes run from each job's start to its finish, from Vesper's run log. A job still running counts as a run, and its minutes land when it finishes.</p>`; }
+  // Dec 1 (Matthew: "fix duet usage tracker"): Duet's own part used to read "Not tracked". Claude reports no minutes
+  // for Duet, but every chat, thread and routine logs one line per piece of work it finishes, and Vesper now keeps a
+  // lasting per-day tally of those lines (use.duet.days, `full` = first day counted in full). That is what shows here.
+  const DU = u && u.duet, la = du && du.t ? toMs(du.t) : NaN, d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  h += `<h3>Claude Duet itself</h3>`;
+  if (DU && Array.isArray(DU.days) && Array.isArray((M.P.use || {}).days) && DU.days.length === M.P.use.days.length){
+    const D = M.P.use.days, full = DU.full == null ? D.length : +DU.full, first = DU.days.findIndex(v => v != null);
+    const today = +DU.days[D.length - 1] || 0, wk = DU.days.reduce((a, v) => a + (+v || 0), 0), part = full > first || first > 0;
+    h += `<div class="kv"><div><span>Today</span><b class="num">${esc(fmtN(today))}</b><span>${today === 1 ? "piece" : "pieces"} of work logged${full >= D.length ? " since counting began" : ""}</span></div>`
+      + `<div><span>Last 7 days</span><b class="num">${esc(fmtN(wk))}</b><span>${part ? "at least, counting began " + esc(dayLbl(D[Math.max(0, first)])) : "pieces of work logged"}</span></div>`
+      + `<div><span>Last activity</span><b>${la > 0 ? esc(ago(la)) : "–"}</b><span>${la > 0 && Date.now() - la <= 86400000 ? "active today" : "quiet"}</span></div></div>`;
+    if (first >= 0 && first < D.length - 1){ const rows = D.slice(first).map((d, i) => ({d, v: [+DU.days[first + i] || 0]}));
+      if (!("duet" in PU.sel)) PU.sel.duet = rows.length - 1;
+      h += vchart("duet", rows, [{cls: "s-sky", label: "Work Duet logged", one: "piece of work", many: "pieces of work"}], {span: "Last " + rows.length + " days"}); }
+    else h += `<p class="xs mut" style="margin:10px 0 0">The day-by-day chart fills in from tomorrow.</p>`;
+    h += `<p class="xs dim" style="margin:8px 0 0">One for each thing your main chat, a thread or a routine (the 7:30 brief, 4:30 sweep, check-ins and reply watch) finished and logged. Claude doesn't report how many minutes Duet uses, so this counts work, not time.</p>`; }
+  else { const dc = DU && DU.today != null ? (toMs(DU.from) <= d0.getTime() ? "" : "at least ") + plural(+DU.today || 0, "piece") + " of work" : "";
+    h += `<p class="xs mut" style="margin:0">${dc ? "Today Duet logged " + esc(dc) + (la > 0 ? ", the last " + esc(ago(la)) : "") + ". The day-by-day count appears once Vesper's next update is installed."
+      : la > 0 ? "Duet's last activity was " + esc(ago(la)) + ". The day-by-day count appears once Vesper's next update is installed." : "Waiting for Duet's first logged work."}</p>`; }
+  return h + `</section>`; }
 // Partner run clubs and gyms (Nov 29): each has a Founding page whose links tag sign-ups club_<slug> / gym_<slug>
 // (tools/partner-pages.mjs, home/founding/partners.json). Joins that list to the live per-source counts, so a partner
 // that has brought nobody yet still shows. Counts only, never names of members.
@@ -436,30 +526,49 @@ const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: 
 const apvLive = () => !!(S.tel && S.tel.apv);
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
-  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || null; };
+  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || apShort(); };
+// Dec 1 (Matthew, 12:14pm: "approvals arent popping up in hq"): when the full list doesn't come back (it had grown too big
+// for the mailbox), the minute heartbeat's short list stands in: what waits, by number, with the exact line Face ID signs.
+// Installs and app changes can be approved from it; Vesper's own asks wait for the full list, where their words are.
+const AP_SHORT_MS = 12e3;
+function apShort(){ const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : null; if (!W) return null;
+  if (!(AP.rec && /failed|rejected/.test(AP.rec.st)) && !(AP.since && Date.now() - AP.since > AP_SHORT_MS)) return null;
+  const pk = (Array.isArray(A.pk) ? A.pk : []).map(p => ({id: String(p.id || ""), name: String(p.name || "")}));
+  if (pk.length) S.pkIds = pk.map(p => p.id);
+  return {lite: true, faceid: !!A.faceid, passkeys: pk, rp_ids: Array.isArray(A.rp) ? A.rp : [], inbox: null,
+    items: W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap,
+      sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "", note: ""}))}; }
+const apShortOk = (L, it) => !L.lite || it.kind === "install" || it.kind === "ship";
+// Dec 1 (Matthew, 2:49pm: "there's no approve all button for my Face ID"): Approve all runs in this order, because Vesper
+// carries items out in the order HQ sends them: app changes first (the HQ side of a pair, like #227 before Vesper #391),
+// then Vesper upgrades oldest number first, then Vesper's own asks.
+const AORD = {ship: 0, install: 1, card: 2};
+const apOrder = its => [...its].sort((a, b) => ((AORD[a.kind] ?? 3) - (AORD[b.kind] ?? 3)) || ((+a.n || 0) - (+b.n || 0)));
+const apBulk = (L, W) => W.filter(i => !i.own_tap && !AP.busy[i.id] && apShortOk(L, i));
 // A card is Vesper's own words for what will run, so it is shown exactly as written; installs and app changes get plain().
-const apT = it => it.kind === "card" ? String(it.title || it.what || "") : (plain(it.title) || String(it.title || ""));
+const apT = it => it.kind === "card" ? String(it.title || it.what || "Vesper is asking") : (plain(it.title) || String(it.title || "") || (AKIND[it.kind] || "Item") + (it.n ? " #" + it.n : ""));
 const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking"};
 const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, nothing ran", done: "No longer waiting", failed: "Approved, but it failed"};
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
 function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) return;
   if (AP.loading){ if (fresh) AP.again = true; return; }          // a refresh asked for mid-read runs right after it, never dropped
   if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 30e3 : 120e3)) return;
-  AP.loading = true; AP.at = Date.now();
+  AP.loading = true; AP.at = Date.now(); if (!AP.last && !AP.since){ AP.since = AP.at; setTimeout(draw, AP_SHORT_MS + 500); }
   const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
 function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
-function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, can = L.faceid && apHost(L) && HQ.faceIdHere();
+function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && L.faceid && apHost(L) && HQ.faceIdHere();
   const det = [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
   return `<article class="item" data-apid="${esc(it.id)}"><div class="k">${esc(AKIND[it.kind] || "Decision")}${it.n ? " #" + esc(it.n) : ""} · waiting ${esc(ago(toMs(it.at)))}${it.own_tap ? ` <span class="pill" data-h="warn">Its own tap</span>` : ""}</div>
-    ${it.own_tap ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
+    ${it.own_tap || L.lite ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
     ${it.own_tap ? `<p class="why">Money, a public post or a delete: approve it on its own, never in Approve all.</p>` : ""}
+    ${ok ? "" : `<p class="why">Its words are in the full list, which hasn't come through yet, so it waits until then.</p>`}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
     ${it.note ? `<p class="xs mut">${esc(it.note)}</p>` : ""}
     ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
     <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Checking Face ID…" : "Approve with Face ID"}</button>
-      <button class="btn no" data-apno="${esc(it.id)}"${busy ? " disabled" : ""}>${busy === "no" ? "Declining…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
+      <button class="btn no" data-apno="${esc(it.id)}"${busy || !ok ? " disabled" : ""}>${busy === "no" ? "Declining…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
 function apFace(L){ const here = HQ.faceIdHere(), host = apHost(L), E = AP.enr, er = E && E.rec;
   let h = `<section class="card" id="faceid"><h2>Face ID</h2>`;
   if (!here) return h + `<p class="sub">This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone (the Home Screen app works too).</p></section>`;
@@ -488,25 +597,30 @@ function vApprovals(){
   loadApv(false);
   const L = apList();
   if (!L) return `<section class="card" id="apv"><h2>Approvals</h2>${empty(AP.rec && /failed|rejected/.test(AP.rec.st) ? "Vesper couldn't read the list just now." : "Asking Vesper for the list ($0, a few seconds).")}</section>`;
-  const W = L.items.filter(i => i.st === "waiting"), bulk = W.filter(i => !i.own_tap && !AP.busy[i.id]), sel = bulk.filter(i => AP.sel.has(i.id));
+  const W = L.items.filter(i => i.st === "waiting"), bulk = apBulk(L, W), sel = bulk.filter(i => AP.sel.has(i.id));
   const can = L.faceid && apHost(L) && HQ.faceIdHere(), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
   let h = `<div class="grid two"><div class="stack"><section class="card" id="apv"><h2>Approvals</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
+  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one Face ID.</p>`;
+  const fe = S.faceErr;
+  if (fe && Date.now() - fe.at < 15 * 60e3) h += `<p class="say warn" role="status" id="faceerr">Face ID didn't run last time: ${esc(fe.why)}. Nothing was sent. Tap Approve again; if it keeps happening, use Add this device under Face ID.</p>`;
   if (W.length){
     h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with Face ID</button>
-      <button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button></div>`;
-    if (!L.faceid) h += `<p class="xs mut">Set up Face ID below to approve from here. You can decline without it.</p>`;
-    h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`; }
+      ${L.lite ? "" : `<button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button>`}</div>`;
+    if (!L.faceid) h += `<p class="xs mut">Set up Face ID below to approve from here. You can decline without it.</p>`; }
+  if (W.length) h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`;
   else h += empty("Nothing is waiting for you.");
   if (past.length) h += `<h3>Settled in the last two days</h3><div class="rows">${past.map(i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`).join("")}</div>`;
   return h + `</section>${vInbox()}</div><div class="stack">${apFace(L)}${apKeys(L)}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
-  const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(Boolean); if (!its.length) return;
+  const its = apOrder(ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
+  // Face ID is asked first, inside his tap (sendSigned runs to navigator.credentials.get before it awaits anything);
+  // the page redraws after, so nothing slows the tap down on an iPhone.
+  const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(apT(its[0]), 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
   for (const i of its) AP.busy[i.id] = "yes"; draw();
-  const rec = await HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(apT(its[0]), 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
-  apAfter(rec, its); return rec; }
-async function apDecline(ids){ const L = apList(); if (!L) return; const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(Boolean); if (!its.length) return;
+  const rec = await p; apAfter(rec, its); return rec; }
+async function apDecline(ids){ const L = apList(); if (!L) return; const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i)); if (!its.length) return;
   for (const i of its) AP.busy[i.id] = "no"; draw();
   apAfter(await HQ.sendSigned({t: "decline", ids: its.map(i => i.id)}, "Declined: " + cut(apT(its[0]), 70), "", []), its); }
 function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of its) delete AP.busy[i.id]; draw(); return; }
@@ -552,7 +666,7 @@ function tryUnlock(){ const inp = $("#ukey"), msg = $("#umsg"), m = String((inp 
   inp.value = ""; msg.textContent = "Unlocking…"; $("#lock").hidden = true; location.hash = "k=" + m[1]; }
 
 // ---------- draw ----------
-const PANES = {overview: vOverview, growth: vGrowth, office: vOffice, approvals: vApprovals, system: vSystem}, last = {};
+const PANES = {overview: vOverview, growth: () => (HQ.search ? HQ.search.html() : "") + vGrowth(), office: vOffice, approvals: vApprovals, system: vSystem}, last = {};   // Search on Google: hq/search.js
 let queued = false;
 function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock();
   for (const b of $$("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
@@ -598,8 +712,9 @@ function devSend(id){ const i = $("#ask-" + id), v = String((i && i.value) || ""
   HQ.send({t: "text", text: "From HQ, for the " + name + " (" + tool + "): " + v}, name + ": " + cut(v, 60)).then(r => { if (r && i) i.value = ""; }); }
 document.addEventListener("click", e => {
   if (e.target.closest("#ugo")) return tryUnlock();
+  if (e.target.closest("[data-gosoc]")){ setTab("growth"); return setTimeout(() => { const el = $("#socials"); if (el) el.scrollIntoView({block: "start"}); }, 60); }
   const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();
-    if (k === "all") return apApprove(W.filter(i => !i.own_tap && !AP.busy[i.id]).map(i => i.id));
+    if (k === "all"){ const L = apList(); return L ? apApprove(apBulk(L, W).map(i => i.id)) : undefined; }
     if (k === "sel") return apApprove(W.filter(i => !i.own_tap && AP.sel.has(i.id)).map(i => i.id));
     if (k === "enroll" || k === "enroll2") return apEnroll(k === "enroll2");
     if (k === "addkey") return apAddKey(); return; }
@@ -613,7 +728,7 @@ document.addEventListener("click", e => {
     UI.arm = it.key + "|" + want; UI.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
   const ds = e.target.closest("[data-devsend]"); if (ds) return devSend(ds.dataset.devsend);
   const g = e.target.closest("[data-govee]"); if (g) HQ.send({t: "text", text: "From HQ, for the Govee lights (control_govee): turn the lights " + g.dataset.govee + "."}, "Govee lights " + g.dataset.govee);
-  const b = e.target.closest("[data-beat]"); if (b) setTab(b.dataset.beat === "workers" ? "office" : b.dataset.beat === "relay" || /mac|stark|govee/.test(b.dataset.beat) ? "system" : "overview");
+  const b = e.target.closest("[data-beat]"); if (b) setTab(b.dataset.beat === "workers" ? "office" : b.dataset.beat === "claude" ? "growth" : b.dataset.beat === "relay" || /mac|stark|govee/.test(b.dataset.beat) ? "system" : "overview");
   const rg = e.target.closest("[data-range]"); if (rg){ PU.range = +rg.dataset.range === 28 ? 28 : 14; PU.sel = {}; HQ.ls.set("hq2-range", PU.range); draw(); return; }
   const tp = e.target.closest("[data-tip]"); if (tp){ pickBar(tp, true); return; } });
 // a bar's numbers show in its chart's readout line; tap the same bar again to go back to the totals

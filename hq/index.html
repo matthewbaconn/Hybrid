@@ -266,6 +266,12 @@ nav#tabs b.tn{display:none}
 .lbs h3{margin:18px 0 6px;font-size:14px;color:var(--ink2)} .lbs .bt b{font-size:12.5px;color:var(--dim);font-weight:650} .lbs .bi[data-tone=bad] .bt span{color:#ffb1b8} .lbs .l0{margin:4px 0 0;font-size:13.5px;color:var(--dim)} .lbs .l0[hidden]{display:none}
 html.lb-lock,html.lb-lock body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){ .bi,.sjobs,.lbs,.lbs-bg,.stage,.lv-st,#live .flow,#live .lanes{transition:none!important} .lv-st.on .dot{animation:none} }
+/* Social media section (Dec 1) */
+.soc .big{margin:6px 0 0} .soc h4{margin:18px 0 8px;font-size:13px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.sst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .sst > div{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);min-width:0}
+.sst b{display:block;font-size:19px;font-weight:800} .sst span{display:block;color:var(--mut);font-size:12.5px}
+.sposts .row{align-items:flex-start} .sposts .row .g b{font-size:14px} .sposts .row .g b .pill{display:inline-flex;font-size:11.5px;padding:1px 7px;vertical-align:1px}
+a.so{flex:none;align-self:center;min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;border:1px solid var(--line2);color:var(--ink2);font-size:13.5px;font-weight:650;text-decoration:none}
 </style></head><body>
 <header id="bar"><div class="in"><div class="top"><h1><i></i>Mileset HQ</h1><span id="synced"></span></div><div id="beats" role="list" aria-label="Live heartbeat"></div></div></header>
 <div id="alerts" aria-live="polite"></div>
@@ -286,8 +292,9 @@ html.lb-lock,html.lb-lock body{overflow:hidden}
 </main>
 <footer>Approve and Reject only pass your decision to Vesper's approval path; nothing is sent, spent, merged or changed from this page by itself. In Approvals, only Face ID on your device says yes: the HQ key alone can't approve anything. <a href="floor/">Old command floor</a></footer>
 <div id="toast" role="status" hidden></div>
-<script src="core.js?v=5"></script>
+<script src="core.js?v=7"></script>
 <script src="signup-test.js?v=1"></script>
-<script src="v2.js?v=9"></script>
+<script src="v2.js?v=16"></script>
 <script src="board.js?v=1"></script>
+<script src="search.js?v=1"></script>
 </body></html>
