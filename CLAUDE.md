@@ -189,7 +189,7 @@ Member emails stay paused: no worker drafts or sends member mail.
 - Code edits: targeted `Edit`s, never full-file rewrites. Test before shipping:
   `cd api && npx wrangler dev --port 8787 --local-upstream localhost:8787`, then
   `LOCAL=1 SITE=<local copy> node tests/e2e.mjs`. Keep the design: colors come from the "Look v2"
-  palette in the Mileset Voice Guide Doc (https://claude.ai/artifact/3F9uMimca4WmRYynAVzSDQ), the single source; never hard-code
+  palette in the Mileset Voice Guide Doc (a Claude Doc; workers get its link in their prompts), the single source; never hard-code
   a palette from memory. The live app's look changes only when Matthew asks.
 - Background checks with `/loop` go to Haiku agents (usually `vesper-infra`), never the main session.
 - Hygiene: suggest `/clear` when switching between coding and marketing work, and `/mcp` to switch off
