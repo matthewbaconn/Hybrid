@@ -67,6 +67,20 @@ const LONG_GOAL = {"5k":7, "10k":9, "half":12, "marathon":20, "50k":22, "fitness
 const PEAK = {"5k":[1.25,18,40], "10k":[1.3,22,45], "half":[1.35,28,50], "marathon":[1.4,35,55], "50k":[1.45,38,60], "fitness":[1.2,15,35]};
 const TAPER = {"5k":[.65], "10k":[.65], "half":[.75,.55], "marathon":[.75,.6,.45], "50k":[.75,.6,.45], "fitness":[.7]};
 const riegel = (t, d1, d2) => t * Math.pow(d2 / d1, 1.06);
+// Race times that would mean a pace faster than any human (Dec 2). The time box fills colons from the right, so a
+// marathon typed "330" or "3:30" reads as 3 min 30 s (210 s), giving 1:08/mi easy runs. A time under 3:30/mi is read as
+// hours:minutes when that gives a real pace, otherwise dropped; over 30:00/mi is dropped. Same for a typed easy pace.
+const PACE_FAST = 210, PACE_SLOW = 1800;
+const raceTime = (sec, mi) => { sec = Number(sec); if (!(sec > 0) || !(mi > 0)) return null; const ok = x => x / mi >= PACE_FAST && x / mi <= PACE_SLOW;
+  return ok(sec) ? Math.round(sec) : sec / mi < PACE_FAST && ok(sec * 60) ? Math.round(sec * 60) : null; };
+function cleanTimes(p){
+  if (!p || typeof p !== "object") return p;
+  const fix = {}, mi = k => RACES[k] && !RACES[k].kind ? RACES[k].mi : 0;
+  if (p.goalSec && mi(p.goal)){ const t = raceTime(p.goalSec, mi(p.goal)); if (t !== p.goalSec) fix.goalSec = t; }
+  if (p.prSec && mi(p.prDist)){ const t = raceTime(p.prSec, mi(p.prDist)); if (t !== p.prSec) fix.prSec = t; }
+  if (p.easyPace != null && !(p.easyPace >= 240 && p.easyPace <= PACE_SLOW)) fix.easyPace = null;
+  return Object.keys(fix).length ? {...p, ...fix} : p;
+}
 
 function fitnessFrom(p){
   // seconds per mile at each effort, from a recent race (Riegel) or a typical easy pace
@@ -120,6 +134,7 @@ function workoutFor(goal, phase, i, P){
 
 function buildPlan(p, today){
   today = today || isoLocal(new Date());
+  p = cleanTimes(p);
   if (isMulti(p.goal)) return applyVenues(applyPause(applySwaps(applyCustom(buildMulti(p, today)))));
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -1291,5 +1306,5 @@ const goalFromText = raw => {
   out.said = said; return out;
 };
 
-root.HP = {goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
