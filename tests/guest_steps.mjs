@@ -20,13 +20,13 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
 
-async function open(qs){
+async function open(qs, referer){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), steps = [];
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url());
     if (u.pathname === "/api/guest-step") steps.push(JSON.parse(r.request().postData() || "{}"));
     return r.fulfill({json: {left: 80, ok: true}}); });
-  await p.goto("http://localhost:8099/index.html" + qs); await p.waitForSelector(".welcome h1, #s-name");
+  await p.goto("http://localhost:8099/index.html" + qs, referer ? {referer} : {}); await p.waitForSelector(".welcome h1, #s-name");
   return {ctx, p, steps};
 }
 const checked = p => p.evaluate(() => (document.querySelector('input[name="goal"]:checked') || {}).value || "");
@@ -36,8 +36,23 @@ try {
   for (const qs of ["?src=home", "?src=home-goal&goal=marathon", "?src=calc-pace&goal=half&gt=6900", "?go=plan", "?src=site-hero", "?src=home_day1"]){
     const {ctx, p} = await open(qs); t(await onQ1(p), "from the site (" + qs + "): opens on question 1, no welcome page"); await ctx.close();
   }
-  for (const qs of ["", "?src=ig_bio", "?src=said-matthew-1201", "?src=homework", "?go=evil"]){
+  for (const qs of ["", "?src=ig_bio", "?src=instagram", "?src=said-matthew-1201", "?src=homework", "?go=evil"]){
     const {ctx, p} = await open(qs); t(await p.locator(".welcome h1").count() === 1, "not from the site (" + (qs || "no tag") + "): the welcome page still shows"); await ctx.close();
+  }
+  // any milesetapp.com page as the referrer counts, even after the site's first-touch script swapped the tag (src=instagram)
+  for (const [qs, ref] of [["?src=instagram", "https://milesetapp.com/"], ["?src=cmp-runna", "https://milesetapp.com/runna-alternative-with-food-tracking"], ["?src=links", "https://www.milesetapp.com/links"], ["?src=instagram&go=plan", ""]]){
+    const {ctx, p} = await open(qs, ref || undefined); t(await onQ1(p), "tapped on the site (" + qs + (ref ? " from " + ref : "") + "): opens on question 1"); await ctx.close();
+  }
+  for (const ref of ["https://milesetapp.com.evil.test/", "https://notmilesetapp.com/"]){
+    const {ctx, p} = await open("?src=ig_bio", ref); t(await p.locator(".welcome h1").count() === 1, "a look-alike referrer (" + ref + ") still gets the welcome page"); await ctx.close();
+  }
+  { // every plan button on the homepage carries go=plan (so the tag swap can't undo it) and each goal chip its goal
+    const H = fs.readFileSync(path.join(root, "home/index.html"), "utf8").replace(/&amp;/g, "&");
+    const links = [...H.matchAll(/<a[^>]*href="(https:\/\/app\.milesetapp\.com\/[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map(m => [new URL(m[1]), m[2].replace(/<[^>]+>/g, "").trim()]);
+    const plan = links.filter(([u, txt]) => !/^Open the app$/.test(txt));
+    t(plan.length >= 14 && plan.every(([u]) => u.searchParams.get("go") === "plan" && u.searchParams.get("src")), "homepage: every plan button has go=plan and its own src (" + plan.length + ")");
+    const chips = links.filter(([u]) => u.searchParams.get("src") === "home-goal");
+    t(chips.length >= 12 && chips.every(([u]) => u.searchParams.get("goal")), "homepage: every goal chip carries a goal (" + chips.length + ")");
   }
   const goals = [["fit-lose", "fit-lose"], ["fit-gain", "fit-gain"], ["fit-maintain", "fit-maintain"], ["50k", "50k"], ["tri_sprint", "tri_sprint"],
     ["tri_half", "tri_half"], ["tri_full", "tri_full"], ["swim", "swim"], ["bike", "bike"], ["hyrox", "hyrox"], ["5k", "5k"], ["evil", "half"]];

@@ -1177,7 +1177,9 @@ let calcPick = (() => { try { const q = new URLSearchParams(location.search), g 
 // ?go=plan or a ?goal=) already saw the pitch, so the app's welcome page (a second pitch with four buttons) is skipped
 // and question 1 opens at once. Back on question 1 still shows the welcome page (Log in, sample runner). Used once.
 let startPlan = (() => { try { const q = new URLSearchParams(location.search), src = String(q.get("src") || "").toLowerCase();
-  return q.get("go") === "plan" || !!calcPick || /^(home|calc|site)([-_]|$)/.test(src); } catch(e){ return false; } })();
+  let fromSite = false; try { fromSite = /^https:\/\/(www\.)?milesetapp\.com(\/|$)/.test(document.referrer || ""); } catch(e){}
+  // A tap on any milesetapp.com page arrives with that page as the referrer, even when the site's first-touch script swapped the tag for the visitor's own channel (src=instagram).
+  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site)([-_]|$)/.test(src); } catch(e){ return false; } })();
 // Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
 // account. Counts only: the step and the visitor's first ?src= tag, nothing about the person, once per step per tab.
 const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
