@@ -545,7 +545,7 @@ const apShortOk = (L, it) => !L.lite || it.kind === "install" || it.kind === "sh
 // Dec 1 (Matthew, 2:49pm: "there's no approve all button for my Face ID"): Approve all runs in this order, because Vesper
 // carries items out in the order HQ sends them: app changes first (the HQ side of a pair, like #227 before Vesper #391),
 // then Vesper upgrades oldest number first, then Vesper's own asks.
-const AORD = {ship: 0, install: 1, card: 2};
+const AORD = {ship: 0, install: 1, card: 2, golive: 3};     // a public go-live last, after everything it may depend on
 const apOrder = its => [...its].sort((a, b) => ((AORD[a.kind] ?? 3) - (AORD[b.kind] ?? 3)) || ((+a.n || 0) - (+b.n || 0)));
 const apBulk = (L, W) => W.filter(i => !i.own_tap && !AP.busy[i.id] && apShortOk(L, i));
 // A card is Vesper's own words for what will run, so it is shown exactly as written; installs and app changes get plain().

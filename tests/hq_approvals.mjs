@@ -185,7 +185,7 @@ async function run(){
   check(all && all.ids.includes("install:367") && all.ids.includes("ship:190") && all.ids.includes("card:ab12") && all.ids.includes("ship:192") && !all.ids.includes("card:cd34") && all.pk && all.pk.sig,
     "Approve all: one command with a Face ID signature, money card left out (" + (all ? all.ids.join(", ") : "none") + ")");
   check(items["install:367"].st === "approved" && items["card:cd34"].st === "waiting", "Vesper accepted the signature; the money card still waits");
-  check(all && all.ids.join() === "ship:190,ship:192,install:367,card:ab12", "Approve all sends app changes first, then Vesper upgrades, then asks (" + (all ? all.ids.join(", ") : "none") + ")");
+  check(all && all.ids.join() === "ship:190,ship:192,install:367,card:ab12,golive:300", "Approve all sends app changes first, then Vesper upgrades, then asks, then go-lives (" + (all ? all.ids.join(", ") : "none") + ")");
   { const f = await page.evaluate(() => window.__faceInTap.slice()); check(f.length >= 2 && f.every(Boolean), "every Face ID ask so far started inside the tap itself (" + f.join(",") + ")"); }
   check(/Settled in the last two days/i.test(await txt("#apv")) && /HQ, Face ID/.test(await txt("#apv")), "settled items show who approved and how");
 
