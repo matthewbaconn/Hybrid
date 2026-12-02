@@ -174,7 +174,8 @@ async function post(rec){
 async function send(cmd, label){
   if (blocked(cmd)){ toast("Paused: today's spend cap is reached, so changes from HQ wait. Hold still works; lift the pause in Telegram.", "warn"); return null; }
   const id = uuid(), rec = {id, at: Date.now(), label: label || phrase(cmd), st: "sending", tier: tier(cmd)};
-  rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd}; S.out.unshift(rec); S.out = S.out.slice(0, 40);   // "id" too: the Vesper installed before tiers still answers
+  const face = await faceFor(cmd, id, rec.at); if (face === null) return null;
+  rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd, ...face}; S.out.unshift(rec); S.out = S.out.slice(0, 40);   // "id" too: the Vesper installed before tiers still answers
   if (cmd.t === "focus") opt("mode", cmd.mode); if (cmd.t === "ship") opt("ship:" + cmd.n, 1); if (cmd.t === "hold") opt("hold:" + cmd.n, 1); if (cmd.t === "unhold") opt("hold:" + cmd.n, 0);
   if (cmd.t === "defer") opt("defer:" + cmd.key, Date.now() + 864e5); if (cmd.t === "greenlight") opt("green:" + cmd.n, 1);
   emit(); await post(rec); ls.set("hq-out", S.out.map(r => ({...r, env: r.st === "offline" ? r.env : undefined}))); emit();
@@ -229,6 +230,18 @@ async function faceId(challenge){ const mine = myKeys();
   const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: 60000,
     ...(mine.length ? {allowCredentials: mine.map(id => ({type: "public-key", id: b64(id)}))} : {})}});
   const r = c.response; return {id: c.id, cdj: b64u(r.clientDataJSON), ad: b64u(r.authenticatorData), sig: b64u(r.signature)}; }
+/** Dec 1 (security review): a change sent from HQ carries his Face ID over that exact command, so the HQ key alone,
+ *  which Stark's browser also holds, can't act as him (vesper/hqbox.py face_check). Reads don't ask; ship and install
+ *  already get a Face ID card; hold only stops things. pkw is the command as text, exactly what Face ID signs.
+ *  Resolves to the fields to add ({} when none are needed), or null when Face ID was cancelled or isn't possible here. */
+const FACE_FREE = ["ship", "install", "hold"], FACE_META = ["command_id", "id", "ts", "origin", "pk", "pkw"];
+const faceText = cmd => JSON.stringify(Object.fromEntries(Object.keys(cmd).filter(k => !FACE_META.includes(k) && cmd[k] !== undefined).sort().map(k => [k, cmd[k]])));
+async function faceFor(cmd, id, ts){
+  if (tier(cmd) !== 2 || FACE_FREE.includes(cmd.t)) return {};
+  if (!faceIdHere()){ toast("Changes from HQ need Face ID, and this browser can't do it. Open HQ in Safari on your iPhone.", "warn"); return null; }
+  const pkw = faceText(cmd);
+  try { return {pkw, pk: await faceId(await sha256(challengeText(id, ts, "cmd", [pkw])))}; }
+  catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID was cancelled. Nothing was sent." : "Face ID didn't work here. Nothing was sent.", "warn"); return null; } }
 /** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
  *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
 // Dec 1: every check before Face ID is synchronous, so Face ID is asked inside his tap (an iPhone drops it otherwise).
@@ -351,6 +364,6 @@ function model(){
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
           feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, enroll, faceIdHere, challengeText, codeOf, sha256, sha256Sync, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, faceText, faceFor, enroll, faceIdHere, challengeText, codeOf, sha256, sha256Sync, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();
