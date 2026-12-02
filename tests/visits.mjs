@@ -74,9 +74,9 @@ for (const p of ["/wp-json", "/phpinfo", "/login", "/secure", "/en", "/home", "/
 ok(visitKind(mac, "", false, {page: false}) === "scan" && visitKind(iphone, "", false, {asn: 7922, page: false}) === "scan", "a browser loading a page the site doesn't have is labelled scan");
 ok(visitKind(mac, "", true, {asn: 16509, page: false}) === "own", "own beats every other label");
 ok(REAL_KINDS.join() === "in-app,mobile,desktop" && ["other", "cloud", "scan", "own", "test", "agent", "bot", "tool", "none", "prefetch"].every(k => !isRealKind(k)), "only phone, computer and in-app browsers are real visits");
-// every page in home/ is a site page, and every listed page has its file (a new SEO page can't be silently uncounted)
+// every page in home/ is a site page (404.html is the not-found page, so not one), and every listed page has its file (a new SEO page can't be silently uncounted)
 const HOME = join(API, "..", "home");
-const files = readdirSync(HOME).filter(f => f.endsWith(".html") && !/^google[0-9a-f]+\.html$/.test(f)).map(f => f === "index.html" ? "/" : "/" + f.replace(/\.html$/, ""));
+const files = readdirSync(HOME).filter(f => f.endsWith(".html") && !/^google[0-9a-f]+\.html$/.test(f) && f !== "404.html").map(f => f === "index.html" ? "/" : "/" + f.replace(/\.html$/, ""));
 ok(files.every(p => isSitePage(p)), "every page in home/ is counted (" + files.filter(p => !isSitePage(p)).join(", ") + ")");
 const missing = [...SITE_PAGES].filter(p => p !== "app:/" && p !== "/privacy" && !files.includes(p));
 ok(!missing.length && existsSync(join(API, "..", "privacy.html")), "every listed page has its file (" + missing.join(", ") + ")");
