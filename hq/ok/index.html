@@ -1,0 +1,136 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Approve one change · Mileset HQ</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://hybrid-api.hybridapp.workers.dev; form-action 'none'; base-uri 'none'; object-src 'none'">
+<!-- Approve one change (Matthew, Dec 1, 2026, 3:01 PM: "I should just be able to say do this, and it gets done. Or do this
+     and it gives me a review and it gets done."). The chat sends a plain description, pictures and this link, one link
+     per change. This page shows that one change, checks that Vesper made the link (Ed25519, the same server key the
+     Worker trusts), and asks his Face ID for exactly that change: the passkey signs the change's id and exact head, a
+     command id and time Vesper chose, and "oklink", so the answer can't approve anything else or be used in HQ. Vesper
+     checks it against its own copy before anything runs. The link's secret (after #t=) never reaches a server; it
+     lasts 30 minutes and works once. No HQ key is used or stored here, and this page can't decline, edit or list. -->
+<meta name="vesper-pub" content="f3dxoMfc47NLascPsXRAnHtjR7W+FUMaEDOTtG74K94=">
+<meta name="api" content="https://hybrid-api.hybridapp.workers.dev">
+<style>
+:root{--bg:#09090c;--card:#121217;--line:#25252f;--ink:#f3f3f6;--ink2:#cfd2db;--mut:#a3a6b4;--brand:#E5484D;--ok:#47b8ff;--warn:#f5b84a;--bad:#ff5a6a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px}.dot{width:10px;height:10px;border-radius:50%;background:var(--brand)}
+h1{font-size:22px;line-height:1.25;margin:14px 0 6px}.kind{color:var(--mut);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.card h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 6px}
+.card p{margin:0;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
+.pics{display:flex;gap:10px;overflow-x:auto}.pics img{max-height:360px;max-width:100%;border-radius:12px;border:1px solid var(--line)}
+button{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--brand);color:#fff;font:600 17px/1 inherit;font-family:inherit;margin-top:8px;cursor:pointer}
+button[disabled]{opacity:.5}
+#msg{margin-top:14px;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink2)}
+#msg.ok{border-color:var(--ok)}#msg.warn{border-color:var(--warn)}#msg.bad{border-color:var(--bad)}
+.small{color:var(--mut);font-size:13px;margin-top:10px}a{color:var(--ok)}
+[hidden]{display:none!important}
+</style></head><body><main>
+<div class="top"><span class="dot"></span><span>Mileset HQ · approve one change</span></div>
+<div id="view" hidden>
+  <h1 id="title"></h1><p class="kind" id="kind"></p>
+  <div class="card" id="c-what"><h2>What changes</h2><p id="what"></p></div>
+  <div class="card" id="c-see" hidden><h2>What people see</h2><p id="see"></p></div>
+  <div class="card" id="c-pics" hidden><h2>Preview</h2><div class="pics" id="pics"></div></div>
+  <div class="card" id="c-undo" hidden><h2>How to undo</h2><p id="undo"></p></div>
+  <button id="go" type="button">Approve with Face ID</button>
+  <p class="small" id="left"></p>
+  <p class="small" id="code" hidden><a id="url" rel="noreferrer noopener" target="_blank">See the code change</a></p>
+</div>
+<div id="msg" hidden></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), meta = n => document.querySelector('meta[name="' + n + '"]').content;
+const API = meta("api"), PUB = meta("vesper-pub");
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const b64u = buf => { let s = ""; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const hex = u => [...u].map(b => b.toString(16).padStart(2, "0")).join("");
+function sha256Sync(x){ const m = typeof x === "string" ? new TextEncoder().encode(x) : new Uint8Array(x), K = sha256Sync.K || (sha256Sync.K = (() => {
+    const k = [], p = []; for (let n = 2; p.length < 64; n++){ if (p.every(q => n % q)) p.push(n); }
+    for (const q of p) k.push((Math.cbrt(q) % 1) * 4294967296 >>> 0); return k; })());
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const L = m.length, n = ((L + 9 + 63) >> 6) << 6, b = new Uint8Array(n); b.set(m); b[L] = 0x80;
+  const dv = new DataView(b.buffer); dv.setUint32(n - 8, Math.floor(L / 536870912)); dv.setUint32(n - 4, (L * 8) >>> 0);
+  const w = new Uint32Array(64), r = (v, c) => (v >>> c) | (v << (32 - c));
+  for (let o = 0; o < n; o += 64){
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) w[i] = (w[i - 16] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10))) >>> 0;
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++){ const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = bb; bb = a; a = (t1 + t2) >>> 0; }
+    [a, bb, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; }); }
+  const out = new Uint8Array(32), od = new DataView(out.buffer); H.forEach((v, i) => od.setUint32(i * 4, v)); return out; }
+const challengeText = (cid, ts, op, lines) => ["mileset-hq-approve-v1", String(cid), String(Math.trunc(ts)), String(op), ...lines.map(String)].join("\n");
+const KIND = {ship: "App or server change", install: "Vesper upgrade", golive: "Public change, goes live when you approve"};
+const FACE_WHY = {NotAllowedError: "Face ID was cancelled or timed out, or this phone has no HQ passkey", SecurityError: "this address isn't one HQ's passkeys are for",
+  InvalidStateError: "this phone's passkey isn't usable here", AbortError: "Face ID was interrupted", NotSupportedError: "this browser can't do passkeys"};
+const m = location.hash.match(/(?:^#|&)t=([a-f0-9]{64})(?:&|$)/), T = m ? m[1] : "", H = T ? hex(sha256Sync(T)) : "";
+let REC = null, EXP = 0, busy = false, polling = 0;
+function say(text, tone){ const e = $("msg"); e.hidden = false; e.className = tone || ""; e.textContent = text; }
+async function getLink(){ const r = await fetch(API + "/api/hq/ok/" + H, {cache: "no-store"}); let j = {}; try { j = await r.json(); } catch(e){} return {s: r.status, j}; }
+async function signedByVesper(j){
+  const s = j.signed || {}, msg = "mileset-admin-v1|okrec|" + H + "|" + s.exp + "|" + s.ts + "|" + s.nonce + "|" + hex(sha256Sync(String(j.rec)));
+  const key = await crypto.subtle.importKey("raw", b64(PUB), {name: "Ed25519"}, false, ["verify"]);
+  return crypto.subtle.verify({name: "Ed25519"}, key, b64(String(s.sig || "")), new TextEncoder().encode(msg)); }
+function showResult(res){
+  let r = {}; try { r = JSON.parse(res); } catch(e){}
+  $("go").hidden = true; $("left").hidden = true;
+  say((r.ok ? "Done. " : "It didn't go through. ") + String(r.said || "").slice(0, 900), r.ok ? "ok" : "bad"); }
+function tick(){ const s = Math.round(EXP - Date.now() / 1000);
+  if (!$("go").hidden && !busy){ if (s <= 0){ $("go").disabled = true; $("left").textContent = "This link ran out. Ask for a new one in the chat."; }
+    else $("left").textContent = "Works once, for " + (s >= 120 ? Math.round(s / 60) + " more minutes" : s + " more seconds") + ". Nothing changes unless you approve."; } }
+async function poll(){ const me = ++polling;
+  for (let i = 0; i < 80 && me === polling; i++){
+    await new Promise(k => setTimeout(k, i < 10 ? 2000 : 4000));
+    try { const {s, j} = await getLink(); if (s === 200 && j.res) return showResult(j.res); } catch(e){} }
+  if (me === polling) say("Your Face ID went through, but Vesper hasn't answered yet. Check HQ's Approvals tab in a few minutes; nothing runs twice.", "warn"); }
+async function start(){
+  if (!T){ say("This link is incomplete. Open the whole link from the chat.", "bad"); return; }
+  let L; try { L = await getLink(); } catch(e){ say("Couldn't reach Mileset just now. Check your connection and open the link again.", "warn"); return; }
+  if (L.s !== 200){ say(L.s === 404 ? "This link isn't there any more (wrong, or more than two days old). Ask for a new one in the chat." : "Mileset didn't answer properly. Open the link again in a minute.", "warn"); return; }
+  let good = false; try { good = await signedByVesper(L.j); }
+  catch(e){ say("This browser can't check that the link came from Vesper, so it won't ask for Face ID. Open the link in Safari.", "warn"); return; }
+  if (!good){ say("This link wasn't made by Vesper. Don't approve anything from it, and tell Claude in the chat.", "bad"); return; }
+  try { REC = JSON.parse(L.j.rec); } catch(e){ REC = null; }
+  if (!REC || REC.v !== 1 || REC.h !== H || String(REC.exp) !== String(L.j.signed.exp) || REC.op !== "oklink" || !REC.line || !REC.cid){ say("This link doesn't look right, so nothing can be approved from it.", "bad"); return; }
+  EXP = Number(REC.exp);
+  $("title").textContent = String(REC.title || REC.id).slice(0, 200);
+  $("kind").textContent = (KIND[REC.kind] || "Change") + (REC.n ? " · #" + REC.n : "");
+  $("what").textContent = String(REC.what || "").slice(0, 2000);
+  if (REC.see){ $("see").textContent = String(REC.see).slice(0, 1500); $("c-see").hidden = false; }
+  if (REC.undo){ $("undo").textContent = String(REC.undo).slice(0, 800); $("c-undo").hidden = false; }
+  const pics = (Array.isArray(REC.pics) ? REC.pics : []).filter(p => p && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(String(p.img || ""))).slice(0, 2);
+  for (const p of pics){ const im = document.createElement("img"); im.src = p.img; im.alt = (p.v === "desktop" ? "Computer" : "Phone") + " preview"; $("pics").appendChild(im); }
+  $("c-pics").hidden = !pics.length;
+  if (/^https:\/\/github\.com\/matthewbaconn\/[A-Za-z0-9_.-]+\/pull\/\d+$/.test(String(REC.url || ""))){ $("url").href = REC.url; $("code").hidden = false; }
+  $("view").hidden = false;
+  if (L.j.res) return showResult(L.j.res);
+  if (L.j.ans){ $("go").hidden = true; say("Already approved with Face ID. Waiting for Vesper to finish.", "warn"); return poll(); }
+  if (!L.j.open){ $("go").disabled = true; say("This link ran out. Ask for a new one in the chat.", "warn"); return; }
+  tick(); setInterval(tick, 1000); }
+// His tap: everything before Face ID is synchronous, so the phone shows Face ID inside the tap (an iPhone drops it otherwise).
+$("go").addEventListener("click", () => {
+  if (busy || !REC || Date.now() / 1000 >= EXP) return;
+  if (!window.PublicKeyCredential || !navigator.credentials){ say("This browser can't do Face ID for HQ. Open the link in Safari.", "warn"); return; }
+  busy = true; $("go").disabled = true;
+  const challenge = sha256Sync(challengeText(REC.cid, REC.ts, "oklink", [REC.line]));
+  const keys = (Array.isArray(REC.keys) ? REC.keys : []).filter(k => /^[A-Za-z0-9_-]{16,1400}$/.test(String(k)));
+  navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: 60000,
+    ...(keys.length ? {allowCredentials: keys.map(id => ({type: "public-key", id: b64(id)}))} : {})}})
+  .then(async c => {
+    const r = c.response, ans = {id: c.id, cdj: b64u(r.clientDataJSON), ad: b64u(r.authenticatorData), sig: b64u(r.signature)};
+    say("Face ID done. Sending it to Vesper…");
+    const p = await fetch(API + "/api/hq/ok/answer", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({t: T, ans})});
+    let j = {}; try { j = await p.json(); } catch(e){}
+    if (!p.ok){ busy = false; say(String(j.error || "That didn't go through.") + " Nothing was approved.", "bad"); return; }
+    $("go").hidden = true; say("Approved with Face ID. Vesper is checking it and carrying it out…"); poll(); })
+  .catch(e => { busy = false; $("go").disabled = false; const n = (e && e.name) || "Error";
+    say("Face ID didn't finish (" + (FACE_WHY[n] || "the phone said " + n) + "). Nothing was approved; you can try again.", "warn"); });
+});
+// A second link opened in the same tab only changes the part after #, which doesn't reload the page: reload so it shows that link.
+addEventListener("hashchange", () => location.reload());
+start();
+</script></body></html>
