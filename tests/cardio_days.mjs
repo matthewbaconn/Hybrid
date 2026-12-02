@@ -1,10 +1,13 @@
 // Pick your cardio days (Nov 29: a member on an everyday strength plan couldn't change his cardio days).
-// Mocks the API in the browser (no live data). Checks:
-//   - the last setup step of an everyday plan has an optional Cardio days picker; running plans don't get it
-//   - cardio days must be training days, and the longer session (cardio) must be one of them
-//   - the picks are saved on the profile and the plan puts cardio only on those days
+// Since Dec 1 (#198, Lay out your own week) the separate Cardio days picker is gone: the last setup step of an everyday
+// plan is one week grid with a Cardio (or Run) tick and a Lift tick per day. tests/own_week.mjs covers the grid itself;
+// this test keeps the Nov 29 cardio-day promises true on the grid (it crashed on main from Dec 1, waiting for the old
+// #s-cardiodays picker). Mocks the API in the browser (no live data). Checks:
+//   - running plans tick Run days and get no Cardio ticks; everyday plans get a Cardio tick per day
+//   - the picked cardio days are saved on the profile and the plan puts cardio only on those days
 //   - an existing member can change them later from Settings > Race, training days and lifting
-//   - Your setup lists the cardio days
+//   - Your setup lists the week with the cardio days
+//   - unticking every cardio day removes the pick
 // Plan logic for picked cardio days is in tests/plan_features.mjs.
 // Run: node tests/cardio_days.mjs  (serves this folder itself)
 import {chromium} from "playwright";
@@ -26,9 +29,11 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
 });
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
 const err = () => p.innerText("#s-err");
-const tick = async d => p.click('label.opt:has(input[name="cardioDays"][value="' + d + '"])');
+const tick = async (n, d) => { await p.click('label.opt:has(input[name="' + n + '"][value="' + d + '"])'); await p.waitForTimeout(150); };
+const ticked = n => p.evaluate(n => [...document.querySelectorAll('input[name="' + n + '"]:checked')].map(i => +i.value), n);
+const untickAll = async () => { for (let i = 0; i < 20; i++){ const x = await p.evaluate(() => { const e = document.querySelector('input[name="cardioDays"]:checked, input[name="liftDays"]:checked'); return e ? [e.name, e.value] : null; }); if (!x) return; await tick(x[0], x[1]); } };
 const cardioOn = () => p.evaluate(pr => { const w = HP.buildPlan(pr).weeks[1]; return w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join(); }, saved);
-const toLastStep = async () => { for (let i = 0; i < 3; i++){ await p.click('[data-act="next"]'); await p.waitForTimeout(250); } await p.waitForSelector("#s-cardiodays"); };
+const toLastStep = async () => { for (let i = 0; i < 3; i++){ await p.click('[data-act="next"]'); await p.waitForTimeout(250); } await p.waitForSelector("#s-week"); };
 // The app's code runs inside one closure (no page globals), so these steps drive the screens like a member does and
 // rebuild the plan from the saved profile with plan.js (HP.buildPlan, the same call the app makes). Nov 30: the old
 // page.evaluate(() => plan / go() / renderTraining()) probes crashed on every run, so this test never really ran.
@@ -46,37 +51,37 @@ try {
   await p.fill("#s-weekly", "12"); await p.fill("#s-longest", "5");
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
   await p.fill("#s-ft", "5"); await p.fill("#s-in", "10"); await p.fill("#s-age", "24"); await p.fill("#s-w", "170");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-long");
-  t(!(await p.$("#s-cardiodays")), "running plans don't get a cardio day picker");
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week");
+  t(!(await p.$('input[name="cardioDays"]')) && (await p.$$('input[name="days"]')).length === 7, "running plans tick Run days, no Cardio ticks");
   // switch to an everyday strength plan
   for (let i = 0; i < 3; i++){ await p.click('[data-act="prev"]'); await p.waitForTimeout(150); }
   await p.waitForSelector("h2.sec-t >> text=What's your goal?");
   await p.click('label.opt:has(input[value="fit-maintain"])');
   await toLastStep();
-  t(true, "everyday plan: the last step has a Cardio days picker");
-  t(/Optional/.test(await p.innerText("#s-cardiodays")) && (await p.$$('#s-cardiodays input:checked')).length === 0, "it's optional and starts empty (the plan picks, as before)");
-  if (SHOTS) await p.waitForTimeout(1500), await p.screenshot({path: SHOTS + "/cardio-days-picker.png", fullPage: true});
-  // training days are Mon, Wed, Fri, Sun (the default); longer session Sunday
-  await tick(1); await p.click('[data-act="next"]'); await p.waitForTimeout(300);
-  t(/training days/.test(await err()), "a cardio day that isn't a training day is refused");
-  t(await p.isChecked('input[name="cardioDays"][value="1"]'), "the picks survive the error");
-  await tick(1); await tick(0); await tick(2); await p.click('[data-act="next"]'); await p.waitForTimeout(300);
-  t(/longer session is cardio/.test(await err()), "the longer session day must be a cardio day");
-  await tick(6); await p.click('[data-act="next"]');
+  t((await p.$$('input[name="cardioDays"]')).length === 7, "everyday plan: the week grid has a cardio tick for each day");
+  if (SHOTS) await p.waitForTimeout(1500), await p.screenshot({path: SHOTS + "/cardio-days-grid.png", fullPage: true});
+  // cardio Mon, Wed, Sun; lifting Tue and Fri
+  await untickAll();
+  for (const d of [0, 2, 6]) await tick("cardioDays", d);
+  for (const d of [1, 4]) await tick("liftDays", d);
+  await p.click('[data-act="next"]');
   await built(); await until(() => saved);
-  t(saved && saved.goal === "everyday" && JSON.stringify(saved.cardioDays) === "[0,2,6]", "the picked cardio days are saved on the plan");
-  t(await cardioOn() === "0,2,6", "the plan puts cardio on Mon, Wed and Sun only");
+  t(saved && saved.goal === "everyday" && JSON.stringify(saved.cardioDays) === "[0,2,6]" && JSON.stringify(saved.liftDays) === "[1,4]", "the picked cardio days are saved on the plan (" + JSON.stringify(saved && [saved.cardioDays, saved.liftDays]) + ")");
+  const on1 = saved ? await cardioOn() : "";
+  t(on1 === "0,2,6", "the plan puts cardio on Mon, Wed and Sun only (" + on1 + ")");
   // change them later from Settings
   await editPlan(); await toLastStep();
-  t(await p.isChecked('input[name="cardioDays"][value="0"]') && await p.isChecked('input[name="cardioDays"][value="6"]'), "editing the plan shows the cardio days already picked");
-  await tick(0); await tick(4); await p.click('[data-act="next"]');
-  await until(() => saved && JSON.stringify(saved.cardioDays) === "[2,4,6]"); await built();
-  t(saved && JSON.stringify(saved.cardioDays) === "[2,4,6]" && await cardioOn() === "2,4,6", "changing them rebuilds the plan around the new days");
-  t(/Cardio days<\/dt><dd>Wed, Fri, Sun</.test(await setupHtml()), "Your setup lists the cardio days");
+  t(JSON.stringify(await ticked("cardioDays")) === "[0,2,6]", "editing the plan shows the cardio days already picked");
+  await tick("cardioDays", 0); await tick("cardioDays", 3); await p.click('[data-act="next"]');
+  await until(() => saved && JSON.stringify(saved.cardioDays) === "[2,3,6]"); await built();
+  const on2 = saved ? await cardioOn() : "";
+  t(saved && JSON.stringify(saved.cardioDays) === "[2,3,6]" && on2 === "2,3,6", "changing them rebuilds the plan around the new days (" + on2 + ")");
+  const kv = (await setupHtml()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  t(/Your week/.test(kv) && /Wed (cardio|run)/i.test(kv) && /Thu (cardio|run)/i.test(kv) && /Sun (cardio|run)/i.test(kv) && !/Mon (cardio|run)/i.test(kv), "Your setup lists the week with the cardio days (" + (kv.match(/Your week[^.]{0,120}/) || [""])[0] + ")");
   if (SHOTS) await p.waitForTimeout(1500), await p.screenshot({path: SHOTS + "/cardio-days-today.png"});
-  // clearing them goes back to the plan picking
+  // clearing them leaves a lifting-only week
   await editPlan(); await toLastStep();
-  for (const d of [2, 4, 6]) await tick(d);
+  for (const d of [2, 3, 6]) await tick("cardioDays", d);
   await p.click('[data-act="next"]');
   await until(() => saved && !("cardioDays" in saved)); await built();
   t(saved && !("cardioDays" in saved), "unticking all of them removes the pick");
