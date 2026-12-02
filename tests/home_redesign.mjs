@@ -16,6 +16,9 @@ t(app.length >= 15 && app.every(u => u.searchParams.get("src")), "every app link
 const srcs = app.map(u => u.searchParams.get("src") + "|" + (u.searchParams.get("goal") || ""));
 t(new Set(srcs).size === srcs.length || srcs.filter(s => s === "home|").length <= 2, "app links are told apart by tag or goal");
 t(app.filter(u => u.searchParams.get("src") !== "home" || u.searchParams.get("go")).every(u => u.searchParams.get("go") === "plan"), "plan buttons carry go=plan (only the footer's Open the app doesn't)");
+const ok = /^(5k|10k|half|marathon|50k|hyrox|tri_sprint|tri_olympic|tri_half|tri_full|swim|bike|fitness|fit-(lose|maintain|gain))$/;
+const chips = app.filter(u => u.searchParams.get("src") === "home-goal");
+t(chips.length >= 12 && chips.every(u => ok.test(u.searchParams.get("goal") || "")), "every goal button carries a goal the app picks up (" + chips.length + ")");
 t(!/hybrdrunning\.com/i.test(H), "no hybrdrunning.com link");
 t(!/#34D399|#A3E635|#22C55E|#10B981/i.test(H), "no green in the palette");
 t(!/<img[^>]+\.(jpg|webp)"[^>]*>/.test(H.replace(/<img[^>]+loading="lazy"[^>]*>/g, "")), "every screenshot is lazy-loaded");
