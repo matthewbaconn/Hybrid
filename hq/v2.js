@@ -525,8 +525,8 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), res: null};
 // Dec 2 (Matthew, 8:54pm: "It was buggy and not mobile friendly"): the device's own word for its check (Face ID on his
 // iPhone, Windows Hello on his PC); Vesper's answer stays on the tab instead of a toast that vanishes; a batch Vesper
-// hasn't answered in AP_LATE frees its buttons; on a phone Approve all sits at the bottom of the screen.
-const CHK = () => (HQ.DEV && HQ.DEV.check) || "Face ID", AP_LATE = 180e3;
+// hasn't answered in AP_LATE says so but keeps its buttons held (no double send) until AP_GIVEUP; on a phone Approve all sits at the bottom of the screen.
+const CHK = () => (HQ.DEV && HQ.DEV.check) || "Face ID", AP_LATE = 180e3, AP_GIVEUP = 600e3;
 const apvLive = () => !!(S.tel && S.tel.apv);
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
@@ -581,6 +581,7 @@ function apFace(L){ const here = HQ.faceIdHere(), host = apHost(L), E = AP.enr, 
   if (er && !HQ.FINAL.includes(er.st) && er.st !== "failed") h += `<div class="code" role="status"><span>Your code</span><b class="num">${esc(E.code)}</b><em>${er.st === "awaiting_telegram_approval" ? esc(er.say || "Vesper sent a Telegram card. Approve it only if it shows this same code, or send Vesper faceid and this code in Telegram.") : "Sending to Vesper…"}</em></div>`;
   else if (er && er.st === "completed") h += `<p class="say ok" role="status">${esc(er.say || "Face ID is set up.")}</p>`;
   else if (er) h += `<p class="say warn" role="status">${esc(er.say || "Face ID wasn't set up.")}</p>`;
+  if (!L.faceid && desk) return h + `<p class="sub">Set up Face ID on your iPhone first (HQ, then Approvals, on the phone). Then come back here and tap <b>Add this computer</b>: your iPhone vouches for it with one QR scan.</p></section>`;
   if (!L.faceid){
     h += `<p class="sub">Set it up once on this phone. After that, approvals, installs and SHIP IT all happen here with your face, and the HQ key alone can never approve anything.</p>
       <ol class="steps"><li>Tap <b>Set up Face ID</b> and look at your phone.</li><li>Vesper sends one Telegram card with a six-digit code.</li><li>Approve it there if it matches the code here. If the card is gone, send Vesper <b>faceid</b> and the code instead.</li></ol>
@@ -612,7 +613,7 @@ function vApprovals(){
   const busyN = W.filter(i => AP.busy[i.id] === "sent").length, chk = esc(CHK());
   let h = `<div class="grid two"><div class="stack"><section class="card apv" id="apv"><h2>Approvals${W.length ? ` <span class="pill" data-h="warn">${W.length} waiting</span>` : ""}</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
   if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
-  if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late && !busyN ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
+  if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
   if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one ${chk}.</p>`;
   const fe = S.faceErr;
   if (fe && Date.now() - fe.at < 15 * 60e3) h += `<p class="say warn" role="status" id="faceerr">${chk} didn't run last time: ${esc(fe.why)}. Nothing was sent. Tap Approve again; if it keeps happening, use ${HQ.DEV && HQ.DEV.kind === "desktop" ? "Add this computer" : "Add this device under Face ID"}.</p>`;
@@ -642,9 +643,10 @@ function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of it
 function apSettle(){ let again = false;                      // a command Vesper answered: refresh the list, free the buttons
   for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true;
       if (w.rec.op === "approve" || w.rec.op === "decline") AP.res = {at: Date.now(), ok: w.rec.st === "completed", say: w.rec.say || (w.rec.st === "completed" ? "Done." : "That didn't go through. Nothing ran.")}; }
-    else if (Date.now() - w.at > AP_LATE && !w.late){ w.late = AP.late = again = true; for (const id of w.ids) delete AP.busy[id]; }   // no answer: free the buttons, re-read the list
+    else if (Date.now() - w.at > AP_GIVEUP){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }   // still nothing after 10 minutes: free the buttons
+    else if (Date.now() - w.at > AP_LATE && !w.late) w.late = again = true;   // slow answer: keep the buttons held (a second tap would send it twice), re-read the list
   AP.wait = (AP.wait || []).filter(w => !w.gone);
-  if (!AP.wait.some(w => !w.late)) AP.late = false;
+  AP.late = AP.wait.some(w => w.late);
   if (AP.enr && AP.enr.rec && HQ.FINAL.includes(AP.enr.rec.st) && !AP.enr.seen){ AP.enr.seen = again = true; }
   for (const r of S.sig) if (HQ.FINAL.includes(r.st) && !AP.done.has(r.id)){ AP.done.add(r.id); again = true;
     if (r.st !== "completed") for (const k of Object.keys(DEC)) if (DEC[k].id === r.id){ delete DEC[k]; HQ.ls.set("hq2-dec", DEC); } }   // not approved: the Ship Gate card comes back

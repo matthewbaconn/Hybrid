@@ -297,7 +297,7 @@ async function enroll(name, already){
   if (!raw){ toast("This browser is too old to set up " + DEV.check + " for HQ. Update it and try again.", "warn"); return null; }
   // Dec 2: a computer that holds no passkey Vesper knows (his Windows PC) is added with his phone: the browser shows a QR
   // code, he scans it with his iPhone and Face ID signs this exact new key. Its own new key can't vouch for itself.
-  const viaPhone = !!already && !myKeys().length;
+  const viaPhone = !!already && !myKeys().length && DEV.kind === "desktop";   // a phone or iPad signs with its own synced passkey, as before
   ls.set("hq-pk", [...ls.get("hq-pk", []).filter(x => x !== c.id), c.id].slice(-6));
   const spki = new Uint8Array(raw), cred = {id: c.id, spki: b64u(spki), alg: R.getPublicKeyAlgorithm(), rp: location.hostname, name: String(name || "My device").slice(0, 40)};
   const lines = [c.id + "|" + hex(sha256Sync(spki))];                       // plain JS hash, so the check follows the tap at once

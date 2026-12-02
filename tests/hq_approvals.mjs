@@ -253,7 +253,7 @@ async function run(){
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Approvals: no sideways scroll on a phone");
   check(await page.evaluate(() => { const b = document.querySelector("#apv .bulk"); return !!b && getComputedStyle(b).position === "sticky"; }), "on a phone, Approve all stays at the bottom of the screen while the list scrolls");
-  check(/with Face ID/.test(await txt("[data-ap=all]")) && !/Windows Hello/.test(await txt("#t-approvals")), "on the iPhone the buttons say Face ID");
+  check(/with Face ID/.test(await txt("[data-ap=all]")) && (await page.locator("#t-approvals").count()) > 0 && !/Windows Hello/.test(await page.innerText("#t-approvals")), "on the iPhone the buttons say Face ID");
 
   // 10. Dec 2 (Matthew: "can we set it up so on my windows desktop I can approve all"): his Windows PC gets its own
   // passkey (Windows Hello), vouched for once by his iPhone over the browser's QR code; after that Approve all on the
