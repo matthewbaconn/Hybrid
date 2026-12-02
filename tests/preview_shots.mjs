@@ -50,7 +50,7 @@ const SCENES = {
   // HQ Approvals (Dec 2): the checkout's own browser test plays Vesper with made-up items and saves its screenshots
   // (iPhone, and a Windows PC where that checkout has one). Run once per checkout, not per view.
   async approvals(view){
-    // approvals-1..4 are the iPhone; approvals-5..7 are the Windows PC (Add this computer, then Approve all with Windows Hello).
+    // approvals-1..4 are the iPhone; approvals-5..7 are the Windows PC (5 before Add this computer, 6 after, 7 after Approve all).
     if (view !== "phone") return;
     const {execFileSync} = await import("node:child_process"), nm = path.join(root, "node_modules");
     if (!fs.existsSync(nm)) fs.symlinkSync(path.resolve("node_modules"), nm);
