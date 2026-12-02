@@ -346,7 +346,10 @@ function vOffice(){ const K = officeDesks().sort((a, b) => (RANK[a.st] - RANK[b.
     <p class="osum"><b class="num">${esc(team.length ? head : "No workers reporting yet")}</b>${bad ? ` <span class="pill" data-h="warn">${esc(plural(bad, "desk needs", "desks need"))} a look</span>` : team.length ? ` <span class="pill" data-h="ok">Nothing stuck</span>` : ""}</p>
     ${room("front", "Front office", "")}${room("team", "Workers", "Vesper's scheduled workers. Paused ones are turned off on purpose.")}${room("devices", "Computers", "")}</section>`; }
 
-function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
+// Dec 1 redesign: the home page (hq/home.js) leads, and everything the overview showed before stays below it as "The details"
+function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvN: S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, gate: M.gate || [],
+  social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
+function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;
@@ -748,5 +751,5 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2.ads = ads; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2.ads = ads; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();
