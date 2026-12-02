@@ -168,7 +168,7 @@ function vItem(it){ const armed = UI.arm && UI.arm.startsWith(it.key + "|") && D
     ${it.kind === "email" ? `<p class="why">${esc(it.trigger || "No workout 72 hours after joining")}${it.title ? " · " + esc(it.title) : ""}</p>` : it.why ? `<p class="why">${esc(cut(it.why, 260))}</p>` : ""}
     ${checksLine(it)}
     ${it.preview ? `<details class="pv" data-open="pv:${esc(it.key)}"${UI.open.has("pv:" + it.key) ? " open" : ""}><summary>Read the email</summary><div>${esc(it.preview)}</div></details>` : ""}
-    ${it.url ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
+    ${/^https:\/\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
     <div class="acts"><button class="btn yes" data-dec="yes" data-k="${esc(it.key)}"${blocked ? " disabled title=\"Paused: today's spend cap is reached\"" : ""}>${armed === "yes" ? "Tap again to approve" : "Approve"}</button>
       <button class="btn no" data-dec="no" data-k="${esc(it.key)}">${armed === "no" ? "Tap again to reject" : "Reject"}</button></div></article>`; }
 function decRow(d){ const r = S.out.find(x => x.id === d.id) || S.sig.find(x => x.id === d.id), st = r ? cmdSt(r.st) : "Sent";
@@ -559,7 +559,7 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
 // Yes needs Face ID on this device; the HQ key alone can't approve. Money, public posts and deletes keep their own tap.
 // Declining needs no Face ID (saying no changes nothing). Nothing here is stored on this device.
-const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set()};
+const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), pv: {}};
 const apvLive = () => !!(S.tel && S.tel.apv);
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
@@ -579,12 +579,12 @@ const apShortOk = (L, it) => !L.lite || it.kind === "install" || it.kind === "sh
 // Dec 1 (Matthew, 2:49pm: "there's no approve all button for my Face ID"): Approve all runs in this order, because Vesper
 // carries items out in the order HQ sends them: app changes first (the HQ side of a pair, like #227 before Vesper #391),
 // then Vesper upgrades oldest number first, then Vesper's own asks.
-const AORD = {ship: 0, install: 1, card: 2};
+const AORD = {ship: 0, install: 1, card: 2, golive: 3};     // a public go-live last, after everything it may depend on
 const apOrder = its => [...its].sort((a, b) => ((AORD[a.kind] ?? 3) - (AORD[b.kind] ?? 3)) || ((+a.n || 0) - (+b.n || 0)));
 const apBulk = (L, W) => W.filter(i => !i.own_tap && !AP.busy[i.id] && apShortOk(L, i));
 // A card is Vesper's own words for what will run, so it is shown exactly as written; installs and app changes get plain().
 const apT = it => it.kind === "card" ? String(it.title || it.what || "Vesper is asking") : (plain(it.title) || String(it.title || "") || (AKIND[it.kind] || "Item") + (it.n ? " #" + it.n : ""));
-const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking"};
+const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking", golive: "Goes live when you approve"};
 const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, nothing ran", done: "No longer waiting", failed: "Approved, but it failed"};
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
 function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) return;
@@ -593,13 +593,33 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
   AP.loading = true; AP.at = Date.now(); if (!AP.last && !AP.since){ AP.since = AP.at; setTimeout(draw, AP_SHORT_MS + 500); }
   const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
+// Dec 1, 11:29 AM (Matthew: "I want a preview of what it looks like, or what it does, or how it works"): a public change
+// shows the gate's phone and desktop pictures of the build it tested. Each is read through the sealed mailbox when the
+// card is drawn and kept in memory only (never on the device); a new head (upd) reads the new pictures.
+const PVW = {mobile: "On a phone", desktop: "On a computer"}, PVIMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + v; let r = AP.pv[k];
+  if (!r || (r.st === "failed" && Date.now() - (r.at || 0) > 60e3)){
+    r = AP.pv[k] = {st: "sending", at: Date.now()};
+    HQ.ask({t: "read", q: "preview", id: it.id, v}, true).then(x => { if (x) AP.pv[k] = x; else AP.pv[k] = {st: "failed", at: Date.now()}; draw(); },
+      () => { AP.pv[k] = {st: "failed", at: Date.now()}; draw(); }); }
+  const res = r.result || {}, img = r.st === "completed" && PVIMG.test(res.img || "") ? res.img : "";
+  const msg = img ? "" : r.st === "completed" || r.st === "failed" || r.st === "rejected" ? (res.none || "The picture couldn't be loaded.") : "Loading the picture…";
+  return `<figure class="shot ${v}">${img ? `<img src="${esc(img)}" alt="Preview: ${esc(PVW[v])}">` : `<div class="ph xs mut">${esc(msg)}</div>`}<figcaption class="xs mut">${esc(PVW[v])}</figcaption></figure>`; }
+function apShots(it){ if (it.kind !== "golive" || it.st !== "waiting") return "";
+  const vs = ["mobile", "desktop"].filter(v => (it.shots || []).includes(v));
+  if (!vs.length) return it.noshots ? `<p class="xs mut">Nothing to see on screen: ${esc(cut(it.noshots, 200))}</p>` : "";
+  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>`; }
 function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
 function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && L.faceid && apHost(L) && HQ.faceIdHere();
-  const det = [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
+  // Dec 1 (Matthew: "I want a description in plain language to me of what the change is"): a public change shows its
+  // "For Matthew" description in full, never folded away; his Face ID puts it live straight away.
+  const live = it.kind === "golive" && it.details, det = live ? "" : [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
   return `<article class="item" data-apid="${esc(it.id)}"><div class="k">${esc(AKIND[it.kind] || "Decision")}${it.n ? " #" + esc(it.n) : ""} · waiting ${esc(ago(toMs(it.at)))}${it.own_tap ? ` <span class="pill" data-h="warn">Its own tap</span>` : ""}</div>
     ${it.own_tap || L.lite ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
     ${it.own_tap ? `<p class="why">Money, a public post or a delete: approve it on its own, never in Approve all.</p>` : ""}
+    ${live ? `<p class="why live">${esc(cut(it.details, 900))}</p>` : ""}
+    ${apShots(it)}
     ${ok ? "" : `<p class="why">Its words are in the full list, which hasn't come through yet, so it waits until then.</p>`}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
     ${it.note ? `<p class="xs mut">${esc(it.note)}</p>` : ""}

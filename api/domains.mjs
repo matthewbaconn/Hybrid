@@ -67,6 +67,16 @@ export function hqHop(){
     '</body></html>';
 }
 
+/**
+ * Search engines (Matthew, Dec 1, 2026: Google still listed app.hybrdrunning.com as the app's address, over app.milesetapp.com).
+ * After the switch the old app address keeps serving members (Home Screen icons and their saved logins live there), so it
+ * can't redirect. Instead every response from it carries "X-Robots-Tag: noindex": Google drops it from results and lists
+ * app.milesetapp.com, which the app's own <link rel="canonical"> already names. A response header only: sign-in, cookies,
+ * sessions and the page itself are unchanged. robots.txt must keep letting crawlers fetch it, or they never see the header.
+ * Returns the header value, or null for every other host (and for the old address before the switch, when it is still home).
+ */
+export function robotsTag(host, env){ return host === OLD.app && isLive(env) ? "noindex" : null; }
+
 /** Visit counter path for a host ("app:/" for the app's front door, the page path for the website), or null. */
 export function siteKind(host){
   if (host === NEW.site || host === OLD.site) return "site";
