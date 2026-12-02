@@ -74,7 +74,7 @@ first workout (below).
 
 ## 4. Workouts (running and strength)
 - Today's session screen with Outside or Treadmill (mph and incline), heat note, race splits and race fueling on race day.
-- Start with my phone: a voice coach that calls each step, counts down, vibrates, tracks GPS distance, keeps the screen awake and opens a pre-filled log at the end.
+- Start with my phone: a voice coach that calls each step, counts down, vibrates, tracks GPS distance, keeps the screen awake; finishing (half the planned time or more) saves the workout, checks off the session and opens the how-did-it-feel sheet by itself; finishing earlier opens a pre-filled log.
 - Strength sessions with a Swap per exercise, log weights and reps, suggested next weight and reps.
 - My workouts: build up to 30 custom workouts, log them, see progress per exercise.
 - Log a workout: run, strength, bike, swim or another sport; an easy-ish sport can stand in for an easy run.
@@ -161,7 +161,7 @@ What gets in the way, from the code:
 3. **iPhone members leave Day 1 with no reminder.** Notifications on iPhone need Add to Home Screen first, so most iPhone visitors get no reminder at all; the server's one "first workout" push or email is the only nudge, and a failed push is never retried.
 4. **Today is crowded on day 1** (pause, invite and fuel cards before any training).
 5. **Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".
-6. **The phone-run path needs an extra Save** at the end and misses the first-workout toast.
+6. ~~**The phone-run path needs an extra Save** at the end and misses the first-workout toast.~~ Fixed Dec 2 (claude/fix-phone-run-logs-itself): a finished phone session logs and checks off by itself.
 7. **Race search is hidden before sign-up**, so a visitor who skips the date gets a plan for a made-up race 12 weeks out.
 
 Pre-built fixes waiting for Matthew's yes (Dec 1): Do it today on a new member's rest day (1), quicker plan setup with
