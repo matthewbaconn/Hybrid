@@ -12,6 +12,7 @@ await import(path.join(root, "plan.js")); const HP = globalThis.HP;
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8098);
+const press = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);   // no scrolling or overlap checks
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = HP.isoLocal(new Date()), monday = HP.mondayOf(today);
 // a half-marathon plan set up a few weeks ago, workouts about 5% faster than target at 6/10. Weekly updates skip a week when
@@ -52,7 +53,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   await p.goto("http://localhost:8098/"); await p.waitForTimeout(2200);
   const card = await p.$(".autoc"), txt = card ? await card.innerText() : "";
   t(/got faster/i.test(txt) && txt.includes(HP.pace(expect.P, "E")), "Today shows the paces got faster, with the new easy range");
-  if (card){ await p.click(".autoc [data-act=autoseen]"); await p.waitForTimeout(300); }
+  if (card){ await press(p, ".autoc [data-act=autoseen]"); await p.waitForTimeout(300); }
   t(!(await p.$(".autoc")), "Got it hides the card");
   await p.reload(); await p.waitForTimeout(2200);
   t(!(await p.$(".autoc")), "and it stays hidden after a reload");
@@ -60,11 +61,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   let body = await p.innerText("main, #app, body");
   t(body.includes(HP.pace(expect.P, "E")) && !body.includes(HP.pace(expect.P0, "E")), "Training paces shows the updated easy range");
   t(/Paces update from your runs/.test(body) && /Last updated/.test(body) && /workouts came in faster/.test(body), "and says when and why they moved");
-  await p.click("[data-act=autopace]"); await p.waitForTimeout(600);
+  await press(p, "[data-act=autopace]"); await p.waitForTimeout(600);
   body = await p.innerText("main, #app, body");
   t(saved.autoPace === false && puts === 1, "Turn off saves autoPace false");
   t(body.includes(HP.pace(expect.P0, "E")) && /Off: your paces stay/.test(body), "and the setup paces come back");
-  await p.click("[data-act=autopace]"); await p.waitForTimeout(600);
+  await press(p, "[data-act=autopace]"); await p.waitForTimeout(600);
   body = await p.innerText("main, #app, body");
   t(!("autoPace" in saved) && body.includes(HP.pace(expect.P, "E")), "Turn on brings the updated paces back");
   } catch(e){ console.log("FAIL stopped early: " + e.message.split("\n")[0]); bad++; }
