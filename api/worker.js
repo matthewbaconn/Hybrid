@@ -230,6 +230,15 @@ async function site(req, host, env, ctx){
    Cloud networks (our own cloud browsers, GitHub's test machines, scanners), pages the site doesn't have, our own tagged
    scripts and generic "Mozilla/5.0" loads stay out. Every load is still kept, under its label, in the diagnostic table:
    that's the raw total. HQ and Vesper read both, and say which is which. */
+// Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
+// (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
+const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
+const GUEST_SRC = ["home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref"];
+function guestSrc(v){
+  const t = String(v || "").toLowerCase(); if (!t) return "none";
+  const g = (t.match(/^[a-z0-9]+/) || [""])[0];
+  return GUEST_SRC.includes(g) ? g : "other";
+}
 const OWN_COOKIE = "ms_own";
 function isOwn(req){ return new RegExp("(?:^|;\\s*)" + OWN_COOKIE + "=1(?:;|$)").test(req.headers.get("Cookie") || ""); }
 function ownSwitch(host, u, off){   // Location is always one path on our own host: never "//other.site" (open redirect, gate review Nov 29)
@@ -1028,6 +1037,14 @@ async function q7Counts(env){
   const out = {}; for (const r of rows) if (Q7_ANSWERS.includes(r.a)) out[(r.k === "start" ? "start" : "quit") + ":" + r.a] = r.n || 0;
   return out;
 }
+// Guest steps, last 7 days (Dec 2): {total: {door, q1, ...}, by_src: {home: {door, ...}, ...}}. Counts only.
+async function guestStepCounts(env){
+  const rows = (await env.DB.prepare("SELECT src, step, SUM(n) AS n FROM guest_steps WHERE day >= ? GROUP BY src, step")
+    .bind(new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10)).all()).results || [];
+  const total = {}, by_src = {};
+  for (const r of rows){ total[r.step] = (total[r.step] || 0) + (+r.n || 0); (by_src[r.src] = by_src[r.src] || {})[r.step] = +r.n || 0; }
+  return {total, by_src};
+}
 async function saveFunnelDaily(env){
   const f = await funnelCounts(env), now = new Date().toISOString();
   let bySrc = null; try { bySrc = JSON.stringify(await sourceCounts(env)); } catch(e){ console.log("by_source", e && e.message); }
@@ -1061,6 +1078,7 @@ async function cron(env, ctx){
     catch(e){ await logEvent(env, "garmin_workout", false, "cron " + errName(e)); }
   }
   await env.DB.prepare("DELETE FROM events WHERE ts < ?").bind(new Date(Date.now() - 21 * 864e5).toISOString()).run();
+  await env.DB.prepare("DELETE FROM guest_steps WHERE day < ?").bind(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // guest step counts: 90 days
   await env.DB.prepare("DELETE FROM page_view_kinds WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // diagnostic counts: 30 days
   await env.DB.prepare("DELETE FROM notif_log WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
   const users = (await env.DB.prepare("SELECT DISTINCT u.id FROM users u LEFT JOIN push_subs p ON p.user_id = u.id LEFT JOIN strava_links s ON s.user_id = u.id WHERE p.user_id IS NOT NULL OR s.user_id IS NOT NULL").all()).results;
@@ -1852,6 +1870,16 @@ async function route(req, env, path, ctx){
     await logEvent(env, "pw_reset", true);
     return {token: await newSession(env, u.id), user: userOut(u)};
   }
+  if (M === "POST" && path === "/api/guest-step"){
+    // Guest steps (Dec 2): a signed-out visitor reached one step of plan-first sign-up (door, q1-q4, form, made).
+    // Counts only, per day and tag group; nothing about the person. Unknown steps are dropped quietly.
+    await limit(env, "gstep:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req).catch(() => ({})), st = String(b.step || "");
+    if (!GUEST_STEPS.includes(st)) return {ok: true};
+    await env.DB.prepare("INSERT INTO guest_steps (day, src, step, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, src, step) DO UPDATE SET n = n + 1")
+      .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
+    return {ok: true};
+  }
   if (M === "POST" && path === "/api/report"){
     // works signed in or not (sample runner too)
     await limit(env, "report:" + (req.headers.get("CF-Connecting-IP") || "x"));
@@ -2349,7 +2377,8 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     let q7 = {}; try { q7 = await q7Counts(env); } catch(e){}
-    return {funnel: await funnelCounts(env), q7};
+    let guest = {}; try { guest = await guestStepCounts(env); } catch(e){}
+    return {funnel: await funnelCounts(env), q7, guest_steps_7d: guest};
   }
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");

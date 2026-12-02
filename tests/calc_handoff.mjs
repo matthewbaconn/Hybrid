@@ -16,8 +16,9 @@ async function app(qs){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), calls = [];
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); calls.push(r.request().method() + " " + u.pathname); return r.fulfill({json: {left: 80}}); });
-  await p.goto("http://localhost:8098/index.html" + qs); await p.waitForSelector(".welcome h1");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-name");
+  await p.goto("http://localhost:8098/index.html" + qs); await p.waitForSelector(".welcome h1, #s-name");
+  // Dec 2: a calculator hand-off (?goal=) now opens straight on question 1; anything else still shows the welcome page first.
+  if (await p.locator(".welcome h1").count()){ await p.click('[data-act="next"]'); await p.waitForSelector("#s-name"); }
   const goal = await p.evaluate(() => (document.querySelector('input[name="goal"]:checked') || {}).value || "");
   const gt = await p.locator("#s-goal").count() ? await p.inputValue("#s-goal") : null;
   await ctx.close(); return {goal, gt, calls};
@@ -31,7 +32,7 @@ const q = (href, k) => new URL(href).searchParams.get(k);
 try {
   let r = await app("?src=calc-pace&goal=marathon&gt=12600");
   t(r.goal === "marathon" && r.gt === "3:30:00", "app: ?goal=marathon&gt=12600 starts the plan on Marathon, goal time 3:30:00 (" + r.goal + " " + r.gt + ")");
-  t(!r.calls.some(c => /PUT|POST/.test(c)), "app: opening with the result sends nothing to the server");
+  t(!r.calls.some(c => /PUT|POST/.test(c) && c !== "POST /api/guest-step"), "app: opening with the result sends nothing to the server (only the anonymous step count, which carries no numbers)");
   r = await app("?src=calc-hyrox&goal=hyrox");
   t(r.goal === "hyrox", "app: ?goal=hyrox starts the plan on HYROX (" + r.goal + ")");
   r = await app("?goal=evil&gt=5");

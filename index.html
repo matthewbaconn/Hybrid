@@ -1167,9 +1167,26 @@ let token = API ? tokenStore.get() : null, me = null, mode = API ? "none" : "loc
 // Calculator -> plan (Nov 29, Matthew's Nov 27 ask): the site's pace and HYROX calculators open the app with ?goal=<race>
 // (and ?gt=<goal seconds> for a running race), so a signed-out visitor's plan starts from the result they just worked out.
 // Only these values are read; anything else is ignored. Used once, for the first setup. tests/calc_handoff.mjs
+// Dec 2 (Matthew: "Turn site visits into sign-ups"): every goal the homepage offers can be carried in, not only the
+// calculators' races: the everyday goals (fit-lose / fit-maintain / fit-gain), the ultra, triathlons, swims and rides.
 let calcPick = (() => { try { const q = new URLSearchParams(location.search), g = String(q.get("goal") || ""), s = parseInt(q.get("gt") || "", 10);
-  if (!/^(5k|10k|half|marathon|hyrox)$/.test(g)) return null;
-  return {goal: g, goalSec: g !== "hyrox" && s >= 600 && s <= 86400 ? s : null}; } catch(e){ return null; } })();
+  const fit = g.match(/^fit-(lose|maintain|gain)$/); if (fit) return {goal: "everyday", bodyGoal: fit[1]};
+  if (!/^(5k|10k|half|marathon|50k|hyrox|tri_sprint|tri_olympic|tri_half|tri_full|swim|bike|fitness)$/.test(g)) return null;
+  return {goal: g, goalSec: /^(5k|10k|half|marathon|50k)$/.test(g) && s >= 600 && s <= 86400 ? s : null}; } catch(e){ return null; } })();
+// Straight into the plan (Dec 2): a visitor who tapped a plan button on milesetapp.com (?src=home..., ?src=calc-...,
+// ?go=plan or a ?goal=) already saw the pitch, so the app's welcome page (a second pitch with four buttons) is skipped
+// and question 1 opens at once. Back on question 1 still shows the welcome page (Log in, sample runner). Used once.
+let startPlan = (() => { try { const q = new URLSearchParams(location.search), src = String(q.get("src") || "").toLowerCase();
+  return q.get("go") === "plan" || !!calcPick || /^(home|calc|site)([-_]|$)/.test(src); } catch(e){ return false; } })();
+// Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
+// account. Counts only: the step and the visitor's first ?src= tag, nothing about the person, once per step per tab.
+const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
+function gstep(st){
+  if (!API || mode !== "none" || !GSTEPS.includes(st)) return;
+  try { const k = "hp-gs-" + st; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch(e){ return; }
+  let src = ""; try { src = localStorage.getItem("hp-src") || ""; } catch(e){}
+  try { fetch(API + "/api/guest-step", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({step: st, src}), keepalive: true}).catch(() => {}); } catch(e){}
+}
 let pendingProf = (() => { try { const x = JSON.parse(localStorage.getItem("hp-pending") || "null"); return x && x.goal ? x : null; } catch(e){ return null; } })(), pendingSetup = null;
 async function applyPending(){
   if (!pendingProf || mode !== "account") return false;
@@ -3831,7 +3848,8 @@ function renderSetup(){
       '<div class="cityrow"><input id="s-city" autocomplete="address-level2" placeholder="City, e.g. Vero Beach, FL" value="' + esc(st.city != null ? st.city : ((wxLoc() || {}).place || "")) + '"><button class="btn" type="button" data-act="sgeo">' + (st.geoBusy ? 'Finding…' : 'Use my location') + '</button></div></div>';
   }
   const back = st.resumed && st.step > 0 ? '<p class="hint" role="status">Welcome back. Your answers are saved, so you can pick up right here.</p>' : '';
-  return header() + '<section class="setup view">' + bars + back + body + '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="next">' + (st.step === 3 ? 'Build my plan' : 'Next') + '</button></div></section>';
+  return header() + '<section class="setup view">' + bars + back + body + '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="next">' + (st.step === 3 ? 'Build my plan' : 'Next') + '</button></div>' +
+    (st.step === 0 && API && mode !== "account" ? '<button class="linkbtn" type="button" data-act="authlogin" style="justify-self:center">Already have an account? Log in</button>' : '') + '</section>';
 }
 /* Lay out your week (Nov 30, Matthew: "it won't let me pick the same day for either. Make this easier to do"). Running and
    everyday strength plans: each day gets a Run (or Cardio) chip and a Lift chip; tick both to do both that day, neither to rest.
@@ -4037,6 +4055,7 @@ async function submitAuth(){
   a.busy = true; a.err = ""; rr();
   try {
     const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined} : {email: a.email, password: pw});
+    if (up && pendingProf) gstep("made");
     token = j.token; tokenStore.set(token); authv = null; loading = true; render();
     loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
     if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
@@ -4045,10 +4064,10 @@ async function submitAuth(){
 }
 function render(){
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<section class="building"><div class="spin" aria-hidden="true"></div><p class="sub">Loading your plan…</p></section>'; return; }
-  if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); return; }
+  if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
-  if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); return; }
-  if (!plan){ const cp = calcPick; calcPick = null; setup = {step: -1, p: Object.assign(blankProfile(), cp || {})}; return render(); }
+  if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : ""); return; }
+  if (!plan){ const cp = calcPick, go = startPlan && API && mode === "none"; calcPick = null; startPlan = false; setup = {step: go ? 0 : -1, p: Object.assign(blankProfile(), cp || {})}; return render(); }
   bar.hidden = false; askBarShow(!scr);
   bar.querySelectorAll("[data-tab]").forEach(b => b.dataset.tab === (tab === "recovery" ? "training" : tab) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (scr && !SCR_T[scr]) scr = null;
@@ -4365,7 +4384,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "152";
+const APP_VERSION = "153";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
