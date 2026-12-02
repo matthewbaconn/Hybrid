@@ -1,0 +1,4 @@
+ok   the made-up member's runs move their paces (9:46–10:36 -> 9:38–10:28)
+ok   Today shows the paces got faster, with the new easy range
+FAIL stopped early: page.click: Timeout 30000ms exceeded.
+1 failed
