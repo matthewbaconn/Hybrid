@@ -143,7 +143,15 @@ async function run(name, ctxOpt, phone){
   const course = await txt("#hcourse");
   check(/535[\s\S]*Visits[\s\S]*18[\s\S]*Joined[\s\S]*Made a plan[\s\S]*9[\s\S]*First workout[\s\S]*30%[\s\S]*week 2/i.test(course) && /18 of 100 Founding spots/.test(course), T("home: the course from visits to week 2 (" + course.replace(/\s+/g, " ").slice(0, 120) + ")"));
   check(await page.locator("#hcourse .hst").count() === 5 && await page.locator("#hcourse .hspark polyline").count() === 0, T("home: five stages, and no sparkline while every day had the same sign-ups"));
-  check(/Needs you/.test(home) && await page.locator("#hneeds .hbig").count() === 1, T("home: a Needs you panel with a count"));
+  check(/Needs you/.test(home) && /waiting for your OK|Nothing is waiting/.test(await txt("#hneeds")) && await page.locator("#hcore .hcn .hbig").count() === 1, T("home: the core shows what needs him, and a Needs you panel lists it"));
+  check(await page.locator("#hcore .hleg").count() === 3 && /Spend today/.test(await txt("#hcore")) && /Founding spots/.test(await txt("#hcore")), T("home: the core's rings are named: spend, workers on target, Founding spots"));
+  // the HUD is tappable: a stage shows its read-out, a worker opens its detail
+  await page.click('#hcourse .hstb[data-k="join"]'); await page.waitForTimeout(60);
+  check(await page.getAttribute('#hcourse .hstb[data-k="join"]', "aria-pressed") === "true" && /Joined[\s\S]*member/.test(await txt("#hcourse .hread")), T("home: tapping Joined shows its read-out"));
+  if (await page.locator("#hworkers .hwb").count()){ await page.click("#hworkers .hwb >> nth=0"); await page.waitForTimeout(60);
+    check(await page.getAttribute("#hworkers .hwb >> nth=0", "aria-expanded") === "true" && await page.locator("#hworkers .hlb li.open .hwx").isVisible(), T("home: tapping a worker opens its detail"));
+    await page.click("#hworkers .hwb >> nth=0"); }
+  await page.click('#hcourse .hstb[data-k="first"]');
   const hw = await txt("#hworkers");
   check(await page.locator("#hworkers .hlb li").count() >= 2 && !/Clubs/i.test(hw.split("\n").filter(l => /retired/i.test(l)).join("")) && /At their desks/.test(hw), T("home: growth workers ranked, retired ones left out, desk counts"));
   check(/Today/.test(home) && await page.locator("#htoday .hfeed li").count() >= 1 && /Reel captions/.test(await txt("#htoday")) && !/Claude Code:/.test(await txt("#htoday")), T("home: today's updates in plain words"));
