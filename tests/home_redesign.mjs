@@ -19,6 +19,12 @@ t(app.filter(u => u.searchParams.get("src") !== "home" || u.searchParams.get("go
 const ok = /^(5k|10k|half|marathon|50k|hyrox|tri_sprint|tri_olympic|tri_half|tri_full|swim|bike|fitness|fit-(lose|maintain|gain))$/;
 const chips = app.filter(u => u.searchParams.get("src") === "home-goal");
 t(chips.length >= 12 && chips.every(u => ok.test(u.searchParams.get("goal") || "")), "every goal button carries a goal the app picks up (" + chips.length + ")");
+// api/worker.js sends /icon-*, /apple-touch-icon*, /brand/ and /privacy.html on milesetapp.com to the app's folder, not
+// home/, so a homepage file at one of those paths shows broken on the live site (the logo did, Dec 2).
+const local = [...H.matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => m[1].replace(/^\.?\//, "")).filter(x => !/^mailto/.test(x));
+const shared = local.filter(x => /^(brand\/|icon-|apple-touch-icon)/.test(x));
+t(shared.length === 0, "no homepage file sits at a path the live site serves from the app folder (" + shared.join(", ") + ")");
+t(local.filter(x => /\.(png|webp|jpg|svg|woff2)$/.test(x)).every(x => fs.existsSync(path.join(root, x))), "every homepage image and font file exists in home/");
 t(!/hybrdrunning\.com/i.test(H), "no hybrdrunning.com link");
 t(!/#34D399|#A3E635|#22C55E|#10B981/i.test(H), "no green in the palette");
 t(!/<img[^>]+\.(jpg|webp)"[^>]*>/.test(H.replace(/<img[^>]+loading="lazy"[^>]*>/g, "")), "every screenshot is lazy-loaded");
