@@ -6,7 +6,7 @@ import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { track, reportError } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { pageHeaders, accountKey } from "./security.mjs";
-import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, appHome, siteHome, isLive, NEW } from "./domains.mjs";
+import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
 // Runs on Cloudflare Workers with a D1 database (binding DB). Secrets: ANTHROPIC_API_KEY.
@@ -204,6 +204,7 @@ async function site(req, host, env, ctx){
   const loc = h.get("Location");
   if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
   h.delete("x-github-request-id");
+  const rt = robotsTag(host, env); if (rt) h.set("X-Robots-Tag", rt);   // Dec 1: the old app address stays out of Google (api/domains.mjs)
   // Nov 16: no other website may show Mileset inside a frame (a hidden frame could trick a signed-in member into tapping
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
   // Dec 1: plus HTTPS-only (HSTS), no plug-ins or <base> re-pointing, mic/payments/USB off (api/security.mjs).
