@@ -257,7 +257,7 @@ async function run(){
 
   // 10. Dec 2 (Matthew: "can we set it up so on my windows desktop I can approve all"): his Windows PC gets its own
   // passkey (Windows Hello), vouched for once by his iPhone over the browser's QR code; after that Approve all on the
-  // PC signs with Windows Hello. The phone's passkey is copied into a "cable" (phone over QR) authenticator on the PC.
+  // PC signs with Windows Hello. The phone's passkey is copied into a roaming ("usb") authenticator standing in for the phone over QR (this Chromium has no virtual "cable") on the PC.
   { const phoneKeys = (await cdp.send("WebAuthn.getCredentials", {authenticatorId: phoneAuth})).credentials;
     const dctx = await browser.newContext({viewport: {width: 1280, height: 860}, userAgent: WINDOWS}), gets = [];
     await dctx.route(/^https:\/\//, routes);
@@ -268,7 +268,7 @@ async function run(){
     const dpage = await dctx.newPage(); dpage.on("pageerror", e => cErr.push("desktop: " + e));
     const dcdp = await dctx.newCDPSession(dpage); await dcdp.send("WebAuthn.enable");
     let hello = (await dcdp.send("WebAuthn.addVirtualAuthenticator", AUTH("internal"))).authenticatorId, made = null, madeSel = null;
-    const qr = (await dcdp.send("WebAuthn.addVirtualAuthenticator", AUTH("cable"))).authenticatorId;
+    const qr = (await dcdp.send("WebAuthn.addVirtualAuthenticator", AUTH("usb"))).authenticatorId;
     for (const c of phoneKeys) await dcdp.send("WebAuthn.addCredential", {authenticatorId: qr, credential: c});
     // right after Windows Hello makes the PC's key, only the phone can answer (as when he picks his iPhone and scans the code)
     await dctx.exposeFunction("__made", async sel => { madeSel = sel; made = (await dcdp.send("WebAuthn.getCredentials", {authenticatorId: hello})).credentials;
