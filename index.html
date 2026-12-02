@@ -4138,9 +4138,32 @@ function plEnd(){
   clearInterval(PL.tick); if (PL.gps != null) navigator.geolocation.clearWatch(PL.gps); try { PL.wake && PL.wake.release(); } catch(e){}
   plSay("Done. Nice work. Tell me how hard it felt.");
   const el = document.getElementById("player"); if (el) el.remove();
-  aw = {open: true, err: "", busy: false, pre: {name: s.title, minutes: min, mi: mi || "", venue: s.venue || (PL.mi > .05 ? "outside" : "")}};
-  PL = null; tab = "today"; go("workouts");
-  setTimeout(() => { const f = document.querySelector(".aform"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 60);
+  /* "then it logs itself" (feature audit, biggest gap 6, Dec 2): a finished session (at least half its planned time, or
+     the last step of an untimed one) is saved and checked off right away, then the workout sheet asks how it felt. Before, it opened a
+     pre-filled form that still needed Save, so a member who closed the app there lost the workout and stayed "never
+     trained". Finishing early (or tapping Next through it) keeps that pre-filled form, so a 2-minute try never logs a 40-minute run. */
+  const planned = PL.steps.reduce((t, x) => t + (x.sec || 0), 0), secs = (Date.now() - PL.start) / 1000;
+  const full = planned > 0 ? secs >= planned / 2 : PL.i >= PL.steps.length - 1, key = PL.key, venue = s.venue || (PL.mi > .05 ? "outside" : "");
+  const pre = {name: s.title, minutes: min, mi: mi || "", venue};
+  PL = null; tab = "today";
+  if (!full){ aw = {open: true, err: "", busy: false, pre}; return plForm(); }
+  const type = s.type === "bike" ? "bike" : s.type === "swim" ? "swim" : ["easy", "long", "workout", "race"].includes(s.type) ? "run" : "other";
+  plLog({type, name: s.title, mi: mi || 0, minutes: min, cal: 0, avg_hr: 0, work_pace: 0, date: String(key || "").slice(0, 10) || TODAY,
+    sport: type === "other" ? (s.type === "walk" ? "Walk" : "") : "", venue, rpe: 0}, key, pre);
+}
+function plForm(){ go("workouts"); setTimeout(() => { const f = document.querySelector(".aform"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 60); }
+function plLog(x, key, pre){
+  const firstEver = !trainedYet();
+  if (key && !done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true}).catch(e => { delete done[key]; render(); toast(e.message); }); }
+  save(); scr = null; render(); window.scrollTo(0, 0);
+  (mode === "account" ? api("POST", "/api/activity", x).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual"}))
+    .then(saved => {
+      acts.push(saved); save(); render();
+      toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
+      if (canEdit(saved)) aplOpen(saved, true);
+      if (mode === "account" && coachOn) waitForReview(saved.id);
+    })
+    .catch(e => { aw = {open: true, err: e.message, busy: false, pre}; plForm(); });
 }
 function plAct(k){
   if (!PL) return;
