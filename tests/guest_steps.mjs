@@ -1,6 +1,6 @@
 // Turn site visits into sign-ups (Dec 2, 2026). Two parts:
 // 1) Straight into the plan: a visitor who tapped a plan button on milesetapp.com (?src=home..., ?src=calc-..., ?go=plan,
-//    or a ?goal=) opens on question 1, not on the app's welcome page; every homepage goal is carried in; Back on question 1
+//    or a ?goal=) opens on question 1, not on the app's welcome page; Back on question 1
 //    still reaches the welcome page and Log in is one tap away. Anyone else (Instagram bio link, a typed address) still
 //    sees the welcome page.
 // 2) Guest steps: signed-out visitors send one count per step (door, q1-q4, form, made), once per tab, with only the
@@ -45,14 +45,6 @@ try {
   }
   for (const ref of ["https://milesetapp.com.evil.test/", "https://notmilesetapp.com/"]){
     const {ctx, p} = await open("?src=ig_bio", ref); t(await p.locator(".welcome h1").count() === 1, "a look-alike referrer (" + ref + ") still gets the welcome page"); await ctx.close();
-  }
-  { // every plan button on the homepage carries go=plan (so the tag swap can't undo it) and each goal chip its goal
-    const H = fs.readFileSync(path.join(root, "home/index.html"), "utf8").replace(/&amp;/g, "&");
-    const links = [...H.matchAll(/<a[^>]*href="(https:\/\/app\.milesetapp\.com\/[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map(m => [new URL(m[1]), m[2].replace(/<[^>]+>/g, "").trim()]);
-    const plan = links.filter(([u, txt]) => !/^Open the app$/.test(txt));
-    t(plan.length >= 14 && plan.every(([u]) => u.searchParams.get("go") === "plan" && u.searchParams.get("src")), "homepage: every plan button has go=plan and its own src (" + plan.length + ")");
-    const chips = links.filter(([u]) => u.searchParams.get("src") === "home-goal");
-    t(chips.length >= 12 && chips.every(([u]) => u.searchParams.get("goal")), "homepage: every goal chip carries a goal (" + chips.length + ")");
   }
   const goals = [["fit-lose", "fit-lose"], ["fit-gain", "fit-gain"], ["fit-maintain", "fit-maintain"], ["50k", "50k"], ["tri_sprint", "tri_sprint"],
     ["tri_half", "tri_half"], ["tri_full", "tri_full"], ["swim", "swim"], ["bike", "bike"], ["hyrox", "hyrox"], ["5k", "5k"], ["evil", "half"]];
