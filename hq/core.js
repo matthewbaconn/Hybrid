@@ -174,7 +174,8 @@ async function post(rec){
 async function send(cmd, label){
   if (blocked(cmd)){ toast("Paused: today's spend cap is reached, so changes from HQ wait. Hold still works; lift the pause in Telegram.", "warn"); return null; }
   const id = uuid(), rec = {id, at: Date.now(), label: label || phrase(cmd), st: "sending", tier: tier(cmd)};
-  rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd}; S.out.unshift(rec); S.out = S.out.slice(0, 40);   // "id" too: the Vesper installed before tiers still answers
+  const face = await faceFor(cmd, id, rec.at); if (face === null) return null;
+  rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd, ...face}; S.out.unshift(rec); S.out = S.out.slice(0, 40);   // "id" too: the Vesper installed before tiers still answers
   if (cmd.t === "focus") opt("mode", cmd.mode); if (cmd.t === "ship") opt("ship:" + cmd.n, 1); if (cmd.t === "hold") opt("hold:" + cmd.n, 1); if (cmd.t === "unhold") opt("hold:" + cmd.n, 0);
   if (cmd.t === "defer") opt("defer:" + cmd.key, Date.now() + 864e5); if (cmd.t === "greenlight") opt("green:" + cmd.n, 1);
   emit(); await post(rec); ls.set("hq-out", S.out.map(r => ({...r, env: r.st === "offline" ? r.env : undefined}))); emit();
@@ -197,6 +198,15 @@ let toastFn = () => {}; const toast = (t, kind) => toastFn(t, kind);
 // Vesper checks it against the passkeys it holds (vesper/passkey.py). These commands live in memory only: never written
 // to this device's storage, never queued offline, never copied for Telegram (a key's value is dropped once it is sent).
 const faceIdHere = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+/** Dec 2 (Matthew, 8:54pm: "can we set it up so on my windows desktop I can approve all"): what this device calls its
+ *  passkey check, so the buttons say Windows Hello on his PC and Face ID on his iPhone. Same passkey rules either way. */
+const DEV = (() => { const u = navigator.userAgent || "", touchMac = /Macintosh/.test(u) && navigator.maxTouchPoints > 1;
+  if (/iPhone|iPod/.test(u)) return {kind: "phone", name: "iPhone", check: "Face ID"};
+  if (/iPad/.test(u) || touchMac) return {kind: "tablet", name: "iPad", check: "Face ID"};
+  if (/Windows/.test(u)) return {kind: "desktop", name: "Windows PC", check: "Windows Hello"};
+  if (/Macintosh/.test(u)) return {kind: "desktop", name: "Mac", check: "Touch ID"};
+  if (/Android/.test(u)) return {kind: "phone", name: "Android phone", check: "your fingerprint"};
+  return {kind: "desktop", name: "This computer", check: "your passkey"}; })();
 const sha256 = async x => new Uint8Array(await crypto.subtle.digest("SHA-256", typeof x === "string" ? enc.encode(x) : x));
 const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
 /** Dec 1 (Matthew, 2:49pm: "It's not letting me approve on my phone"): an iPhone only shows Face ID when it is asked
@@ -225,27 +235,47 @@ async function codeOf(spki){ const h = await sha256(spki), v = (h[0] * 16777216 
  *  the first 16 characters of each id from the Approvals list). Repeated setup tries leave extra "Mileset HQ approvals"
  *  passkeys in iCloud Keychain, and without this the phone could offer one Vesper never added. */
 const myKeys = () => ls.get("hq-pk", []).filter(id => typeof id === "string" && (S.pkIds || []).includes(id.slice(0, 16)));
-async function faceId(challenge){ const mine = myKeys();
-  const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: 60000,
-    ...(mine.length ? {allowCredentials: mine.map(id => ({type: "public-key", id: b64(id)}))} : {})}});
+self.__hqDev = {DEV, myKeys};          // added to HQ after it is built (kept off the export line #227 also edits)
+async function faceId(challenge, o){ const mine = o && o.phone ? [] : myKeys();
+  // o.phone (Dec 2): sign with a passkey on his phone over the browser's QR code (WebAuthn hybrid), for adding a computer
+  const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: o && o.phone ? 180000 : 60000,
+    ...(mine.length ? {allowCredentials: mine.map(id => ({type: "public-key", id: b64(id)}))} : {}), ...(o && o.phone ? {hints: ["hybrid"]} : {})}});
+  if (o && o.not && c.id === o.not){ const e = new Error("this device"); e.name = "SameDevice"; throw e; }
   const r = c.response; return {id: c.id, cdj: b64u(r.clientDataJSON), ad: b64u(r.authenticatorData), sig: b64u(r.signature)}; }
+/** Dec 1 (security review): a change sent from HQ carries his Face ID over that exact command, so the HQ key alone,
+ *  which Stark's browser also holds, can't act as him (vesper/hqbox.py face_check). Reads don't ask; ship and install
+ *  already get a Face ID card; hold only stops things. pkw is the command as text, exactly what Face ID signs.
+ *  Resolves to the fields to add ({} when none are needed), or null when Face ID was cancelled or isn't possible here. */
+const FACE_FREE = ["ship", "install", "hold"], FACE_META = ["command_id", "id", "ts", "origin", "pk", "pkw"];
+const faceText = cmd => JSON.stringify(Object.fromEntries(Object.keys(cmd).filter(k => !FACE_META.includes(k) && cmd[k] !== undefined).sort().map(k => [k, cmd[k]])));
+// Dec 2: the challenge is hashed with sha256Sync and nothing is awaited before Face ID, so an iPhone asks inside the tap.
+async function faceFor(cmd, id, ts){
+  if (tier(cmd) !== 2 || FACE_FREE.includes(cmd.t)) return {};
+  if (!faceIdHere()){ toast("Changes from HQ need Face ID, and this browser can't do it. Open HQ in Safari on your iPhone.", "warn"); return null; }
+  const pkw = faceText(cmd);
+  try { return {pkw, pk: await faceId(sha256Sync(challengeText(id, ts, "cmd", [pkw])))}; }
+  catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID was cancelled. Nothing was sent." : "Face ID didn't work here. Nothing was sent.", "warn"); return null; } }
 /** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
  *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
 // Dec 1: every check before Face ID is synchronous, so Face ID is asked inside his tap (an iPhone drops it otherwise).
 // S.faceErr keeps the last reason Face ID didn't run, in plain words, for the Approvals tab to show.
-const FACE_WHY = {NotAllowedError: "Face ID was cancelled, timed out, or this phone has no HQ passkey for this address",
-  SecurityError: "this address isn't one HQ's passkeys are for", InvalidStateError: "this phone's passkey isn't usable here",
-  AbortError: "Face ID was interrupted", NotSupportedError: "this browser can't do passkeys"};
-async function sendSigned(cmd, label, op, lines){
+const FACE_WHY = {NotAllowedError: DEV.check + " was cancelled, timed out, or this " + (DEV.kind === "desktop" ? "computer" : "phone") + " has no HQ passkey for this address",
+  SecurityError: "this address isn't one HQ's passkeys are for", InvalidStateError: "this device's passkey isn't usable here",
+  AbortError: DEV.check + " was interrupted", NotSupportedError: "this browser can't do passkeys",
+  SameDevice: "that was this computer's own " + DEV.check + ", which Vesper doesn't know yet. Choose your iPhone (scan the code) instead"};
+const NO_FACE = () => DEV.kind === "desktop" ? "This browser can't do passkeys for HQ. Use Chrome or Edge on Windows, or Safari on a Mac." : "This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.";
+/** fo: faceId options ({phone, not}) for a computer's first passkey, signed by his phone. rec.faced once the check passed. */
+async function sendSigned(cmd, label, op, lines, fo){
   if (!keyStr() || !crypto.subtle){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
   if (S.box.on === false){ toast("HQ's command link is off right now, so this still goes through Telegram.", "warn"); return null; }
   if (navigator.onLine === false){ toast("You're offline. Approvals aren't queued: try again when you're back.", "warn"); return null; }
   const id = uuid(), ts = Date.now(), rec = {id, at: ts, label, st: "sending", tier: 2, mem: true, op: op || cmd.t};
   let pk = null;
-  if (op){ if (!faceIdHere()){ S.faceErr = {at: Date.now(), why: "this browser can't do Face ID"}; toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
-    try { pk = await faceId(sha256Sync(challengeText(id, ts, op, lines || []))); S.faceErr = null; }
-    catch(e){ const n = (e && e.name) || "Error"; S.faceErr = {at: Date.now(), name: n, why: FACE_WHY[n] || "the phone said " + n};
-      toast(n === "NotAllowedError" ? "Face ID didn't finish. Nothing was sent." : "Face ID didn't work here (" + S.faceErr.why + "). Nothing was sent.", "warn"); emit(); return null; } }
+  if (op){ if (!faceIdHere()){ S.faceErr = {at: Date.now(), why: "this browser can't do passkeys"}; toast(NO_FACE(), "warn"); return null; }
+    try { pk = await faceId(sha256Sync(challengeText(id, ts, op, lines || [])), fo); S.faceErr = null; }
+    catch(e){ const n = (e && e.name) || "Error"; S.faceErr = {at: Date.now(), name: n, why: FACE_WHY[n] || "the browser said " + n};
+      toast(n === "NotAllowedError" ? DEV.check + " didn't finish. Nothing was sent." : DEV.check + " didn't work here (" + S.faceErr.why + "). Nothing was sent.", "warn"); emit(); return null; } }
+  rec.faced = !!pk;
   if (!(await keys())){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
   rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd, ...(pk ? {pk} : {})};
   S.sig.unshift(rec); S.sig = S.sig.slice(0, 20); emit();
@@ -258,20 +288,25 @@ async function sendSigned(cmd, label, op, lines){
  *  The first one is confirmed by one Telegram card showing the same code, or by his typed "faceid <code>" to Vesper in
  *  Telegram (Nov 30); a later one needs Face ID from one already set up. */
 async function enroll(name, already){
-  if (!faceIdHere()){ toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
+  if (!faceIdHere()){ toast(NO_FACE(), "warn"); return null; }
   let c;
   try { c = await navigator.credentials.create({publicKey: {rp: {id: location.hostname, name: "Mileset HQ"},
       user: {id: crypto.getRandomValues(new Uint8Array(16)), name: "Mileset HQ approvals", displayName: "Mileset HQ approvals"},
       challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}],
-      authenticatorSelection: {residentKey: "required", requireResidentKey: true, userVerification: "required"}, attestation: "none", timeout: 60000}}); }
-  catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID setup was cancelled." : "This device couldn't make a passkey for HQ.", "warn"); return null; }
+      authenticatorSelection: {authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required"}, attestation: "none", timeout: 60000}}); }
+  catch(e){ toast(e && e.name === "NotAllowedError" ? DEV.check + " setup was cancelled." : "This device couldn't make a passkey for HQ.", "warn"); return null; }
   const R = c.response, raw = R.getPublicKey && R.getPublicKey();
-  if (!raw){ toast("This browser is too old to set up Face ID for HQ. Update iOS or use Safari.", "warn"); return null; }
+  if (!raw){ toast("This browser is too old to set up " + DEV.check + " for HQ. Update it and try again.", "warn"); return null; }
+  // Dec 2: a computer that holds no passkey Vesper knows (his Windows PC) is added with his phone: the browser shows a QR
+  // code, he scans it with his iPhone and Face ID signs this exact new key. Its own new key can't vouch for itself.
+  const viaPhone = !!already && !myKeys().length && DEV.kind === "desktop";   // a phone or iPad signs with its own synced passkey, as before
   ls.set("hq-pk", [...ls.get("hq-pk", []).filter(x => x !== c.id), c.id].slice(-6));
   const spki = new Uint8Array(raw), cred = {id: c.id, spki: b64u(spki), alg: R.getPublicKeyAlgorithm(), rp: location.hostname, name: String(name || "My device").slice(0, 40)};
-  const code = await codeOf(spki);
-  const rec = already ? await sendSigned({t: "passkey", op: "enroll", cred}, "Add " + cred.name + " for Face ID approvals", "enroll", [c.id + "|" + hex(await sha256(spki))])
+  const lines = [c.id + "|" + hex(sha256Sync(spki))];                       // plain JS hash, so the check follows the tap at once
+  if (viaPhone) toast("Now scan the QR code with your iPhone's camera and use Face ID there. That signs this computer in.", "ok");
+  const rec = already ? await sendSigned({t: "passkey", op: "enroll", cred}, "Add " + cred.name + " for approvals", "enroll", lines, viaPhone ? {phone: true, not: c.id} : undefined)
                       : await sendSigned({t: "passkey", op: "enroll", cred}, "Set up Face ID approvals", "", []);
+  const code = await codeOf(spki);
   if (rec) rec.code = code;
   return rec ? {rec, code} : null; }
 
@@ -351,6 +386,7 @@ function model(){
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
           feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, enroll, faceIdHere, challengeText, codeOf, sha256, sha256Sync, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, faceText, faceFor, enroll, faceIdHere, challengeText, codeOf, sha256, sha256Sync, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();
+HQ.DEV = self.__hqDev.DEV; HQ.myKeys = self.__hqDev.myKeys; delete self.__hqDev;
