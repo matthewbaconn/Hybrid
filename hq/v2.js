@@ -522,7 +522,11 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
 // Yes needs Face ID on this device; the HQ key alone can't approve. Money, public posts and deletes keep their own tap.
 // Declining needs no Face ID (saying no changes nothing). Nothing here is stored on this device.
-const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set()};
+const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), res: null};
+// Dec 2 (Matthew, 8:54pm: "It was buggy and not mobile friendly"): the device's own word for its check (Face ID on his
+// iPhone, Windows Hello on his PC); Vesper's answer stays on the tab instead of a toast that vanishes; a batch Vesper
+// hasn't answered in AP_LATE frees its buttons; on a phone Approve all sits at the bottom of the screen.
+const CHK = () => (HQ.DEV && HQ.DEV.check) || "Face ID", AP_LATE = 180e3;
 const apvLive = () => !!(S.tel && S.tel.apv);
 const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
@@ -558,20 +562,21 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
 function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
-function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && L.faceid && apHost(L) && HQ.faceIdHere();
+function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && L.faceid && apHost(L) && HQ.faceIdHere(), back = /didn't go through|Not tried/i.test(it.note || "");
   const det = [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
   return `<article class="item" data-apid="${esc(it.id)}"><div class="k">${esc(AKIND[it.kind] || "Decision")}${it.n ? " #" + esc(it.n) : ""} · waiting ${esc(ago(toMs(it.at)))}${it.own_tap ? ` <span class="pill" data-h="warn">Its own tap</span>` : ""}</div>
     ${it.own_tap || L.lite ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
     ${it.own_tap ? `<p class="why">Money, a public post or a delete: approve it on its own, never in Approve all.</p>` : ""}
     ${ok ? "" : `<p class="why">Its words are in the full list, which hasn't come through yet, so it waits until then.</p>`}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
-    ${it.note ? `<p class="xs mut">${esc(it.note)}</p>` : ""}
+    ${it.note ? `<p class="xs ${back ? "apback" : "mut"}">${esc(it.note)}</p>` : ""}
     ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
-    <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Checking Face ID…" : "Approve with Face ID"}</button>
+    <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Checking " + esc(CHK()) + "…" : busy === "sent" ? "Approving…" : "Approve"}</button>
       <button class="btn no" data-apno="${esc(it.id)}"${busy || !ok ? " disabled" : ""}>${busy === "no" ? "Declining…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
 function apFace(L){ const here = HQ.faceIdHere(), host = apHost(L), E = AP.enr, er = E && E.rec;
-  let h = `<section class="card" id="faceid"><h2>Face ID</h2>`;
-  if (!here) return h + `<p class="sub">This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone (the Home Screen app works too).</p></section>`;
+  const D = HQ.DEV || {kind: "phone", name: "iPhone", check: "Face ID"}, desk = D.kind === "desktop";
+  let h = `<section class="card" id="faceid"><h2>${desk ? "Approve from this computer" : "Face ID"}</h2>`;
+  if (!here) return h + `<p class="sub">${desk ? "This browser can't use passkeys for HQ. Open HQ in Chrome or Edge on Windows, or Safari on a Mac." : "This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone (the Home Screen app works too)."}</p></section>`;
   if (!host) return h + `<p class="sub">Face ID approvals only work on HQ's own address, ${esc((L.rp_ids || [])[0] || "")}. Open HQ there.</p></section>`;
   if (er && !HQ.FINAL.includes(er.st) && er.st !== "failed") h += `<div class="code" role="status"><span>Your code</span><b class="num">${esc(E.code)}</b><em>${er.st === "awaiting_telegram_approval" ? esc(er.say || "Vesper sent a Telegram card. Approve it only if it shows this same code, or send Vesper faceid and this code in Telegram.") : "Sending to Vesper…"}</em></div>`;
   else if (er && er.st === "completed") h += `<p class="say ok" role="status">${esc(er.say || "Face ID is set up.")}</p>`;
@@ -581,9 +586,13 @@ function apFace(L){ const here = HQ.faceIdHere(), host = apHost(L), E = AP.enr, 
       <ol class="steps"><li>Tap <b>Set up Face ID</b> and look at your phone.</li><li>Vesper sends one Telegram card with a six-digit code.</li><li>Approve it there if it matches the code here. If the card is gone, send Vesper <b>faceid</b> and the code instead.</li></ol>
       <div class="row2"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="iPhone" aria-label="Name for this device"><button class="btn small yes" data-ap="enroll"${er && !HQ.FINAL.includes(er.st) && er.st !== "failed" ? " disabled" : ""}>Set up Face ID</button></div>`;
     return h + `</section>`; }
-  const P = L.passkeys || [];
-  h += `<p class="sub">On for ${P.length} device${P.length === 1 ? "" : "s"}. Approving anything here asks for Face ID first.</p><div class="rows">${P.map(p => `<div class="row"><div class="g"><b>${esc(p.name || "Device")}</b><span>added ${esc(p.added ? ago(toMs(p.added)) : "")}</span></div><button class="btn small no" data-aprm="${esc(p.id)}">Remove</button></div>`).join("")}</div>
-    <div class="row2"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="iPad" aria-label="Name for another device"><button class="btn small" data-ap="enroll2">Add this device</button></div>`;
+  const P = L.passkeys || [], mine = new Set((HQ.myKeys ? HQ.myKeys() : []).map(id => id.slice(0, 16))), hasMine = mine.size > 0;
+  const busyEnr = !!(er && !HQ.FINAL.includes(er.st) && er.st !== "failed");
+  if (desk && !hasMine) h += `<p class="sub">Add this computer once, and Approve all here only needs ${esc(D.check)}. It's a passkey kept on this computer, like Face ID on your phone: HQ's key alone still can't approve anything.</p>
+      <ol class="steps"><li>Tap <b>Add this computer</b>. ${esc(D.check)} asks for your face, fingerprint or PIN.</li><li>A QR code shows. Scan it with your iPhone's camera and use Face ID there. Your iPhone vouches for this computer.</li><li>Done. Bluetooth has to be on for the QR step.</li></ol>`;
+  else h += `<p class="sub">On for ${P.length} device${P.length === 1 ? "" : "s"}.${hasMine ? " This " + (desk ? "computer" : "device") + " approves with " + esc(D.check) + "." : " Approving anything here asks for " + esc(D.check) + " first."}</p>`;
+  h += `<div class="rows">${P.map(p => `<div class="row"><div class="g"><b>${esc(p.name || "Device")}${mine.has(String(p.id).slice(0, 16)) ? ` <span class="pill" data-h="ok">This one</span>` : ""}</b><span>added ${esc(p.added ? ago(toMs(p.added)) : "")}</span></div><button class="btn small no" data-aprm="${esc(p.id)}">Remove</button></div>`).join("")}</div>`;
+  if (!hasMine || !desk) h += `<div class="row2 apdev"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="${esc(hasMine ? (desk ? "Another computer" : "iPad") : D.name)}" aria-label="Name for this device"><button class="btn small${desk && !hasMine ? " yes" : ""}" data-ap="enroll2"${busyEnr ? " disabled" : ""}>${desk ? "Add this computer" : "Add this device"}</button></div>`;
   return h + `</section>`; }
 function apKeys(L){ const can = L.faceid && apHost(L) && HQ.faceIdHere();
   return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper, which saves it in its settings; it is never kept on this device. Needs Face ID.</p>
@@ -600,17 +609,21 @@ function vApprovals(){
   const W = L.items.filter(i => i.st === "waiting"), bulk = apBulk(L, W), sel = bulk.filter(i => AP.sel.has(i.id));
   const can = L.faceid && apHost(L) && HQ.faceIdHere(), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
-  let h = `<div class="grid two"><div class="stack"><section class="card" id="apv"><h2>Approvals</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
-  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one Face ID.</p>`;
+  const busyN = W.filter(i => AP.busy[i.id] === "sent").length, chk = esc(CHK());
+  let h = `<div class="grid two"><div class="stack"><section class="card apv" id="apv"><h2>Approvals${W.length ? ` <span class="pill" data-h="warn">${W.length} waiting</span>` : ""}</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
+  if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
+  if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late && !busyN ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
+  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one ${chk}.</p>`;
   const fe = S.faceErr;
-  if (fe && Date.now() - fe.at < 15 * 60e3) h += `<p class="say warn" role="status" id="faceerr">Face ID didn't run last time: ${esc(fe.why)}. Nothing was sent. Tap Approve again; if it keeps happening, use Add this device under Face ID.</p>`;
+  if (fe && Date.now() - fe.at < 15 * 60e3) h += `<p class="say warn" role="status" id="faceerr">${chk} didn't run last time: ${esc(fe.why)}. Nothing was sent. Tap Approve again; if it keeps happening, use ${HQ.DEV && HQ.DEV.kind === "desktop" ? "Add this computer" : "Add this device under Face ID"}.</p>`;
   if (W.length){
-    h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with Face ID</button>
+    h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with ${chk}</button>
       ${L.lite ? "" : `<button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button>`}</div>`;
     if (!L.faceid) h += `<p class="xs mut">Set up Face ID below to approve from here. You can decline without it.</p>`; }
   if (W.length) h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`;
   else h += empty("Nothing is waiting for you.");
-  if (past.length) h += `<h3>Settled in the last two days</h3><div class="rows">${past.map(i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`).join("")}</div>`;
+  const prow = i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`;
+  if (past.length) h += `<div class="apdone"><h3>Settled in the last two days</h3><div class="rows">${past.slice(0, 4).map(prow).join("")}</div>${past.length > 4 ? `<details class="pv" data-open="ap-past"${UI.open.has("ap-past") ? " open" : ""}><summary>${past.length - 4} more</summary><div class="rows">${past.slice(4).map(prow).join("")}</div></details>` : ""}</div>`;
   return h + `</section>${vInbox()}</div><div class="stack">${apFace(L)}${apKeys(L)}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
   const its = apOrder(ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
@@ -619,15 +632,19 @@ async function apApprove(ids){ const L = apList(); if (!L) return;
   // the page redraws after, so nothing slows the tap down on an iPhone.
   const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(apT(its[0]), 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
   for (const i of its) AP.busy[i.id] = "yes"; draw();
-  const rec = await p; apAfter(rec, its); return rec; }
+  const rec = await p; if (rec && rec.st !== "failed") for (const i of its) AP.busy[i.id] = "sent";       // the check passed: now it's Vesper's turn
+  apAfter(rec, its); return rec; }
 async function apDecline(ids){ const L = apList(); if (!L) return; const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i)); if (!its.length) return;
   for (const i of its) AP.busy[i.id] = "no"; draw();
   apAfter(await HQ.sendSigned({t: "decline", ids: its.map(i => i.id)}, "Declined: " + cut(apT(its[0]), 70), "", []), its); }
 function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of its) delete AP.busy[i.id]; draw(); return; }
-  for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id)}); }
+  for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id), at: Date.now()}); draw(); }
 function apSettle(){ let again = false;                      // a command Vesper answered: refresh the list, free the buttons
-  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }
+  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true;
+      if (w.rec.op === "approve" || w.rec.op === "decline") AP.res = {at: Date.now(), ok: w.rec.st === "completed", say: w.rec.say || (w.rec.st === "completed" ? "Done." : "That didn't go through. Nothing ran.")}; }
+    else if (Date.now() - w.at > AP_LATE && !w.late){ w.late = AP.late = again = true; for (const id of w.ids) delete AP.busy[id]; }   // no answer: free the buttons, re-read the list
   AP.wait = (AP.wait || []).filter(w => !w.gone);
+  if (!AP.wait.some(w => !w.late)) AP.late = false;
   if (AP.enr && AP.enr.rec && HQ.FINAL.includes(AP.enr.rec.st) && !AP.enr.seen){ AP.enr.seen = again = true; }
   for (const r of S.sig) if (HQ.FINAL.includes(r.st) && !AP.done.has(r.id)){ AP.done.add(r.id); again = true;
     if (r.st !== "completed") for (const k of Object.keys(DEC)) if (DEC[k].id === r.id){ delete DEC[k]; HQ.ls.set("hq2-dec", DEC); } }   // not approved: the Ship Gate card comes back
@@ -636,7 +653,7 @@ async function apAddKey(){ const n = $("#ap-kname"), v = $("#ap-kval"), name = S
   if (!KEYOK.test(name) || !KEYEND.test(name)) return HQ.toast("Key names are capital letters and underscores, ending in _KEY, _TOKEN, _SECRET, _PASSWORD or _ID.", "warn");
   if (/APPROVAL|^ALLOWED_|^TELEGRAM_/.test(name)) return HQ.toast("That one guards who can approve things, so it can't be set from HQ.", "warn");
   if (!value || value !== value.trim() || /[\r\n'\\]/.test(value)) return HQ.toast("The value is empty or has a line break, quote or backslash.", "warn");
-  const lines = [name + "|" + HQ.hex(await HQ.sha256(value))];
+  const lines = [name + "|" + HQ.hex(HQ.sha256Sync(value))];                // plain JS hash: Face ID must be asked inside the tap on an iPhone
   if (v) v.value = "";                                        // gone from the screen before Face ID even asks
   const rec = await HQ.sendSigned({t: "addkey", name, value}, "Save the key " + name, "addkey", lines);
   if (rec && n) n.value = ""; }
