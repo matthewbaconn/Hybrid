@@ -351,12 +351,14 @@ function vOverview(){ const ib = vInbox(); return vBrief() + (ib ? `<div class="
 function vScore(){ const sc = M.sc;
   let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
   if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
-  // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number
-  const L = sc.cards.map(c => { const k = c.kpi && c.kpi.value != null ? c.kpi : {value: c.value, of: c.of}, v = k.value, of = k.of || null;
-    const r = k.rate_pct != null ? k.rate_pct : of ? Math.round(100 * v / of) : null, tgt = k.target_pct || null;
-    const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => (a.ret - b.ret) || (b.prog - a.prog));
+  // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number.
+  // Growth workers (Vesper #399, Dec 1) carry their number as text in `num` ("5 sign-ups, 2 first workouts"): show it as is.
+  const txt = x => typeof x === "string" && x.trim() ? x.trim() : null;
+  const L = sc.cards.map(c => { const k = c.kpi && c.kpi.value != null ? c.kpi : {value: c.value, of: c.of}, v = k.value, of = k.of || null, num = txt(c.num) || txt(c.kpi && c.kpi.num);
+    const r = k.rate_pct != null ? k.rate_pct : of && v != null ? Math.round(100 * v / of) : null, tgt = k.target_pct || null;
+    const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, num, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => (a.ret - b.ret) || (b.prog - a.prog));
   for (const x of (sc.retired || [])) if (!L.some(l => l.c.key === (x.key || x))) L.push({c: {name: x.name || x.key || x, kpi: {}}, v: 0, of: 0, r: 0, prog: 0, ret: true});
-  h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
+  h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.num ? esc(x.num) : x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
     <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p></div>`).join("");
   return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.</p>` : ""}</section>`; }
 function vChannels(){ const so = M.h2.social || {}, sig = M.P && M.P.soc && M.P.soc.ig, fol = sig && sig.followers != null ? [sig.followers, String(sig.read || "").slice(0, 10)] : so.ig_followers, ads = so.ads;
@@ -674,7 +676,7 @@ function tryUnlock(){ const inp = $("#ukey"), msg = $("#umsg"), m = String((inp 
   inp.value = ""; msg.textContent = "Unlocking…"; $("#lock").hidden = true; location.hash = "k=" + m[1]; }
 
 // ---------- draw ----------
-const PANES = {overview: vOverview, growth: vGrowth, office: vOffice, approvals: vApprovals, system: vSystem}, last = {};
+const PANES = {overview: vOverview, growth: () => (HQ.search ? HQ.search.html() : "") + vGrowth(), office: vOffice, approvals: vApprovals, system: vSystem}, last = {};   // Search on Google: hq/search.js
 let queued = false;
 function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; M = build(); drawBar(); drawLock();
   for (const b of $$("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === UI.tab));
