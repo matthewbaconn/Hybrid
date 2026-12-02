@@ -118,6 +118,29 @@ and what they are and I should be allowed to say something like 'I don't like th
   it'll be gone within the hour", and again when it's live. If he wants it changed rather than removed, say what
   you'll change and build that as a normal PR.
 
+**Internal changes never wait for him (Matthew, Dec 1, 2026: "All of this should be solved by my workers. I shouldn't
+have to do this constantly ... only ask me when you need to spend money or you're putting something public")**
+- Three kinds of PR. Pick one before you title it:
+  1. Internal: only `hq/`, `tests/`, `docs/`, `tools/`, `vesper-hud/`, `.claude/`, root `*.md` files, or a narrow edit
+     of an existing workflow (a backup, a check, a schedule). Never "NEEDS MATTHEW". The gate worker is the second
+     worker that reviews and tests it, and it goes live at the next run; "undo <n>" takes it back.
+  2. Public: anything members or the public see, or that goes out under his name (app, website, SEO pages, member
+     emails, brand files). One plain description and previews, then his yes (Matthew, Dec 1).
+  3. Hold: money, security/auth/sessions/secrets (including HQ's signing and keys), existing member data, DNS, a new
+     kind of email, anything irreversible. "NEEDS MATTHEW: <why>", with the why being one of these.
+- This narrows the HOLD list in the ship gate section above: a narrow workflow edit (below) is internal, not a
+  `.github/` hold.
+- Being HQ-only, a doc, a backup fix or a worker change is never a reason for NEEDS MATTHEW on its own.
+- A narrow workflow edit only modifies an existing `.github/workflows/*.yml` that isn't pr-checks, protect-guard,
+  ship-gate-guard, api or pages, and no changed line touches secrets, tokens, permissions, `uses:` actions, triggers,
+  a web address, a database write or a wrangler deploy/secret/delete. The ship gate checks this itself
+  (vesper-relay tools/ship_gate.py `workflow_hold`); anything else under `.github/` is a hold.
+- The Hybrid half of a change whose Vesper half is a protected upgrade doesn't ask for a second yes: if it works
+  safely on its own, it's internal and ships alone. If it needs the upgrade first, put a line
+  `Waits for vesper-relay #<n>` in its body instead of NEEDS MATTHEW; the gate holds it until #<n> is installed (his
+  install tap is the one yes), then ships it.
+- Protected Vesper installs and security code keep his Face ID exactly as before.
+
 **Still ask first** for:
 - anything that spends money (Meta Ads budgets, new ad spend, paid plans or services)
 - deleting data, changing DNS, Cloudflare secrets or Resend domain settings
@@ -147,6 +170,15 @@ Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one time
 - Background checks with `/loop` go to Haiku agents (usually `vesper-infra`), never the main session.
 - Hygiene: suggest `/clear` when switching between coding and marketing work, and `/mcp` to switch off
   Buffer/Meta Ads while coding.
+
+## Feature audit and previews (Matthew, Dec 1, 2026)
+- `docs/feature-audit.md` lists every feature Mileset has. Read it before pitching or building anything: never pitch
+  what it lists, and update it in the same PR when a feature ships or goes away (keep its scout-have block true).
+- Every change built for his yes comes with a preview: "When I tell you to do something, I want you to do it and then
+  send me a preview of it, not just a bunch of words." Phone and desktop screenshots of the preview build, before and
+  after (add a scene to `tests/preview_shots.mjs`, push the `claude/preview-shots` branch with your branch in
+  `PREVIEW_BRANCHES`, collect the pictures from the `preview-out/<run id>` branch), plus a 2-4 sentence plain
+  description of what changes, what people see and how to undo it.
 
 ## Brand voice (Instagram, ads, emails)
 An experienced endurance and hybrid coach: practical, science-backed, encouraging, direct.
