@@ -130,6 +130,12 @@ what the change is, and then when I say yes, it should go right away ... I want 
   rollback at once and tells him in HQ.
 - A new commit after the pre-check takes it off his list until the gate tests it again. Never write a "Ship gate:"
   comment yourself.
+- Fixes he asked for skip his yes (Matthew, Dec 2, 2026: "I shouldn't have to approve things I just asked for";
+  vesper-relay tools/ship_gate.py `asked_fix`): a small bug fix on a `claude/fix-` branch, titled "Fix: ...", whose body
+  has a line `Matthew asked: "<his words>"`, that edits only `index.html`, `plan.js` and `sw.js` (plus internal files),
+  at most 200 changed lines there, touching no `NEW_ID`/`NEWS`/`PREVIEW` line and not NEEDS MATTHEW, merges at the
+  next hourly run after the gate's independent test, like an undo. Only add that line when he actually asked for the
+  fix in his own words. Anything else public (features, website, emails, `api/`, migrations) still waits for his yes.
 
 **Going live: tell Matthew, and let him undo it (Matthew, Nov 18, 2026: "I should be notified when things go live
 and what they are and I should be allowed to say something like 'I don't like that' or take that back or undo that")**
