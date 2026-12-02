@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>HYROX Training Plan: How to Mix Running, Stations and Strength · Mileset</title>
-<meta name="description" content="Free HYROX week builder. Pick your training days and phase and see a real HYROX training week: compromised running, 1 km repeats, a long run, strength and station work, placed so hard days don't stack.">
+<title>HYROX Training Plan: Free Week Builder for Running, Stations, Strength and Food · Mileset</title>
+<meta name="description" content="Free HYROX training plan week builder. See a real HYROX week of compromised running, 1 km repeats, a long run, strength and stations, plus what to eat each day.">
 <meta property="og:title" content="HYROX training plan week builder · Mileset">
 <meta property="og:description" content="Running is most of a HYROX race. Build a week that trains it, without skipping the sleds.">
 <meta property="og:image" content="https://milesetapp.com/plan.jpg">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://milesetapp.com/hyrox-training-plan">
 <link rel="icon" href="icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many days a week should I train for HYROX?", "acceptedAnswer": {"@type": "Answer", "text": "Four to six. Four days covers the essentials: HYROX intervals, 1 km repeats, a long run and a strength day. Five or six adds an easy run and station skills."}}, {"@type": "Question", "name": "How long should a HYROX training plan be?", "acceptedAnswer": {"@type": "Answer", "text": "Around 12 weeks works for most people with some running and lifting behind them. Every 4th week is lighter, and the last week tapers so you arrive fresh."}}, {"@type": "Question", "name": "What should I eat on HYROX training days?", "acceptedAnswer": {"@type": "Answer", "text": "The same protein every day, about 0.9 g per pound of body weight, and more carbs on interval and long-run days. A 175 lb athlete needs roughly 600 extra calories for an hour of HYROX intervals."}}]}</script>
 <style>
 :root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
-  --easy:#22D3EE;--long:#34D399;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;--bike:#A3E635;--hyrox:#FB7185;--race:#FF4D5E;
+  --easy:#22D3EE;--long:#60A5FA;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;--hyrox:#FB7185;--race:#FF4D5E;
   --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -70,6 +71,13 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
 details.s{width:100%}details.s summary{list-style:none;cursor:pointer;display:inline-block}details.s summary::-webkit-details-marker{display:none}
 details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14px}details.s ul li{margin:2px 0}
 .chip i{font-style:normal;font-weight:600;opacity:.75}
+.fuel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 0}
+@media(max-width:560px){.fuel{grid-template-columns:1fr}}
+.fuel div{background:var(--sunk);border-radius:10px;padding:12px 14px;border-left:3px solid #BE383E}
+.fuel b{display:block;font:800 22px/1.15 var(--f-display);font-variant-numeric:tabular-nums}
+.fuel span{display:block;color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.fuel small{display:block;color:var(--muted);font-size:13.5px;margin-top:4px}
+h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}.faq p{margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -77,7 +85,7 @@ details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14p
 <main class="wrap">
 <span class="tag">HYROX · running + stations</span>
 <h1>A <em>HYROX</em> week that trains the running, too.</h1>
-<p class="lead">Most HYROX athletes train the stations and hope the 8 km takes care of itself. It doesn't. Pick your days below and see the exact week the Mileset HYROX plan builds: what goes where, how long it takes, and why.</p>
+<p class="lead">Most HYROX athletes train the stations and hope the 8 km takes care of itself. It doesn't. Pick your days below and see the exact week the Mileset HYROX plan builds: what goes where, how long it takes, and why. Then see what to eat to fuel it.</p>
 
 <section class="card">
   <div class="row">
@@ -95,9 +103,17 @@ details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14p
   <p class="note" style="font-size:13.5px;margin:8px 0 0">Tap a session to see the workout. Example athlete: about 15 miles a week now, easy pace around 10:00/mi, race 12 weeks out. Your own plan sets distances and paces from your running and your race date.</p>
 </section>
 
+<section class="card">
+  <h2 style="margin:0">Fuel a HYROX week</h2>
+  <p class="note" style="margin:8px 0 0">Sleds and 8 km of running burn through carbs fast. Protein and fat stay steady every day. Carbs rise on the big days, so your intervals don't start empty and your rest days don't become a surplus.</p>
+  <div class="row" style="margin-top:14px"><div><label for="lb">Your weight<small>Pounds</small></label><input id="lb" type="number" inputmode="numeric" min="80" max="400" value="175"></div></div>
+  <div class="fuel" id="fuel"></div>
+  <p class="note" style="font-size:13.5px;margin:10px 0 0">Targets for holding your weight, from body weight alone: about 13 calories per pound for an active day, plus about 10 a minute for HYROX intervals and 0.72 per pound for every mile run. Get numbers for your height, age and goal with the <a href="/calorie-calculator-for-runners">calorie and macro calculator</a>.</p>
+</section>
+
 <section class="card cta">
   <h2 style="margin:0">Get the whole plan, week by week</h2>
-  <p>Mileset builds your HYROX plan around your race date and the days you can train, and eases a session off when your sleep and recovery say you're run down. It syncs with Garmin, Strava and Apple Health. The first 100 members before Jan 1, 2027 get it free for life.</p>
+  <p>Mileset builds your HYROX plan around your race date and the days you can train, and eases a session off when your sleep and recovery say you're run down. It sets calorie, protein, carb and fat targets that move with your training, and you log a meal with a photo, a barcode or a few words. It syncs with Garmin, Strava and Apple Health. The first 100 members before Jan 1, 2027 get it free for life.</p>
   <a class="btn" href="https://app.milesetapp.com/?src=hyroxplan">Start free</a>
 </section>
 
@@ -122,16 +138,34 @@ details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14p
   <li><b>No sled?</b> Push a weighted prowler, or swap in 20 hard kettlebell swings.</li>
 </ul>
 
+<h2>What to eat around race day</h2>
+<ul class="note">
+  <li><b>The day before:</b> most HYROX races take 60 to 90 minutes, so one carb-rich day is enough, about 7–8 g of carbs per kg of body weight. The <a href="/carb-loading-calculator">carb loading calculator</a> turns that into grams per meal.</li>
+  <li><b>Race morning:</b> a familiar carb breakfast 2 to 3 hours before, like a bagel with honey or oats with a banana. Nothing new.</li>
+  <li><b>During:</b> water at the stations. If you'll be out past about 75 minutes, a gel around the halfway runs can help.</li>
+</ul>
+
+<h2>FAQ</h2>
+<div class="faq note">
+  <h3>How many days a week should I train for HYROX?</h3>
+  <p>Four to six. Four days covers the essentials: HYROX intervals, 1 km repeats, a long run and a strength day. Five or six adds an easy run and station skills.</p>
+  <h3>How long should a HYROX training plan be?</h3>
+  <p>Around 12 weeks works for most people with some running and lifting behind them. Every 4th week is lighter, and the last week tapers so you arrive fresh.</p>
+  <h3>What should I eat on HYROX training days?</h3>
+  <p>The same protein every day, about 0.9 g per pound of body weight, and more carbs on interval and long-run days. A 175 lb athlete needs roughly 600 extra calories for an hour of HYROX intervals.</p>
+</div>
+
 <h2>Sources</h2>
 <ul class="src">
   <li>Brandt T, Ebel C, Lebahn C, Schmidt A. Acute physiological responses and performance determinants in Hyrox©: a new running-focused high intensity functional fitness trend. <i>Front Physiol</i> 2025;16:1519240.</li>
   <li>A performance analysis of HYROX: a review of the physiologic, mechanical, and technical demands. <i>Strength Cond J</i> 2025. doi:10.1519/SSC.0000000000000913</li>
   <li>Schumann M, et al. Compatibility of concurrent aerobic and strength training for skeletal muscle size and function: an updated systematic review and meta-analysis. <i>Sports Med</i> 2022;52(3):601–612.</li>
+  <li>Thomas DT, Erdman KA, Burke LM. Nutrition and athletic performance (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada joint position). <i>Med Sci Sports Exerc</i> 2016;48(3):543–568.</li>
 </ul>
 <p class="note">Know your station times? Project your finish with the <a href="/hyrox-pace-calculator">HYROX pace calculator</a>. This page is general training information, not medical advice.</p>
 <p class="note" style="font-size:13px">HYROX is a trademark of its owner. Mileset is an independent training app and is not affiliated with or endorsed by HYROX.</p>
 </main>
-<footer class="wrap">© Mileset · <a href="/">Home</a> · <a href="/hyrox-pace-calculator">HYROX pace calculator</a> · <a href="/triathlon-training-plan">Triathlon training plan</a> · <a href="/race-pace-calculator">Race pace calculator</a> · <a href="/fueling-calculator">Fueling calculator</a> · <a href="/half-marathon-plan-for-lifters">Half marathon plan for lifters</a> · <a href="/marathon-plan-that-adapts-to-sleep">Bad sleep? Should you run today</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms">Terms</a></footer>
+<footer class="wrap">© Mileset · <a href="/">Home</a> · <a href="/hyrox-pace-calculator">HYROX pace calculator</a> · <a href="/calorie-calculator-for-runners">Calorie calculator</a> · <a href="/carb-loading-calculator">Carb loading calculator</a> · <a href="/running-and-strength-training-plan">Running and strength training plan</a> · <a href="/marathon-plan-with-lifting">Marathon plan with lifting</a> · <a href="/triathlon-training-plan">Triathlon training plan</a> · <a href="/race-pace-calculator">Race pace calculator</a> · <a href="/fueling-calculator">Fueling calculator</a> · <a href="/half-marathon-plan-for-lifters">Half marathon plan for lifters</a> · <a href="/marathon-plan-that-adapts-to-sleep">Bad sleep? Should you run today</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms">Terms</a></footer>
 <script>
 // Weeks generated by the Mileset plan builder (plan.js buildPlan, goal "hyrox"): [hours, phase, days[[type, titleIdx, min, [stepIdx]]]]
 var T=["HYROX intervals · 4 rounds","4 rounds: 1 km run at race effort, then one station","Rotate stations: SkiErg 500 m · sled push 2 × 25 m · sled pull 2 × 25 m · 15 burpee broad jumps · row 500 m · farmers carry 100 m · sandbag lunges 50 m · 30 wall balls","No sled? Push a weighted prowler, or do 20 hard kettlebell swings instead","6 × 800 m at race effort","Warm up 1.5 mi easy","6 × 800 m at threshold, 90 s rest","Cool down 1 mi easy","Long run · 7 mi","Easy, conversational the whole way","HYROX strength","Front squat 4 × 6","Deadlift 4 × 5","Walking lunges with a sandbag 3 × 20 m","Push press 3 × 8","Wall balls 3 × 20","HYROX intervals · 6 rounds","6 rounds: 1 km run at race effort, then one station","8 × 1 km at race effort","8 × 1 km at threshold, 60 s rest","Long run · 9 mi","HYROX intervals · 8 rounds","8 rounds: 1 km run at race effort, then one station","Light station practice · 30 min","2 rounds: 500 m run + 10 wall balls + 20 m sandbag lunges, all easy","Shakeout · 3 mi","Easy, you should be able to talk","Race day · HYROX","8 × 1 km runs, each followed by a station: SkiErg, sled push, sled pull, burpee broad jumps, row, farmers carry, sandbag lunges, wall balls","Run the first 1 km slower than you want to. Steady beats fast-then-fading.","Strength · upper body","Bench press 4 × 6","Pull-ups 4 × max (leave 1–2 in the tank)","Overhead press 3 × 8","Dumbbell row 3 × 10","Curls + triceps 3 × 12","Strength · lower body","Back squat 4 × 5","Romanian deadlift 3 × 8","Walking lunge 3 × 10 / leg","Calf raise 3 × 15","Plank 3 × 45 s","Easy run · 3 mi","Easy run · 4.5 mi","Station skills · 40 min","3 rounds, moderate: SkiErg 250 m · 10 burpee broad jumps · row 250 m · 20 wall balls · farmers carry 50 m","Focus on smooth technique, not speed"];
@@ -155,6 +189,16 @@ var W={"4-5-0-base":[3.6,"Base",[[],[["hyrox",0,45,[1,2,3]]],[],[["workout",4,45
   }
   ["nd","xl","lr","ph"].forEach(function(id){$(id).addEventListener("change",build)});
   build();
+  // food targets for holding weight (the app's rules from body weight: ~13 cal/lb, +10 cal/min HYROX, +0.72 cal/lb/mi)
+  function fuel(){
+    var lb=+$("lb").value,box=$("fuel");if(!(lb>=80&&lb<=400)){box.innerHTML="";return}
+    var r5=function(x){return Math.round(x/5)*5},c=function(n){return Math.round(n).toLocaleString("en-US")},kg=lb/2.2046;
+    var pro=r5(lb*.9),fat=r5(Math.max(55,lb*.3));
+    var day=function(t,burn,s){var cal=Math.round((lb*13+burn)/10)*10,carb=r5(Math.max(100,(cal-pro*4-fat*9)/4));
+      return '<div><span>'+t+'</span><b>'+c(cal)+' cal</b><small>'+carb+' g carbs ('+(carb/kg).toFixed(1)+' g/kg) · '+s+'</small></div>'};
+    box.innerHTML=day("Rest day",0,pro+" g protein")+day("HYROX intervals · 60 min",600,pro+" g protein")+day("Long run · 9 mi",9*lb*.72,"plus carbs during");
+  }
+  $("lb").addEventListener("input",fuel);fuel();
 })();
 </script>
 <script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
