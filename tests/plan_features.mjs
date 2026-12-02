@@ -217,4 +217,18 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const pl = HP.buildPlan({days: [0, 2, 4, 6], longDay: 6, ...b, said: undefined, heightIn: 70, weight: 190, goalWeight: 180, age: 30}, today);
   t(pl.weeks.length > 2, "goal box answers build a plan");
 }
+// impossible paces (Dec 2): a marathon typed "330" fills in as 3:30 = 210 s, which gave 1:08/mi easy runs
+{
+  const base = {goal: "marathon", raceDate: "2027-02-21", days: [1, 3, 5], longDay: 5, weekly: 30, longest: 15, prDist: "marathon", start: "2026-11-30"};
+  const bad1 = HP.buildPlan({...base, goalSec: 210, prSec: 218}, "2026-12-02"), good = HP.buildPlan({...base, goalSec: 12600, prSec: 13080}, "2026-12-02");
+  t(bad1.P.E[0] === good.P.E[0] && bad1.P.G === good.P.G && HP.fmtPace(good.P.E[0]) === "9:19", "a marathon time read as minutes:seconds is read as hours:minutes (easy 9:19/mi, not 1:08)");
+  t(bad1.profile.goalSec === 12600 && bad1.profile.prSec === 13080, "the plan's profile carries the corrected times, so the next save keeps them");
+  t(HP.cleanTimes(good.profile) === good.profile, "a profile with real times is left as it is");
+  t(HP.raceTime(30, 26.219) === null && HP.raceTime(1500, 3.107) === 1500 && HP.raceTime(130, 13.109) === 7800, "race time check: too fast dropped, 25:00 5K kept, 2:10 half fixed");
+  t(HP.buildPlan({...base, prDist: "none", prSec: null, easyPace: 45}, "2026-12-02").P.E[0] > 400, "an impossible typed easy pace falls back to a normal one");
+  for (const g of ["5k", "10k", "half", "marathon"]) for (const sec of [5, 60, 210, 600]) {
+    const P = HP.buildPlan({...base, goal: g, prDist: g, goalSec: sec, prSec: sec}, "2026-12-02").P;
+    t(["E", "M", "H", "T", "I", "R", "G"].every(k => (Array.isArray(P[k]) ? P[k][0] : P[k]) >= 180), g + " typed as " + sec + " s never plans a pace under 3:00/mi");
+  }
+}
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

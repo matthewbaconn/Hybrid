@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calorie Calculator for Runners Who Lift: Macros by Day</title>
+<meta name="description" content="Free calorie and macro calculator for runners, hybrid and HYROX athletes. Calories, protein, carbs and fat for the run and lift you are doing today.">
+<meta property="og:title" content="Calorie calculator for runners who lift · Mileset">
+<meta property="og:description" content="Calories, protein, carbs and fat for today's run and lift, using the same math as the Mileset app. Free.">
+<meta property="og:image" content="https://milesetapp.com/plan.jpg">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://milesetapp.com/calorie-calculator-for-runners">
+<link rel="icon" href="icon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebApplication","name":"Calorie and macro calculator for runners","url":"https://milesetapp.com/calorie-calculator-for-runners","applicationCategory":"HealthApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"How many calories does running burn?","acceptedAnswer":{"@type":"Answer","text":"About 0.72 calories per pound of body weight per mile, almost the same at any pace. A 175 lb runner burns about 125 calories per mile."}},
+{"@type":"Question","name":"Should I eat back the calories from my run?","acceptedAnswer":{"@type":"Answer","text":"On maintenance, yes. Eat back what the run burns. When cutting, eat back most but not all of it. The calculator counts 75% of your training while you are losing weight, because watch and formula estimates tend to run high."}},
+{"@type":"Question","name":"How much protein do runners who lift need?","acceptedAnswer":{"@type":"Answer","text":"About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days."}},
+{"@type":"Question","name":"Do I eat less on rest days?","acceptedAnswer":{"@type":"Answer","text":"Yes, a little, and mostly from carbs. Protein stays the same. The calculator shows today and a rest day side by side so you can see the gap."}}
+]}]}
+</script>
+<style>
+:root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
+  --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(760px,100% - 40px);margin:0 auto}
+.nav{border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--f-display);text-decoration:none}
+.brand img{width:30px;height:30px;border-radius:7px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;border:0;font:700 15.5px/1 var(--f-body);text-decoration:none;cursor:pointer;background:var(--accent);color:#fff}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14.5px}
+.tag{display:inline-block;padding:7px 12px;border-radius:999px;background:rgba(224,70,76,.12);color:#ff8a8f;font:700 12.5px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;margin-top:36px}
+h1{font:800 clamp(34px,5.4vw,54px)/1.05 var(--f-display);letter-spacing:-.03em;margin:16px 0 12px}
+h1 em{font-style:normal;color:var(--accent-2)}
+.lead{color:var(--muted);margin:0 0 26px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;margin:0 0 18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:14.5px;margin-bottom:6px}
+label small{display:block;color:var(--muted);font-weight:400}
+input,select{width:100%;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:500 16px var(--f-body);padding:0 12px}
+.dur{display:flex;gap:8px}.dur input{text-align:center}
+.out{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:6px 0 14px}
+@media(max-width:560px){.out{grid-template-columns:1fr 1fr}}
+.stat{background:var(--sunk);border-radius:10px;padding:14px}
+.stat span{display:block;color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.stat b{display:block;font:800 30px/1.1 var(--f-display);margin-top:6px}
+.stat b small{font-size:15px;color:var(--muted);font-weight:600}
+.plan{margin:0;padding-left:20px;color:var(--ink)}.plan li{margin:4px 0}
+.note{color:var(--muted);font-size:15px}
+h2{font:800 24px/1.2 var(--f-display);margin:30px 0 10px}
+/* Nov 27: one tagged sign-up button above the fold (site visit -> sign-up was the biggest leak) */
+.go{margin:-8px 0 26px}
+.btn.go-btn{min-height:54px;padding:0 28px;font-size:17px;background:#BE383E;box-shadow:0 8px 22px rgba(190,56,62,.35)}
+.btn.go-btn:hover{background:#cf434a}
+/* Nov 29: calculator -> plan handoff (tests/calc_handoff.mjs) */
+.handoff{margin:4px 0 0}.handoff .btn{width:100%}
+@media(max-width:560px){.btn.go-btn{width:100%}}
+.cta{background:linear-gradient(135deg,#800000,#BE383E);border:0}
+.cta p{margin:6px 0 16px;color:#ffe3e4}
+.cta .btn{background:#fff;color:#800000}
+.src{font-size:14px;color:var(--muted)}.src li{margin:6px 0}
+footer{color:var(--muted);font-size:13.5px;padding:30px 0 50px}
+h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
+.line{margin:10px 0 0;color:var(--ink)}
+.line b{color:var(--accent-2)}
+.row .full{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192">Mileset</a><a class="btn sm" href="https://app.milesetapp.com/?src=calc-cal">Open the app</a></div></header>
+<main class="wrap">
+<span class="tag">Free tool</span>
+<h1>How much should you <em>eat</em> on a training day?</h1>
+<p class="lead">Calories, protein, carbs and fat for the run and lift you are doing today, using the same math as the Mileset app.</p>
+<p class="go"><a class="btn go-btn" href="https://app.milesetapp.com/?src=calc-cal">Build my free plan</a></p>
+
+<section class="card">
+  <div class="row">
+    <div><label for="sex">Sex</label>
+      <select id="sex"><option value="m">Male</option><option value="f">Female</option><option value="u">Prefer not to say</option></select></div>
+    <div><label for="age">Age<small>Years</small></label><input id="age" type="number" inputmode="numeric" min="14" max="100" value="30"></div>
+    <div><label for="ft">Height<small>Feet and inches</small></label>
+      <div class="dur"><input id="ft" type="number" inputmode="numeric" min="3" max="8" value="5" aria-label="Feet"><input id="in" type="number" inputmode="decimal" min="0" max="11.9" step="any" value="10" aria-label="Inches"></div></div>
+    <div><label for="lb">Weight<small>Pounds</small></label><input id="lb" type="number" inputmode="decimal" min="70" max="500" step="any" value="175"></div>
+    <div><label for="day">Your day outside training</label>
+      <select id="day"><option value="sit">Mostly sitting</option><option value="some" selected>On your feet some of the day</option><option value="feet">On your feet most of the day</option></select></div>
+    <div><label for="goal">Goal</label>
+      <select id="goal"><option value="lose">Lose weight</option><option value="maintain" selected>Maintain</option><option value="gain">Gain weight</option></select></div>
+    <div><label for="mi">Run today<small>Miles, 0 if none</small></label><input id="mi" type="number" inputmode="decimal" min="0" max="100" step="any" value="6"></div>
+    <div><label for="lift">Strength today<small>Minutes, 0 if none</small></label><input id="lift" type="number" inputmode="numeric" min="0" max="600" value="45"></div>
+    <div><label for="cardio">Other hard cardio today<small>HYROX, intervals, bike, rowing</small></label><input id="cardio" type="number" inputmode="numeric" min="0" max="600" value="0"></div>
+    <div><label for="hard">Long run, workout or race today?</label>
+      <select id="hard"><option value="no">No</option><option value="yes">Yes</option></select></div>
+  </div>
+</section>
+
+<section class="card" aria-live="polite">
+  <div class="out">
+    <div class="stat"><span>Calories</span><b id="cal">–</b></div>
+    <div class="stat"><span>Protein</span><b id="pro">–</b></div>
+    <div class="stat"><span>Carbs</span><b id="carb">–</b></div>
+    <div class="stat"><span>Fat</span><b id="fat">–</b></div>
+  </div>
+  <ul class="plan" id="plan"></ul>
+  <p class="note" id="perkg"></p>
+  <p class="note" id="rest"></p>
+  <p class="handoff"><a class="btn" href="https://app.milesetapp.com/?src=calc-cal">Get these targets every day</a></p>
+</section>
+
+<section class="card cta">
+  <h2 style="margin:0">Your targets, updated every day</h2>
+  <p>Mileset sets calorie, protein, carb and fat targets from your body and adds what your workouts burn, so they rise on long-run days and drop on rest days. Log a meal with a photo, a barcode or a few words. Your training plan and food log live in one app, synced with Garmin, Strava and Apple Health. The first 100 members before Jan 1, 2027 get it free for life.</p>
+  <a class="btn" href="https://app.milesetapp.com/?src=calc-cal">Start free</a>
+</section>
+
+<h2>How the numbers work</h2>
+<p class="note">Resting burn comes from the Mifflin-St Jeor equation, using your weight, height, age and sex. It is multiplied by 1.2, 1.35 or 1.5 for how much you are on your feet outside training. That gives your maintenance calories before workouts.</p>
+<p class="note">Running costs roughly 1 calorie per kilogram per kilometer. That works out to about 0.72 calories per pound per mile, and it is almost the same at any pace. Strength work is counted at about 5 calories a minute and hard conditioning at about 10. These are round estimates, not lab numbers.</p>
+<p class="note">When you are losing weight, only 75% of training is added back, because watch and formula estimates tend to run high. The deficit is 400 calories a day, capped at 250 on long-run, workout and race days so the session you care about is fueled. Calories never drop below your resting burn.</p>
+
+<h2>Protein, carbs and fat for hybrid athletes</h2>
+<p class="note">Protein is about 0.9 g per pound (about 2 g/kg), or 1 g per pound when you are gaining. That sits at the top of the 1.4–2.0 g/kg range that sports-nutrition position stands give for athletes. Spread it over 3 to 5 meals of 25 to 40 g.</p>
+<p class="note">Fat is at least 0.3 g per pound. Carbs fill the rest, and they move with your training. That is why a lifter's flat macro split leaves runners under-fueled on big days.</p>
+
+<h2>FAQ</h2>
+<h3>How many calories does running burn?</h3>
+<p class="note">About 0.72 calories per pound of body weight per mile, almost the same at any pace. A 175 lb runner burns about 125 calories per mile.</p>
+<h3>Should I eat back the calories from my run?</h3>
+<p class="note">On maintenance, yes. Eat back what the run burns. When cutting, eat back most but not all of it. The calculator counts 75% of your training while you are losing weight, because watch and formula estimates tend to run high.</p>
+<h3>How much protein do runners who lift need?</h3>
+<p class="note">About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days.</p>
+<h3>Do I eat less on rest days?</h3>
+<p class="note">Yes, a little, and mostly from carbs. Protein stays the same. The calculator shows today and a rest day side by side so you can see the gap.</p>
+
+<h2>Sources</h2>
+<ul class="src">
+  <li>Mifflin MD, St Jeor ST, et al. A new predictive equation for resting energy expenditure in healthy individuals. <i>Am J Clin Nutr</i> 1990;51(2):241–247.</li>
+  <li>Margaria R, Cerretelli P, Aghemo P, Sassi G. Energy cost of running. <i>J Appl Physiol</i> 1963;18:367–370.</li>
+  <li>Thomas DT, Erdman KA, Burke LM. Nutrition and athletic performance (ACSM, Academy of Nutrition and Dietetics, Dietitians of Canada joint position). <i>Med Sci Sports Exerc</i> 2016;48(3):543–568.</li>
+  <li>Jäger R, et al. International Society of Sports Nutrition position stand: protein and exercise. <i>J Int Soc Sports Nutr</i> 2017;14:20.</li>
+</ul>
+<p class="note">Related: <a href="/fueling-calculator">carbs during a long run</a>, <a href="/carb-loading-calculator">carb loading before race day</a>, and <a href="/marathon-plan-with-lifting">a marathon plan with lifting</a>.</p>
+<p class="note">Estimates for healthy adults, not medical or nutrition advice. If you have a medical condition, are pregnant, or have a history of disordered eating, talk to your doctor or a registered dietitian first.</p>
+</main>
+<footer class="wrap">© Mileset · <a href="/">Home</a> · <a href="/fueling-calculator">Fueling calculator</a> · <a href="/carb-loading-calculator">Carb loading calculator</a> · <a href="/race-pace-calculator">Race pace calculator</a> · <a href="/hyrox-pace-calculator">HYROX pace calculator</a> · <a href="/marathon-plan-with-lifting">Marathon plan with lifting</a> · <a href="/running-and-strength-training-plan">Running and strength training plan</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms">Terms</a></footer>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const num = id => { const v = $(id).value.trim(); return v === "" ? NaN : +v; };
+  const r5 = x => Math.round(x / 5) * 5, r10 = x => Math.round(x / 10) * 10;
+  const fmt = n => n.toLocaleString("en-US");
+  const MUL = {sit: 1.2, some: 1.35, feet: 1.5}, SEX = {m: 5, f: -161, u: -78};
+  function targets(o, trainOn, hardOn){
+    const kg = o.lb / 2.2046, cm = o.inch * 2.54;
+    const bmr = 10 * kg + 6.25 * cm - 5 * o.age + SEX[o.sex];
+    const maint = bmr * MUL[o.day];
+    const lose = o.goal === "lose", gain = o.goal === "gain";
+    const deficit = lose ? (hardOn ? 250 : 400) : 0, surplus = gain ? 300 : 0;
+    const base = Math.max(bmr, maint - deficit + surplus, deficit > 0 ? Math.min(1500, maint) : 0);
+    const burn = trainOn ? o.mi * o.lb * .72 + o.lift * 5 + o.cardio * 10 : 0;
+    const train = burn * (lose ? .75 : 1);
+    const cal = Math.round((base + train) / 10) * 10;
+    const pro = r5(o.lb * (gain ? 1 : .9)), fat = r5(Math.max(55, o.lb * .3));
+    const carb = r5(Math.max(100, (cal - pro * 4 - fat * 9) / 4));
+    return {kg, bmr, maint, base, train, cal, pro, fat, carb, lose, gain};
+  }
+  function blank(){
+    ["cal","pro","carb","fat"].forEach(id => $(id).textContent = "–");
+    $("plan").innerHTML = ""; $("perkg").textContent = ""; $("rest").textContent = "Enter your details above to see your targets.";
+  }
+  function calc(){
+    const o = {sex: $("sex").value, age: num("age"), lb: num("lb"), day: $("day").value, goal: $("goal").value,
+      mi: num("mi"), lift: num("lift"), cardio: num("cardio")};
+    const ft = num("ft"), inch = num("in"); o.inch = ft * 12 + inch;
+    const ok = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
+    if (!(ok(o.age, 14, 100) && ok(ft, 3, 8) && ok(inch, 0, 11.99) && ok(o.inch, 36, 96) && ok(o.lb, 70, 500) && ok(o.mi, 0, 100) && ok(o.lift, 0, 600) && ok(o.cardio, 0, 600))){ blank(); return; }
+    const hard = $("hard").value === "yes";
+    const t = targets(o, true, hard), r = targets(o, false, false);
+    $("cal").innerHTML = fmt(t.cal) + " <small>cal</small>";
+    $("pro").innerHTML = fmt(t.pro) + " <small>g</small>";
+    $("carb").innerHTML = fmt(t.carb) + " <small>g</small>";
+    $("fat").innerHTML = fmt(t.fat) + " <small>g</small>";
+    const items = ["Resting burn: " + fmt(r10(t.bmr)) + " cal", "Daily life: +" + fmt(r10(t.maint - t.bmr)) + " cal",
+      "Training today: +" + fmt(r10(t.train)) + " cal" + (t.lose ? " (75% counted while losing weight)" : "")];
+    const g = t.base - t.maint;
+    if (g < -.5) items.push("Goal: −" + fmt(r10(-g)) + " cal deficit");
+    else if (g > .5) items.push("Goal: +" + fmt(r10(g)) + " cal surplus");
+    const ul = $("plan"); ul.innerHTML = "";
+    items.forEach(s => { const li = document.createElement("li"); li.textContent = s; ul.appendChild(li); });
+    $("perkg").textContent = "Carbs: " + (t.carb / t.kg).toFixed(1) + " g per kg of body weight. Sports-nutrition guidelines suggest about 5–7 g/kg on moderate training days and 6–10 g/kg on days with 1–3 hours of training.";
+    const diff = t.cal - r.cal;
+    $("rest").textContent = "On a rest day: about " + fmt(r.cal) + " cal and " + fmt(r.carb) + " g carbs. Today is " + (diff >= 0 ? "+" : "−") + fmt(Math.abs(diff)) + " cal.";
+  }
+  ["sex","age","ft","in","lb","day","goal","mi","lift","cardio","hard"].forEach(id => { $(id).addEventListener("input", calc); $(id).addEventListener("change", calc); });
+  calc();
+})();
+</script>
+<script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
+   (this site's localStorage, first one wins) and every "open the app" link carries it, so the app records the real channel
+   instead of this page's own tag. No tag: the page's own ?src= stays. Nothing but the tag is stored. tests/src_persist.mjs */
+(function(){ try {
+  var q = new URLSearchParams(location.search), L = localStorage;
+  var s = String(q.get("src") || q.get("utm_source") || (q.get("fbclid") ? "fb" : "") || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-");
+  var r = String(q.get("ref") || "").toLowerCase();
+  if (/^[a-z0-9_-]{1,48}$/.test(s) && !L.getItem("ms-src")) L.setItem("ms-src", s);
+  if (/^[a-f0-9]{8}$/.test(r) && !L.getItem("ms-ref")) L.setItem("ms-ref", r);
+  s = L.getItem("ms-src"); r = L.getItem("ms-ref"); if (!s && !r) return;
+  var a = document.querySelectorAll('a[href^="https://app.milesetapp.com/"]');
+  for (var i = 0; i < a.length; i++){
+    var u = new URL(a[i].href); if (!/^\/(index\.html)?$/.test(u.pathname)) continue;
+    if (s) u.searchParams.set("src", s); else if (r) u.searchParams.delete("src");   // invite with no channel tag: the app labels it "invite"
+    if (r) u.searchParams.set("ref", r); a[i].href = u.toString();
+  }
+} catch(e){} })();</script>
+</body>
+</html>

@@ -388,7 +388,8 @@ async function run(name, ctxOpt, phone){
   const ag = await page.innerText("#c-agents");
   check(/Market scan/.test(ag) && /\$0\.07/.test(ag) && /Paused/.test(ag) && /Worker \/ ship gate/.test(ag) && /Dev Lead/.test(ag) && /\$0\.42 API spend today/.test(ag),
         T("Agents & team: routines and contractors with status, last run and per-agent spend today"));
-  const ag0 = cmds.length; await page.click('#c-agents [data-label="Pause Market scan"]'); await page.waitForTimeout(500);
+  const ag0 = cmds.length; await page.click('#c-agents [data-label="Pause Market scan"]');
+  for (let i = 0; i < 25 && cmds.length <= ag0; i++) await page.waitForTimeout(200);   // Dec 2: a fixed 500 ms raced the sealed POST on desktop
   check(cmds[ag0] && cmds[ag0].t === "agent" && cmds[ag0].op === "pause" && cmds[ag0].id === "market" && UUIDRE.test(cmds[ag0].command_id), T("Agents & team: Pause/Resume is a Tier 2 command"));
   await page.click('#c-pipe [data-pi="app:3"]'); await page.waitForSelector("#drawer.on");
   const rb0 = cmds.length; check(/Rollback to previous/.test(await page.innerText("#drawer")), T("Pipeline: a change that went live in the last 24h offers Rollback to previous"));
