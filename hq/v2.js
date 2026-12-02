@@ -539,6 +539,12 @@ function apShort(){ const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? 
     items: W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap,
       sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "", note: ""}))}; }
 const apShortOk = (L, it) => !L.lite || it.kind === "install" || it.kind === "ship";
+// Dec 1 (Matthew, 2:49pm: "there's no approve all button for my Face ID"): Approve all runs in this order, because Vesper
+// carries items out in the order HQ sends them: app changes first (the HQ side of a pair, like #227 before Vesper #391),
+// then Vesper upgrades oldest number first, then Vesper's own asks.
+const AORD = {ship: 0, install: 1, card: 2};
+const apOrder = its => [...its].sort((a, b) => ((AORD[a.kind] ?? 3) - (AORD[b.kind] ?? 3)) || ((+a.n || 0) - (+b.n || 0)));
+const apBulk = (L, W) => W.filter(i => !i.own_tap && !AP.busy[i.id] && apShortOk(L, i));
 // A card is Vesper's own words for what will run, so it is shown exactly as written; installs and app changes get plain().
 const apT = it => it.kind === "card" ? String(it.title || it.what || "Vesper is asking") : (plain(it.title) || String(it.title || "") || (AKIND[it.kind] || "Item") + (it.n ? " #" + it.n : ""));
 const AKIND = {install: "Vesper upgrade", ship: "App change", card: "Vesper is asking"};
@@ -591,25 +597,29 @@ function vApprovals(){
   loadApv(false);
   const L = apList();
   if (!L) return `<section class="card" id="apv"><h2>Approvals</h2>${empty(AP.rec && /failed|rejected/.test(AP.rec.st) ? "Vesper couldn't read the list just now." : "Asking Vesper for the list ($0, a few seconds).")}</section>`;
-  const W = L.items.filter(i => i.st === "waiting"), bulk = W.filter(i => !i.own_tap && !AP.busy[i.id]), sel = bulk.filter(i => AP.sel.has(i.id));
+  const W = L.items.filter(i => i.st === "waiting"), bulk = apBulk(L, W), sel = bulk.filter(i => AP.sel.has(i.id));
   const can = L.faceid && apHost(L) && HQ.faceIdHere(), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
   let h = `<div class="grid two"><div class="stack"><section class="card" id="apv"><h2>Approvals</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
-  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page, and approve one at a time with Face ID.</p>`;
-  if (W.length && !L.lite){
+  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one Face ID.</p>`;
+  const fe = S.faceErr;
+  if (fe && Date.now() - fe.at < 15 * 60e3) h += `<p class="say warn" role="status" id="faceerr">Face ID didn't run last time: ${esc(fe.why)}. Nothing was sent. Tap Approve again; if it keeps happening, use Add this device under Face ID.</p>`;
+  if (W.length){
     h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with Face ID</button>
-      <button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button></div>`;
+      ${L.lite ? "" : `<button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button>`}</div>`;
     if (!L.faceid) h += `<p class="xs mut">Set up Face ID below to approve from here. You can decline without it.</p>`; }
   if (W.length) h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`;
   else h += empty("Nothing is waiting for you.");
   if (past.length) h += `<h3>Settled in the last two days</h3><div class="rows">${past.map(i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`).join("")}</div>`;
   return h + `</section>${vInbox()}</div><div class="stack">${apFace(L)}${apKeys(L)}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
-  const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i)); if (!its.length) return;
+  const its = apOrder(ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
+  // Face ID is asked first, inside his tap (sendSigned runs to navigator.credentials.get before it awaits anything);
+  // the page redraws after, so nothing slows the tap down on an iPhone.
+  const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(apT(its[0]), 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
   for (const i of its) AP.busy[i.id] = "yes"; draw();
-  const rec = await HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(apT(its[0]), 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
-  apAfter(rec, its); return rec; }
+  const rec = await p; apAfter(rec, its); return rec; }
 async function apDecline(ids){ const L = apList(); if (!L) return; const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i)); if (!its.length) return;
   for (const i of its) AP.busy[i.id] = "no"; draw();
   apAfter(await HQ.sendSigned({t: "decline", ids: its.map(i => i.id)}, "Declined: " + cut(apT(its[0]), 70), "", []), its); }
@@ -704,7 +714,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("#ugo")) return tryUnlock();
   if (e.target.closest("[data-gosoc]")){ setTab("growth"); return setTimeout(() => { const el = $("#socials"); if (el) el.scrollIntoView({block: "start"}); }, 60); }
   const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();
-    if (k === "all") return apApprove(W.filter(i => !i.own_tap && !AP.busy[i.id]).map(i => i.id));
+    if (k === "all"){ const L = apList(); return L ? apApprove(apBulk(L, W).map(i => i.id)) : undefined; }
     if (k === "sel") return apApprove(W.filter(i => !i.own_tap && AP.sel.has(i.id)).map(i => i.id));
     if (k === "enroll" || k === "enroll2") return apEnroll(k === "enroll2");
     if (k === "addkey") return apAddKey(); return; }
