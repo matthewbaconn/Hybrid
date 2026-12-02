@@ -190,13 +190,16 @@ function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
     : `<div class="m"><div class="l"><span>GitHub Actions minutes</span><b class="num">– of ${ACTIONS_CAP.toLocaleString()}</b></div>${nc("Vesper doesn't send this number yet", "the app's own checks are free because its code is public")}</div>`;
   h += `<h3>AI spend per day, last 30 days</h3>` + (F && F.days && F.days.length > 1 ? bars(F.days, 1, "money", "AI spend per day") + `<p class="xs mut" style="margin:6px 0 0">${esc(money(F.burn))} in 30 days · about ${esc(money(F.run30))} a month at this rate</p>` : empty(finRec && /failed|rejected/.test(finRec.st) ? "Vesper couldn't read its spend ledger just now." : HQ.keyStr() ? "Asking Vesper for its spend ledger (a few seconds, $0)." : "Unlock HQ to see the burn."));
   const AD = M.h2.ads; if (AD && AD.ready){ const L = AD.live, st = (AD.staged || [])[0];
-    h += `<div class="m" id="ads-money"><div class="l"><span>Meta ad today</span><b class="num">${esc(money(AD.today || 0))} of ${esc(money(AD.cap || 5))}</b></div>${meter(100 * (AD.today || 0) / (AD.cap || 5), hOf(100 * (AD.today || 0) / (AD.cap || 5)))}
-      <p class="xs mut" style="margin:6px 0 0">${L ? "Running. " : st ? "An ad waits for your Approve in the Ship Gate. " : "No ad running. "}${esc(money(AD.spend_total || 0))} spent in all · ${esc(AD.clicks_total || 0)} clicks · ${esc(AD.signups_total || 0)} sign-ups · pauses itself at ${esc(money(AD.pause_at || 10))} with no sign-ups.</p></div>`; }
+    h += `<div class="m" id="ads-money"><div class="l"><span>Engine ad today</span><b class="num">${esc(money(AD.today || 0))} of ${esc(money(AD.cap || 5))}</b></div>${meter(100 * (AD.today || 0) / (AD.cap || 5), hOf(100 * (AD.today || 0) / (AD.cap || 5)))}
+      <p class="xs mut" style="margin:6px 0 0">${L ? "Running. " : st ? "An ad waits for your Approve in the Ship Gate. " : "No engine ad running. "}${outsideLine(AD)}${esc(money(AD.spend_total || 0))} spent in all · ${esc(AD.clicks_total || 0)} clicks · ${esc(AD.signups_total || 0)} sign-ups · pauses itself at ${esc(money(AD.pause_at || 10))} with no sign-ups.</p></div>`; }
   const runners = hs && hs.activation ? hs.activation.first_workout : null;
   h += `<div class="kv" style="margin-top:12px"><div><span>AI cost per member who trained</span><b class="num">${F && runners ? esc(money(F.burn / runners)) : "–"}</b><span>${F && runners ? "30 days of AI spend split across the " + runners + " members who did a first workout" : runners === 0 ? "no member has done a first workout yet" : "shows once the spend and member numbers arrive"}</span></div>
     <div><span>Monthly revenue (MRR)</span>${M.h2.mrr != null ? `<b class="num">${esc(money(M.h2.mrr))}</b>` : `<b>–</b><span class="pill" data-h="off">Not connected yet</span>`}<span>${esc(F && F.revenue_note ? plain(F.revenue_note) : "No pricing data reaches HQ yet.")}</span></div></div>`;
   return h + `</section>`; }
 
+function outsideLine(AD){ const O = (AD.outside || []).filter(a => a.status === "active");
+  if (!O.length) return ""; const td = O.reduce((s, a) => s + ((a.today || {}).spend || 0), 0);
+  return (O.length === 1 ? "Your own ad from Ads Manager is running (" : O.length + " of your own ads from Ads Manager are running (") + esc(money(td)) + " today, outside the engine's $5 cap). "; }
 function vFounding(){ const hs = M.hs;
   let h = `<section class="card" id="founding"><h2>Members</h2><p class="sub">Live from the app. Real members only, so test accounts and yours are left out.</p>`;
   if (!hs) return h + empty(HQ.keyStr() ? "Waiting for the live numbers." : "Unlock HQ to see the live numbers.") + `</section>`;
@@ -353,7 +356,7 @@ function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCt
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;
-  let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
+  let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number and works on it by itself every day. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
   if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
   // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number.
   // Growth workers (Vesper #399, Dec 1) carry their number as text in `num` ("5 sign-ups, 2 first workouts"): show it as is.
@@ -363,16 +366,46 @@ function vScore(){ const sc = M.sc;
     const prog = r == null ? 0 : tgt ? Math.min(100, Math.round(100 * r / tgt)) : r; return {c, v, of, num, r, tgt, prog, ret: M.retired.has(c.key)}; }).sort((a, b) => (a.ret - b.ret) || (b.prog - a.prog));
   for (const x of (sc.retired || [])) if (!L.some(l => l.c.key === (x.key || x))) L.push({c: {name: x.name || x.key || x, kpi: {}}, v: 0, of: 0, r: 0, prog: 0, ret: true});
   h += L.map(x => `<div class="row" style="display:block;padding:10px 0;border-top:1px solid var(--line)"><div class="hbar" style="padding:0"><b>${esc(x.c.name)}</b>${meter(x.prog, x.ret ? "off" : x.c.verdict === "up" || (x.tgt && x.r >= x.tgt) ? "ok" : x.c.verdict === "down" ? "bad" : "warn")}<span class="v num">${x.num ? esc(x.num) : x.of ? esc(x.v) + " / " + esc(x.of) : esc(x.v)}</span></div>
-    <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p></div>`).join("");
-  return h + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.</p>` : ""}</section>`; }
+    <p class="xs mut" style="margin:4px 0 0">${esc(plain((x.c.kpi && x.c.kpi.kpi) || x.c.number || ""))}${x.tgt && x.r != null ? " · " + esc(x.r) + "% vs a " + esc(x.tgt) + "% target" : ""}${x.ret ? " · retired" : x.c.verdict ? " · " + esc(VERD[x.c.verdict] || words(x.c.verdict).toLowerCase()) : ""}</p>${x.ret ? "" : workDay(x.c)}</div>`).join("");
+  const mt = sc.models_today || {}, mtl = Object.entries(mt).filter(([, v]) => v && v.runs).map(([k, v]) => v.runs + " " + k + " run" + (v.runs > 1 ? "s" : ""));
+  const P2 = (sc.proposals || [])[0];
+  return h + (P2 ? `<p class="sm" style="margin:10px 0 0"><span class="pill" data-h="warn">New angle proposed</span> ${esc((L.find(l => l.c.key === P2.worker) || {c: {name: words(P2.worker)}}).c.name)}: ${esc(cut(P2.angle, 160))} <span class="mut">Not used until you say yes.</span></p>` : "")
+    + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.${sc.slots ? " The workers run on their own at " + esc(sc.slots.join(", ")) + " every day." : ""}${sc.ai_limit != null ? " AI today: " + esc(money(sc.ai_today || 0)) + " of " + esc(money(sc.ai_limit)) + (mtl.length ? " (" + esc(mtl.join(", ")) + ")" : "") + "." : ""}</p>` : ""}</section>`; }
+// Dec 1 (Matthew: "Every day it should constantly be working on its own"): what each worker did today and does next,
+// from Vesper's workday.py. Before Vesper sends it, the card's own "doing" line shows instead.
+function workDay(c){ const did = (c.did || []).filter(Boolean);
+  if (!did.length && !c.next) return c.doing ? `<p class="xs" style="margin:4px 0 0"><b>Now:</b> ${esc(cut(plain(c.doing), 160))}</p>` : "";
+  return `<p class="xs" style="margin:4px 0 0"><b>Did today:</b> ${did.length ? esc(cut(did[did.length - 1], 160)) + (c.did_at ? ` <span class="dim">(${esc(c.did_at)}${c.model ? " · " + esc(c.model) : ""})</span>` : "") : "nothing yet today"}</p>`
+    + (c.draft ? `<p class="xs mut" style="margin:2px 0 0">Draft for review: “${esc(cut(c.draft, 120))}”${c.draft_check === "OK" ? " · checked" : c.draft_check ? " · " + esc(cut(c.draft_check, 60)) : ""}</p>` : "")
+    + (c.next ? `<p class="xs" style="margin:2px 0 0"><b>Next:</b> ${esc(cut(c.next, 140))}</p>` : ""); }
 function vChannels(){ const so = M.h2.social || {}, sig = M.P && M.P.soc && M.P.soc.ig, fol = sig && sig.followers != null ? [sig.followers, String(sig.read || "").slice(0, 10)] : so.ig_followers, ads = so.ads;
   let h = `<section class="card" id="channels"><h2>Social accounts</h2><p class="sub">Mileset's post queue, Meta ads and TikTok. Followers and posts are in Social media above.</p><div class="kv">
     <div><span>Instagram followers</span><b class="num">${fol ? esc(fol[0]) : "–"}</b><span>${fol ? "counted " + esc(dayLbl(fol[1])) : "not counted yet"}</span></div>
     <div><span>Posts scheduled</span><b class="num">${so.queue ? so.queue.length : "–"}</b><span>${so.queue ? "in the post queue" : "queue not reported yet"}</span></div></div>`;
-  h += `<h3>Meta Ads</h3>` + (ads ? `<div class="kv"><div><span>Spend</span><b class="num">${esc(money(ads.spend))}</b></div><div><span>Clicks</span><b class="num">${esc(ads.clicks)}</b></div><div><span>Sign-ups</span><b class="num">${esc(ads.conv)}</b></div></div>`
-    : nc("Meta Ads", "Vesper can't reach Meta yet, and no ad runs without your OK"));
+  h += `<h3>Meta Ads</h3>` + metaAds(M.h2.ads, ads);
   h += `<h3>TikTok</h3>` + (so.tt ? `<div class="kv"><div><span>Reach</span><b class="num">${esc(so.tt.reach)}</b></div><div><span>Link clicks</span><b class="num">${esc(so.tt.clicks)}</b></div></div>` : nc("TikTok", "no live numbers yet"));
   return h + `</section>`; }
+// Dec 1 (Matthew: "for the meta ads, why is there nothing there either?"): this read a field nobody sent, so it always
+// said Vesper couldn't reach Meta. It now reads Vesper's Meta block (hq2.ads): the last check, the engine's ad and the
+// ads he made himself in Ads Manager, with spend, reach, clicks and sign-ups. Read-only: nothing here changes an ad.
+const ADST = {active: ["Running", "ok"], pending_review: ["In Meta's review", "warn"], in_process: ["Being set up by Meta", "warn"], preapproved: ["Approved, starting", "warn"],
+  paused: ["Paused", "off"], campaign_paused: ["Paused", "off"], adset_paused: ["Paused", "off"], with_issues: ["Has an issue in Meta", "bad"], disapproved: ["Rejected by Meta", "bad"], ended: ["Ended", "off"],
+  live: ["Running", "ok"], paused_day_cap: ["Paused for today (hit $5)", "off"], paused_no_signups: ["Paused (no sign-ups)", "off"]};
+function adRow(a, engine){ const T = a.total || {}, D = a.today || {}, st = ADST[a.status] || [words(a.status || "unknown"), "off"];
+  const review = (a.status === "active" || a.status === "live") && !(T.impressions > 0);
+  const su = a.signups != null ? esc(a.signups) : a.app_link === false ? "–" : "–";
+  const suNote = a.signups != null ? "since it started" : a.app_link === false ? "it sends people to your Instagram profile, not the app" : "counted once its tagged link brings someone";
+  return `<div class="ad" style="padding:8px 0;border-top:1px solid var(--line)"><p class="sm" style="margin:0"><b>${esc(cut(engine ? "Engine ad: " + (a.caption || "top post") : a.name || "Ad", 70))}</b> <span class="pill" data-h="${review ? "warn" : st[1]}">${esc(review ? "Approved, Meta is still getting it ready" : st[0])}</span></p>
+    <div class="kv"><div><span>Spent</span><b class="num">${esc(money(T.spend || 0))}</b><span>${esc(money(D.spend || 0))} today</span></div><div><span>Reach</span><b class="num">${T.reach != null ? esc(T.reach) : "–"}</b><span>${T.impressions != null ? esc(T.impressions) + " views" : "people who saw it"}</span></div>
+      <div><span>Clicks</span><b class="num">${esc(T.clicks || 0)}</b><span>${T.follows ? esc(T.follows) + " follows" : "link clicks"}</span></div><div><span>Sign-ups</span><b class="num">${su}</b><span>${esc(suNote)}</span></div></div>${a.error ? `<p class="xs mut" style="margin:4px 0 0">The last read of this ad failed, so these are the numbers from before.</p>` : ""}</div>`; }
+function metaAds(A, old){
+  if (old && !A) return `<div class="kv"><div><span>Spend</span><b class="num">${esc(money(old.spend))}</b></div><div><span>Clicks</span><b class="num">${esc(old.clicks)}</b></div><div><span>Sign-ups</span><b class="num">${esc(old.conv)}</b></div></div>`;
+  if (!A) return nc("Meta Ads", "Vesper hasn't sent its Meta numbers yet");
+  if (!A.ready) return nc("Meta Ads", A.blocked ? "the ad account in Vesper's keys is the one you ruled out" : "Vesper is missing " + (A.missing || []).length + " of its 3 Meta keys (see the setup card)");
+  const ls = A.last_sync, at = (ls && ls.at) || A.synced_at;
+  const head = `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="${ls && ls.ok === false ? "warn" : "ok"}">${ls && ls.ok === false ? "Connected, last read failed" : "Connected"}</span> <span class="mut">${at ? "Checked " + esc(when(at)) + "." : "Not checked yet."}${ls && ls.ok === false && ls.error ? " " + esc(cut(plain(ls.error), 90)) : ""} Vesper checks every 3 hours, read-only.</span></p>`;
+  const rows = (A.live ? [adRow(A.live, true)] : []).concat((A.outside || []).filter(a => a.status !== "ended" || (a.total && a.total.spend > 0)).map(a => adRow(a, false)));
+  return head + (rows.length ? rows.join("") : empty("No ad is running right now.")); }
 function vSources(){ const src = (M.hs && M.hs.sources) || {}, L = Object.entries(src).sort((a, b) => b[1].signed_up - a[1].signed_up);
   return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(([k, v]) => `<tr><td title="${esc(k)}">${esc(srcName(k))}</td><td class="num">${esc(v.signed_up)}</td><td class="num">${esc(v.trained)}</td><td class="num">${esc(v.w2_7d)}</td></tr>`).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
 function vHistory(){ const hs = M.hs, F = fin;
