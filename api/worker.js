@@ -1695,7 +1695,12 @@ async function route(req, env, path, ctx){
     if (cid !== null){ const old = await env.DB.prepare("SELECT id FROM hq_box WHERE box = ? AND d = ? AND cid = ?").bind(hb[1], d, cid).first();
       if (old) return {id: old.id, dup: true}; }                        // the same command (or status) again: already stored
     if (d === "state" || d === "tel") await env.DB.prepare("DELETE FROM hq_box WHERE box = ? AND d = ?").bind(hb[1], d).run();
-    else if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM hq_box WHERE box = ? AND d = ?").bind(hb[1], d).first()).n >= 200) throw new HttpError(429, "Mailbox full. Try again later.");
+    // Dec 1: the cap counts the last hour only. It counted every row kept for two days, and HQ's own tab reads go through
+    // this box too, so on Dec 1 Matthew's box sat at 200 and every approval came back "Mailbox full" (HQ: "didn't reach
+    // Vesper"). Old rows are already handled and the cron clears them after two days; the cap only stops a flood.
+    // A ceiling on everything kept (2,000, about ten times normal use) keeps a flood from growing the table for two days.
+    else { const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN created > ? THEN 1 ELSE 0 END) AS hr FROM hq_box WHERE box = ? AND d = ?").bind(new Date(Date.now() - 3600e3).toISOString(), hb[1], d).first();
+      if ((c.hr || 0) >= 200 || c.n >= 2000) throw new HttpError(429, "Mailbox full. Try again later."); }
     try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES (?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid).run();
       return {id: r.meta.last_row_id}; }
     catch(e){ if (cid !== null && /UNIQUE/i.test(String(e && e.message))){ const old = await env.DB.prepare("SELECT id FROM hq_box WHERE box = ? AND d = ? AND cid = ?").bind(hb[1], d, cid).first(); if (old) return {id: old.id, dup: true}; } throw e; } }
