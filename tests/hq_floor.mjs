@@ -52,12 +52,14 @@ const browser = await chromium.launch();
 // Face ID stand-in (Dec 1): a change sent from HQ now asks for Face ID. This page runs on 127.0.0.1, where a real passkey
 // can't work, so navigator.credentials.get answers with a dummy assertion; tests/hq_approvals.mjs checks real signatures.
 // window.__faceNo = true makes the next ask act like a cancel.
-const FACE = () => { window.__faceAsks = 0; const b = () => new Uint8Array([1, 2, 3]).buffer;
-  if (navigator.credentials) navigator.credentials.get = async () => { window.__faceAsks++;
+// window.__faceInTap records, for each ask, whether it started inside a tap (an iPhone drops Face ID otherwise).
+const FACE = () => { window.__faceAsks = 0; window.__faceInTap = []; const b = () => new Uint8Array([1, 2, 3]).buffer;
+  addEventListener("click", () => { window.__tap = true; }, true); addEventListener("click", () => { window.__tap = false; });
+  if (navigator.credentials) navigator.credentials.get = async () => { window.__faceAsks++; window.__faceInTap.push(!!window.__tap);
     if (window.__faceNo){ window.__faceNo = false; throw new DOMException("cancelled", "NotAllowedError"); }
     return {id: "test-face", response: {clientDataJSON: b(), authenticatorData: b(), signature: b()}}; }; };
 const FACECHECK = cs => { const ch = cs.filter(c => HQ.tier(c) === 2 && !["ship", "install", "hold"].includes(c.t)), clean = c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== "_cid"));
-  return {n: ch.length, bad: ch.filter(c => !c.pk || !c.pk.sig || c.pk.id !== "test-face" || c.pkw !== HQ.faceText(clean(c))).length, reads: cs.filter(c => c.t === "read" && (c.pk || c.pkw)).length}; };
+  return {n: ch.length, bad: ch.filter(c => !c.pk || !c.pk.sig || c.pk.id !== "test-face" || c.pkw !== HQ.faceText(clean(c))).length, reads: cs.filter(c => c.t === "read" && (c.pk || c.pkw)).length, inTap: window.__faceInTap.length > 0 && window.__faceInTap.every(Boolean), taps: window.__faceInTap.join(",")}; };
 
 async function run(name, ctxOpt, phone){
   const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", telBreaker = false, noSignal = false;
@@ -439,7 +441,8 @@ async function run(name, ctxOpt, phone){
   boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.click('#focus [data-m="' + (await page.getAttribute('#focus [data-m="normal"]', "aria-pressed") === "true" ? "class" : "normal") + '"]'); await page.waitForTimeout(400);
   check(/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a command is copied for Telegram instead of lost"));
   { const f = await page.evaluate(FACECHECK, cmds);
-    check(f.n >= 3 && f.bad === 0 && f.reads === 0, T(`every change sent from the floor carries his Face ID over that exact command; reads don't ask (${f.n} changes, ${f.bad} without)`)); }
+    check(f.n >= 3 && f.bad === 0 && f.reads === 0, T(`every change sent from the floor carries his Face ID over that exact command; reads don't ask (${f.n} changes, ${f.bad} without)`));
+    check(f.inTap, T(`every Face ID ask from the floor starts inside the tap itself, so an iPhone shows it (${f.taps})`)); }
   check(cErr.length === 0, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await ctx.close(); }
 

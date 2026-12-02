@@ -247,6 +247,7 @@ async function faceId(challenge, o){ const mine = o && o.phone ? [] : myKeys();
  *  Resolves to the fields to add ({} when none are needed), or null when Face ID was cancelled or isn't possible here. */
 const FACE_FREE = ["ship", "install", "hold"], FACE_META = ["command_id", "id", "ts", "origin", "pk", "pkw"];
 const faceText = cmd => JSON.stringify(Object.fromEntries(Object.keys(cmd).filter(k => !FACE_META.includes(k) && cmd[k] !== undefined).sort().map(k => [k, cmd[k]])));
+// Dec 2: the challenge is hashed with sha256Sync and nothing is awaited before Face ID, so an iPhone asks inside the tap.
 async function faceFor(cmd, id, ts){
   if (tier(cmd) !== 2 || FACE_FREE.includes(cmd.t)) return {};
   if (!faceIdHere()){ toast("Changes from HQ need Face ID, and this browser can't do it. Open HQ in Safari on your iPhone.", "warn"); return null; }
