@@ -70,6 +70,7 @@ const FACECHECK = cs => { const ch = cs.filter(c => HQ.tier(c) === 2 && !["ship"
   return {n: ch.length, bad: ch.filter(c => !c.pk || !c.pk.sig || c.pk.id !== "test-face" || c.pkw !== HQ.faceText(clean(c))).length, reads: cs.filter(c => c.t === "read" && (c.pk || c.pkw)).length, inTap: window.__faceInTap.length > 0 && window.__faceInTap.every(Boolean), taps: window.__faceInTap.join(",")}; };
 
 async function run(name, ctxOpt, phone){
+  PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
   const browser = await chromium.launch(), ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
   await page.addInitScript(FACE);
   let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
@@ -344,6 +345,56 @@ async function run(name, ctxOpt, phone){
   check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true" || !(await page.isVisible("#live [data-lb-go]")), T("live board: Open Approvals goes to the Approvals tab"));
   await page.click("#tabs [data-tab=office]"); await page.waitForSelector("#live");
   await shot("4c-live-board");
+
+  // 6d. The live office (Matthew, Dec 1: "each little agent ... as a person, animated obviously, working like a whole office",
+  //     "a very cool layout on my desktop while it's just chilling", "maximized, to its highest potential ... and live")
+  await page.waitForSelector("#ao canvas"); await wait(() => typeof HQ !== "undefined" && HQ.office && HQ.office.agents().length >= 7 && HQ.office.layout());
+  const ag = await page.evaluate(() => HQ.office.agents()), byId = Object.fromEntries(ag.map(a => [a.id, a]));
+  check(["duet", "vesper", "worker", "growth-sprint", "instagram", "stark", "mac"].every(id => byId[id]) && !byId.clubs, T("live office: a person at a desk for every agent, Stark and the Mac included (" + ag.length + ")"));
+  check(new Set(ag.map(a => a.team)).size >= 4 && (await page.evaluate(() => HQ.office.layout().rooms)).includes("boss"), T("live office: a room per team plus your corner office"));
+  check(byId.duet.st === "work" && /Reel captions/.test(byId.duet.task) && !/Claude Code:/.test(byId.duet.task), T("live office: Claude Duet is typing, its bubble says what it's on in plain words"));
+  check(byId.instagram.st === "paused" && byId.mac.st === "asleep" && byId.stark.task !== undefined, T("live office: paused and asleep agents sit still, not working"));
+  check(await page.evaluate(() => HQ.office.waiting()) >= 1, T("live office: your desk counts what waits on your yes"));
+  const sz = await page.evaluate(() => { const c = document.querySelector("#ao canvas"), r = c.getBoundingClientRect(); return {w: r.width, h: r.height, box: document.querySelector("#ao").clientWidth}; });
+  check(sz.w >= sz.box - 2 && sz.h >= 480, T("live office: the scene fills the width and most of the screen (" + Math.round(sz.w) + "x" + Math.round(sz.h) + ")"));
+  check(/working/.test(await page.getAttribute("#ao canvas", "aria-label")) && await page.locator("#ao .ao-sr [data-ao-who]").count() === ag.length, T("live office: screen readers get a summary and a button per person"));
+  await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+  // Matthew, Dec 1 evening: "more detailed, as much as possible and interactive, like seriously, cool"
+  const tap = async id => { const p = await page.evaluate(async i => { let p = HQ.office.where(i); if (p.y < 90 || p.y > innerHeight - 60){ scrollBy(0, p.y - innerHeight / 2); await new Promise(r => setTimeout(r, 150)); p = HQ.office.where(i); } return p; }, id); await page.mouse.click(p.x, p.y); };
+  await tap("duet"); await wait(() => !document.querySelector("#ao .ao-pop").hidden);
+  const pop1 = await txt("#ao .ao-pop");
+  check(/Claude Duet/.test(pop1) && /Reel captions/.test(pop1) && /Last result/.test(pop1) && /Model/.test(pop1) && !/@/.test(pop1), T("live office: tapping a person shows what they're doing now, their last result and model"));
+  await page.click("#ao .ao-pop [data-ao-day]"); await wait(() => document.querySelector("#lb-sheet.in"));
+  check(/Claude Duet/.test(await txt("#lb-sheet .lbs")) && await page.isHidden("#ao .ao-pop"), T("live office: 'Their full day' opens the teammate sheet"));
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#lb-sheet").hidden);
+  await tap("obj:clock"); await wait(() => !document.querySelector("#ao .ao-pop").hidden);
+  check(/wait/.test(await txt("#ao .ao-pop")) && await page.evaluate(() => HQ.office.objects().length) >= 12, T("live office: objects are tappable too, the clock says what waits on you (" + await page.evaluate(() => HQ.office.objects().length) + " objects)"));
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao .ao-pop").hidden);
+  await tap("boss"); await wait(() => !document.querySelector("#ao .ao-pop").hidden);
+  check(/Your desk/.test(await txt("#ao .ao-pop")) && await page.locator("#ao .ao-pop [data-ao-apv]").count() === 1, T("live office: your desk lists what waits, with Open Approvals"));
+  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4c-office-pop.png`});
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao .ao-pop").hidden);
+  await page.click('#ao [data-ao-z="in"]'); await page.waitForTimeout(500);
+  check((await page.evaluate(() => HQ.office.cam().s)) > 1.4 && await page.isVisible('#ao [data-ao-z="fit"]'), T("live office: zoom in works, with a way back to the whole office"));
+  await page.click('#ao [data-ao-z="fit"]'); await wait(() => HQ.office.cam().s === 1);
+  check(await page.evaluate(() => HQ.office.cam().s) === 1, T("live office: 'Whole office' zooms back out"));
+  await tap("room:eng"); await wait(() => HQ.office.focus() === "eng" && !document.querySelector("#ao .ao-room").hidden);
+  check(/Engineering/.test(await txt("#ao .ao-room")) && /working/.test(await txt("#ao .ao-room")), T("live office: tapping a room steps inside and says who's there"));
+  await page.waitForTimeout(700); if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-4f-office-room.png`});
+  await page.keyboard.press("Escape"); await wait(() => HQ.office.focus() === null && document.querySelector("#ao .ao-room").hidden);
+  check(await page.evaluate(() => HQ.office.focus()) === null, T("live office: Escape steps back out of the room"));
+  check(await page.getAttribute("#ao [data-ao-snd]", "aria-pressed") === "false" && await page.evaluate(() => HQ.office.sound()) === false, T("live office: sound starts off"));
+  await page.waitForTimeout(500);
+  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4d-office.png`});
+  await page.click("#ao [data-ao-full]"); await wait(() => !document.querySelector("#ao-amb").hidden && document.querySelector("#ao-amb .aa-stage canvas"));
+  await wait(() => [...document.querySelectorAll("#ao-amb .aa-tick dd")].map(d => d.textContent).join() === "19,9,81,1");
+  check([...await page.locator("#ao-amb .aa-tick dd").allInnerTexts()].join() === "19,9,81,1" && /Members[\s\S]*First workouts[\s\S]*Founding spots left[\s\S]*Sign-ups/.test(await txt("#ao-amb .aa-tick")), T("full screen: live ticker with members, first workouts, Founding spots left and sign-ups"));
+  check(/waits? for your yes/.test(await txt("#ao-amb .aa-w")) && await page.locator("#ao-amb .aa-w li").count() >= 1, T("full screen: what waits on your yes is pinned at the top"));
+  check(/Reel captions/.test(await page.textContent("#ao-amb .aa-run")) && !/@/.test(await page.textContent("#ao-amb .aa-run")), T("full screen: the latest activity runs along the bottom, no email addresses"));
+  check(await page.evaluate(() => { const c = document.querySelector("#ao-amb canvas").getBoundingClientRect(); return c.width <= innerWidth && document.documentElement.scrollWidth <= innerWidth + 1; }), T("full screen: nothing spills sideways"));
+  await page.waitForTimeout(1200); if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-4e-ambient.png`});
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao-amb").hidden);
+  check(await page.isHidden("#ao-amb") && await page.locator("#ao .ao-home canvas").count() === 1, T("full screen: Escape puts the office back on the tab"));
 
   // 7. System & Logs
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
