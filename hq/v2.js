@@ -573,8 +573,10 @@ const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray
 // full list is only read every 30 s and Vesper takes up to a minute to answer, so a new install or app change in the minute
 // heartbeat that the last full list hasn't got shows straight away, by number, approvable like the short list, and the
 // full list is asked for again once. Only ids the full list has never had: a settled item never comes back this way.
-function apPlusNew(L){ const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : [], have = new Set(L.items.map(i => i.id));
-  const add = W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string" && (i.kind === "install" || i.kind === "ship") && !have.has(i.id))
+AP.gone = new Set();                    // answered here: a heartbeat up to a minute old mustn't put it back as waiting
+function apPlusNew(L){ for (const id of AP.gone) if (L.items.some(i => i.id === id)) AP.gone.delete(id);
+  const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : [], have = new Set(L.items.map(i => i.id));
+  const add = W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string" && (i.kind === "install" || i.kind === "ship") && !have.has(i.id) && !AP.gone.has(i.id))
     .map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap, sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "",
       note: "Just added. Its full description comes with the next list."}));
   if (!add.length) return L;
@@ -682,7 +684,7 @@ function vApprovals(){
   const busyN = W.filter(i => AP.busy[i.id] === "sent").length, chk = esc(CHK());
   let h = `<div class="grid two"><div class="stack"><section class="card apv" id="apv"><h2>Approvals${W.length ? ` <span class="pill" data-h="warn">${W.length} waiting</span>` : ""}</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
   if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += AP.res.say.length > 220   // Dec 2: an 8-item batch's answer filled a whole phone screen above the cards
-    ? `<details class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres" data-open="ap-res"${UI.open.has("ap-res") ? " open" : ""}><summary>${esc(cut(AP.res.say, 160))} <span class="mut">· ${esc(ago(AP.res.at))}</span></summary><div>${esc(AP.res.say)}</div></details>`
+    ? `<details class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres" data-open="ap-res"${UI.open.has("ap-res") ? " open" : ""}><summary>${esc(cut(AP.res.say, 120))} <span class="mut">· ${esc(ago(AP.res.at))}</span></summary><div>${esc(AP.res.say)}</div></details>`
     : `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
   if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
   if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one ${chk}.</p>`;
@@ -712,7 +714,7 @@ async function apDecline(ids){ const L = apList(); if (!L) return; const its = i
 function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of its) delete AP.busy[i.id]; draw(); return; }
   for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id), at: Date.now()}); draw(); }
 function apSettle(){ let again = false;                      // a command Vesper answered: refresh the list, free the buttons
-  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true;
+  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids){ delete AP.busy[id]; AP.gone.add(id); } w.gone = again = true;
       if (w.rec.op === "approve" || w.rec.op === "decline") AP.res = {at: Date.now(), ok: w.rec.st === "completed", say: w.rec.say || (w.rec.st === "completed" ? "Done." : "That didn't go through. Nothing ran.")}; }
     else if (Date.now() - w.at > AP_GIVEUP){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }   // still nothing after 10 minutes: free the buttons
     else if (Date.now() - w.at > AP_LATE && !w.late) w.late = again = true;   // slow answer: keep the buttons held (a second tap would send it twice), re-read the list
