@@ -1,8 +1,11 @@
 import "../plan.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
-import { visitKind } from "./visits.mjs";
+import { visitKind, isSitePage, isRealKind } from "./visits.mjs";
+import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
+import { track, reportError } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
+import { pageHeaders, accountKey } from "./security.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -44,7 +47,7 @@ function corsFor(req, env){
   return {"Access-Control-Allow-Origin": allowOrigin(o, env), "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Max-Age": "86400", "Vary": "Origin"};
 }
-const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store"}});
+const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}});
 async function body(req){ try { return await req.json(); } catch { throw new HttpError(400, "Bad request."); } }
 
 async function limit(env, key){
@@ -200,19 +203,28 @@ async function site(req, host, env, ctx){
   const h = new Headers(r.headers);
   const loc = h.get("Location");
   if (loc){ const l = new URL(loc, target); h.set("Location", "https://" + host + l.pathname.replace(/^(\/Hybrid)?(\/home)?/, "") + l.search); }
-  h.delete("x-github-request-id"); h.set("X-Content-Type-Options", "nosniff");
+  h.delete("x-github-request-id");
   const rt = robotsTag(host, env); if (rt) h.set("X-Robots-Tag", rt);   // Dec 1: the old app address stays out of Google (api/domains.mjs)
   // Nov 16: no other website may show Mileset inside a frame (a hidden frame could trick a signed-in member into tapping
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
-  h.set("X-Frame-Options", "DENY"); h.set("Content-Security-Policy", "frame-ancestors 'none'"); h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  // Dec 1: plus HTTPS-only (HSTS), no plug-ins or <base> re-pointing, mic/payments/USB off (api/security.mjs).
+  pageHeaders(h);
   if (env && ctx) countView(env, ctx, req, host, u, r);
+  // Dec 1: Microsoft Clarity on the public website only, off while CLARITY_ID is empty, never for our own browsers (api/clarity.mjs)
+  const tag = clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)});
+  if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
 }
 /* Website visits: one counter per page per day. Counts only: no IP, no cookie, nothing about the person.
    Real page loads only (GET, 200, HTML, not a known bot or link preview), on the public site and the app's front door.
    Our own browsers (Nov 29, Matthew: "Write the fix"): opening any page with ?count=off sets the fixed cookie ms_own=1
    (the same value for everyone who sets it, so it can't tell one browser from another) and that browser's loads are
-   then never counted as visits; they show up only as the diagnostic label "own". ?count=on takes it off again. */
+   then never counted as visits; they show up only as the diagnostic label "own". ?count=on takes it off again.
+   Dec 1 (Matthew: "It should be real people that actually go on my website"): page_views now counts only the kinds a
+   person can be (phone, computer, in-app browser) on one of the site's real pages, from a home or phone network.
+   Cloud networks (our own cloud browsers, GitHub's test machines, scanners), pages the site doesn't have, our own tagged
+   scripts and generic "Mozilla/5.0" loads stay out. Every load is still kept, under its label, in the diagnostic table:
+   that's the raw total. HQ and Vesper read both, and say which is which. */
 const OWN_COOKIE = "ms_own";
 function isOwn(req){ return new RegExp("(?:^|;\\s*)" + OWN_COOKIE + "=1(?:;|$)").test(req.headers.get("Cookie") || ""); }
 function ownSwitch(host, u, off){   // Location is always one path on our own host: never "//other.site" (open redirect, gate review Nov 29)
@@ -234,13 +246,16 @@ function countView(env, ctx, req, host, u, r){
   try {
     if (req.method !== "GET" || r.status !== 200 || !/text\/html/i.test(r.headers.get("Content-Type") || "")) return;
     const ua = req.headers.get("User-Agent") || "", purpose = req.headers.get("Purpose") || req.headers.get("Sec-Purpose") || "";
-    const p = viewPath(host, u.pathname); if (!p) return;
-    const own = isOwn(req);
+    let p = viewPath(host, u.pathname); if (!p) return;
+    const own = isOwn(req), page = isSitePage(p), cf = req.cf || {};
+    if (!page) p = "(scan)";                  // a page the site doesn't have: one bucket, never the probed path itself
     const day = new Date().toISOString().slice(0, 10);
+    // only the network number and its name are read (never the address), and only to sort the load into one label
+    const kind = visitKind(ua, purpose, own, {asn: cf.asn, org: cf.asOrganization, page});
     // Nov 17 diagnostic: every page load (robots and tests too) as one broad label; only the label is stored (api/visits.mjs)
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_view_kinds (day, path, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, path, kind) DO UPDATE SET n = n + 1")
-      .bind(day, p, visitKind(ua, purpose, own)).run().catch(() => {}));
-    if (own || !ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose)) return;
+      .bind(day, p, kind).run().catch(() => {}));
+    if (own || !ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose) || !isRealKind(kind)) return;
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_views (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1")
       .bind(day, p).run().catch(() => {}));
   } catch(e){}
@@ -1442,6 +1457,8 @@ async function foodMcp(req, env, key){
   const H = {"Content-Type": "application/json", "Cache-Control": "no-store"};
   if (!key || (await sha256hex(key)) !== S180_KEY_SHA) return new Response("Not found", {status: 404});
   if (req.method !== "POST") return new Response(null, {status: 405, headers: {Allow: "POST"}});
+  // Dec 1: this door spends Mileset's AI key, so even with the right link it answers at most 10 calls a minute
+  if (env.LIMITER && !(await env.LIMITER.limit({key: "foodmcp"})).success) return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32000, message: "Too many requests. Wait a minute."}}), {status: 429, headers: H});
   let m; try { m = await req.json(); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32700, message: "Parse error"}}), {status: 400, headers: H}); }
   const one = async x => {
     const ok = result => ({jsonrpc: "2.0", id: x.id, result}), bad = (code, message) => ({jsonrpc: "2.0", id: x.id ?? null, error: {code, message}});
@@ -1505,6 +1522,7 @@ async function route(req, env, path, ctx){
     if (ctx && !/@example\.com$/.test(email)){
       ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
       ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
+      ctx.waitUntil(track(env, "signed_up", id, {src}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }
@@ -1638,6 +1656,7 @@ async function route(req, env, path, ctx){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req);
     const email = String(b.email || "").trim().toLowerCase(), password = String(b.password || "");
+    await limit(env, await accountKey("login", email));   // Dec 1: many machines can't take turns guessing one member's password
     const u = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
     if (!ok) throw new HttpError(401, "Email or password is wrong.");
@@ -1678,7 +1697,12 @@ async function route(req, env, path, ctx){
     if (cid !== null){ const old = await env.DB.prepare("SELECT id FROM hq_box WHERE box = ? AND d = ? AND cid = ?").bind(hb[1], d, cid).first();
       if (old) return {id: old.id, dup: true}; }                        // the same command (or status) again: already stored
     if (d === "state" || d === "tel") await env.DB.prepare("DELETE FROM hq_box WHERE box = ? AND d = ?").bind(hb[1], d).run();
-    else if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM hq_box WHERE box = ? AND d = ?").bind(hb[1], d).first()).n >= 200) throw new HttpError(429, "Mailbox full. Try again later.");
+    // Dec 1: the cap counts the last hour only. It counted every row kept for two days, and HQ's own tab reads go through
+    // this box too, so on Dec 1 Matthew's box sat at 200 and every approval came back "Mailbox full" (HQ: "didn't reach
+    // Vesper"). Old rows are already handled and the cron clears them after two days; the cap only stops a flood.
+    // A ceiling on everything kept (2,000, about ten times normal use) keeps a flood from growing the table for two days.
+    else { const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN created > ? THEN 1 ELSE 0 END) AS hr FROM hq_box WHERE box = ? AND d = ?").bind(new Date(Date.now() - 3600e3).toISOString(), hb[1], d).first();
+      if ((c.hr || 0) >= 200 || c.n >= 2000) throw new HttpError(429, "Mailbox full. Try again later."); }
     try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES (?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid).run();
       return {id: r.meta.last_row_id}; }
     catch(e){ if (cid !== null && /UNIQUE/i.test(String(e && e.message))){ const old = await env.DB.prepare("SELECT id FROM hq_box WHERE box = ? AND d = ? AND cid = ?").bind(hb[1], d, cid).first(); if (old) return {id: old.id, dup: true}; } throw e; } }
@@ -1733,6 +1757,7 @@ async function route(req, env, path, ctx){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), email = String(b.email || "").trim().toLowerCase().slice(0, 200);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Enter the email you signed up with.");
+    await limit(env, await accountKey("forgot", email));   // Dec 1: no flood of reset emails at one inbox from many machines
     if (!env.RESEND_API_KEY) throw new HttpError(503, "Password reset by email isn't set up yet. Email milesetapp@gmail.com and we'll help.");
     const u = await env.DB.prepare("SELECT id, name FROM users WHERE email = ?").bind(email).first();
     if (u){
@@ -1953,6 +1978,8 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created) VALUES (?, ?, 'manual', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(x.id, user.id, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
     if (x.type === "run") ctx.waitUntil(afterNewActivities(env, user.id, [x.id], "manual").catch(e => console.log("manual review", e && e.stack || e)));
+    // PostHog (off until POSTHOG_KEY): the type only, hand-logged workouts only, never Strava or Garmin (api/growth_tools.mjs)
+    if (ctx && !/@example\.com$/.test(user.email || "")) ctx.waitUntil(track(env, "workout_logged", user.id, {type: x.type, source: "manual"}));
     return {activity: x};
   }
   m = path.match(/^\/api\/activity\/([a-f0-9]{20})$/);
@@ -2297,11 +2324,12 @@ async function route(req, env, path, ctx){
 }
 
 export default {
-  async scheduled(event, env, ctx){ ctx.waitUntil(cron(env, ctx)); },
+  // Sentry (off until SENTRY_DSN): a failed cron run is reported, scrubbed, then fails exactly as before (api/growth_tools.mjs)
+  async scheduled(event, env, ctx){ ctx.waitUntil(cron(env, ctx).catch(async e => { await reportError(env, e, "cron"); throw e; })); },
   async fetch(req, env, ctx){
     const host = new URL(req.url).hostname;
     if (SITE_HOSTS.has(host)){
-      try { return await site(req, host, env, ctx); } catch(e){ return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
+      try { return await site(req, host, env, ctx); } catch(e){ ctx.waitUntil(reportError(env, e, "site")); return new Response("Mileset is having a moment. Try again in a minute.", {status: 502}); }
     }
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
@@ -2311,6 +2339,7 @@ export default {
       if (e instanceof HttpError) return reply(h, {error: e.message}, e.status);
       console.log("server error", e && e.stack || e);
       ctx.waitUntil(logEvent(env, "server_error", false, req.method + " " + routeOf(path) + " " + errName(e)));
+      ctx.waitUntil(reportError(env, e, req.method + " " + routeOf(path)));   // Sentry, off until SENTRY_DSN is set
       return reply(h, {error: "Something went wrong on our side. Try again."}, 500);
     }
   }
