@@ -41,7 +41,10 @@ const ownTap = it => it.kind === "card" && OWN.test((it.what || "") + "\n" + (it
 const lineOf = it => it.id + "|" + (it.sha || "");
 
 async function run(){
-  const browser = await chromium.launch(), ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2});
+  // Dec 2: the phone is an iPhone (HQ says Face ID there); section 10 adds his Windows PC (Windows Hello)
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+  const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36 Edg/141.0.0.0";
+  const browser = await chromium.launch(), ctx = await browser.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, userAgent: IPHONE});
   // Dec 1: an iPhone shows Face ID only when it is asked inside the tap. This records, for each Face ID ask, whether the
   // tap's own click handling was still running (true) or the ask came later, after something was awaited (false).
   await ctx.addInitScript(() => { window.__faceInTap = []; addEventListener("click", () => { window.__tap = true; }, true); addEventListener("click", () => { window.__tap = false; });
@@ -99,7 +102,7 @@ async function run(){
     created_at: iso(300), merged_at: null, body: "NEEDS MATTHEW: changes how approvals work.\n\nMore."}];
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
   const json = (route, obj, status = 200) => route.fulfill({status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(obj)});
-  await ctx.route(/^https:\/\//, async route => { const q = route.request(), u = q.url();
+  const routes = async route => { const q = route.request(), u = q.url();
     if (/\/api\/hq-state/.test(u)) return json(route, {error: "not here"}, 404);
     if (/hq-data\/hq\.json|contents\/hq\.json/.test(u)) return json(route, {v: 1, t: iso(1), ok: true, r: [], tl: []});
     if (/hq-full\.json/.test(u)) return json(route, {v: 1, ...seal(PRIV, "mileset-hq-v1")});
@@ -113,7 +116,8 @@ async function run(){
       if (q.method() === "OPTIONS") return route.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}});
       if (q.method() === "POST"){ const b = JSON.parse(q.postData()), c = open(b, "mileset-hq-cmd-v1"); cmds.push(c); vesper(c); return json(route, {id: cmds.length}, 201); }
       const since = +new URL(u).searchParams.get("since") || 0; return json(route, {rows: box.filter(r => r.id > since)}); }
-    return route.fulfill({status: 404, body: ""}); });
+    return route.fulfill({status: 404, body: ""}); };
+  await ctx.route(/^https:\/\//, routes);
   const base = await serve(); origin = base; const BASE = base + "/hq/";
   const txt = s => page.innerText(s).catch(() => ""), shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/approvals-${n}.png`, fullPage: true}) : null;
   const wait = (fn, arg, ms) => page.waitForFunction(fn, arg, {timeout: ms || 9000}).catch(() => {});
@@ -123,7 +127,8 @@ async function run(){
 
   // Face ID: Chromium's virtual platform authenticator (user verification on, like Face ID)
   const cdp = await ctx.newCDPSession(page); await cdp.send("WebAuthn.enable");
-  await cdp.send("WebAuthn.addVirtualAuthenticator", {options: {protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true}});
+  const AUTH = transport => ({options: {protocol: "ctap2", transport, hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true}});
+  const {authenticatorId: phoneAuth} = await cdp.send("WebAuthn.addVirtualAuthenticator", AUTH("internal"));
 
   // 1. unlock; an older Vesper (no approvals in its heartbeat) never gets the new read
   await page.goto(BASE + "#k=" + KEY); await page.reload(); await page.waitForSelector("#tabs [data-tab=approvals]");
@@ -188,6 +193,7 @@ async function run(){
   check(all && all.ids.join() === "ship:190,ship:192,install:367,card:ab12,golive:300", "Approve all sends app changes first, then Vesper upgrades, then asks, then go-lives (" + (all ? all.ids.join(", ") : "none") + ")");
   { const f = await page.evaluate(() => window.__faceInTap.slice()); check(f.length >= 2 && f.every(Boolean), "every Face ID ask so far started inside the tap itself (" + f.join(",") + ")"); }
   check(/Settled in the last two days/i.test(await txt("#apv")) && /HQ, Face ID/.test(await txt("#apv")), "settled items show who approved and how");
+  check(new RegExp("Approved " + (all ? all.ids.length : 4)).test(await txt("#apres")), "Vesper's answer stays on the tab after Approve all (" + (await txt("#apres")).slice(0, 60) + ")");
 
   // 6. the money card on its own; then Decline needs no Face ID
   await page.click("[data-apyes='card:cd34']"); await wait(() => true, null, 300); await page.waitForTimeout(800);
@@ -262,6 +268,61 @@ async function run(){
   // 9. layout
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Approvals: no sideways scroll on a phone");
+  check(await page.evaluate(() => { const b = document.querySelector("#apv .bulk"); return !!b && getComputedStyle(b).position === "sticky"; }), "on a phone, Approve all stays at the bottom of the screen while the list scrolls");
+  check(/with Face ID/.test(await txt("[data-ap=all]")) && (await page.locator("#t-approvals").count()) > 0 && !/Windows Hello/.test(await page.innerText("#t-approvals")), "on the iPhone the buttons say Face ID");
+
+  // 10. Dec 2 (Matthew: "can we set it up so on my windows desktop I can approve all"): his Windows PC gets its own
+  // passkey (Windows Hello), vouched for once by his iPhone over the browser's QR code; after that Approve all on the
+  // PC signs with Windows Hello. The phone's passkey is copied into a roaming ("usb") authenticator standing in for the phone over QR (this Chromium has no virtual "cable") on the PC.
+  { const phoneKeys = (await cdp.send("WebAuthn.getCredentials", {authenticatorId: phoneAuth})).credentials;
+    const dctx = await browser.newContext({viewport: {width: 1280, height: 860}, userAgent: WINDOWS}), gets = [];
+    await dctx.route(/^https:\/\//, routes);
+    await dctx.exposeFunction("__getOpts", o => { gets.push(o); });
+    await dctx.addInitScript(() => { const C = navigator.credentials, get = C.get.bind(C), create = C.create.bind(C);
+      C.get = o => { window.__getOpts({hints: (o.publicKey.hints || []).join(), allow: (o.publicKey.allowCredentials || []).length}); return get(o); };
+      C.create = async o => { const c = await create(o); if (window.__made) await window.__made(o.publicKey.authenticatorSelection || {}); return c; }; });
+    const dpage = await dctx.newPage(); dpage.on("pageerror", e => cErr.push("desktop: " + e));
+    const dcdp = await dctx.newCDPSession(dpage); await dcdp.send("WebAuthn.enable");
+    let hello = (await dcdp.send("WebAuthn.addVirtualAuthenticator", AUTH("internal"))).authenticatorId, made = null, madeSel = null;
+    const qr = (await dcdp.send("WebAuthn.addVirtualAuthenticator", AUTH("usb"))).authenticatorId;
+    for (const c of phoneKeys) await dcdp.send("WebAuthn.addCredential", {authenticatorId: qr, credential: c});
+    // right after Windows Hello makes the PC's key, only the phone can answer (as when he picks his iPhone and scans the code)
+    await dctx.exposeFunction("__made", async sel => { madeSel = sel; made = (await dcdp.send("WebAuthn.getCredentials", {authenticatorId: hello})).credentials;
+      await dcdp.send("WebAuthn.removeVirtualAuthenticator", {authenticatorId: hello}); hello = null; });
+    const dtxt = s => dpage.innerText(s).catch(() => ""), dshot = n => SHOTS ? dpage.screenshot({path: `${SHOTS}/approvals-${n}.png`, fullPage: true}) : null;
+    const dsync = () => dpage.evaluate(() => HQ.syncNow());
+    const dsettle = async fn => { for (let k = 0; k < 24; k++){ if (await dpage.evaluate(fn).catch(() => false)) return; await dsync(); await dpage.waitForTimeout(500); } };
+    items["ship:240"] = {id: "ship:240", kind: "ship", n: 240, sha: "lll240", title: "TEST desktop change", st: "waiting", at: now() - 20};
+    items["install:404"] = {id: "install:404", kind: "install", n: 404, sha: "mmm404", title: "TEST desktop upgrade", st: "waiting", at: now() - 10};
+    await dpage.goto(BASE + "#k=" + KEY); await dpage.reload(); await dpage.waitForSelector("#tabs [data-tab=approvals]");
+    await dpage.click("#tabs [data-tab=approvals]");
+    await dsettle(() => !!document.querySelector("#faceid [data-ap=enroll2]"));
+    const f0 = await dtxt("#faceid");
+    check(/Approve from this computer/.test(f0) && /QR code/.test(f0) && /Windows Hello/.test(f0) && await dpage.inputValue("#ap-dev") === "Windows PC", "Windows: the card offers Add this computer, with the QR step, in Windows Hello words");
+    check(/with Windows Hello/.test(await dtxt("[data-ap=all]")), "Windows: Approve all says Windows Hello");
+    await dshot("5-desktop-add");
+    const e0 = cmds.length; await dpage.click("[data-ap=enroll2]");
+    await dsettle(() => /This one/.test((document.querySelector("#faceid") || {}).textContent || ""));
+    const en2 = cmds.slice(e0).find(c => c.t === "passkey" && c.op === "enroll"), phoneId = phoneKeys[0] && phoneKeys[0].credentialId;
+    const b64std = x => Buffer.from(String(x || ""), "base64url").toString("base64");
+    check(en2 && en2.pk && b64std(en2.pk.id) === phoneId && en2.cred.id !== en2.pk.id && creds.length === 2, "the PC's new key is signed by his iPhone's passkey, and Vesper adds it");
+    check(madeSel && madeSel.authenticatorAttachment === "platform" && gets.some(g => g.hints === "hybrid" && g.allow === 0), "the PC's key is made by Windows Hello itself, and the phone is asked over the QR code (" + JSON.stringify(gets) + ")");
+    await dshot("6-desktop-added");
+    // Windows Hello is back for the approvals that follow, holding the PC's key
+    hello = (await dcdp.send("WebAuthn.addVirtualAuthenticator", AUTH("internal"))).authenticatorId;
+    for (const c of made || []) await dcdp.send("WebAuthn.addCredential", {authenticatorId: hello, credential: c});
+    await dcdp.send("WebAuthn.removeVirtualAuthenticator", {authenticatorId: qr});
+    await dpage.evaluate(() => HQ.v2.refreshApprovals());
+    await dsettle(() => /Approve all \d+ with Windows Hello/.test((document.querySelector("[data-ap=all]") || {}).textContent || "") && !document.querySelector("[data-ap=all]").disabled);
+    const a0 = cmds.length, g0 = gets.length; await dpage.click("[data-ap=all]");
+    await dsettle(() => /Approved/.test((document.querySelector("#apres") || {}).textContent || ""));
+    const da = cmds.slice(a0).find(c => c.t === "approve");
+    check(da && da.ids.includes("ship:240") && da.ids.includes("install:404") && da.pk && da.pk.id === en2.cred.id && items["install:404"].st === "approved",
+      "Approve all on the PC: one Windows Hello check with the PC's own key, and Vesper accepts it");
+    check(gets.slice(g0).some(g => g.allow === 1 && !g.hints), "on the PC, Windows Hello is asked for the PC's key only (no QR)");
+    await dshot("7-desktop-after");
+    check(await dpage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Approvals: no sideways scroll on the PC");
+    await dctx.close(); }
   check(!cErr.length, "no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : ""));
   await browser.close();
 }

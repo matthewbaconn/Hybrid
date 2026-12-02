@@ -57,8 +57,21 @@ const RUNS = [{name: "Nightly check", st: "success", at: iso(600), url: "", titl
 const PUB = {v: 1, t: iso(1), ok: true, r: [["worker", "i", iso(20), iso(-37), 7], ["growth-sprint", "i", iso(200), iso(-600), 1], ["instagram", "p", iso(5000), "", 0], ["graphics", "p", iso(12000), "", 0]],
   tl: [[new Date(todayAt(1)).toISOString(), "worker", true], [new Date(todayAt(2)).toISOString(), "audit", true], [new Date(todayAt(3)).toISOString(), "growth-sprint", false]]};
 
+// Face ID stand-in (Dec 1): a change sent from HQ now asks for Face ID. This page runs on 127.0.0.1, where a real passkey
+// can't work, so navigator.credentials.get answers with a dummy assertion; tests/hq_approvals.mjs checks real signatures.
+// window.__faceNo = true makes the next ask act like a cancel.
+// window.__faceInTap records, for each ask, whether it started inside a tap (an iPhone drops Face ID otherwise).
+const FACE = () => { window.__faceAsks = 0; window.__faceInTap = []; const b = () => new Uint8Array([1, 2, 3]).buffer;
+  addEventListener("click", () => { window.__tap = true; }, true); addEventListener("click", () => { window.__tap = false; });
+  if (navigator.credentials) navigator.credentials.get = async () => { window.__faceAsks++; window.__faceInTap.push(!!window.__tap);
+    if (window.__faceNo){ window.__faceNo = false; throw new DOMException("cancelled", "NotAllowedError"); }
+    return {id: "test-face", response: {clientDataJSON: b(), authenticatorData: b(), signature: b()}}; }; };
+const FACECHECK = cs => { const ch = cs.filter(c => HQ.tier(c) === 2 && !["ship", "install", "hold"].includes(c.t)), clean = c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== "_cid"));
+  return {n: ch.length, bad: ch.filter(c => !c.pk || !c.pk.sig || c.pk.id !== "test-face" || c.pkw !== HQ.faceText(clean(c))).length, reads: cs.filter(c => c.t === "read" && (c.pk || c.pkw)).length, inTap: window.__faceInTap.length > 0 && window.__faceInTap.every(Boolean), taps: window.__faceInTap.join(",")}; };
+
 async function run(name, ctxOpt, phone){
   const browser = await chromium.launch(), ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
+  await page.addInitScript(FACE);
   let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
@@ -163,7 +176,7 @@ async function run(name, ctxOpt, phone){
   await page.click("#hneeds [data-go]"); await page.waitForTimeout(120);
   check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true", T("home: Open approvals goes to the Approvals tab"));
   await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(120);
-  await page.evaluate(() => scrollTo(0, 0)); if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-3a-home.png`}); await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}); }
+  await page.evaluate(() => scrollTo(0, 0)); if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-3a-home.png`}); for (let i = 0; ; i++) try { await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}); break; } catch(e){ if (i >= 2 || !/not attached/.test(String(e))) throw e; await page.waitForTimeout(150); } }   // HQ redraws #home when fresh data lands; take the picture again
   const fd = await txt("#founding");
   check(/18 \/ 100 · 82 left/.test(fd) && /9 \/ 18 · 50%/.test(fd) && /Week 1/.test(fd) && /60%/.test(fd) && /30%/.test(fd), T("Founding 100: 18/100, 82 left; activation 9/18 = 50%; week 1 vs week 2 retention"));
   await wait(() => /AI cost per member who trained/.test(document.querySelector("#money").textContent) && /\$2\.38/.test(document.querySelector("#money").textContent));
@@ -338,6 +351,12 @@ async function run(name, ctxOpt, phone){
   check(/Mac/.test(await txt("#devices")) && /Stark/.test(await txt("#devices")) && /Govee/.test(await txt("#devices")) && /Live/.test(await txt("#mailbox")), T("System: device controls and the encrypted mailbox"));
   const n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(400);
   check(cmds.length === n0 + 1 && /control_govee/.test(cmds[cmds.length - 1].text), T("a device button only asks Vesper (which confirms before anything runs)"));
+  { const f = await page.evaluate(FACECHECK, cmds);
+    check(f.n >= 3 && f.bad === 0 && f.reads === 0, T(`every change sent from HQ carries his Face ID over that exact command; reads don't ask (${f.n} changes, ${f.bad} without)`));
+    check(f.inTap, T(`every Face ID ask from HQ starts inside the tap itself, so an iPhone shows it (${f.taps})`));
+    const a0 = await page.evaluate(() => window.__faceAsks), n1 = cmds.length; await page.evaluate(() => { window.__faceNo = true; });
+    await page.click('[data-govee=off]'); await page.waitForTimeout(400);
+    check(cmds.length === n1 && await page.evaluate(() => window.__faceAsks) === a0 + 1, T("cancelling Face ID sends nothing")); }
   await page.click("#rawfeed summary"); await page.fill("#q", "timeout"); await page.waitForTimeout(100);
   const feed = await txt("#feedlist"); check(/growth-sprint/.test(feed) && !/#118 live/.test(feed), T("raw activity feed is searchable"));
   check(/status\/growth\.json/.test(feed), T("raw technical text stays in System & Logs"));
