@@ -229,7 +229,8 @@ function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, he
   const inc = (M.m.incidents || []).length; if (inc) parts.push(inc + " incident" + (inc > 1 ? "s are" : " is") + " open");
   if (!parts.length) return needs ? "Nothing is broken. " + needs + " app change" + (needs > 1 ? "s wait" : " waits") + " only for your OK." : "Nothing is blocked and the latest checks on the live app passed.";
   const s = parts.join(", "); return s.charAt(0).toUpperCase() + s.slice(1) + "."; }
-function vMissing(){ const hs = M.hs, st = hs && hs.stalled_72h, NC = (hs && hs.not_connected) || [];
+function vMissing(){ const hs = M.hs, st = hs && hs.stalled_72h, AR = M.h2.ads && M.h2.ads.ready,
+    NC = ((hs && hs.not_connected) || []).filter(n => !(AR && n.key === "meta_ads"));   // Dec 1: once Vesper reports its Meta keys, that pipe is connected
   return `<section class="grid three" id="missing" aria-label="What we're missing">
     <div class="card"><h2>Haven't trained yet</h2><p class="sub">Members who joined 3+ days ago and haven't logged a workout.</p>${st ? `<p class="big num">${esc(st.total)}</p>
       <p class="mut sm" style="margin:6px 0 0">${esc(st.with_plan)} of them built a plan. The app already sent its own first-workout email to ${esc(st.app_emailed)}.</p>` : empty("Waiting for the live numbers.")}</div>
@@ -239,7 +240,7 @@ const AD_KEYS = ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID", "META_PAGE_ID"];
 function vAdsSetup(){ const A = M.h2.ads || null; if (A && A.ready) return "";
   const miss = A ? A.missing || [] : AD_KEYS;
   return `<div class="card" id="ads-setup" style="grid-column:1/-1"><h2>Turn on the $5.00/day Meta ads engine</h2>
-    <p class="sub">One step: add these 3 keys to Vesper's server keys, then restart Vesper. Nothing spends until you tap Approve on the ad in the Ship Gate.</p>
+    <p class="sub">One step: add these 3 keys to Vesper's server keys. Vesper picks them up within a few minutes, no restart. Nothing spends until you tap Approve on the ad in the Ship Gate.</p>
     <div class="miss">${AD_KEYS.map(k => `<p class="sm"><code>${k}</code> <span class="pill" data-h="${A && !miss.includes(k) ? "ok" : "off"}">${A ? (miss.includes(k) ? "Missing" : "Set") : "Not reported yet"}</span></p>`).join("")}</div>
     ${A && A.blocked ? `<p class="xs mut" style="margin:8px 0 0">The ad account in <code>META_AD_ACCOUNT_ID</code> is the one you ruled out, so it counts as missing. Use your other ad account.</p>` : ""}
     <p class="xs mut" style="margin:8px 0 0">${A ? "Vesper reads these from its own server keys each time it updates HQ." : "Vesper hasn't reported its ad keys yet, so all three are shown."}</p></div>`; }
@@ -750,5 +751,5 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2.ads = ads; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();
