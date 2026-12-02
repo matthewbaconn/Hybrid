@@ -824,5 +824,5 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2.ads = ads; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();
