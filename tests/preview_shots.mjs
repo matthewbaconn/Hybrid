@@ -47,6 +47,16 @@ async function wizard(p, toBody){   // a new member building a 10K plan; stops a
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000}); await p.click('[data-act="next"]');
 }
 const SCENES = {
+  // HQ Approvals (Dec 2): the checkout's own browser test plays Vesper with made-up items and saves its screenshots
+  // (iPhone, and a Windows PC where that checkout has one). Run once per checkout, not per view.
+  async approvals(view){
+    if (view !== "phone") return;
+    const {execFileSync} = await import("node:child_process"), nm = path.join(root, "node_modules");
+    if (!fs.existsSync(nm)) fs.symlinkSync(path.resolve("node_modules"), nm);
+    try { execFileSync("node", [path.join(root, "tests/hq_approvals.mjs")], {env: {...process.env, SHOTS: out}, stdio: "inherit", timeout: 240000}); }
+    catch(e){ console.log("approvals test reported failures (pictures still kept)"); }
+    for (const f of fs.readdirSync(out)) if (/^approvals-.*\.png$/.test(f)) saved.push(path.join(out, f));
+  },
   // Today for a brand-new member whose first day is a rest day; then what "Do it today" leads to, where the button exists
   async today(view){
     const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now())});
