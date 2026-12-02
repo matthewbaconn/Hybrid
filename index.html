@@ -1265,7 +1265,7 @@ const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(da
 const fuelFor = (p, day, date) => HP.fuel(plan, weights, acts, date || TODAY);
 let fbCache = null, fbKey = "";
 // Paces follow the runs (Dec 2): plan.P moves with HP.applyAuto, recomputed when the runs change; plan.P0 keeps the setup paces
-function autoSync(){
+function paceSync(){
   if (!plan) return;
   const k = TODAY + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
   if (plan._ak === k) return;
@@ -4083,7 +4083,7 @@ function render(){
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); return; }
   if (!plan){ const cp = calcPick; calcPick = null; setup = {step: -1, p: Object.assign(blankProfile(), cp || {})}; return render(); }
-  autoSync();
+  paceSync();
   bar.hidden = false; askBarShow(!scr);
   bar.querySelectorAll("[data-tab]").forEach(b => b.dataset.tab === (tab === "recovery" ? "training" : tab) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (scr && !SCR_T[scr]) scr = null;

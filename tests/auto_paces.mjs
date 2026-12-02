@@ -39,7 +39,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     if (m === "PUT" && u.pathname === "/api/profile"){ saved = JSON.parse(r.request().postData()).profile; puts++; return r.fulfill({json: {ok: true}}); }
     return r.fulfill({json: {}});
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
+  // the synced runs are already seen, so the "Nice run" sheet for yesterday's run doesn't cover the screen
+  await ctx.addInitScript(ids => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-actpop", ids); } catch(e){} }, JSON.stringify(acts.map(a => a.id)));
+  try {
   await p.goto("http://localhost:8098/"); await p.waitForTimeout(2200);
   const card = await p.$(".autoc"), txt = card ? await card.innerText() : "";
   t(/got faster/i.test(txt) && txt.includes(HP.pace(expect.P, "E")), "Today shows the paces got faster, with the new easy range");
@@ -58,6 +60,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   await p.click("[data-act=autopace]"); await p.waitForTimeout(600);
   body = await p.innerText("main, #app, body");
   t(!("autoPace" in saved) && body.includes(HP.pace(expect.P, "E")), "Turn on brings the updated paces back");
+  } catch(e){ console.log("FAIL stopped early: " + e.message.split("\n")[0]); bad++; }
   await b.close(); srv.close();
   console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
 }
