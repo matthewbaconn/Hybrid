@@ -235,6 +235,7 @@ async function codeOf(spki){ const h = await sha256(spki), v = (h[0] * 16777216 
  *  the first 16 characters of each id from the Approvals list). Repeated setup tries leave extra "Mileset HQ approvals"
  *  passkeys in iCloud Keychain, and without this the phone could offer one Vesper never added. */
 const myKeys = () => ls.get("hq-pk", []).filter(id => typeof id === "string" && (S.pkIds || []).includes(id.slice(0, 16)));
+self.__hqDev = {DEV, myKeys};          // added to HQ after it is built (kept off the export line #227 also edits)
 async function faceId(challenge, o){ const mine = o && o.phone ? [] : myKeys();
   // o.phone (Dec 2): sign with a passkey on his phone over the browser's QR code (WebAuthn hybrid), for adding a computer
   const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: o && o.phone ? 180000 : 60000,
@@ -252,7 +253,7 @@ async function faceFor(cmd, id, ts){
   if (tier(cmd) !== 2 || FACE_FREE.includes(cmd.t)) return {};
   if (!faceIdHere()){ toast("Changes from HQ need Face ID, and this browser can't do it. Open HQ in Safari on your iPhone.", "warn"); return null; }
   const pkw = faceText(cmd);
-  try { return {pkw, pk: await faceId(sha256Sync(challengeText(id, ts, "cmd", [pkw])))}; }      // hashed in plain JS: an iPhone only asks inside the tap
+  try { return {pkw, pk: await faceId(sha256Sync(challengeText(id, ts, "cmd", [pkw])))}; }
   catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID was cancelled. Nothing was sent." : "Face ID didn't work here. Nothing was sent.", "warn"); return null; } }
 /** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
  *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
@@ -385,6 +386,7 @@ function model(){
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
           feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, faceText, faceFor, enroll, faceIdHere, DEV, myKeys, challengeText, codeOf, sha256, sha256Sync, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, faceText, faceFor, enroll, faceIdHere, challengeText, codeOf, sha256, sha256Sync, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();
+HQ.DEV = self.__hqDev.DEV; HQ.myKeys = self.__hqDev.myKeys; delete self.__hqDev;
