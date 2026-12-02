@@ -5,7 +5,7 @@ name: HQ check
 # a real phone-sized and desktop browser with fake feeds. Screenshots are kept for review.
 on:
   pull_request:
-    paths: ["hq/**", "api/hq_state.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_approvals.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", "tests/hq_signup_alert.mjs", ".github/workflows/hq-check.yml"]
+    paths: ["hq/**", "api/hq_state.mjs", "api/worker.js", "tests/hq_v2.mjs", "tests/hq_approvals.mjs", "tests/hq_state.mjs", "tests/hq_floor.mjs", "tests/hq_signup_alert.mjs", "tests/hq_box_cap.mjs", ".github/workflows/hq-check.yml"]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,8 @@ jobs:
         run: node tests/hq_signup_alert.mjs
       - name: "The one live read (/api/hq-state, counts only, locked to the HQ mailbox)"
         run: cd api && node ../tests/hq_state.mjs
+      - name: "HQ mailbox: old handled rows never block a new command"
+        run: cd api && node ../tests/hq_box_cap.mjs
       - name: HQ v2 on a phone and a desktop
         run: SHOTS=/tmp/hq-shots node tests/hq_v2.mjs
       - name: "Approvals with Face ID (a virtual passkey; every signature checked as Vesper checks it)"
