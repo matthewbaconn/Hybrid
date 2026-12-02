@@ -13,7 +13,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/auto-paces:paces:auto_paces"
+  PREVIEW_BRANCHES: "claude/auto-paces:paces:auto_paces"   # paces screen test, run 4
 
 jobs:
   shots:
