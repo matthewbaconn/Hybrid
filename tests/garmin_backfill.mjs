@@ -51,7 +51,9 @@ async function connect(uid, n){
   sql(`DELETE FROM events WHERE kind = 'garmin_backfill'; INSERT INTO oauth_states (state, user_id, created, verifier) VALUES ('${st}', '${uid}', '${new Date().toISOString()}', 'v')`);
   const r = await fetch(API + "/api/garmin/callback?state=" + st + "&code=c", {redirect: "manual"});
   ok(r.status === 302 && /garmin=connected/.test(r.headers.get("location") || ""), "connect " + n + " redirects back connected");
-  for (let i = 0; i < 20; i++){ await sleep(500); const e = sql("SELECT ok, detail FROM events WHERE kind = 'garmin_backfill' ORDER BY rowid"); if (e.length && e.length === sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_backfill'")[0].n && i > 3) return e; }
+  // one read per poll: each read starts a wrangler process (a few seconds on CI), and a second COUNT(*) read of
+  // the same rows only doubled that time for no extra check
+  for (let i = 0; i < 20; i++){ await sleep(500); if (i <= 3) continue; const e = sql("SELECT ok, detail FROM events WHERE kind = 'garmin_backfill' ORDER BY rowid"); if (e.length) return e; }
   return sql("SELECT ok, detail FROM events WHERE kind = 'garmin_backfill' ORDER BY rowid");
 }
 
