@@ -26,31 +26,48 @@ async function open(qs, referer){
   await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url());
     if (u.pathname === "/api/guest-step") steps.push(JSON.parse(r.request().postData() || "{}"));
     return r.fulfill({json: {left: 80, ok: true}}); });
-  await p.goto("http://localhost:8099/index.html" + qs, referer ? {referer} : {}); await p.waitForSelector(".welcome h1, #s-name");
+  await p.goto("http://localhost:8099/index.html" + qs, referer ? {referer} : {}); await p.waitForSelector(".welcome h1, #s-name, .d1 [data-act=\"d1show\"]");
   return {ctx, p, steps};
 }
 const checked = p => p.evaluate(() => (document.querySelector('input[name="goal"]:checked') || {}).value || "");
 const onQ1 = async p => await p.locator("#s-name").count() > 0 && await p.locator(".welcome").count() === 0;
+// Dec 3: a site visitor whose goal fits the Day 1 screen opens there instead (goal already tapped); "Skip" goes to question 1
+const onD1 = async p => await p.locator('.d1 [data-act="d1show"]').count() > 0 && await p.locator(".welcome").count() === 0;
+const d1goal = p => p.evaluate(() => (document.querySelector('[data-act="d1pick"][data-k="goal"][aria-pressed="true"]') || {dataset: {}}).dataset.v || "");
 try {
   // 1) straight into the plan
-  for (const qs of ["?src=home", "?src=home-goal&goal=marathon", "?src=calc-pace&goal=half&gt=6900", "?go=plan", "?src=site-hero", "?src=home_day1"]){
-    const {ctx, p} = await open(qs); t(await onQ1(p), "from the site (" + qs + "): opens on question 1, no welcome page"); await ctx.close();
+  for (const qs of ["?src=home", "?src=home-goal&goal=marathon", "?go=plan", "?src=site-hero", "?src=home_day1"]){
+    const {ctx, p} = await open(qs); t(await onD1(p), "from the site (" + qs + "): opens on the Day 1 screen, no welcome page"); await ctx.close();
+  }
+  {
+    const {ctx, p} = await open("?src=calc-pace&goal=half&gt=6900"); t(await onQ1(p), "a calculator result with a goal time still opens on question 1 (keeps the goal time)"); await ctx.close();
+  }
+  {
+    const {ctx, p} = await open("?src=home-goal&goal=marathon"); t(await d1goal(p) === "marathon", "goal=marathon from the site: Marathon is already tapped on the Day 1 screen");
+    await p.click('[data-act="d1full"]'); await p.waitForSelector("#s-name");
+    t(await checked(p) === "marathon", "Skip on the Day 1 screen opens question 1 with Marathon kept (" + await checked(p) + ")");
+    await p.click('.setup .nav [data-act="prev"]'); await p.waitForSelector('.d1 [data-act="d1show"], .welcome h1');
+    await ctx.close();
   }
   for (const qs of ["", "?src=ig_bio", "?src=instagram", "?src=said-matthew-1201", "?src=homework", "?go=evil"]){
     const {ctx, p} = await open(qs); t(await p.locator(".welcome h1").count() === 1, "not from the site (" + (qs || "no tag") + "): the welcome page still shows"); await ctx.close();
   }
   // any milesetapp.com page as the referrer counts, even after the site's first-touch script swapped the tag (src=instagram)
   for (const [qs, ref] of [["?src=instagram", "https://milesetapp.com/"], ["?src=cmp-runna", "https://milesetapp.com/runna-alternative-with-food-tracking"], ["?src=links", "https://www.milesetapp.com/links"], ["?src=instagram&go=plan", ""]]){
-    const {ctx, p} = await open(qs, ref || undefined); t(await onQ1(p), "tapped on the site (" + qs + (ref ? " from " + ref : "") + "): opens on question 1"); await ctx.close();
+    const {ctx, p} = await open(qs, ref || undefined); t(await onD1(p), "tapped on the site (" + qs + (ref ? " from " + ref : "") + "): opens on the Day 1 screen"); await ctx.close();
   }
   for (const ref of ["https://milesetapp.com.evil.test/", "https://notmilesetapp.com/"]){
     const {ctx, p} = await open("?src=ig_bio", ref); t(await p.locator(".welcome h1").count() === 1, "a look-alike referrer (" + ref + ") still gets the welcome page"); await ctx.close();
   }
   const goals = [["fit-lose", "fit-lose"], ["fit-gain", "fit-gain"], ["fit-maintain", "fit-maintain"], ["50k", "50k"], ["tri_sprint", "tri_sprint"],
-    ["tri_half", "tri_half"], ["tri_full", "tri_full"], ["swim", "swim"], ["bike", "bike"], ["hyrox", "hyrox"], ["5k", "5k"], ["evil", "half"]];
+    ["tri_half", "tri_half"], ["tri_full", "tri_full"], ["swim", "swim"], ["bike", "bike"], ["hyrox", "hyrox"]];
   for (const [g, want] of goals){
     const {ctx, p} = await open("?src=home-goal&goal=" + g); const got = await checked(p);
-    t(got === want, "goal=" + g + " preselects " + want + " (got " + got + ")"); await ctx.close();
+    t(got === want, "goal=" + g + " (no Day 1 chip) opens question 1 and preselects " + want + " (got " + got + ")"); await ctx.close();
+  }
+  for (const [g, want] of [["5k", "5k"], ["10k", "10k"], ["half", "half"], ["fitness", "fitness"], ["evil", ""]]){
+    const {ctx, p} = await open("?src=home-goal&goal=" + g); const got = await d1goal(p);
+    t(await onD1(p) && got === want, "goal=" + g + " opens the Day 1 screen with " + (want || "no goal") + " tapped (got " + (got || "none") + ")"); await ctx.close();
   }
   {
     const {ctx, p} = await open("?src=home-goal&goal=fit-lose");
@@ -60,7 +77,7 @@ try {
     await ctx.close();
   }
   {
-    const {ctx, p} = await open("?src=home");
+    const {ctx, p} = await open("?src=home-goal&goal=hyrox");
     t(await p.locator('.setup [data-act="authlogin"]').count() === 1, "question 1 has 'Already have an account? Log in'");
     await p.click('.setup [data-act="authlogin"]'); await p.waitForSelector("#authform");
     t(await p.locator("#a-pass").count() === 1 && /Welcome back/.test(await p.locator("#authform h2").innerText()), "it opens the log in form");
@@ -80,7 +97,7 @@ try {
 
   // 2) guest step counts
   {
-    const {ctx, p, steps} = await open("?src=home-goal&goal=5k"); await sleep(400);
+    const {ctx, p, steps} = await open("?src=home-goal&goal=hyrox"); await sleep(400);
     t(steps.length === 1 && steps[0].step === "q1" && steps[0].src === "home-goal", "question 1 sends one count: step q1, tag home-goal (" + JSON.stringify(steps) + ")");
     t(steps.every(s => Object.keys(s).sort().join() === "src,step"), "each count carries only step and src");
     await p.click('.setup .nav [data-act="next"]'); await p.waitForSelector(".steps-bar"); await sleep(300);
