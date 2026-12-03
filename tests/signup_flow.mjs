@@ -1,8 +1,11 @@
 // Daily sign-up flow test (Matthew, Dec 1, 2026: "395 site visits, 0 sign-ups in 7 days. Add a daily synthetic sign-up
 // through milesetapp.com ... that alerts in HQ, never Telegram, if any step breaks").
-// A phone-sized browser does exactly what a new visitor does: opens milesetapp.com, taps "Claim a free-for-life spot",
+// A phone-sized browser does exactly what a new visitor does: opens milesetapp.com, taps the homepage's main plan button,
 // lands in the app, builds a plan (4 steps), creates an account on the "Your plan is ready" form and reaches Today. Then
 // it checks the account and its plan on the server and deletes the account.
+// Dec 3: the button is found by where it goes (the app, with ?go=plan), not by its words, so a copy change on the
+// homepage (Dec 2: "Claim a free-for-life spot" became "Build my free plan") can't raise a false "sign-up looks broken"
+// alert in HQ. The app may open on its welcome page or, for a visitor coming from the site, straight on question 1.
 // - The account is <...>@example.com: the server never emails it (no owner notice, no welcome mail, no member email) and
 //   leaves it out of every member count, the funnel and the sign-up sources (REAL() in api/worker.js).
 // - The browser is marked "Playwright MilesetTest", so its two page loads are never counted as website visits (BOT_UA).
@@ -50,17 +53,22 @@ try {
     if (!/Train for anything/.test(await page.innerText("h1"))) throw new Error("the homepage headline is missing");
   });
   await run("Website button opens the app", async () => {
-    const cta = page.locator('a:has-text("Claim a free-for-life spot")').first();
-    if (!await cta.count()) throw new Error('no "Claim a free-for-life spot" button on the homepage');
+    // the first visible plan button on the homepage (hero first on a phone; the nav one may be hidden)
+    const ctas = page.locator('a[href*="go=plan"]');
+    let cta = null;
+    for (let i = 0, n = await ctas.count(); i < n; i++){ const a = ctas.nth(i); if (await a.isVisible()){ cta = a; break; } }
+    if (!cta) throw new Error("no plan button (a link into the app) on the homepage");
     const href = await cta.getAttribute("href");
-    if (!APP.test(href || "")) throw new Error("the button points at " + href + ", not the app");
+    if (!APP.test(href || "")) throw new Error("the plan button points at " + href + ", not the app");
     await cta.click();
     await page.waitForURL(APP, {timeout: 30000});
-    await page.waitForSelector(".welcome h1", {timeout: 30000});
-    if (!await page.locator('.welcome [data-act="next"]').count()) throw new Error('the app opened without its "Build my free plan" button');
+    // a visitor from the site goes straight to question 1 (Dec 2); otherwise the welcome page shows first
+    await page.waitForSelector('#s-name, .welcome [data-act="next"]', {timeout: 30000});
+    if (!await page.locator("#s-name").count() && !await page.locator('.welcome [data-act="next"]').count())
+      throw new Error('the app opened without its "Build my free plan" button or the first plan question');
   });
   await run("Build a plan", async () => {
-    await page.click('.welcome [data-act="next"]');
+    if (!await page.locator("#s-name").count()) await page.click('.welcome [data-act="next"]');
     await page.waitForSelector("#s-name"); await page.fill("#s-name", "Signuptest");
     await page.click('[data-act="next"]');
     await page.waitForSelector("#s-weekly"); await page.click('[data-act="next"]');
