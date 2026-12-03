@@ -669,7 +669,7 @@ async function apApprove(ids){ const L = apList(); if (!L) return;
   const its = apOrder(ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
   // One passcode prompt for the whole batch, opened inside his tap (sendSigned opens it before it awaits anything).
-  const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approve: " + cut(apT(its[0]), 70) : "Approve " + its.length + " items");
+  const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id), signs: its.map(i => i.sign)}, its.length === 1 ? "Approve: " + cut(apT(its[0]), 70) : "Approve " + its.length + " items");
   for (const i of its) AP.busy[i.id] = "yes"; draw();
   const rec = await p; if (rec && rec.st !== "failed") for (const i of its) AP.busy[i.id] = "sent";       // the command went out: now it's Vesper's turn
   apAfter(rec, its); return rec; }

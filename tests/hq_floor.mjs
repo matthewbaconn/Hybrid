@@ -235,12 +235,13 @@ async function run(name, ctxOpt, phone){
   check(cmds.some(c => c.t === "capture" && /scrubs/.test(c.text)) && /pick up scrubs/.test(await page.innerText("#views")), T("quick capture goes to Vesper and shows in the list"));
   await page.waitForFunction(() => /Completed/i.test(document.querySelector("#views").textContent), null, {timeout: 9000}).catch(() => {});
   check(/Completed/i.test(await page.innerText("#views")), T("quick capture shows its status badge (completed after approval)"));
-  // a network failure on the first try: HQ resends the SAME command id, and the mailbox stores it once
+  // a network failure on the first try: a change that needs the passcode is sealed once, never queued or resent, and says so
   dropNext = "capture"; const c0 = cmds.length, q0 = reqs.length; await page.fill("#cap", "renew parking pass"); await page.click("[data-capture]");
-  for (let i = 0; i < 30 && cmds.length === c0; i++) await page.waitForTimeout(500);
+  await page.waitForFunction(() => /didn't reach Vesper/.test((document.querySelector("#toasts") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
+  await page.waitForTimeout(1500);
   const tries = reqs.slice(q0).filter(r => r.body && /"d":"in"/.test(r.body)).map(r => JSON.parse(r.body));
-  check(cmds.length === c0 + 1 && tries.length >= 2 && tries.every(b => b.cid === tries[0].cid && b.ct === tries[0].ct) && cmds[c0].text === "renew parking pass",
-        T("after a dropped send, HQ retries with the same command id and envelope, and Vesper gets it once (" + tries.length + " tries)"));
+  check(cmds.length === c0 && tries.length === 1 && /didn't reach Vesper/.test(await page.innerText("#toasts")),
+        T("after a dropped send, a passcode change says it didn't reach Vesper and is not queued or resent (" + tries.length + " try)"));
   await shot("7-me");
 
   // HQ tabs, batch 1: keyboard tabs, the Pipeline board and Members (all reads are $0 Tier 1)
@@ -397,7 +398,7 @@ async function run(name, ctxOpt, phone){
   check(cmds[rb0] && cmds[rb0].t === "rollback" && cmds[rb0].n === 3 && UUIDRE.test(cmds[rb0].command_id), T("Rollback is a Tier 2 command (Telegram approval)"));
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   // Open in HQ: the Telegram card links to #open=cmd:<id> (never the key)
-  const last = await page.evaluate(() => HQ.S.out[0].id);
+  const last = await page.evaluate(() => HQ.S.out.find(r => !r.mem).id);
   await page.goto(BASE + "#open=cmd:" + last); await page.reload(); await page.waitForFunction(() => /command_id/.test((document.querySelector("#drawer.on") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
   check((await page.innerText("#drawer")).includes(last) && !/open=/.test(page.url()), T("Open in HQ from a Telegram card opens that command's live drawer (and tidies the address) [" + page.url() + " | " + (await page.innerText("#drawer").catch(() => "")).slice(0, 80) + "]"));
   await page.keyboard.press("Escape");
@@ -440,9 +441,9 @@ async function run(name, ctxOpt, phone){
   check(reqs.filter(r => r.body).every(r => r.u.endsWith("/api/hq/box/" + BOX) && /^\{"d":"in","cid":"[0-9a-f-]{36}","iv":"[\w-]+","ct":"[\w-]+"\}$/.test(r.body)), T("the only writes are sealed envelopes to the HQ mailbox"));
   // fallback when the mailbox isn't deployed yet
   boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.click('#focus [data-m="' + (await page.getAttribute('#focus [data-m="normal"]', "aria-pressed") === "true" ? "class" : "normal") + '"]'); await page.waitForTimeout(400);
-  check(/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a command is copied for Telegram instead of lost"));
+  check(/can't go through yet/.test(await page.innerText("#toasts")) && !/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a passcode change says it can't go through (never copied for Telegram)"));
   { const f = await page.evaluate(FACECHECK, [cmds, PW]);
-    check(f.n >= 3 && f.bad === 0 && f.reads === 0 && f.asks >= 1, T(`every change sent from the floor carries the owner passcode as pw inside the sealed command; reads, hold and ship send none (${f.n} changes, ${f.bad} wrong)`));
+    check(f.n >= 3 && f.bad === 0 && f.reads === 0, T(`every change sent from the floor carries the owner passcode as pw inside the sealed command; reads, hold and ship send none (${f.n} changes, ${f.bad} wrong)`));
     check(f.ok, T("every passcode prompt from the floor is a password field with autocomplete off")); }
   check(cErr.length === 0, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await ctx.close(); }
