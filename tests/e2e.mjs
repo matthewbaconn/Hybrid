@@ -93,6 +93,8 @@ page.on("console", m => {
   const k = u.split("?")[0];
   if (/^Failed to load resource: net::ERR_FAILED$/.test(t) && selfAborted.get(k) > 0){ selfAborted.set(k, selfAborted.get(k) - 1); return; }
   if (/fonts\.g|favicon|ERR_NAME/.test(t) || (step === "Delete account" && /401/.test(t))) return;
+  // the crafted-link check feeds the app a made-up #move code on purpose: the server's 404 for it is the expected answer, not an app error
+  if (step === "A crafted #move link can't switch a signed-in member into another account" && /status of 404\b/.test(t) && /\/api\/move\/peek$/.test(k)) return;
   if (/net::ERR_/.test(t) && OUTSIDE.test(u)) return;                                       // outside service down/slow: not an app error
   if (/status of (5\d\d|429)\b/.test(t) && OUTSIDE.test(u)) return;                        // outside service answered 5xx/429: its outage, not an app error
   consoleErrors.push("[" + step + "] " + t + (u && /Failed to load resource/.test(t) ? " (" + u.split("?")[0] + ")" : ""));   // name the URL so the next failure is diagnosable

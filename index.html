@@ -201,6 +201,9 @@ button{cursor:pointer}
 .preds span{font-size:12.5px;color:var(--muted)} .preds b{font:800 22px/1.2 var(--f-display);letter-spacing:-.02em}
 .preds .goal{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
 .paces{display:grid;gap:8px}
+.autop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line, rgba(255,255,255,.08))}
+.autop .sub{margin:0}
+.autop .linkbtn{white-space:nowrap}
 .pz{display:flex;align-items:center;gap:12px;background:var(--sunk);border-radius:6px;padding:12px 14px;border-left:4px solid var(--tc)}
 .pz div{min-width:0;flex:1} .pz b{display:block;font-weight:600} .pz span{font-size:12.5px;color:var(--muted)}
 .pz em{font-style:normal;font:700 16px/1.2 var(--f-display);color:var(--tc);white-space:nowrap}
@@ -1287,6 +1290,13 @@ const dayMatches = date => plan ? HP.dayMatches(plan, acts, date) : {};
 const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
 const fuelFor = (p, day, date) => HP.fuel(plan, weights, acts, date || TODAY);
 let fbCache = null, fbKey = "";
+// Paces follow the runs (Dec 2): plan.P moves with HP.applyAuto, recomputed when the runs change; plan.P0 keeps the setup paces
+function paceSync(){
+  if (!plan) return;
+  const k = TODAY + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
+  if (plan._ak === k) return;
+  const m = plan.P.M; HP.applyAuto(plan, acts, TODAY); plan._ak = k; if (plan.P.M !== m) fbCache = null;
+}
 function fb(){ const k = acts.length + "|" + (acts[acts.length - 1] || {}).id + "|" + (plan && plan.start); if (!fbCache || k !== fbKey){ fbKey = k; fbCache = HP.feedback(plan, acts, TODAY); } return fbCache; }
 
 /* persistence: account -> server, local -> this browser, sample -> memory */
@@ -3272,7 +3282,7 @@ function renderToday(){
   // "Start Day 1 now" below the tab bar on a phone (y 1031 of 844). Until the first check-off or synced workout, today's
   // workout (or the first-workout card on a rest day) leads; the check-in and the other cards follow in their usual order.
   const lead = dayOne() || day.paused || firstWorkout() && !day.sessions.length ? heroSummary(day) + firstCard(day) : '';   // a paused plan leads with its card too (Pause my plan, Nov 29)
-  h += lead + sourceCard() + aiCard() + checkinCard() + cycleCard(day) + (lead ? '' : heroSummary(day) + firstCard(day)) + (mvT ? '<button class="linkbtn hmove" type="button" data-act="mvopen" data-date="' + TODAY + '">' + ic("swap") + 'Can\'t do it today? Move it</button>' : '') + (day.paused ? '' : '<button class="linkbtn hmove" type="button" data-act="pauseopen">' + ic("moon") + 'Sick, hurt or away? Pause your plan</button>') + missedCard() + pmHtml + (pmHtml || (feat && feat.source && !srcSent) ? '' : q7Card()) + fuelTile + quickW;   // today's workout first, then food; one ask at a time
+  h += lead + sourceCard() + aiCard() + autoCard() + checkinCard() + cycleCard(day) + (lead ? '' : heroSummary(day) + firstCard(day)) + (mvT ? '<button class="linkbtn hmove" type="button" data-act="mvopen" data-date="' + TODAY + '">' + ic("swap") + 'Can\'t do it today? Move it</button>' : '') + (day.paused ? '' : '<button class="linkbtn hmove" type="button" data-act="pauseopen">' + ic("moon") + 'Sick, hurt or away? Pause your plan</button>') + missedCard() + pmHtml + (pmHtml || (feat && feat.source && !srcSent) ? '' : q7Card()) + fuelTile + quickW;   // today's workout first, then food; one ask at a time
   if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   let wmi = 0, wdone = 0;
   if (w) w.days.forEach(d => { const m = dayMatches(d.date); d.sessions.forEach((s, i) => { if (sessDone(d.date, i, m)) wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; }); });
@@ -3569,18 +3579,41 @@ function mvRender(){
     '<button class="btn block ghost" type="button" data-act="close">Cancel</button>';
 }
 
+/* paces that follow your runs (Dec 2): what moved and why, and the switch (profile.autoPace false = off) */
+function autoMove(){
+  const A = plan.auto; if (!A || !A.on || !A.last || !plan.P0) return null;
+  const d = Math.round(plan.P0.M - plan.P.M), l = A.last, step = Math.round(l.from - l.to);
+  return {d, l, step, faster: step > 0};
+}
+function autoPaceHtml(){
+  if (plan.multi === "fit" || plan.profile.goal === "swim" || plan.profile.goal === "bike") return '';
+  const A = plan.auto || {}, mv = autoMove();
+  const txt = !A.on ? 'Off: your paces stay where your setup put them.' :
+    mv ? 'Last updated ' + fmtD(mv.l.date) + ': ' + Math.abs(mv.step) + ' s/mi ' + (mv.faster ? 'faster' : 'easier') + '. ' + esc(mv.l.why) + (mv.d ? ' ' + Math.abs(mv.d) + ' s/mi ' + (mv.d > 0 ? 'faster' : 'easier') + ' than your setup in all.' : '') :
+    'They tighten as your workouts and easy runs show you getting fitter, and ease off if you\'re slower or worn down. Checked every Monday; a race or time trial counts right away.';
+  return '<div class="autop"><p class="sub"><b style="color:var(--ink)">Paces update from your runs</b><br>' + txt + '</p>' +
+    '<button class="linkbtn" type="button" data-act="autopace">' + (A.on ? 'Turn off' : 'Turn on') + '</button></div>';
+}
+function autoCard(){
+  const mv = autoMove(); if (!mv || daysBetween(mv.l.date, TODAY) > 6) return '';
+  let seen = null; try { seen = localStorage.getItem("hy-autoseen"); } catch(e){}
+  if (seen === mv.l.date) return '';
+  return '<section class="card autoc" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your paces ' + (mv.faster ? 'got faster' : 'eased off') + '</span><button class="linkbtn r" type="button" data-act="autoseen" data-v="' + mv.l.date + '">Got it</button></div>' +
+    '<p class="sub">Easy runs are now <b style="color:var(--ink)">' + pace(plan.P, "E") + '/mi</b>, threshold ' + fmtPace(plan.P.T) + '/mi. ' + esc(mv.l.why) + '</p>' +
+    '<button class="linkbtn" type="button" data-act="go" data-scr="t-paces">See all paces</button></section>';
+}
 function renderTraining(part){
   const p = plan.profile, P = plan.P;
   const S = {};
   const keys = ["5k","10k","half","marathon"], runGoal = keys.includes(p.goal);
   S.races = (plan.raceDate ? '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">Race day</span><span class="r">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + ' days</span></div><p class="sub"><b style="color:var(--ink)">' + esc(HP.raceName(p)) + '</b> · ' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + (p.raceCity ? ' · ' + esc(p.raceCity) : '') + '</p>' + (/^https:\/\//.test(p.raceUrl || '') ? '<a class="linkbtn" href="' + esc(p.raceUrl) + '" target="_blank" rel="noopener">Race website</a>' : '') + '</section>' : '') +
-    (p.goal === "swim" || p.goal === "bike" ? '' : '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">' + (runGoal || p.goal === "fitness" ? 'Race predictions' : 'Your running fitness') + '</span><span class="r">from your answers</span></div><div class="preds">' +
+    (p.goal === "swim" || p.goal === "bike" ? '' : '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">' + (runGoal || p.goal === "fitness" ? 'Race predictions' : 'Your running fitness') + '</span><span class="r">' + (plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span></div><div class="preds">' +
     keys.map(k => '<div' + (k === p.goal ? ' class="goal"' : '') + '><span>' + RACES[k].name + '</span><b>' + fmtTime(plan.pred[k]) + '</b></div>').join("") + '</div>' +
     (runGoal && p.goalSec ? '<p class="sub">Goal: ' + RACES[p.goal].name + ' in <b style="color:var(--ink)">' + fmtTime(p.goalSec) + '</b> (' + fmtPace(p.goalSec / RACES[p.goal].mi) + '/mi). ' +
       (p.goalSec < plan.pred[p.goal] * .95 ? 'That is ambitious from where you are now; the plan builds toward it.' : p.goalSec > plan.pred[p.goal] * 1.03 ? 'You are already on track for this. Consider aiming a little faster.' : 'Right in line with your current fitness.') + '</p>' : '') + '</section>');
   const Z = [["Easy and long runs","Most of your running. Conversational.","E","easy"],["Marathon pace","Long steady efforts.","M","long"],["Threshold","Comfortably hard, about an hour's race effort.","T","work"],["Interval","Hard reps, 3–5 min.","I","race"],["Fast","Short reps and strides.","R","lift"]];
   S.paces = '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your training paces</span><span class="r">per mile</span></div><div class="paces">' +
-    Z.map(z => '<div class="pz" style="--tc:var(--' + z[3] + ')"><div><b>' + z[0] + '</b><span>' + z[1] + '</span></div><em>' + pace(P, z[2]) + '</em></div>').join("") + '</div></section>';
+    Z.map(z => '<div class="pz" style="--tc:var(--' + z[3] + ')"><div><b>' + z[0] + '</b><span>' + z[1] + '</span></div><em>' + pace(P, z[2]) + '</em></div>').join("") + '</div>' + autoPaceHtml() + '</section>';
   // mileage chart (Matthew, Nov 18: "refine this"): planned volume as a faded bar, what you've actually done as the
   // solid part, a value over every bar, labels centred under their bar, the current week marked, and only the
   // phases this plan has in the legend
@@ -4103,6 +4136,7 @@ function render(){
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : ""); return; }
   if (!plan){ const cp = calcPick, go = startPlan && API && mode === "none"; calcPick = null; startPlan = false; setup = {step: go ? 0 : -1, p: Object.assign(blankProfile(), cp || {})}; return render(); }
+  paceSync();
   bar.hidden = false; askBarShow(!scr);
   bar.querySelectorAll("[data-tab]").forEach(b => b.dataset.tab === (tab === "recovery" ? "training" : tab) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (scr && !SCR_T[scr]) scr = null;
@@ -4442,7 +4476,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "157";
+const APP_VERSION = "158";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4567,6 +4601,7 @@ async function pushOn(){
 const NEW_ID = "2026-12-03";
 const NEWS = [
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
+  ["gauge", "Paces that keep up with you", "Your training paces now update from your runs. Every Monday, faster workouts at the same effort or quicker easy runs at the same heart rate tighten them, and slower or harder ones ease them off. A race or time trial counts right away. See what changed, or turn it off, on Training paces.", "t-paces", null, "2026-12-02.3"],
   ["bolt", "Start your first workout today", "Just joined and today is a rest day? The Your first workout card on Today has Do it today: it swaps that workout with today's rest day so you can start now. The Move button puts it back.", null, null, "2026-12-02.2"],
   ["bolt", "Quicker plan setup", "Training for a race? Height and age are optional on the Your body step now: skip them to get your plan faster, and add them any time in Settings > Account and profile for sharper calorie targets.", null, null, "2026-12-02"],
   ["cal", "Your workouts in your calendar", "Open Settings > Notifications and tap Add workouts to my calendar. The next 2 weeks of workouts go into your phone's calendar at your usual run time, each with an alert 30 minutes before.", "set-notif", null, "2026-12-01.3"],
@@ -5044,7 +5079,9 @@ document.addEventListener("click", ev => {
     if (mode === "account" && !plan && me && setup.step >= 1 && setup.step <= 3) setupDraft.set(me.id, setup);
     if (setup.step === 4){
       const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
-      const prof = {...setup.p, start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.swaps; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved days   // built: the day they made it, so earlier days that week never read as missed
+      const prof = {...setup.p, start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample;
+      { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
+        prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time delete prof.swaps; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved days   // built: the day they made it, so earlier days that week never read as missed
       // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
       const cur = (wxLoc() || {}).place || "", city = setup.city || "";
       const geo = setup.geo;
@@ -5365,6 +5402,14 @@ document.addEventListener("click", ev => {
   }
   if (act === "wedit"){ wf = {err: "", past: a.dataset.past === "1"}; render(); const el = document.getElementById("w-lb"); if (el) el.focus(); return; }
   if (act === "wrange"){ wRange = +a.dataset.n || 42; render(); return; }
+  if (act === "autoseen"){ try { localStorage.setItem("hy-autoseen", a.dataset.v || ""); } catch(e){} render(); return; }
+  if (act === "autopace"){
+    const prof = {...plan.profile}, on = prof.autoPace === false; if (on) delete prof.autoPace; else prof.autoPace = false;
+    const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+    toast(on ? "Your paces will update from your runs." : "Paces stay where your setup put them." + (garmin.connected ? " Your Garmin workouts update too." : ""));
+    if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+    return;
+  }
   if (act === "wskip"){ try { localStorage.setItem("hy-wskip", TODAY); } catch(e){} render(); return; }
   if (act === "wsave"){
     const lb = parseFloat(((document.getElementById("w-lb") || {}).value || "").replace(",", "."));
