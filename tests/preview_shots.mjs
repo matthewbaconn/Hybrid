@@ -81,6 +81,23 @@ const SCENES = {
     await shot(p, "setup-your-body-" + view);
     await ctx.close();
   },
+  // the sign-up path of a signed-out visitor (Dec 3, Day 1 preview). On main: the welcome page, then the plan questions, then the account form.
+  // On the change: the welcome page with "See my Day 1 first", the three taps, and tomorrow's workout before any account. Test data only.
+  async visitor(view){
+    const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage();
+    await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/founding" ? {left: 80} : {ok: true}}); });
+    await p.goto("http://localhost:" + PORT + "/?src=preview"); await p.waitForSelector(".welcome h1"); await p.waitForTimeout(800);
+    await shot(p, "visitor-welcome-" + view);
+    if (await p.$('[data-act="d1"]')){
+      await click(p, '[data-act="d1"]'); await click(p, '[data-act="d1pick"][data-k="goal"][data-v="half"]'); await click(p, '[data-act="d1pick"][data-k="lifts"][data-v="3"]'); await click(p, '[data-act="d1pick"][data-k="longDay"][data-v="5"]');
+      await shot(p, "visitor-three-taps-" + view);
+      await click(p, '[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(700); await shot(p, "visitor-day1-" + view);
+    } else {
+      await click(p, '[data-act="next"]'); await p.waitForSelector("#s-date", {timeout: 8000}); await shot(p, "visitor-first-question-" + view);
+    }
+    await ctx.close();
+  },
   // the reminder sheet right after a first plan is built, and Settings > Notifications
   async calendar(view){
     const n = await page(view, {...me(null), profile: null});
