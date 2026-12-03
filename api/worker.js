@@ -2054,6 +2054,15 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO weights (user_id, date, lb) VALUES (?, ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET lb = excluded.lb").bind(user.id, b.date, Math.round(lb * 10) / 10).run();
     return {ok: true};
   }
+  // Export my workouts (Dec 3): every workout this member has, all time, plus their logged strength exercises and shoe names,
+  // so the app can save them as a CSV (HP.activityCsv in plan.js). Only the signed-in member's own rows; read-only.
+  if (M === "GET" && path === "/api/activities/export"){
+    const [a, l] = await env.DB.batch([
+      env.DB.prepare("SELECT id, source, date, COALESCE(type_set, type) AS type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, max_hr, elev_ft, CASE WHEN COALESCE(type_set, type) = 'run' THEN laps END AS laps, start_local, sport, rpe, venue FROM activities WHERE user_id = ? ORDER BY date, created").bind(user.id),
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? ORDER BY date, ex").bind(user.id)
+    ]);
+    return {activities: a.results, lifts: l.results, gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
+  }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
     const mi = Math.max(0, Math.min(200, Number(b.mi) || 0)), minutes = n0(b.minutes);

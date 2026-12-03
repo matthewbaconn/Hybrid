@@ -1527,9 +1527,34 @@ function renderActivities(){
   else { let lastW = ""; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
       h += '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? r2(rm) + ' mi' : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3>'; } h += actCard(a); }); }
   if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync" style="justify-self:center">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
+  if (mode === "account" || acts.some(a => a.source !== "sample")) h += '<button class="linkbtn" type="button" data-act="actcsv" style="justify-self:center"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
   if (strava.connected || garmin.connected) h += '<div class="badges">' + (strava.connected ? '<i class="cws"><img src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37"></i>' : '') + (garmin.connected ? '<i class="cws gbadge"><img src="brand/garmin-black.png" alt="Garmin" width="463" height="72"></i>' : '') + '</div>';
   h += crewCardHtml();
   return h;
+}
+/* Export my workouts as a CSV (Dec 3, reviewers: "I want my data out"). Every workout, all time, from the server (the app only
+   keeps the last 120 days), plus logged strength exercises, built by HP.activityCsv. Phones get the share sheet (Save to Files,
+   Drive, email); anything else downloads the file. Only the member's own workouts; the sample runner is never in it. */
+let csvBusy = false;
+async function exportCsv(){
+  if (csvBusy) return; csvBusy = true; render();
+  try {
+    let rows, lifts, gr;
+    if (mode === "account"){ const j = await api("GET", "/api/activities/export"); rows = j.activities || []; lifts = j.lifts || []; gr = j.gear || []; }
+    else { rows = acts.filter(a => a.source !== "sample"); lifts = liftLog; gr = gear; }
+    if (!rows.length && !lifts.length){ toast("No workouts to export yet. Log one on the Today tab."); return; }
+    const name = "mileset-workouts-" + TODAY + ".csv", csv = HP.activityCsv(rows, lifts, gr), n = rows.length;
+    const done = () => toast("Exported " + n + " workout" + (n === 1 ? "" : "s") + ".");
+    let file = null; try { file = new File([csv], name, {type: "text/csv"}); } catch(e){}
+    if (file && navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({files: [file]})){
+      try { await navigator.share({files: [file], title: "Mileset workouts"}); done(); return; }
+      catch(e){ if (e && e.name === "AbortError") return; }          // closed the share sheet: nothing to do; anything else falls back to a download
+    }
+    const url = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"})), link = document.createElement("a");
+    link.href = url; link.download = name; link.style.display = "none"; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000); done();
+  } catch(e){ toast(e.message || "Couldn't export your workouts. Try again."); }
+  finally { csvBusy = false; render(); }
 }
 function actDetail(a){
   const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", rv = reviewFor(a);
@@ -4410,7 +4435,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "155";
+const APP_VERSION = "156";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4532,8 +4557,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-02.2";
+const NEW_ID = "2026-12-03";
 const NEWS = [
+  ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
   ["bolt", "Start your first workout today", "Just joined and today is a rest day? The Your first workout card on Today has Do it today: it swaps that workout with today's rest day so you can start now. The Move button puts it back.", null, null, "2026-12-02.2"],
   ["bolt", "Quicker plan setup", "Training for a race? Height and age are optional on the Your body step now: skip them to get your plan faster, and add them any time in Settings > Account and profile for sharper calorie targets.", null, null, "2026-12-02"],
   ["cal", "Your workouts in your calendar", "Open Settings > Notifications and tap Add workouts to my calendar. The next 2 weeks of workouts go into your phone's calendar at your usual run time, each with an alert 30 minutes before.", "set-notif", null, "2026-12-01.3"],
@@ -5071,6 +5097,7 @@ document.addEventListener("click", ev => {
   if (act === "ancancel"){ actName = null; render(); return; }
   if (act === "anreset"){ if (actName) saveActName(actName.id, ""); return; }
   if (act === "afilt"){ actFilter = a.dataset.k; render(); return; }
+  if (act === "actcsv"){ exportCsv(); return; }
   if (act === "gwsync"){
     gwBusy = true; render();
     api("POST", "/api/garmin/workouts").then(j => { gwBusy = false;

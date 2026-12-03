@@ -1306,5 +1306,30 @@ const goalFromText = raw => {
   out.said = said; return out;
 };
 
-root.HP = {raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+/* CSV export of a member's own workouts (Dec 3): one row per workout (runs, lifts, rides, swims, anything logged or synced),
+   then one row per logged strength exercise. Distances in miles. Spreadsheet-safe: a field that starts with = + - @ gets a
+   leading ' so Excel or Sheets never runs it as a formula, and the file starts with a BOM so Excel reads it as UTF-8. */
+const CSV_COLS = ["Date", "Start time", "Type", "Sport", "Name", "Original name", "Distance (mi)", "Duration (h:mm:ss)", "Pace (min/mi)",
+  "Avg HR (bpm)", "Max HR (bpm)", "Elevation (ft)", "Calories", "Effort (1-10)", "Treadmill or outside", "Tag", "Description", "Private note", "Shoes", "Source",
+  "Exercise", "Weight (lb)", "Sets", "Reps", "Hit target"];
+const CSV_TYPE = {run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Other"};
+const CSV_SRC = {manual: "Logged", strava: "Strava", garmin: "Garmin"};
+const csvCell = v => { if (v == null) return ""; let s = String(v); if (s === "") return ""; if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function activityCsv(acts, lifts, gear){
+  const nz = x => +x > 0 ? x : "", shoes = {}; (gear || []).forEach(g => { if (g && g.id) shoes[g.id] = g.name; });
+  const rows = (acts || []).filter(a => a && a.date && a.source !== "sample").slice()
+    .sort((x, y) => (x.start_local || x.date + "T99").localeCompare(y.start_local || y.date + "T99")).map(a => {
+      const secs = runSecs(a), mi = +a.mi > 0 ? Math.round(a.mi * 100) / 100 : "";
+      return [a.date, (a.start_local || "").slice(11, 16), CSV_TYPE[a.type] || "Other", a.sport || "", a.name || "", a.src_name || "", mi,
+        secs > 0 ? fmtTime(secs) : "", a.type === "run" && mi && secs > 0 ? fmtPace(secs / a.mi) : "", nz(a.avg_hr), nz(a.max_hr), nz(a.elev_ft), nz(a.cal),
+        nz(a.rpe), a.venue || "", a.tag || "", a.descr || "", a.note || "", (a.gear_id && shoes[a.gear_id]) || "", CSV_SRC[a.source] || "Logged", "", "", "", "", ""];
+    });
+  const lrows = (lifts || []).filter(x => x && x.date && x.ex).slice().sort((x, y) => x.date.localeCompare(y.date) || String(x.ex).localeCompare(String(y.ex))).map(x =>
+    [x.date, "", "Strength exercise", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Logged",
+      x.ex, x.weight == null ? "" : x.weight, x.sets == null ? "" : x.sets, x.reps == null ? "" : x.reps, x.hit === 0 || x.hit === false ? "No" : "Yes"]);
+  return "﻿" + [CSV_COLS].concat(rows, lrows).map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+root.HP = {activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
