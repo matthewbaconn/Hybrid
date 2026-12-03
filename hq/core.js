@@ -215,7 +215,7 @@ const PW_FREE = ["install", "hold", "decline"];             // install keeps its
 /** true when this command must carry the passcode: approve, addkey and every other change (Tier 2). Reads and defers don't. */
 const needsPw = cmd => cmd.t === "approve" || cmd.t === "addkey" || (tier(cmd) === 2 && !PW_FREE.includes(cmd.t));
 const PC_TAG = "mileset-hq-approve-v1", PC_WAIT = "Vesper hasn't sent its passcode settings yet (or the passcode isn't set). Try again in a minute.";
-const PC_FIELDS = ["act", "budget", "id", "key", "mode", "n", "name", "op", "text", "title", "v", "val", "what"];   // = vesper/hqbox.py PC_FIELDS
+const PC_FIELDS = ["act", "budget", "day", "end", "id", "key", "mode", "n", "name", "op", "start", "text", "title", "uid", "v", "val", "what", "who"];   // = vesper/hqbox.py PC_FIELDS
 const pcOk = k => !!(k && k.alg === "PBKDF2-SHA256" && Number.isInteger(k.it) && k.it >= 100000 && k.it <= 5e6 && typeof k.vs === "string" && typeof k.rs === "string" && k.vs && k.rs);
 /** Vesper's public passcode settings (salts and rounds, nothing secret): from the minute heartbeat, else the last full
  *  Approvals list. null when none (passcode not set, or a Vesper from before Dec 3). */
@@ -229,7 +229,7 @@ const pcEnc = t => new TextEncoder().encode(t);
 async function pcText(c){ let lines;
   if (c.t === "approve") lines = (Array.isArray(c.signs) ? c.signs : []).map(String).sort();
   else if (c.t === "addkey") lines = [String(c.name || "").trim().toUpperCase() + "|" + pcHex(await crypto.subtle.digest("SHA-256", pcEnc(String(c.value))))];
-  else lines = PC_FIELDS.filter(k => typeof c[k] === "string" || Number.isInteger(c[k])).map(k => k + "=" + c[k]).sort();
+  else lines = PC_FIELDS.filter(k => typeof c[k] === "string" || (typeof c[k] === "number" && Number.isFinite(c[k]))).map(k => k + "=" + c[k]).sort();   // a decimal as String(7.5) == Python repr(7.5)
   return [PC_TAG, String(c.command_id || c.id || ""), String(Math.trunc(+c.ts || 0)), String(c.t || "")].concat(lines).join("\n"); }
 async function pcMac(pw, salt, it, text){
   const base = await crypto.subtle.importKey("raw", pcEnc(pw.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
@@ -238,7 +238,7 @@ async function pcMac(pw, salt, it, text){
   return pcHex(await crypto.subtle.sign("HMAC", k, pcEnc(text))); }
 /** {m, r} for this command from the typed passcode, or null when Vesper's settings aren't here or the browser can't. */
 async function pcAnswer(pw, cmd){ const k = pcKdf(); if (!k || !pw || !crypto.subtle) return null;
-  try { const t = await pcText(cmd); const [m, r] = await Promise.all([pcMac(pw, k.vs, k.it, t), pcMac(pw, k.rs, k.it, t)]); return {m, r}; }
+  try { const t = await pcText(cmd); const [m, r] = await Promise.all([pcMac(pw, k.vs, k.it, t), pcMac(pw, k.rs, k.it, t)]); return {m, r, k: k.vs}; }   // k: which salts it was made with, so an answer from before a reset is refused without counting
   catch(e){ return null; } }
 let pwBox = null;
 /** The passcode prompt: a modal that asks for the passcode for ONE action. Resolves to the typed text, or null when he
