@@ -46,7 +46,7 @@ async function hashPassword(password, salt){
   const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000}, key, 256);
   return hex(bits);
 }
-function safeEqual(a, b){ if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
+function safeEqual(a, b){ a = String(a); b = String(b); let r = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return r === 0; }
 
 function corsFor(req, env){
   const o = req.headers.get("Origin") || "";
@@ -370,7 +370,7 @@ async function stravaSync(env, user, ctx){
 
 /* ---------- Garmin Connect (OAuth2 PKCE + push notifications) ----------
    Secrets GARMIN_CLIENT_ID / GARMIN_CLIENT_SECRET. Redirect URL registered in the Garmin portal:
-   <worker>/api/garmin/callback. Every data endpoint in Garmin's API tools points to <worker>/api/garmin/push. */
+   <worker>/api/garmin/callback. Every data endpoint in Garmin's API tools points to <worker>/api/garmin/push (a ping, see below). */
 const GARMIN_AUTH = "https://connect.garmin.com/oauth2Confirm", GARMIN_TOKEN = "https://connectapi.garmin.com/di-oauth2-service/oauth/token", GARMIN_API = "https://apis.garmin.com";
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const G_TYPE = t => { t = String(t || "").toUpperCase(); return /RUN|TREADMILL|TRACK/.test(t) ? "run" : /CYCL|BIK|RIDE|SPIN|MOUNTAIN|GRAVEL|ROAD/.test(t) ? "bike" : /SWIM/.test(t) ? "swim" : /STRENGTH|HIIT|CARDIO_TRAINING|FITNESS_EQUIPMENT|INDOOR_CARDIO|TRAINING/.test(t) ? "lift" : "other"; };
@@ -379,9 +379,12 @@ async function garminToken(env, link){
   if (link.expires_at > Date.now() / 1000 + 600) return link.access_token;
   const r = await fetch(env.GARMIN_TOKEN_URL || GARMIN_TOKEN, {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"},
     body: new URLSearchParams({grant_type: "refresh_token", client_id: env.GARMIN_CLIENT_ID, client_secret: env.GARMIN_CLIENT_SECRET, refresh_token: link.refresh_token})});
-  if (!r.ok){ await logEvent(env, "garmin_token", false, "refresh HTTP " + r.status); throw new HttpError(502, "Garmin needs you to reconnect. Open Settings and connect Garmin again."); }
+  // two requests may refresh at once and Garmin rotates the refresh token: the one that lost must use what the winner stored, not break the link
+  const winner = async () => { const l = await env.DB.prepare("SELECT access_token, refresh_token, expires_at FROM garmin_links WHERE user_id = ?").bind(link.user_id).first(); return l && l.refresh_token !== link.refresh_token && l.expires_at > Date.now() / 1000 ? l.access_token : null; };
+  if (!r.ok){ const w = await winner(); if (w) return w; await logEvent(env, "garmin_token", false, "refresh HTTP " + r.status); throw new HttpError(502, "Garmin needs you to reconnect. Open Settings and connect Garmin again."); }
   const j = await r.json();
-  await env.DB.prepare("UPDATE garmin_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ?").bind(j.access_token, j.refresh_token || link.refresh_token, Math.floor(Date.now() / 1000) + (j.expires_in || 86400), link.user_id).run();
+  const u = await env.DB.prepare("UPDATE garmin_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ? AND refresh_token = ?").bind(j.access_token, j.refresh_token || link.refresh_token, Math.floor(Date.now() / 1000) + (j.expires_in || 86400), link.user_id, link.refresh_token).run();
+  if (!u.meta.changes){ const w = await winner(); if (w) return w; }
   return j.access_token;
 }
 // Google polyline encoding (same format as Strava's summary_polyline, which the app already draws)
@@ -401,12 +404,84 @@ async function saveHealth(env, userId, date, saved, src){
     .bind(userId, date, ...DK.map(k => saved[k] ?? null), src, now()).run();
 }
 const gDate = (sec, off) => new Date(((sec || 0) + (off || 0)) * 1000).toISOString();
-async function garminPush(env, data, ctx){
+/* Dec 3 security fix: nobody can prove a post came from Garmin (Garmin signs nothing), so a push is only a PING.
+   Unless the post carries our own secret (GARMIN_PUSH_SECRET, an optional extra, see below), nothing in its body is stored.
+   We take only the Garmin user ids out of it, keep the ones that belong to a member who linked Garmin, and ask Garmin's
+   own API for that member's recent data with the token we hold for them (the callbackURL Garmin sends is used only when
+   it points at Garmin's API host and a summary path). A forged post can therefore write nothing into an account; at worst
+   it makes one throttled call to Garmin for a real member. Every outcome answers 200 so Garmin never retries a post we
+   chose to ignore (bad JSON 400 and oversize 413 only ever come from a forger).
+   Optional hardening, no code change needed: set the Worker secret GARMIN_PUSH_SECRET (16+ characters) and add
+   "?k=<that secret>" to each endpoint URL in the Garmin developer portal. Posts that carry it are trusted as before
+   (inline data, no extra Garmin calls); posts without it keep working through the ping path. tests/garmin_push_auth.mjs */
+const MOVE_TTL_MS = 120e3;
+const GARMIN_PUSH_MAX = 8_000_000, GARMIN_PULL_TYPES = ["activities", "manuallyUpdatedActivities", "activityDetails", "sleeps", "dailies", "hrv"];
+const GARMIN_ID = /^(?!(?:__proto__|constructor|prototype)$)[A-Za-z0-9_-]{1,64}$/;   // never a name that means something to JavaScript objects
+// a callbackURL is followed only when it is Garmin's own API host over the same scheme we use, a known summary path and a
+// plain time window; everything else in it (extra parameters, credentials, other hosts) is dropped
+function garminCallback(env, raw, type){
+  try {
+    const u = new URL(String(raw || "")), base = new URL(env.GARMIN_API || GARMIN_API);
+    if (u.origin !== base.origin || u.pathname !== "/wellness-api/rest/" + type) return null;
+    const a = +u.searchParams.get("uploadStartTimeInSeconds"), b = +u.searchParams.get("uploadEndTimeInSeconds");
+    if (!(a > 0 && b > a && b - a <= 86400) || b < Date.now() / 1000 - 7200) return null;   // a window that ended over 2 hours ago is old news: the default window is used instead
+    return base.origin + u.pathname + "?uploadStartTimeInSeconds=" + Math.floor(a) + "&uploadEndTimeInSeconds=" + Math.floor(b);
+  } catch(e){ return null; }
+}
+async function garminPull(env, link, type, cb){
+  const end = Math.floor(Date.now() / 1000), url = cb || (env.GARMIN_API || GARMIN_API) + "/wellness-api/rest/" + type + "?uploadStartTimeInSeconds=" + (end - 86000) + "&uploadEndTimeInSeconds=" + end;
+  const tok = await garminToken(env, link);
+  const r = await fetch(url, {headers: {Authorization: "Bearer " + tok}, redirect: "manual", signal: AbortSignal.timeout(15000)});
+  if (!r.ok){ await logEvent(env, "garmin_push", r.status === 403 || r.status === 412 || r.status === 409, "pull " + type + " " + r.status); return []; }
+  const txt = await r.text(); if (txt.length > GARMIN_PUSH_MAX) return [];
+  let arr = null; try { arr = JSON.parse(txt); } catch(e){}
+  return Array.isArray(arr) ? arr.filter(x => x && typeof x === "object").slice(0, 300).map(x => ({...x, userId: link.garmin_user_id})) : [];
+}
+async function garminPing(env, data){
+  // all keyed by Map or null-prototype objects: a made-up user id can never be a JavaScript property name that does something
+  const want = new Map(), recs = [];   // garmin user id -> Map(type -> callbackURL or "")
+  for (const k of Object.keys(data || {})) if (Array.isArray(data[k]) && (GARMIN_PULL_TYPES.includes(k) || k === "deregistrations" || k === "userPermissionsChange")) for (const x of data[k].slice(0, 500)){
+    const id = x && typeof x === "object" && x.userId != null ? String(x.userId) : ""; if (!GARMIN_ID.test(id)) continue;
+    if (!want.has(id)){ if (want.size >= 50) continue; want.set(id, new Map()); }
+    recs.push([k, id, x]);
+  }
+  const out = Object.create(null); if (!want.size) return out;
+  const ids = [...want.keys()];
+  const links = (await env.DB.prepare("SELECT * FROM garmin_links WHERE garmin_user_id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).all()).results, byId = new Map(links.map(l => [l.garmin_user_id, l]));
+  const keep = (type, x) => (out[type] = out[type] || []).push(x);
+  for (const [k, id, x] of recs){
+    const l = byId.get(id); if (!l) continue;
+    if (k === "deregistrations" || k === "userPermissionsChange"){ want.get(id).set(k, ""); continue; }
+    // before GARMIN_PUSH_SECRET is set: a record that carries this member's own Garmin access token (only Garmin and we know it)
+    // is a real push and is stored as it always was; anything else only asks us to look
+    if (typeof x.userAccessToken === "string" && x.userAccessToken && safeEqual(x.userAccessToken, String(l.access_token || ""))){ keep(k, x); continue; }
+    if (!want.get(id).get(k)) want.get(id).set(k, garminCallback(env, x.callbackURL, k) || "");
+  }
+  for (const [id, types] of want){
+    const l = byId.get(id); if (!l) continue;
+    for (const [type, cb] of types){
+      try { await limit(env, "gpull:" + l.user_id + ":" + type); } catch(e){ continue; }   // 10 a minute per member and type, deregistrations too
+      if (type === "deregistrations"){ keep(type, {userId: l.garmin_user_id}); continue; }   // garminPush asks Garmin before it believes it
+      try {
+        if (type === "userPermissionsChange") await garminPerms(env, l, await garminToken(env, l));
+        else for (const x of await garminPull(env, l, type, cb)) keep(type, x);
+      } catch(e){ await logEvent(env, "garmin_push", false, "pull " + type + " " + errName(e)); }
+    }
+  }
+  return out;
+}
+// the push secret counts only at 16+ characters; a shorter one is treated as not set (ping mode) and noted once an hour, never its value
+const garminSecret = env => { const v = env.GARMIN_PUSH_SECRET == null ? "" : String(env.GARMIN_PUSH_SECRET); return v.length >= 16 ? v : ""; };
+async function garminShortSecret(env){
+  try { if (!(await env.DB.prepare("SELECT 1 FROM events WHERE kind = 'garmin_push' AND detail = 'secret too short ignored' AND ts > ?").bind(new Date(Date.now() - 3600e3).toISOString()).first())) await logEvent(env, "garmin_push", false, "secret too short ignored"); } catch(e){}
+}
+async function garminPush(env, data, ctx, trusted){
+  if (!trusted){ if (garminSecret(env)) return; data = await garminPing(env, data); }   // once the secret is set, a post without it is ignored
   const ids = new Set();
   for (const k of Object.keys(data || {})) if (Array.isArray(data[k])) data[k].forEach(x => x && x.userId && ids.add(String(x.userId)));
   if (!ids.size) return;
   const links = (await env.DB.prepare("SELECT user_id, garmin_user_id FROM garmin_links WHERE garmin_user_id IN (" + [...ids].map(() => "?").join(",") + ")").bind(...ids).all()).results;
-  const who = Object.fromEntries(links.map(l => [l.garmin_user_id, l.user_id])), seen = {}, fresh = {}, quiet = {};
+  const who = Object.assign(Object.create(null), Object.fromEntries(links.map(l => [l.garmin_user_id, l.user_id]))), seen = {}, fresh = {}, quiet = {};
   const uid = x => who[String(x.userId)];
   // Nov 16: the push endpoint can't prove a post came from Garmin, so a "deregistration" only deletes data once Garmin
   // itself confirms the link is gone (our stored token is refused). Anything else is logged and ignored.
@@ -1581,11 +1656,16 @@ async function route(req, env, path, ctx){
   }
   if (path === "/api/garmin/push"){
     if (M !== "POST") return {ok: true};
-    const raw = await req.text();
-    if (raw.length > 8_000_000) throw new HttpError(413, "Too large.");
+    if (+(req.headers.get("Content-Length") || 0) > GARMIN_PUSH_MAX) throw new HttpError(413, "Too large.");
+    // a post with no Content-Length (chunked) is read with a running cap, never whole
+    let raw = ""; { const rd = req.body ? req.body.getReader() : null, dec = new TextDecoder(); let n = 0; while (rd){ const {done, value} = await rd.read(); if (done) break; n += value.length; if (n > GARMIN_PUSH_MAX){ rd.cancel().catch(() => {}); throw new HttpError(413, "Too large."); } raw += dec.decode(value, {stream: true}); } raw += dec.decode(); }
     let data; try { data = JSON.parse(raw); } catch(e){ throw new HttpError(400, "Bad JSON."); }
-    // answer Garmin right away; store the data after
-    ctx.waitUntil(garminPush(env, data, ctx).catch(async e => { console.log("garmin push", e && e.stack || e); await logEvent(env, "garmin_push", false, errName(e)); }));
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {ok: true};
+    // trusted only when the post carries our own secret (see the Dec 3 note above garminPush); otherwise it is a ping
+    const k = new URL(req.url).searchParams.get("k") || "", sec = garminSecret(env), trusted = !!sec && safeEqual(k, sec);
+    if (env.GARMIN_PUSH_SECRET && !sec) ctx.waitUntil(garminShortSecret(env));
+    // answer Garmin right away; the rest happens after
+    ctx.waitUntil(garminPush(env, data, ctx, trusted).catch(async e => { console.log("garmin push", e && e.stack || e); await logEvent(env, "garmin_push", false, errName(e)); }));
     return {ok: true};
   }
   if (M === "GET" && path === "/api/strava/callback"){
@@ -1688,6 +1768,30 @@ async function route(req, env, path, ctx){
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
     if (!ok) throw new HttpError(401, "Email or password is wrong.");
     return {token: await newSession(env, u.id), user: userOut(u)};
+  }
+
+  /* Dec 3 security fix (login CSRF): a link that moves a login to another address (#move=) carries a one-time code, never a
+     session token, and following it never switches who is signed in without the member seeing which account it is for.
+     start (signed in) -> code, 2 minutes, one use; peek (anyone with the code) -> who it signs into, uses nothing up;
+     finish -> a fresh session for that account, and the code is gone. tests/move_link.mjs */
+  if (M === "POST" && (path === "/api/move/peek" || path === "/api/move/finish")){
+    await limit(env, "move:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), code = String(b.code || "");
+    if (!/^[a-f0-9]{64}$/.test(code)) throw new HttpError(404, "This sign-in link has expired. Log in with your email and password.");
+    const h = await sha256(code), gone = new HttpError(404, "This sign-in link has expired. Log in with your email and password.");
+    const old = new Date(Date.now() - MOVE_TTL_MS).toISOString();
+    if (path === "/api/move/finish"){
+      // one use: the delete decides, so two tabs can't both win
+      const row = await env.DB.prepare("DELETE FROM move_codes WHERE code_hash = ? RETURNING user_id, created, session_hash").bind(h).first();
+      // the session that made the code must still be signed in: a password reset, a password change or a log out kills its codes
+      if (!row || row.created < old || !(await env.DB.prepare("SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = ? AND expires >= ?").bind(row.session_hash, row.user_id, now()).first())) throw gone;
+      return {token: await newSession(env, row.user_id)};
+    }
+    const row = await env.DB.prepare("SELECT m.user_id, m.created, m.session_hash, u.name, u.email FROM move_codes m JOIN users u ON u.id = m.user_id WHERE m.code_hash = ?").bind(h).first();
+    if (!row || row.created < old || !(await env.DB.prepare("SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = ? AND expires >= ?").bind(row.session_hash, row.user_id, now()).first())) throw gone;
+    let you = false; const bm = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);
+    if (bm){ const s = await env.DB.prepare("SELECT user_id, expires FROM sessions WHERE token_hash = ?").bind(await sha256(bm[1])).first(); you = !!s && s.expires >= now() && s.user_id === row.user_id; }
+    return {name: String(row.name || "").split(/\s+/)[0].slice(0, 30), email: String(row.email), you};   // the full address: a name alone can be made up by whoever made the link
   }
 
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
@@ -1867,7 +1971,8 @@ async function route(req, env, path, ctx){
     await env.DB.batch([
       env.DB.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(next, salt), salt, row.user_id),
       env.DB.prepare("UPDATE pw_resets SET used = 1 WHERE user_id = ?").bind(row.user_id),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id)   // signs out every phone
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id),   // signs out every phone
+      env.DB.prepare("DELETE FROM move_codes WHERE user_id = ?").bind(row.user_id)
     ]);
     const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(row.user_id).first();
     await logEvent(env, "pw_reset", true);
@@ -1907,7 +2012,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/logout"){
     const t = (req.headers.get("Authorization") || "").slice(7);
-    await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(t)).run();
+    await env.DB.batch([env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(t)), env.DB.prepare("DELETE FROM move_codes WHERE session_hash = ?").bind(await sha256(t))]);
     return {ok: true};
   }
   if (M === "POST" && path === "/api/account/source"){
@@ -1980,7 +2085,8 @@ async function route(req, env, path, ctx){
     const salt = rand(16), tok = (req.headers.get("Authorization") || "").slice(7);
     await env.DB.batch([
       env.DB.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(next, salt), salt, user.id),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?").bind(user.id, await sha256(tok))   // signs out other phones
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?").bind(user.id, await sha256(tok)),   // signs out other phones
+      env.DB.prepare("DELETE FROM move_codes WHERE user_id = ?").bind(user.id)
     ]);
     return {ok: true};
   }
@@ -2186,6 +2292,13 @@ async function route(req, env, path, ctx){
     if (!act) throw new HttpError(404, "Workout not found.");
     if (!(await coachUsage(env, user.id))) throw new HttpError(429, "That's the most coach notes for today. Try again tomorrow.");
     return {review: await runReview(env, user.id, U, act, L.date, {feel: b.feel, note})};
+  }
+  if (M === "POST" && path === "/api/move/start"){
+    await limit(env, "movestart:" + user.id);
+    await env.DB.prepare("DELETE FROM move_codes WHERE created < ? OR user_id = ?").bind(new Date(Date.now() - MOVE_TTL_MS).toISOString(), user.id).run();   // one open code per member
+    const code = rand(32), sh = await sha256((req.headers.get("Authorization") || "").slice(7));
+    await env.DB.prepare("INSERT INTO move_codes (code_hash, user_id, created, session_hash) VALUES (?, ?, ?, ?)").bind(await sha256(code), user.id, now(), sh).run();
+    return {code};
   }
   if (M === "POST" && path === "/api/garmin/start"){
     if (!env.GARMIN_CLIENT_ID || !env.GARMIN_CLIENT_SECRET) throw new HttpError(503, "Garmin connection isn't set up yet.");
@@ -2403,7 +2516,7 @@ async function route(req, env, path, ctx){
     const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
