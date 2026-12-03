@@ -5,6 +5,7 @@
 //   ROOT=<checkout> OUT=<folder> SCENES=today,setup,calendar node tests/preview_shots.mjs
 // Run it once on main (the "before") and once on the change's branch (the "after"). Add a scene here for new screens.
 import {chromium} from "playwright";
+import {listFor} from "../api/devices.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(process.env.ROOT || path.join(path.dirname(new URL(import.meta.url).pathname), ".."));
 const out = path.resolve(process.env.OUT || "previews"); fs.mkdirSync(out, {recursive: true});
@@ -72,6 +73,26 @@ const SCENES = {
     if (await p.$("[data-act=calics]")) await show(p, "[data-act=calics]");
     await shot(p, "calendar-settings-notifications-" + view);
     await ctx.close();
+  },
+  // Dec 3: Settings > Devices and apps with direct device links set up (made-up keys) but none linked, then Oura linked
+  // with last night's readiness on Today
+  async devices(view){
+    const env = {OURA_CLIENT_ID: "x", OURA_CLIENT_SECRET: "x", WHOOP_CLIENT_ID: "x", WHOOP_CLIENT_SECRET: "x", POLAR_CLIENT_ID: "x", POLAR_CLIENT_SECRET: "x"};
+    const ago = new Date(Date.now() - 40 * 60e3).toISOString();
+    const before = {...me(REST), devices: listFor(env, [])};
+    const after = {...me(REST), devices: listFor(env, [{provider: "oura", last_sync: ago, status: "ok"}]),
+      health: [{date: today, sleep_h: 7.6, rhr: 49, hrv: 68, sleep_score: 86, recovery: 82, source: "oura"}, {date: add(today, -1), sleep_h: 7.1, rhr: 50, hrv: 64, sleep_score: 80, recovery: 77, source: "oura"}]};
+    for (const [name, j] of [["devices-to-connect", before], ["devices-oura-linked", after]]){
+      const {p, ctx} = await page(view, j, {"hy-nask": String(Date.now())});
+      if (name === "devices-oura-linked"){
+        await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, "devices-today-" + view);
+        await click(p, '.tabbar [data-tab="training"]'); await p.waitForTimeout(500); await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(600);
+        await show(p, ".rrows"); await shot(p, "devices-recovery-" + view);
+      }
+      await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+      await show(p, ".devbtn, .icard:nth-of-type(4)"); await shot(p, name + "-" + view);
+      await ctx.close();
+    }
   },
 };
 for (const s of scenes) for (const v of Object.keys(VIEWS)){ try { await SCENES[s](v); } catch(e){ console.log("scene " + s + " (" + v + ") failed: " + e.message); bad++; } }

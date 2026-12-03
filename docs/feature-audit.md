@@ -117,6 +117,7 @@ first workout (below).
 - Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
 - Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight); WHOOP and Oura come through Apple Health.
+- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (none live yet): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
 - Weather (Open-Meteo) with city search or your location and your usual run time.
 - Shoes with mileage.
 

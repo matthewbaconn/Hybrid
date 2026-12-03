@@ -1221,7 +1221,7 @@ function loadAccount(j){
   (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x));
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
-  acts = j.activities || []; strava = j.strava || strava; garmin = j.garmin || {available: false, connected: false, last_push: null};
+  acts = j.activities || []; strava = j.strava || strava; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
@@ -1232,13 +1232,16 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; render(); }
+function signedOut(){ scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
 let gear = [];                              // the member's shoes: [{id, name, mi, retired}]
 let acts = S.acts || [];                    // [{id, source, date, type, name, mi, minutes, cal, avg_hr}]
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
+let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
+const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
+const DEV_SCORE = {oura: "Oura readiness", whoop: "WHOOP recovery", polar: "Nightly Recharge"};
 let ci = null, wf = null, aw = {open: false, err: "", busy: false};
 let reviews = {}, notes = [], uset = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true}, pushInfo = {key: null, devices: 0}, coachOn = false;
 const reviewFor = a => reviews[a.id] || null;
@@ -1297,7 +1300,7 @@ let ciForce = false;
 const morningNow = () => { const h = new Date().getHours(); return h >= 3 && h < 12; };
 /* A connected watch (Garmin, or Apple Health sending data) replaces the morning survey: readiness, sleep and the
    night's numbers show instead (Matthew, Nov 15). The survey stays one tap away for anyone who wants to add how they feel. */
-const watchLinked = () => !!(garmin.connected || (healthLink && healthLink.on) || Object.keys(dev || {}).some(k => k >= addDays(TODAY, -3) && k <= TODAY));
+const watchLinked = () => !!(garmin.connected || (healthLink && healthLink.on) || devices.some(d => d.connected) || Object.keys(dev || {}).some(k => k >= addDays(TODAY, -3) && k <= TODAY));
 /* Matthew, Nov 16: "whoever has a watch connected, there should be no survey". A watch that has sent numbers in the last
    3 days means NO survey anywhere: not on Today, not from Recovery, not behind a link. How you feel is typed to the coach.
    (A watch that is linked but has sent nothing for 3 days is not feeding the app, so checking in by hand stays possible.) */
@@ -1396,7 +1399,7 @@ function workoutCard(){
   const matchedIds = new Set(Object.values(dayMatches(TODAY)).map(a => a.id));
   const extraReviews = list.map(a => reviewFor(a) ? reviewHtml(reviewFor(a), a) + (a.type !== "run" ? summaryHtml(a) : '') : summaryHtml(a)).join("");
   h += list.length ? '<ul class="fl">' + list.map(a => '<li class="act t-' + (a.type === "run" ? "easy" : a.type === "lift" ? "lift" : "long") + '"><div class="fi"><b>' + esc(a.name) + '</b><span>' + actLine(a) + '</span></div>' +
-      '<span class="src src-' + a.source + '">' + (a.source === "strava" ? 'Strava' : a.source === "garmin" ? '<img class="gsrc" src="brand/garmin-white.png" alt="Garmin" width="463" height="72">' : 'Logged') + '</span>' +
+      '<span class="src src-' + a.source + '">' + (a.source === "strava" ? 'Strava' : a.source === "garmin" ? '<img class="gsrc" src="brand/garmin-white.png" alt="Garmin" width="463" height="72">' : DEV_NAME[a.source] || 'Logged') + '</span>' +
       (a.source === "manual" ? '<button class="x" type="button" data-act="adel" data-id="' + esc(a.id) + '" aria-label="Remove ' + esc(a.name) + '">✕</button>' : '') + '</li>').join("") + '</ul>' + extraReviews
     : '<p class="sub">Nothing logged yet today. Finished workouts add calories to today\'s target and check off your plan.</p>';
   if (aw.open){
@@ -1495,7 +1498,7 @@ function actChips(a){
 function weekPlanMi(ws){ if (!plan) return 0; let t = 0; for (let i = 0; i < 7; i++){ const d = HP.dayOf(plan, addDays(ws, i)); if (d) d.sessions.forEach(x => { if (["easy", "long", "workout", "race"].includes(x.type)) t += x.mi || 0; }); } return Math.round(t * 10) / 10; }
 const weekLabel = ws => ws === mondayOf(TODAY) ? "This week" : ws === addDays(mondayOf(TODAY), -7) ? "Last week" : fmtD(ws) + " – " + fmtD(addDays(ws, 6));
 function actCard(a){
-  const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = a.source === "strava" ? "Strava" : a.source === "garmin" ? "Garmin" : a.source === "sample" ? "Sample" : "Logged";
+  const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = a.source === "strava" ? "Strava" : a.source === "garmin" ? "Garmin" : a.source === "sample" ? "Sample" : DEV_NAME[a.source] || "Logged";
   return '<article class="card actc" style="--tc:var(--' + tone + ')" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
     '<div class="ah"><span class="aic">' + ic(ACT_IC[a.type] || "watch") + '</span><div><b>' + esc((me && me.name) || (plan && plan.profile.name) || "You") + '</b><span>' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
     '<h3>' + esc(a.name) + '</h3>' + (a.descr ? '<p class="acd">' + esc(a.descr) + '</p>' : '') + (plan && a.type !== "run" && a.type !== "lift" ? '<span class="asub">' + esc(HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()).headline) + '</span>' : '') + '<div class="ast">' + actStats(a).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + actChips(a) +
@@ -1537,7 +1540,7 @@ function actDetail(a){
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
       '<div class="an-row"><button class="btn primary" type="submit"' + (actName.busy ? ' disabled aria-busy="true"' : '') + '>' + (actName.busy ? 'Saving…' : 'Save') + '</button><button class="btn" type="button" data-act="ancancel">Cancel</button>' +
       (a.src_name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
-    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + (a.source === "strava" ? 'Strava' : a.source === "garmin" ? 'Garmin' : a.source === "sample" ? 'Sample' : 'Logged by hand') + '</span></div>' +
+    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + (a.source === "strava" ? 'Strava' : a.source === "garmin" ? 'Garmin' : a.source === "sample" ? 'Sample' : DEV_NAME[a.source] || 'Logged by hand') + '</span></div>' +
     (canRename(a) && !(actName && actName.id === a.id) ? '<button class="an-edit" type="button" data-act="anedit" aria-label="Rename this workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></button>' : '') + '</div>';
   if (pts && pts.length > 1) h += '<div class="amap big" data-map="' + esc(a.id) + '" data-big="1">' + routeSvg(pts) + '</div>';
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
@@ -1606,7 +1609,7 @@ async function drawCard(a){
   g.fillStyle = "#BE383E"; g.fillRect(80, 1170, W - 160, 4);
   g.fillStyle = "#FFFFFF"; g.font = "800 44px Archivo, system-ui, sans-serif"; g.fillText("MILESET", 80, 1250);
   g.fillStyle = "#A7ACB8"; g.font = "600 28px Inter, system-ui, sans-serif"; g.textAlign = "right";
-  g.fillText((a.source === "strava" ? "Data via Strava · " : a.source === "garmin" ? "Data via Garmin · " : "") + "Train for anything", W - 80, 1248);
+  g.fillText((a.source === "strava" ? "Data via Strava · " : a.source === "garmin" ? "Data via Garmin · " : DEV_NAME[a.source] ? "Data via " + DEV_NAME[a.source] + " · " : "") + "Train for anything", W - 80, 1248);
   g.textAlign = "left";
   return c;
 }
@@ -1996,6 +1999,23 @@ function garminReturn(){
   const msg = {connected: "Garmin linked. New workouts and sleep come in automatically after your watch syncs.", cancelled: "Garmin wasn't linked.", expired: "That took too long. Tap Connect Garmin again.", failed: "Couldn't link Garmin. Try again in a minute."}[q];
   if (msg) setTimeout(() => toast(msg), 300);
 }
+function deviceReturn(){
+  let q, r; try { const u = new URLSearchParams(location.search); q = u.get("device"); r = u.get("r"); } catch(e){ q = null; }
+  if (!q || !DEV_NAME[q]) return;
+  try { history.replaceState(null, "", location.pathname + "#today"); } catch(e){}
+  const n = DEV_NAME[q], msg = {connected: n + " linked. Pulling in your last two weeks…", cancelled: n + " wasn't linked.", expired: "That took too long. Tap Connect " + n + " again.", failed: "Couldn't link " + n + ". Try again in a minute."}[r];
+  if (msg) setTimeout(() => toast(msg), 300);
+  if (r === "connected") [6000, 20000].forEach(ms => setTimeout(refreshMe, ms));
+}
+// linked devices: catch up when the app opens if the last sync is over 30 minutes old (the server also syncs every 2 hours)
+let lastDevSync = 0;
+function deviceSync(){
+  if (mode !== "account" || document.visibilityState === "hidden" || Date.now() - lastDevSync < 30 * 60e3) return;
+  const due = devices.filter(d => d.connected && d.available && !d.reconnect && (!d.last_sync || Date.now() - Date.parse(d.last_sync) > 30 * 60e3));
+  if (!due.length) return;
+  lastDevSync = Date.now();
+  (async () => { let any = false; for (const d of due){ try { const j = await api("POST", "/api/device/" + d.id + "/sync"); any = any || !!j; } catch(e){} } if (any) refreshMe(); })();
+}
 function stravaReturn(){
   let q; try { q = new URLSearchParams(location.search).get("strava"); } catch(e){ q = null; }
   if (!q) return;
@@ -2007,6 +2027,7 @@ function stravaReturn(){
 }
 let lastAutoSync = 0;
 function autoSync(force){
+  deviceSync();
   if (mode !== "account" || !strava.connected || document.visibilityState === "hidden") return;
   if (!force && Date.now() - lastAutoSync < 45e3) return;
   lastAutoSync = Date.now(); stravaSync(true);
@@ -2227,6 +2248,7 @@ function watchRows(t, sig, skipSleep){
   if (t.sleep_score != null) h += recRow("Sleep score", t.sleep_score, '', t.sleep_score >= 80 ? 'Good' : t.sleep_score >= 60 ? 'Fair' : 'Poor', t.sleep_score >= 80 ? 1 : t.sleep_score < 60 ? -1 : 0);
   if (t.hrv){ const a = sig && sig.hrvA, pc = a ? (t.hrv - a) / a : 0; h += recRow("HRV", Math.round(t.hrv), 'ms', vsNormal(t.hrv, a, ' ms'), pc <= -.12 ? -1 : pc >= .08 ? 1 : 0); }
   if (t.rhr){ const a = sig && sig.rhrA, df = a ? t.rhr - a : 0; h += recRow("Resting heart rate", Math.round(t.rhr), 'bpm', vsNormal(t.rhr, a, ' bpm'), df >= 5 ? -1 : df <= -3 ? 1 : 0); }
+  if (t.recovery != null) h += recRow(DEV_SCORE[t.source] || "Recovery", t.recovery, '', t.recovery >= 67 ? 'Ready to go' : t.recovery >= 34 ? 'Middling' : 'Low, go easy', t.recovery >= 67 ? 1 : t.recovery < 34 ? -1 : 0);
   if (t.bb != null) h += recRow("Body Battery", t.bb, '', 'When you woke up', 0);
   if (t.stress != null) h += recRow("Stress", t.stress, '', 'Average for the day', 0);
   if (t.steps != null) h += recRow("Steps", comma(t.steps), '', t.active_cal != null ? comma(t.active_cal) + ' active calories' : '', 0);
@@ -2454,7 +2476,9 @@ function watchWorkoutsHtml(){
 }
 function syncLine(){
   if (mode !== "account") return '';
-  const parts = [garmin.connected ? '<span class="ok">Garmin linked' + (garmin.last_push ? ' · last data ' + agoText(garmin.last_push) : '') + '</span>' : '', strava.connected ? '<span class="ok">Strava · synced ' + agoText(strava.last_sync) + '</span>' : garmin.connected ? '' : '<span>No watch linked</span>',
+  const parts = [garmin.connected ? '<span class="ok">Garmin linked' + (garmin.last_push ? ' · last data ' + agoText(garmin.last_push) : '') + '</span>' : '', strava.connected ? '<span class="ok">Strava · synced ' + agoText(strava.last_sync) + '</span>' : '',
+    ...devices.filter(d => d.connected).map(d => '<span class="ok">' + esc(d.name) + ' linked' + (d.last_sync ? ' · synced ' + agoText(d.last_sync) : '') + '</span>'),
+    garmin.connected || strava.connected || devices.some(d => d.connected) ? '' : '<span>No watch linked</span>',
     pushState.checked ? (pushState.on ? '<span class="ok">Notifications on</span>' : '<span>Notifications off</span>') : ''];
   return '<p class="syncline">' + parts.filter(Boolean).join(' · ') + '</p>';
 }
@@ -3183,7 +3207,7 @@ function firstWorkout(){
    offers to swap the first workout with today's rest day, the same swap as the Move sheet (doMove), so Put it back undoes
    it. Only for a signed-in member who has never trained, when today is free and the workout is within a week. */
 const fwNow = date => mode === "account" && !!plan && !trainedYet() && daysBetween(TODAY, date) > 0 && daysBetween(TODAY, date) <= 7 && untouched(TODAY) && !(dayOf(TODAY) || {sessions: [1]}).sessions.length && canMoveFrom(date) && canMove(TODAY);
-const watchAsk = () => mode === "account" && !strava.connected && !garmin.connected && (strava.available || garmin.available);
+const watchAsk = () => mode === "account" && !strava.connected && !garmin.connected && !devices.some(d => d.connected) && (strava.available || garmin.available);
 function firstCard(day){
   if (day.sessions.length) return '';
   const nx = firstWorkout(); if (!nx) return '';
@@ -4255,7 +4279,7 @@ function settingsScreen(k){
     if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i>›</i></button>' +
       '<div class="scards">' + invite +
       card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
-      card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + ' · Apple Health and more') +
+      card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + ' · Apple Health and more') +
       trainCard +
       card("set-notif", "Notifications", pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries') +
       helpCard + '</div>' +
@@ -4288,7 +4312,8 @@ function settingsScreen(k){
   if (k === "set-account") return '<section class="card" style="--tone:var(--crit)"><div class="card-h"><span class="lbl">Delete account</span></div><p class="sub">Removes your plan, food, workouts and everything else for good. This can\'t be undone.</p><button class="btn block" type="button" data-act="delacct" style="color:var(--crit)">Delete my account</button></section>';
   if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>' + (plan ? '<section class="card"><div class="card-h">' + ic("cal") + '<span class="lbl">Your calendar</span></div><p class="sub">Put the next 2 weeks of workouts in your phone\'s calendar, each at your usual run time (' + esc(hr12(+String(uset.run_time || "07:00").slice(0, 2))) + ') with an alert 30 minutes before. Change the time in Settings > Coaching and training > Running. After you change your plan, add them again.</p>' + calBtn("block") + '</section>' : '');
   if (k === "set-watch") return watchWorkoutsHtml() + healthHtml() + (garmin.connected ? '<button class="btn block" type="button" data-act="gmdisc">Disconnect Garmin</button>' : '') +
-    (strava.connected ? '<button class="btn block" type="button" data-act="stdisc">Disconnect Strava' + (strava.name ? ' (' + esc(strava.name) + ')' : '') + '</button>' : '');
+    (strava.connected ? '<button class="btn block" type="button" data-act="stdisc">Disconnect Strava' + (strava.name ? ' (' + esc(strava.name) + ')' : '') + '</button>' : '') +
+    devices.filter(d => d.connected).map(d => '<button class="btn block" type="button" data-act="devdisc" data-dev="' + esc(d.id) + '">Disconnect ' + esc(d.name) + '</button>').join('');
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
   if (k === "set-report") return reportForm();
   if (k === "set-reports") return '<section class="card">' + reportsHtml() + '</section>';
@@ -4410,7 +4435,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "155";
+const APP_VERSION = "156";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4483,10 +4508,19 @@ function healthHtml(){
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
     card(A("apple-health"), ah ? "Linked · sleep, resting heart rate and HRV from your iPhone" : "Sleep, resting heart rate and HRV from your iPhone", SHORTCUT_URL ? (ah ? pill("Linked", "on") : '') : pill("Coming soon", "soon"),
       SHORTCUT_URL && !ah ? '<button class="ahbtn" type="button" data-act="hlsetup">' + ic("heart") + '<span>Set up Apple Health</span></button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
-  const via = (grp, note) => APPS.filter(x => x.group === grp).map(x => card(x, note, pill(grp === "strava" ? "Via Strava" : "Via Apple Health"))).join("");
-  return '<div class="apps">' + direct +
-    '<h3>Works through Strava</h3>' + via("strava", "Link it to Strava once") +
-    '<h3>Works through Apple Health</h3>' + via("health", "Sleep comes in with Apple Health") +
+  // Dec 3: a device with its own link (api/devices.mjs) shows here once it's set up, or once it's linked
+  const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
+  const devCard = d => { const x = A(d.id) || {id: d.id, name: d.name};
+    return d.connected ? card(x, d.reconnect ? "Sign in again to keep it syncing" : d.last_sync ? "Linked · last sync " + agoText(d.last_sync) : "Linked · your first sync is on the way", d.reconnect ? pill("Reconnect", "soon") : pill("Linked", "on"),
+        d.reconnect ? '<button class="btn primary block devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '">Reconnect ' + esc(d.name) + '</button>' : '')
+      : card(x, esc(d.brings), '', '<button class="btn primary block devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '">Connect ' + esc(d.name) + '</button>'); };
+  const mine = devices.filter(d => own(d.id));
+  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => card(x, note, pill(grp === "strava" ? "Via Strava" : "Via Apple Health"))).join("");
+  const vs = via("strava", "Link it to Strava once"), vh = via("health", "Sleep comes in with Apple Health");
+  return '<div class="apps">' + direct + mine.map(devCard).join("") +
+    (mine.length ? '<p class="sub" style="margin-top:6px">Workouts, sleep and recovery from these feed your readiness score and workout checks. The AI coach doesn\'t read them for now.</p>' : '') +
+    (vs ? '<h3>Works through Strava</h3>' + vs : '') +
+    (vh ? '<h3>Works through Apple Health</h3>' + vh : '') +
     '<p class="sub" style="margin-top:6px">Linking a watch to Strava: in the Strava app, open Settings → Applications, Services, and Devices.</p></div>';
 }
 function healthSteps(){
@@ -5080,6 +5114,12 @@ document.addEventListener("click", ev => {
       render(); }).catch(e => { gwBusy = false; render(); toast(e.message); });
     return;
   }
+  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "devdisc"){
+    const id = a.dataset.dev, n = DEV_NAME[id] || "this device";
+    if (!confirm("Disconnect " + n + "? Mileset stops getting your " + n + " data and deletes the " + n + " workouts and sleep it saved.")) return;
+    api("POST", "/api/device/" + encodeURIComponent(id) + "/disconnect").then(() => { acts = acts.filter(x => x.source !== id); devices = devices.map(d => d.id === id ? {...d, connected: false} : d); refreshMe(); render(); toast(n + " disconnected."); }).catch(e => toast(e.message)); return;
+  }
   if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "gmdisc"){
     if (!confirm("Disconnect Garmin? Mileset stops getting your Garmin data and deletes the Garmin workouts and sleep it saved.")) return;
@@ -5611,7 +5651,7 @@ function hideSplash(){
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } if (movedHere) setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } if (movedHere) setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 })();
 </script>
