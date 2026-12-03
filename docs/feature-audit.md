@@ -142,6 +142,8 @@ first workout (below).
 
 ## Not member-facing (for reference)
 - Website: home page, race pace, fueling and HYROX calculators, training load check, plan pages (5K beginners, half for lifters, marathon that adapts to sleep, HYROX, triathlon), comparison pages, train together, ambassadors, links, partner club and gym pages.
+- Website ambassador applications: "Apply to be an ambassador" on the home page and /ambassadors#apply opens a short form (name, email, Instagram or TikTok, sport, training); saved by `/api/apply` (spam checks, one per email per 30 days), Matthew gets a push and an email, owner-only `/api/admin/applications` lists them, HQ state counts new ones.
+- Home page sample week: pick a goal (half, 5K, marathon, HYROX, triathlon, get fitter) and the week changes; the main button opens a plan for that goal.
 - HQ (Matthew only): overview, growth and money, office live board, approvals with Face ID, system and logs.
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
