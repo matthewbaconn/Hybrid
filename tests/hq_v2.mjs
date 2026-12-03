@@ -11,6 +11,8 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import { SRCH } from "./hq_search_fixture.mjs";   // Search on Google (hq/search.js)
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
+// Mail desk pictures also go into the CI log as JPEG text (test data only), so a session that can't download artifacts can still show them.
+const logShot = async (page, name, el) => { if (!process.env.GITHUB_ACTIONS) return; const b = await (el ? page.locator(el).screenshot({type: "jpeg", quality: 72}) : page.screenshot({type: "jpeg", quality: 72})); console.log(`SHOT ${name}.jpg ${b.toString("base64")}`); };
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
 const KEYB = crypto.randomBytes(32), KEY = KEYB.toString("base64url"), BOX = crypto.createHash("sha256").update("mileset-hq-box-v1:" + KEY).digest("hex");
@@ -420,19 +422,19 @@ async function run(name, ctxOpt, phone){
   const deskId = await page.evaluate(() => (HQ.office.objects().find(o => o.k === "mail" && o.room === "front") || {}).id || "");
   check(deskId && await page.evaluate(() => HQ.office.mailDesk()), T("mail desk: a mail desk stands in the front office (" + (deskId || await page.evaluate(() => HQ.office.objects().map(o => o.k + "@" + o.room).join(" "))) + ")"));
   check(/^3$/.test((await txt('#ao [data-ao-mail] .ao-mn')).trim()) && /3 new replies/.test(await page.getAttribute('#ao [data-ao-mail]', "aria-label")), T("mail desk: the mail button carries the new-reply count"));
-  if (SHOTS){ await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4g-office-mail-desk.png`}); }
+  if (SHOTS){ await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4g-office-mail-desk.png`}); await logShot(page, `${name}-4g-office-mail-desk`, "#ao"); }
   await tap("obj:" + deskId); await wait(() => HQ.inbox.isOpen() && document.querySelectorAll("#mi-sheet [data-mi-open]").length);
   const mi = await txt("#mi-sheet");
   check(await page.evaluate(() => HQ.inbox.isOpen()) && /Mail desk/.test(mi) && /2 people have replied to our emails, 1 waiting on us \(3 new\)/.test(mi), T("mail desk: tapping the desk opens the inbox with a plain summary"));
   check(await page.locator("#mi-sheet [data-mi-open]").count() === 3 && /Ana Ruiz[\s\S]*Your turn/.test(mi) && !/Dee|Eli|Fay/.test(await txt("#mi-sheet .mi-l")), T("mail desk: replies only by default, the one waiting on us first and marked Your turn"));
   check(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(mi) && /example\.com/.test(mi), T("mail desk: names and domains, never an email address"));
-  if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-4h-mail-desk.png`});
+  if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-4h-mail-desk.png`}); await logShot(page, `${name}-4h-mail-desk`); }
   await page.click('#mi-sheet [data-mi-open="g101"]'); await wait(() => document.querySelectorAll("#mi-sheet .mi-g").length >= 4);
   const th = await txt("#mi-sheet .mi-v"), kinds = await page.evaluate(() => [...document.querySelectorAll("#mi-sheet .mi-msgs > *")].map(e => e.classList.contains("us") ? "us" : e.classList.contains("them") ? "them" : "sys").join(","));
   check(kinds === "us,them,us,sys,them" && /We wrote/.test(th) && /group code/.test(th) && /Automatic reply/.test(th), T("mail desk: a thread shows what we sent, their reply, what we sent after, and auto-replies as a small note (" + kinds + ")"));
   check(await page.getAttribute('#mi-sheet .mi-foot a', "href") === "https://mail.google.com/mail/u/0/#all/18c0ffee" && /Nothing sends from HQ/.test(th), T("mail desk: Reply in Gmail opens the thread in Gmail; nothing sends from HQ"));
   check(await page.evaluate(() => HQ.inbox.badge().n) === 2 && await page.evaluate(() => localStorage.getItem("hq-mail-seen") || "").then(s => /g101/.test(s) && !/Ana|example|group code/.test(s)), T("mail desk: an opened thread stops counting as new; the device keeps only thread ids, no names or mail text"));
-  if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-4i-mail-thread.png`});
+  if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-4i-mail-thread.png`}); await logShot(page, `${name}-4i-mail-thread`); }
   if (phone){ await page.click("#mi-sheet [data-mi-back]"); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length); }
   await page.click('#mi-sheet [data-mi-f="bounced"]'); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length === 1);
   await page.click('#mi-sheet [data-mi-open="g106"]'); await wait(() => /never reached them/.test((document.querySelector("#mi-sheet .mi-v") || {}).innerText || ""));
