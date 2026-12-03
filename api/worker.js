@@ -1901,12 +1901,13 @@ async function route(req, env, path, ctx){
     // Ambassador application from the public site (Dec 3). Spam: rate limit, honeypot (website), form-open time (t, ms), daily cap, one per email per 30 days.
     await limit(env, "apply:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), cl = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
-    if (String(b.website || "").trim() || !(Number(b.t) >= 3000)) return {ok: true};
+    if (String(b.website || "").trim()) return {ok: true};
+    if (!(Number(b.t) >= 3000)) throw new HttpError(400, "Take a moment and try again.");
     const name = cl(b.name, 80), email = cl(b.email, 200).toLowerCase(), about = String(b.about == null ? "" : b.about).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
     if (name.length < 2) throw new HttpError(400, "Add your name.");
     if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;.]{2,}$/.test(email)) throw new HttpError(400, "That email doesn't look right.");
     if (about.length < 20) throw new HttpError(400, "Tell us a little more about your training.");
-    const ig = cl(b.instagram, 120).toLowerCase().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//, "").replace(/^@/, "").split(/[/?#]/)[0].replace(/[^a-z0-9._]/g, "").slice(0, 30);
+    const ig = cl(b.instagram, 120).toLowerCase().replace(/^(https?:\/\/)?(www\.)?(instagram|tiktok)\.com\/@?/, "").replace(/^@/, "").split(/[/?#]/)[0].replace(/[^a-z0-9._]/g, "").slice(0, 30);
     const sp = String(b.sport || "").toLowerCase(), sport = ["running", "triathlon", "hyrox", "hybrid", "cycling", "swimming", "other"].includes(sp) ? sp : "other";
     const src = String(b.src || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 48);
     const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM ambassador_apps WHERE created > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();

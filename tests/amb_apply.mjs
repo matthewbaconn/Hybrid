@@ -19,7 +19,7 @@ try {
   let rows = sql("SELECT * FROM ambassador_apps");
   t(rows.length === 1 && rows[0].name === "Jane Runner" && rows[0].instagram === "jane_run" && rows[0].sport === "hyrox" && rows[0].src === "home-ambassador" && rows[0].status === "new", "stored and cleaned (" + JSON.stringify(rows[0]) + ")");
   const hp = await apply({...good, email: "bot@example.org", website: "http://spam"}), fast = await apply({...good, email: "fast@example.org", t: 800}), nt = await apply({...good, email: "nt@example.org", t: undefined});
-  t(hp.j.ok && fast.j.ok && nt.j.ok && sql("SELECT * FROM ambassador_apps").length === 1, "honeypot and too-fast submits answer ok but store nothing");
+  t(hp.j.ok && !fast.j.ok && /moment/.test(fast.j.error || "") && !nt.j.ok && sql("SELECT * FROM ambassador_apps").length === 1, "honeypot answers ok and stores nothing; a too-fast submit is asked to try again");
   const bad1 = await apply({...good, email: "not-an-email"}), bad2 = await apply({...good, email: "x@example.org", about: "too short"}), bad3 = await apply({...good, email: "y@example.org", name: "J"});
   t(bad1.s === 400 && bad1.j.error, "bad email gives 400 (" + JSON.stringify(bad1.j) + ")");
   t(bad2.s === 400 && /Tell us a little more about your training\./.test(JSON.stringify(bad2.j)), "short about gives 400 with the message");

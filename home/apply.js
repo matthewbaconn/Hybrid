@@ -10,7 +10,7 @@
     "dialog.apd::backdrop{background:rgba(10,4,5,.72)}" +
     ".ap{padding:28px clamp(20px,4vw,36px) 30px;font-family:Archivo,'Helvetica Neue',Arial,sans-serif;text-align:left}" +
     ".ap-top{display:flex;justify-content:space-between;gap:16px;align-items:start}" +
-    ".ap h2{font-stretch:62%;font-weight:900;font-size:clamp(34px,5vw,48px);line-height:.95;margin:0;text-wrap:balance}" +
+    ".ap h2{font-stretch:62%;font-weight:900;font-size:clamp(34px,5vw,48px);line-height:.95;word-spacing:.12em;margin:0;text-wrap:balance}" +
     ".ap-x{flex:none;width:44px;height:44px;border-radius:999px;border:1.5px solid #3A2626;background:none;color:inherit;cursor:pointer;display:grid;place-items:center;padding:0}" +
     ".ap-x svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}" +
     ".ap-inline .ap-x,.ap-inline form .ap-top{display:none}.ap-inline{background:#211a1b;border:1px solid #3a2d2e;border-radius:20px;margin:22px 0 28px}.ap-inline>.ap{padding-top:24px}" +
@@ -18,7 +18,7 @@
     ".ap label{display:block;font-weight:600;font-size:15px;margin-bottom:16px}" +
     ".ap input,.ap select,.ap textarea{display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:13px 14px;font:400 16px/1.4 Archivo,'Helvetica Neue',Arial,sans-serif;color:#F7EFEE;background:#140A0B;border:1.5px solid #3A2626;border-radius:12px}" +
     ".ap textarea{resize:vertical;min-height:110px}" +
-    ".ap input:focus,.ap select:focus,.ap textarea:focus{outline:0;border-color:#FF6B6F}" +
+    ".ap input:focus-visible,.ap select:focus-visible,.ap textarea:focus-visible{outline:2px solid #FF6B6F;outline-offset:2px;border-color:#FF6B6F}" +
     ".ap .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}" +
     ".ap-err{color:#FF6B6F;font-weight:600;margin:-4px 0 14px}" +
     ".ap-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:999px;background:#BE383E;color:#fff;font:700 16px/1 Archivo,'Helvetica Neue',Arial,sans-serif;text-decoration:none;cursor:pointer}" +
