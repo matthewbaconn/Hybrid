@@ -13,11 +13,14 @@ import { fileURLToPath } from "node:url";
 import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";
+import { testKdf, pcIs, pcShape } from "./hq_pc.mjs";
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
 const KEYB = crypto.randomBytes(32), KEY = KEYB.toString("base64url");
 const PASS = "test-only-passcode-Zq81", BAD = "test-only-wrong-Zq82", KEYVAL = "TEST-value-123";
+const KDF = testKdf();                       // Vesper's public salts for the throwaway passcode (tests/hq_pc.mjs)
+const hasPc = c => pcIs(c, PASS, KDF);          // the command carries an answer made with PASS, and never the passcode itself
 const seal = (obj, aad) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", KEYB, iv); c.setAAD(Buffer.from(aad));
   const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]); return {iv: iv.toString("base64url"), ct: ct.toString("base64url")}; };
 const open = (env, aad) => { const b = Buffer.from(env.ct, "base64url"), d = crypto.createDecipheriv("aes-256-gcm", KEYB, Buffer.from(env.iv, "base64url")); d.setAAD(Buffer.from(aad)); d.setAuthTag(b.subarray(b.length - 16));
@@ -28,7 +31,7 @@ const iso = m => new Date(Date.now() - m * 60000).toISOString().slice(0, 19) + "
 // ---- Vesper's side, as in vesper/approvals.py and vesper/passcode.py ----
 const OWN = /\$\s*\d|\bspend|\bpay(ment)?\b|\bbuy\b|\bdelete|\bpost(s|ing)?\b|\bpublish/i;
 const now = () => Date.now() / 1000;
-const GATED_FREE = ["ship", "install", "hold", "decline", "read", "defer"];
+const GATED_FREE = ["install", "hold", "decline", "read", "defer"];
 function freshItems(){ const t = now() - 600;
   return {"install:367": {id: "install:367", kind: "install", n: 367, sha: "aaa367", title: "TEST Vesper upgrade: approvals", st: "waiting", at: t},
     "ship:190": {id: "ship:190", kind: "ship", n: 190, sha: "bbb190", title: "TEST HQ change that needs you", st: "waiting", at: t + 1},
@@ -50,15 +53,17 @@ async function run(){
   let apv = false, items = freshItems(), keysSaved = [], noList = false, longSay = "";
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const listing = () => Object.values(items).map(it => ({...it, own_tap: ownTap(it), sign: lineOf(it), upd: it.upd || it.at})).sort((a, b) => a.at - b.at);
-  // passcode.check(): not set refuses; locked refuses even a right one; wrong counts, five lock; right clears
+  // passcode.check(): not set refuses; locked refuses even a right one; no or malformed answer doesn't count; a wrong
+  // answer counts, five lock; a right one clears. Dec 3: HQ sends pc = {m, r} (made in the browser), never the passcode.
   function checkPw(c){ if (!PC.set) return "No passcode is set. Set it over SSH first";
     if (PC.locked > now()) return "The passcode is locked until " + hhmm(PC.locked);
-    if (typeof c.pw !== "string" || !c.pw) return "The passcode is needed for this";
-    if (c.pw !== PASS){ if (++PC.fails >= 5){ PC.fails = 0; PC.locked = now() + 900; return "That passcode isn't right. Too many wrong tries: locked until " + hhmm(PC.locked); } return "That passcode isn't right"; }
+    if ("pw" in c) return "The passcode itself was sent";
+    if (!pcShape(c) || pcShape(c) === "bad") return "The passcode is needed for this";
+    if (!hasPc(c)){ if (++PC.fails >= 5){ PC.fails = 0; PC.locked = now() + 900; return "That passcode isn't right. Too many wrong tries: locked until " + hhmm(PC.locked); } return "That passcode isn't right"; }
     PC.fails = 0; return ""; }
   const vesper = c => {
     if (c.t === "read" && c.q === "approvals" && noList) return;          // too big for the mailbox: no answer ever lands
-    if (c.t === "read" && c.q === "approvals") return say(c, "completed", {result: {title: "Approvals", lines: [], items: listing(), passcode: {set: PC.set, locked_until: PC.locked > now() ? PC.locked : 0},
+    if (c.t === "read" && c.q === "approvals") return say(c, "completed", {result: {title: "Approvals", lines: [], items: listing(), passcode: {set: PC.set, locked_until: PC.locked > now() ? PC.locked : 0, ...(PC.set ? {kdf: KDF} : {})},
       inbox: [{id: "n2", at: now() - 60, text: "TEST budget stop <b>bold</b>", kind: "budget", urgent: true, unread: true, tg: false},
               {id: "n1", at: now() - 600, text: "TEST installed #360\nline two", kind: "upgrade", urgent: false, unread: false, tg: false}]}});
     if (c.t === "read" && c.q === "preview"){ const it = items[c.id];
@@ -74,7 +79,7 @@ async function run(){
     if (c.t === "addkey"){ const why = checkPw(c); if (why) return say(c, "rejected", {say: why + ". Nothing was saved."}); keysSaved.push(c.name); return say(c, "completed", {say: c.name + " added. Vesper uses it from now on."}); }
     if (!GATED_FREE.includes(c.t)){ const why = checkPw(c); if (why) return say(c, "rejected", {say: why + ". Nothing ran."}); return say(c, "completed", {say: "Done."}); }
     say(c, "completed", {say: "Done."}); };
-  const tel = () => ({at: Math.round(now()) - 20, spend: {today: 0.5, cap: 5, limit: 5, paused: false, reason: "", month: 3, month_cap: 17}, ...(apv ? {apv: {v: 1, waiting: listing().filter(i => i.st === "waiting").length, passcode: PC.set,
+  const tel = () => ({at: Math.round(now()) - 20, spend: {today: 0.5, cap: 5, limit: 5, paused: false, reason: "", month: 3, month_cap: 17}, ...(apv && PC.set ? {pc_kdf: KDF} : {}), ...(apv ? {apv: {v: 1, waiting: listing().filter(i => i.st === "waiting").length, passcode: PC.set,
     w: listing().filter(i => i.st === "waiting").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: i.own_tap, sign: i.sign, url: i.kind === "card" ? "" : "https://github.com/x/y/pull/" + i.n}))}} : {})});
   const PRIV = {v: 1, t: iso(1), d: [], f: [], a: [], money: {today: 0.5, today_cap: 5}, inc: {rows: []}, x: {}, hq2: {mode: "normal", holds: [], approved: []}};
   const PULLS = [{number: 192, title: "TEST gate change", html_url: "https://github.com/matthewbaconn/Hybrid/pull/192", head: {ref: "claude/gate", sha: "eee192"}, draft: false, state: "open",
@@ -168,8 +173,8 @@ async function run(){
   const a1 = cmds.length; await page.click("[data-apyes='install:367']"); await answer(PASS);
   await settle(() => /HQ, passcode/.test((document.querySelector("#apv") || {}).textContent || ""));
   { const c = cmds.slice(a1).find(x => x.t === "approve");
-    check(c && c.pw === PASS && c.ids.join() === "install:367" && items["install:367"].st === "approved", "the right passcode is sealed into the approve command as pw and Vesper approves");
-    check(!(await page.evaluate(() => /pw/.test(JSON.stringify(HQ.S.sig.map(r => Object.keys(r.cmd || {})))))), "pw is dropped from the page's copy of the command once it is sealed");
+    check(c && hasPc(c) && c.ids.join() === "install:367" && items["install:367"].st === "approved", "the right passcode becomes an answer for this exact command (never the passcode itself) and Vesper approves");
+    check(!(await page.evaluate(() => /"pw"/.test(JSON.stringify(HQ.S.sig.map(r => Object.keys(r.cmd || {})))))), "the page's copy of the command never holds the passcode");
     check(await promptGone() && await clean("right", PASS), "the passcode is not left in the page, any field, storage or the offline queue after approving"); }
 
   // 4. Approve all: one prompt, one pw, installs + changes + ordinary cards, never the money card
@@ -178,7 +183,7 @@ async function run(){
   check(await prompt(), "Approve all opens one passcode prompt"); await answer(PASS);
   await settle(() => /Approved \d/.test((document.querySelector("#apres") || {}).textContent || ""));
   { const all = cmds.slice(b0).filter(c => c.t === "approve");
-    check(all.length === 1 && all[0].pw === PASS && !all[0].ids.includes("card:cd34") && all[0].ids.includes("ship:190") && all[0].ids.includes("card:ab12"), "Approve all sends ONE approve command with ONE pw, money card left out (" + all.map(c => c.ids.join(", ")).join(" | ") + ")");
+    check(all.length === 1 && hasPc(all[0]) && !all[0].ids.includes("card:cd34") && all[0].ids.includes("ship:190") && all[0].ids.includes("card:ab12"), "Approve all sends ONE approve command with ONE passcode answer, money card left out (" + all.map(c => c.ids.join(", ")).join(" | ") + ")");
     check(all[0] && all[0].ids.join() === "ship:190,ship:192,card:ab12,golive:300", "Approve all sends app changes first, then Vesper upgrades, then asks, then go-lives (" + (all[0] ? all[0].ids.join(", ") : "none") + ")");
     check(items["card:cd34"].st === "waiting" && items["ship:190"].st === "approved", "Vesper accepted it; the money card still waits");
     check(await clean("all", PASS), "nothing of the passcode is left after Approve all"); }
@@ -187,7 +192,7 @@ async function run(){
 
   // 5. the money card on its own; then Decline needs no passcode
   await page.click("[data-apyes='card:cd34']"); await answer(PASS); await page.waitForTimeout(900);
-  { const one = cmds.filter(c => c.t === "approve").pop(); check(one && one.ids.length === 1 && one.ids[0] === "card:cd34" && one.pw === PASS && items["card:cd34"].st === "approved", "a money card is approved on its own tap, with the passcode"); }
+  { const one = cmds.filter(c => c.t === "approve").pop(); check(one && one.ids.length === 1 && one.ids[0] === "card:cd34" && hasPc(one) && items["card:cd34"].st === "approved", "a money card is approved on its own tap, with the passcode"); }
   items["ship:192"] = {...freshItems()["ship:192"]};                  // Approve all took it; bring it back to test Decline
   await page.evaluate(() => HQ.v2.refreshApprovals());
   await settle(() => { const b = document.querySelector("[data-apno='ship:192']"); return !!b && !b.disabled; });
@@ -195,9 +200,9 @@ async function run(){
   check(!cmds.some(c => c.t === "decline"), "one tap arms Decline; nothing is sent yet");
   await page.click("[data-apno='ship:192']"); await page.waitForTimeout(800);
   { const dc = cmds.find(c => c.t === "decline");
-    check(dc && !("pw" in dc) && dc.ids[0] === "ship:192" && items["ship:192"].st === "declined" && await promptGone(), "the second tap declines with no passcode asked and none sent"); }
+    check(dc && !("pw" in dc) && !("pc" in dc) && dc.ids[0] === "ship:192" && items["ship:192"].st === "declined" && await promptGone(), "the second tap declines with no passcode asked and none sent"); }
   { const s0 = cmds.length; await page.evaluate(() => HQ.send({t: "hold", n: 77}, "hold 77")); await page.waitForTimeout(500);
-    check(await promptGone() && cmds.slice(s0).some(c => c.t === "hold" && !("pw" in c)), "hold needs no passcode"); }
+    check(await promptGone() && cmds.slice(s0).some(c => c.t === "hold" && !("pw" in c) && !("pc" in c)), "hold needs no passcode"); }
 
   // 6. add a key: the value leaves the screen BEFORE the prompt; the passcode rides with it; neither stays
   await page.fill("#ap-kname", "meta_ads_token"); await page.fill("#ap-kval", KEYVAL);
@@ -205,7 +210,7 @@ async function run(){
   check(await page.inputValue("#ap-kval") === "" && !(await page.evaluate(() => document.documentElement.outerHTML)).includes("TEST-value-123"), "the key's value is already off the screen while the prompt is open");
   await answer(PASS); await wait(() => /META_ADS_TOKEN added/.test(document.querySelector("#toast").textContent));
   { const ak = cmds.find(c => c.t === "addkey");
-    check(ak && ak.name === "META_ADS_TOKEN" && ak.value === KEYVAL && ak.pw === PASS && keysSaved.includes("META_ADS_TOKEN"), "Add a key: the name goes upper-case, the sealed command carries the value and pw, and Vesper saves it");
+    check(ak && ak.name === "META_ADS_TOKEN" && ak.value === KEYVAL && hasPc(ak) && keysSaved.includes("META_ADS_TOKEN"), "Add a key: the name goes upper-case, the sealed command carries the value and an answer bound to it, and Vesper saves it");
     check(await clean("key", KEYVAL, PASS), "the key's value and the passcode are never kept on the device");
     check(!(await page.evaluate(() => HQ.S.out.some(r => /approve|addkey|decline/.test(r.cmd && r.cmd.t)))), "approvals never enter the offline queue"); }
 
@@ -214,7 +219,7 @@ async function run(){
     await prompt(); await page.click("#pw-ov .pw-no"); check((await p) === "none" && !cmds.slice(s0).some(x => x.t === "text"), "a Tier 2 change: Cancel sends nothing");
     const q = page.evaluate(() => HQ.send({t: "text", text: "TEST hello vesper"}, "Tell Vesper hello").then(r => r ? r.st : "none")); await answer(PASS); await q; await page.waitForTimeout(400);
     const c = cmds.slice(s0).find(x => x.t === "text");
-    check(c && c.pw === PASS && await clean("t2", PASS) && !(await page.evaluate(() => JSON.stringify(HQ.S.out.filter(r => r.mem)) + localStorage.getItem("hq-out")).then(s => s.includes(PASS))), "a Tier 2 change carries pw, is kept in memory only and never stored for a retry"); }
+    check(c && hasPc(c) && await clean("t2", PASS) && !(await page.evaluate(() => JSON.stringify(HQ.S.out.filter(r => r.mem)) + localStorage.getItem("hq-out")).then(s => s.includes(PASS))), "a Tier 2 change carries the passcode answer, is kept in memory only and never stored for a retry"); }
 
   // 8. the Ship Gate's Approve goes through the passcode
   items["ship:192"] = {...freshItems()["ship:192"]}; await page.waitForTimeout(1500); await page.evaluate(() => HQ.v2.refreshApprovals());
@@ -225,7 +230,7 @@ async function run(){
   noList = true;              // Dec 2, 10:23 PM: the list asked for after his tap is slow (here it never comes), so the one on screen is from before it
   await page.click(yes); await page.waitForTimeout(100); await page.click(yes); await answer(PASS); await page.waitForTimeout(1200);
   const ga = cmds.slice(g0).find(c => c.t === "approve" || c.t === "ship");
-  check(ga && ga.t === "approve" && ga.ids[0] === "ship:192" && ga.pw === PASS && items["ship:192"].st === "approved", "Ship Gate Approve on a NEEDS MATTHEW change goes through the passcode, not a bare SHIP IT");
+  check(ga && ga.t === "approve" && ga.ids[0] === "ship:192" && hasPc(ga) && items["ship:192"].st === "approved", "Ship Gate Approve on a NEEDS MATTHEW change goes through the passcode, not a bare SHIP IT");
   await settle(() => !HQ.S.sig.some(r => r.op === "approve" && !HQ.FINAL.includes(r.st)));
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
   { const L = await page.evaluate(() => HQ.v2.approvals()), it = L && L.items.find(i => i.id === "ship:192");
@@ -245,7 +250,7 @@ async function run(){
     const s0 = cmds.length; await page.click("[data-ap=all]"); await answer(PASS);
     for (let k = 0; k < 20 && items["install:410"].st === "waiting"; k++){ await sync(); await page.waitForTimeout(500); }
     const a = cmds.slice(s0).find(c => c.t === "approve");
-    check(a && a.ids.join() === "install:410" && a.pw === PASS && items["install:410"].st === "approved", "that one passcode approves #410's exact head and Vesper accepts it");
+    check(a && a.ids.join() === "install:410" && hasPc(a) && items["install:410"].st === "approved", "that one passcode approves #410's exact head and Vesper accepts it");
     await settle(() => /Installing #384/.test((document.querySelector("#apres") || {}).textContent || ""));
     const r = await page.evaluate(() => { const e = document.querySelector("#apres"); return e ? {tag: e.tagName, h: e.getBoundingClientRect().height, s: e.textContent} : null; });
     check(r && r.tag === "DETAILS" && r.h < 140 && /Approved 1\./.test(r.s), "a long batch answer folds to one short line on the phone (" + (r ? r.tag + " " + Math.round(r.h) + "px" : "none") + ")"); }
@@ -270,12 +275,12 @@ async function run(){
   { const s0 = cmds.length; await page.click("[data-apyes='install:391']"); await answer(PASS);
     for (let k = 0; k < 20 && items["install:391"].st === "waiting"; k++){ await sync(); await page.waitForTimeout(500); }
     const a = cmds.slice(s0).find(c => c.t === "approve");
-    check(a && a.ids.length === 1 && a.ids[0] === "install:391" && a.pw === PASS && items["install:391"].st === "approved", "short list: Approve with the passcode works"); }
+    check(a && a.ids.length === 1 && a.ids[0] === "install:391" && hasPc(a) && items["install:391"].st === "approved", "short list: Approve with the passcode works"); }
   { await page.waitForTimeout(2500); await sync(); await wait(() => /Approve all 3/.test((document.querySelector("[data-ap=all]") || {}).textContent || ""), null, 15000);
     const s0 = cmds.length; await page.click("[data-ap=all]"); await answer(PASS);
     for (let k = 0; k < 20 && items["install:392"].st === "waiting"; k++){ await sync(); await page.waitForTimeout(500); }
     const a = cmds.slice(s0).filter(c => c.t === "approve");
-    check(a.length === 1 && a[0].ids.join() === "ship:227,install:386,install:392" && a[0].pw === PASS && items["card:ef56"].st === "waiting",
+    check(a.length === 1 && a[0].ids.join() === "ship:227,install:386,install:392" && hasPc(a[0]) && items["card:ef56"].st === "waiting",
       "short list: Approve all takes one passcode, app change first then upgrades by number, Vesper's ask left for the full list (" + a.map(c => c.ids.join(", ")).join(" | ") + ")"); }
   noList = false; await page.evaluate(() => HQ.v2.refreshApprovals());
   await wait(() => /TEST card words/.test(document.querySelector("#t-approvals").textContent), null, 15000);
@@ -318,6 +323,9 @@ async function run(){
       document.body.style.paddingBottom = ""; b.style.maxWidth = ""; scrollTo(0, 0); return out; }, tab);
     check(r.redrawn && r.total > 5 && r.kept >= 0.9 * r.total && Math.abs(r.y - r.y0) < 2 && r.y0 > 0 && r.beats && r.bl2 === r.bl,
       `${tab}: on a phone, a redraw keeps the page where he scrolled it and its elements in place (${r.kept}/${r.total} kept, scroll ${r.y0}→${r.y}, dots strip ${r.bl}→${r.bl2}${r.redrawn ? "" : ", nothing redrew"})`); }
+  { const sent = JSON.stringify(cmds) + bodies.join("") + urls.join("");
+    check(cmds.some(c => c.pc) && !sent.includes(PASS) && !sent.includes(BAD) && !cmds.some(c => "pw" in c),
+      "the passcode never leaves the page: no command Vesper received, request body or URL holds it, right or wrong"); }
   check(!cErr.length, "no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : ""));
   await browser.close();
 }

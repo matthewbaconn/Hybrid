@@ -166,12 +166,12 @@ async function post(rec){
   const K = await keys(); if (!K){ rec.st = "locked"; return; }
   if (S.box.on === false){ rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); return; }
   try { rec.env = rec.env || await seal(rec.cmd, "mileset-hq-cmd-v1");        // a retry resends the same sealed command and id
-    if (rec.cmd && rec.cmd.pw !== undefined){ const {pw, ...rest} = rec.cmd; rec.cmd = rest; }   // the passcode is gone from this page the moment it is sealed
+    if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; }   // the passcode answer is gone from this page the moment it is sealed
     const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...rec.env})});
     if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); }
     else if (!r.ok) throw new Error("http " + r.status); else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
   catch(e){ rec.st = "offline"; }
-  finally { if (rec.cmd && rec.cmd.pw !== undefined){ const {pw, ...rest} = rec.cmd; rec.cmd = rest; } } }
+  finally { if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; } } }
 /** Send Vesper a command. The screen updates at once (optimistic); Vesper's confirmation follows. */
 async function send(cmd, label){
   if (blocked(cmd)){ toast("Paused: today's spend cap is reached, so changes from HQ wait. Hold still works; lift the pause in Telegram.", "warn"); return null; }
@@ -180,9 +180,11 @@ async function send(cmd, label){
     if (!keyStr() || !crypto.subtle){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
     if (S.box.on === false){ toast("HQ's command link is off right now, so this can't go through yet.", "warn"); return null; }
     if (navigator.onLine === false){ toast("You're offline. Changes that need your passcode aren't queued: try again when you're back.", "warn"); return null; }
+    if (!pcKdf()){ toast(PC_WAIT, "warn"); return null; }
     pw = await askPasscode(label || phrase(cmd)); if (pw === null){ toast("Cancelled. Nothing was sent.", "warn"); return null; } }
   const id = uuid(), rec = {id, at: Date.now(), label: label || phrase(cmd), st: "sending", tier: tier(cmd), ...(pw !== null ? {mem: true} : {})};
-  rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd, ...(pw !== null ? {pw} : {})}; pw = null;   // "id" too: the Vesper installed before tiers still answers
+  rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd};   // "id" too: the Vesper installed before tiers still answers
+  if (pw !== null){ const pc = await pcAnswer(pw, rec.cmd); pw = null; if (!pc){ toast(PC_WAIT, "warn"); return null; } rec.cmd.pc = pc; }
   S.out.unshift(rec); S.out = S.out.slice(0, 40);
   if (cmd.t === "focus") opt("mode", cmd.mode); if (cmd.t === "ship") opt("ship:" + cmd.n, 1); if (cmd.t === "hold") opt("hold:" + cmd.n, 1); if (cmd.t === "unhold") opt("hold:" + cmd.n, 0);
   if (cmd.t === "defer") opt("defer:" + cmd.key, Date.now() + 864e5); if (cmd.t === "greenlight") opt("green:" + cmd.n, 1);
@@ -202,13 +204,42 @@ let toastFn = () => {}; const toast = (t, kind) => toastFn(t, kind);
 
 // ---------- Owner passcode (Dec 3): HQ can say yes, but only with the passcode he typed for that one action ----------
 // Stark drives his signed-in Chrome, which holds the HQ key, so the key alone must never approve anything. Approving,
-// saving a key for Vesper, and every Tier 2 change carries the owner passcode as `pw` INSIDE the sealed command (never in
-// a URL). It is asked for each action: never remembered, never kept in storage, a variable, or the page after it is sealed.
+// saving a key for Vesper, and every Tier 2 change carries an answer made from the owner passcode INSIDE the sealed command.
+// Dec 3 (second review): the passcode itself never leaves this page. pcAnswer derives two keys from it in the browser
+// (PBKDF2-SHA256 with the public salts Vesper publishes) and sends only `pc: {m, r}`, two HMACs of this exact command (its
+// id, time, action and values), so an answer can't be reused for another command or replayed later. It is asked for each
+// action: never remembered, never kept in storage, and dropped as soon as the answer is made.
 // Vesper checks it (vesper/passcode.py) and says plainly when it is wrong or locked. These commands live in memory only:
 // never written to this device's storage, never queued offline, never copied for Telegram (a key's value is dropped once sent).
-const PW_FREE = ["ship", "install", "hold", "decline"];     // ship and install keep their own gate; hold and decline only stop things
+const PW_FREE = ["install", "hold", "decline"];             // install keeps its own gate; hold and decline only stop things (SHIP IT needs the passcode)
 /** true when this command must carry the passcode: approve, addkey and every other change (Tier 2). Reads and defers don't. */
 const needsPw = cmd => cmd.t === "approve" || cmd.t === "addkey" || (tier(cmd) === 2 && !PW_FREE.includes(cmd.t));
+const PC_TAG = "mileset-hq-approve-v1", PC_WAIT = "Vesper hasn't sent its passcode settings yet (or the passcode isn't set). Try again in a minute.";
+const PC_FIELDS = ["act", "budget", "id", "key", "mode", "n", "name", "op", "text", "title", "v", "val", "what"];   // = vesper/hqbox.py PC_FIELDS
+const pcOk = k => !!(k && k.alg === "PBKDF2-SHA256" && Number.isInteger(k.it) && k.it >= 100000 && k.it <= 5e6 && typeof k.vs === "string" && typeof k.rs === "string" && k.vs && k.rs);
+/** Vesper's public passcode settings (salts and rounds, nothing secret): from the minute heartbeat, else the last full
+ *  Approvals list. null when none (passcode not set, or a Vesper from before Dec 3). */
+function pcKdf(){ const t = S.tel && S.tel.pc_kdf; if (pcOk(t)) return t;
+  const a = S.tel && S.tel.apv && S.tel.apv.kdf; if (pcOk(a)) return a;
+  for (const r of S.reads){ const k = r && r.result && r.result.passcode && r.result.passcode.kdf; if (pcOk(k)) return k; }
+  return null; }
+const pcHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, "0")).join("");
+const pcEnc = t => new TextEncoder().encode(t);
+/** the exact text Vesper checks for this command (vesper/approvals.py challenge_text + hqbox.py pc_text) */
+async function pcText(c){ let lines;
+  if (c.t === "approve") lines = (Array.isArray(c.signs) ? c.signs : []).map(String).sort();
+  else if (c.t === "addkey") lines = [String(c.name || "").trim().toUpperCase() + "|" + pcHex(await crypto.subtle.digest("SHA-256", pcEnc(String(c.value))))];
+  else lines = PC_FIELDS.filter(k => typeof c[k] === "string" || Number.isInteger(c[k])).map(k => k + "=" + c[k]).sort();
+  return [PC_TAG, String(c.command_id || c.id || ""), String(Math.trunc(+c.ts || 0)), String(c.t || "")].concat(lines).join("\n"); }
+async function pcMac(pw, salt, it, text){
+  const base = await crypto.subtle.importKey("raw", pcEnc(pw.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: Uint8Array.from(atob(salt), x => x.charCodeAt(0)), iterations: it}, base, 256);
+  const k = await crypto.subtle.importKey("raw", bits, {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
+  return pcHex(await crypto.subtle.sign("HMAC", k, pcEnc(text))); }
+/** {m, r} for this command from the typed passcode, or null when Vesper's settings aren't here or the browser can't. */
+async function pcAnswer(pw, cmd){ const k = pcKdf(); if (!k || !pw || !crypto.subtle) return null;
+  try { const t = await pcText(cmd); const [m, r] = await Promise.all([pcMac(pw, k.vs, k.it, t), pcMac(pw, k.rs, k.it, t)]); return {m, r}; }
+  catch(e){ return null; } }
 let pwBox = null;
 /** The passcode prompt: a modal that asks for the passcode for ONE action. Resolves to the typed text, or null when he
  *  cancels. The field is emptied and the whole prompt removed from the page before the answer is handed back. Opened
@@ -246,10 +277,12 @@ async function sendSigned(cmd, label){
   if (S.box.on === false){ toast("HQ's command link is off right now, so this can't go through yet.", "warn"); return null; }
   if (navigator.onLine === false){ toast("You're offline. Approvals aren't queued: try again when you're back.", "warn"); return null; }
   let pw = null;
-  if (needsPw(cmd)){ pw = await askPasscode(label); if (pw === null){ toast("Cancelled. Nothing was sent.", "warn"); return null; } }
+  if (needsPw(cmd)){ if (!pcKdf()){ toast(PC_WAIT, "warn"); return null; }
+    pw = await askPasscode(label); if (pw === null){ toast("Cancelled. Nothing was sent.", "warn"); return null; } }
   const id = uuid(), ts = Date.now(), rec = {id, at: ts, label, st: "sending", tier: 2, mem: true, op: cmd.t};
   if (!(await keys())){ pw = null; toast("Open HQ from Vesper's private link first.", "warn"); return null; }
-  rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd, ...(pw !== null ? {pw} : {})}; pw = null;
+  rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd};
+  if (pw !== null){ const pc = await pcAnswer(pw, rec.cmd); pw = null; if (!pc){ toast(PC_WAIT, "warn"); return null; } rec.cmd.pc = pc; }
   S.sig.unshift(rec); S.sig = S.sig.slice(0, 20); emit();
   await post(rec);
   if (rec.cmd.value != null) rec.cmd = {...rec.cmd, value: undefined};          // a key's value never stays on this device
@@ -333,6 +366,6 @@ function model(){
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
           feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, askPasscode, needsPw, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, askPasscode, needsPw, pcText, pcAnswer, pcKdf, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();

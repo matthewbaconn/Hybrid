@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";
+import { testKdf, pcIs } from "./hq_pc.mjs";
 import { SRCH } from "./hq_search_fixture.mjs";   // Search on Google (hq/search.js)
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
 // Mail desk pictures also go into the CI log as JPEG text (test data only), so a session that can't download artifacts can still show them.
@@ -77,14 +78,18 @@ const PUB = {v: 1, t: iso(1), ok: true, r: [["worker", "i", iso(20), iso(-37), 7
 // Passcode stand-in (Dec 3): a change sent from HQ now asks for the owner passcode in a prompt. This init script answers
 // that prompt like a person would (types the throwaway passcode below, taps Confirm); window.__pwNo = true makes the next
 // prompt get Cancel instead. window.__pwAsks counts prompts; tests/hq_approvals.mjs covers the prompt itself in depth.
-const PW = "test-only-passcode-Zq81";
+const PW = "test-only-passcode-Zq81", KDF = testKdf();
 const FACE = pw => { window.__pwAsks = 0; window.__pwSeen = [];
   new MutationObserver(() => { const ov = document.getElementById("pw-ov"); if (!ov || ov.dataset.seen) return; ov.dataset.seen = "1"; window.__pwAsks++;
     const i = ov.querySelector("input"); window.__pwSeen.push(i.type + "|" + i.autocomplete);
     setTimeout(() => { if (window.__pwNo){ window.__pwNo = false; ov.querySelector(".pw-no").click(); } else { i.value = pw; ov.querySelector(".pw-go").click(); } }, 20); })
     .observe(document, {childList: true, subtree: true}); };
-const FACECHECK = ([cs, pw]) => { const ch = cs.filter(c => HQ.tier(c) === 2 && !["ship", "install", "hold", "decline"].includes(c.t));
-  return {n: ch.length, bad: ch.filter(c => c.pw !== pw || c.pk || c.pkw).length, reads: cs.filter(c => (c.t === "read" || c.t === "hold" || c.t === "ship") && ("pw" in c || c.pk)).length, ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}; };
+// Dec 3: HQ never sends the passcode: a change carries pc = {m, r}, made in the browser from the passcode and Vesper's
+// public salts (pc_kdf in the heartbeat). faceCheck checks every sealed command the way Vesper does (tests/hq_pc.mjs).
+const faceCheck = async (page, cs, pw) => { const tiers = await page.evaluate(cs => cs.map(c => HQ.tier(c)), cs);
+  const ch = cs.filter((c, i) => tiers[i] === 2 && !["install", "hold", "decline"].includes(c.t)), seen = await page.evaluate(() => ({ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}));
+  return {n: ch.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
+    reads: cs.filter(c => (c.t === "read" || c.t === "hold") && ("pw" in c || "pc" in c || c.pk)).length, ...seen}; };
 
 async function run(name, ctxOpt, phone){
   PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
@@ -99,7 +104,7 @@ async function run(name, ctxOpt, phone){
   let evs = [[iso(4), "duet", "content", "Claude Code: wrote this week's Reel captions"], [iso(5), "stark", "browser", "Instagram post failed: upload didn't go through"],
     [iso(30), "vesper", "outreach", "Sent 3 founding invites, one to test.runner@example.com"], [iso(50), "mac", "research", "Checked run club pages for new sign-up links"],
     [iso(70), "vesper", "member_email", "Day 1 nudge went to 2 new members"]];
-  const tel = () => ({ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
+  const tel = () => ({pc_kdf: KDF, ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
   const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed, active_d7: 7},
     activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
     stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
@@ -233,7 +238,7 @@ async function run(name, ctxOpt, phone){
   check(/Tap again to approve/.test(await txt('#gate .item:has-text("TEST held change")')) && !cmds.some(c => c.t === "ship"), T("one tap arms Approve; nothing is sent yet"));
   await page.locator('#gate .item:has-text("TEST held change") [data-dec=yes]').click();
   await wait(() => !/TEST held change/.test(document.querySelector("#gate .gate").textContent.split("Approved")[0]));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
   check(cmds.some(c => c.t === "ship" && c.n === 1), T("second tap hands Approve to Vesper as a sealed ship command (Vesper's own approval path)"));
   check(/Approved app change #1/.test(await txt("#gate")), T("the decision shows as sent, and the card leaves the gate"));
   const em = page.locator('#gate .item:has-text("Email to Ana") [data-dec=no]'); await em.click(); await page.waitForTimeout(100); await page.locator('#gate .item:has-text("Email to Ana") [data-dec=no]').click();
@@ -455,10 +460,10 @@ async function run(name, ctxOpt, phone){
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
   check(await page.locator("#tools .row").count() === 22 && /Count members with no first workout/.test(await txt("#tools")) && /Stage the \$5\.00\/day Meta ad/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")) && !/_/.test(await txt("#tools")), T("System: every Vesper tool in plain words with a live status"));
   check(/Mac/.test(await txt("#devices")) && /Stark/.test(await txt("#devices")) && /Govee/.test(await txt("#devices")) && /Live/.test(await txt("#mailbox")), T("System: device controls and the encrypted mailbox"));
-  const n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(400);
+  const n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(1200);
   check(cmds.length === n0 + 1 && /control_govee/.test(cmds[cmds.length - 1].text), T("a device button only asks Vesper (which confirms before anything runs)"));
-  { const f = await page.evaluate(FACECHECK, [cmds, PW]);
-    check(f.n >= 3 && f.bad === 0 && f.reads === 0 && f.asks >= 1, T(`every change sent from HQ carries the owner passcode as pw inside the sealed command; reads, hold and ship send none (${f.n} changes, ${f.bad} wrong)`));
+  { const f = await faceCheck(page, cmds, PW);
+    check(f.n >= 3 && f.bad === 0 && f.reads === 0 && f.asks >= 1, T(`every change sent from HQ carries an answer made from the owner passcode (never the passcode) inside the sealed command; reads and hold send none (${f.n} changes, ${f.bad} wrong)`));
     check(f.ok, T("every passcode prompt from HQ is a password field with autocomplete off"));
     const a0 = await page.evaluate(() => window.__pwAsks), n1 = cmds.length; await page.evaluate(() => { window.__pwNo = true; });
     await page.click('[data-govee=off]'); await page.waitForTimeout(400);
