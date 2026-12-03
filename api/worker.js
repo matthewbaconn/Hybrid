@@ -887,7 +887,7 @@ async function wakeUp(env, userId, date){
     const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
     if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
     // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
-    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: sessionsText(U, L.date, fbk), date: L.date, seed: userId});
+    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: sessionsText(U, L.date, fbk), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId});
     await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
     await once(env, userId, "morning", L.date);   // no second morning reminder
   }
