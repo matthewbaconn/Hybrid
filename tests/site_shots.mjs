@@ -14,8 +14,7 @@ for (const [name, vp, mob] of [["phone", {width: 390, height: 844}, true], ["des
   const ctx = await b.newContext({viewport: vp, deviceScaleFactor: mob ? 2 : 1, isMobile: mob, hasTouch: mob}), p = await ctx.newPage();
   p.on("pageerror", e => { console.log(name + " page error: " + e.message); bad++; });
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { if (/\/api\/apply/.test(r.request().url())){ posted++; return r.fulfill({json: {ok: true}, headers: {"Access-Control-Allow-Origin": "*"}}); } return r.fulfill({json: {left: 82}, headers: {"Access-Control-Allow-Origin": "*"}}); });
-  await p.route(/app\.milesetapp\.com\/brand/, r => r.abort());
-  await p.goto("http://localhost:8093/", {waitUntil: "load"}); await wait(1600);
+  await p.goto("http://localhost:8093/", {waitUntil: "load"}); await p.addStyleTag({content: "html{scroll-behavior:auto!important}"}); await wait(1600);
   await p.screenshot({path: path.join(out, name + "-1-top.png")});
   console.log(name + " sideways overflow: " + await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) + "px");
   if (after){
@@ -32,7 +31,7 @@ for (const [name, vp, mob] of [["phone", {width: 390, height: 844}, true], ["des
   await wait(800);
   await p.screenshot({path: path.join(out, name + "-9-full.png"), fullPage: true});
   if (after){
-    await p.evaluate(() => document.getElementById("ambassadors").scrollIntoView({block: "start"})); await wait(500);
+    await p.evaluate(() => document.getElementById("ambassadors").scrollIntoView({block: "start"})); await wait(1200);
     await p.screenshot({path: path.join(out, name + "-4-ambassadors.png")});
     await p.click("#applybtn"); await p.waitForSelector("dialog.apd[open]", {timeout: 8000}); await wait(500);
     await p.screenshot({path: path.join(out, name + "-5-form.png")});
@@ -41,7 +40,7 @@ for (const [name, vp, mob] of [["phone", {width: 390, height: 844}, true], ["des
     await wait(3200); await p.screenshot({path: path.join(out, name + "-6-form-filled.png")});
     await p.click("dialog [type=submit]"); await p.waitForSelector("dialog .ap-done:not([hidden])", {timeout: 8000}); await wait(400);
     await p.screenshot({path: path.join(out, name + "-7-form-sent.png")});
-    await p.goto("http://localhost:8093/ambassadors", {waitUntil: "load"}); await wait(1500);
+    await p.goto("http://localhost:8093/ambassadors", {waitUntil: "load"}); await p.addStyleTag({content: "html{scroll-behavior:auto!important}"}); await wait(1500);
     await p.evaluate(() => document.getElementById("apply").scrollIntoView({block: "start"})); await wait(400);
     await p.screenshot({path: path.join(out, name + "-8-ambassadors-page.png")});
   }
