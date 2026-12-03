@@ -231,4 +231,76 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
     t(["E", "M", "H", "T", "I", "R", "G"].every(k => (Array.isArray(P[k]) ? P[k][0] : P[k]) >= 180), g + " typed as " + sec + " s never plans a pace under 3:00/mi");
   }
 }
+// Paces that update from logged runs (Dec 2, Matthew: "Build it"): applyAuto / autoPaces
+{
+  const today = "2026-12-02";
+  const prof = {goal: "half", raceDate: "2027-01-10", days: [1, 3, 5, 6], longDay: 6, weekly: 25, longest: 9, prDist: "10k", prSec: 3000, start: "2026-09-21", built: "2026-10-24", age: 30};
+  const mk = (x = {}) => HP.buildPlan({...prof, ...x}, today), base = mk();
+  const runsLike = (pl, {wk = .96, rpe = 6, easyDrift = 0, hr = 145, from = "2026-10-24", extra = {}} = {}) => {
+    const out = []; let n = 0;
+    for (const w of pl.weeks) for (const d of w.days){ if (d.date >= today || d.date < from) continue; d.sessions.forEach(s => {
+      if (s.type === "workout" && !s.base && HP.PACE_KEYS.includes(s.k)){ const t = Math.round(pl.P[s.k] * wk), e = Math.round(pl.P.E[0]);
+        const laps = [[1609.34, e], [1609.34, t], [1609.34, t], [1609.34, e]]; out.push({id: "w" + n++, date: d.date, type: "run", mi: 4, minutes: Math.round((2 * e + 2 * t) / 60), laps, rpe, source: "garmin", ...extra}); }
+      else if (s.type === "easy" || s.type === "long"){ const k = HP.daysBetween(from, d.date) / 7, pc = (pl.P.E[0] + pl.P.E[1]) / 2 * (1 - easyDrift * k), mi = s.mi || 4;
+        out.push({id: "e" + n++, date: d.date, type: "run", mi, minutes: Math.round(mi * pc / 60), avg_hr: hr, source: "garmin", ...extra}); }
+    }); }
+    return out;
+  };
+  const fast = runsLike(base), A = HP.applyAuto(mk(), fast, today);
+  t(A.P.M < A.P0.M && A.P.E[0] < A.P0.E[0] && A.P.I < A.P0.I && A.pred.half < A.pred0.half, "workouts 4% under target at a comfortable effort make every pace faster");
+  t(A.auto.changes.length >= 2 && A.auto.changes.every(c => c.to >= c.from * (1 - .015) - .01), "paces move at most 1.5% faster in a week (" + A.auto.changes.length + " weekly updates)");
+  t(A.auto.changes.every(c => HP.dow(c.date) === 0 && c.date > prof.built), "training updates land on Mondays, after the day the plan was set up");
+  t(/workouts came in faster/.test(A.auto.last.why), "the note says why: " + A.auto.last.why);
+  t(A.P.M >= A.P0.M * (1 - .08), "never more than 8% faster without a race");
+  const B = HP.applyAuto(A, fast, today);
+  t(B.P.M === A.P.M && B.P0 === A.P0, "running it again with the same runs gives the same paces (no compounding)");
+  const off = HP.applyAuto(mk({autoPace: false}), fast, today);
+  t(off.P.M === off.P0.M && off.auto.on === false, "profile.autoPace false keeps the setup paces");
+  const none = HP.applyAuto(mk(), [], today);
+  t(none.P.M === none.P0.M && !none.auto.last, "no runs: paces stay as set up");
+  const goalP = HP.applyAuto(mk({goalSec: 6300}), fast, today);
+  t(goalP.P.G === goalP.P0.G, "a typed goal time keeps its goal pace");
+  // slower and tired
+  const slow = HP.applyAuto(mk(), runsLike(base, {wk: 1.05, rpe: 9}), today);
+  t(slow.P.M > slow.P0.M && /slower than target/.test(slow.auto.last.why), "workouts 5% over target at 9/10 ease the paces");
+  t(slow.auto.changes.every(c => c.to <= c.from * 1.02 + .01), "easing is at most 2% a week");
+  // easy runs only, faster at the same heart rate
+  const hrOnly = runsLike(base, {wk: 1, easyDrift: .01}).filter(a => a.id[0] === "e");
+  const H = HP.applyAuto(mk(), hrOnly, today);
+  t(H.P.M < H.P0.M && /same heart rate/.test(H.auto.last.why), "easy runs getting quicker at the same heart rate tighten paces");
+  const H2 = HP.applyAuto(mk(), runsLike(base, {wk: 1, easyDrift: 0}).filter(a => a.id[0] === "e"), today);
+  t(H2.P.M === H2.P0.M, "steady easy runs at the same heart rate change nothing");
+  // bad data is ignored
+  const tm = HP.applyAuto(mk(), runsLike(base, {extra: {venue: "treadmill"}}), today);
+  t(tm.P.M === tm.P0.M, "treadmill runs are ignored");
+  const hilly = HP.applyAuto(mk(), runsLike(base, {extra: {elev_ft: 900}}), today);
+  t(hilly.P.M === hilly.P0.M, "hilly runs (over 50 ft per mile) are ignored");
+  const glitch = HP.applyAuto(mk(), runsLike(base, {wk: .4}), today);
+  t(glitch.P.M === glitch.P0.M, "reps at an impossible pace (GPS glitch) are ignored");
+  const dup = fast.concat(fast.map(a => ({...a, id: "s" + a.id, source: "strava"})));
+  t(HP.applyAuto(mk(), dup, today).P.M === A.P.M, "a run synced from both Garmin and Strava counts once");
+  const before = HP.applyAuto(mk({built: "2026-11-30"}), fast, today);
+  t(before.P.M === before.P0.M, "runs from before the plan was set up don't count");
+  const walks = HP.applyAuto(mk(), hrOnly.map(a => ({...a, minutes: Math.round(a.mi * 19)})), today);
+  t(walks.P.M === walks.P0.M, "walks and stop-start runs are ignored");
+  // races and time trials
+  const sat = "2026-11-28", race = (x) => ({id: "r1", date: sat, type: "run", mi: 3.12, minutes: 22, name: "Turkey Trot", tag: "race", source: "garmin", ...x});
+  const R = HP.applyAuto(mk(), [race()], today), want = HP.riegel(22 * 60, 3.107, 26.219) / 26.219;
+  t(Math.abs(R.P.M - want) < .5 && R.auto.last.date === "2026-11-29" && /5K in 22:00/.test(R.auto.last.why), "a 22:00 5K race resets fitness the next day, past the weekly cap (marathon pace " + HP.fmtPace(R.P.M) + ")");
+  t(HP.applyAuto(mk(), [race({tag: null, name: "Morning run"})], today).P.M === base.P.M, "a fast run that isn't a race doesn't reset fitness");
+  const slowRace = HP.applyAuto(mk(), [race({minutes: 26})], today);
+  t(slowRace.P.M > base.P.M && slowRace.P.M <= base.P.M * 1.05 + .01, "a slower race eases paces by half the gap, at most 5%");
+  t(HP.applyAuto(mk(), [race({minutes: 15})], today).P.M === base.P.M, "a race result more than 20% off is treated as bad data");
+  t(HP.applyAuto(mk(), [{id: "x", date: "2026-11-29", type: "run", mi: 13.15, minutes: 105, name: "Half marathon race", source: "strava"}], today).P.M < base.P.M, "a half marathon named as a race counts (1:45 beats the 1:50 prediction)");
+  // no watch: effort only
+  const feel = runsLike(base).filter(a => a.id[0] === "w").map(a => ({...a, laps: null, avg_hr: null, rpe: 3}));
+  const F = HP.applyAuto(mk(), feel, today);
+  t(F.P.M < F.P0.M && /felt easier/.test(F.auto.last.why), "with no watch, workouts that felt easy (3/10) nudge paces faster");
+  // feedback grades against the new paces, so the old per-workout nudge doesn't double up
+  const sum = o => Object.values(o).reduce((x, v) => x + Math.abs(v), 0), fbk = HP.feedback(A, fast, today), fb0 = HP.feedback(mk(), fast, today);
+  t(sum(fbk.offs) < sum(fb0.offs), "after the update, the per-workout nudges shrink instead of stacking on top (" + JSON.stringify(fbk.offs) + " vs " + JSON.stringify(fb0.offs) + " before)");
+  // multisport plans keep working
+  const tri = HP.buildPlan({goal: "tri_olympic", raceDate: "2027-04-11", days: [0, 1, 3, 5, 6], longDay: 6, hours: 6, weekly: 15, start: "2026-10-26", built: "2026-10-26"}, today);
+  t(HP.applyAuto(tri, [], today).P.G === tri.P.T, "a triathlon plan with no runs keeps its paces");
+}
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

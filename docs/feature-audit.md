@@ -68,6 +68,7 @@ first workout (below).
 - Rough night: easier options as buttons.
 - Heat: outdoor paces slowed for temperature and dew point.
 - Pace feedback: paces adjust from how recent workouts went; an extra rep when they came in fast.
+- Paces that follow your runs (Dec 2): every Monday the fitness behind all paces is re-scored from logged and synced runs (workouts vs target and effort, easy runs pace x heart rate or typed effort), max 1.5% faster / 2% slower a week and 8% overall; a race or time trial resets it right away; treadmill, trail, hilly, walk and glitch runs left out; Today card and Training paces note when they move; switch on Training paces.
 - Run by pace, heart rate or feel; treadmill per run or as the default.
 - Move a day within a week, put it back, move a missed day forward, skip.
 - Pause the plan for 3 days to 2 weeks, then an easier week back.
@@ -178,5 +179,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, day1_preview
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview
 <!-- scout-have:end -->
