@@ -9,6 +9,13 @@
 //   - an ordinary visit (no ?m=1) never leaves the new address
 //   - signed out on both addresses -> one hop and back, then the sign-in screen (no loop)
 //   - the Worker's member emails mark their app links with ?m=1
+// Dec 3 (security: login CSRF): the link carries a one-time code from the server (/api/move/start), never the login, and
+// a link never signs anyone in without showing whose account it is:
+//   - a link someone else made, opened signed out: "Sign in as Sam?" and nothing happens until the member says so ("Not me" keeps them signed out)
+//   - the same link opened while signed in as someone else: "Switch to Sam?", staying is the easy answer, nothing changes by itself
+//   - a link for the account already signed in here asks nothing and changes nothing
+//   - the member's own hop (a ?m=1 email link: this tab asked for it, proof kept in this tab) needs no question
+//   - a made-up hop proof (hn) does not skip the question
 // Run: node tests/mail_link_login.mjs
 import {chromium} from "playwright";
 import fs from "node:fs"; import path from "node:path";
@@ -16,10 +23,10 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const NEWA = "https://app.milesetapp.com", OLDA = "https://app.hybrdrunning.com";
-const OLD_T = "a".repeat(64), NEW_T = "b".repeat(64);
+const OLD_T = "a".repeat(64), NEW_T = "b".repeat(64), CODE = "c".repeat(64), FIN_T = "d".repeat(64);   // FIN_T: the fresh session the server gives when a code is used
 const b = await chromium.launch();
 
-async function run({oldToken = null, newToken = null, url}){
+async function run({oldToken = null, newToken = null, url, you = false, click = null}){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"});
   const visits = [];
   for (const host of [NEWA, OLDA]) await ctx.route(host + "/**", r => {
@@ -29,10 +36,15 @@ async function run({oldToken = null, newToken = null, url}){
     if (!fs.existsSync(f)) return r.fulfill({status: 404, body: ""});
     r.fulfill({status: 200, contentType: types[path.extname(p)] || "application/octet-stream", body: fs.readFileSync(f)});
   });
-  // the API: /api/home says the switch is on; anything else never answers (the login must survive, never be judged)
+  // the API: /api/home says the switch is on; the sign-in link calls answer like the Worker; anything else never answers (the login must survive, never be judged)
+  const calls = [], cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "Content-Type, Authorization", "access-control-allow-methods": "GET, POST, OPTIONS"};
   await ctx.route("https://hybrid-api.hybridapp.workers.dev/**", r => {
-    if (new URL(r.request().url()).pathname === "/api/home") return r.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"},
-      body: JSON.stringify({live: true, app: NEWA + "/", site: "https://milesetapp.com/"})});
+    const q = r.request(), p = new URL(q.url()).pathname, j = o => r.fulfill({status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(o)});
+    if (q.method() === "OPTIONS") return r.fulfill({status: 204, headers: cors});
+    if (p === "/api/home") return j({live: true, app: NEWA + "/", site: "https://milesetapp.com/"});
+    if (p === "/api/move/start"){ calls.push(p); const a = q.headers()["authorization"] || ""; return a === "Bearer " + OLD_T ? j({code: CODE}) : r.fulfill({status: 401, contentType: "application/json", headers: cors, body: "{}"}); }
+    if (p === "/api/move/peek"){ calls.push(p); return j({name: "Sam", email: "sam@example.com", you}); }
+    if (p === "/api/move/finish"){ calls.push(p); return j({token: FIN_T}); }
     /* hang */ });
   await ctx.route(/^https:\/\/(?!app\.(milesetapp|hybrdrunning)\.com|hybrid-api)/, r => r.abort());
   await ctx.addInitScript(([oldToken, newToken, OLDA, NEWA]) => {
@@ -42,14 +54,16 @@ async function run({oldToken = null, newToken = null, url}){
   }, [oldToken, newToken, OLDA, NEWA]);
   const page = await ctx.newPage();
   await page.goto(url);
-  await page.waitForTimeout(2500);
-  const out = {url: page.url(), visits, token: await page.evaluate(() => localStorage.getItem("hp-token")).catch(() => null)};
+  await page.waitForTimeout(3500);
+  const sheet = await page.locator(".sheet").first().innerText({timeout: 500}).catch(() => null);
+  if (click && sheet){ await page.locator(click).click(); await page.waitForTimeout(2000); }
+  const out = {url: page.url(), visits, calls, sheet, token: await page.evaluate(() => localStorage.getItem("hp-token")).catch(() => null)};
   await ctx.close();
   return out;
 }
 
 let r = await run({oldToken: OLD_T, url: NEWA + "/?m=1#today"});
-t(r.url.startsWith(NEWA + "/") && r.token === OLD_T, "email link, login only on the old address: signed in on the new address (" + r.url + ")");
+t(r.url.startsWith(NEWA + "/") && r.token === FIN_T && !r.sheet, "email link, login only on the old address: signed in on the new address with a fresh session, no question asked (" + r.url + ")");
 t(/#today$/.test(r.url) && !/m=1|move=/.test(r.url), "lands on #today with no token or ?m=1 in the address bar");
 t(r.visits.some(u => u.startsWith(OLDA)) && r.visits.length <= 3, "one step to the old address and back (" + r.visits.length + " page loads)");
 
@@ -63,7 +77,31 @@ r = await run({url: NEWA + "/?m=1#today"});
 t(r.url.startsWith(NEWA + "/") && r.token === null && r.visits.length <= 3 && !/m=1/.test(r.url), "signed out everywhere: one hop and back, then sign in (no loop, " + r.visits.length + " page loads)");
 
 r = await run({oldToken: OLD_T, url: OLDA + "/?m=1#today"});
-t(r.url.startsWith(NEWA + "/") && r.token === OLD_T && !/m=1/.test(r.url), "an old-address email link (switch off when sent) still lands signed in on the new address");
+t(r.url.startsWith(NEWA + "/") && r.token === null && /Sign in as Sam\?/.test(r.sheet || ""), "an old-address link (this tab did not ask for the hop): asks first, signs nobody in by itself");
+r = await run({oldToken: OLD_T, url: OLDA + "/?m=1#today", click: "#mvgo"});
+t(r.token === FIN_T && !/m=1|move=/.test(r.url) && /#today$/.test(r.url), "…and after \"Sign in as Sam\" the member is in on the new address (" + r.url + ")");
+
+// Dec 3: login CSRF. A link someone else made carries THEIR code.
+const evil = NEWA + "/#move=" + CODE;
+r = await run({url: evil});
+t(r.token === null && /Sign in as Sam\?/.test(r.sheet || "") && !/move=/.test(r.url), "someone else's link, signed out: asks \"Sign in as Sam?\", signs nobody in, the code is gone from the address bar");
+t(r.calls.includes("/api/move/peek") && !r.calls.includes("/api/move/finish"), "…and the code was only looked at, not used");
+r = await run({url: evil, click: "#mvno"});
+t(r.token === null && r.calls.every(c => c !== "/api/move/finish"), "\"Not me\" keeps the member signed out and uses nothing up");
+r = await run({url: evil, click: "#mvgo"});
+t(r.token === FIN_T && r.calls.includes("/api/move/finish"), "\"Sign in as Sam\" signs in with the fresh session");
+r = await run({url: evil + "&hn=" + "e".repeat(16)});
+t(r.token === null && /Sign in as Sam\?/.test(r.sheet || ""), "a made-up hop proof does not skip the question");
+r = await run({newToken: NEW_T, url: evil});
+t(r.token === NEW_T && /Switch to Sam\?/.test(r.sheet || "") && /signed in as/.test(r.sheet || ""), "someone else's link, signed in as another account: asks \"Switch to Sam?\", the login stays");
+r = await run({newToken: NEW_T, url: evil, click: "#mvno"});
+t(r.token === NEW_T && !r.calls.includes("/api/move/finish"), "\"Stay signed in\" keeps the login and uses nothing up");
+r = await run({newToken: NEW_T, url: evil, click: "#mvgo"});
+t(r.token === FIN_T, "\"Switch to Sam\" switches, only because the member said so");
+r = await run({newToken: NEW_T, url: evil, you: true});
+t(r.token === NEW_T && !r.sheet && !r.calls.includes("/api/move/finish"), "a link for the account already signed in here asks nothing and changes nothing");
+r = await run({newToken: NEW_T, url: NEWA + "/#move=" + NEW_T});
+t(r.token === NEW_T && !r.calls.includes("/api/move/finish"), "the old link format (a session token) signs nobody in");
 
 // Worker: every member email's app link carries ?m=1 (brandLinks turns the address into app.milesetapp.com)
 const w = fs.readFileSync(path.join(root, "api/worker.js"), "utf8");
