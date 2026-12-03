@@ -13,7 +13,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/activity-csv-export:export:plan_features"
+  PREVIEW_BRANCHES: "claude/start-day:startday:plan_features"
 
 jobs:
   shots:

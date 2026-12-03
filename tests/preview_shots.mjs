@@ -44,7 +44,28 @@ async function wizard(p, toBody){   // a new member building a 10K plan; stops a
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
   if (toBody) return;
   await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "30"); await p.fill("#s-w", "160");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000}); await p.click('[data-act="next"]');
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000});
+  if (toBody === "week") return;   // stop on the last step (Lay out your week, start day)
+  await p.click('[data-act="next"]');
+}
+// a half-marathon member whose plan workouts came in about 5% faster than target at 6/10 effort, with a pace update in the
+// last 6 days so the Today card shows (paces scene; the same member as tests/auto_paces.mjs)
+async function fastMember(){
+  await import(path.join(root, "plan.js")); const HP = globalThis.HP, mon = HP.mondayOf(today); let best = null;
+  for (const bw of [4, 3, 5, 6]) for (const f of [.95, .96, .94]){
+    const prof = {name: "Casey", goal: "half", raceDate: HP.addDays(mon, 7 * 6 + 6), days: [1, 3, 5, 6], longDay: 6, weekly: 25, longest: 9, prDist: "10k", prSec: 3000,
+      lifts: 0, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * (bw + 4)), built: HP.addDays(mon, -7 * bw), pv: 2, age: 30};
+    const pl = HP.buildPlan(prof, today), acts = []; let n = 0;
+    for (const w of pl.weeks) for (const d of w.days){ if (d.date >= today || d.date < prof.built) continue; d.sessions.forEach(s => {
+      if (s.type === "workout" && !s.base && HP.PACE_KEYS.includes(s.k)){ const tg = Math.round(pl.P[s.k] * f), e = Math.round(pl.P.E[0]);
+        acts.push({id: "w" + n++, source: "garmin", date: d.date, type: "run", name: s.title, mi: 4, minutes: Math.round((2 * e + 2 * tg) / 60), laps: JSON.stringify([[1609.34, e], [1609.34, tg], [1609.34, tg], [1609.34, e]]), rpe: 6, avg_hr: 158}); }
+      else if (s.type === "easy" || s.type === "long"){ const mi = s.mi || 4; acts.push({id: "e" + n++, source: "garmin", date: d.date, type: "run", name: "Easy run", mi, minutes: Math.round(mi * (pl.P.E[0] + pl.P.E[1]) / 120), avg_hr: 142}); }
+    }); }
+    best = best || {prof, acts};
+    const last = HP.applyAuto ? HP.applyAuto(HP.buildPlan(prof, today), acts, today).auto.last : null;   // main has no auto paces: first try
+    if (!HP.applyAuto || last && last.to < last.from && HP.daysBetween(last.date, today) <= 6){ best = {prof, acts}; break; }
+  }
+  return {...me(best.prof), user: {...USER, created: best.prof.built}, activities: best.acts, garmin: {available: true, connected: true}};
 }
 const SCENES = {
   // Today for a brand-new member whose first day is a rest day; then what "Do it today" leads to, where the button exists
@@ -86,6 +107,35 @@ const SCENES = {
     await shot(p, "activities-export-" + view);
     if (has){ await p.evaluate(() => { try { Object.defineProperty(navigator, "canShare", {value: undefined, configurable: true}); } catch(e){} });
       await click(p, "[data-act=actcsv]"); await p.waitForTimeout(900); await shot(p, "activities-export-done-" + view); }
+    await ctx.close();
+  },
+  // Pick your start day (Dec 3): the question on the last setup step, the plan built with Jan 1 picked, then Today and the
+  // Plan tab for a member whose plan starts Jan 1
+  async startday(view){
+    const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
+    await wizard(n.p, "week"); await show(n.p, (await n.p.$("#s-start")) ? "#s-start" : "#s-week");
+    await shot(n.p, "start-question-" + view);
+    const j = '#s-start label.opt:has(input[value="jan1"])';
+    if (await n.p.$(j)) await n.p.click(j);
+    await n.p.click('[data-act="next"]'); await n.p.waitForTimeout(4500); await n.p.evaluate(() => window.scrollTo(0, 0)); await n.p.waitForTimeout(300);
+    await shot(n.p, "start-after-build-" + view); await n.ctx.close();
+    const j1 = (+today.slice(0, 4) + 1) + "-01-01", m1 = add(j1, -dw(j1));
+    const prof = {...REST, raceDate: add(j1, 70), days: [1, 3, 5], longDay: 5, start: m1, startOn: j1};
+    const {p, ctx} = await page(view, me(prof), {"hy-nask": String(Date.now())});
+    if (await p.$(".startcard")) await show(p, ".startcard");
+    await shot(p, "start-today-" + view);
+    await click(p, '#tabbar [data-tab="plan"]'); await p.waitForTimeout(800); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
+    await shot(p, "start-plan-tab-" + view);
+    await ctx.close();
+  },
+  // a member whose workouts came in faster than target: Today, then Plan details > Training paces
+  async paces(view){
+    const j = await fastMember(), {p, ctx} = await page(view, j, {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(j.activities.map(a => a.id))});
+    if (await p.$(".autoc")) await show(p, ".autoc");
+    await shot(p, "paces-today-" + view);
+    await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = "t-paces"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(700);
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, "paces-training-paces-" + view);
+    if (await p.$(".autop")){ await show(p, ".autop"); await shot(p, "paces-what-changed-" + view); }
     await ctx.close();
   },
 };
