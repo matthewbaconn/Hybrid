@@ -44,7 +44,9 @@ async function wizard(p, toBody){   // a new member building a 10K plan; stops a
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
   if (toBody) return;
   await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "30"); await p.fill("#s-w", "160");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000}); await p.click('[data-act="next"]');
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000});
+  if (toBody === "week") return;   // stop on the last step (Lay out your week, start day)
+  await p.click('[data-act="next"]');
 }
 // a half-marathon member whose plan workouts came in about 5% faster than target at 6/10 effort, with a pace update in the
 // last 6 days so the Today card shows (paces scene; the same member as tests/auto_paces.mjs)
@@ -105,6 +107,25 @@ const SCENES = {
     await shot(p, "activities-export-" + view);
     if (has){ await p.evaluate(() => { try { Object.defineProperty(navigator, "canShare", {value: undefined, configurable: true}); } catch(e){} });
       await click(p, "[data-act=actcsv]"); await p.waitForTimeout(900); await shot(p, "activities-export-done-" + view); }
+    await ctx.close();
+  },
+  // Pick your start day (Dec 3): the question on the last setup step, the plan built with Jan 1 picked, then Today and the
+  // Plan tab for a member whose plan starts Jan 1
+  async startday(view){
+    const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
+    await wizard(n.p, "week"); await show(n.p, (await n.p.$("#s-start")) ? "#s-start" : "#s-week");
+    await shot(n.p, "start-question-" + view);
+    const j = '#s-start label.opt:has(input[value="jan1"])';
+    if (await n.p.$(j)) await n.p.click(j);
+    await n.p.click('[data-act="next"]'); await n.p.waitForTimeout(4500); await n.p.evaluate(() => window.scrollTo(0, 0)); await n.p.waitForTimeout(300);
+    await shot(n.p, "start-after-build-" + view); await n.ctx.close();
+    const j1 = (+today.slice(0, 4) + 1) + "-01-01", m1 = add(j1, -dw(j1));
+    const prof = {...REST, raceDate: add(j1, 70), days: [1, 3, 5], longDay: 5, start: m1, startOn: j1};
+    const {p, ctx} = await page(view, me(prof), {"hy-nask": String(Date.now())});
+    if (await p.$(".startcard")) await show(p, ".startcard");
+    await shot(p, "start-today-" + view);
+    await click(p, '#tabbar [data-tab="plan"]'); await p.waitForTimeout(800); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
+    await shot(p, "start-plan-tab-" + view);
     await ctx.close();
   },
   // a member whose workouts came in faster than target: Today, then Plan details > Training paces

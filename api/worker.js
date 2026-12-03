@@ -955,6 +955,7 @@ async function wakeUp(env, userId, date){
   if (date !== L.date || L.hm < "03:00") return;   // 3 am, the same hour the app starts its morning (early shifts wake before 4)
   if (await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'wake' AND day = ?").bind(userId, L.date).first()) return;
   const U = await loadUser(env, userId, L.date); if (!U || !U.plan) return;
+  if (HP.preStart(U.plan, L.date)) return;   // start day (Dec 3): nothing before the member's chosen Day 1
   const r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date)); if (!r) return;
   if (!(await once(env, userId, "wake", L.date))) return;
   await logEvent(env, "wake_read", true, String(r.score));
@@ -1171,18 +1172,18 @@ async function cron(env, ctx){
       if (!hasPush) continue;
       const U = () => loadUser(env, id, L.date);
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
-        const u = await U(); if (u && !u.checkins[L.date]){ const fbk = HP.feedback(u.plan, u.acts, L.date);
+        const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date);
           const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);      // a watch sends the numbers: no survey to fill in
           await pushTo(env, id, watch ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
             : {title: "Morning check-in · 20 seconds", body: "Today: " + sessionsText(u, L.date, fbk) + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date}); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
-        const u = await U(); if (u){ const tm = HP.addDays(L.date, 1), fbk = HP.feedback(u.plan, u.acts, tm);
+        const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
           const sl = Object.values(u.checkins).slice(-7).map(c => c.sleep_h), avg = sl.length ? sl.reduce((a, b) => a + b, 0) / sl.length : null;
           await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + sessionsText(u, tm, fbk) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date}); }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
-        const u = await U(); if (u) await pushTo(env, id, weeklySummary(u, L.date));
+        const u = await U(); if (u && !HP.preStart(u.plan, L.date)) await pushTo(env, id, weeklySummary(u, L.date));
       }
     } catch(e){ console.log("cron user", id, e && e.stack || e); await logEvent(env, "cron_user", false, errName(e)); }
   }

@@ -31,6 +31,7 @@ first workout (below).
 - Strength and body step: lifting days and experience, height, age, weight, goal weight (with healthy guardrails), sex, daily activity.
 - Lay out your week: a 7-day grid of Run and Lift chips, double days, long-run day, tips.
 - Where do you usually train (city or location) for weather and heat-adjusted paces.
+- Pick your start day on the last step: Today, Tomorrow, Next Monday or Jan 1 (Jan 1 shows from mid-November). Days before it stay empty, Today shows "Your plan starts <date>" with what's first, and morning, bedtime and weekly pushes wait until then. `?start=jan1` or `?src=start-jan` pre-picks Jan 1. Change it in Settings > Race, training days and lifting.
 - Building your plan screen, then "Your plan is saved. Day 1 is on Today."
 - First-plan reminder sheet ("Day 1 is today" with Start Day 1 now, or "Want a reminder?"), with the iPhone Add to Home Screen guide.
 - Day-1 card on Today with Start Day 1 now, See the workout, I did it, Link your watch.
@@ -42,7 +43,7 @@ first workout (below).
 - Weather strip with the best 3 hours to run.
 - Race countdown with week and phase, or week and phase pills.
 - Sync line (Garmin, Strava, notifications).
-- Plan not started and plan complete cards.
+- Plan not started (including a chosen future start day) and plan complete cards.
 - Paused-plan card with I'm back: start today.
 - Source question for older members.
 - AI coach consent card for Garmin members.
