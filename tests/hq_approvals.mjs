@@ -316,6 +316,8 @@ async function run(){
   { const s0 = cmds.length; await page.click("[data-apyes='ship:232']"); await page.waitForTimeout(800);
     check(!cmds.slice(s0).some(c => c.t === "approve") && /set up on app\.example-other\.com/.test(await txt("#faceerr")), "passkeys only for the other HQ address: nothing is sent and the card names the address"); }
   rpAs = ""; await sync();
+  // the stray key was only for this check: the phone copied onto the PC below holds just its real passkey
+  await cdp.send("WebAuthn.removeCredential", {authenticatorId: phoneAuth, credentialId: Buffer.from("TEST-stray-old-setup-key").toString("base64")});
 
   // 9. layout
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
