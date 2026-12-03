@@ -33,6 +33,7 @@ jobs:
           (cd /tmp/after && node tests/src_persist.mjs) | tee -a shots/tests.txt || echo "TEST FAILED: src_persist" | tee -a shots/tests.txt
           ROOT=/tmp/before/home OUT=shots/before node tests/site_shots.mjs 2>&1 | tee -a shots/tests.txt
           AFTER=1 ROOT=/tmp/after/home OUT=shots/after node tests/site_shots.mjs 2>&1 | tee -a shots/tests.txt
+          for v in flow caps ring; do WK=$v SHORT=1 AFTER=1 ROOT=/tmp/after/home OUT=shots/$v node tests/site_shots.mjs 2>&1 | tee -a shots/tests.txt; done
       - name: Pictures branch
         if: always()
         run: |
