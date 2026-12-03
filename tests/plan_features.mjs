@@ -231,6 +231,36 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
     t(["E", "M", "H", "T", "I", "R", "G"].every(k => (Array.isArray(P[k]) ? P[k][0] : P[k]) >= 180), g + " typed as " + sec + " s never plans a pace under 3:00/mi");
   }
 }
+// CSV export of a member's own workouts (Dec 3): a header, one row per workout oldest first, one row per strength exercise,
+// miles and min/mi, exact seconds from laps, nothing from the sample runner, and no spreadsheet formulas or broken quoting.
+{
+  const parseCsv = txt => { const out = []; let row = [], cell = "", q = false; for (let i = 0; i < txt.length; i++){ const c = txt[i];
+    if (q){ if (c === '"' && txt[i + 1] === '"'){ cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === ","){ row.push(cell); cell = ""; } else if (c === "\r"){} else if (c === "\n"){ row.push(cell); out.push(row); row = []; cell = ""; } else cell += c; }
+    if (cell || row.length){ row.push(cell); out.push(row); } return out; };
+  const acts = [
+    {id: "b", source: "strava", date: "2026-11-20", start_local: "2026-11-20T06:15:00", type: "run", name: "Tempo, \"hard\"", mi: 3.107, minutes: 24, laps: JSON.stringify([[5000, 1469]]), avg_hr: 168, max_hr: 181, elev_ft: 40, rpe: 8, descr: "Line one\nline two", gear_id: "g1", note: "=HYPERLINK(\"x\")"},
+    {id: "a", source: "manual", date: "2026-11-18", type: "lift", name: "Leg day", minutes: 55, cal: 0, tag: "workout"},
+    {id: "c", source: "garmin", date: "2026-11-21", type: "bike", sport: "Ride", name: "Spin", mi: 12, minutes: 40, venue: "treadmill", src_name: "Indoor Cycling"},
+    {id: "s", source: "sample", date: "2026-11-19", type: "run", name: "Sample run", mi: 5, minutes: 45}
+  ];
+  const lifts = [{date: "2026-11-18", ex: "Back squat", weight: 225, sets: 4, reps: 5, hit: 1}, {date: "2026-11-18", ex: "+RDL", weight: null, sets: null, reps: 8, hit: 0}];
+  const csv = HP.activityCsv(acts, lifts, [{id: "g1", name: "Pegasus 41"}]);
+  t(csv.charCodeAt(0) === 0xFEFF && /\r\n$/.test(csv), "CSV export starts with a BOM and ends each line with CRLF");
+  const rows = parseCsv(csv.slice(1)), H = rows[0], col = (r, k) => r[H.indexOf(k)];
+  t(H.length === HP.CSV_COLS.length && H[0] === "Date" && H.includes("Distance (mi)") && H.includes("Pace (min/mi)"), "CSV export header is in miles");
+  t(rows.length === 1 + 3 + 2 && rows.every(r => r.length === H.length), "CSV export: 3 workouts + 2 exercises, every row the same width (sample runner left out)");
+  t(rows.slice(1, 4).map(r => col(r, "Name")).join("|") === "Leg day|Tempo, \"hard\"|Spin", "CSV export is oldest first, with commas and quotes kept intact");
+  const run = rows[2];
+  t(col(run, "Distance (mi)") === "3.11" && col(run, "Duration (h:mm:ss)") === "24:29" && col(run, "Pace (min/mi)") === "7:53", "a run exports miles, exact time from laps and pace per mile: " + [col(run, "Distance (mi)"), col(run, "Duration (h:mm:ss)"), col(run, "Pace (min/mi)")].join(" "));
+  t(col(run, "Start time") === "06:15" && col(run, "Source") === "Strava" && col(run, "Shoes") === "Pegasus 41" && col(run, "Effort (1-10)") === "8" && col(run, "Description") === "Line one\nline two", "a run exports its start time, source, shoes, effort and description");
+  t(col(run, "Private note").startsWith("'="), "a note that looks like a formula is defused with a leading quote");
+  const lift = rows[1]; t(col(lift, "Type") === "Strength" && col(lift, "Distance (mi)") === "" && col(lift, "Calories") === "" && col(lift, "Duration (h:mm:ss)") === "55:00" && col(lift, "Tag") === "workout", "a lift exports its time and tag, with no zero distance or calories");
+  const bike = rows[3]; t(col(bike, "Type") === "Ride" && col(bike, "Pace (min/mi)") === "" && col(bike, "Original name") === "Indoor Cycling" && col(bike, "Treadmill or outside") === "treadmill", "a ride has no running pace and keeps its original name");
+  const ex = rows.slice(4); t(col(ex[0], "Type") === "Strength exercise" && col(ex[1], "Exercise") === "Back squat" && col(ex[1], "Weight (lb)") === "225" && col(ex[1], "Sets") === "4" && col(ex[1], "Reps") === "5" && col(ex[1], "Hit target") === "Yes", "strength exercises export weight, sets, reps and hit target");
+  t(col(ex[0], "Exercise") === "'+RDL" && col(ex[0], "Weight (lb)") === "" && col(ex[0], "Hit target") === "No", "a missed exercise says No and an empty weight stays empty");
+  t(parseCsv(HP.activityCsv([], [], []).slice(1)).length === 1, "an empty export is just the header");
+}
 // Paces that update from logged runs (Dec 2, Matthew: "Build it"): applyAuto / autoPaces
 {
   const today = "2026-12-02";

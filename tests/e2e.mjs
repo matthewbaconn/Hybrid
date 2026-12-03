@@ -620,6 +620,20 @@ await check("Activities tab (feed + detail)", async () => {
   await page.click('[data-act="actback"]'); await page.waitForSelector(".afilt");
   return n + " activit" + (n === 1 ? "y" : "ies") + " · opened " + t;
 }, {needs: "Log a workout (with rep pace)"});
+await check("Export workouts as CSV (Activities): the file has a header and this account's own workouts", async () => {
+  await tab("activities"); await page.waitForSelector('[data-act="actcsv"]', {timeout: 5000}); await noOverflow();
+  await page.evaluate(() => { try { Object.defineProperty(navigator, "canShare", {value: undefined, configurable: true}); } catch(e){} });   // a desktop-style download, so the test can read the file
+  const [dl, resp] = await Promise.all([page.waitForEvent("download", {timeout: 15000}), page.waitForResponse(r => /\/api\/activities\/export$/.test(r.url()), {timeout: 15000}), page.click('[data-act="actcsv"]')]);
+  if (!resp.ok()) throw new Error("the export endpoint answered " + resp.status());
+  const j = await resp.json(); if (!Array.isArray(j.activities) || !Array.isArray(j.lifts)) throw new Error("the export endpoint did not send workouts and lifts");
+  if (!/^mileset-workouts-\d{4}-\d{2}-\d{2}\.csv$/.test(dl.suggestedFilename())) throw new Error("file name " + dl.suggestedFilename());
+  const txt = fs.readFileSync(await dl.path(), "utf8").replace(/^\uFEFF/, ""), lines = txt.trim().split(/\r\n/);
+  if (!/^Date,Start time,Type,.*Distance \(mi\)/.test(lines[0])) throw new Error("header: " + lines[0].slice(0, 80));
+  if (lines.length - 1 < j.activities.length) throw new Error(lines.length - 1 + " rows for " + j.activities.length + " workouts");
+  if (j.activities.length && !lines.some(l => /,Run,|,Strength,|,Ride,|,Swim,|,Other,/.test(l))) throw new Error("no workout rows in the file");
+  await page.waitForSelector('[data-act="actcsv"]:not([disabled])', {timeout: 5000}); await shot("06e-export");
+  return dl.suggestedFilename() + " · " + j.activities.length + " workout" + (j.activities.length === 1 ? "" : "s") + ", " + (lines.length - 1) + " rows";
+}, {needs: "Log a workout (with rep pace)"});
 await check("Back lands where you were (Progress card -> back, Activities detail -> back)", async () => {
   await tab("training"); await page.waitForSelector('.pc[data-scr="p-fit"]');
   await page.evaluate(() => { const c = document.querySelector('.pc[data-scr="p-fit"]'); window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 200)); });
