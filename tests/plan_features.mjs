@@ -231,4 +231,29 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
     t(["E", "M", "H", "T", "I", "R", "G"].every(k => (Array.isArray(P[k]) ? P[k][0] : P[k]) >= 180), g + " typed as " + sec + " s never plans a pace under 3:00/mi");
   }
 }
-console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+// Morning readiness push (Dec 3): personal, real reason, rotates daily, differs between members
+{
+  const r79 = {score: 79, level: 0, watch: ["resting HR below normal"]};
+  const a = HP.morningPush({name: "Matthew", r: r79, sessions: "Strength · lower body", date: "2026-12-03", seed: "u1"});
+  t(/Matthew/.test(a.title + a.body) && / · 79$/.test(a.title), "morning push uses the first name and the score");
+  t(/^Resting HR below normal\./.test(a.body) && /Strength · lower body/.test(a.body), "morning push gives the real reason and today's session");
+  const days = [0, 1, 2, 3, 4, 5, 6].map(d => HP.morningPush({name: "M", r: r79, sessions: "Easy run", date: HP.addDays("2026-12-03", d), seed: "u1"}).title);
+  t(days.every((x, i) => i === 0 || x !== days[i - 1]), "never the same line two days running");
+  const ppl = ["u1", "u2", "u3", "u4", "u5", "u6"].map(sd => HP.morningPush({r: r79, sessions: "Easy run", date: "2026-12-03", seed: sd}).v);
+  t(new Set(ppl).size > 1, "members don't all get the same line the same day");
+  t(HP.morningPush({r: {score: 90, level: 0}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).tier === "primed", "85+ is primed");
+  t(HP.morningPush({r: {score: 60, level: 1}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).tier === "easy", "go-easier tier");
+  t(HP.morningPush({r: {score: 40, level: 2}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).tier === "rest", "recovery tier");
+  t(HP.morningPush({r: {score: 80, level: 0}, sessions: "Rest day", date: "2026-12-03", seed: "x"}).tier === "off", "plan rest day gets rest-day lines");
+  const anon = HP.morningPush({r: {score: 88, level: 0}, sessions: "Tempo", date: "2026-12-05", seed: "x"});
+  t(!/\{|undefined|, ·|^, /.test(anon.title + anon.body), "no name: no leftover placeholders");
+  const odd = HP.morningPush({name: "M", r: {score: 55, level: 1}, odd: {hours: 5.2, diff: -2.1, dir: "short"}, sessions: "Tempo", date: "2026-12-03", seed: "x"});
+  t(/^You slept 5.2 h, 2.1 h under your usual\./.test(odd.body), "a short night is named with real numbers");
+  let maxB = 0; for (const tier of Object.keys(HP.MORNING)) for (const sd of ["a", "b", "c", "d", "e", "f"]) {
+    const r = {score: tier === "primed" ? 90 : 75, level: {rest: 2, easy: 1}[tier] || 0, watch: ["HRV 14% below your normal", "resting HR below normal"]};
+    const m = HP.morningPush({name: "Christopher", r, sessions: tier === "off" ? "Rest day" : "Long run 10 mi", date: "2026-12-03", seed: sd}); maxB = Math.max(maxB, m.body.length);
+  }
+  t(HP.morningPush({r: {score: 45, level: 2, watch: ["resting HR below normal", "HRV 14% below your normal"]}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).body.startsWith("HRV 14%"), "a recovery day names what's off, not a good sign");
+  t(maxB <= 130, "morning push bodies stay short (longest " + maxB + ")");
+}
+console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0)

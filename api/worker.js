@@ -883,11 +883,12 @@ async function wakeUp(env, userId, date){
   await logEvent(env, "wake_read", true, String(r.score));
   if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
   if (st.n_morning){
-    const fbk = HP.feedback(U.plan, U.acts, L.date), adj = ["Train as planned", "Today's session is trimmed", "Easy day or rest today"][r.level];
-    const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named, with what it usually means
+    const fbk = HP.feedback(U.plan, U.acts, L.date);
+    const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
     if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
-    await pushTo(env, userId, {title: (odd ? (odd.dir === "short" ? "Short night · " : "Long night · ") : "") + "Readiness " + r.score + " · " + r.word,
-      body: (odd ? odd.text + " " : "") + adj + ". Today: " + sessionsText(U, L.date, fbk) + ".", tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
+    // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
+    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: sessionsText(U, L.date, fbk), date: L.date, seed: userId});
+    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
     await once(env, userId, "morning", L.date);   // no second morning reminder
   }
 }
