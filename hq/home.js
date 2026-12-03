@@ -2,7 +2,7 @@
 /* HQ home (Dec 1, Matthew: "I want a home page that shows all the important things on one screen"). The first thing HQ
    shows: one sentence on how things stand, the member course from visit to week 2, what needs him, how the growth
    workers are scoring, what happened today, the channels, and spend and plan usage. Every panel opens the tab with the
-   full detail. Read-only: nothing here sends, spends or approves. Approving stays on the Approvals tab with Face ID.
+   full detail. Read-only: nothing here sends, spends or approves. Approving stays on the Approvals tab with his passcode.
    Data comes from v2.js (HQ.v2.homeCtx), so the numbers match the rest of HQ exactly. */
 (() => {
 const {S, plain, money} = HQ;

@@ -142,7 +142,7 @@ first workout (below).
 
 ## Not member-facing (for reference)
 - Website: home page, race pace, fueling and HYROX calculators, training load check, plan pages (5K beginners, half for lifters, marathon that adapts to sleep, HYROX, triathlon), comparison pages, train together, ambassadors, links, partner club and gym pages.
-- HQ (Matthew only): overview, growth and money, office live board, approvals with Face ID, system and logs.
+- HQ (Matthew only): overview, growth and money, office live board, approvals with his owner passcode, system and logs.
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
 ## Not built yet (often asked for elsewhere)
