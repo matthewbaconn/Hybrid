@@ -711,7 +711,7 @@ async function loadUser(env, userId, today){
   const since = HP.addDays(today, -70);
   const [p, a, w, c, f, u, hd] = await env.DB.batch([
     env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(userId),
-    env.DB.prepare("SELECT id, source, ext_id, date, type, COALESCE(title, name) AS name, mi, minutes, cal, avg_hr, laps, work_pace, sport, rpe, venue FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(userId, since),
+    env.DB.prepare("SELECT id, source, ext_id, date, type, COALESCE(title, name) AS name, mi, minutes, cal, avg_hr, laps, work_pace, sport, rpe, venue, tag, elev_ft FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(userId, since),
     env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -200)),
     env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
     env.DB.prepare("SELECT date, cal FROM food WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
@@ -719,7 +719,7 @@ async function loadUser(env, userId, today){
     env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, source FROM health_daily WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -21))
   ]);
   if (!p.results[0]) return null;
-  const profile = JSON.parse(p.results[0].data), plan = HP.buildPlan(profile, today);
+  const profile = JSON.parse(p.results[0].data), plan = HP.applyAuto(HP.buildPlan(profile, today), a.results, today);   // paces follow their runs, as in the app
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);
   const eaten = {}; f.results.forEach(x => eaten[x.date] = (eaten[x.date] || 0) + x.cal);
@@ -774,7 +774,7 @@ const screenWords = t => t.replace(SCREEN_ID_RE, w => ASK_SCREEN_NAMES[w.toLower
 const ASK_HOW = "HOW MILESET WORKS (the app's real rules; explain them plainly when asked, and say which parts are fixed rules and which are written by AI). " +
   "READINESS, 0 to 100. With the morning check-in: sleep hours up to 30 points (8 hours = all 30), sleep quality 20, leg soreness 20, energy 20, stress 10. With a watch and no check-in: sleep hours 30, sleep score 20 (or hours again if there is no score), and 37 of the remaining 50 assumed. Watch penalties either way: HRV 12% or more below their own 14-day normal = minus 8, resting heart rate 5 or more above normal = minus 6, sleep score under 60 = minus 5. 70 or more = ready to train, 50 to 69 = go easier, under 50 or under 5 hours of sleep = recovery day. " +
   "WHAT A LOW SCORE CHANGES: go easier = one rep fewer in a workout, long run 2 miles shorter, easy runs strictly easy; recovery day = easy or rest, and the workout moves later in the week. " +
-  "TRAINING PACES come from one recent race or best time, scaled to other distances with Riegel's formula (time x distance ratio to the power 1.06); with no race, from their usual easy pace. Easy = predicted marathon pace plus 60 to 110 seconds a mile, long run = plus 45 to 100, tempo = halfway between 10K and half-marathon pace, intervals = 5K pace minus 5 seconds, fast reps = 5K pace minus 25 seconds. In heat the targets slow by a percentage from temperature plus dew point. " +
+  "TRAINING PACES come from one recent race or best time, scaled to other distances with Riegel's formula (time x distance ratio to the power 1.06); with no race, from their usual easy pace. Easy = predicted marathon pace plus 60 to 110 seconds a mile, long run = plus 45 to 100, tempo = halfway between 10K and half-marathon pace, intervals = 5K pace minus 5 seconds, fast reps = 5K pace minus 25 seconds. Then the paces keep up with them on their own (unless they turned it off on the Training paces screen): every Monday the app looks at last week's runs. Plan workouts faster than target at a comfortable effort, or easy runs getting quicker at the same heart rate (or feeling easy at a quicker pace when they log effort), make every pace a little faster; workouts slower than target at a hard effort, or easy runs at a higher heart rate, ease them. At most 1.5% faster or 2% slower a week and 8% in all; a race or time trial at 5K, 10K, half or marathon distance resets them right away. Treadmill, trail and hilly runs, walks and impossible paces are left out. This is a fixed rule, not AI. In heat the targets slow by a percentage from temperature plus dew point. " +
   "CHECKING A LOGGED WORKOUT: an easy or long run more than 20 seconds a mile faster than the easy range counts as too hard; workout reps within 6 seconds a mile of target are on target, slower is too hard, faster is came in fast. Upcoming workout paces can shift from those results (pace_changes in the context when there are any). " +
   "CALORIES: maintenance = resting burn (Mifflin-St Jeor from weight, height, age, sex) times daily activity (1.2 mostly sitting, 1.35 some, 1.5 on their feet), or about 13 calories per pound if height or age is missing. Cutting to a goal weight starts at a 400 calorie deficit, moves by 150 a week between 250 and 750 depending on last week's weight change (losing more than about 1% of body weight makes it smaller, under 0.4 lb makes it bigger), is capped at 250 on hard training days, and every 8th week is a maintenance break. Training logged that day is added back (three quarters of it when cutting). The target never goes under resting burn, and a cutting target never under 1,500. Protein about 0.9 g per pound (1.0 when gaining), fat at least 55 g or 0.3 g per pound, the rest carbs. " +
   "WHO DECIDES WHAT: the plan, paces, readiness score, calorie targets, the on-target check and moving workouts are fixed rules in the app, the same for everyone. AI (you) writes only words: this chat, the morning note, reviews of Garmin or hand-logged workouts, meal prep ideas, food photo estimates and race search. You are an AI: when asked who or what decides something, use the word AI for your part, never just I. " +
@@ -821,7 +821,7 @@ async function askAnything(env, user, b){
   if ((used || 0) >= 40) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
   const U0 = await loadUser(env, user.id, L.date);
   if (!U0 || !U0.plan) return {answer: "Build your plan first, then ask me anything about it.", actions: []};
-  const ctx = askContext(noStrava(U0), L);
+  const ctx = askContext(noStrava(U0, L.date), L);
   const hist = (Array.isArray(b.history) ? b.history : []).slice(-6).map(m => ({role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.text) || "").slice(0, 800)})).filter(m => m.content);
   while (hist.length && hist[0].role !== "user") hist.shift();
   const msgs = []; for (const m of hist){ if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += "\n" + m.content; else msgs.push(m); }
@@ -881,14 +881,16 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 //  - Garmin / hand-logged workouts: the AI coach sees the workout numbers.
 //  - Strava workouts: a rule-based summary right away (no AI), then the AI coaches only from what the
 //    person tells us about the session ("how did it feel" + their own words) and the planned session.
-const noStrava = U => ({...U, acts: U.acts.filter(a => a.source !== "strava")});
+// That covers the paces too (Dec 3): plan.P follows the runs (HP.applyAuto), so the coach gets a copy of the plan re-run on
+// the non-Strava runs only. Members still see paces from all their runs in the app.
+const noStrava = (U, today) => { const acts = U.acts.filter(a => a.source !== "strava"); return {...U, acts, plan: U.plan && U.plan.P0 ? HP.applyAuto({...U.plan}, acts, today) : U.plan}; };
 async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the member's AI coach is off, so the fixed-rule review only
-  const strava = act.source === "strava", A = noStrava(U);
-  const fbkAll = HP.feedback(U.plan, U.acts, HP.addDays(act.date, 1));
-  const m = HP.dayMatches(U.plan, U.acts, act.date), idx = Object.keys(m).find(i => m[i].id === act.id);
-  const day = HP.dayOf(U.plan, act.date), s = idx != null && day ? day.sessions[idx] : null;
+  const strava = act.source === "strava", A = noStrava(U, today), P = A.plan;   // paces from non-Strava runs only, since parts of this go to the AI coach
+  const fbkAll = HP.feedback(P, U.acts, HP.addDays(act.date, 1));
+  const m = HP.dayMatches(P, U.acts, act.date), idx = Object.keys(m).find(i => m[i].id === act.id);
+  const day = HP.dayOf(P, act.date), s = idx != null && day ? day.sessions[idx] : null;
   const as = s ? fbkAll.assess[act.date + "-" + idx] : null;
-  const next = HP.feedback(U.plan, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
+  const next = HP.feedback(P, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
   const pace = act.mi > 0 && act.minutes > 0 ? HP.fmtPace(act.minutes * 60 / act.mi) + "/mi" : null;
   const ruleBased = {headline: as ? ({ok: "On target", easy: "Came in fast", hard: "Too hard", unknown: "Done"})[as.verdict] : "Done", numbers: [act.mi ? act.mi + " mi" : "", pace || "", act.avg_hr ? act.avg_hr + " bpm" : ""].filter(Boolean).join(" · "),
     meaning: as ? as.why : "", next: nextKeys[0] || "Next sessions stay as planned.", verdict: as ? as.verdict : "extra", title: s ? s.title : act.name};
@@ -897,10 +899,10 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
   else if (strava && !feel) review = {...ruleBased, askFeel: true};
   else {
     const data = strava
-      ? {planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : {title: "Extra workout"}, athlete_says: {how_it_felt: feel.feel, notes: feel.note || ""}, tomorrow: sessionsText(U, HP.addDays(act.date, 1), next)}
+      ? {planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : {title: "Extra workout"}, athlete_says: {how_it_felt: feel.feel, notes: feel.note || ""}, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)}
       : {activity: {name: act.name, type: act.type, miles: act.mi, minutes: act.minutes, avg_pace: pace, avg_hr: act.avg_hr || null},
          planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : null, check: as ? {verdict: as.verdict, explanation: as.why} : null,
-         pace_changes_for_next_workouts_s_per_mi: next.offs, upcoming_notes: nextKeys, tomorrow: sessionsText(U, HP.addDays(act.date, 1), next)};
+         pace_changes_for_next_workouts_s_per_mi: next.offs, upcoming_notes: nextKeys, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)};
     const prompt = strava
       ? COACH_STYLE + ' Write short post-workout coaching from what the athlete says about how the session felt, compared with what was planned. You do not have their workout numbers, so do not mention or invent any. Reply with ONLY JSON: {"headline":"2-5 word verdict","meaning":"one sentence under 25 words on what their feedback means","next":"one sentence under 25 words on what to do next"}'
       : COACH_STYLE + ' Write a post-workout summary. Reply with ONLY JSON: {"headline":"2-5 word verdict","numbers":"key numbers joined with \' · \'","meaning":"one sentence under 25 words on what it means","next":"one sentence under 25 words on what comes next"}';
@@ -926,7 +928,7 @@ async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: 
 }
 async function morningNote(env, userId, today){
   const U0 = await loadUser(env, userId, today); if (!U0) return null;
-  const U = noStrava(U0);   // Strava data never goes into AI prompts
+  const U = noStrava(U0, today);   // Strava data never goes into AI prompts
   const fbk = HP.feedback(U.plan, U.acts, today), c = U.checkins[today], sig = HP.devSignals(U.dev, today), r = HP.readiness(c, sig), f = HP.fuel(U.plan, U.weights, U.acts, today);
   const yday = HP.addDays(today, -1), fy = HP.fuel(U.plan, U.weights, U.acts, yday);
   const recent = U.acts.filter(a => a.date >= HP.addDays(today, -3) && a.date < today).map(a => a.name + " " + (a.mi ? a.mi + " mi" : a.minutes + " min"));
@@ -958,11 +960,12 @@ async function wakeUp(env, userId, date){
   await logEvent(env, "wake_read", true, String(r.score));
   if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
   if (st.n_morning){
-    const fbk = HP.feedback(U.plan, U.acts, L.date), adj = ["Train as planned", "Today's session is trimmed", "Easy day or rest today"][r.level];
-    const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named, with what it usually means
+    const fbk = HP.feedback(U.plan, U.acts, L.date);
+    const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
     if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
-    await pushTo(env, userId, {title: (odd ? (odd.dir === "short" ? "Short night · " : "Long night · ") : "") + "Readiness " + r.score + " · " + r.word,
-      body: (odd ? odd.text + " " : "") + adj + ". Today: " + sessionsText(U, L.date, fbk) + ".", tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
+    // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
+    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: sessionsText(U, L.date, fbk), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId});
+    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
     await once(env, userId, "morning", L.date);   // no second morning reminder
   }
 }
@@ -2002,6 +2005,33 @@ async function route(req, env, path, ctx){
     if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: "report"}).catch(() => {}));
     return {ok: true};
   }
+  if (M === "POST" && path === "/api/apply"){
+    // Ambassador application from the public site (Dec 3). Spam: rate limit, honeypot (website), form-open time (t, ms), daily cap, one per email per 30 days.
+    await limit(env, "apply:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), cl = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
+    if (String(b.website || "").trim()) return {ok: true};
+    if (!(Number(b.t) >= 3000)) throw new HttpError(400, "Take a moment and try again.");
+    const name = cl(b.name, 80), email = cl(b.email, 200).toLowerCase(), about = String(b.about == null ? "" : b.about).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+    if (name.length < 2) throw new HttpError(400, "Add your name.");
+    if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;.]{2,}$/.test(email)) throw new HttpError(400, "That email doesn't look right.");
+    if (about.length < 20) throw new HttpError(400, "Tell us a little more about your training.");
+    const ig = cl(b.instagram, 120).toLowerCase().replace(/^(https?:\/\/)?(www\.)?(instagram|tiktok)\.com\/@?/, "").replace(/^@/, "").split(/[/?#]/)[0].replace(/[^a-z0-9._]/g, "").slice(0, 30);
+    const sp = String(b.sport || "").toLowerCase(), sport = ["running", "triathlon", "hyrox", "hybrid", "cycling", "swimming", "other"].includes(sp) ? sp : "other";
+    const src = String(b.src || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 48);
+    const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM ambassador_apps WHERE created > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
+    if (day.n >= 50) throw new HttpError(429, "We're getting a lot of applications today. Please try again tomorrow.");
+    if (await env.DB.prepare("SELECT 1 FROM ambassador_apps WHERE email = ? AND created > ?").bind(email, new Date(Date.now() - 30 * 864e5).toISOString()).first()) return {ok: true, again: true};
+    const id = rand(10), aboutC = about.slice(0, 1000);
+    await env.DB.prepare("INSERT INTO ambassador_apps (id, name, email, instagram, sport, about, src, created, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, name, email, ig, sport, aboutC, src, now()).run();
+    await logEvent(env, "amb_apply", true);
+    const own = await ownerId(env);
+    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: "amb"}).catch(() => {}));
+    if (env.RESEND_API_KEY && ctx){
+      const text = "New ambassador application\n\nName: " + name + "\nEmail: " + email + "\nInstagram: " + (ig ? "@" + ig : "(none)") + "\nSport: " + sport + (src ? "\nFrom: " + src : "") + "\n\n" + aboutC + "\n\nReply to this email to answer them.";
+      ctx.waitUntil(sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], reply_to: email, subject: "New ambassador application: " + name.replace(/[\r\n]/g, " "), text}).then(r => logEvent(env, "amb_apply_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net")).catch(() => {}));
+    }
+    return {ok: true};
+  }
   const user = await auth(req, env);
   const mr = path.match(/^\/api\/report\/([a-f0-9]+)$/);
   if (M === "DELETE" && mr){
@@ -2159,6 +2189,15 @@ async function route(req, env, path, ctx){
     if (!(lb >= 70 && lb <= 500)) throw new HttpError(400, "Enter your weight in pounds.");
     await env.DB.prepare("INSERT INTO weights (user_id, date, lb) VALUES (?, ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET lb = excluded.lb").bind(user.id, b.date, Math.round(lb * 10) / 10).run();
     return {ok: true};
+  }
+  // Export my workouts (Dec 3): every workout this member has, all time, plus their logged strength exercises and shoe names,
+  // so the app can save them as a CSV (HP.activityCsv in plan.js). Only the signed-in member's own rows; read-only.
+  if (M === "GET" && path === "/api/activities/export"){
+    const [a, l] = await env.DB.batch([
+      env.DB.prepare("SELECT id, source, date, COALESCE(type_set, type) AS type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, max_hr, elev_ft, CASE WHEN COALESCE(type_set, type) = 'run' THEN laps END AS laps, start_local, sport, rpe, venue FROM activities WHERE user_id = ? ORDER BY date, created").bind(user.id),
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? ORDER BY date, ex").bind(user.id)
+    ]);
+    return {activities: a.results, lifts: l.results, gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
   }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
@@ -2487,6 +2526,18 @@ async function route(req, env, path, ctx){
     if (!b.test){ const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'bulk_mail' AND detail NOT LIKE 'test%' AND ts > ?").bind(new Date(Date.now() - 864e5).toISOString()).first(); if (n && n.n >= 3) throw new HttpError(429, "That's 3 updates today. Send the next one tomorrow."); }
     const me2 = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(user.id).first();
     return await sendUpdate(env, me2, subject, message, !!b.test);
+  }
+  if (M === "GET" && path === "/api/admin/applications"){   // ambassador applications, newest first
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    return {applications: (await env.DB.prepare("SELECT id, name, email, instagram, sport, about, src, created, status FROM ambassador_apps ORDER BY created DESC LIMIT 100").all()).results};
+  }
+  if (M === "POST" && /^\/api\/admin\/applications\/[a-z0-9]+$/i.test(path)){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const b = await body(req), st = String(b.status || "");
+    if (!["new", "read", "yes", "no"].includes(st)) throw new HttpError(400, "Status must be new, read, yes or no.");
+    const r = await env.DB.prepare("UPDATE ambassador_apps SET status = ? WHERE id = ?").bind(st, path.split("/").pop()).run();
+    if (!r.meta || !r.meta.changes) throw new HttpError(404, "Not found.");
+    return {ok: true};
   }
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");

@@ -10,6 +10,7 @@ import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import "../plan.js";   // HP, to show the Strava race below really would move the paces in the app
 
 const PORT = 8792, MOCK = 9912, API = "http://127.0.0.1:" + PORT, OWNER = "owner-ask@mileset-test.dev";
 let failed = 0, reply = {answer: "ok", actions: []};
@@ -90,6 +91,20 @@ try {
   ok(!("garmin" in jP), "no Garmin data went in, so the answer carries no Garmin attribution mark");
   ok((await call(owner, "POST", "/api/ask", {q: " "})).status === 400, "an empty question is refused");
   ok(sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0].count === 4, "each answered question is counted toward the daily cap");
+
+  // 3a. paces that follow the runs (Dec 3, ship gate on #254): a Strava-only race moves the member's paces in the app, but the
+  // coach must get paces worked out without Strava runs, because Strava data, even data derived from it, never goes to the AI
+  const easy0 = ctx.training_paces.easy;
+  sql("UPDATE profiles SET data = json_set(data, '$.fitAt', '" + addDays(today, -14) + "') WHERE user_id = '" + uid + "'");
+  sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, tag, created) VALUES ('s2', '${uid}', 'strava', 'x2', '${addDays(today, -3)}', 'run', 'parkrun', 3.11, 20.5, 'race', '${today}')`);
+  const stored = JSON.parse(sql("SELECT data FROM profiles WHERE user_id = '" + uid + "'")[0].data);
+  const race = {id: "s2", source: "strava", date: addDays(today, -3), type: "run", name: "parkrun", mi: 3.11, minutes: 20.5, tag: "race"};
+  const inApp = HP.applyAuto(HP.buildPlan(stored, today), [race], today), f = HP.fmtPace;
+  ok(f(inApp.P.E[0]) + " to " + f(inApp.P.E[1]) !== easy0 && inApp.auto.changes.length > 0, "the Strava 5K race would move the paces the member sees in the app (" + easy0 + " -> " + f(inApp.P.E[0]) + " to " + f(inApp.P.E[1]) + ")");
+  reply = {answer: "Here they are.", actions: []};
+  await call(owner, "POST", "/api/ask", {q: "What are my paces now?"});
+  const ctx2 = JSON.parse(seen[seen.length - 1].messages.slice(-1)[0].content).context, wire2 = JSON.stringify(seen[seen.length - 1]);
+  ok(ctx2.training_paces.easy === easy0 && !/parkrun|20:30/.test(wire2), "the coach still gets the paces without the Strava race (" + ctx2.training_paces.easy + "), and nothing about the race");
 
   // 3b. rough night (preview "rough", owner only): the chip is offered and the coach is told the situation
   reply = {answer: "Take it easy today.", actions: []};
