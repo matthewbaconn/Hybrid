@@ -113,6 +113,21 @@ const SCENES = {
       await ctx.close();
     }
   },
+  // Activities with a few workouts, scrolled to Export workouts as CSV (Dec 3), then the toast after tapping it (export mocked)
+  async export(view){
+    const A = [{id: "a1", source: "strava", date: add(today, -1), start_local: add(today, -1) + "T06:40:00", type: "run", name: "Easy run", mi: 4.12, minutes: 38, avg_hr: 142},
+      {id: "a2", source: "manual", date: add(today, -2), type: "lift", name: "Leg day", minutes: 52},
+      {id: "a3", source: "garmin", date: add(today, -3), start_local: add(today, -3) + "T17:30:00", type: "run", name: "Tempo", mi: 5.01, minutes: 40, avg_hr: 161}];
+    const {p, ctx} = await page(view, {...me(REST), activities: A}, {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(A.map(x => x.id))});   // no after-workout sheet over the list
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev\/api\/activities\/export/, r => r.fulfill({json: {activities: A, lifts: [{date: add(today, -2), ex: "Back squat", weight: 225, sets: 4, reps: 5, hit: 1}], gear: []}}));
+    await click(p, '#tabbar [data-tab="activities"]'); await p.waitForTimeout(800);
+    const has = !!(await p.$("[data-act=actcsv]"));
+    await p.evaluate(has => { const e = has && document.querySelector("[data-act=actcsv]"); if (e) e.scrollIntoView({block: "center"}); else window.scrollTo(0, document.body.scrollHeight); }, has); await p.waitForTimeout(400);
+    await shot(p, "activities-export-" + view);
+    if (has){ await p.evaluate(() => { try { Object.defineProperty(navigator, "canShare", {value: undefined, configurable: true}); } catch(e){} });
+      await click(p, "[data-act=actcsv]"); await p.waitForTimeout(900); await shot(p, "activities-export-done-" + view); }
+    await ctx.close();
+  },
   // a member whose workouts came in faster than target: Today, then Plan details > Training paces
   async paces(view){
     const j = await fastMember(), {p, ctx} = await page(view, j, {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(j.activities.map(a => a.id))});
