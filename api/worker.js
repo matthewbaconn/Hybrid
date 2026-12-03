@@ -961,11 +961,12 @@ async function wakeUp(env, userId, date){
   await logEvent(env, "wake_read", true, String(r.score));
   if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
   if (st.n_morning){
-    const fbk = HP.feedback(U.plan, U.acts, L.date), adj = ["Train as planned", "Today's session is trimmed", "Easy day or rest today"][r.level];
-    const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named, with what it usually means
+    const fbk = HP.feedback(U.plan, U.acts, L.date);
+    const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
     if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
-    await pushTo(env, userId, {title: (odd ? (odd.dir === "short" ? "Short night · " : "Long night · ") : "") + "Readiness " + r.score + " · " + r.word,
-      body: (odd ? odd.text + " " : "") + adj + ". Today: " + sessionsText(U, L.date, fbk) + ".", tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
+    // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
+    const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: sessionsText(U, L.date, fbk), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId});
+    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
     await once(env, userId, "morning", L.date);   // no second morning reminder
   }
 }
@@ -2005,6 +2006,33 @@ async function route(req, env, path, ctx){
     if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: "report"}).catch(() => {}));
     return {ok: true};
   }
+  if (M === "POST" && path === "/api/apply"){
+    // Ambassador application from the public site (Dec 3). Spam: rate limit, honeypot (website), form-open time (t, ms), daily cap, one per email per 30 days.
+    await limit(env, "apply:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), cl = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
+    if (String(b.website || "").trim()) return {ok: true};
+    if (!(Number(b.t) >= 3000)) throw new HttpError(400, "Take a moment and try again.");
+    const name = cl(b.name, 80), email = cl(b.email, 200).toLowerCase(), about = String(b.about == null ? "" : b.about).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+    if (name.length < 2) throw new HttpError(400, "Add your name.");
+    if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;.]{2,}$/.test(email)) throw new HttpError(400, "That email doesn't look right.");
+    if (about.length < 20) throw new HttpError(400, "Tell us a little more about your training.");
+    const ig = cl(b.instagram, 120).toLowerCase().replace(/^(https?:\/\/)?(www\.)?(instagram|tiktok)\.com\/@?/, "").replace(/^@/, "").split(/[/?#]/)[0].replace(/[^a-z0-9._]/g, "").slice(0, 30);
+    const sp = String(b.sport || "").toLowerCase(), sport = ["running", "triathlon", "hyrox", "hybrid", "cycling", "swimming", "other"].includes(sp) ? sp : "other";
+    const src = String(b.src || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 48);
+    const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM ambassador_apps WHERE created > ?").bind(new Date(Date.now() - 864e5).toISOString()).first();
+    if (day.n >= 50) throw new HttpError(429, "We're getting a lot of applications today. Please try again tomorrow.");
+    if (await env.DB.prepare("SELECT 1 FROM ambassador_apps WHERE email = ? AND created > ?").bind(email, new Date(Date.now() - 30 * 864e5).toISOString()).first()) return {ok: true, again: true};
+    const id = rand(10), aboutC = about.slice(0, 1000);
+    await env.DB.prepare("INSERT INTO ambassador_apps (id, name, email, instagram, sport, about, src, created, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, name, email, ig, sport, aboutC, src, now()).run();
+    await logEvent(env, "amb_apply", true);
+    const own = await ownerId(env);
+    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: "amb"}).catch(() => {}));
+    if (env.RESEND_API_KEY && ctx){
+      const text = "New ambassador application\n\nName: " + name + "\nEmail: " + email + "\nInstagram: " + (ig ? "@" + ig : "(none)") + "\nSport: " + sport + (src ? "\nFrom: " + src : "") + "\n\n" + aboutC + "\n\nReply to this email to answer them.";
+      ctx.waitUntil(sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], reply_to: email, subject: "New ambassador application: " + name.replace(/[\r\n]/g, " "), text}).then(r => logEvent(env, "amb_apply_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net")).catch(() => {}));
+    }
+    return {ok: true};
+  }
   const user = await auth(req, env);
   const mr = path.match(/^\/api\/report\/([a-f0-9]+)$/);
   if (M === "DELETE" && mr){
@@ -2499,6 +2527,18 @@ async function route(req, env, path, ctx){
     if (!b.test){ const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'bulk_mail' AND detail NOT LIKE 'test%' AND ts > ?").bind(new Date(Date.now() - 864e5).toISOString()).first(); if (n && n.n >= 3) throw new HttpError(429, "That's 3 updates today. Send the next one tomorrow."); }
     const me2 = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(user.id).first();
     return await sendUpdate(env, me2, subject, message, !!b.test);
+  }
+  if (M === "GET" && path === "/api/admin/applications"){   // ambassador applications, newest first
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    return {applications: (await env.DB.prepare("SELECT id, name, email, instagram, sport, about, src, created, status FROM ambassador_apps ORDER BY created DESC LIMIT 100").all()).results};
+  }
+  if (M === "POST" && /^\/api\/admin\/applications\/[a-z0-9]+$/i.test(path)){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const b = await body(req), st = String(b.status || "");
+    if (!["new", "read", "yes", "no"].includes(st)) throw new HttpError(400, "Status must be new, read, yes or no.");
+    const r = await env.DB.prepare("UPDATE ambassador_apps SET status = ? WHERE id = ?").bind(st, path.split("/").pop()).run();
+    if (!r.meta || !r.meta.changes) throw new HttpError(404, "Not found.");
+    return {ok: true};
   }
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
