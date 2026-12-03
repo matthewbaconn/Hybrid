@@ -101,6 +101,8 @@ try { execFileSync("node", [new URL("./garmin_push_auth.mjs", import.meta.url).p
 catch(e){ failed++; console.log("::error::forged Garmin push test failed"); }
 try { execFileSync("node", [new URL("./garmin_ping.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::Garmin ping test failed"); }
+try { execFileSync("node", [new URL("./garmin_short_secret.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::short Garmin secret test failed"); }
 try { execFileSync("node", [new URL("./move_link.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::sign-in link server test failed"); }
 try { execFileSync("node", [new URL("./mail_link_login.mjs", import.meta.url).pathname], {stdio: "inherit"}); }

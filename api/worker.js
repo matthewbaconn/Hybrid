@@ -470,8 +470,13 @@ async function garminPing(env, data){
   }
   return out;
 }
+// the push secret counts only at 16+ characters; a shorter one is treated as not set (ping mode) and noted once an hour, never its value
+const garminSecret = env => { const v = env.GARMIN_PUSH_SECRET == null ? "" : String(env.GARMIN_PUSH_SECRET); return v.length >= 16 ? v : ""; };
+async function garminShortSecret(env){
+  try { if (!(await env.DB.prepare("SELECT 1 FROM events WHERE kind = 'garmin_push' AND detail = 'secret too short ignored' AND ts > ?").bind(new Date(Date.now() - 3600e3).toISOString()).first())) await logEvent(env, "garmin_push", false, "secret too short ignored"); } catch(e){}
+}
 async function garminPush(env, data, ctx, trusted){
-  if (!trusted){ if (env.GARMIN_PUSH_SECRET) return; data = await garminPing(env, data); }   // once the secret is set, a post without it is ignored
+  if (!trusted){ if (garminSecret(env)) return; data = await garminPing(env, data); }   // once the secret is set, a post without it is ignored
   const ids = new Set();
   for (const k of Object.keys(data || {})) if (Array.isArray(data[k])) data[k].forEach(x => x && x.userId && ids.add(String(x.userId)));
   if (!ids.size) return;
@@ -1655,7 +1660,8 @@ async function route(req, env, path, ctx){
     let data; try { data = JSON.parse(raw); } catch(e){ throw new HttpError(400, "Bad JSON."); }
     if (!data || typeof data !== "object" || Array.isArray(data)) return {ok: true};
     // trusted only when the post carries our own secret (see the Dec 3 note above garminPush); otherwise it is a ping
-    const k = new URL(req.url).searchParams.get("k") || "", trusted = !!env.GARMIN_PUSH_SECRET && String(env.GARMIN_PUSH_SECRET).length >= 16 && safeEqual(k, String(env.GARMIN_PUSH_SECRET));
+    const k = new URL(req.url).searchParams.get("k") || "", sec = garminSecret(env), trusted = !!sec && safeEqual(k, sec);
+    if (env.GARMIN_PUSH_SECRET && !sec) ctx.waitUntil(garminShortSecret(env));
     // answer Garmin right away; the rest happens after
     ctx.waitUntil(garminPush(env, data, ctx, trusted).catch(async e => { console.log("garmin push", e && e.stack || e); await logEvent(env, "garmin_push", false, errName(e)); }));
     return {ok: true};
