@@ -14,6 +14,8 @@ const PORT = 8797, MOCK = 9917, API = "http://127.0.0.1:" + PORT, M = "http://12
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// the local server drops idle connections while the slow database inserts run; retry once on a closed socket
+const fetch = async (u, o) => { try { return await globalThis.fetch(u, o); } catch(e){ if (!/closed|ECONNRESET|socket/i.test(String(e && e.cause && (e.cause.message || e.cause.code)))) throw e; await sleep(300); return globalThis.fetch(u, o); } };
 const day = k => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
 const Y = day(1), Y2 = day(2), Y3 = day(3), Y4 = day(4);
 const hits = [];
