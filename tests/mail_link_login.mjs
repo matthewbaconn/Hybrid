@@ -43,7 +43,7 @@ async function run({oldToken = null, newToken = null, url, you = false, click = 
     if (q.method() === "OPTIONS") return r.fulfill({status: 204, headers: cors});
     if (p === "/api/home") return j({live: true, app: NEWA + "/", site: "https://milesetapp.com/"});
     if (p === "/api/move/start"){ calls.push(p); const a = q.headers()["authorization"] || ""; return a === "Bearer " + OLD_T ? j({code: CODE}) : r.fulfill({status: 401, contentType: "application/json", headers: cors, body: "{}"}); }
-    if (p === "/api/move/peek"){ calls.push(p); return j({name: "Sam", hint: "s***@g***.com", you}); }
+    if (p === "/api/move/peek"){ calls.push(p); return j({name: "Sam", email: "sam@example.com", you}); }
     if (p === "/api/move/finish"){ calls.push(p); return j({token: FIN_T}); }
     /* hang */ });
   await ctx.route(/^https:\/\/(?!app\.(milesetapp|hybrdrunning)\.com|hybrid-api)/, r => r.abort());

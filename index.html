@@ -5631,7 +5631,7 @@ async function moveFlow(){
     if (own){ await finish(); return; }
     const j = await post("/api/move/peek", tokenStore.get());
     if (j.you) return;   // the link is for the account that is already signed in here
-    const who = esc(j.name || "this member"), hint = esc(j.hint || ""), cur = me && me.name ? esc(String(me.name).split(/\s+/)[0]) : "",
+    const who = esc(j.name || "this member"), hint = esc(j.email || ""), cur = me && me.name ? esc(String(me.name).split(/\s+/)[0]) : "",
       b = document.createElement("div"); b.className = "back";
     b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Sign in with this link?"><h2 class="sec-t" style="margin:0">' + (token ? "Switch to " + who + "?" : "Sign in as " + who + "?") + '</h2>' +
       '<p class="sub">' + (token ? "You're signed in as <b>" + (cur || "another account") + "</b>. This link is for <b>" + who + "</b> (" + hint + "). Switching signs you out of " + (cur || "that account") + " on this device."

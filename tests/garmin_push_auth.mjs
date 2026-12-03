@@ -1,4 +1,4 @@
-// Forged Garmin push test (Dec 3, 2026 security fix). Garmin signs nothing, so /api/garmin/push can't tell Garmin from anyone
+// Forged Garmin push test, secret set (Dec 3, 2026 security fix; the half with no secret is tests/garmin_ping.mjs). Garmin signs nothing, so /api/garmin/push can't tell Garmin from anyone
 // else. Since this fix a push is only a ping: nothing in its body is stored (unless it carries our own GARMIN_PUSH_SECRET);
 // the Worker asks Garmin's API for the member's data with the token it holds. Runs its own local API against a fake Garmin
 // and a throwaway local database. Checks that
@@ -51,42 +51,16 @@ try {
   const acts = () => sql(`SELECT ext_id, name, mi FROM activities WHERE user_id = '${uid}' AND source = 'garmin'`);
   const pulls = (type = "activities") => seen.filter(s => s.method === "GET" && s.path === "/wellness-api/rest/" + type);
 
-  // 1. a forged push naming a real linked member: its own data is never stored; the data Garmin itself returns is
-  const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, userAccessToken: "made-up"}],
-    dailies: [{userId: "g-real", calendarDate: today, steps: 77777, restingHeartRateInBeatsPerMinute: 99}]};
-  ok((await post(forged)).status === 200, "forged push answers 200 (Garmin never retries it)");
+  // 1. once the secret is set, a post without it is ignored completely: nothing stored, no call to Garmin, still 200
+  const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, userAccessToken: "tok-real"}],
+    dailies: [{userId: "g-real", calendarDate: today, steps: 77777}], deregistrations: [{userId: "g-real"}]};
+  ok((await post(forged)).status === 200, "a post without the secret answers 200 (Garmin never retries it)");
+  ok((await post(forged, "?k=wrong-wrong-wrong-wrong-wrong")).status === 200, "so does one with a wrong secret");
   await sleep(3000);
-  ok(!acts().some(a => a.ext_id === "forged-1"), "the forged activity was NOT stored");
-  ok(sql(`SELECT COUNT(*) AS n FROM health_daily WHERE user_id = '${uid}' AND steps = 77777`)[0].n === 0, "the forged daily numbers were NOT stored");
-  ok(acts().some(a => a.ext_id === "real-1" && a.name === "Real Garmin run"), "the member's real activity, fetched from Garmin, WAS stored");
-  ok(pulls().length >= 1 && pulls().every(s => s.auth === "Bearer tok-real"), "Garmin was asked with the member's own stored token");
+  ok(!acts().some(a => a.ext_id === "forged-1") && seen.length === 0, "…and nothing was stored and Garmin was never asked");
+  ok((await post({activities: [{userId: "__proto__"}]})).status === 200, "a made-up __proto__ id answers 200");
 
-  // 2. a push naming someone who never linked Garmin: no call to Garmin, nothing written
-  const before = seen.length;
-  ok((await post({activities: [{userId: "nobody-linked", summaryId: "x-1"}], sleeps: [{userId: "' OR 1=1 --"}]})).status === 200, "a push for nobody answers 200");
-  await sleep(1500);
-  ok(seen.length === before, "a push for nobody made no call to Garmin");
-
-  // 3. callbackURL: only Garmin's API host and a summary path are ever followed
-  await sleep(1000);
-  const b3 = seen.length, ts = nowS - 3000;
-  await post({sleeps: [{userId: "g-real", callbackURL: "http://127.0.0.1:" + EVIL + "/wellness-api/rest/sleeps?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600)}],
-    dailies: [{userId: "g-real", callbackURL: "http://127.0.0.1:" + MOCK + "/wellness-api/rest/user/registration?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600)}],
-    hrv: [{userId: "g-real", callbackURL: "http://127.0.0.1:" + MOCK + "/wellness-api/rest/hrv?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600) + "&userAccessToken=leak&x=1"}]});
-  await sleep(3000);
-  ok(evil.length === 0, "a callbackURL on another host got no request (" + evil.length + ")");
-  ok(!seen.slice(b3).some(s => s.path === "/wellness-api/rest/user/registration"), "a callbackURL for a non-summary path was not followed");
-  const hr = seen.slice(b3).find(s => s.path === "/wellness-api/rest/hrv");
-  ok(!!hr && hr.q === "?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600), "a callbackURL on Garmin's API host was followed with only its time window (" + (hr ? hr.q : "none") + ")");
-
-  // 4. a flood is throttled per member and still answers 200 every time
-  const b4 = pulls("activities").length, codes = [];
-  for (let i = 0; i < 30; i++) codes.push((await post({activities: [{userId: "g-real", summaryId: "f" + i}]})).status);
-  await sleep(3000);
-  ok(codes.every(c => c === 200), "30 forged pings in a row all answered 200");
-  ok(pulls("activities").length - b4 <= 12, "…but cost Garmin at most " + (pulls("activities").length - b4) + " calls (limit 10 a minute per member)");
-
-  // 5. bad input
+  // 2. bad input
   ok((await post(null, "", "{not json")).status === 400, "bad JSON answers 400");
   ok((await post(null, "", "[1,2]")).status === 200, "a JSON list answers 200 and is ignored");
   ok((await post(null, "", " ".repeat(8_100_000))).status === 413, "an oversize post answers 413");

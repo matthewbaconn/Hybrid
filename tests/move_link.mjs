@@ -43,7 +43,7 @@ try {
   // peek: no login needed, uses nothing up, reveals a first name and a masked address only
   const p1 = await call("POST", "/api/move/peek", null, {code}), p2 = await call("POST", "/api/move/peek", null, {code});
   ok(p1.status === 200 && p1.j.name === "Abe" && p1.j.you === false && p2.status === 200, "peek says whose account it is, signed out, and can be asked twice");
-  ok(!JSON.stringify(p1.j).includes(emailB) && /^a\*\*\*@m\*\*\*\./.test(p1.j.hint || ""), "…with a masked address, never the email (" + p1.j.hint + ")");
+  ok(p1.j.email === emailB && p1.j.token === undefined, "…and the full address, so the question can't be made to look like someone else's account");
   ok((await call("POST", "/api/move/peek", tokA, {code})).j.you === false, "peek from another signed-in member says the link is not for them");
   ok((await call("POST", "/api/move/peek", tokB, {code})).j.you === true, "peek from the member it is for says so");
 
@@ -65,6 +65,18 @@ try {
   ok((await call("POST", "/api/move/peek", null, {code: c3})).status === 404 && (await call("POST", "/api/move/peek", null, {code: c4})).status === 200, "a new code replaces the one before it");
   ok((await call("POST", "/api/move/finish", null, {code: tokB})).status === 404 && (await call("POST", "/api/move/finish", null, {code: tokA})).status === 404, "a raw session token does not work as a code (the old link format is dead)");
   ok((await call("POST", "/api/move/finish", null, {code: "zzz"})).status === 404 && (await call("POST", "/api/move/finish", null, {})).status === 404, "junk is a 404");
+
+  // a code dies with the session that made it: log out, password change, password reset
+  const mkSess = async () => (await call("POST", "/api/login", null, {email: emailB, password: "move-link-test-123"})).j.token;
+  const sX = await mkSess(), cX = (await call("POST", "/api/move/start", sX, {})).j.code;
+  ok((await call("POST", "/api/move/peek", null, {code: cX})).status === 200, "a code made by a session works while that session is signed in");
+  await call("POST", "/api/logout", sX, {});
+  ok((await call("POST", "/api/move/peek", null, {code: cX})).status === 404 && (await call("POST", "/api/move/finish", null, {code: cX})).status === 404, "…and not after that session logs out");
+  const sY = await mkSess(), cY = (await call("POST", "/api/move/start", sY, {})).j.code;
+  const rc = "9".repeat(64), sha = (await import("node:crypto")).createHash("sha256").update(rc).digest("hex");
+  sql("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES ('" + sha + "', (SELECT id FROM users WHERE email = '" + emailB + "'), '" + new Date(Date.now() + 3600e3).toISOString() + "')");
+  ok((await call("POST", "/api/password/reset", null, {code: rc, password: "brand-new-pass-123"})).status === 200, "password reset went through");
+  ok((await call("POST", "/api/move/finish", null, {code: cY})).status === 404, "…and a code made before a password reset is dead");
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }
 console.log(failed ? failed + " sign-in link check(s) failed" : "move link: all checks pass");
