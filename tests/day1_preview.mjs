@@ -47,7 +47,7 @@ try {
   await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
   const day = await p.innerText(".d1day");
   t(/Day 1/.test(day) && /Tomorrow/.test(day) && day.includes(dayNames[tomorrow.getDay()]) || /Day 1/.test(day) && !/Tomorrow/.test(day), "Day 1 card names the day (" + day.split("\n").slice(0, 2).join(" | ") + ")");
-  t(day.split("\n").length > 3, "Day 1 shows the workout and its steps");
+  t(await p.locator(".d1day h3").count() >= 1 && await p.locator(".d1day .d1steps li").count() >= 1, "Day 1 shows the workout and its steps (an easy run has just one step)");
   t(await p.locator("#a-preview li").count() === 7 && /3 lifting days/.test(await p.innerText("#a-preview")), "the rest of the first week is shown, with their 3 lifting days");
   const btn = (await p.innerText('[data-act="d1save"]')).trim();
   t(btn === "Save my plan, free for life", "button reads 'Save my plan, free for life' when the live count has spots (" + btn + ")");
