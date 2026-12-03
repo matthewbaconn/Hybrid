@@ -443,7 +443,7 @@ async function run(name, ctxOpt, phone){
   await page.click('#mi-sheet [data-mi-f="all"]'); await page.selectOption("#mi-sheet [data-mi-tag]", "gyms-dec1"); await page.waitForTimeout(150);
   check(await page.evaluate(() => HQ.inbox.rows().length) === 4 && await page.evaluate(() => HQ.inbox.rows().every(r => r.tag === "gyms-dec1")), T("mail desk: All sent plus the batch filter shows one outreach batch"));
   check(await page.getAttribute("#mi-sheet [data-mi-tracker]", "href") === "https://docs.google.com/spreadsheets/d/TESTSHEET/edit", T("mail desk: a link to the outreach tracker"));
-  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector("#mi-sheet .mi-p").getBoundingClientRect().right <= innerWidth + 1), T("mail desk: nothing spills sideways"));
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll("#mi-sheet .mi-p, #mi-sheet .mi-h > *, #mi-sheet .mi-sum, #mi-sheet .mi-f, #mi-sheet .mi-l li button")].every(e => e.getBoundingClientRect().right <= document.querySelector("#mi-sheet .mi-p").getBoundingClientRect().right + 1)), T("mail desk: nothing spills sideways, the close button and summary stay on screen"));
   await page.keyboard.press("Escape"); if (phone && await page.evaluate(() => HQ.inbox.isOpen())) await page.keyboard.press("Escape");
   await wait(() => !HQ.inbox.isOpen());
   check(!(await page.evaluate(() => HQ.inbox.isOpen())) && await page.evaluate(() => HQ.office.focus()) === null, T("mail desk: Escape closes it and leaves the office as it was"));
