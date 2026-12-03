@@ -402,6 +402,11 @@ button{cursor:pointer}
 .mlist li{align-items:flex-start}.mlist .fi span{display:block}.mtags{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .cityrow{display:flex;gap:8px}.cityrow input{flex:1;min-width:0}.cityrow .btn{flex:none;padding:0 12px;font-size:14px}
 .fbanner{display:grid;gap:4px;padding:14px 16px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,#14161C);border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin:4px 0 16px}.fbanner b{font:800 15px var(--f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff}.fbanner span{font-size:14px;color:var(--muted);line-height:1.45}.fbanner strong{color:var(--ink)}
+.chipb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--sunk);color:var(--ink);font:600 15px var(--f-body,inherit);border:1px solid transparent;cursor:pointer}
+.chipb[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:#F3C9CA}
+.opts.days .chipb{min-width:46px;padding:0 10px}
+.d1 .lead{font-size:15px;color:var(--muted);margin:0}.d1date{margin-top:12px}
+.d1day{border-color:var(--accent)}.d1day h3{margin:4px 0 6px;font-size:19px}.d1steps{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
 .fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--accent);padding:4px 9px;border-radius:999px}.fbadge svg{width:13px;height:13px}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
 #app.swiping{will-change:transform;box-shadow:-18px 0 30px rgba(0,0,0,.45)} #app.swipe-settle{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
@@ -3881,10 +3886,12 @@ function renderSetup(){
       '<li><i style="--c:var(--lift)">' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
       '<li><i style="--c:var(--long)">' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Connect Garmin or Strava in the full app.</span></div></li></ul>' +
       (mode !== "account" ? foundBanner() : '') + '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
-        ? '<button class="btn primary block" type="button" data-act="next">Build my free plan</button><button class="btn block" type="button" data-act="authsignup">Create a free account</button><button class="btn block" type="button" data-act="authlogin">Log in</button>'
+        ? '<button class="btn primary block" type="button" data-act="d1">See my Day 1 first</button><button class="btn block" type="button" data-act="next">Build my free plan</button><button class="btn block" type="button" data-act="authsignup">Create a free account</button><button class="btn block" type="button" data-act="authlogin">Log in</button>'
         : '<button class="btn primary block" type="button" data-act="next">Build my plan</button>') +
       '<button class="btn block" type="button" data-act="sample" style="background:transparent">Look around with a sample runner</button></div></section>';
   }
+  if (st.step === -2) return renderD1Ask(st);
+  if (st.step === -3) return renderD1Show(st);
   if (st.step === 4) return header() + '<section class="building view"><div class="spin" aria-hidden="true"></div><h2 class="sec-t">Building your plan…</h2><p class="sub">Setting paces, weeks and strength days.</p></section>';
   const bars = '<div class="steps-bar" aria-hidden="true">' + [0,1,2,3].map(i => '<i class="' + (i <= st.step ? 'on' : '') + '"></i>').join("") + '</div>';
   let body = "";
@@ -4083,6 +4090,49 @@ function readStep(){
   return "";
 }
 
+/* Day 1 preview (Matthew approved Dec 3, 2026: "Add the Day 1 preview"; Vesper growth move 9d049451, "Tell visitors what Day 1
+   is before they sign up"; the funnel showed visits and no sign-ups). A signed-out visitor taps a goal, lift days and long-run
+   day (and a race date for a race goal), and sees tomorrow's workout and their first week, built by the real plan.js, before
+   any account. "Save my plan" keeps the same profile as plan first (hp-pending) and opens the normal sign-up, so the ?src= tag
+   (hp-src) and everything else go with it exactly as before. Nothing is sent or saved until they sign up; members never see this. */
+const D1_GOALS = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["fitness", "Run fitter, no race"]];
+function d1Profile(d){
+  const p = Object.assign(blankProfile(), {goal: d.goal, lifts: d.lifts, longDay: d.longDay});
+  p.days = [...new Set(p.days.concat(d.longDay))].sort((a, b) => a - b);
+  if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
+  return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V});
+}
+function d1Chip(k, v, label, on){ return '<button type="button" class="chipb" data-act="d1pick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; }
+function renderD1Ask(st){
+  const d = st.d1 || (st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)}), race = d.goal && d.goal !== "fitness", ok = d.goal && d.lifts != null && d.longDay != null;
+  return header() + '<section class="setup view d1"><h2 class="sec-t">See your Day 1 before you sign up</h2><p class="lead">Three taps. You get tomorrow\'s workout and your first week, built the same way as a member\'s plan.</p>' +
+    '<div class="q"><span class="ql">1. Your goal</span><div class="opts" role="group" aria-label="Your goal">' + D1_GOALS.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' +
+    (race ? '<div class="q d1date"><label for="d1-date">Race date</label><input id="d1-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') + '</div>' +
+    '<div class="q"><span class="ql">2. Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>' +
+    '<div class="q"><span class="ql">3. Your long-run day</span><div class="opts days" role="group" aria-label="Your long-run day">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>' +
+    '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
+    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>Show my Day 1</button></div></section>';
+}
+function renderD1Show(st){
+  const prof = d1Profile(st.d1);
+  let day1 = "";
+  try {
+    const pl = buildPlan(prof), tm = addDays(TODAY, 1);
+    outer: for (const w of pl.weeks) for (const d of (w.days || [])) if (d.date >= tm && (d.sessions || []).length){
+      const lbl = d.date === tm ? "Tomorrow, " + DAYF[dow(d.date)] : DAYF[dow(d.date)] + ", " + fmtD(d.date);
+      day1 = '<section class="card d1day" aria-label="Your Day 1"><div class="card-h"><span class="lbl">Day 1 · ' + esc(lbl) + '</span></div>' + d.sessions.map(x => {
+        const steps = (x.steps || []).slice(0, 6).map(sp => '<li>' + esc(String(Array.isArray(sp) ? sp[0] : sp)) + '</li>').join("");
+        return '<h3>' + esc(String(x.title || "")) + '</h3>' + (steps ? '<ul class="d1steps">' + steps + '</ul>' : '');
+      }).join("") + '</section>';
+      break outer;
+    }
+  } catch(e){}
+  const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
+  return header() + '<section class="setup view d1"><h2 class="sec-t">Here\'s your Day 1</h2>' + day1 + previewWeek(prof) +
+    '<p class="hint">Starts from 15 miles a week and a 6 mile long run. Change anything after you save it.</p>' + foundBanner() +
+    '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
+    '<button class="linkbtn" type="button" data-act="d1back" style="justify-self:center">Change my answers</button></section>';
+}
 /* Preview your hybrid week (Nov 28 leak audit: 409 visits, the account form was the first thing after the plan steps
    and it only said "Your plan is ready"). The visitor sees their real first week, built from the race goal and lifting
    days they just picked, before typing an email. Nothing is sent or saved; any error just hides the preview. */
@@ -5101,6 +5151,18 @@ document.addEventListener("click", ev => {
   if (ev.target.classList && ev.target.classList.contains("back")){ closeMenu(); return; }
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
+  if (act === "d1"){ setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
+    const k = a.dataset.k, v = a.dataset.v; d[k] = k === "goal" ? v : +v; setup.err = ""; render(); return; }
+  if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
+    if (!d.goal || d.lifts == null || d.longDay == null) return;
+    if (d.goal !== "fitness" && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
+    setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1back" && setup){ setup.step = -2; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1save" && setup && setup.d1 && API && mode === "none"){
+    const prof = d1Profile(setup.d1); pendingProf = prof; pendingSetup = {step: -3, p: setup.p, d1: setup.d1};
+    try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
+    setup = null; authv = {view: "signup", save: true, name: ""}; render(); window.scrollTo(0, 0); return; }
   if (act === "next"){
     if (setup.step >= 0){ const e = readStep(); if (e){ setup.err = e;
       // keep what they typed (Dec 1): the re-render fills fields from the saved answers, which an error leaves unsaved
