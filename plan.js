@@ -596,6 +596,28 @@ function stressNudge(t, usualAvg, readinessLevel){
   const mins = high >= 45 ? `about ${high >= 90 ? Math.round(high / 60 * 10) / 10 + " hours" : Math.round(high / 5) * 5 + " minutes"} of high stress so far today` : "a stressful stretch today";
   return {kind: "breathe", title: "Take a breath", body: `Your watch shows ${mins}. Take two minutes: breathe in for 4, out for 6, ten times.` + (veryHard ? " If it keeps up, make today's run easy." : "")};
 }
+/* Morning readiness push (Matthew, Dec 3: "more personality and personal ... something different for the client even if
+   the readiness isn't the same"). Tiers: primed, ready (hard days only), calm (good readiness but an easy or lift day: no push-hard words), go easier, recovery, off; three lines each. The pick moves one
+   step every day, offset per member, so nobody gets the same line two days running and members don't all get the same one.
+   The why is real data only: an unusual night (sleepOutlier) or the first watch note (devSignals). Never invent numbers. */
+const MORNING = {
+  primed: [["You're primed{,n}", "{s} today. Put some weight on the bar."], ["Big day energy", "Everything's lined up{,n}. Go have a day: {s}."], ["{n:You're} cooking", "Recovery's dialed in. {s} is on deck, so go after it."]],
+  ready: [["Green light{,n}", "You're recovered. {s} is on deck, so make it count."], ["Good to go{,n}", "Your body bounced back overnight. {s} today, as planned."], ["We're on{,n}", "Numbers look solid. {s} is the move. Stack another day."]],
+  easy: [["Easy does it{,n}", "{s} today, trimmed down. Cap the effort."], ["Dial it back{,n}", "Your body's still catching up. {s}: smooth, not hard."], ["Not a PR day", "Recovery's lagging{,n}. Do {s} lighter and don't dig a hole."]],
+  calm: [["Good to go{,n}", "You're recovered. {s} today, keep it smooth."], ["Feeling good{,n}", "Your body bounced back overnight. {s} today, easy does it."], ["All set{,n}", "Numbers look solid. {s} is on the plan. Enjoy it."]],
+  rest: [["Sit this one out{,n}", "Easy or rest today: walk, stretch, eat. We hit it tomorrow."], ["Recovery day{,n}", "Your body's asking for a break. Give it one. Tomorrow's better."], ["Couch is the workout", "Seriously{,n}, keep today easy or off. One rest day beats losing three."]],
+  off: [["Rest day{,n}", "Nothing on the plan today. Enjoy it, you earned it."], ["Day off{,n}", "Rest day on the plan. Walk, eat well, sleep early."], ["Recharge day{,n}", "No training today. Let it all soak in."]]
+};
+function morningPush(o){
+  const n = String(o.name || "").trim(), r = o.r, rest = !o.sessions || o.sessions === "Rest day";
+  const tier = r.level === 2 ? "rest" : rest ? "off" : r.level === 1 ? "easy" : !o.hard ? "calm" : r.score >= 85 ? "primed" : "ready";
+  let h = 0; for (const ch of String(o.seed || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const v = (Math.floor(Date.parse(o.date + "T12:00:00Z") / 864e5) + h) % 3;
+  const fill = x => x.replace("{,n}", n ? ", " + n : "").replace(/\{n:([^}]*)\}/, (m, d) => n ? n + ", you're" : d).replace("{s}", o.sessions || "");
+  const [t, b] = MORNING[tier][v], odd = o.odd, bad = x => /% below|bpm above|sleep score/.test(x), note = (r.watch || []).find(x => r.level ? bad(x) : !bad(x));
+  const why = odd ? `You slept ${odd.hours} h, ${Math.abs(odd.diff)} h ${odd.dir === "short" ? "under" : "over"} your usual.` : note ? note[0].toUpperCase() + note.slice(1) + "." : "";
+  return {title: fill(t) + " · " + r.score, body: (why ? why + " " : "") + fill(b), tier, v};
+}
 function readiness(c, sig){
   // no check-in yet: a first read from the watch alone (sleep, sleep score, HRV, resting HR); the check-in refines it
   if (!c){
@@ -1474,5 +1496,5 @@ function activityCsv(acts, lifts, gear){
   return "﻿" + [CSV_COLS].concat(rows, lrows).map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-root.HP = {activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
