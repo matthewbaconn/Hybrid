@@ -87,6 +87,7 @@ first workout (below).
 ## 5. Activities, progress and recovery
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
 - Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava.
+- Export workouts as CSV (Activities, bottom): every workout all time plus logged lifts, in miles; share sheet on phones, download elsewhere.
 - Progress chart: 12 weeks of run miles or training time.
 - Race prediction against your goal.
 - Training load (this week against your last 4) and fitness, fatigue and form.
@@ -147,7 +148,7 @@ first workout (below).
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
 ## Not built yet (often asked for elsewhere)
-Phone calendar sync, workout export (CSV, FIT, GPX), workouts that work fully offline, a home-screen widget, native
+Phone calendar sync, workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, a home-screen widget, native
 Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts in (only sleep, heart and
 weight today), guided timers for lift days, training load that counts lifting, HYROX station workouts with distance
 targets. The daily feature scout ranks these against what people ask for.
