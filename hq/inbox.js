@@ -22,6 +22,8 @@ const ST = {replied: "Replied", inbound: "Wrote to us", waiting: "Waiting", no_a
 const FILTERS = [["replies", "Replies"], ["turn", "Your turn"], ["waiting", "Waiting"], ["no_answer", "No answer"], ["bounced", "Bounced"], ["all", "All sent"]];
 const M = {rec: null, at: 0, f: "replies", tag: "", open: "", th: {}, busy: false, ret: null, err: ""};
 let seen = {}; try { seen = JSON.parse(localStorage.getItem("hq-mail-seen") || "{}") || {}; } catch(e){ seen = {}; }
+const fresh0 = (() => { try { return localStorage.getItem("hq-mail-seen") === null; } catch(e){ return false; } })();
+function firstSeen(){ if (!fresh0 || M.seeded) return; M.seeded = true; const old = Date.now() / 1000 - 7 * 86400; for (const r of rows()) if (r.lp > 0 && r.lp < old) seen[r.id] = r.lp; saveSeen(); }
 const saveSeen = () => { try { const ks = Object.keys(seen); if (ks.length > 400) for (const k of ks.slice(0, ks.length - 400)) delete seen[k]; localStorage.setItem("hq-mail-seen", JSON.stringify(seen)); } catch(e){} };
 const res = () => M.rec && M.rec.st === "completed" && M.rec.result && Array.isArray(M.rec.result.rows) ? M.rec.result : null;
 const rows = () => (res() || {}).rows || [];
@@ -34,18 +36,19 @@ const safe = (u, pre) => typeof u === "string" && u.startsWith(pre) ? u : "";
 
 // ---------- the read ----------
 function wait(rec, done){ const t0 = Date.now(); const iv = setInterval(() => { if (!rec || FINAL.includes(rec.st) || Date.now() - t0 > 60e3){ clearInterval(iv); done(rec); } }, 300); }
-function load(fresh){ if (M.busy) return; M.busy = true; M.err = ""; draw();
+function load(fresh){ if (M.busy) return; M.busy = true; M.err = ""; M.tried = Date.now(); draw();
   Promise.resolve(HQ.ask({t: "read", q: "mail"}, fresh)).then(rec => {
     if (!rec){ M.busy = false; M.err = "locked"; draw(); return; }
-    wait(rec, r => { M.busy = false; if (r.st === "completed" && r.result && Array.isArray(r.result.rows)){ M.rec = r; M.at = Date.now(); M.th = {}; }
+    wait(rec, r => { M.busy = false; if (r.st === "completed" && r.result && Array.isArray(r.result.rows)){ M.rec = r; M.at = Date.now(); for (const k in M.th) if (fresh || M.th[k].st !== "ok") delete M.th[k]; firstSeen();
+        const o = M.open && rows().find(x => x.id === M.open); if (o && !o.msgs) setTimeout(() => loadThread(o.id), 0); }
       else M.err = r.st === "completed" ? (r.result && r.result.lines && r.result.lines[0]) || "No mail came back." : "slow"; draw(); tellOffice(); }); },
     () => { M.busy = false; M.err = "slow"; draw(); }); }
 function loadThread(id){ if (M.th[id] && M.th[id].st !== "failed") return; M.th[id] = {st: "sending"}; draw();
-  Promise.resolve(HQ.ask({t: "read", q: "mail", id})).then(rec => { if (!rec){ M.th[id] = {st: "failed"}; draw(); return; }
+  Promise.resolve(HQ.ask({t: "read", q: "mail", tid: id})).then(rec => { if (!rec){ M.th[id] = {st: "failed"}; draw(); return; }
     wait(rec, r => { M.th[id] = r.st === "completed" && r.result && r.result.thread ? {st: "ok", t: r.result.thread} : {st: "failed"}; draw(); }); }, () => { M.th[id] = {st: "failed"}; draw(); }); }
 // the office's mail desk shows the count; it asks for a fresh desk at most every 5 minutes
 function tellOffice(){ try { if (HQ.office && HQ.office.mail) HQ.office.mail(); } catch(e){} }
-function warm(){ if (!M.busy && Date.now() - M.at > 5 * 60e3 && !M.err) load(M.at > 0); }
+function warm(){ if (M.busy || Date.now() - M.at < 5 * 60e3) return; if (M.err && Date.now() - (M.tried || 0) < 60e3) return; load(M.at > 0); }
 
 // ---------- the sheet ----------
 function sheet(){ let el = $("#mi-sheet"); if (el) return el;
@@ -167,7 +170,7 @@ function thread(id){ const r = rows().find(x => x.id === id), th = M.th[id];
     <div class="mi-msgs">${msgs}</div>
     <div class="mi-foot">${gm ? `<a class="mi-b" href="${esc(gm)}" target="_blank" rel="noopener noreferrer">Reply in Gmail</a>` : ""}<span>Nothing sends from HQ. Replies go out from Gmail.</span></div>`; }
 
-function openThread(id){ const r = rows().find(x => x.id === id); M.open = id; if (r){ seen[id] = Math.max(r.lp || 0, r.ts || 0); saveSeen(); if (!r.msgs) loadThread(id); }
+function openThread(id){ const r = rows().find(x => x.id === id); M.open = id; if (r){ delete seen[id]; seen[id] = Math.max(r.lp || 0, r.ts || 0); saveSeen(); if (!r.msgs) loadThread(id); }
   draw(); tellOffice(); const v = $("#mi-sheet .mi-v"); if (v) v.scrollTop = 0; const b = $("#mi-sheet [data-mi-back]"); if (b && b.offsetParent) b.focus({preventScroll: true}); }
 function onClick(e){ const t = e.target, el = $("#mi-sheet");
   if (t === el || t.closest("[data-mi-close]")){ close(); return; }

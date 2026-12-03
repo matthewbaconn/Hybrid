@@ -91,7 +91,7 @@ async function run(name, ctxOpt, phone){
   let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
-  const vesper = c => { if (c.t === "read" && c.q === "mail"){ say(c, "running", {tier: 1}); setTimeout(() => say(c, "completed", {ok: true, result: c.id ? {title: "Mail desk", lines: ["x"], thread: MAILTH[c.id] || null} : MAIL}), 250); return; }
+  const vesper = c => { if (c.t === "read" && c.q === "mail"){ say(c, "running", {tier: 1}); setTimeout(() => say(c, "completed", {ok: true, result: c.tid ? {title: "Mail desk", lines: ["x"], thread: MAILTH[c.tid] || null} : MAIL}), 250); return; }
     if (c.t === "read"){ say(c, "completed", {ok: true, result: {title: "Finance", lines: ["burn"], fin: FIN}}); return; }
     say(c, "awaiting_telegram_approval", {say: "Waiting for your OK.", tier: 2}); };
   let evs = [[iso(4), "duet", "content", "Claude Code: wrote this week's Reel captions"], [iso(5), "stark", "browser", "Instagram post failed: upload didn't go through"],
@@ -417,10 +417,11 @@ async function run(name, ctxOpt, phone){
   await wait(() => HQ.inbox && HQ.inbox.badge().ready, null, 12000);
   const mb = await page.evaluate(() => HQ.inbox.badge()), mailReads = cmds.filter(c => c.t === "read" && c.q === "mail");
   check(mb.ready && mb.n === 3 && mb.turn === 1 && mailReads.length >= 1 && mailReads.every(c => !c.pk && !c.pkw), T("mail desk: the office reads the inbox quietly (no Face ID) and counts 3 new replies, 1 waiting on us"));
-  check(await page.evaluate(() => HQ.office.objects().some(o => o.k === "mail" && o.room === "front")) && await page.evaluate(() => HQ.office.mailDesk()), T("mail desk: a mail desk stands in the front office"));
+  const deskId = await page.evaluate(() => (HQ.office.objects().find(o => o.k === "mail" && o.room === "front") || {}).id || "");
+  check(deskId && await page.evaluate(() => HQ.office.mailDesk()), T("mail desk: a mail desk stands in the front office (" + (deskId || await page.evaluate(() => HQ.office.objects().map(o => o.k + "@" + o.room).join(" "))) + ")"));
   check(/^3$/.test((await txt('#ao [data-ao-mail] .ao-mn')).trim()) && /3 new replies/.test(await page.getAttribute('#ao [data-ao-mail]', "aria-label")), T("mail desk: the mail button carries the new-reply count"));
   if (SHOTS){ await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4g-office-mail-desk.png`}); }
-  await tap("obj:mail"); await wait(() => HQ.inbox.isOpen() && document.querySelectorAll("#mi-sheet [data-mi-open]").length);
+  await tap("obj:" + deskId); await wait(() => HQ.inbox.isOpen() && document.querySelectorAll("#mi-sheet [data-mi-open]").length);
   const mi = await txt("#mi-sheet");
   check(await page.evaluate(() => HQ.inbox.isOpen()) && /Mail desk/.test(mi) && /2 people have replied to our emails, 1 waiting on us \(3 new\)/.test(mi), T("mail desk: tapping the desk opens the inbox with a plain summary"));
   check(await page.locator("#mi-sheet [data-mi-open]").count() === 3 && /Ana Ruiz[\s\S]*Your turn/.test(mi) && !/Dee|Eli|Fay/.test(await txt("#mi-sheet .mi-l")), T("mail desk: replies only by default, the one waiting on us first and marked Your turn"));
@@ -430,12 +431,12 @@ async function run(name, ctxOpt, phone){
   const th = await txt("#mi-sheet .mi-v"), kinds = await page.evaluate(() => [...document.querySelectorAll("#mi-sheet .mi-msgs > *")].map(e => e.classList.contains("us") ? "us" : e.classList.contains("them") ? "them" : "sys").join(","));
   check(kinds === "us,them,us,sys,them" && /We wrote/.test(th) && /group code/.test(th) && /Automatic reply/.test(th), T("mail desk: a thread shows what we sent, their reply, what we sent after, and auto-replies as a small note (" + kinds + ")"));
   check(await page.getAttribute('#mi-sheet .mi-foot a', "href") === "https://mail.google.com/mail/u/0/#all/18c0ffee" && /Nothing sends from HQ/.test(th), T("mail desk: Reply in Gmail opens the thread in Gmail; nothing sends from HQ"));
-  check(await page.evaluate(() => HQ.inbox.badge().n) === 2 && await page.evaluate(() => JSON.stringify(localStorage)).then(s => !/Ana|example|group code/.test(s)), T("mail desk: an opened thread stops counting as new; the device keeps only thread ids, no names or mail text"));
+  check(await page.evaluate(() => HQ.inbox.badge().n) === 2 && await page.evaluate(() => localStorage.getItem("hq-mail-seen") || "").then(s => /g101/.test(s) && !/Ana|example|group code/.test(s)), T("mail desk: an opened thread stops counting as new; the device keeps only thread ids, no names or mail text"));
   if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-4i-mail-thread.png`});
   if (phone){ await page.click("#mi-sheet [data-mi-back]"); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length); }
   await page.click('#mi-sheet [data-mi-f="bounced"]'); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length === 1);
   await page.click('#mi-sheet [data-mi-open="g106"]'); await wait(() => /never reached them/.test((document.querySelector("#mi-sheet .mi-v") || {}).innerText || ""));
-  check(/never reached them/.test(await txt("#mi-sheet .mi-v")) && cmds.some(c => c.q === "mail" && c.id === "g106"), T("mail desk: Bounced filter, and an older thread loads on tap (bounce as a plain notice)"));
+  check(/never reached them/.test(await txt("#mi-sheet .mi-v")) && cmds.some(c => c.q === "mail" && c.tid === "g106"), T("mail desk: Bounced filter, and an older thread loads on tap (bounce as a plain notice)"));
   if (phone){ await page.click("#mi-sheet [data-mi-back]"); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length); }
   await page.click('#mi-sheet [data-mi-f="all"]'); await page.selectOption("#mi-sheet [data-mi-tag]", "gyms-dec1"); await page.waitForTimeout(150);
   check(await page.evaluate(() => HQ.inbox.rows().length) === 4 && await page.evaluate(() => HQ.inbox.rows().every(r => r.tag === "gyms-dec1")), T("mail desk: All sent plus the batch filter shows one outreach batch"));

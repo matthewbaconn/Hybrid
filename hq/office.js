@@ -261,13 +261,7 @@ function furnish(){ const props = [], objs = [], decor = [], spots = [], at = {}
   for (const rm of Object.values(L.rooms)){ const {x, y, w, hgt: h} = rm, pw = g.measureText(ROOMS[rm.id] || rm.id).width + 14;
     rm.plateW = pw; objs.push({id: "plate-" + rm.id, k: "plate", room: rm.id, x: x + 5, y: y + PLATEY, w: pw, h: 11});
     if (rm.id === "boss") continue;
-    // the live piece sits at the right end of the back wall; pictures and windows fill the space between
-    let end = x + w - 8; const lv = LIVEW[rm.id];
-    if (lv && w > lv[0] + pw + 24){ const o = {id: lv[2], k: lv[2], room: rm.id, x: x + w - lv[0] - 8, y: y + 1 + (WALLH - lv[1]) / 2, w: lv[0], h: lv[1]}; at[lv[2]] = o; objs.push(o); end = o.x - 10; }
-    let cx = x + 5 + pw + 10;
-    for (const it of DECOR[rm.id] || []){ const [k, arg] = it.split(":"), [dw, dh] = DSZ[k]; if (cx + dw > end) break;
-      const dc = {k, arg, x: cx, y: y + 1 + (WALLH - dh) / 2, w: dw, h: dh}; decor.push(dc);
-      if (OBJ[k]) objs.push({id: rm.id + "-" + k + "-" + decor.length, k, arg, room: rm.id, x: dc.x, y: dc.y, w: dw, h: dh}); cx += dw + 10; }
+    const lv = LIVEW[rm.id];
     // floor props: the first free patch of floor, scanning from the back wall down, so empty corners get furniture too
     const seats = (rm.list || []).filter(a => a.seat), x0 = x + 5, x1 = x + w - 5, y0 = y + HEAD + 4, y1 = y + h - 5;
     const occ = seats.map(a => ({x0: a.seat.x - 31, x1: a.seat.x + (a.id === "vesper" ? 47 : 31), y0: a.seat.y - 40 * K, y1: a.seat.y + 36 * K}));
@@ -277,7 +271,18 @@ function furnish(){ const props = [], objs = [], decor = [], spots = [], at = {}
       for (let py = y0; !o && py + fh + below <= y1; py += 4) for (let px = x0; px + fw <= x1; px += 4) if (clear({x0: px, x1: px + fw, y0: py, y1: py + fh + below})){ o = {id: rm.id + "-" + k + "-" + n++, k, room: rm.id, x: px, y: py, w: fw, h: fh}; break; }
       if (!o) continue; occ.push({x0: o.x, x1: o.x + fw, y0: o.y, y1: o.y + fh + below}); props.push(o); objs.push(o);
       if (sp){ const sy = sp[1] === "sit" ? o.y + o.h - 5 : sp[1] === "run" ? o.y + o.h - 9 : o.y + o.h + 13;
-        spots.push({k, room: rm.id, x: o.x + o.w / 2, y: sy, say: sp[0], pose: sp[1], stay: sp[2], who: null, o}); } } }
+        spots.push({k, room: rm.id, x: o.x + o.w / 2, y: sy, say: sp[0], pose: sp[1], stay: sp[2], who: null, o}); } }
+    // the mail desk always gets a place: when the front floor is too full (a phone), it goes on the wall as a mail rack
+    let wallR = x + w - 8;
+    if (rm.id === "front" && !props.some(o => o.k === "mail")){ const o = {id: "front-mail-wall", k: "mail", wall: true, room: rm.id, x: wallR - 22, y: y + 3, w: 22, h: WALLH - 6};
+      props.push(o); objs.push(o); wallR = o.x - 10; }
+    // the live piece sits at the right end of the back wall; pictures and windows fill the space between
+    let end = wallR;
+    if (lv && wallR - x > lv[0] + pw + 16){ const o = {id: lv[2], k: lv[2], room: rm.id, x: wallR - lv[0], y: y + 1 + (WALLH - lv[1]) / 2, w: lv[0], h: lv[1]}; at[lv[2]] = o; objs.push(o); end = o.x - 10; }
+    let cx = x + 5 + pw + 10;
+    for (const it of DECOR[rm.id] || []){ const [k, arg] = it.split(":"), [dw, dh] = DSZ[k]; if (cx + dw > end) break;
+      const dc = {k, arg, x: cx, y: y + 1 + (WALLH - dh) / 2, w: dw, h: dh}; decor.push(dc);
+      if (OBJ[k]) objs.push({id: rm.id + "-" + k + "-" + decor.length, k, arg, room: rm.id, x: dc.x, y: dc.y, w: dw, h: dh}); cx += dw + 10; } }
   // your office: the clock, the Founding 100 poster; Vesper's rack beside its desk
   const b = L.boss.room; objs.push({id: "clock", k: "clock", room: "boss", x: b.x + b.w - 26, y: b.y + 16, w: 16, h: 16});
   if (b.w > 150) objs.push({id: "founding", k: "founding", room: "boss", x: b.x + b.w - 45, y: b.y + 35, w: 26, h: 18});
@@ -363,7 +368,11 @@ function decorItem(g, d){ const {x, y, w, h} = d;
 function prop(g, o){ const {x, y, w, h} = o, cx = x + w / 2;
   const shadow = () => { g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(cx, y + h, w * 0.55, 2, 0, 0, 7); g.fill(); };
   switch (o.k){
-    case "mail": shadow(); g.fillStyle = P.wood; rr(g, x, y + 7, w, h - 7, 1.5); g.fill(); g.fillStyle = P.woodTop; rr(g, x, y + 5, w, 6, 1.5); g.fill();   // the desk
+    case "mail": if (o.wall){ g.fillStyle = P.wood; rr(g, x, y, w, h, 1.5); g.fill(); g.fillStyle = "#2a3040";                                      // a wall mail rack
+        for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++){ const cx2 = x + 2 + c * 6.6, cy2 = y + 2 + r * 8; g.fillStyle = "#2a3040"; g.fillRect(cx2, cy2, 5.4, 6.4);
+          if ((r + c) % 2 === 0){ g.fillStyle = "#f4f2ec"; g.fillRect(cx2 + 0.6, cy2 + 2.4, 4.2, 3.4); } }
+        g.fillStyle = P.red; g.fillRect(x + 3.4, y + 5, 1.4, 1.4); return; }
+      shadow(); g.fillStyle = P.wood; rr(g, x, y + 7, w, h - 7, 1.5); g.fill(); g.fillStyle = P.woodTop; rr(g, x, y + 5, w, 6, 1.5); g.fill();   // the desk
       g.fillStyle = "#2a3040"; rr(g, x + 3, y - 2, 11, 8, 1); g.fill(); g.fillStyle = "#3a4258"; g.fillRect(x + 3, y - 2, 11, 1.4);                     // letter tray
       for (let i = 0; i < 3; i++){ g.fillStyle = i % 2 ? "#e9e6de" : "#f6f4ee"; g.fillRect(x + 4.2, y + 3.2 - i * 1.3, 8.6, 1.1); }
       g.fillStyle = "#f4f2ec"; g.fillRect(x + 17, y + 0.5, 9, 6); g.strokeStyle = "#b9bcc6"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x + 17, y + 0.5); g.lineTo(x + 21.5, y + 4); g.lineTo(x + 26, y + 0.5); g.stroke();   // an envelope
