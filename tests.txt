@@ -1,0 +1,34 @@
+ok   every app link has a ?src= tag (17)
+ok   app links are told apart by tag or goal
+ok   plan buttons carry go=plan (only the footer's Open the app doesn't)
+ok   every goal button carries a goal the app picks up (13)
+ok   no homepage file sits at a path the live site serves from the app folder ()
+ok   every homepage image and font file exists in home/
+ok   no hybrdrunning.com link
+ok   no green in the palette
+ok   every screenshot is lazy-loaded
+ok   self-hosted Archivo subset (46 KB) with its license
+ok   no Google Fonts request on the homepage
+ok   homepage HTML stays under 45 KB (43978)
+ok   ambassadors.json is a list the page can read
+ok   founding/partners.json is a list the page can read
+ok   no script errors ()
+ok   Founding 100 count comes from the API
+ok   no ambassadors yet: open spots and 'coming soon', no names
+ok   no partners yet: 'coming soon'
+ok   nothing overflows sideways on a phone
+ok   phone menu opens
+ok   Escape closes it
+ok   ambassadors from the data file take the first spots
+ok   a name with HTML in it stays text
+ok   partners link to their Founding page; a bad slug is skipped
+ok   nothing overflows sideways on desktop
+all passed
+phone sideways overflow: 0px
+desktop sideways overflow: 0px
+applications posted to the mock: 0
+phone sideways overflow: 0px
+phone hero button after HYROX: https://app.milesetapp.com/?src=home&go=plan&goal=hyrox
+desktop sideways overflow: 0px
+desktop hero button after HYROX: https://app.milesetapp.com/?src=home&go=plan&goal=hyrox
+applications posted to the mock: 2
