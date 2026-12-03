@@ -43,6 +43,26 @@ t(!/@|Telegram/i.test(f[0].text + late[0].text), "alerts carry no email address 
   t(calls.length === n, "GitHub is read at most every 15 minutes, not on every draw (" + calls.length + " calls)");
   t(JSON.parse(store["hq-signup-test"]).run.id === 77, "the answer is kept on the device between page loads");
 }
+// self-healing (Dec 3): a failed run says it's being handled, and names the fix PR once one is open
+t(/A worker has been asked to fix it/.test(f[0].text), "a failure with no fix open yet says a worker has it");
+{ const x = A({run: {id: 9, c: "failure", at: at(1)}, why: "Website button opens the app: no plan button", fix: {n: 264, title: "Fix: daily sign-up test finds the plan button by link"}}, now);
+  t(x.length === 1 && x[0].h === "bad" && /Being fixed in #264 \(Fix: daily sign-up test/.test(x[0].text) && !/asked to fix/.test(x[0].text), "with a fix PR open, the alert says which PR is fixing it");
+}
+{ const {win, calls} = load({
+    "/actions/workflows/signup-test.yml/runs": {workflow_runs: [{id: 79, conclusion: "failure", updated_at: new Date().toISOString()}]},
+    "/actions/runs/79/jobs": {jobs: [{id: 9002, conclusion: "failure"}]},
+    "/check-runs/9002/annotations": [{title: "Sign-up test", message: "Website button opens the app: no plan button"}],
+    "/pulls?state=open": [{number: 250, title: "Paces that update", head: {ref: "claude/auto-paces"}}, {number: 264, title: "Tests: sturdier check", head: {ref: "claude/fix-signup-test"}}]});
+  win.HQ_SIGNUP_TEST(); await tick();
+  const a = win.HQ_SIGNUP_TEST();
+  t(a.length === 1 && /Being fixed in #264/.test(a[0].text), "HQ finds the open fix PR by its branch name");
+  t(calls.some(u => u.includes("/pulls?state=open")), "open PRs are read only on a failure");
+}
+{ const {win, calls} = load({"/actions/workflows/signup-test.yml/runs": {workflow_runs: [{id: 80, conclusion: "success", updated_at: new Date().toISOString()}]},
+    "/pulls?state=open": []});
+  win.HQ_SIGNUP_TEST(); await tick();
+  t(!calls.some(u => u.includes("/pulls")), "a passing run reads no PRs");
+}
 { const {win} = load({"/actions/workflows/signup-test.yml/runs": {workflow_runs: [{id: 78, conclusion: "success", updated_at: new Date().toISOString()}]}});
   win.HQ_SIGNUP_TEST(); await tick();
   t(win.HQ_SIGNUP_TEST().length === 0, "a passing run on GitHub means no alert");

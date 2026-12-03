@@ -14,6 +14,8 @@
    - anything waiting on your yes is a paper stack and a red flag on your desk, and the agent who asked walks over the
      track to your desk with the paper and back
    - tap anyone for their day (the live board's sheet); tap your desk for Approvals
+   - a mail desk in the front office (Dec 3) with a red count of new replies from real people; tap it, or the mail
+     button, for the mail desk sheet (hq/inbox.js)
    - "Full screen" (or /hq/?office) turns it into a display for a desk monitor: the office big, a live ticker (members,
      first workouts, Founding spots left, sign-ups), a strip pinned to the top with what waits on your yes, a running
      activity line at the bottom, the clock, and the screen kept awake. It stays signed in the way HQ already does (the key
@@ -249,23 +251,17 @@ const LIVEW = {front: [52, 16, "neon"], growth: [64, 20, "board"], eng: [58, 20,
 const DECOR = {front: ["frame", "window", "frame", "window"], growth: ["poster:track", "window", "poster:10K", "medals"], eng: ["kanban", "window", "poster:code", "window"],
   ops: ["map", "window", "poster:q4", "window"], mach: ["vent", "stripe", "vent", "stripe"]};
 const DSZ = {frame: [12, 10], window: [24, 16], poster: [14, 17], medals: [20, 14], kanban: [34, 18], map: [30, 18], vent: [16, 12], stripe: [22, 6]};
-const FLOOR = {front: ["coffee", "cooler", "sofa", "plant"], growth: ["tread", "bells", "plant"], eng: ["server", "plant"], ops: ["table", "plant"], mach: ["mrack", "mrack", "mrack"]};
-const FSZ = {coffee: [16, 26], cooler: [10, 26], sofa: [44, 22], tread: [26, 42], bells: [21, 8], server: [14, 34], plant: [12, 16], table: [46, 34], mrack: [15, 38]};
-const SPOT = {coffee: ["Coffee break", "stand", 8e3], cooler: ["Water break", "stand", 8e3], sofa: ["Short break on the sofa", "sit", 20e3], tread: ["Out for a quick run", "run", 18e3]};
-const OBJ = {coffee: "Coffee machine", cooler: "Water cooler", sofa: "Sofa", tread: "Treadmill", bells: "Dumbbells", plant: "Plant", server: "Build server", table: "Strategy table",
+const FLOOR = {front: ["mail", "coffee", "cooler", "sofa", "plant"], growth: ["tread", "bells", "plant"], eng: ["server", "plant"], ops: ["table", "plant"], mach: ["mrack", "mrack", "mrack"]};
+const FSZ = {mail: [30, 20], coffee: [16, 26], cooler: [10, 26], sofa: [44, 22], tread: [26, 42], bells: [21, 8], server: [14, 34], plant: [12, 16], table: [46, 34], mrack: [15, 38]};
+const SPOT = {mail: ["Checking the mail desk", "stand", 9e3], coffee: ["Coffee break", "stand", 8e3], cooler: ["Water break", "stand", 8e3], sofa: ["Short break on the sofa", "sit", 20e3], tread: ["Out for a quick run", "run", 18e3]};
+const OBJ = {mail: "Mail desk", coffee: "Coffee machine", cooler: "Water cooler", sofa: "Sofa", tread: "Treadmill", bells: "Dumbbells", plant: "Plant", server: "Build server", table: "Strategy table",
   mrack: "Machine rack", neon: "Mileset sign", board: "Growth board", code: "Engineering screen", chart: "Done today", panel: "Machine status", vrack: "Vesper's server",
   clock: "Clock", founding: "Founding 100", frame: "Photo", window: "Window", poster: "Poster", medals: "Race medals", kanban: "Task board", map: "Strategy map"};
 function furnish(){ const props = [], objs = [], decor = [], spots = [], at = {}, g = E.g; g.font = `650 7.4px ${FONT}`;
   for (const rm of Object.values(L.rooms)){ const {x, y, w, hgt: h} = rm, pw = g.measureText(ROOMS[rm.id] || rm.id).width + 14;
     rm.plateW = pw; objs.push({id: "plate-" + rm.id, k: "plate", room: rm.id, x: x + 5, y: y + PLATEY, w: pw, h: 11});
     if (rm.id === "boss") continue;
-    // the live piece sits at the right end of the back wall; pictures and windows fill the space between
-    let end = x + w - 8; const lv = LIVEW[rm.id];
-    if (lv && w > lv[0] + pw + 24){ const o = {id: lv[2], k: lv[2], room: rm.id, x: x + w - lv[0] - 8, y: y + 1 + (WALLH - lv[1]) / 2, w: lv[0], h: lv[1]}; at[lv[2]] = o; objs.push(o); end = o.x - 10; }
-    let cx = x + 5 + pw + 10;
-    for (const it of DECOR[rm.id] || []){ const [k, arg] = it.split(":"), [dw, dh] = DSZ[k]; if (cx + dw > end) break;
-      const dc = {k, arg, x: cx, y: y + 1 + (WALLH - dh) / 2, w: dw, h: dh}; decor.push(dc);
-      if (OBJ[k]) objs.push({id: rm.id + "-" + k + "-" + decor.length, k, arg, room: rm.id, x: dc.x, y: dc.y, w: dw, h: dh}); cx += dw + 10; }
+    const lv = LIVEW[rm.id];
     // floor props: the first free patch of floor, scanning from the back wall down, so empty corners get furniture too
     const seats = (rm.list || []).filter(a => a.seat), x0 = x + 5, x1 = x + w - 5, y0 = y + HEAD + 4, y1 = y + h - 5;
     const occ = seats.map(a => ({x0: a.seat.x - 31, x1: a.seat.x + (a.id === "vesper" ? 47 : 31), y0: a.seat.y - 40 * K, y1: a.seat.y + 36 * K}));
@@ -275,7 +271,18 @@ function furnish(){ const props = [], objs = [], decor = [], spots = [], at = {}
       for (let py = y0; !o && py + fh + below <= y1; py += 4) for (let px = x0; px + fw <= x1; px += 4) if (clear({x0: px, x1: px + fw, y0: py, y1: py + fh + below})){ o = {id: rm.id + "-" + k + "-" + n++, k, room: rm.id, x: px, y: py, w: fw, h: fh}; break; }
       if (!o) continue; occ.push({x0: o.x, x1: o.x + fw, y0: o.y, y1: o.y + fh + below}); props.push(o); objs.push(o);
       if (sp){ const sy = sp[1] === "sit" ? o.y + o.h - 5 : sp[1] === "run" ? o.y + o.h - 9 : o.y + o.h + 13;
-        spots.push({k, room: rm.id, x: o.x + o.w / 2, y: sy, say: sp[0], pose: sp[1], stay: sp[2], who: null, o}); } } }
+        spots.push({k, room: rm.id, x: o.x + o.w / 2, y: sy, say: sp[0], pose: sp[1], stay: sp[2], who: null, o}); } }
+    // the mail desk always gets a place: when the front floor is too full (a phone), it goes on the wall as a mail rack
+    let wallR = x + w - 8;
+    if (rm.id === "front" && !props.some(o => o.k === "mail")){ const o = {id: "front-mail-wall", k: "mail", wall: true, room: rm.id, x: wallR - 22, y: y + 3, w: 22, h: WALLH - 6};
+      props.push(o); objs.push(o); wallR = o.x - 10; }
+    // the live piece sits at the right end of the back wall; pictures and windows fill the space between
+    let end = wallR;
+    if (lv && wallR - x > lv[0] + pw + 16){ const o = {id: lv[2], k: lv[2], room: rm.id, x: wallR - lv[0], y: y + 1 + (WALLH - lv[1]) / 2, w: lv[0], h: lv[1]}; at[lv[2]] = o; objs.push(o); end = o.x - 10; }
+    let cx = x + 5 + pw + 10;
+    for (const it of DECOR[rm.id] || []){ const [k, arg] = it.split(":"), [dw, dh] = DSZ[k]; if (cx + dw > end) break;
+      const dc = {k, arg, x: cx, y: y + 1 + (WALLH - dh) / 2, w: dw, h: dh}; decor.push(dc);
+      if (OBJ[k]) objs.push({id: rm.id + "-" + k + "-" + decor.length, k, arg, room: rm.id, x: dc.x, y: dc.y, w: dw, h: dh}); cx += dw + 10; } }
   // your office: the clock, the Founding 100 poster; Vesper's rack beside its desk
   const b = L.boss.room; objs.push({id: "clock", k: "clock", room: "boss", x: b.x + b.w - 26, y: b.y + 16, w: 16, h: 16});
   if (b.w > 150) objs.push({id: "founding", k: "founding", room: "boss", x: b.x + b.w - 45, y: b.y + 35, w: 26, h: 18});
@@ -361,6 +368,15 @@ function decorItem(g, d){ const {x, y, w, h} = d;
 function prop(g, o){ const {x, y, w, h} = o, cx = x + w / 2;
   const shadow = () => { g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(cx, y + h, w * 0.55, 2, 0, 0, 7); g.fill(); };
   switch (o.k){
+    case "mail": if (o.wall){ g.fillStyle = P.wood; rr(g, x, y, w, h, 1.5); g.fill(); g.fillStyle = "#2a3040";                                      // a wall mail rack
+        for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++){ const cx2 = x + 2 + c * 6.6, cy2 = y + 2 + r * 8; g.fillStyle = "#2a3040"; g.fillRect(cx2, cy2, 5.4, 6.4);
+          if ((r + c) % 2 === 0){ g.fillStyle = "#f4f2ec"; g.fillRect(cx2 + 0.6, cy2 + 2.4, 4.2, 3.4); } }
+        g.fillStyle = P.red; g.fillRect(x + 3.4, y + 5, 1.4, 1.4); return; }
+      shadow(); g.fillStyle = P.wood; rr(g, x, y + 7, w, h - 7, 1.5); g.fill(); g.fillStyle = P.woodTop; rr(g, x, y + 5, w, 6, 1.5); g.fill();   // the desk
+      g.fillStyle = "#2a3040"; rr(g, x + 3, y - 2, 11, 8, 1); g.fill(); g.fillStyle = "#3a4258"; g.fillRect(x + 3, y - 2, 11, 1.4);                     // letter tray
+      for (let i = 0; i < 3; i++){ g.fillStyle = i % 2 ? "#e9e6de" : "#f6f4ee"; g.fillRect(x + 4.2, y + 3.2 - i * 1.3, 8.6, 1.1); }
+      g.fillStyle = "#f4f2ec"; g.fillRect(x + 17, y + 0.5, 9, 6); g.strokeStyle = "#b9bcc6"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x + 17, y + 0.5); g.lineTo(x + 21.5, y + 4); g.lineTo(x + 26, y + 0.5); g.stroke();   // an envelope
+      g.fillStyle = P.red; g.fillRect(x + 23.6, y + 1.4, 1.6, 1.6); g.fillStyle = "#3b2a22"; g.fillRect(x + 2, y + h - 2, 2, 2); g.fillRect(x + w - 4, y + h - 2, 2, 2); return;
     case "coffee": shadow(); g.fillStyle = "#3a3346"; rr(g, x, y + 10, w, h - 10, 1.5); g.fill();          // cabinet
       g.fillStyle = "#2a3040"; rr(g, x + 1.5, y, w - 3, 14, 2); g.fill(); g.fillStyle = "#3a4258"; g.fillRect(x + 1.5, y, w - 3, 3);
       g.fillStyle = "#11141c"; g.fillRect(x + 4, y + 6, w - 8, 6); g.fillStyle = P.red; g.beginPath(); g.arc(x + w - 4, y + 4.4, 0.9, 0, 7); g.fill();
@@ -671,6 +687,11 @@ function live(g, t){ const b = L.boss.room, d = L.boss.desk, cx = d.x + d.w / 2,
   // server racks in engineering and the machine room blink too
   for (const o of L.props){ if (o.k !== "server" && o.k !== "mrack") continue; const busy = o.k === "server" ? workingIn("eng") > 0 : workingIn("mach") > 0;
     for (let i = 0, nn = Math.floor((o.h - 4) / 4.6); i < nn; i++){ g.fillStyle = (hash(o.id + i) % 3 ? P.sky : P.plant); g.globalAlpha = calm.matches ? 0.8 : Math.sin(t / (busy ? 90 : 260) + i * 2.1 + o.x) > 0 ? 1 : 0.2; g.fillRect(o.x + 2.2, o.y + 3 + i * 4.6, 1.1, 1.1); g.fillRect(o.x + 4, o.y + 3 + i * 4.6, 1.1, 1.1); } g.globalAlpha = 1; }
+  // the mail desk: a red count for new replies from real people, an amber dot while a reply still waits on us
+  const mb = mailBadge(); for (const o of L.props){ if (o.k !== "mail" || !mb.ready) continue; const bx = o.x + o.w - 2, by = o.y - 6;
+    if (mb.n){ const bob = calm.matches ? 0 : Math.sin(t / 320) * 0.8, r = mb.n > 9 ? 5.2 : 4.2; g.fillStyle = P.red; g.beginPath(); g.arc(bx, by + bob, r, 0, 7); g.fill();
+      g.fillStyle = "#fff"; g.font = `800 5.4px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(mb.n > 9 ? "9+" : String(mb.n), bx, by + bob + 0.3); g.textAlign = "start"; g.textBaseline = "alphabetic"; }
+    else if (mb.turn){ g.fillStyle = P.amber; g.beginPath(); g.arc(bx, by + 2, 2, 0, 7); g.fill(); } }
   const at = L.at; g.textBaseline = "middle";
   // front office: the Mileset sign, lit (it flickers now and then)
   if (at.neon){ const o = at.neon, fl = !calm.matches && hash(Math.floor(t / 90)) % 97 === 0; g.fillStyle = "#0e1118"; rr(g, o.x, o.y, o.w, o.h, 2.5); g.fill();
@@ -744,7 +765,9 @@ const CSS = `
 #ao-amb .ao-ctl{top:8px}
 .ao-ctl button{pointer-events:auto;margin-top:8px;min-width:44px;height:44px;border-radius:12px;background:rgba(21,27,39,.88);border:1px solid #2c374c;color:var(--ink);font-size:20px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .ao-ctl button:hover{border-color:var(--sky)} .ao-ctl button:disabled{opacity:.4;cursor:default} .ao-ctl button[hidden]{display:none}
-.ao-ctl [data-ao-z=fit]{font-size:14px;padding:0 14px} .ao-ctl svg{width:18px;height:18px}
+.ao-ctl [data-ao-z=fit]{font-size:14px;padding:0 14px} .ao-ctl [data-ao-mail]{position:relative}
+.ao-mn{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+.ao-mn.turn{background:#f5b84a;color:#1a1206;min-width:10px;width:10px;height:10px;padding:0;top:-2px;right:-2px} .ao-ctl svg{width:18px;height:18px}
 .ao-ctl [data-ao-snd] .on{display:none} .ao-ctl [data-ao-snd][aria-pressed=true] .on{display:block} .ao-ctl [data-ao-snd][aria-pressed=true] .off{display:none}
 .ao-ctl [data-ao-snd][aria-pressed=true]{border-color:var(--sky)}
 .ao-pop,.ao-room,.ao-tip{position:absolute;left:0;top:0;line-height:1.4;color:var(--ink);will-change:transform}
@@ -823,7 +846,7 @@ function build(host){ if (!$("#ao-css")){ const st = document.createElement("sty
   sec.innerHTML = `<div class="ao-h"><h2>The office</h2><span class="ao-live" role="status"><i class="dot" data-h="off"></i><span></span></span>
     <button type="button" class="ao-fs" data-ao-full>${FS_ICON}Full screen</button>
     <p class="ao-sub">Your team at work, live. Tap anyone or anything to see what it&rsquo;s doing right now, or tap a room to step inside.</p></div>
-    <div class="ao-home"><div class="ao-stage"><div class="ao-ctl"><button type="button" data-ao-z="fit" hidden>Whole office</button><button type="button" data-ao-z="out" aria-label="Zoom out" disabled>&minus;</button><button type="button" data-ao-z="in" aria-label="Zoom in">+</button><button type="button" data-ao-snd aria-pressed="false" aria-label="Turn office sound on"><svg class="off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path d="M14 8l4 4M18 8l-4 4"/></svg><svg class="on" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path d="M13.5 7.5a3.5 3.5 0 010 5M15.8 5.2a6.8 6.8 0 010 9.6"/></svg></button></div><canvas role="img"></canvas><div class="ao-room" hidden></div><div class="ao-pop" role="dialog" aria-label="Details" tabindex="-1" hidden></div><div class="ao-tip" aria-hidden="true" hidden></div><div class="ao-sr" aria-label="Team"></div></div></div>`;
+    <div class="ao-home"><div class="ao-stage"><div class="ao-ctl"><button type="button" data-ao-mail aria-label="Mail desk" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M3 5.5l7 5.5 7-5.5"/></svg><b class="ao-mn" hidden></b></button><button type="button" data-ao-z="fit" hidden>Whole office</button><button type="button" data-ao-z="out" aria-label="Zoom out" disabled>&minus;</button><button type="button" data-ao-z="in" aria-label="Zoom in">+</button><button type="button" data-ao-snd aria-pressed="false" aria-label="Turn office sound on"><svg class="off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path d="M14 8l4 4M18 8l-4 4"/></svg><svg class="on" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z"/><path d="M13.5 7.5a3.5 3.5 0 010 5M15.8 5.2a6.8 6.8 0 010 9.6"/></svg></button></div><canvas role="img"></canvas><div class="ao-room" hidden></div><div class="ao-pop" role="dialog" aria-label="Details" tabindex="-1" hidden></div><div class="ao-tip" aria-hidden="true" hidden></div><div class="ao-sr" aria-label="Team"></div></div></div>`;
   host.parentNode.insertBefore(sec, host);
   E.sec = sec; E.home = $(".ao-home", sec); E.stage = $(".ao-stage", sec); E.cv = $("canvas", sec); E.g = E.cv.getContext("2d"); E.sr = $(".ao-sr", sec);
   E.ctl = $(".ao-ctl", sec); E.pop = $(".ao-pop", sec); E.room = $(".ao-room", sec); E.tip = $(".ao-tip", sec);
@@ -866,7 +889,8 @@ function hitAt(ev){ if (!L) return null; const {x, y} = toWorld(ev);
 const same = (p, q) => !!p && !!q && p.kind === q.kind && p.id === q.id;
 function tipOf(h){ if (h.kind === "agent"){ const a = A.get(h.id); return a ? a.name + ": " + (nowOf(a)) : ""; }
   if (h.kind === "boss") return "Your desk: " + (ST.waiting ? plural(ST.waiting, "thing waits", "things wait") + " for your yes" : "nothing waits on you");
-  if (h.kind === "obj"){ const o = L.objs.find(o => o.id === h.id); return o ? OBJ[o.k] || "" : ""; }
+  if (h.kind === "obj"){ const o = L.objs.find(o => o.id === h.id); if (o && o.k === "mail"){ const mb = mailBadge(); return "Mail desk" + (mb.ready ? ": " + (mb.n ? plural(mb.n, "new reply", "new replies") : mb.turn ? plural(mb.turn, "reply waits", "replies wait") + " on us" : "no new replies") : ""); }
+    return o ? OBJ[o.k] || "" : ""; }
   if (h.kind === "room") return (ROOMS[h.id] || h.id) + (focus === h.id ? "" : ": tap to step inside"); return ""; }
 function onMove(ev){ if (ev.pointerType !== "mouse" || ptr.size) return; const h = hitAt(ev); hover = h && !(h.kind === "room" && !h.plate && focus === h.id) ? h : null;
   if (!same(hover, E.hov)){ E.hov = hover; lastDraw = 0; } E.cv.classList.toggle("hand", !!hover); const tip = E.tip, txt = hover ? tipOf(hover) : "";
@@ -876,6 +900,7 @@ function onTap(ev){ if (dragged){ dragged = false; return; } const h = hitAt(ev)
   if (!h){ closePop(); return; }
   if (h.kind === "room"){ if (pop) closePop(); else if (focus === h.id){ if (h.plate) zoomBtn("fit"); } else focusRoom(h.id); return; }
   if (same(pop, h)){ closePop(); return; }
+  if (h.kind === "obj" && HQ.inbox){ const o = L.objs.find(o => o.id === h.id); if (o && o.k === "mail"){ closePop(); blip("pop"); HQ.inbox.open(E.cv); return; } }
   openPop({kind: h.kind, id: h.id}); }
 function goApprovals(){ closePop(); if (amb) close(); if (C) C.setTab("approvals"); }
 
@@ -936,6 +961,10 @@ function lastOf(a){ const e = EV.find(x => x.agent === a.id); if (e) return (e.b
 // the model a worker runs on, only when Vesper reports it (it doesn't yet); never a guess
 function modelOf(a){ const m = C && C.M && C.M.m || {}, md = m.desks && m.desks[a.id] || {}, role = m.x && m.x.roles && m.x.roles[a.id] || {};
   const v = (a.k && a.k.model) || md.model || role.model; return v ? cut(String(v), 40) : ""; }
+function mailBadge(){ try { return HQ.inbox ? HQ.inbox.badge() : {n: 0, turn: 0, ready: false}; } catch(e){ return {n: 0, turn: 0, ready: false}; } }
+function mailBtn(){ const b = E.ctl && $("[data-ao-mail]", E.ctl); if (!b) return; b.hidden = !HQ.inbox; const mb = mailBadge(), n = $(".ao-mn", b);
+  n.hidden = !(mb.n || mb.turn); n.classList.toggle("turn", !mb.n && !!mb.turn); n.textContent = mb.n ? (mb.n > 9 ? "9+" : String(mb.n)) : "";
+  b.setAttribute("aria-label", "Mail desk" + (mb.n ? ", " + plural(mb.n, "new reply", "new replies") : mb.turn ? ", " + plural(mb.turn, "reply waits", "replies wait") + " on us" : "")); }
 const dd = (k, v) => v ? `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>` : "";
 function popHtml(p){ const X = `<button type="button" class="ao-px" data-ao-pclose aria-label="Close">×</button>`;
   if (p.kind === "agent"){ const a = A.get(p.id); if (!a) return "";
@@ -948,11 +977,13 @@ function popHtml(p){ const X = `<button type="button" class="ao-px" data-ao-pclo
       ${list.length ? `<ul class="ao-wl">${list.map(it => `<li><b>${esc((KIND[it.kind] || "Decision") + (it.n ? " #" + it.n : ""))}</b> ${esc(it.kind === "email" ? "to a member" : cut(it.title, 70))}</li>`).join("")}</ul>` : ""}
       ${ST.waiting ? `<div class="ao-pa"><button type="button" class="pri" data-ao-apv>Open Approvals</button></div>` : ""}`; }
   if (p.kind === "obj"){ const o = L && L.objs.find(o => o.id === p.id); if (!o) return ""; const b = objPop(o);
-    return X + `<h3>${esc(b.t)}</h3>${b.s ? `<p class="ao-pj">${esc(b.s)}</p>` : ""}${b.rows.length ? `<dl>${b.rows.map(r => dd(r[0], r[1] == null || r[1] === "" ? "Not reported yet" : String(r[1]))).join("")}</dl>` : ""}`; }
+    return X + `<h3>${esc(b.t)}</h3>${b.s ? `<p class="ao-pj">${esc(b.s)}</p>` : ""}${b.rows.length ? `<dl>${b.rows.map(r => dd(r[0], r[1] == null || r[1] === "" ? "Not reported yet" : String(r[1]))).join("")}</dl>` : ""}`
+      + (o.k === "mail" && HQ.inbox ? `<div class="ao-pa"><button type="button" class="pri" data-ao-mail>Open the mail desk</button></div>` : ""); }
   return ""; }
 function objPop(o){ const hs = ST.hs || {}, f = hs.founding || {}, spot = L.spots.find(s => s.o === o), who = spot && spot.who && A.get(spot.who) ? A.get(spot.who).name : "Nobody right now";
   const names = room => [...A.values()].filter(a => a.room === room && a.st === "work").map(a => a.name).join(", ") || "Nobody right now", st = id => { const a = A.get(id); return a ? a.label + (a.task ? ": " + a.task : "") : "Not set up"; };
   switch (o.k){
+    case "mail": { const mb = mailBadge(); return {t: "Mail desk", s: "Real people's replies to our emails, with the whole thread.", rows: mb.ready ? [["New replies", String(mb.n)], ["Waiting on us", String(mb.turn)], ["There now", who]] : [["There now", who]]}; }
     case "coffee": return {t: "Coffee machine", s: "Idle people wander over between runs.", rows: [["There now", who]]};
     case "cooler": return {t: "Water cooler", s: "", rows: [["There now", who]]};
     case "sofa": return {t: "Sofa", s: "For a short break between runs.", rows: [["On it now", who]]};
@@ -1091,11 +1122,12 @@ document.addEventListener("click", e => { const t = e.target.closest ? e.target 
   const pk = t.closest("[data-ao-pick]"); if (pk) return openPop({kind: "agent", id: pk.dataset.aoPick});
   const rb = t.closest("[data-ao-room]"); if (rb) return focusRoom(rb.dataset.aoRoom);
   if (t.closest("[data-ao-apv]")) return goApprovals();
+  const ml = t.closest("[data-ao-mail]"); if (ml && HQ.inbox){ closePop(); return HQ.inbox.open(ml); }
   if (pop && !t.closest(".ao-stage") && !t.closest("#lb-sheet")) closePop();
   const w = t.closest("[data-ao-who]"); if (w) HQ.board.open(w.dataset.aoWho, w); });
 // Escape steps back one level: the popover, then the zoomed room, then full screen
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || !E.sec || !E.sec.isConnected || !(amb || E.sec.offsetParent)) return;
-  const sh = document.querySelector("#lb-sheet"), pl = document.querySelector("#pal"); if (sh && !sh.hidden || pl && !pl.hidden) return;
+  const sh = document.querySelector("#lb-sheet"), pl = document.querySelector("#pal"), mi = document.querySelector("#mi-sheet"); if (sh && !sh.hidden || pl && !pl.hidden || mi && !mi.hidden) return;
   if (pop){ e.preventDefault(); closePop(); return; }
   if ((focus || cam.ts > 1) && (amb || E.sec.offsetParent)){ e.preventDefault(); zoomBtn("fit"); return; }
   if (amb){ e.preventDefault(); close(); } });
@@ -1104,7 +1136,7 @@ document.addEventListener("keydown", e => { if (e.key !== "Escape" || !E.sec || 
 const drawBoard = HQ.board.draw;
 HQ.board.draw = (host, ctx) => { drawBoard(host, ctx); if (!host) return;
   try { if (!E.sec || !E.sec.isConnected){ if (amb) close(); if (E.sec) E.sec.remove(); if (E.amb) E.amb.remove(); E.sec = null; L = null; build(host); ST.roster = ""; }
-    sync(ctx); if (!L) relayout(); drawSr(); drawAmb(); if (pop) renderPop(); drawRoomCard();
+    sync(ctx); if (!L) relayout(); drawSr(); drawAmb(); if (pop) renderPop(); drawRoomCard(); if (HQ.inbox) HQ.inbox.warm(); mailBtn();
     const lv = $(".ao-live", E.sec); $(".dot", lv).dataset.h = ST.fresh.h; $("span", lv).textContent = ST.fresh.say; lv.classList.toggle("on", ST.fresh.h === "ok");
     if (!E.autod){ E.autod = true; let want = /(?:^|[?&])office\b/.test(location.search); try { want = want || sessionStorage.getItem("ao-amb") === "1"; } catch(e){} if (want) setTimeout(() => open(false), 50); } }
   catch(e){ console.error(e); } };
@@ -1117,6 +1149,8 @@ HQ.office = {open: () => open(false), close, agents: () => [...A.values()].map(a
     else if (/^obj:/.test(id)){ const k = id.slice(4), o = L.objs.find(o => o.id === k) || L.objs.find(o => o.k === k && o.k !== "plate"); if (o) p = {x: o.x + o.w / 2, y: o.y + o.h / 2}; }
     else { const a = A.get(id), q = a && (a.mode === "seat" ? a.seat : a.pos); if (q) p = {x: q.x, y: q.y - (a.mode === "seat" ? 8 : 12) * K}; }
     if (!p) return null; const k = L.u * cam.s; return {x: r.left + (p.x - cam.x) * k, y: r.top + (p.y - cam.y) * k}; },
+  // the mail desk's badge, redrawn when the inbox read comes back or a thread is opened
+  mail: () => { mailBtn(); lastDraw = 0; if (pop) renderPop(); wake(); }, mailDesk: () => !!(L && L.props.some(o => o.k === "mail")),
   waiting: () => ST.waiting, layout: () => L && {u: L.u, rooms: Object.keys(L.rooms), w: E.w, h: E.h}, isOpen: () => amb,
   cam: () => ({s: cam.s, x: cam.x, y: cam.y, ts: cam.ts}), focus: () => focus, pop: () => pop && {...pop}, sound: () => SND.on,
   objects: () => L ? L.objs.filter(o => o.k !== "plate").map(o => ({id: o.id, k: o.k, room: o.room, title: OBJ[o.k] || ""})) : [],

@@ -16,6 +16,28 @@ const DAY_CAP = 5, ACTIONS_CAP = 2000;
 function dur(ms){ if (!(ms > 0)) return "now"; const m = Math.round(ms / 60e3), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
   return d ? d + "d " + h + "h" : h ? h + "h " + mm + "m" : mm + "m"; }
 function agoS(sec){ return sec < 60 ? Math.round(sec) + "s ago" : sec < 3600 ? Math.round(sec / 60) + " min ago" : sec < 86400 ? Math.round(sec / 3600) + " h ago" : Math.round(sec / 86400) + " days ago"; }
+// Dec 2, 5:54 PM (Matthew: "every time I scroll on the app it just moves me and refreshes"): a tab used to be rebuilt
+// from scratch whenever any of its text changed, and "seen 12s ago" changes every second, so every few seconds the whole
+// page under his thumb was thrown away and drawn again (a swiped strip snapped back, pictures reloaded, a scroll in
+// progress stopped or jumped). morph() changes only what is different and keeps every other element as it is.
+// Kept as they are: a canvas, anything marked data-live (a clock that ticks by itself), the state a script sets at run
+// time (data-on, data-hi, data-c, and a style that only sets --custom properties), and what is typed in a field.
+const MKEEP = new Set(["data-on", "data-hi", "data-c"]);
+function morph(el, html){ const t = document.createElement("template"); t.innerHTML = html; mKids(el, t.content); }
+function mSame(a, b){ return a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.tagName === b.tagName && (a.id || "") === (b.id || "") && (a.getAttribute("data-k") || "") === (b.getAttribute("data-k") || "")
+  && (a.getAttribute("data-apid") || "") === (b.getAttribute("data-apid") || ""))); }
+function mKids(a, b){ const B = [...b.childNodes];
+  for (let i = 0; i < B.length; i++){ const n = B[i], o = a.childNodes[i];
+    if (!o) a.appendChild(n); else if (mSame(o, n)) mNode(o, n); else a.replaceChild(n, o); }
+  while (a.childNodes.length > B.length) a.removeChild(a.lastChild); }
+function mNode(o, n){
+  if (o.nodeType !== 1){ if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  if (o.tagName === "CANVAS") return;
+  for (const {name} of [...o.attributes]) if (!n.hasAttribute(name) && !MKEEP.has(name) && !(name === "style" && /^\s*(--[\w-]+\s*:[^;]*;?\s*)+$/.test(o.getAttribute("style") || ""))) o.removeAttribute(name);
+  for (const {name, value} of [...n.attributes]) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+  if (o.tagName === "INPUT" && (o.type === "checkbox" || o.type === "radio")) o.checked = n.hasAttribute("checked");
+  if (o.tagName === "TEXTAREA" || o.hasAttribute("data-live")) return;      // typed text, or a clock that ticks by itself
+  mKids(o, n); }
 function nextMonday(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d.getTime(); }
 // plain words for anything that arrives as a raw key (snake_case, short codes, ISO dates)
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -132,9 +154,9 @@ function bars(days, valIdx, cls, what){ const v = days.map(d => +d[valIdx] || 0)
       `<div class="col" title="${esc(lbl(i) + ": " + fmt(x))}"><span class="val${x ? "" : " z"}">${esc(fmt(x))}</span><i class="${x ? "" : "zero"}" style="height:${x ? Math.max(3, Math.round(top * x / mx)) : 1.5}%"></i></div>`).join("")}</div>
     <div class="axis"><span>${esc(lbl(0))}</span>${n > 4 ? `<span>${esc(lbl(mid))}</span>` : ""}<span>${esc(lbl(n - 1))}</span></div></figure>`; }
 
-function drawBar(){ $("#beats").innerHTML = M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join("");
+function drawBar(){ morph($("#beats"), M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join(""));
   const a = S.hsAt || S.telAt || S.at; $("#synced").textContent = S.busy ? "Syncing…" : a ? "Updated " + ago(a) : "";
-  $("#alerts").innerHTML = M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join(""); }
+  morph($("#alerts"), M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join("")); }
 
 // ---------- Tab 1: Overview ----------
 function vBrief(){ const g = M.gate.length, urgent = M.alerts.filter(a => a.h === "bad").length, night = new Date(); night.setHours(-3, 0, 0, 0);
@@ -566,9 +588,32 @@ const apvLive = () => !!(S.tel && S.tel.apv);
 // hasn't answered in AP_LATE says so but keeps its buttons held (no double send) until AP_GIVEUP; on a phone Approve all sits at the bottom of the screen.
 const CHK = () => (HQ.DEV && HQ.DEV.check) || "Face ID", AP_LATE = 180e3, AP_GIVEUP = 600e3;
 AP.res = null;
-const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
+const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r; AP.lastAt = AP.rec.at || 0;   // the last full list until a newer one lands, and when it was asked for
   S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
-  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || apShort(); };
+  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } const L = AP.last || apShort(); return L ? apMask(L.lite ? L : apPlusNew(L)) : L; };
+// Dec 2, 6:35 AM (Matthew: "1 is not working", the Approvals tab still empty minutes after a new install was asked for): the
+// full list is only read every 30 s and Vesper takes up to a minute to answer, so a new install or app change in the minute
+// heartbeat that the last full list hasn't got shows straight away, by number, approvable like the short list, and the
+// full list is asked for again once. Only ids the full list has never had: a settled item never comes back this way.
+// Dec 2, 10:23 PM (Matthew approved #256 and #417 with Face ID; a minute later #417 showed as waiting again, he tapped
+// again, then: "The hq is buggy on my phone"): when Vesper answers, the list on screen is still the one asked for before
+// his tap, and the new one takes up to a minute, so what he just answered came back with its Approve button live. Now
+// an item answered here shows as answered until a list asked for after Vesper's answer (on the short list, a heartbeat
+// sent after it) says how it stands. At most AP_GIVEUP.
+AP.gone = new Map();                    // id -> {at: when Vesper's answer landed here, st: "approved" or "declined"}
+function apMask(L){ const telAt = S.tel && S.tel.at ? S.tel.at * 1000 - (S.telSkew || 0) : 0;
+  for (const [id, g] of AP.gone) if ((L.lite ? telAt > g.at : (AP.lastAt || 0) >= g.at) || Date.now() - g.at > AP_GIVEUP) AP.gone.delete(id);
+  if (!AP.gone.size) return L;
+  return {...L, items: L.items.map(i => { const g = i.st === "waiting" && AP.gone.get(i.id);
+    return g ? {...i, st: g.st, via: "here", upd: g.at, note: "The list is catching up."} : i; })}; }
+function apPlusNew(L){
+  const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : [], have = new Set(L.items.map(i => i.id));
+  const add = W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string" && (i.kind === "install" || i.kind === "ship") && !have.has(i.id) && !AP.gone.has(i.id))
+    .map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap, sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "",
+      note: "Just added. Its full description comes with the next list."}));
+  if (!add.length) return L;
+  const k = add.map(i => i.id + "|" + i.sign).join(","); if (AP.newKey !== k){ AP.newKey = k; setTimeout(() => loadApv(true), 0); }
+  return {...L, items: [...L.items, ...add]}; }
 // Dec 1 (Matthew, 12:14pm: "approvals arent popping up in hq"): when the full list doesn't come back (it had grown too big
 // for the mailbox), the minute heartbeat's short list stands in: what waits, by number, with the exact line Face ID signs.
 // Installs and app changes can be approved from it; Vesper's own asks wait for the full list, where their words are.
@@ -670,7 +715,9 @@ function vApprovals(){
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
   const busyN = W.filter(i => AP.busy[i.id] === "sent").length, chk = esc(CHK());
   let h = `<div class="grid two"><div class="stack"><section class="card apv" id="apv"><h2>Approvals${W.length ? ` <span class="pill" data-h="warn">${W.length} waiting</span>` : ""}</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
-  if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
+  if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += AP.res.say.length > 220   // Dec 2: an 8-item batch's answer filled a whole phone screen above the cards
+    ? `<details class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres" data-open="ap-res"${UI.open.has("ap-res") ? " open" : ""}><summary>${esc(cut(AP.res.say, 120))} <span class="mut">· ${esc(ago(AP.res.at))}</span></summary><div>${esc(AP.res.say)}</div></details>`
+    : `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
   if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
   if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one ${chk}.</p>`;
   const fe = S.faceErr;
@@ -699,7 +746,7 @@ async function apDecline(ids){ const L = apList(); if (!L) return; const its = i
 function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of its) delete AP.busy[i.id]; draw(); return; }
   for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id), at: Date.now()}); draw(); }
 function apSettle(){ let again = false;                      // a command Vesper answered: refresh the list, free the buttons
-  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true;
+  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids){ delete AP.busy[id]; if (w.rec.st === "completed") AP.gone.set(id, {at: Date.now(), st: w.rec.op === "decline" ? "declined" : "approved"}); } w.gone = again = true;
       if (w.rec.op === "approve" || w.rec.op === "decline") AP.res = {at: Date.now(), ok: w.rec.st === "completed", say: w.rec.say || (w.rec.st === "completed" ? "Done." : "That didn't go through. Nothing ran.")}; }
     else if (Date.now() - w.at > AP_GIVEUP){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }   // still nothing after 10 minutes: free the buttons
     else if (Date.now() - w.at > AP_LATE && !w.late) w.late = again = true;   // slow answer: keep the buttons held (a second tap would send it twice), re-read the list
@@ -754,7 +801,7 @@ function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => 
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
   const typed = {}; for (const i of $$("input[id^=ask-], input[id^=ap-]", el)) typed[i.id] = i.value;
   const box = UI.tab === "office" ? officeBox(el) : el;          // the live board sits above the office and is patched in place, never redrawn
-  const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; box.innerHTML = html;
+  const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; morph(box, html);
     for (const id in typed){ const i = $("#" + id); if (i) i.value = typed[id]; }
     if (keep){ const i = $("#" + keep.id); if (i){ i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch(e){} } } }
   if (UI.tab === "office" && HQ.board) try { HQ.board.draw($("#lb"), boardCtx()); } catch(e){ console.error(e); }
@@ -824,5 +871,5 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();

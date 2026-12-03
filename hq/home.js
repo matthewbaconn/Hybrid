@@ -48,7 +48,7 @@ function vCore(C, N, W){ const M = C.M, R = rings(C, W), urgent = M.alerts.filte
   const sub = al + (/^Nothing is broken\./.test(C.blockers) ? "Nothing is broken, and the latest checks on the live app passed." : C.blockers);
   return `<section class="hcorew" id="hcore" aria-label="How things stand"${hiKey ? ` data-hi="${hiKey}"` : ""}>
     <button type="button" class="hreact${N.n ? " on" : ""}" data-go="approvals" aria-label="${esc(first + " Open Approvals")}">${svg}<span class="hcn"><b class="hbig" data-n="${esc(N.n)}">${esc(N.n)}</b><span>${N.n ? "need you" : "all clear"}</span></span></button>
-    <div class="hcorer"><p class="hclk"><i class="hlive" aria-hidden="true"></i>Live <time id="hclock"></time></p>
+    <div class="hcorer"><p class="hclk"><i class="hlive" aria-hidden="true"></i>Live <time id="hclock" data-live></time></p>
       <p class="hsay">${esc(first)}</p><p class="hsub">${esc(sub)}</p>
       <ul class="hlegend">${RING.map(x => `<li><button type="button" class="hleg" data-c="${x.c}" data-r="${x.k}" data-go="${R[x.k].go}"><i aria-hidden="true"></i><span class="hl">${esc(R[x.k].l)}</span><b>${esc(R[x.k].v)}</b></button></li>`).join("")}</ul></div></section>`; }
 
@@ -148,13 +148,15 @@ function html(C){ const N = needs(C), W = workers(C);
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let booted = false;
 // after each redraw: keep the spinning rings where they were (a redraw would snap them back), and count the core up once
-function settle(){ const h = document.getElementById("home"); if (!h || h.dataset.on) return; h.dataset.on = 1;
-  // looping motion keeps its place across redraws: every loop is offset by the same clock
-  h.style.setProperty("--t", -(performance.now() / 1000) + "s");
-  tick();
-  // keyboard focus comes back to the same button after a redraw
-  if (focusKey && (document.activeElement === document.body || !document.activeElement)){ const b = h.querySelector(focusKey); if (b) b.focus({preventScroll: true}); }
-  if (!h.querySelector(".hrun")) return;                         // wait for live numbers before the start-up moment
+// Dec 2: HQ now patches the page in place (v2.js morph), so #home usually lives on; the start-up moment waits for live numbers.
+function settle(){ const h = document.getElementById("home"); if (!h) return;
+  if (!h.dataset.on){ h.dataset.on = 1;
+    // looping motion keeps its place across redraws: every loop is offset by the same clock
+    h.style.setProperty("--t", -(performance.now() / 1000) + "s");
+    tick();
+    // keyboard focus comes back to the same button after a redraw
+    if (focusKey && (document.activeElement === document.body || !document.activeElement)){ const b = h.querySelector(focusKey); if (b) b.focus({preventScroll: true}); } }
+  if (booted || !h.querySelector(".hrun")) return;                         // wait for live numbers before the start-up moment
   if (booted || calm()) { booted = true; return; } booted = true;
   h.classList.add("boot"); setTimeout(() => h.classList.remove("boot"), 2600);   // the one start-up moment: rings draw in, panels light up
   const b = h.querySelector(".hcn .hbig"), n = b ? +b.dataset.n : 0; if (b && n > 0){ const t0 = performance.now(), run = now => { const k = Math.min(1, (now - t0) / 700); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(run); }; b.textContent = "0"; requestAnimationFrame(run); } }
@@ -162,7 +164,7 @@ let focusKey = "";
 document.addEventListener("focusin", e => { const b = e.target.closest && e.target.closest("#home button"); if (!b) return;
   const q = v => CSS.escape(v); focusKey = b.dataset.k ? `.hstb[data-k="${q(b.dataset.k)}"]` : b.dataset.w ? `.hwb[data-w="${q(b.dataset.w)}"]` : b.dataset.r ? `.hleg[data-r="${q(b.dataset.r)}"]` : b.dataset.go ? `[data-go="${q(b.dataset.go)}"]` : ""; });
 document.addEventListener("focusout", e => { if (e.relatedTarget && !(e.relatedTarget.closest && e.relatedTarget.closest("#home"))) focusKey = ""; });
-{ const box = document.getElementById("t-overview"); if (box) new MutationObserver(settle).observe(box, {childList: true}); }
+{ const box = document.getElementById("t-overview"); if (box) new MutationObserver(settle).observe(box, {childList: true, subtree: true}); }
 function tick(){ const c = document.getElementById("hclock"); if (c) c.textContent = new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit", second: "2-digit"}); }
 setInterval(tick, 1000);
 

@@ -49,6 +49,13 @@ A tool shows Ready while Vesper Relay's heartbeat is healthy, or Vesper can repo
   Hooks in by wrapping `HQ.board.draw`, so v2.js and board.js stay as they are. About 30 frames a second, paused when
   the tab is hidden or the scene is off screen; reduced motion stops walking and swaying. Read-only. `HQ.office` has
   test hooks. Tested in `tests/hq_v2.mjs` (6d).
+- `hq/inbox.js`: the mail desk (Dec 3). A desk in the front office (and a mail button on the office controls) opens a
+  sheet with real people's replies to our emails first, "Your turn" when the last word is theirs, every email we sent
+  as replied / waiting (under 7 days) / no answer / bounced, filters by status and outreach batch (`?src=` tag), and
+  the whole thread on tap (ours, theirs, ours after). "Reply in Gmail" opens the thread in Gmail; nothing sends,
+  drafts or changes mail from HQ. Data is the sealed Tier 1 read `q:"mail"` (vesper-relay `vesper/hqmail.py`, built on
+  the server's read-only inbox archive), held in memory only; the device keeps just which thread ids were opened
+  (`hq-mail-seen`) for the new-reply badge on the desk. `HQ.inbox` has test hooks. Tested in `tests/hq_v2.mjs` (6e).
 - `hq/core.js`: shared data layer (key handling, sealing, mailbox, sync loop, plain-English helpers). Used by v2 and the old floor.
 - `hq/floor/`: the v1 "command floor", kept as a fallback (`hq/ui.js`).
 - `api/hq_state.mjs`: the `/api/hq-state` endpoint. `api/worker.js` routes it.
