@@ -67,7 +67,7 @@ function sheet(){ let el = $("#mi-sheet"); if (el) return el;
 .mi-b:hover{border-color:var(--sky,#47b8ff)} .mi-b[disabled]{opacity:.5;cursor:default} .mi-x{font-size:22px;padding:0}
 .mi-sum{padding:0 16px 10px;color:var(--ink2,#cfd2db);font-size:14px;line-height:1.4}
 .mi-sum small{color:var(--dim,#6f7282);font-size:12.5px;margin-left:6px}
-.mi-f{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none;align-items:center}
+.mi-f{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none;align-items:center;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
 .mi-f::-webkit-scrollbar{display:none}
 .mi-f button{flex:none;height:34px;padding:0 12px;border-radius:999px;background:#161c28;border:1px solid #2a3346;color:var(--mut,#a3a6b4);font:inherit;font-size:13.5px;font-weight:650;cursor:pointer;white-space:nowrap}
 .mi-f button[aria-pressed=true]{background:rgba(229,72,77,.16);border-color:#e5484d;color:#fff}
