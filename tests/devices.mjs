@@ -112,9 +112,6 @@ try {
   ok(h2.source === "whoop" && h2.sleep_h === 7.5 && h2.recovery === 60 && h2.rhr === 50 && h2.hrv === 65 && h2.sleep_score === 90, "WHOOP night lands on the day you woke up, with recovery " + JSON.stringify(h2));
   ok(!sql(`SELECT 1 FROM activities WHERE user_id = '${uid}' AND source = 'whoop'`).length && sql("SELECT 1 FROM activities WHERE id = 'gm1'").length, "a WHOOP workout already here from Garmin is skipped, Garmin's stays");
 
-  // Garmin taking over a device day clears the device's other numbers (so a Garmin day never carries device data to the AI)
-  sql(`INSERT INTO health_daily (user_id, date, sleep_h, source, updated) VALUES ('${uid}', '${Y2}', 6.5, 'garmin', '${new Date().toISOString()}') ON CONFLICT (user_id, date) DO NOTHING`);
-
   // the app's view
   me = await (await fetch(API + "/api/me", {headers: H(token)})).json();
   const om = (me.devices || []).find(d => d.id === "oura") || {};
@@ -134,6 +131,8 @@ try {
   ok(!sql(`SELECT 1 FROM device_links WHERE user_id = '${uid}' AND provider = 'oura'`).length && !sql(`SELECT 1 FROM activities WHERE user_id = '${uid}' AND source = 'oura'`).length && !sql(`SELECT 1 FROM health_daily WHERE user_id = '${uid}' AND source = 'oura'`).length,
     "disconnect deletes the Oura link, workouts and days");
   ok(sql(`SELECT 1 FROM health_daily WHERE user_id = '${uid}' AND source = 'whoop'`).length === 1, "WHOOP's data stays");
+  const k4 = sql(`SELECT * FROM health_daily WHERE user_id = '${uid}' AND date = '${Y4}'`)[0] || {};
+  ok(k4.steps === 9000 && k4.source === "apple" && k4.sleep_h === null && k4.hrv === null, "Apple Health's steps on an Oura day stay after disconnect " + JSON.stringify(k4));
   hits.length = 0;
   await fetch(API + "/api/device/whoop/disconnect", {method: "POST", headers: H(token)});
   ok(hits.includes("DELETE /whoop/developer/v2/user/access"), "disconnect tells WHOOP");

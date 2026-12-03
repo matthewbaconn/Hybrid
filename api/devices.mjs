@@ -28,6 +28,11 @@ export const SPORT = t => { t = String(t || "").toLowerCase();
     : /weight|strength|lift|functional|crossfit|hiit|powerlift|gym|core|bootcamp/.test(t) ? "lift" : "other"; };
 // local clock time "YYYY-MM-DDTHH:MM" (the format Strava and Garmin rows use), from a UTC instant and an offset in minutes
 export const localStamp = (utcMs, offMin) => isFinite(utcMs) && utcMs > 0 ? new Date(utcMs + (offMin || 0) * 60e3).toISOString().slice(0, 16) : null;
+// minutes a time zone is ahead of UTC at a moment ("America/New_York" in December -> -300); 0 when unknown
+export function tzOff(tz, ms){
+  try { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: tz || "UTC", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"}).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+    return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(ms / 60e3) * 60e3) / 60e3); } catch(e){ return 0; }
+}
 // "+02:00" / "-0500" / "Z" -> minutes
 export const offMin = s => { const m = String(s || "").match(/([+-])(\d{2}):?(\d{2})$/); return m ? (m[1] === "-" ? -1 : 1) * (+m[2] * 60 + +m[3]) : 0; };
 // an ISO time that carries its own offset ("2026-12-03T07:12:00+01:00") -> local stamp, local date
@@ -40,7 +45,7 @@ const act = o => (o.ext_id && isDay(o.date) && o.minutes > 0 && o.minutes < 1440
    group: "watch" (workouts first) or "recovery" (sleep and recovery first). keys: the secret names this device needs. */
 export const DEVICES = {
   oura: {
-    name: "Oura", group: "recovery", ai: false, color: "#1A1B20",
+    name: "Oura", group: "recovery", sleep: true, ai: false, color: "#1A1B20",
     brings: "Sleep, readiness, resting heart rate, HRV and workouts from your ring",
     authorize: "https://cloud.ouraring.com/oauth/authorize", token: "https://api.ouraring.com/oauth/token", api: "https://api.ouraring.com",
     scope: "personal daily heartrate workout session", tokenAuth: "body",
@@ -64,7 +69,7 @@ export const DEVICES = {
     }
   },
   whoop: {
-    name: "WHOOP", group: "recovery", ai: false, color: "#0E0E10",
+    name: "WHOOP", group: "recovery", sleep: true, ai: false, color: "#0E0E10",
     brings: "Recovery, sleep, resting heart rate, HRV and workouts from your strap",
     authorize: "https://api.prod.whoop.com/oauth/oauth2/auth", token: "https://api.prod.whoop.com/oauth/oauth2/token", api: "https://api.prod.whoop.com",
     scope: "offline read:recovery read:sleep read:workout read:profile read:cycles", tokenAuth: "body",
@@ -110,7 +115,7 @@ export const DEVICES = {
     }
   },
   polar: {
-    name: "Polar", group: "watch", ai: false, color: "#C8102E",
+    name: "Polar", group: "watch", sleep: true, ai: false, color: "#C8102E",
     brings: "Workouts, sleep, Nightly Recharge and HRV from your Polar watch",
     authorize: "https://flow.polar.com/oauth2/authorization", token: "https://polarremote.com/v2/oauth2/token", api: "https://www.polaraccesslink.com",
     scope: "accesslink.read_all", tokenAuth: "basic", tokenUserField: "x_user_id", noRefresh: true,
@@ -158,12 +163,13 @@ export const DEVICES = {
     scope: "user_read workouts_read offline_data", tokenAuth: "body",
     revoke: async (base, tok, f) => f(base + "/v1/permissions", {method: "DELETE", headers: {Authorization: "Bearer " + tok}}),
     async who(base, tok, get){ const j = await get(base + "/v1/user"); return j && j.id != null ? String(j.id) : null; },
-    async pull(base, tok, from, to, get){
-      const out = [];
+    async pull(base, tok, from, to, get, link){
+      const out = [], tz = link && link.tz;
       for (let page = 1; page <= 3; page++){ const j = await get(base + "/v1/workouts?per_page=30&page=" + page); const w = (j && j.workouts) || []; out.push(...w);
         if (w.length < 30 || w.some(x => dateOf(x.starts) < from)) break; }
-      const acts = out.map(w => { const s = localStamp(Date.parse(w.starts), 0), sum = w.workout_summary || {};
-        return act({ext_id: String(w.id || ""), date: dateOf(w.starts), start_local: s, type: WAHOO_TYPE(w.workout_type_id), sport: null, name: String(w.name || "Workout").slice(0, 80),
+      // Wahoo gives start times in UTC only: the member's own time zone makes them local
+      const acts = out.map(w => { const t = Date.parse(w.starts), s = localStamp(t, tzOff(tz, t)), sum = w.workout_summary || {};
+        return act({ext_id: String(w.id || ""), date: dateOf(s), start_local: s, type: WAHOO_TYPE(w.workout_type_id), sport: null, name: String(w.name || "Workout").slice(0, 80),
           minutes: Math.round((+sum.duration_active_accum || (w.minutes || 0) * 60) / 60), mi: mi(+sum.distance_accum), cal: kcal(+sum.calories_accum), avg_hr: hr(+sum.heart_rate_avg), elev_ft: ft(+sum.ascent_accum)}); })
         .filter(a => a && a.date >= from && a.date <= to);
       return {acts, days: []};
@@ -191,7 +197,7 @@ export const NO_AI = new Set(["strava", ...DEVICE_IDS.filter(id => !DEVICES[id].
 // what the app shows in Settings > Devices and apps
 export function listFor(env, links){
   const by = Object.fromEntries((links || []).map(l => [l.provider, l]));
-  return DEVICE_IDS.map(id => ({id, name: DEVICES[id].name, group: DEVICES[id].group, brings: DEVICES[id].brings, available: available(env, id),
+  return DEVICE_IDS.map(id => ({id, name: DEVICES[id].name, group: DEVICES[id].group, brings: DEVICES[id].brings, sleep: !!DEVICES[id].sleep, available: available(env, id),
     connected: !!by[id], last_sync: by[id] ? by[id].last_sync || null : null, reconnect: !!(by[id] && by[id].status === "reconnect")}));
 }
 

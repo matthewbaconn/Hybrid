@@ -403,11 +403,15 @@ function healthUpsert(env, userId, date, saved, src){
   const DK = HEALTH_KEYS, dk = DK.filter(k => saved[k] != null), dev = isDevice(src);
   if (!dk.length || !isDate(date)) return null;
   const old = "health_daily.source", oldDev = old + " IN (" + DEV_SQL + ")";
-  const set = k => src === "garmin" ? k + " = excluded." + k
+  // Garmin takes a device's day over only when it brings the night's sleep; a Garmin push without sleep (steps, stress)
+  // just fills the gaps and the day stays the device's, so a device night isn't wiped and nothing of it reaches the AI
+  const gTake = src === "garmin" && saved.sleep_h != null;
+  const set = k => gTake ? k + " = excluded." + k
+    : src === "garmin" ? k + " = CASE WHEN " + oldDev + " AND health_daily." + k + " IS NOT NULL THEN health_daily." + k + " ELSE excluded." + k + " END"
     : dev ? k + " = CASE WHEN " + old + " = 'garmin' THEN health_daily." + k + " ELSE excluded." + k + " END"
     : k + " = CASE WHEN (" + old + " = 'garmin' OR " + oldDev + ") AND health_daily." + k + " IS NOT NULL THEN health_daily." + k + " ELSE excluded." + k + " END";
-  const clear = src === "garmin" ? DK.filter(k => !dk.includes(k)).map(k => k + " = CASE WHEN " + oldDev + " THEN NULL ELSE health_daily." + k + " END") : [];
-  const srcSet = src === "garmin" ? "'garmin'" : dev ? "CASE WHEN " + old + " = 'garmin' THEN 'garmin' ELSE excluded.source END"
+  const clear = gTake ? DK.filter(k => !dk.includes(k)).map(k => k + " = CASE WHEN " + oldDev + " THEN NULL ELSE health_daily." + k + " END") : [];
+  const srcSet = gTake ? "'garmin'" : src === "garmin" ? "CASE WHEN " + oldDev + " THEN " + old + " ELSE 'garmin' END" : dev ? "CASE WHEN " + old + " = 'garmin' THEN 'garmin' ELSE excluded.source END"
     : "CASE WHEN " + old + " = 'garmin' OR " + oldDev + " THEN " + old + " ELSE excluded.source END";
   return env.DB.prepare("INSERT INTO health_daily (user_id, date, " + DK.join(", ") + ", source, updated) VALUES (?, ?, " + DK.map(() => "?").join(", ") + ", ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET " +
     dk.map(set).concat(clear).join(", ") + ", source = " + srcSet + ", updated = excluded.updated")
@@ -435,7 +439,7 @@ async function garminPush(env, data, ctx){
     // the coach can read the run. Strava data can never go to the AI; Garmin data may.
     // Dec 3: the same goes for a copy from a directly linked device (WHOOP, Oura, COROS...): Garmin's copy wins
     const twin = await env.DB.prepare("SELECT id, source, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date = ? AND type = ? AND " +
-      "((source = 'strava' AND ABS(minutes - ?) <= 3 AND ABS(mi - ?) <= 0.2) OR (source IN (" + DEV_SQL + ") AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, min, mi, min, mi, mi).first();
+      "((source = 'strava' AND ABS(minutes - ?) <= 3 AND ABS(mi - ?) <= 0.2) OR (source IN (" + DEV_SQL + ") AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, min, mi, min, mi, mi, local.slice(0, 16)).first();
     const known = await env.DB.prepare("SELECT 1 FROM activities WHERE user_id = ? AND source = 'garmin' AND ext_id = ?").bind(u, ext).first();
     await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'garmin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       (a._fromDetail ? "ON CONFLICT (user_id, source, ext_id) DO NOTHING" : "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr"))
@@ -532,8 +536,14 @@ async function deviceToken(env, link){
   let t;
   try { t = await deviceRefresh(env, link.provider, link); }
   catch(e){
-    await env.DB.prepare("UPDATE device_links SET status = 'reconnect' WHERE user_id = ? AND provider = ?").bind(link.user_id, link.provider).run();
+    // refresh tokens are single-use: another sync may have just refreshed it, so look again before giving up
+    await new Promise(r => setTimeout(r, 1500));
+    const now2 = await env.DB.prepare("SELECT access_token, refresh_token, expires_at FROM device_links WHERE user_id = ? AND provider = ?").bind(link.user_id, link.provider).first();
+    if (now2 && now2.access_token !== link.access_token && (!now2.expires_at || now2.expires_at > Date.now() / 1000 + 60)){ Object.assign(link, now2); return now2.access_token; }
     await logEvent(env, "device_token", false, link.provider + " " + devCode(e));
+    // only a refusal means the member must sign in again; a timeout or a server error is tried again next time
+    if (!/^refresh 40[01]$/.test(String(e && e.message))) throw new HttpError(502, "Couldn't reach " + DEVICES[link.provider].name + " right now.");
+    await env.DB.prepare("UPDATE device_links SET status = 'reconnect' WHERE user_id = ? AND provider = ?").bind(link.user_id, link.provider).run();
     throw new HttpError(502, DEVICES[link.provider].name + " needs you to reconnect. Open Settings and connect it again.");
   }
   if (!t) return link.access_token;
@@ -544,11 +554,11 @@ async function deviceToken(env, link){
 async function deviceSync(env, userId, provider, ctx, days){
   const link = await env.DB.prepare("SELECT * FROM device_links WHERE user_id = ? AND provider = ?").bind(userId, provider).first();
   if (!link) return null;
-  const d = DEVICES[provider], L = localNow((await settingsOf(env, userId)).tz), from = HP.addDays(L.date, -(days || 3)), t = now();
+  const d = DEVICES[provider], tz = (await settingsOf(env, userId)).tz, L = localNow(tz), from = HP.addDays(L.date, -(days || 3)), t = now();
   await env.DB.prepare("UPDATE device_links SET last_try = ? WHERE user_id = ? AND provider = ?").bind(t, userId, provider).run();
   const tok = await deviceToken(env, link);
   let out;
-  try { out = await d.pull(baseOf(env, provider), tok, from, L.date, deviceGetter(env, provider, tok), link); }
+  try { out = await d.pull(baseOf(env, provider), tok, from, HP.addDays(L.date, 1), deviceGetter(env, provider, tok), {...link, tz}); }
   catch(e){
     const m = String(e && e.message || e);
     if (/^auth/.test(m)) await env.DB.prepare("UPDATE device_links SET status = 'reconnect' WHERE user_id = ? AND provider = ?").bind(userId, provider).run();
@@ -595,7 +605,9 @@ async function deviceForget(env, userId, provider, tell){
   await env.DB.batch([env.DB.prepare("DELETE FROM device_links WHERE user_id = ? AND provider = ?").bind(userId, provider),
     env.DB.prepare("DELETE FROM reviews WHERE user_id = ? AND activity_id IN (SELECT id FROM activities WHERE user_id = ? AND source = ?)").bind(userId, userId, provider),
     env.DB.prepare("DELETE FROM activities WHERE user_id = ? AND source = ?").bind(userId, provider),
-    env.DB.prepare("DELETE FROM health_daily WHERE user_id = ? AND source = ?").bind(userId, provider)]);
+    // a day can also hold Apple Health or Garmin numbers (steps, stress) that filled its gaps: those stay
+    env.DB.prepare("DELETE FROM health_daily WHERE user_id = ? AND source = ? AND steps IS NULL AND active_cal IS NULL AND bb IS NULL AND stress IS NULL").bind(userId, provider),
+    env.DB.prepare("UPDATE health_daily SET sleep_h = NULL, rhr = NULL, hrv = NULL, sleep_score = NULL, recovery = NULL, source = CASE WHEN bb IS NOT NULL OR stress IS NOT NULL THEN 'garmin' ELSE 'apple' END, updated = ? WHERE user_id = ? AND source = ?").bind(now(), userId, provider)]);
   await logEvent(env, "device_disconnect", true, provider);
 }
 
@@ -1176,12 +1188,14 @@ async function cron(env, ctx){
     catch(e){ await logEvent(env, "garmin_workout", false, "cron " + errName(e)); }
   }
   // more devices (api/devices.mjs): the last 3 days every 2 hours, 5 am to 11 pm local, at most 40 links a run
-  const devLinks = (await env.DB.prepare("SELECT user_id, provider FROM device_links WHERE last_try IS NULL OR last_try < ? ORDER BY last_try LIMIT 40").bind(new Date(Date.now() - 115 * 60e3).toISOString()).all()).results;
+  const live = DEVICE_IDS.filter(id => deviceAvailable(env, id));
+  const devLinks = live.length ? (await env.DB.prepare("SELECT user_id, provider FROM device_links WHERE status != 'reconnect' AND provider IN (" + live.map(() => "?").join(",") + ") AND (last_try IS NULL OR last_try < ?) ORDER BY last_try LIMIT 15")
+    .bind(...live, new Date(Date.now() - 115 * 60e3).toISOString()).all()).results : [];
   for (const l of devLinks){
     try {
-      if (!deviceAvailable(env, l.provider)) continue;
       const hr = +localNow((await settingsOf(env, l.user_id)).tz).hm.slice(0, 2);
       if (hr >= 5 && hr <= 23) await deviceSync(env, l.user_id, l.provider, ctx, 3);
+      else await env.DB.prepare("UPDATE device_links SET last_try = ? WHERE user_id = ? AND provider = ?").bind(now(), l.user_id, l.provider).run();   // night: back of the line
     } catch(e){ console.log("device cron", l.provider, e && e.message); }
   }
   await env.DB.prepare("DELETE FROM events WHERE ts < ?").bind(new Date(Date.now() - 21 * 864e5).toISOString()).run();
@@ -1685,7 +1699,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "GET" && path === "/api/garmin/callback"){
     const q = new URL(req.url).searchParams, st = q.get("state") || "";
-    const row = await env.DB.prepare("SELECT user_id, created, verifier, ret FROM oauth_states WHERE state = ?").bind(st).first();
+    const row = await env.DB.prepare("SELECT user_id, created, verifier, ret FROM oauth_states WHERE state = ? AND provider IS NULL").bind(st).first();
     await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? OR created < ?").bind(st, new Date(Date.now() - 3600e3).toISOString()).run();
     const go = code => Response.redirect(((row && row.ret) || appHome(env)) + "?garmin=" + code + "#today", 302);
     if (!row || !row.verifier || Date.parse(row.created) < Date.now() - 1800e3) return go("expired");
@@ -1720,7 +1734,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "GET" && path === "/api/strava/callback"){
     const q = new URL(req.url).searchParams, st = q.get("state") || "";
-    const row = await env.DB.prepare("SELECT user_id, created, ret FROM oauth_states WHERE state = ?").bind(st).first();
+    const row = await env.DB.prepare("SELECT user_id, created, ret FROM oauth_states WHERE state = ? AND provider IS NULL").bind(st).first();
     await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? OR created < ?").bind(st, new Date(Date.now() - 3600e3).toISOString()).run();
     const go = code => Response.redirect(appUrl(env, code, row && row.ret), 302);
     if (!row || Date.parse(row.created) < Date.now() - 1800e3) return go("expired");
@@ -2329,11 +2343,12 @@ async function route(req, env, path, ctx){
     if (devRt[2] === "disconnect"){ await deviceForget(env, user.id, id, true); return {ok: true}; }
     if (!deviceAvailable(env, id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
     if (devRt[2] === "start"){
+      await limit(env, "devstart:" + user.id);
       const st = rand(16);
       await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret, provider) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), retFor(req), id).run();
       return {url: authorizeUrl(env, id, new URL(req.url).origin + "/api/device/" + id + "/callback", st)};
     }
-    await limit(env, "device:" + user.id);
+    await limit(env, "device:" + id + ":" + user.id);
     const r = await deviceSync(env, user.id, id, ctx, 3);
     if (!r) throw new HttpError(400, d.name + " isn't connected.");
     return {ok: true, ...r};

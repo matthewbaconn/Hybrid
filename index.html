@@ -1300,7 +1300,7 @@ let ciForce = false;
 const morningNow = () => { const h = new Date().getHours(); return h >= 3 && h < 12; };
 /* A connected watch (Garmin, or Apple Health sending data) replaces the morning survey: readiness, sleep and the
    night's numbers show instead (Matthew, Nov 15). The survey stays one tap away for anyone who wants to add how they feel. */
-const watchLinked = () => !!(garmin.connected || (healthLink && healthLink.on) || devices.some(d => d.connected) || Object.keys(dev || {}).some(k => k >= addDays(TODAY, -3) && k <= TODAY));
+const watchLinked = () => !!(garmin.connected || (healthLink && healthLink.on) || devices.some(d => d.connected && d.sleep) || Object.keys(dev || {}).some(k => k >= addDays(TODAY, -3) && k <= TODAY));
 /* Matthew, Nov 16: "whoever has a watch connected, there should be no survey". A watch that has sent numbers in the last
    3 days means NO survey anywhere: not on Today, not from Recovery, not behind a link. How you feel is typed to the coach.
    (A watch that is linked but has sent nothing for 3 days is not feeding the app, so checking in by hand stays possible.) */
