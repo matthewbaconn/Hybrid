@@ -8,11 +8,12 @@ main (app version 149: index.html, plan.js, api/worker.js, home/, hq/). Update i
 ships or goes away. Vesper's daily feature scout (vesper-relay `vesper/featurescout.py`) and the product lead's gap
 scan read this file and the scout-have block at the bottom, and never pitch what's listed.
 
-**In short: 107 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+**In short: 108 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
 ## 1. Sign-up and setup
-- Welcome screen with the pitch, Founding 100 spots left, Build my free plan, Create account, Log in, Look around with a sample runner.
+- Welcome screen with the pitch, Founding 100 spots left, See my Day 1 first, Build my free plan, Create account, Log in, Look around with a sample runner.
+- Day 1 preview before sign-up (Dec 3): a visitor taps a goal (plus a race date for a race), lifting days and a long-run day, sees tomorrow's workout and their first week built by plan.js, then "Save my plan, free for life" (plain "Save my plan" once the live Founding count is 0) opens the normal sign-up with the plan and the ?src= tag carried. Visitors only.
 - Sample runner mode: a demo plan with sample workouts and watch data, nothing saved.
 - Website calculator handoff: `?goal=` and `?gt=` pre-fill the goal and goal time.
 - Sign-up source and referral capture (`?src=`, `?ref=`, referring site), sent with sign-up.
@@ -177,5 +178,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan
+readiness, progress_stats, treadmill, race_plan, day1_preview
 <!-- scout-have:end -->
