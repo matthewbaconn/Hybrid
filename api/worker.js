@@ -46,7 +46,7 @@ async function hashPassword(password, salt){
   const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000}, key, 256);
   return hex(bits);
 }
-function safeEqual(a, b){ if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; }
+function safeEqual(a, b){ a = String(a); b = String(b); let r = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return r === 0; }
 
 function corsFor(req, env){
   const o = req.headers.get("Origin") || "";
@@ -370,7 +370,7 @@ async function stravaSync(env, user, ctx){
 
 /* ---------- Garmin Connect (OAuth2 PKCE + push notifications) ----------
    Secrets GARMIN_CLIENT_ID / GARMIN_CLIENT_SECRET. Redirect URL registered in the Garmin portal:
-   <worker>/api/garmin/callback. Every data endpoint in Garmin's API tools points to <worker>/api/garmin/push. */
+   <worker>/api/garmin/callback. Every data endpoint in Garmin's API tools points to <worker>/api/garmin/push (a ping, see below). */
 const GARMIN_AUTH = "https://connect.garmin.com/oauth2Confirm", GARMIN_TOKEN = "https://connectapi.garmin.com/di-oauth2-service/oauth/token", GARMIN_API = "https://apis.garmin.com";
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const G_TYPE = t => { t = String(t || "").toUpperCase(); return /RUN|TREADMILL|TRACK/.test(t) ? "run" : /CYCL|BIK|RIDE|SPIN|MOUNTAIN|GRAVEL|ROAD/.test(t) ? "bike" : /SWIM/.test(t) ? "swim" : /STRENGTH|HIIT|CARDIO_TRAINING|FITNESS_EQUIPMENT|INDOOR_CARDIO|TRAINING/.test(t) ? "lift" : "other"; };
@@ -379,9 +379,12 @@ async function garminToken(env, link){
   if (link.expires_at > Date.now() / 1000 + 600) return link.access_token;
   const r = await fetch(env.GARMIN_TOKEN_URL || GARMIN_TOKEN, {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"},
     body: new URLSearchParams({grant_type: "refresh_token", client_id: env.GARMIN_CLIENT_ID, client_secret: env.GARMIN_CLIENT_SECRET, refresh_token: link.refresh_token})});
-  if (!r.ok){ await logEvent(env, "garmin_token", false, "refresh HTTP " + r.status); throw new HttpError(502, "Garmin needs you to reconnect. Open Settings and connect Garmin again."); }
+  // two requests may refresh at once and Garmin rotates the refresh token: the one that lost must use what the winner stored, not break the link
+  const winner = async () => { const l = await env.DB.prepare("SELECT access_token, refresh_token, expires_at FROM garmin_links WHERE user_id = ?").bind(link.user_id).first(); return l && l.refresh_token !== link.refresh_token && l.expires_at > Date.now() / 1000 ? l.access_token : null; };
+  if (!r.ok){ const w = await winner(); if (w) return w; await logEvent(env, "garmin_token", false, "refresh HTTP " + r.status); throw new HttpError(502, "Garmin needs you to reconnect. Open Settings and connect Garmin again."); }
   const j = await r.json();
-  await env.DB.prepare("UPDATE garmin_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ?").bind(j.access_token, j.refresh_token || link.refresh_token, Math.floor(Date.now() / 1000) + (j.expires_in || 86400), link.user_id).run();
+  const u = await env.DB.prepare("UPDATE garmin_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ? AND refresh_token = ?").bind(j.access_token, j.refresh_token || link.refresh_token, Math.floor(Date.now() / 1000) + (j.expires_in || 86400), link.user_id, link.refresh_token).run();
+  if (!u.meta.changes){ const w = await winner(); if (w) return w; }
   return j.access_token;
 }
 // Google polyline encoding (same format as Strava's summary_polyline, which the app already draws)
@@ -401,12 +404,84 @@ async function saveHealth(env, userId, date, saved, src){
     .bind(userId, date, ...DK.map(k => saved[k] ?? null), src, now()).run();
 }
 const gDate = (sec, off) => new Date(((sec || 0) + (off || 0)) * 1000).toISOString();
-async function garminPush(env, data, ctx){
+/* Dec 3 security fix: nobody can prove a post came from Garmin (Garmin signs nothing), so a push is only a PING.
+   Unless the post carries our own secret (GARMIN_PUSH_SECRET, an optional extra, see below), nothing in its body is stored.
+   We take only the Garmin user ids out of it, keep the ones that belong to a member who linked Garmin, and ask Garmin's
+   own API for that member's recent data with the token we hold for them (the callbackURL Garmin sends is used only when
+   it points at Garmin's API host and a summary path). A forged post can therefore write nothing into an account; at worst
+   it makes one throttled call to Garmin for a real member. Every outcome answers 200 so Garmin never retries a post we
+   chose to ignore (bad JSON 400 and oversize 413 only ever come from a forger).
+   Optional hardening, no code change needed: set the Worker secret GARMIN_PUSH_SECRET (16+ characters) and add
+   "?k=<that secret>" to each endpoint URL in the Garmin developer portal. Posts that carry it are trusted as before
+   (inline data, no extra Garmin calls); posts without it keep working through the ping path. tests/garmin_push_auth.mjs */
+const MOVE_TTL_MS = 120e3;
+const GARMIN_PUSH_MAX = 8_000_000, GARMIN_PULL_TYPES = ["activities", "manuallyUpdatedActivities", "activityDetails", "sleeps", "dailies", "hrv"];
+const GARMIN_ID = /^(?!(?:__proto__|constructor|prototype)$)[A-Za-z0-9_-]{1,64}$/;   // never a name that means something to JavaScript objects
+// a callbackURL is followed only when it is Garmin's own API host over the same scheme we use, a known summary path and a
+// plain time window; everything else in it (extra parameters, credentials, other hosts) is dropped
+function garminCallback(env, raw, type){
+  try {
+    const u = new URL(String(raw || "")), base = new URL(env.GARMIN_API || GARMIN_API);
+    if (u.origin !== base.origin || u.pathname !== "/wellness-api/rest/" + type) return null;
+    const a = +u.searchParams.get("uploadStartTimeInSeconds"), b = +u.searchParams.get("uploadEndTimeInSeconds");
+    if (!(a > 0 && b > a && b - a <= 86400) || b < Date.now() / 1000 - 7200) return null;   // a window that ended over 2 hours ago is old news: the default window is used instead
+    return base.origin + u.pathname + "?uploadStartTimeInSeconds=" + Math.floor(a) + "&uploadEndTimeInSeconds=" + Math.floor(b);
+  } catch(e){ return null; }
+}
+async function garminPull(env, link, type, cb){
+  const end = Math.floor(Date.now() / 1000), url = cb || (env.GARMIN_API || GARMIN_API) + "/wellness-api/rest/" + type + "?uploadStartTimeInSeconds=" + (end - 86000) + "&uploadEndTimeInSeconds=" + end;
+  const tok = await garminToken(env, link);
+  const r = await fetch(url, {headers: {Authorization: "Bearer " + tok}, redirect: "manual", signal: AbortSignal.timeout(15000)});
+  if (!r.ok){ await logEvent(env, "garmin_push", r.status === 403 || r.status === 412 || r.status === 409, "pull " + type + " " + r.status); return []; }
+  const txt = await r.text(); if (txt.length > GARMIN_PUSH_MAX) return [];
+  let arr = null; try { arr = JSON.parse(txt); } catch(e){}
+  return Array.isArray(arr) ? arr.filter(x => x && typeof x === "object").slice(0, 300).map(x => ({...x, userId: link.garmin_user_id})) : [];
+}
+async function garminPing(env, data){
+  // all keyed by Map or null-prototype objects: a made-up user id can never be a JavaScript property name that does something
+  const want = new Map(), recs = [];   // garmin user id -> Map(type -> callbackURL or "")
+  for (const k of Object.keys(data || {})) if (Array.isArray(data[k]) && (GARMIN_PULL_TYPES.includes(k) || k === "deregistrations" || k === "userPermissionsChange")) for (const x of data[k].slice(0, 500)){
+    const id = x && typeof x === "object" && x.userId != null ? String(x.userId) : ""; if (!GARMIN_ID.test(id)) continue;
+    if (!want.has(id)){ if (want.size >= 50) continue; want.set(id, new Map()); }
+    recs.push([k, id, x]);
+  }
+  const out = Object.create(null); if (!want.size) return out;
+  const ids = [...want.keys()];
+  const links = (await env.DB.prepare("SELECT * FROM garmin_links WHERE garmin_user_id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).all()).results, byId = new Map(links.map(l => [l.garmin_user_id, l]));
+  const keep = (type, x) => (out[type] = out[type] || []).push(x);
+  for (const [k, id, x] of recs){
+    const l = byId.get(id); if (!l) continue;
+    if (k === "deregistrations" || k === "userPermissionsChange"){ want.get(id).set(k, ""); continue; }
+    // before GARMIN_PUSH_SECRET is set: a record that carries this member's own Garmin access token (only Garmin and we know it)
+    // is a real push and is stored as it always was; anything else only asks us to look
+    if (typeof x.userAccessToken === "string" && x.userAccessToken && safeEqual(x.userAccessToken, String(l.access_token || ""))){ keep(k, x); continue; }
+    if (!want.get(id).get(k)) want.get(id).set(k, garminCallback(env, x.callbackURL, k) || "");
+  }
+  for (const [id, types] of want){
+    const l = byId.get(id); if (!l) continue;
+    for (const [type, cb] of types){
+      try { await limit(env, "gpull:" + l.user_id + ":" + type); } catch(e){ continue; }   // 10 a minute per member and type, deregistrations too
+      if (type === "deregistrations"){ keep(type, {userId: l.garmin_user_id}); continue; }   // garminPush asks Garmin before it believes it
+      try {
+        if (type === "userPermissionsChange") await garminPerms(env, l, await garminToken(env, l));
+        else for (const x of await garminPull(env, l, type, cb)) keep(type, x);
+      } catch(e){ await logEvent(env, "garmin_push", false, "pull " + type + " " + errName(e)); }
+    }
+  }
+  return out;
+}
+// the push secret counts only at 16+ characters; a shorter one is treated as not set (ping mode) and noted once an hour, never its value
+const garminSecret = env => { const v = env.GARMIN_PUSH_SECRET == null ? "" : String(env.GARMIN_PUSH_SECRET); return v.length >= 16 ? v : ""; };
+async function garminShortSecret(env){
+  try { if (!(await env.DB.prepare("SELECT 1 FROM events WHERE kind = 'garmin_push' AND detail = 'secret too short ignored' AND ts > ?").bind(new Date(Date.now() - 3600e3).toISOString()).first())) await logEvent(env, "garmin_push", false, "secret too short ignored"); } catch(e){}
+}
+async function garminPush(env, data, ctx, trusted){
+  if (!trusted){ if (garminSecret(env)) return; data = await garminPing(env, data); }   // once the secret is set, a post without it is ignored
   const ids = new Set();
   for (const k of Object.keys(data || {})) if (Array.isArray(data[k])) data[k].forEach(x => x && x.userId && ids.add(String(x.userId)));
   if (!ids.size) return;
   const links = (await env.DB.prepare("SELECT user_id, garmin_user_id FROM garmin_links WHERE garmin_user_id IN (" + [...ids].map(() => "?").join(",") + ")").bind(...ids).all()).results;
-  const who = Object.fromEntries(links.map(l => [l.garmin_user_id, l.user_id])), seen = {}, fresh = {}, quiet = {};
+  const who = Object.assign(Object.create(null), Object.fromEntries(links.map(l => [l.garmin_user_id, l.user_id]))), seen = {}, fresh = {}, quiet = {};
   const uid = x => who[String(x.userId)];
   // Nov 16: the push endpoint can't prove a post came from Garmin, so a "deregistration" only deletes data once Garmin
   // itself confirms the link is gone (our stored token is refused). Anything else is logged and ignored.
@@ -636,7 +711,7 @@ async function loadUser(env, userId, today){
   const since = HP.addDays(today, -70);
   const [p, a, w, c, f, u, hd] = await env.DB.batch([
     env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(userId),
-    env.DB.prepare("SELECT id, source, ext_id, date, type, COALESCE(title, name) AS name, mi, minutes, cal, avg_hr, laps, work_pace, sport, rpe, venue FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(userId, since),
+    env.DB.prepare("SELECT id, source, ext_id, date, type, COALESCE(title, name) AS name, mi, minutes, cal, avg_hr, laps, work_pace, sport, rpe, venue, tag, elev_ft FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(userId, since),
     env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -200)),
     env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
     env.DB.prepare("SELECT date, cal FROM food WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -14)),
@@ -644,7 +719,7 @@ async function loadUser(env, userId, today){
     env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, source FROM health_daily WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(today, -21))
   ]);
   if (!p.results[0]) return null;
-  const profile = JSON.parse(p.results[0].data), plan = HP.buildPlan(profile, today);
+  const profile = JSON.parse(p.results[0].data), plan = HP.applyAuto(HP.buildPlan(profile, today), a.results, today);   // paces follow their runs, as in the app
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);
   const eaten = {}; f.results.forEach(x => eaten[x.date] = (eaten[x.date] || 0) + x.cal);
@@ -699,7 +774,7 @@ const screenWords = t => t.replace(SCREEN_ID_RE, w => ASK_SCREEN_NAMES[w.toLower
 const ASK_HOW = "HOW MILESET WORKS (the app's real rules; explain them plainly when asked, and say which parts are fixed rules and which are written by AI). " +
   "READINESS, 0 to 100. With the morning check-in: sleep hours up to 30 points (8 hours = all 30), sleep quality 20, leg soreness 20, energy 20, stress 10. With a watch and no check-in: sleep hours 30, sleep score 20 (or hours again if there is no score), and 37 of the remaining 50 assumed. Watch penalties either way: HRV 12% or more below their own 14-day normal = minus 8, resting heart rate 5 or more above normal = minus 6, sleep score under 60 = minus 5. 70 or more = ready to train, 50 to 69 = go easier, under 50 or under 5 hours of sleep = recovery day. " +
   "WHAT A LOW SCORE CHANGES: go easier = one rep fewer in a workout, long run 2 miles shorter, easy runs strictly easy; recovery day = easy or rest, and the workout moves later in the week. " +
-  "TRAINING PACES come from one recent race or best time, scaled to other distances with Riegel's formula (time x distance ratio to the power 1.06); with no race, from their usual easy pace. Easy = predicted marathon pace plus 60 to 110 seconds a mile, long run = plus 45 to 100, tempo = halfway between 10K and half-marathon pace, intervals = 5K pace minus 5 seconds, fast reps = 5K pace minus 25 seconds. In heat the targets slow by a percentage from temperature plus dew point. " +
+  "TRAINING PACES come from one recent race or best time, scaled to other distances with Riegel's formula (time x distance ratio to the power 1.06); with no race, from their usual easy pace. Easy = predicted marathon pace plus 60 to 110 seconds a mile, long run = plus 45 to 100, tempo = halfway between 10K and half-marathon pace, intervals = 5K pace minus 5 seconds, fast reps = 5K pace minus 25 seconds. Then the paces keep up with them on their own (unless they turned it off on the Training paces screen): every Monday the app looks at last week's runs. Plan workouts faster than target at a comfortable effort, or easy runs getting quicker at the same heart rate (or feeling easy at a quicker pace when they log effort), make every pace a little faster; workouts slower than target at a hard effort, or easy runs at a higher heart rate, ease them. At most 1.5% faster or 2% slower a week and 8% in all; a race or time trial at 5K, 10K, half or marathon distance resets them right away. Treadmill, trail and hilly runs, walks and impossible paces are left out. This is a fixed rule, not AI. In heat the targets slow by a percentage from temperature plus dew point. " +
   "CHECKING A LOGGED WORKOUT: an easy or long run more than 20 seconds a mile faster than the easy range counts as too hard; workout reps within 6 seconds a mile of target are on target, slower is too hard, faster is came in fast. Upcoming workout paces can shift from those results (pace_changes in the context when there are any). " +
   "CALORIES: maintenance = resting burn (Mifflin-St Jeor from weight, height, age, sex) times daily activity (1.2 mostly sitting, 1.35 some, 1.5 on their feet), or about 13 calories per pound if height or age is missing. Cutting to a goal weight starts at a 400 calorie deficit, moves by 150 a week between 250 and 750 depending on last week's weight change (losing more than about 1% of body weight makes it smaller, under 0.4 lb makes it bigger), is capped at 250 on hard training days, and every 8th week is a maintenance break. Training logged that day is added back (three quarters of it when cutting). The target never goes under resting burn, and a cutting target never under 1,500. Protein about 0.9 g per pound (1.0 when gaining), fat at least 55 g or 0.3 g per pound, the rest carbs. " +
   "WHO DECIDES WHAT: the plan, paces, readiness score, calorie targets, the on-target check and moving workouts are fixed rules in the app, the same for everyone. AI (you) writes only words: this chat, the morning note, reviews of Garmin or hand-logged workouts, meal prep ideas, food photo estimates and race search. You are an AI: when asked who or what decides something, use the word AI for your part, never just I. " +
@@ -746,7 +821,7 @@ async function askAnything(env, user, b){
   if ((used || 0) >= 40) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
   const U0 = await loadUser(env, user.id, L.date);
   if (!U0 || !U0.plan) return {answer: "Build your plan first, then ask me anything about it.", actions: []};
-  const ctx = askContext(noStrava(U0), L);
+  const ctx = askContext(noStrava(U0, L.date), L);
   const hist = (Array.isArray(b.history) ? b.history : []).slice(-6).map(m => ({role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.text) || "").slice(0, 800)})).filter(m => m.content);
   while (hist.length && hist[0].role !== "user") hist.shift();
   const msgs = []; for (const m of hist){ if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += "\n" + m.content; else msgs.push(m); }
@@ -806,14 +881,16 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 //  - Garmin / hand-logged workouts: the AI coach sees the workout numbers.
 //  - Strava workouts: a rule-based summary right away (no AI), then the AI coaches only from what the
 //    person tells us about the session ("how did it feel" + their own words) and the planned session.
-const noStrava = U => ({...U, acts: U.acts.filter(a => a.source !== "strava")});
+// That covers the paces too (Dec 3): plan.P follows the runs (HP.applyAuto), so the coach gets a copy of the plan re-run on
+// the non-Strava runs only. Members still see paces from all their runs in the app.
+const noStrava = (U, today) => { const acts = U.acts.filter(a => a.source !== "strava"); return {...U, acts, plan: U.plan && U.plan.P0 ? HP.applyAuto({...U.plan}, acts, today) : U.plan}; };
 async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the member's AI coach is off, so the fixed-rule review only
-  const strava = act.source === "strava", A = noStrava(U);
-  const fbkAll = HP.feedback(U.plan, U.acts, HP.addDays(act.date, 1));
-  const m = HP.dayMatches(U.plan, U.acts, act.date), idx = Object.keys(m).find(i => m[i].id === act.id);
-  const day = HP.dayOf(U.plan, act.date), s = idx != null && day ? day.sessions[idx] : null;
+  const strava = act.source === "strava", A = noStrava(U, today), P = A.plan;   // paces from non-Strava runs only, since parts of this go to the AI coach
+  const fbkAll = HP.feedback(P, U.acts, HP.addDays(act.date, 1));
+  const m = HP.dayMatches(P, U.acts, act.date), idx = Object.keys(m).find(i => m[i].id === act.id);
+  const day = HP.dayOf(P, act.date), s = idx != null && day ? day.sessions[idx] : null;
   const as = s ? fbkAll.assess[act.date + "-" + idx] : null;
-  const next = HP.feedback(U.plan, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
+  const next = HP.feedback(P, (strava ? A : U).acts, HP.addDays(act.date, 1)), nextKeys = Object.keys(next.notes).slice(0, 2).map(k => next.notes[k]);
   const pace = act.mi > 0 && act.minutes > 0 ? HP.fmtPace(act.minutes * 60 / act.mi) + "/mi" : null;
   const ruleBased = {headline: as ? ({ok: "On target", easy: "Came in fast", hard: "Too hard", unknown: "Done"})[as.verdict] : "Done", numbers: [act.mi ? act.mi + " mi" : "", pace || "", act.avg_hr ? act.avg_hr + " bpm" : ""].filter(Boolean).join(" · "),
     meaning: as ? as.why : "", next: nextKeys[0] || "Next sessions stay as planned.", verdict: as ? as.verdict : "extra", title: s ? s.title : act.name};
@@ -822,10 +899,10 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
   else if (strava && !feel) review = {...ruleBased, askFeel: true};
   else {
     const data = strava
-      ? {planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : {title: "Extra workout"}, athlete_says: {how_it_felt: feel.feel, notes: feel.note || ""}, tomorrow: sessionsText(U, HP.addDays(act.date, 1), next)}
+      ? {planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : {title: "Extra workout"}, athlete_says: {how_it_felt: feel.feel, notes: feel.note || ""}, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)}
       : {activity: {name: act.name, type: act.type, miles: act.mi, minutes: act.minutes, avg_pace: pace, avg_hr: act.avg_hr || null},
          planned: s ? {title: s.title, steps: s.steps.map(x => x[0]), type: s.type} : null, check: as ? {verdict: as.verdict, explanation: as.why} : null,
-         pace_changes_for_next_workouts_s_per_mi: next.offs, upcoming_notes: nextKeys, tomorrow: sessionsText(U, HP.addDays(act.date, 1), next)};
+         pace_changes_for_next_workouts_s_per_mi: next.offs, upcoming_notes: nextKeys, tomorrow: sessionsText(A, HP.addDays(act.date, 1), next)};
     const prompt = strava
       ? COACH_STYLE + ' Write short post-workout coaching from what the athlete says about how the session felt, compared with what was planned. You do not have their workout numbers, so do not mention or invent any. Reply with ONLY JSON: {"headline":"2-5 word verdict","meaning":"one sentence under 25 words on what their feedback means","next":"one sentence under 25 words on what to do next"}'
       : COACH_STYLE + ' Write a post-workout summary. Reply with ONLY JSON: {"headline":"2-5 word verdict","numbers":"key numbers joined with \' · \'","meaning":"one sentence under 25 words on what it means","next":"one sentence under 25 words on what comes next"}';
@@ -851,7 +928,7 @@ async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: 
 }
 async function morningNote(env, userId, today){
   const U0 = await loadUser(env, userId, today); if (!U0) return null;
-  const U = noStrava(U0);   // Strava data never goes into AI prompts
+  const U = noStrava(U0, today);   // Strava data never goes into AI prompts
   const fbk = HP.feedback(U.plan, U.acts, today), c = U.checkins[today], sig = HP.devSignals(U.dev, today), r = HP.readiness(c, sig), f = HP.fuel(U.plan, U.weights, U.acts, today);
   const yday = HP.addDays(today, -1), fy = HP.fuel(U.plan, U.weights, U.acts, yday);
   const recent = U.acts.filter(a => a.date >= HP.addDays(today, -3) && a.date < today).map(a => a.name + " " + (a.mi ? a.mi + " mi" : a.minutes + " min"));
@@ -1580,11 +1657,16 @@ async function route(req, env, path, ctx){
   }
   if (path === "/api/garmin/push"){
     if (M !== "POST") return {ok: true};
-    const raw = await req.text();
-    if (raw.length > 8_000_000) throw new HttpError(413, "Too large.");
+    if (+(req.headers.get("Content-Length") || 0) > GARMIN_PUSH_MAX) throw new HttpError(413, "Too large.");
+    // a post with no Content-Length (chunked) is read with a running cap, never whole
+    let raw = ""; { const rd = req.body ? req.body.getReader() : null, dec = new TextDecoder(); let n = 0; while (rd){ const {done, value} = await rd.read(); if (done) break; n += value.length; if (n > GARMIN_PUSH_MAX){ rd.cancel().catch(() => {}); throw new HttpError(413, "Too large."); } raw += dec.decode(value, {stream: true}); } raw += dec.decode(); }
     let data; try { data = JSON.parse(raw); } catch(e){ throw new HttpError(400, "Bad JSON."); }
-    // answer Garmin right away; store the data after
-    ctx.waitUntil(garminPush(env, data, ctx).catch(async e => { console.log("garmin push", e && e.stack || e); await logEvent(env, "garmin_push", false, errName(e)); }));
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {ok: true};
+    // trusted only when the post carries our own secret (see the Dec 3 note above garminPush); otherwise it is a ping
+    const k = new URL(req.url).searchParams.get("k") || "", sec = garminSecret(env), trusted = !!sec && safeEqual(k, sec);
+    if (env.GARMIN_PUSH_SECRET && !sec) ctx.waitUntil(garminShortSecret(env));
+    // answer Garmin right away; the rest happens after
+    ctx.waitUntil(garminPush(env, data, ctx, trusted).catch(async e => { console.log("garmin push", e && e.stack || e); await logEvent(env, "garmin_push", false, errName(e)); }));
     return {ok: true};
   }
   if (M === "GET" && path === "/api/strava/callback"){
@@ -1687,6 +1769,30 @@ async function route(req, env, path, ctx){
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
     if (!ok) throw new HttpError(401, "Email or password is wrong.");
     return {token: await newSession(env, u.id), user: userOut(u)};
+  }
+
+  /* Dec 3 security fix (login CSRF): a link that moves a login to another address (#move=) carries a one-time code, never a
+     session token, and following it never switches who is signed in without the member seeing which account it is for.
+     start (signed in) -> code, 2 minutes, one use; peek (anyone with the code) -> who it signs into, uses nothing up;
+     finish -> a fresh session for that account, and the code is gone. tests/move_link.mjs */
+  if (M === "POST" && (path === "/api/move/peek" || path === "/api/move/finish")){
+    await limit(env, "move:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), code = String(b.code || "");
+    if (!/^[a-f0-9]{64}$/.test(code)) throw new HttpError(404, "This sign-in link has expired. Log in with your email and password.");
+    const h = await sha256(code), gone = new HttpError(404, "This sign-in link has expired. Log in with your email and password.");
+    const old = new Date(Date.now() - MOVE_TTL_MS).toISOString();
+    if (path === "/api/move/finish"){
+      // one use: the delete decides, so two tabs can't both win
+      const row = await env.DB.prepare("DELETE FROM move_codes WHERE code_hash = ? RETURNING user_id, created, session_hash").bind(h).first();
+      // the session that made the code must still be signed in: a password reset, a password change or a log out kills its codes
+      if (!row || row.created < old || !(await env.DB.prepare("SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = ? AND expires >= ?").bind(row.session_hash, row.user_id, now()).first())) throw gone;
+      return {token: await newSession(env, row.user_id)};
+    }
+    const row = await env.DB.prepare("SELECT m.user_id, m.created, m.session_hash, u.name, u.email FROM move_codes m JOIN users u ON u.id = m.user_id WHERE m.code_hash = ?").bind(h).first();
+    if (!row || row.created < old || !(await env.DB.prepare("SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = ? AND expires >= ?").bind(row.session_hash, row.user_id, now()).first())) throw gone;
+    let you = false; const bm = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);
+    if (bm){ const s = await env.DB.prepare("SELECT user_id, expires FROM sessions WHERE token_hash = ?").bind(await sha256(bm[1])).first(); you = !!s && s.expires >= now() && s.user_id === row.user_id; }
+    return {name: String(row.name || "").split(/\s+/)[0].slice(0, 30), email: String(row.email), you};   // the full address: a name alone can be made up by whoever made the link
   }
 
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
@@ -1866,7 +1972,8 @@ async function route(req, env, path, ctx){
     await env.DB.batch([
       env.DB.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(next, salt), salt, row.user_id),
       env.DB.prepare("UPDATE pw_resets SET used = 1 WHERE user_id = ?").bind(row.user_id),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id)   // signs out every phone
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id),   // signs out every phone
+      env.DB.prepare("DELETE FROM move_codes WHERE user_id = ?").bind(row.user_id)
     ]);
     const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(row.user_id).first();
     await logEvent(env, "pw_reset", true);
@@ -1906,7 +2013,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/logout"){
     const t = (req.headers.get("Authorization") || "").slice(7);
-    await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(t)).run();
+    await env.DB.batch([env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(t)), env.DB.prepare("DELETE FROM move_codes WHERE session_hash = ?").bind(await sha256(t))]);
     return {ok: true};
   }
   if (M === "POST" && path === "/api/account/source"){
@@ -1979,7 +2086,8 @@ async function route(req, env, path, ctx){
     const salt = rand(16), tok = (req.headers.get("Authorization") || "").slice(7);
     await env.DB.batch([
       env.DB.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(next, salt), salt, user.id),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?").bind(user.id, await sha256(tok))   // signs out other phones
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?").bind(user.id, await sha256(tok)),   // signs out other phones
+      env.DB.prepare("DELETE FROM move_codes WHERE user_id = ?").bind(user.id)
     ]);
     return {ok: true};
   }
@@ -2054,6 +2162,15 @@ async function route(req, env, path, ctx){
     if (!(lb >= 70 && lb <= 500)) throw new HttpError(400, "Enter your weight in pounds.");
     await env.DB.prepare("INSERT INTO weights (user_id, date, lb) VALUES (?, ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET lb = excluded.lb").bind(user.id, b.date, Math.round(lb * 10) / 10).run();
     return {ok: true};
+  }
+  // Export my workouts (Dec 3): every workout this member has, all time, plus their logged strength exercises and shoe names,
+  // so the app can save them as a CSV (HP.activityCsv in plan.js). Only the signed-in member's own rows; read-only.
+  if (M === "GET" && path === "/api/activities/export"){
+    const [a, l] = await env.DB.batch([
+      env.DB.prepare("SELECT id, source, date, COALESCE(type_set, type) AS type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, max_hr, elev_ft, CASE WHEN COALESCE(type_set, type) = 'run' THEN laps END AS laps, start_local, sport, rpe, venue FROM activities WHERE user_id = ? ORDER BY date, created").bind(user.id),
+      env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? ORDER BY date, ex").bind(user.id)
+    ]);
+    return {activities: a.results, lifts: l.results, gear: (await gearOf(env, user.id)).map(g => ({id: g.id, name: g.name}))};
   }
   if (M === "POST" && path === "/api/activity"){
     const b = await body(req), type = ["run", "lift", "bike", "swim", "other"].includes(b.type) ? b.type : "other";
@@ -2185,6 +2302,13 @@ async function route(req, env, path, ctx){
     if (!act) throw new HttpError(404, "Workout not found.");
     if (!(await coachUsage(env, user.id))) throw new HttpError(429, "That's the most coach notes for today. Try again tomorrow.");
     return {review: await runReview(env, user.id, U, act, L.date, {feel: b.feel, note})};
+  }
+  if (M === "POST" && path === "/api/move/start"){
+    await limit(env, "movestart:" + user.id);
+    await env.DB.prepare("DELETE FROM move_codes WHERE created < ? OR user_id = ?").bind(new Date(Date.now() - MOVE_TTL_MS).toISOString(), user.id).run();   // one open code per member
+    const code = rand(32), sh = await sha256((req.headers.get("Authorization") || "").slice(7));
+    await env.DB.prepare("INSERT INTO move_codes (code_hash, user_id, created, session_hash) VALUES (?, ?, ?, ?)").bind(await sha256(code), user.id, now(), sh).run();
+    return {code};
   }
   if (M === "POST" && path === "/api/garmin/start"){
     if (!env.GARMIN_CLIENT_ID || !env.GARMIN_CLIENT_SECRET) throw new HttpError(503, "Garmin connection isn't set up yet.");
@@ -2402,7 +2526,7 @@ async function route(req, env, path, ctx){
     const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
