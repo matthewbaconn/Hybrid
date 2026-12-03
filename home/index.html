@@ -111,6 +111,7 @@ section{border-top:1px solid var(--line)}
 .days.go .bar{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 60ms + 80ms)}
 @keyframes rise{from{transform:scaleY(0)}to{transform:none}}
 }
+@media (min-width:1001px){.pick{gap:6px}.pick span{flex-basis:100%;margin-bottom:4px}.pick button{font-size:14px;padding:9px 13px}}
 @media (max-width:1000px){
 .hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero>*{min-width:0}
 .hero .copy{padding:40px var(--g) 44px}
@@ -159,7 +160,7 @@ section{border-top:1px solid var(--line)}
 @media (min-width:1001px){
 .how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .tabs{grid-column:1/-1}
-.how::after{content:"";grid-column:2;grid-row:2/span 4;background:color-mix(in srgb,var(--ac,var(--easy)) 12%,var(--raise));transition:background-color .5s}
+.how::after{content:"";grid-column:2;grid-row:2/span 4;background:var(--maroon)}
 .feat{display:contents}
 .feat + .feat .copy{border-top:1px solid var(--line)}
 .feat .copy{grid-column:1;min-height:calc(100svh - var(--navh) - 58px);display:flex;flex-direction:column;justify-content:center;padding:64px var(--g)}
@@ -530,12 +531,11 @@ fetch("/founding/partners.json").then(function(r){ return r.ok ? r.json() : null
 })();
 /* How it works: tab and phone screen follow the section in view */
 (function(){
-  var how = document.getElementById("how"), tabs = document.querySelectorAll("#tabs a"), copies = document.querySelectorAll(".feat .copy"), screens = document.querySelectorAll(".feat .screen");
+  var tabs = document.querySelectorAll("#tabs a"), copies = document.querySelectorAll(".feat .copy"), screens = document.querySelectorAll(".feat .screen");
   if (!("IntersectionObserver" in window)) return;
   function on(i){
     tabs.forEach(function(t, k){ t.classList.toggle("on", k === i); if (k === i) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current"); });
     screens.forEach(function(s, k){ s.classList.toggle("on", k === i); });
-    how.style.setProperty("--ac", getComputedStyle(copies[i].parentNode).getPropertyValue("--c"));
     var t = tabs[i]; if (t.parentNode.scrollWidth > t.parentNode.clientWidth) t.parentNode.scrollTo({left: t.offsetLeft - 20, behavior: "smooth"});
   }
   var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) on([].indexOf.call(copies, e.target)); }); }, {rootMargin: "-45% 0px -45% 0px"});
