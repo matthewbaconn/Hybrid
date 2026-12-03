@@ -113,7 +113,8 @@ const SCENES = {
   // Plan tab for a member whose plan starts Jan 1
   async startday(view){
     const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
-    await wizard(n.p, "week"); await show(n.p, (await n.p.$("#s-start")) ? "#s-start" : "#s-week");
+    await wizard(n.p, "week");   // shoot and go on at once: a later app refresh can put the setup back a step
+    await n.p.evaluate(() => { const e = document.getElementById("s-start") || document.getElementById("s-week"); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } });
     await shot(n.p, "start-question-" + view);
     const j = '#s-start label.opt:has(input[value="jan1"])';
     if (await n.p.$(j)) await n.p.click(j);
