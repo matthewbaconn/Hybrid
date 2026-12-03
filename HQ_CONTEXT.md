@@ -138,8 +138,7 @@ He picked these on Nov 29 ("Yes, go with your picks"). Keep every HQ change in l
    day). Replies stay on cards. Every other outbound email waits for his Approve in HQ.
 2. **72-hour stalled-member check-ins: off.** The app's own first-workout email covers it; nothing extra is sent.
 3. **One brain:** Claude Duet decides; Vesper computes and carries out. Vesper stops its own planning alongside Duet.
-4. **The HQ approval is the final OK.** No second confirmation in Telegram. HQ's approvals are signed with his Face ID
-   passkey (vesper-relay #367), because the HQ key alone also sits in a browser profile Stark drives.
+4. **The HQ approval is the final OK.** No second confirmation in Telegram. HQ's approvals need his owner passcode (Dec 3; it replaced Face ID/passkeys), typed for each action and set only over SSH, because the HQ key alone also sits in a browser profile Stark drives.
 5. **Old member emails:** new ones stop going into the repo and the current files are cleaned; git history is not
    rewritten.
 

@@ -49,17 +49,17 @@ await new Promise(k => srv.listen(0, "127.0.0.1", k));
 const BASE = `http://127.0.0.1:${srv.address().port}/hq/floor/`;
 const browser = await chromium.launch();
 
-// Face ID stand-in (Dec 1): a change sent from HQ now asks for Face ID. This page runs on 127.0.0.1, where a real passkey
-// can't work, so navigator.credentials.get answers with a dummy assertion; tests/hq_approvals.mjs checks real signatures.
-// window.__faceNo = true makes the next ask act like a cancel.
-// window.__faceInTap records, for each ask, whether it started inside a tap (an iPhone drops Face ID otherwise).
-const FACE = () => { window.__faceAsks = 0; window.__faceInTap = []; const b = () => new Uint8Array([1, 2, 3]).buffer;
-  addEventListener("click", () => { window.__tap = true; }, true); addEventListener("click", () => { window.__tap = false; });
-  if (navigator.credentials) navigator.credentials.get = async () => { window.__faceAsks++; window.__faceInTap.push(!!window.__tap);
-    if (window.__faceNo){ window.__faceNo = false; throw new DOMException("cancelled", "NotAllowedError"); }
-    return {id: "test-face", response: {clientDataJSON: b(), authenticatorData: b(), signature: b()}}; }; };
-const FACECHECK = cs => { const ch = cs.filter(c => HQ.tier(c) === 2 && !["ship", "install", "hold"].includes(c.t)), clean = c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== "_cid"));
-  return {n: ch.length, bad: ch.filter(c => !c.pk || !c.pk.sig || c.pk.id !== "test-face" || c.pkw !== HQ.faceText(clean(c))).length, reads: cs.filter(c => c.t === "read" && (c.pk || c.pkw)).length, inTap: window.__faceInTap.length > 0 && window.__faceInTap.every(Boolean), taps: window.__faceInTap.join(",")}; };
+// Passcode stand-in (Dec 3): a change sent from HQ now asks for the owner passcode in a prompt. This init script answers
+// that prompt like a person would (types the throwaway passcode below, taps Confirm); window.__pwNo = true makes the next
+// prompt get Cancel instead. window.__pwAsks counts prompts; tests/hq_approvals.mjs covers the prompt itself in depth.
+const PW = "test-only-passcode-Zq81";
+const FACE = pw => { window.__pwAsks = 0; window.__pwSeen = [];
+  new MutationObserver(() => { const ov = document.getElementById("pw-ov"); if (!ov || ov.dataset.seen) return; ov.dataset.seen = "1"; window.__pwAsks++;
+    const i = ov.querySelector("input"); window.__pwSeen.push(i.type + "|" + i.autocomplete);
+    setTimeout(() => { if (window.__pwNo){ window.__pwNo = false; ov.querySelector(".pw-no").click(); } else { i.value = pw; ov.querySelector(".pw-go").click(); } }, 20); })
+    .observe(document, {childList: true, subtree: true}); };
+const FACECHECK = ([cs, pw]) => { const ch = cs.filter(c => HQ.tier(c) === 2 && !["ship", "install", "hold", "decline"].includes(c.t));
+  return {n: ch.length, bad: ch.filter(c => c.pw !== pw || c.pk || c.pkw).length, reads: cs.filter(c => (c.t === "read" || c.t === "hold" || c.t === "ship") && ("pw" in c || c.pk)).length, ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}; };
 
 async function run(name, ctxOpt, phone){
   const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", telBreaker = false, noSignal = false;
@@ -113,7 +113,7 @@ async function run(name, ctxOpt, phone){
         cmds.push({...c, _cid: b.cid}); seenCid.set(b.cid, cmds.length); vesper(c); return json(route, {id: cmds.length}, 201); }
       const since = +new URL(u).searchParams.get("since") || 0; return json(route, {rows: box.filter(r => r.id > since)}); }
     return route.fulfill({status: 404, body: ""}); });
-  await page.addInitScript(() => { try { localStorage.setItem("hp-token", "t".repeat(64)); } catch(e){} }); await page.addInitScript(FACE);
+  await page.addInitScript(() => { try { localStorage.setItem("hp-token", "t".repeat(64)); } catch(e){} }); await page.addInitScript(FACE, PW);
   const shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/${name}-${n}.png`}) : null;
   const T = what => `${name}: ${what}`;
 
@@ -235,12 +235,13 @@ async function run(name, ctxOpt, phone){
   check(cmds.some(c => c.t === "capture" && /scrubs/.test(c.text)) && /pick up scrubs/.test(await page.innerText("#views")), T("quick capture goes to Vesper and shows in the list"));
   await page.waitForFunction(() => /Completed/i.test(document.querySelector("#views").textContent), null, {timeout: 9000}).catch(() => {});
   check(/Completed/i.test(await page.innerText("#views")), T("quick capture shows its status badge (completed after approval)"));
-  // a network failure on the first try: HQ resends the SAME command id, and the mailbox stores it once
+  // a network failure on the first try: a change that needs the passcode is sealed once, never queued or resent, and says so
   dropNext = "capture"; const c0 = cmds.length, q0 = reqs.length; await page.fill("#cap", "renew parking pass"); await page.click("[data-capture]");
-  for (let i = 0; i < 30 && cmds.length === c0; i++) await page.waitForTimeout(500);
+  await page.waitForFunction(() => /didn't reach Vesper/.test((document.querySelector("#toasts") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
+  await page.waitForTimeout(1500);
   const tries = reqs.slice(q0).filter(r => r.body && /"d":"in"/.test(r.body)).map(r => JSON.parse(r.body));
-  check(cmds.length === c0 + 1 && tries.length >= 2 && tries.every(b => b.cid === tries[0].cid && b.ct === tries[0].ct) && cmds[c0].text === "renew parking pass",
-        T("after a dropped send, HQ retries with the same command id and envelope, and Vesper gets it once (" + tries.length + " tries)"));
+  check(cmds.length === c0 && tries.length === 1 && /didn't reach Vesper/.test(await page.innerText("#toasts")),
+        T("after a dropped send, a passcode change says it didn't reach Vesper and is not queued or resent (" + tries.length + " try)"));
   await shot("7-me");
 
   // HQ tabs, batch 1: keyboard tabs, the Pipeline board and Members (all reads are $0 Tier 1)
@@ -397,7 +398,7 @@ async function run(name, ctxOpt, phone){
   check(cmds[rb0] && cmds[rb0].t === "rollback" && cmds[rb0].n === 3 && UUIDRE.test(cmds[rb0].command_id), T("Rollback is a Tier 2 command (Telegram approval)"));
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   // Open in HQ: the Telegram card links to #open=cmd:<id> (never the key)
-  const last = await page.evaluate(() => HQ.S.out[0].id);
+  const last = await page.evaluate(() => HQ.S.out.find(r => !r.mem).id);
   await page.goto(BASE + "#open=cmd:" + last); await page.reload(); await page.waitForFunction(() => /command_id/.test((document.querySelector("#drawer.on") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
   check((await page.innerText("#drawer")).includes(last) && !/open=/.test(page.url()), T("Open in HQ from a Telegram card opens that command's live drawer (and tidies the address) [" + page.url() + " | " + (await page.innerText("#drawer").catch(() => "")).slice(0, 80) + "]"));
   await page.keyboard.press("Escape");
@@ -440,10 +441,10 @@ async function run(name, ctxOpt, phone){
   check(reqs.filter(r => r.body).every(r => r.u.endsWith("/api/hq/box/" + BOX) && /^\{"d":"in","cid":"[0-9a-f-]{36}","iv":"[\w-]+","ct":"[\w-]+"\}$/.test(r.body)), T("the only writes are sealed envelopes to the HQ mailbox"));
   // fallback when the mailbox isn't deployed yet
   boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.click('#focus [data-m="' + (await page.getAttribute('#focus [data-m="normal"]', "aria-pressed") === "true" ? "class" : "normal") + '"]'); await page.waitForTimeout(400);
-  check(/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a command is copied for Telegram instead of lost"));
-  { const f = await page.evaluate(FACECHECK, cmds);
-    check(f.n >= 3 && f.bad === 0 && f.reads === 0, T(`every change sent from the floor carries his Face ID over that exact command; reads don't ask (${f.n} changes, ${f.bad} without)`));
-    check(f.inTap, T(`every Face ID ask from the floor starts inside the tap itself, so an iPhone shows it (${f.taps})`)); }
+  check(/can't go through yet/.test(await page.innerText("#toasts")) && !/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a passcode change says it can't go through (never copied for Telegram)"));
+  { const f = await page.evaluate(FACECHECK, [cmds, PW]);
+    check(f.n >= 3 && f.bad === 0 && f.reads === 0, T(`every change sent from the floor carries the owner passcode as pw inside the sealed command; reads, hold and ship send none (${f.n} changes, ${f.bad} wrong)`));
+    check(f.ok, T("every passcode prompt from the floor is a password field with autocomplete off")); }
   check(cErr.length === 0, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await ctx.close(); }
 
