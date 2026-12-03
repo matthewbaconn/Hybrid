@@ -236,11 +236,25 @@ async function codeOf(spki){ const h = await sha256(spki), v = (h[0] * 16777216 
  *  passkeys in iCloud Keychain, and without this the phone could offer one Vesper never added. */
 const myKeys = () => ls.get("hq-pk", []).filter(id => typeof id === "string" && (S.pkIds || []).includes(id.slice(0, 16)));
 self.__hqDev = {DEV, myKeys};          // added to HQ after it is built (kept off the export line #227 also edits)
-async function faceId(challenge, o){ const mine = o && o.phone ? [] : myKeys();
+/** Dec 3 (Matthew: "my phone won't let me approve, it tells me the passkey isn't working"): his iPhone holds several
+ *  "Mileset HQ approvals" passkeys from earlier setup tries, all with the same name. When this browser hadn't remembered
+ *  which one it made (another address, the Home Screen app vs Safari, or storage Safari cleared), HQ asked Face ID for
+ *  any passkey, the phone offered an old one, and Vesper refused it. Now HQ asks only for the passkeys Vesper holds for
+ *  this address (full ids from the sealed heartbeat), stops before sending if the phone still picks one Vesper doesn't
+ *  know, and remembers the one that works so the next tap goes straight to it. */
+const srvKeys = () => { const P = (S.tel && S.tel.apv && Array.isArray(S.tel.apv.pk)) ? S.tel.apv.pk : [];
+  return P.filter(p => p && typeof p.full === "string" && /^[A-Za-z0-9_-]{16,1400}$/.test(p.full)); };
+const keyErr = (name, msg) => { const e = new Error(msg); e.name = name; return e; };
+async function faceId(challenge, o){ const phone = !!(o && o.phone), srv = srvKeys(), here = srv.filter(p => !p.rp || p.rp === location.hostname);
+  if (!phone && srv.length && !here.length) throw keyErr("OtherHost", (srv.find(p => p.rp) || {}).rp || "");
+  const mine = phone ? [] : myKeys(), allow = mine.length ? mine : here.map(p => p.full);
   // o.phone (Dec 2): sign with a passkey on his phone over the browser's QR code (WebAuthn hybrid), for adding a computer
-  const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: o && o.phone ? 180000 : 60000,
-    ...(mine.length ? {allowCredentials: mine.map(id => ({type: "public-key", id: b64(id)}))} : {}), ...(o && o.phone ? {hints: ["hybrid"]} : {})}});
-  if (o && o.not && c.id === o.not){ const e = new Error("this device"); e.name = "SameDevice"; throw e; }
+  const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: phone ? 180000 : 60000,
+    ...(!phone && allow.length ? {allowCredentials: allow.map(id => ({type: "public-key", id: b64(id)}))} : {}), ...(phone ? {hints: ["hybrid"]} : {})}});
+  if (o && o.not && c.id === o.not) throw keyErr("SameDevice", "this device");
+  const known = (S.pkIds || []).length ? (S.pkIds || []).includes(String(c.id).slice(0, 16)) : true;
+  if (!known) throw keyErr("UnknownKey", "not a key Vesper holds");
+  if ((S.pkIds || []).length && !phone) ls.set("hq-pk", [...ls.get("hq-pk", []).filter(x => x !== c.id), c.id].slice(-6));   // the one that works, first next time
   const r = c.response; return {id: c.id, cdj: b64u(r.clientDataJSON), ad: b64u(r.authenticatorData), sig: b64u(r.signature)}; }
 /** Dec 1 (security review): a change sent from HQ carries his Face ID over that exact command, so the HQ key alone,
  *  which Stark's browser also holds, can't act as him (vesper/hqbox.py face_check). Reads don't ask; ship and install
@@ -254,7 +268,8 @@ async function faceFor(cmd, id, ts){
   if (!faceIdHere()){ toast("Changes from HQ need Face ID, and this browser can't do it. Open HQ in Safari on your iPhone.", "warn"); return null; }
   const pkw = faceText(cmd);
   try { return {pkw, pk: await faceId(sha256Sync(challengeText(id, ts, "cmd", [pkw])))}; }
-  catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID was cancelled. Nothing was sent." : "Face ID didn't work here. Nothing was sent.", "warn"); return null; } }
+  catch(e){ const n = (e && e.name) || "Error"; S.faceErr = {at: Date.now(), name: n, why: faceWhy(e)};
+    toast(n === "NotAllowedError" ? "Face ID was cancelled. Nothing was sent." : "Face ID didn't work here (" + S.faceErr.why + "). Nothing was sent.", "warn"); return null; } }
 /** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
  *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
 // Dec 1: every check before Face ID is synchronous, so Face ID is asked inside his tap (an iPhone drops it otherwise).
@@ -262,7 +277,12 @@ async function faceFor(cmd, id, ts){
 const FACE_WHY = {NotAllowedError: DEV.check + " was cancelled, timed out, or this " + (DEV.kind === "desktop" ? "computer" : "phone") + " has no HQ passkey for this address",
   SecurityError: "this address isn't one HQ's passkeys are for", InvalidStateError: "this device's passkey isn't usable here",
   AbortError: DEV.check + " was interrupted", NotSupportedError: "this browser can't do passkeys",
-  SameDevice: "that was this computer's own " + DEV.check + ", which Vesper doesn't know yet. Choose your iPhone (scan the code) instead"};
+  SameDevice: "that was this computer's own " + DEV.check + ", which Vesper doesn't know yet. Choose your iPhone (scan the code) instead",
+  UnknownKey: "this " + (DEV.kind === "desktop" ? "computer" : "phone") + " offered an old HQ passkey Vesper doesn't have. Tap Approve again; HQ now asks only for the one Vesper knows",
+  OtherHost: "your " + DEV.check + " for HQ was set up on the other HQ address. Open HQ there, or use Add this device here"};
+const faceWhy = e => { const n = (e && e.name) || "Error";
+  if (n === "OtherHost" && /^[a-z0-9.-]+$/.test(String(e.message || ""))) return "your " + DEV.check + " for HQ was set up on " + e.message + ". Open HQ at " + e.message + "/hq, or use Add this device here";
+  return FACE_WHY[n] || "the browser said " + n; };
 const NO_FACE = () => DEV.kind === "desktop" ? "This browser can't do passkeys for HQ. Use Chrome or Edge on Windows, or Safari on a Mac." : "This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.";
 /** fo: faceId options ({phone, not}) for a computer's first passkey, signed by his phone. rec.faced once the check passed. */
 async function sendSigned(cmd, label, op, lines, fo){
@@ -273,7 +293,7 @@ async function sendSigned(cmd, label, op, lines, fo){
   let pk = null;
   if (op){ if (!faceIdHere()){ S.faceErr = {at: Date.now(), why: "this browser can't do passkeys"}; toast(NO_FACE(), "warn"); return null; }
     try { pk = await faceId(sha256Sync(challengeText(id, ts, op, lines || [])), fo); S.faceErr = null; }
-    catch(e){ const n = (e && e.name) || "Error"; S.faceErr = {at: Date.now(), name: n, why: FACE_WHY[n] || "the browser said " + n};
+    catch(e){ const n = (e && e.name) || "Error"; S.faceErr = {at: Date.now(), name: n, why: faceWhy(e)};
       toast(n === "NotAllowedError" ? DEV.check + " didn't finish. Nothing was sent." : DEV.check + " didn't work here (" + S.faceErr.why + "). Nothing was sent.", "warn"); emit(); return null; } }
   rec.faced = !!pk;
   if (!(await keys())){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
@@ -291,7 +311,8 @@ async function enroll(name, already){
   if (!faceIdHere()){ toast(NO_FACE(), "warn"); return null; }
   let c;
   try { c = await navigator.credentials.create({publicKey: {rp: {id: location.hostname, name: "Mileset HQ"},
-      user: {id: crypto.getRandomValues(new Uint8Array(16)), name: "Mileset HQ approvals", displayName: "Mileset HQ approvals"},
+      user: {id: crypto.getRandomValues(new Uint8Array(16)), name: "Mileset HQ approvals (" + String(name || DEV.name).slice(0, 30) + ", " + new Date().toLocaleDateString() + ")",
+        displayName: "Mileset HQ approvals (" + String(name || DEV.name).slice(0, 30) + ", " + new Date().toLocaleDateString() + ")"},   // Dec 3: tell old setup tries apart
       challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}],
       authenticatorSelection: {authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required"}, attestation: "none", timeout: 60000}}); }
   catch(e){ toast(e && e.name === "NotAllowedError" ? DEV.check + " setup was cancelled." : "This device couldn't make a passkey for HQ.", "warn"); return null; }

@@ -50,7 +50,7 @@ async function run(){
   await ctx.addInitScript(() => { window.__faceInTap = []; addEventListener("click", () => { window.__tap = true; }, true); addEventListener("click", () => { window.__tap = false; });
     const C = navigator.credentials, get = C && C.get.bind(C); if (get) C.get = o => { window.__faceInTap.push(!!window.__tap); return get(o); }; });
   const page = await ctx.newPage(), cmds = [], box = [], cErr = [];
-  let apv = false, items = freshItems(), creds = [], pending = null, keysSaved = [], origin = "", noList = false, longSay = "";
+  let apv = false, items = freshItems(), creds = [], pending = null, keysSaved = [], origin = "", noList = false, longSay = "", rpAs = "";
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const listing = () => Object.values(items).map(it => ({...it, own_tap: ownTap(it), sign: lineOf(it), upd: it.upd || it.at})).sort((a, b) => a.at - b.at);
   function verify(pk, want){
@@ -96,7 +96,7 @@ async function run(){
     say(c, "awaiting_telegram_approval", {say: "Waiting for your OK."}); };
   const tel = () => ({at: Math.round(now()) - 20, spend: {today: 0.5, cap: 5, limit: 5, paused: false, reason: "", month: 3, month_cap: 17}, ...(apv ? {apv: {v: 1, waiting: listing().filter(i => i.st === "waiting").length, faceid: creds.length > 0,
     w: listing().filter(i => i.st === "waiting").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: i.own_tap, sign: i.sign, url: i.kind === "card" ? "" : "https://github.com/x/y/pull/" + i.n})),
-    pk: creds.map(x => ({id: x.id.slice(0, 16), name: x.name})), rp: ["localhost"]}} : {})});
+    pk: creds.map(x => ({id: x.id.slice(0, 16), full: x.id, name: x.name, rp: rpAs || x.rp || "localhost"})), rp: ["localhost"]}} : {})});
   const PRIV = {v: 1, t: iso(1), d: [], f: [], a: [], money: {today: 0.5, today_cap: 5}, inc: {rows: []}, x: {}, hq2: {mode: "normal", holds: [], approved: []}};
   const PULLS = [{number: 192, title: "TEST gate change", html_url: "https://github.com/matthewbaconn/Hybrid/pull/192", head: {ref: "claude/gate", sha: "eee192"}, draft: false, state: "open",
     created_at: iso(300), merged_at: null, body: "NEEDS MATTHEW: changes how approvals work.\n\nMore."}];
@@ -290,6 +290,32 @@ async function run(){
   await page.evaluate(() => { const C = navigator.credentials, g = C.get; C.get = () => { C.get = g; return Promise.reject(new DOMException("no", "NotAllowedError")); }; });
   { const s0 = cmds.length; await page.click("[data-apyes='ship:230']"); await page.waitForTimeout(800);
     check(!cmds.slice(s0).some(c => c.t === "approve") && /no HQ passkey for this address/.test(await txt("#faceerr")), "Face ID that doesn't finish: nothing is sent and the card says why"); }
+
+  // 8d. Dec 3 (Matthew: "my phone won't let me approve, it tells me the passkey isn't working"): the phone holds extra
+  // "Mileset HQ approvals" passkeys from old setup tries and this browser forgot which one it made. HQ must ask Face ID
+  // only for the passkeys Vesper holds (full ids from the heartbeat), so the phone can't offer an old one.
+  await cdp.send("WebAuthn.addCredential", {authenticatorId: phoneAuth, credential: {credentialId: Buffer.from("TEST-stray-old-setup-key").toString("base64"),
+    isResidentCredential: true, rpId: "localhost", userHandle: Buffer.from("stray").toString("base64"), signCount: 0,
+    privateKey: crypto.generateKeyPairSync("ec", {namedCurve: "P-256"}).privateKey.export({format: "der", type: "pkcs8"}).toString("base64")}});
+  await page.evaluate(() => { localStorage.removeItem("hq-pk"); const C = navigator.credentials, g = C.get.bind(C); window.__allow = [];
+    C.get = o => { window.__allow.push((o.publicKey.allowCredentials || []).length); return g(o); }; });
+  await sync(); await page.waitForTimeout(1500);
+  items["ship:231"] = {id: "ship:231", kind: "ship", n: 231, sha: "lll231", title: "TEST forgot my key", st: "waiting", at: now() - 25};
+  await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => { const b = document.querySelector("[data-apyes='ship:231']"); return !!b && !b.disabled; });
+  { const s0 = cmds.length; await page.click("[data-apyes='ship:231']");
+    for (let k = 0; k < 20 && items["ship:231"].st === "waiting"; k++){ await sync(); await page.waitForTimeout(500); }
+    const a = cmds.slice(s0).find(c => c.t === "approve"), al = await page.evaluate(() => window.__allow.slice());
+    check(a && a.pk && items["ship:231"].st === "approved" && al.length && al[al.length - 1] === creds.length,
+      "a phone that forgot its key and holds an old one: Face ID is asked only for the passkeys Vesper holds, and Vesper accepts it (" + al.join(",") + ")");
+    check(await page.evaluate(n => JSON.parse(localStorage.getItem("hq-pk") || "[]").length >= 1, creds.length), "the passkey that worked is remembered for next time"); }
+  // ...and when every passkey Vesper holds was made for the other HQ address, HQ says so instead of a bare failure
+  rpAs = "app.example-other.com"; await sync(); await page.waitForTimeout(1500);
+  await page.evaluate(() => localStorage.removeItem("hq-pk"));
+  items["ship:232"] = {id: "ship:232", kind: "ship", n: 232, sha: "mmm232", title: "TEST other address", st: "waiting", at: now() - 20};
+  await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => { const b = document.querySelector("[data-apyes='ship:232']"); return !!b && !b.disabled; });
+  { const s0 = cmds.length; await page.click("[data-apyes='ship:232']"); await page.waitForTimeout(800);
+    check(!cmds.slice(s0).some(c => c.t === "approve") && /set up on app\.example-other\.com/.test(await txt("#faceerr")), "passkeys only for the other HQ address: nothing is sent and the card names the address"); }
+  rpAs = ""; await sync();
 
   // 9. layout
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
