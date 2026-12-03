@@ -1135,17 +1135,23 @@ const setupDraft = {
 // the app's home: app.hybrdrunning.com, then app.milesetapp.com once the server says so (Nov 21, /api/home). Older addresses
 // forward a browser tab there and carry the login along (#move=<token>) and the #part it was opened with (&then=...).
 // An icon on the Home Screen stays where it is: its login, workout reminders and the icon itself belong to that address.
-let movedHere = false;
 const isStandalone = (() => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){ return false; } })();
 const hash0 = location.hash;   // the #part it was opened with, before anything below rewrites it
 const noMailHop = q => q.replace(/([?&])m=1(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // ?m=1 marks an email link (below)
-function moveApp(host, h = location.hash){ const t0 = tokenStore.get(), then = h && !/^#(move=|moved|reset=)/.test(h) ? "&then=" + encodeURIComponent(h.slice(1)) : "";
-  location.replace("https://" + host + "/" + location.search + (t0 && /^[a-f0-9]{64}$/.test(t0) ? "#move=" + t0 : "#moved") + then); }
+const noHop = q => q.replace(/([?&])hn=[a-f0-9]{16}(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // &hn= is the one-time check below
+// Dec 3 (security): the link carries a one-time code from the server (/api/move/start, two minutes, one use), never the login
+// itself, so a link someone else made can't be told apart from yours only by luck: moveFlow below asks before it signs anyone in.
+function moveApp(host, h = location.hash){ const t0 = tokenStore.get(), then = h && !/^#(move=|moved|reset=)/.test(h) ? "&then=" + encodeURIComponent(h.slice(1)) : "",
+    hn = (location.search.match(/[?&]hn=([a-f0-9]{16})(&|$)/) || [])[1] || "", go = frag => location.replace("https://" + host + "/" + noHop(location.search) + frag + then);
+  if (!(t0 && /^[a-f0-9]{64}$/.test(t0)) || !API) return go("#moved");
+  fetch(API + "/api/move/start", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + t0}, body: "{}", signal: AbortSignal.timeout(5000)})
+    .then(r => r.ok ? r.json() : null).then(j => go(j && /^[a-f0-9]{64}$/.test(j.code || "") ? "#move=" + j.code + (hn ? "&hn=" + hn : "") : "#moved")).catch(() => go("#moved")); }
 try { const rf = new URLSearchParams(location.search).get("ref"); if (/^[a-f0-9]{8}$/.test(rf || "")) localStorage.setItem("hp-ref", rf); } catch(e){}
 try { const sp = new URLSearchParams(location.search), rh = (() => { try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch(e){ return ""; } })(), rs = !rh || rh === location.hostname || sp.get("ref") ? "" : /(^|\.)(hybrdrunning|milesetapp)\.com$/.test(rh) ? "site" : /instagram\.com$/.test(rh) ? "ig" : /(facebook\.com|fb\.com|fb\.me)$/.test(rh) ? "fb" : /(^|\.)google\./.test(rh) ? "google" : /tiktok\.com$/.test(rh) ? "tiktok" : /reddit\.com$/.test(rh) ? "reddit" : /(^t\.co|x\.com|twitter\.com)$/.test(rh) ? "x" : "ref-other", sv = String(sp.get("src") || sp.get("utm_source") || (sp.get("fbclid") ? "fb" : "") || rs).trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-"); if (/^[a-z0-9_-]{1,48}$/.test(sv) && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", sv); } catch(e){}   // first source wins; "." -> "-" and no "@" so ?src=ambassador-<instagram handle> fits (handles never contain "-")
-{ const mv = location.hash.match(/^#(?:move=([a-f0-9]{64})|moved)(?:&then=([^&]*))?$/);
-  if (mv){ if (mv[1] && !tokenStore.get()){ tokenStore.set(mv[1]); movedHere = true; }   // never replaces a login that is already here: a crafted link can't switch someone into another account
-    let then = ""; try { then = mv[2] ? decodeURIComponent(mv[2]) : ""; } catch(e){}
+let pendingMove = null;   // {code, hn}: a sign-in link waiting for the member to see whose account it is (moveFlow)
+{ const mv = location.hash.match(/^#(?:move=([a-f0-9]{64})(?:&hn=([a-f0-9]{16}))?|moved)(?:&then=([^&]*))?$/);
+  if (mv){ if (mv[1]) pendingMove = {code: mv[1], hn: mv[2] || ""};   // never signs anyone in here: a crafted link can't switch a login, signed in or not
+    let then = ""; try { then = mv[3] ? decodeURIComponent(mv[3]) : ""; } catch(e){}
     if (/^#?move=|^#?moved/.test(then)) then = "";
     try { history.replaceState(null, "", location.pathname + noMailHop(location.search) + "#" + (then.replace(/^#/, "") || "today")); } catch(e){} } }
 if (location.hostname === "matthewbaconn.github.io" || location.hostname === "app.hybridrunnin.com") moveApp("app.hybrdrunning.com");
@@ -1158,7 +1164,8 @@ else if (location.hostname === "app.hybrdrunning.com" && !isStandalone && API)
    and none opened the app after it. A link marked ?m=1 that opens here signed out steps once to the old address, which
    sends this tab straight back with the login (#move=, above) or, with no login there either, with #moved. */
 else if (location.hostname === "app.milesetapp.com" && !isStandalone && API && !tokenStore.get() && /[?&]m=1(&|$)/.test(location.search) && !/^#(move=|moved|reset=)/.test(location.hash))
-  location.replace("https://app.hybrdrunning.com/" + location.search + location.hash);
+{ let hn = ""; try { hn = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join(""); sessionStorage.setItem("hp-hn", hn + "." + Date.now()); } catch(e){}
+  location.replace("https://app.hybrdrunning.com/" + location.search + (hn ? "&hn=" + hn : "") + location.hash); }   // hn: proof, kept only in this tab, that this tab asked for the hop (so it needs no question)
 // "forgot password" email link: #reset=<code> opens the new-password form
 let resetCode = null;
 if (/^#reset=[a-f0-9]{64}$/.test(location.hash)){ resetCode = location.hash.slice(7); try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} }
@@ -4410,7 +4417,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "155";
+const APP_VERSION = "156";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -5603,6 +5610,38 @@ if (upd && Date.now() - upd.at < 30e3){
   if (upd.tab) tab = upd.tab; if (upd.scr && SCR_T[upd.scr]) scr = upd.scr;
   render(); setTimeout(() => window.scrollTo(0, upd.y || 0), 60);
 }
+/* Sign-in link (#move=<one-time code>): opens only after the member has seen whose account it is (Dec 3, security).
+   Someone else's link must never sign a member in as a stranger (they'd then log workouts and link Strava/Garmin into the
+   stranger's account). Signed out: "Sign in as Sam?". Signed in as someone else: "Switch to Sam?", staying is the easy way out.
+   No question only when this same tab asked for the hop itself (hp-hn, set at the ?m=1 hop above) or the link is for the
+   account already signed in here. tests/move_link.mjs */
+async function moveFlow(){
+  const pm = pendingMove; pendingMove = null; if (!pm || !API) return;
+  for (let i = 0; i < 10 && loading; i++) await new Promise(r => setTimeout(r, 200));   // the name of the account that is signed in (at most 2 seconds)
+  const post = async (path, tk) => { const r = await fetch(API + path, {method: "POST", headers: {"Content-Type": "application/json", ...(tk ? {Authorization: "Bearer " + tk} : {})}, body: JSON.stringify({code: pm.code})});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "This sign-in link has expired. Log in with your email and password."); return j; };
+  const finish = async () => { const j = await post("/api/move/finish"); if (token) signedOut(); token = j.token; tokenStore.set(token); authv = null; loading = true; render();   // no page reload: the hop stays at 3 page loads
+    try { history.replaceState(null, "", location.pathname + location.search + location.hash); } catch(e){}
+    try { loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true); setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); }
+    catch(e){ loading = false; if (token) render(); toast(e.message); } };
+  let own = false;   // this tab asked for the hop a moment ago and nobody is signed in
+  try { const v = (sessionStorage.getItem("hp-hn") || "").split("."); sessionStorage.removeItem("hp-hn"); own = !!pm.hn && v[0] === pm.hn && Date.now() - (+v[1] || 0) < 5 * 60e3 && !tokenStore.get(); } catch(e){}
+  try {
+    if (own){ await finish(); return; }
+    const j = await post("/api/move/peek", tokenStore.get());
+    if (j.you) return;   // the link is for the account that is already signed in here
+    const who = esc(j.name || "this member"), hint = esc(j.email || ""), cur = me && me.name ? esc(String(me.name).split(/\s+/)[0]) : "",
+      b = document.createElement("div"); b.className = "back";
+    b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Sign in with this link?"><h2 class="sec-t" style="margin:0">' + (token ? "Switch to " + who + "?" : "Sign in as " + who + "?") + '</h2>' +
+      '<p class="sub">' + (token ? "You're signed in as <b>" + (cur || "another account") + "</b>. This link is for <b>" + who + "</b> (" + hint + "). Switching signs you out of " + (cur || "that account") + " on this device."
+        : "This link signs this device into Mileset as <b>" + who + "</b> (" + hint + "). Only continue if that's you.") + '</p>' +
+      '<button class="btn block" type="button" id="mvgo">' + (token ? "Switch to " + who : "Sign in as " + who) + '</button>' +
+      '<button class="btn ghost block" type="button" id="mvno">' + (token ? "Stay signed in" + (cur ? " as " + cur : "") : "Not me") + '</button></div>';
+    document.body.appendChild(b); b.querySelector("#mvno").focus();
+    b.querySelector("#mvno").addEventListener("click", () => b.remove());
+    b.querySelector("#mvgo").addEventListener("click", async e => { e.target.disabled = true; try { b.remove(); await finish(); } catch(err){ toast(err.message); } });
+  } catch(e){ if (!token) toast(e.message); }
+}
 let splashReady = !token;
 function hideSplash(){
   const el = document.getElementById("splash"); document.documentElement.style.background = ""; if (!el || el.classList.contains("out")) return;
@@ -5611,7 +5650,8 @@ function hideSplash(){
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } if (movedHere) setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (pendingMove) setTimeout(moveFlow, 300);
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 })();
 </script>
