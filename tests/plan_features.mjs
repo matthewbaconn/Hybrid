@@ -368,4 +368,20 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const tri = HP.buildPlan({goal: "tri_olympic", raceDate: "2027-04-11", days: [0, 1, 3, 5, 6], longDay: 6, hours: 6, weekly: 15, start: "2026-10-26", built: "2026-10-26"}, today);
   t(HP.applyAuto(tri, [], today).P.G === tri.P.T, "a triathlon plan with no runs keeps its paces");
 }
+{ // Pick your start day (Dec 3, Matthew: "Build it"): p.startOn empties every day before Day 1; no startOn builds exactly as before
+  const today = "2026-12-03", base = {goal: "half", raceDate: "2027-04-18", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, built: today};
+  const j1 = "2027-01-01", P = HP.buildPlan({...base, start: HP.mondayOf(j1), startOn: j1}, today), plain = HP.buildPlan({...base, start: HP.mondayOf(today)}, today);
+  t(P.start === "2026-12-28" && HP.startOnOf(P.profile) === j1, "a Jan 1 start puts week 1 on Monday Dec 28");
+  const pre = P.weeks[0].days.filter(d => d.date < j1), after = P.weeks.flatMap(w => w.days).filter(d => d.date >= j1);
+  t(pre.length === 4 && pre.every(d => d.pre && !d.sessions.length), "Dec 28 to 31 are empty and marked as before the start");
+  t(after.some(d => d.sessions.length) && !after.some(d => d.pre), "training starts on Jan 1");
+  t(P.weeks[0].miles === HP.half(P.weeks[0].days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), "week 1's miles count only the days from Jan 1");
+  t(!HP.dayOf(P, today) && HP.preStart(P, today) && HP.preStart(P, "2026-12-31") && !HP.preStart(P, j1), "before the start nothing is planned and preStart says so");
+  t(!plain.weeks.flatMap(w => w.days).some(d => d.pre) && !HP.preStart(plain, today), "a plan with no start day has no empty days");
+  const fri = "2026-12-04", T = HP.buildPlan({...base, start: HP.mondayOf(fri), startOn: fri}, today), d3 = HP.dayOf(T, today);
+  t(d3 && d3.pre && !d3.sessions.length && T.start === plain.start, "a start tomorrow keeps this week and empties today");
+  const fit = HP.buildPlan({goal: "everyday", bodyGoal: "lose", fitLevel: "some", cardio: "walk", days: [0, 2, 4, 5], longDay: 5, start: HP.mondayOf(j1), startOn: j1, built: today}, today);
+  t(fit.weeks[0].days.filter(d => d.date < j1).every(d => d.pre && !d.sessions.length) && fit.weeks[0].days.some(d => d.date >= j1 && d.sessions.length), "everyday strength plans start on the chosen day too");
+  t(!HP.startOnOf({startOn: "soon"}) && !HP.startOnOf(null), "a bad start date is ignored");
+}
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

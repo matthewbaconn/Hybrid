@@ -1194,7 +1194,9 @@ let calcPick = (() => { try { const q = new URLSearchParams(location.search), g 
 let startPlan = (() => { try { const q = new URLSearchParams(location.search), src = String(q.get("src") || "").toLowerCase();
   let fromSite = false; try { fromSite = /^https:\/\/(www\.)?milesetapp\.com(\/|$)/.test(document.referrer || ""); } catch(e){}
   // A tap on any milesetapp.com page arrives with that page as the referrer, even when the site's first-touch script swapped the tag for the visitor's own channel (src=instagram).
-  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site)([-_]|$)/.test(src); } catch(e){ return false; } })();
+  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site|start)([-_]|$)/.test(src); } catch(e){ return false; } })();
+// ?start=jan1 or ?src=start-jan (the homepage's "Starting in January?" link, Dec 3): the plan builder's start day opens on Jan 1
+const startQ = (() => { try { const q = new URLSearchParams(location.search); return q.get("start") === "jan1" || q.get("src") === "start-jan" ? "jan1" : null; } catch(e){ return null; } })();
 // Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
 // account. Counts only: the step and the visitor's first ?src= tag, nothing about the person, once per step per tab.
 const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
@@ -3161,6 +3163,7 @@ function greeting(p, w){
   if (n === 0) { head = "Race day" + who + "."; sub = "Trust the work. Start slower than you want to."; }
   else if (allDone) { head = "Done for today" + who + "."; sub = "Eat, hydrate, sleep. That's training too."; }
   else if (n != null && n > 0 && n <= 7) { head = n + (n === 1 ? " day" : " days") + " out" + who + "."; sub = "The hay is in the barn. Stay fresh."; }
+  else if (HP.preStart(plan, TODAY)) { head = tod + who + "."; sub = "You're in. Your plan starts " + (HP.startOnOf(plan.profile) === addDays(TODAY, 1) ? "tomorrow" : fmtD(HP.startOnOf(plan.profile))) + "."; }
   else if (!ss.length) { head = "Rest day" + who + "."; sub = lastSport && lastSport.rpe >= 7 ? "After yesterday's " + esc(lastSport.name.toLowerCase()) + ", you earned it." : "Walk, stretch, eat well. Fitness is built today."; }
   else if (r && r.level >= 1 && hard) { head = tod + who + ". Go easy on yourself."; sub = (r.watchOnly ? "Your watch shows a rough night." : "Your check-in says tired.") + " The plan already softened today's " + esc(hard.title.toLowerCase().split(" ·")[0]) + "."; }
   else if (hard && hard.type === "long") { head = "Long run day" + who + "."; sub = "Slow is correct. Bring fuel if it's over 75 minutes."; }
@@ -3271,7 +3274,7 @@ function renderToday(){
       (w ? '<div class="rc-foot"><span>Week ' + w.n + ' of ' + plan.weeks.length + ' · ' + esc(w.phase) + '</span><span>' + pct + '% of the way</span></div>' : '') + '</div>';
   } else if (w) h += '<div class="count"><span class="pill">Week ' + w.n + ' of ' + plan.weeks.length + '</span><span class="pill">' + esc(w.phase) + '</span></div>';
   h += syncLine() + '</section>';
-  if (TODAY < first){ h += '<section class="card"><h2 class="sec-t">Your plan starts ' + fmtD(first) + '</h2><p class="sub">Keep running easy until then. Open the Plan tab to see week 1.</p></section>'; return h; }
+  if (TODAY < first || HP.preStart(plan, TODAY)){ h += startsCard(first); return h; }
   if (TODAY > last){ h += '<section class="card"><h2 class="sec-t">Plan complete</h2><p class="sub">Nice work. Open settings to build your next plan.</p></section>'; return h; }
   const day = dayOf(TODAY), f = fuelFor(p, day, TODAY), e = eaten(TODAY), left = f.cal - e.cal;
   const tile = (scrName, tone, title, big, sub, extra, wide) => '<div class="tl' + (wide ? ' wide' : '') + '" style="--tc:var(--' + tone + ')" data-act="go" data-scr="' + scrName + '"' + (/<button/.test(extra || "") ? '' : ' role="button" tabindex="0"') + '><div class="tt"><i></i>' + title + '<em>›</em></div><b>' + big + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + (extra || '') + '</div>';
@@ -3300,6 +3303,29 @@ function renderToday(){
   if (tm && !(fw && fw.date === addDays(TODAY, 1))){ const tt = dayType(tm); h += '<section class="card"><div class="card-h" style="--tone:var(--muted)">' + ic("cal") + '<span class="lbl">Tomorrow</span></div><div class="mini t-' + tt + '"><div><b>' + esc(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</b><span>' + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>'; }
   return h;
 }
+/* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
+   Monday or, in December, Jan 1, so a visitor waiting for the new year can claim a Founding spot now. ?start=jan1 (the
+   homepage's "Starting in January?" link) picks Jan 1. Until the start day, Today shows when it starts and what Day 1 is. */
+function startChoices(p){
+  const tm = addDays(TODAY, 1), nm = addDays(mondayOf(tm), 7), j1 = (+TODAY.slice(0, 4) + 1) + "-01-01", out = [["today", "Today", TODAY], ["tomorrow", "Tomorrow", tm]];
+  if (daysBetween(TODAY, j1) > 45 || nm !== j1) out.push(["monday", "Next Monday · " + fmtD(nm), nm]);
+  if (daysBetween(TODAY, j1) >= 2 && daysBetween(TODAY, j1) <= 45) out.push(["jan1", "Jan 1 · " + DAYF[dow(j1)].slice(0, 3), j1]);
+  const so = HP.startOnOf(p); if (so && so > TODAY && !out.some(c => c[2] === so)) out.push(["keep", fmtD(so), so]);
+  return out;
+}
+function startPickOf(st){
+  const cs = startChoices(st.p), so = HP.startOnOf(st.p), keep = so && so > TODAY ? (cs.find(c => c[2] === so) || [])[0] : null;
+  return [st.startPick, keep, startQ].find(k => k && cs.some(c => c[0] === k)) || "today";
+}
+function startDateOf(st){ const c = startChoices(st.p).find(x => x[0] === startPickOf(st)); return c && c[2] > TODAY ? c[2] : null; }
+function startsCard(first){
+  const so = HP.startOnOf(plan.profile), day1 = so && so > first ? so : first;
+  let d1 = null; for (let k = 0; k < 14 && !d1; k++){ const d = addDays(day1, k), x = dayOf(d); if (x && x.sessions.length) d1 = {date: d, x}; }
+  return '<section class="card startcard"><div class="card-h" style="--tone:var(--accent)">' + ic("cal") + '<span class="lbl">Day 1 · ' + DAYF[dow(day1)] + ', ' + fmtD(day1) + '</span></div>' +
+    '<h2 class="sec-t">Your plan starts ' + (day1 === addDays(TODAY, 1) ? 'tomorrow' : DAYF[dow(day1)] + ', ' + fmtD(day1)) + '</h2>' +
+    '<p class="sub">You\'re all set. Nothing counts as missed before then.' + (d1 ? ' First up' + (d1.date === day1 ? '' : ' on ' + DAYF[dow(d1.date)]) + ': <b>' + esc(d1.x.sessions.map(s => s.title).join(" + ")) + '</b>.' : '') + '</p>' +
+    '<div class="row"><button class="btn" type="button" data-act="fwsee" data-date="' + day1 + '">' + ic("cal") + 'See week 1</button><button class="linkbtn" type="button" data-act="edit">Change start day</button></div></section>';
+}
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
@@ -3310,7 +3336,7 @@ function renderPlan(){
   w.days.forEach((d, k) => {
     const t = dayType(d);
     h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + TYPE[t] + '</span></header><div class="day-b">' +
-      (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
+      (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
   });
   return h + '</div>';
 }
@@ -3918,6 +3944,7 @@ function renderSetup(){
       '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : mk ? 'Long session day' : 'Long run day') + '</label><select id="s-long">' + p.days.slice().sort((a, b) => a - b).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select></div>' +
       (feat.liftdays && p.lifts > 0 ? '<div class="q" id="s-liftdays"><span class="ql">Lifting days <small>Optional</small></span><p class="hint" style="margin-top:0">Gym on set days? Pick up to ' + p.lifts + (mk ? ' from your training days' : '') + ' and the plan keeps your lifts there and builds the running around them. Leave blank and we pick.</p>' + optList("liftDays", DAYS.map((d, i) => [i, d]), p.liftDays || [], "checkbox") + '</div>' : '') +
       (fit ? '<div class="q" id="s-cardiodays"><span class="ql">Cardio days <small>Optional</small></span><p class="hint" style="margin-top:0">Pick which training days are for cardio and the plan puts one cardio session on each, with your lifting on the other days. Your longer session is cardio, so it goes on one of these. Leave blank and we pick.</p>' + optList("cardioDays", DAYS.map((d, i) => [i, d]), p.cardioDays || [], "checkbox") + '</div>' : '');
+    body += '<div class="q" id="s-start"><span class="ql">When do you want to start?</span><p class="hint" style="margin-top:0">Claim your spot now and start when it suits you. Days before your start stay empty.</p>' + optList("startPick", startChoices(p).map(c => [c[0], c[1]]), startPickOf(st)) + '</div>';
     body += '<div class="q"><label for="s-city">Where do you usually train? <small>Optional</small></label><small class="hint" style="margin:0">Used for the weather, the best time to run, and heat-adjusted paces.</small>' +
       '<div class="cityrow"><input id="s-city" autocomplete="address-level2" placeholder="City, e.g. Vero Beach, FL" value="' + esc(st.city != null ? st.city : ((wxLoc() || {}).place || "")) + '"><button class="btn" type="button" data-act="sgeo">' + (st.geoBusy ? 'Finding…' : 'Use my location') + '</button></div></div>';
   }
@@ -3980,6 +4007,11 @@ function weekTips(p, fit, word){
   if (new Set(runs.concat(lifts)).size === 7) out.push("No rest day. One day off a week helps your body absorb the training.");
   return out.length ? '<ul class="wktips" id="s-tips">' + out.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul>' : '';
 }
+function readStart(st){   // start day (Dec 3): saved first, so the pick survives an error elsewhere on the step
+  const e = document.querySelector('input[name="startPick"]:checked'); if (e) st.startPick = e.value;
+  const so = startDateOf(st), rd = st.p.goal !== "fitness" && st.p.goal !== "everyday" ? st.p.raceDate : null;
+  return so && rd && so >= rd ? "Your race is " + fmtD(rd) + ". Pick a start day before it." : "";
+}
 function readStep(){
   const st = setup, p = st.p, v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id)); return isFinite(x) ? x : null; };
   const radio = n => { const e = document.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : null; };
@@ -4017,6 +4049,7 @@ function readStep(){
     p.liftExp = radio("liftExp") || p.liftExp;
     if (p.liftDays && !p.ownWeek){ p.liftDays = p.liftDays.slice(0, p.lifts); if (!p.liftDays.length) delete p.liftDays; }
     const be = readBody(p, "s", p.goal !== "everyday"); if (be) return be;   // race and run goals: height and age optional (Dec 1 audit)
+  } else if (st.step === 3 && readStart(st)){ return readStart(st);
   } else if (st.step === 3 && document.getElementById("s-week")){
     const fit = p.goal === "everyday", picks = n => Array.from(document.querySelectorAll('input[name="' + n + '"]:checked')).map(e => +e.value).sort((a, b) => a - b);
     const runs = picks(fit ? "cardioDays" : "days"), lifts = picks("liftDays");
@@ -4526,7 +4559,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "160";
+const APP_VERSION = "161";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4648,8 +4681,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-03";
+const NEW_ID = "2026-12-03.2";
 const NEWS = [
+  ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
   ["gauge", "Paces that keep up with you", "Your training paces now update from your runs. Every Monday, faster workouts at the same effort or quicker easy runs at the same heart rate tighten them, and slower or harder ones ease them off. A race or time trial counts right away. See what changed, or turn it off, on Training paces.", "t-paces", null, "2026-12-02.3"],
   ["bolt", "Start your first workout today", "Just joined and today is a rest day? The Your first workout card on Today has Do it today: it swaps that workout with today's rest day so you can start now. The Move button puts it back.", null, null, "2026-12-02.2"],
@@ -5141,7 +5175,7 @@ document.addEventListener("click", ev => {
     if (mode === "account" && !plan && me && setup.step >= 1 && setup.step <= 3) setupDraft.set(me.id, setup);
     if (setup.step === 4){
       const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
-      const prof = {...setup.p, start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample;
+      const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
       { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
         prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time delete prof.swaps; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved days   // built: the day they made it, so earlier days that week never read as missed
       // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
