@@ -109,17 +109,9 @@ const SCENES = {
       await click(p, "[data-act=actcsv]"); await p.waitForTimeout(900); await shot(p, "activities-export-done-" + view); }
     await ctx.close();
   },
-  // Pick your start day (Dec 3): the question on the last setup step, the plan built with Jan 1 picked, then Today and the
-  // Plan tab for a member whose plan starts Jan 1
+  // Pick your start day (Dec 3): Today and the Plan tab for a member whose plan starts Jan 1, then the start question on the
+  // last step of changing the plan
   async startday(view){
-    const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
-    await wizard(n.p, "week");   // shoot and go on at once: a later app refresh can put the setup back a step
-    await n.p.evaluate(() => { const e = document.getElementById("s-start") || document.getElementById("s-week"); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } });
-    await shot(n.p, "start-question-" + view);
-    const j = '#s-start label.opt:has(input[value="jan1"])';
-    if (await n.p.$(j)) await n.p.click(j);
-    await n.p.click('[data-act="next"]'); await n.p.waitForTimeout(4500); await n.p.evaluate(() => window.scrollTo(0, 0)); await n.p.waitForTimeout(300);
-    await shot(n.p, "start-after-build-" + view); await n.ctx.close();
     const j1 = (+today.slice(0, 4) + 1) + "-01-01", m1 = add(j1, -dw(j1));
     const prof = {...REST, raceDate: add(j1, 70), days: [1, 3, 5], longDay: 5, start: m1, startOn: j1};
     const {p, ctx} = await page(view, me(prof), {"hy-nask": String(Date.now())});
@@ -127,6 +119,12 @@ const SCENES = {
     await shot(p, "start-today-" + view);
     await click(p, '#tabbar [data-tab="plan"]'); await p.waitForTimeout(800); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
     await shot(p, "start-plan-tab-" + view);
+    // Settings > Race, training days and lifting: Next through the saved answers to the last step and its start question
+    await click(p, '#tabbar [data-tab="today"]'); await p.waitForTimeout(500);
+    await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "edit"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(600);
+    for (let k = 0; k < 4 && !(await p.$("#s-start")) && !(await p.$("#s-week")); k++){ await click(p, '[data-act="next"]'); await p.waitForTimeout(600); }
+    await p.evaluate(() => { const e = document.getElementById("s-start") || document.getElementById("s-week"); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }); await p.waitForTimeout(300);
+    await shot(p, "start-question-" + view);
     await ctx.close();
   },
   // a member whose workouts came in faster than target: Today, then Plan details > Training paces
@@ -144,4 +142,3 @@ for (const s of scenes) for (const v of Object.keys(VIEWS)){ try { await SCENES[
 await b.close(); srv.close();
 console.log(saved.map(f => "saved " + path.relative(process.cwd(), f)).join("\n"));
 process.exit(bad && !saved.length ? 1 : 0);
-// rerun 1796325547
