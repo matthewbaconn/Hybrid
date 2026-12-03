@@ -1,0 +1,216 @@
+ok   5k race in 1 days builds a plan ending in race week
+ok   5k race in 4 days builds a plan ending in race week
+ok   5k race in 9 days builds a plan ending in race week
+ok   5k race in 13 days builds a plan ending in race week
+ok   10k race in 1 days builds a plan ending in race week
+ok   10k race in 4 days builds a plan ending in race week
+ok   10k race in 9 days builds a plan ending in race week
+ok   10k race in 13 days builds a plan ending in race week
+ok   half race in 1 days builds a plan ending in race week
+ok   half race in 4 days builds a plan ending in race week
+ok   half race in 9 days builds a plan ending in race week
+ok   half race in 13 days builds a plan ending in race week
+ok   marathon race in 1 days builds a plan ending in race week
+ok   marathon race in 4 days builds a plan ending in race week
+ok   marathon race in 9 days builds a plan ending in race week
+ok   marathon race in 13 days builds a plan ending in race week
+ok   50k race in 1 days builds a plan ending in race week
+ok   50k race in 4 days builds a plan ending in race week
+ok   50k race in 9 days builds a plan ending in race week
+ok   50k race in 13 days builds a plan ending in race week
+ok   hyrox race in 1 days builds a plan ending in race week
+ok   hyrox race in 4 days builds a plan ending in race week
+ok   hyrox race in 9 days builds a plan ending in race week
+ok   hyrox race in 13 days builds a plan ending in race week
+ok   tri_sprint race in 1 days builds a plan ending in race week
+ok   tri_sprint race in 4 days builds a plan ending in race week
+ok   tri_sprint race in 9 days builds a plan ending in race week
+ok   tri_sprint race in 13 days builds a plan ending in race week
+ok   tri_half race in 1 days builds a plan ending in race week
+ok   tri_half race in 4 days builds a plan ending in race week
+ok   tri_half race in 9 days builds a plan ending in race week
+ok   tri_half race in 13 days builds a plan ending in race week
+ok   tri_full race in 1 days builds a plan ending in race week
+ok   tri_full race in 4 days builds a plan ending in race week
+ok   tri_full race in 9 days builds a plan ending in race week
+ok   tri_full race in 13 days builds a plan ending in race week
+ok   swim race in 1 days builds a plan ending in race week
+ok   swim race in 4 days builds a plan ending in race week
+ok   swim race in 9 days builds a plan ending in race week
+ok   swim race in 13 days builds a plan ending in race week
+ok   bike race in 1 days builds a plan ending in race week
+ok   bike race in 4 days builds a plan ending in race week
+ok   bike race in 9 days builds a plan ending in race week
+ok   bike race in 13 days builds a plan ending in race week
+ok   pickleball is a racquet sport
+ok   pickleball covers a missed easy run
+ok   10 min of pickleball does not
+ok   a real run still takes the easy session first
+ok   summary names the sport and how it counted
+ok   typed effort wins
+ok   heart rate sets effort when there is no rating
+ok   treadmill choice sticks to its session
+ok   watch gets one workout labeled Treadmill
+ok   treadmill default covers every run; one run can still go outside
+ok   lifts never get a venue
+ok   zones from age; easy = Z2, threshold = Z4
+ok   threshold-based zones
+ok   run by heart rate: watch gets bpm targets, not pace
+ok   run by feel: no pace alarms on the watch
+ok   no-watch run rated 8/10 counts as too hard
+ok   cycle phases
+ok   cramps turn a hard day easy
+ok   cycle off: nothing
+ok   low-mileage week 1 within 20% of current miles
+ok   8 mi on 5 days: 3 runs, none back to back (1,3,6)
+ok   weeks before the change keep their run days (check-offs stay put)
+ok   20 mi/week on 5 days still runs all 5 days
+ok   half plan: lifts on the pinned Tue + Thu every week before race week
+ok   no lift on race day or the day before, even if pinned
+ok   one pinned day + the plan picks the other two
+ok   more pins than lifting days never adds lifts
+ok   junk pins are ignored (same plan as no pins)
+ok   hyrox: lifts land on the pinned Tue + Fri
+ok   tri_olympic: lifts land on the pinned Tue + Fri
+ok   everyday: lifts land on the pinned Tue + Fri
+ok   everyday: cardio only on the picked Tue, Thu, Sat, every week (incl. circuits)
+ok   everyday: one cardio session per picked day
+ok   everyday: the number of lifts stays the same
+ok   everyday: lifts move to the days without cardio
+ok   everyday: the longer session stays on its day when it's a cardio day
+ok   everyday: longer session moves to the last cardio day if its day isn't one
+ok   everyday: every day cardio + pinned lifts: both kept, lifts share days
+ok   everyday: never more than 2 sessions a day
+ok   everyday: junk or non-training cardio days are ignored (same plan as no pick)
+ok   running plans ignore cardio days
+ok   HYROX plans ignore cardio days
+ok   cardio days are cleaned and sorted
+ok   keep 12 mi: every normal week plans about 12 mi (12)
+ok   keep 12 mi: lighter weeks plan about 80%
+ok   keep 12 mi: the longest run is on the long day
+ok   keep 12 mi: all 4 lifts stay
+ok   keep 12 mi: no leg lift the day before the long run
+ok   keep 12 mi: never more than 2 sessions a day
+ok   keep 25 mi: every normal week plans about 25 mi (25.5)
+ok   keep 25 mi: lighter weeks plan about 80%
+ok   keep 25 mi: the longest run is on the long day
+ok   keep 25 mi: all 4 lifts stay
+ok   keep 25 mi: no leg lift the day before the long run
+ok   keep 25 mi: never more than 2 sessions a day
+ok   keep 40 mi: every normal week plans about 40 mi (40)
+ok   keep 40 mi: lighter weeks plan about 80%
+ok   keep 40 mi: the longest run is on the long day
+ok   keep 40 mi: all 4 lifts stay
+ok   keep 40 mi: no leg lift the day before the long run
+ok   keep 40 mi: never more than 2 sessions a day
+ok   keep mileage on holds 30 mi where the plan alone gives under 20
+ok   keep mileage off or not running cardio ({"keepMi":0}): plan exactly as before
+ok   keep mileage off or not running cardio ({"keepMi":null}): plan exactly as before
+ok   keep mileage off or not running cardio ({"keepMi":"x"}): plan exactly as before
+ok   keep mileage off or not running cardio ({"cardio":"walk","keepMi":30}): plan exactly as before
+ok   keep mileage off or not running cardio ({"cardio":"mix","keepMi":30}): plan exactly as before
+ok   running plans ignore keep mileage
+ok   kept miles are held between 6 and 50
+ok   keep mileage + picked cardio days: runs only on those days
+ok   a plan builds with no race and no pace
+ok   blank pace: fewer miles = slower easy pace
+ok   older profiles without a pace keep the same default
+ok   beginner week 1 stays within +20% or +2 mi of what they run now
+ok   low-mileage starts climb without 25% spikes
+ok   15+ mi/week plans are unchanged by the fix
+ok   plans built before Nov 18 keep their shape until rebuilt
+ok   a 3 mi/week beginner's first week: about 5 mi, short runs with walk breaks, no hard workout
+ok   sleep: a normal night says nothing
+ok   sleep: a short night says how far off and what it means
+ok   sleep: a long night is named too
+ok   sleep: no note without a week of history
+ok   stress: a calm day sends nothing
+ok   stress: a stressful stretch gets a breathing nudge
+ok   stress: Garmin's 'stressful' counts only when it's well above the member's normal
+ok   stress: a very stressful day with low readiness suggests taking the day off
+ok   own week: lifts and runs land on exactly the ticked days, the same day included
+ok   own week: kept miles still add up (25.5 mi)
+ok   own week: the longer run is on the picked day
+ok   own week on a half plan: lifts go on run days when ticked that way
+ok   own week: more than four lift days are kept, not cut to four
+ok   own week: the lift the day before the longer run is upper body when another lift can swap (Strength · upper body)
+ok   brand check: no retired logo or old brand name in member emails, the app or the site (tests/brand.mjs)
+ok   goal box: strong and faster is a strength plan with running kept
+ok   goal box: 10 miles a weak (typo) and lose weight
+ok   goal box: 25 mile weeks with strength
+ok   goal box: a race with a lifting count (the count isn't read as training days)
+ok   goal box: km a week and days a week
+ok   goal box: gain and plain running
+ok   goal box: says when it can't tell
+ok   goal box: plain lines saying what it understood
+ok   goal box answers build a plan
+ok   a marathon time read as minutes:seconds is read as hours:minutes (easy 9:19/mi, not 1:08)
+ok   the plan's profile carries the corrected times, so the next save keeps them
+ok   a profile with real times is left as it is
+ok   race time check: too fast dropped, 25:00 5K kept, 2:10 half fixed
+ok   an impossible typed easy pace falls back to a normal one
+ok   5k typed as 5 s never plans a pace under 3:00/mi
+ok   5k typed as 60 s never plans a pace under 3:00/mi
+ok   5k typed as 210 s never plans a pace under 3:00/mi
+ok   5k typed as 600 s never plans a pace under 3:00/mi
+ok   10k typed as 5 s never plans a pace under 3:00/mi
+ok   10k typed as 60 s never plans a pace under 3:00/mi
+ok   10k typed as 210 s never plans a pace under 3:00/mi
+ok   10k typed as 600 s never plans a pace under 3:00/mi
+ok   half typed as 5 s never plans a pace under 3:00/mi
+ok   half typed as 60 s never plans a pace under 3:00/mi
+ok   half typed as 210 s never plans a pace under 3:00/mi
+ok   half typed as 600 s never plans a pace under 3:00/mi
+ok   marathon typed as 5 s never plans a pace under 3:00/mi
+ok   marathon typed as 60 s never plans a pace under 3:00/mi
+ok   marathon typed as 210 s never plans a pace under 3:00/mi
+ok   marathon typed as 600 s never plans a pace under 3:00/mi
+ok   CSV export starts with a BOM and ends each line with CRLF
+ok   CSV export header is in miles
+ok   CSV export: 3 workouts + 2 exercises, every row the same width (sample runner left out)
+ok   CSV export is oldest first, with commas and quotes kept intact
+ok   a run exports miles, exact time from laps and pace per mile: 3.11 24:29 7:53
+ok   a run exports its start time, source, shoes, effort and description
+ok   a note that looks like a formula is defused with a leading quote
+ok   a lift exports its time and tag, with no zero distance or calories
+ok   a ride has no running pace and keeps its original name
+ok   strength exercises export weight, sets, reps and hit target
+ok   a missed exercise says No and an empty weight stays empty
+ok   an empty export is just the header
+ok   workouts 4% under target at a comfortable effort make every pace faster
+ok   paces move at most 1.5% faster in a week (2 weekly updates)
+ok   training updates land on Mondays, after the day the plan was set up
+ok   the note says why: Your workouts came in faster than target.
+ok   never more than 8% faster without a race
+ok   running it again with the same runs gives the same paces (no compounding)
+ok   profile.autoPace false keeps the setup paces
+ok   no runs: paces stay as set up
+ok   a typed goal time keeps its goal pace
+ok   workouts 5% over target at 9/10 ease the paces
+ok   easing is at most 2% a week
+ok   easy runs getting quicker at the same heart rate tighten paces
+ok   steady easy runs at the same heart rate change nothing
+ok   treadmill runs are ignored
+ok   hilly runs (over 50 ft per mile) are ignored
+ok   reps at an impossible pace (GPS glitch) are ignored
+ok   a run synced from both Garmin and Strava counts once
+ok   runs from before the plan was set up don't count
+ok   walks and stop-start runs are ignored
+ok   a 22:00 5K race resets fitness the next day, past the weekly cap (marathon pace 8:03)
+ok   a fast run that isn't a race doesn't reset fitness
+ok   a slower race eases paces by half the gap, at most 5%
+ok   a race result more than 20% off is treated as bad data
+ok   a half marathon named as a race counts (1:45 beats the 1:50 prediction)
+ok   with no watch, workouts that felt easy (3/10) nudge paces faster
+ok   after the update, the per-workout nudges shrink instead of stacking on top ({"T":-10,"H":-5} vs {"T":-15,"H":-5} before)
+ok   a triathlon plan with no runs keeps its paces
+ok   a Jan 1 start puts week 1 on Monday Dec 28
+ok   Dec 28 to 31 are empty and marked as before the start
+ok   training starts on Jan 1
+ok   week 1's miles count only the days from Jan 1
+ok   before the start nothing is planned and preStart says so
+ok   a plan with no start day has no empty days
+ok   a start tomorrow keeps this week and empties today
+ok   everyday strength plans start on the chosen day too
+ok   a bad start date is ignored
+ALL PASS
