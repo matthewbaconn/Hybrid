@@ -95,4 +95,12 @@ catch(e){ failed++; console.log("::error::domain mail test failed"); }
 // The Garmin backfill test (Nov 23, incident fail-other) rides along for the same reason, on its own local API.
 try { execFileSync("node", [new URL("./garmin_backfill.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::garmin backfill test failed"); }
+// Dec 3 security fixes ride along too (pr-checks.yml is protected): a forged Garmin push can write nothing into an account,
+// and a sign-in link (#move=) is a one-time code that never signs anyone in without showing whose account it is.
+try { execFileSync("node", [new URL("./garmin_push_auth.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::forged Garmin push test failed"); }
+try { execFileSync("node", [new URL("./move_link.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::sign-in link server test failed"); }
+try { execFileSync("node", [new URL("./mail_link_login.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
 process.exit(failed ? 1 : 0);
