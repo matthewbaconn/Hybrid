@@ -1,0 +1,43 @@
+name: Preview shots
+
+# Matthew, Dec 1, 2026: every pre-built change comes with a preview of what it looks like. This branch takes phone and
+# desktop pictures of the homepage on main (before) and on claude/site-fullscreen (after) with tests/site_shots.mjs, runs
+# the homepage test on the after, and pushes the pictures to preview-out/<run id>. It never merges, deploys, comments
+# or touches main.
+on:
+  push:
+    branches: ["claude/preview-shots*"]
+
+permissions:
+  contents: write      # only to push the pictures to preview-out/<run id>
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Browser
+        run: npm i --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      - name: Shots
+        run: |
+          set -e
+          git worktree add -q /tmp/before origin/main
+          git worktree add -q /tmp/after origin/claude/site-fullscreen
+          ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/after/node_modules
+          mkdir -p shots
+          (cd /tmp/after && node tests/home_redesign.mjs) | tee shots/tests.txt || echo "TEST FAILED: home_redesign" | tee -a shots/tests.txt
+          (cd /tmp/after && node tests/src_persist.mjs) | tee -a shots/tests.txt || echo "TEST FAILED: src_persist" | tee -a shots/tests.txt
+          ROOT=/tmp/before/home OUT=shots/before node tests/site_shots.mjs | tee -a shots/tests.txt
+          AFTER=1 ROOT=/tmp/after/home OUT=shots/after node tests/site_shots.mjs | tee -a shots/tests.txt
+      - name: Pictures branch
+        if: always()
+        run: |
+          set -e
+          cd shots
+          git init -q -b out && git add -A
+          git -c user.name="preview-shots" -c user.email="actions@users.noreply.github.com" commit -q -m "Preview shots ${GITHUB_SHA::7}"
+          git push -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" "out:refs/heads/preview-out/${GITHUB_RUN_ID}"
