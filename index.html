@@ -5621,7 +5621,10 @@ async function moveFlow(){
   for (let i = 0; i < 10 && loading; i++) await new Promise(r => setTimeout(r, 200));   // the name of the account that is signed in (at most 2 seconds)
   const post = async (path, tk) => { const r = await fetch(API + path, {method: "POST", headers: {"Content-Type": "application/json", ...(tk ? {Authorization: "Bearer " + tk} : {})}, body: JSON.stringify({code: pm.code})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "This sign-in link has expired. Log in with your email and password."); return j; };
-  const finish = async () => { const j = await post("/api/move/finish"); tokenStore.set(j.token); try { sessionStorage.setItem("hp-moved", "1"); } catch(e){} try { history.replaceState(null, "", location.pathname + location.search + location.hash); } catch(e){} location.reload(); };
+  const finish = async () => { const j = await post("/api/move/finish"); if (token) signedOut(); token = j.token; tokenStore.set(token); authv = null; loading = true; render();   // no page reload: the hop stays at 3 page loads
+    try { history.replaceState(null, "", location.pathname + location.search + location.hash); } catch(e){}
+    try { loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true); setTimeout(() => toast("Mileset has a new address: " + location.hostname + ". If you added it to your Home Screen, add this one again."), 600); }
+    catch(e){ loading = false; if (token) render(); toast(e.message); } };
   let own = false;   // this tab asked for the hop a moment ago and nobody is signed in
   try { const v = (sessionStorage.getItem("hp-hn") || "").split("."); sessionStorage.removeItem("hp-hn"); own = !!pm.hn && v[0] === pm.hn && Date.now() - (+v[1] || 0) < 5 * 60e3 && !tokenStore.get(); } catch(e){}
   try {
@@ -5637,7 +5640,7 @@ async function moveFlow(){
       '<button class="btn ghost block" type="button" id="mvno">' + (token ? "Stay signed in" + (cur ? " as " + cur : "") : "Not me") + '</button></div>';
     document.body.appendChild(b); b.querySelector("#mvno").focus();
     b.querySelector("#mvno").addEventListener("click", () => b.remove());
-    b.querySelector("#mvgo").addEventListener("click", async e => { e.target.disabled = true; try { await finish(); } catch(err){ b.remove(); toast(err.message); } });
+    b.querySelector("#mvgo").addEventListener("click", async e => { e.target.disabled = true; try { b.remove(); await finish(); } catch(err){ toast(err.message); } });
   } catch(e){ if (!token) toast(e.message); }
 }
 let splashReady = !token;
