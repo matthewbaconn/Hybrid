@@ -67,6 +67,7 @@ first workout (below).
 - Rough night: easier options as buttons.
 - Heat: outdoor paces slowed for temperature and dew point.
 - Pace feedback: paces adjust from how recent workouts went; an extra rep when they came in fast.
+- Paces that follow your runs (Dec 2): every Monday the fitness behind all paces is re-scored from logged and synced runs (workouts vs target and effort, easy runs pace x heart rate or typed effort), max 1.5% faster / 2% slower a week and 8% overall; a race or time trial resets it right away; treadmill, trail, hilly, walk and glitch runs left out; Today card and Training paces note when they move; switch on Training paces.
 - Run by pace, heart rate or feel; treadmill per run or as the default.
 - Move a day within a week, put it back, move a missed day forward, skip.
 - Pause the plan for 3 days to 2 weeks, then an easier week back.
@@ -86,6 +87,7 @@ first workout (below).
 ## 5. Activities, progress and recovery
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
 - Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava.
+- Export workouts as CSV (Activities, bottom): every workout all time plus logged lifts, in miles; share sheet on phones, download elsewhere.
 - Progress chart: 12 weeks of run miles or training time.
 - Race prediction against your goal.
 - Training load (this week against your last 4) and fitness, fatigue and form.
@@ -148,7 +150,7 @@ first workout (below).
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
 ## Not built yet (often asked for elsewhere)
-Phone calendar sync, workout export (CSV, FIT, GPX), workouts that work fully offline, a home-screen widget, native
+Phone calendar sync, workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, a home-screen widget, native
 Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts in (only sleep, heart and
 weight today), guided timers for lift days, training load that counts lifting, HYROX station workouts with distance
 targets. The daily feature scout ranks these against what people ask for.
@@ -179,5 +181,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan
+readiness, progress_stats, treadmill, race_plan, adaptive_paces
 <!-- scout-have:end -->

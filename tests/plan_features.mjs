@@ -231,4 +231,106 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
     t(["E", "M", "H", "T", "I", "R", "G"].every(k => (Array.isArray(P[k]) ? P[k][0] : P[k]) >= 180), g + " typed as " + sec + " s never plans a pace under 3:00/mi");
   }
 }
+// CSV export of a member's own workouts (Dec 3): a header, one row per workout oldest first, one row per strength exercise,
+// miles and min/mi, exact seconds from laps, nothing from the sample runner, and no spreadsheet formulas or broken quoting.
+{
+  const parseCsv = txt => { const out = []; let row = [], cell = "", q = false; for (let i = 0; i < txt.length; i++){ const c = txt[i];
+    if (q){ if (c === '"' && txt[i + 1] === '"'){ cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === ","){ row.push(cell); cell = ""; } else if (c === "\r"){} else if (c === "\n"){ row.push(cell); out.push(row); row = []; cell = ""; } else cell += c; }
+    if (cell || row.length){ row.push(cell); out.push(row); } return out; };
+  const acts = [
+    {id: "b", source: "strava", date: "2026-11-20", start_local: "2026-11-20T06:15:00", type: "run", name: "Tempo, \"hard\"", mi: 3.107, minutes: 24, laps: JSON.stringify([[5000, 1469]]), avg_hr: 168, max_hr: 181, elev_ft: 40, rpe: 8, descr: "Line one\nline two", gear_id: "g1", note: "=HYPERLINK(\"x\")"},
+    {id: "a", source: "manual", date: "2026-11-18", type: "lift", name: "Leg day", minutes: 55, cal: 0, tag: "workout"},
+    {id: "c", source: "garmin", date: "2026-11-21", type: "bike", sport: "Ride", name: "Spin", mi: 12, minutes: 40, venue: "treadmill", src_name: "Indoor Cycling"},
+    {id: "s", source: "sample", date: "2026-11-19", type: "run", name: "Sample run", mi: 5, minutes: 45}
+  ];
+  const lifts = [{date: "2026-11-18", ex: "Back squat", weight: 225, sets: 4, reps: 5, hit: 1}, {date: "2026-11-18", ex: "+RDL", weight: null, sets: null, reps: 8, hit: 0}];
+  const csv = HP.activityCsv(acts, lifts, [{id: "g1", name: "Pegasus 41"}]);
+  t(csv.charCodeAt(0) === 0xFEFF && /\r\n$/.test(csv), "CSV export starts with a BOM and ends each line with CRLF");
+  const rows = parseCsv(csv.slice(1)), H = rows[0], col = (r, k) => r[H.indexOf(k)];
+  t(H.length === HP.CSV_COLS.length && H[0] === "Date" && H.includes("Distance (mi)") && H.includes("Pace (min/mi)"), "CSV export header is in miles");
+  t(rows.length === 1 + 3 + 2 && rows.every(r => r.length === H.length), "CSV export: 3 workouts + 2 exercises, every row the same width (sample runner left out)");
+  t(rows.slice(1, 4).map(r => col(r, "Name")).join("|") === "Leg day|Tempo, \"hard\"|Spin", "CSV export is oldest first, with commas and quotes kept intact");
+  const run = rows[2];
+  t(col(run, "Distance (mi)") === "3.11" && col(run, "Duration (h:mm:ss)") === "24:29" && col(run, "Pace (min/mi)") === "7:53", "a run exports miles, exact time from laps and pace per mile: " + [col(run, "Distance (mi)"), col(run, "Duration (h:mm:ss)"), col(run, "Pace (min/mi)")].join(" "));
+  t(col(run, "Start time") === "06:15" && col(run, "Source") === "Strava" && col(run, "Shoes") === "Pegasus 41" && col(run, "Effort (1-10)") === "8" && col(run, "Description") === "Line one\nline two", "a run exports its start time, source, shoes, effort and description");
+  t(col(run, "Private note").startsWith("'="), "a note that looks like a formula is defused with a leading quote");
+  const lift = rows[1]; t(col(lift, "Type") === "Strength" && col(lift, "Distance (mi)") === "" && col(lift, "Calories") === "" && col(lift, "Duration (h:mm:ss)") === "55:00" && col(lift, "Tag") === "workout", "a lift exports its time and tag, with no zero distance or calories");
+  const bike = rows[3]; t(col(bike, "Type") === "Ride" && col(bike, "Pace (min/mi)") === "" && col(bike, "Original name") === "Indoor Cycling" && col(bike, "Treadmill or outside") === "treadmill", "a ride has no running pace and keeps its original name");
+  const ex = rows.slice(4); t(col(ex[0], "Type") === "Strength exercise" && col(ex[1], "Exercise") === "Back squat" && col(ex[1], "Weight (lb)") === "225" && col(ex[1], "Sets") === "4" && col(ex[1], "Reps") === "5" && col(ex[1], "Hit target") === "Yes", "strength exercises export weight, sets, reps and hit target");
+  t(col(ex[0], "Exercise") === "'+RDL" && col(ex[0], "Weight (lb)") === "" && col(ex[0], "Hit target") === "No", "a missed exercise says No and an empty weight stays empty");
+  t(parseCsv(HP.activityCsv([], [], []).slice(1)).length === 1, "an empty export is just the header");
+}
+// Paces that update from logged runs (Dec 2, Matthew: "Build it"): applyAuto / autoPaces
+{
+  const today = "2026-12-02";
+  const prof = {goal: "half", raceDate: "2027-01-10", days: [1, 3, 5, 6], longDay: 6, weekly: 25, longest: 9, prDist: "10k", prSec: 3000, start: "2026-09-21", built: "2026-10-24", age: 30};
+  const mk = (x = {}) => HP.buildPlan({...prof, ...x}, today), base = mk();
+  const runsLike = (pl, {wk = .96, rpe = 6, easyDrift = 0, hr = 145, from = "2026-10-24", extra = {}} = {}) => {
+    const out = []; let n = 0;
+    for (const w of pl.weeks) for (const d of w.days){ if (d.date >= today || d.date < from) continue; d.sessions.forEach(s => {
+      if (s.type === "workout" && !s.base && HP.PACE_KEYS.includes(s.k)){ const t = Math.round(pl.P[s.k] * wk), e = Math.round(pl.P.E[0]);
+        const laps = [[1609.34, e], [1609.34, t], [1609.34, t], [1609.34, e]]; out.push({id: "w" + n++, date: d.date, type: "run", mi: 4, minutes: Math.round((2 * e + 2 * t) / 60), laps, rpe, source: "garmin", ...extra}); }
+      else if (s.type === "easy" || s.type === "long"){ const k = HP.daysBetween(from, d.date) / 7, pc = (pl.P.E[0] + pl.P.E[1]) / 2 * (1 - easyDrift * k), mi = s.mi || 4;
+        out.push({id: "e" + n++, date: d.date, type: "run", mi, minutes: Math.round(mi * pc / 60), avg_hr: hr, source: "garmin", ...extra}); }
+    }); }
+    return out;
+  };
+  const fast = runsLike(base), A = HP.applyAuto(mk(), fast, today);
+  t(A.P.M < A.P0.M && A.P.E[0] < A.P0.E[0] && A.P.I < A.P0.I && A.pred.half < A.pred0.half, "workouts 4% under target at a comfortable effort make every pace faster");
+  t(A.auto.changes.length >= 2 && A.auto.changes.every(c => c.to >= c.from * (1 - .015) - .01), "paces move at most 1.5% faster in a week (" + A.auto.changes.length + " weekly updates)");
+  t(A.auto.changes.every(c => HP.dow(c.date) === 0 && c.date > prof.built), "training updates land on Mondays, after the day the plan was set up");
+  t(/workouts came in faster/.test(A.auto.last.why), "the note says why: " + A.auto.last.why);
+  t(A.P.M >= A.P0.M * (1 - .08), "never more than 8% faster without a race");
+  const B = HP.applyAuto(A, fast, today);
+  t(B.P.M === A.P.M && B.P0 === A.P0, "running it again with the same runs gives the same paces (no compounding)");
+  const off = HP.applyAuto(mk({autoPace: false}), fast, today);
+  t(off.P.M === off.P0.M && off.auto.on === false, "profile.autoPace false keeps the setup paces");
+  const none = HP.applyAuto(mk(), [], today);
+  t(none.P.M === none.P0.M && !none.auto.last, "no runs: paces stay as set up");
+  const goalP = HP.applyAuto(mk({goalSec: 6300}), fast, today);
+  t(goalP.P.G === goalP.P0.G, "a typed goal time keeps its goal pace");
+  // slower and tired
+  const slow = HP.applyAuto(mk(), runsLike(base, {wk: 1.05, rpe: 9}), today);
+  t(slow.P.M > slow.P0.M && /slower than target/.test(slow.auto.last.why), "workouts 5% over target at 9/10 ease the paces");
+  t(slow.auto.changes.every(c => c.to <= c.from * 1.02 + .01), "easing is at most 2% a week");
+  // easy runs only, faster at the same heart rate
+  const hrOnly = runsLike(base, {wk: 1, easyDrift: .01}).filter(a => a.id[0] === "e");
+  const H = HP.applyAuto(mk(), hrOnly, today);
+  t(H.P.M < H.P0.M && /same heart rate/.test(H.auto.last.why), "easy runs getting quicker at the same heart rate tighten paces");
+  const H2 = HP.applyAuto(mk(), runsLike(base, {wk: 1, easyDrift: 0}).filter(a => a.id[0] === "e"), today);
+  t(H2.P.M === H2.P0.M, "steady easy runs at the same heart rate change nothing");
+  // bad data is ignored
+  const tm = HP.applyAuto(mk(), runsLike(base, {extra: {venue: "treadmill"}}), today);
+  t(tm.P.M === tm.P0.M, "treadmill runs are ignored");
+  const hilly = HP.applyAuto(mk(), runsLike(base, {extra: {elev_ft: 900}}), today);
+  t(hilly.P.M === hilly.P0.M, "hilly runs (over 50 ft per mile) are ignored");
+  const glitch = HP.applyAuto(mk(), runsLike(base, {wk: .4}), today);
+  t(glitch.P.M === glitch.P0.M, "reps at an impossible pace (GPS glitch) are ignored");
+  const dup = fast.concat(fast.map(a => ({...a, id: "s" + a.id, source: "strava"})));
+  t(HP.applyAuto(mk(), dup, today).P.M === A.P.M, "a run synced from both Garmin and Strava counts once");
+  const before = HP.applyAuto(mk({built: "2026-11-30"}), fast, today);
+  t(before.P.M === before.P0.M, "runs from before the plan was set up don't count");
+  const walks = HP.applyAuto(mk(), hrOnly.map(a => ({...a, minutes: Math.round(a.mi * 19)})), today);
+  t(walks.P.M === walks.P0.M, "walks and stop-start runs are ignored");
+  // races and time trials
+  const sat = "2026-11-28", race = (x) => ({id: "r1", date: sat, type: "run", mi: 3.12, minutes: 22, name: "Turkey Trot", tag: "race", source: "garmin", ...x});
+  const R = HP.applyAuto(mk(), [race()], today), want = HP.riegel(22 * 60, 3.107, 26.219) / 26.219;
+  t(Math.abs(R.P.M - want) < .5 && R.auto.last.date === "2026-11-29" && /5K in 22:00/.test(R.auto.last.why), "a 22:00 5K race resets fitness the next day, past the weekly cap (marathon pace " + HP.fmtPace(R.P.M) + ")");
+  t(HP.applyAuto(mk(), [race({tag: null, name: "Morning run"})], today).P.M === base.P.M, "a fast run that isn't a race doesn't reset fitness");
+  const slowRace = HP.applyAuto(mk(), [race({minutes: 26})], today);
+  t(slowRace.P.M > base.P.M && slowRace.P.M <= base.P.M * 1.05 + .01, "a slower race eases paces by half the gap, at most 5%");
+  t(HP.applyAuto(mk(), [race({minutes: 15})], today).P.M === base.P.M, "a race result more than 20% off is treated as bad data");
+  t(HP.applyAuto(mk(), [{id: "x", date: "2026-11-29", type: "run", mi: 13.15, minutes: 105, name: "Half marathon race", source: "strava"}], today).P.M < base.P.M, "a half marathon named as a race counts (1:45 beats the 1:50 prediction)");
+  // no watch: effort only
+  const feel = runsLike(base).filter(a => a.id[0] === "w").map(a => ({...a, laps: null, avg_hr: null, rpe: 3}));
+  const F = HP.applyAuto(mk(), feel, today);
+  t(F.P.M < F.P0.M && /felt easier/.test(F.auto.last.why), "with no watch, workouts that felt easy (3/10) nudge paces faster");
+  // feedback grades against the new paces, so the old per-workout nudge doesn't double up
+  const sum = o => Object.values(o).reduce((x, v) => x + Math.abs(v), 0), fbk = HP.feedback(A, fast, today), fb0 = HP.feedback(mk(), fast, today);
+  t(sum(fbk.offs) < sum(fb0.offs), "after the update, the per-workout nudges shrink instead of stacking on top (" + JSON.stringify(fbk.offs) + " vs " + JSON.stringify(fb0.offs) + " before)");
+  // multisport plans keep working
+  const tri = HP.buildPlan({goal: "tri_olympic", raceDate: "2027-04-11", days: [0, 1, 3, 5, 6], longDay: 6, hours: 6, weekly: 15, start: "2026-10-26", built: "2026-10-26"}, today);
+  t(HP.applyAuto(tri, [], today).P.G === tri.P.T, "a triathlon plan with no runs keeps its paces");
+}
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
