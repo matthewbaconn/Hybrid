@@ -156,8 +156,9 @@ section{border-top:1px solid var(--line)}
 .ticks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .ticks li{padding-left:26px;position:relative}
 .ticks li::before{content:"";position:absolute;left:3px;top:.42em;width:5px;height:10px;border:solid var(--c);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-.screen{justify-self:center;width:min(300px,78vw);border-radius:38px;padding:9px;background:#241819;box-shadow:0 0 0 1px #3d2a2b,0 40px 80px -30px rgba(0,0,0,.9)}
-.screen img{border-radius:30px;width:100%;height:auto;aspect-ratio:640/1385;background:var(--raise)}
+.screen{position:relative;justify-self:center;width:min(290px,74vw);border-radius:50px;padding:8px;background:#0b0708;box-shadow:inset 0 0 0 1.5px #6b5455,inset 0 0 0 4px #0b0708,0 60px 90px -40px #000,0 24px 60px -30px rgba(190,56,62,.45)}
+.screen::before,.screen::after{content:"";position:absolute;width:3px;border-radius:3px;background:#4a3839}.screen::before{left:-2px;top:20%;height:58px}.screen::after{right:-2px;top:26%;height:88px}
+.screen img{border-radius:42px;width:100%;height:auto;aspect-ratio:640/1385;background:var(--raise)}
 @media (min-width:1001px){
 .how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .tabs{grid-column:1/-1}
@@ -264,7 +265,7 @@ footer a:hover{color:var(--ink)}
  </div>
  <p class="spots" id="founding">Free for life for the first 100 members, including anything paid we add later. <strong id="fspots">Spots are limited.</strong> Ends Jan 1, 2027.</p>
  </div>
- <figure class="week" aria-labelledby="week-cap">
+ <figure class="week" data-style="flow" aria-labelledby="week-cap">
  <div class="pick" id="pick" role="group" aria-label="See a sample week for a goal"><span>See a week for</span>
   <button type="button" aria-pressed="true" data-g="half">Half marathon</button><button type="button" aria-pressed="false" data-g="5k">5K</button><button type="button" aria-pressed="false" data-g="marathon">Marathon</button><button type="button" aria-pressed="false" data-g="hyrox">HYROX</button><button type="button" aria-pressed="false" data-g="tri_sprint">Triathlon</button><button type="button" aria-pressed="false" data-g="fit-maintain">Get fitter</button>
  </div>
@@ -502,34 +503,6 @@ fetch("/founding/partners.json").then(function(r){ return r.ok ? r.json() : null
 })();
 </script>
 <script>
-/* Hero: the sample week follows the goal picked; the main button opens a plan for it. */
-(function(){
-  var W = {
-    half: ["A sample week from a half marathon plan with two lifts and pickleball on Thursday.", [["Easy run","3 mi",31,"easy"],["Lower body","45 min",45,"lift"],["6×400 m","40 min",40,"work"],["Pickleball","counts",60,"other"],0,["Long run","5 mi",58,"long"],["Upper body","35 min",35,"lift"]]],
-    "5k": ["A sample week from a first 5K plan with one lift and yoga on Sunday.", [["Easy run","2 mi",25,"easy"],["Full body","40 min",40,"lift"],["8×200 m","30 min",30,"work"],0,["Easy run","2 mi",25,"easy"],["Long run","4 mi",45,"long"],["Yoga","counts",50,"other"]]],
-    marathon: ["A sample week from the middle of a marathon plan with one leg day.", [0,["5×1 mi","60 min",55,"work"],["Easy run","5 mi",48,"easy"],["Lower body","40 min",40,"lift"],["Easy run","4 mi",40,"easy"],["Long run","14 mi",60,"long"],["Recovery run","3 mi",30,"easy"]]],
-    hyrox: ["A sample HYROX week: running, stations and two lifts.", [["Run + sleds","50 min",50,"work"],["Lower body","45 min",45,"lift"],["Easy run","4 mi",40,"easy"],["Rows + wall balls","40 min",40,"other"],0,["HYROX sim","60 min",60,"long"],["Upper body","35 min",35,"lift"]]],
-    tri_sprint: ["A sample Olympic triathlon week with a brick run on Sunday.", [["Swim","1,500 yd",35,"other"],["Bike intervals","60 min",55,"work"],["Easy run","4 mi",40,"easy"],["Strength","35 min",35,"lift"],0,["Long ride","2 hr",60,"long"],["Brick run","3 mi",30,"easy"]]],
-    "fit-maintain": ["A sample week for getting fitter with no race: lifts, easy runs and a weekend hike.", [["Full body","40 min",40,"lift"],["Walk-run","25 min",25,"easy"],0,["Upper body","35 min",35,"lift"],["Easy run","2 mi",25,"easy"],["Hike","counts",60,"other"],0]]
-  };
-  var days = document.getElementById("days"), cap = document.getElementById("week-cap"), go = document.getElementById("herogo"), btns = document.querySelectorAll("#pick button");
-  function show(g){
-    var w = W[g]; if (!w) return;
-    var li = days.children;
-    w[1].forEach(function(s, i){
-      var el = li[i], bar = el.querySelector(".bar"); bar.textContent = "";
-      var b = document.createElement("b"); b.textContent = s ? s[0] : "Rest"; bar.appendChild(b);
-      if (s){ var sp = document.createElement("span"); sp.textContent = s[1]; bar.appendChild(sp); }
-      el.className = "day" + (i === 0 ? " today" : "") + (s ? "" : " rest");
-      el.style.setProperty("--m", s ? s[2] : 10); el.style.setProperty("--c", s ? "var(--" + s[3] + ")" : "none");
-    });
-    cap.textContent = w[0];
-    days.classList.remove("go"); void days.offsetWidth; days.classList.add("go");
-    try { var u = new URL(go.href); u.searchParams.set("goal", g); go.href = u.toString(); } catch(e){}
-    btns.forEach(function(x){ x.setAttribute("aria-pressed", x.dataset.g === g ? "true" : "false"); });
-  }
-  btns.forEach(function(x){ x.addEventListener("click", function(){ show(x.dataset.g); }); });
-})();
 /* How it works: tab and phone screen follow the section in view */
 (function(){
   var tabs = document.querySelectorAll("#tabs a"), copies = document.querySelectorAll(".feat .copy"), screens = document.querySelectorAll(".feat .screen");
@@ -548,6 +521,7 @@ fetch("/founding/partners.json").then(function(r){ return r.ok ? r.json() : null
   b.addEventListener("click", function(e){ e.preventDefault(); if (window.MilesetApply) return MilesetApply.open();
     var s = document.createElement("script"); s.src = "/apply.js"; s.onload = function(){ MilesetApply.open(); }; s.onerror = function(){ location.href = b.href; }; document.head.appendChild(s); }); })();
 </script>
+<script src="/week.js" defer></script>
 <script>/* First-touch source (Nov 27 tracking audit): a visit that lands with ?src=, utm_source, fbclid or an invite ?ref= keeps it
    (this site's localStorage, first one wins) and every "open the app" link carries it, so the app records the real channel
    instead of this page's own tag. No tag: the page's own ?src= stays. Nothing but the tag is stored. tests/src_persist.mjs */
