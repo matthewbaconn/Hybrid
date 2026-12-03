@@ -31,8 +31,8 @@ jobs:
           mkdir -p shots
           (cd /tmp/after && node tests/home_redesign.mjs) | tee shots/tests.txt || echo "TEST FAILED: home_redesign" | tee -a shots/tests.txt
           (cd /tmp/after && node tests/src_persist.mjs) | tee -a shots/tests.txt || echo "TEST FAILED: src_persist" | tee -a shots/tests.txt
-          ROOT=/tmp/before/home OUT=shots/before node tests/site_shots.mjs | tee -a shots/tests.txt
-          AFTER=1 ROOT=/tmp/after/home OUT=shots/after node tests/site_shots.mjs | tee -a shots/tests.txt
+          ROOT=/tmp/before/home OUT=shots/before node tests/site_shots.mjs 2>&1 | tee -a shots/tests.txt
+          AFTER=1 ROOT=/tmp/after/home OUT=shots/after node tests/site_shots.mjs 2>&1 | tee -a shots/tests.txt
       - name: Pictures branch
         if: always()
         run: |
