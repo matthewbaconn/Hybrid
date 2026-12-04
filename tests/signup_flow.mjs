@@ -63,12 +63,14 @@ try {
     await cta.click();
     await page.waitForURL(APP, {timeout: 30000});
     // a visitor from the site goes straight to question 1 (Dec 2); otherwise the welcome page shows first
-    await page.waitForSelector('#s-name, .welcome [data-act="next"]', {timeout: 30000});
-    if (!await page.locator("#s-name").count() && !await page.locator('.welcome [data-act="next"]').count())
+    // Dec 3: a site visitor may open on the Day 1 screen instead; its "Skip" link goes to question 1
+    await page.waitForSelector('#s-name, .welcome [data-act="next"], .d1 [data-act="d1full"]', {timeout: 30000});
+    if (!await page.locator("#s-name").count() && !await page.locator('.welcome [data-act="next"]').count() && !await page.locator('.d1 [data-act="d1full"]').count())
       throw new Error('the app opened without its "Build my free plan" button or the first plan question');
   });
   await run("Build a plan", async () => {
-    if (!await page.locator("#s-name").count()) await page.click('.welcome [data-act="next"]');
+    if (await page.locator('.d1 [data-act="d1full"]').count()) await page.click('.d1 [data-act="d1full"]');
+    else if (!await page.locator("#s-name").count()) await page.click('.welcome [data-act="next"]');
     await page.waitForSelector("#s-name"); await page.fill("#s-name", "Signuptest");
     await page.click('[data-act="next"]');
     await page.waitForSelector("#s-weekly"); await page.click('[data-act="next"]');

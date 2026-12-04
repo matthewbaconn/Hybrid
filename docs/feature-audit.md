@@ -13,7 +13,7 @@ first workout (below).
 
 ## 1. Sign-up and setup
 - Welcome screen with the pitch, Founding 100 spots left, See my Day 1 first, Build my free plan, Create account, Log in, Look around with a sample runner.
-- Day 1 preview before sign-up (Dec 3): a visitor taps a goal (plus a race date for a race), lifting days and a long-run day, sees tomorrow's workout and their first week built by plan.js, then "Save my plan, free for life" (plain "Save my plan" once the live Founding count is 0) opens the normal sign-up with the plan and the ?src= tag carried. Visitors only.
+- Day 1 preview before sign-up (Dec 3): a visitor taps a goal (plus a race date for a race), lifting days and a long-run day, sees tomorrow's workout and their first week built by plan.js, then "Save my plan, free for life" (plain "Save my plan" once the live Founding count is 0) opens the normal sign-up with the plan and the ?src= tag carried. Visitors only. Site visitors (Dec 3): a plan button on milesetapp.com (?go=plan, ?src=home..., a site referrer, or ?goal=5k/10k/half/marathon/fitness without a goal time) opens this Day 1 screen with the goal already tapped; "Skip, answer the full plan questions" goes to question 1 with the goal kept. Lose weight/maintain/build muscle, trail, HYROX, tri, swim, bike and calculator results with a goal time still open on question 1.
 - Sample runner mode: a demo plan with sample workouts and watch data, nothing saved.
 - Website calculator handoff: `?goal=` and `?gt=` pre-fill the goal and goal time.
 - Sign-up source and referral capture (`?src=`, `?ref=`, referring site), sent with sign-up.
@@ -121,6 +121,7 @@ first workout (below).
 - Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
 - Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight); WHOOP and Oura come through Apple Health.
+- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (none live yet): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
 - Weather (Open-Meteo) with city search or your location and your usual run time.
 - Shoes with mileage.
 
