@@ -124,7 +124,7 @@ what the change is, and then when I say yes, it should go right away ... I want 
   main) but does not merge it; it leaves a "Ship gate: pre-checked" comment. Vesper then shows it on HQ Approvals with
   that description, only once every check on that exact commit is green. Anything red never reaches him: it goes back
   to the product lead.
-- His Face ID in HQ merges it straight away. If main moved since the test, Vesper brings it up to date and every
+- His owner passcode in HQ merges it straight away. If main moved since the test, Vesper brings it up to date and every
   check runs again first; a failure goes back to the worker with a PR comment and an HQ note, nothing deploys. After
   the deploy, the live smoke test, the nightly check and the daily sign-up test run; if one fails, Vesper asks for the
   rollback at once and tells him in HQ.
@@ -176,7 +176,7 @@ have to do this constantly ... only ask me when you need to spend money or you'r
   safely on its own, it's internal and ships alone. If it needs the upgrade first, put a line
   `Waits for vesper-relay #<n>` in its body instead of NEEDS MATTHEW; the gate holds it until #<n> is installed (his
   install tap is the one yes), then ships it.
-- Protected Vesper installs and security code keep his Face ID exactly as before.
+- Protected Vesper installs and security code keep his owner passcode (asked per approval in HQ) in place of the old Face ID.
 
 **Still ask first** for:
 - anything that spends money (Meta Ads budgets, new ad spend, paid plans or services)
