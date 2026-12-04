@@ -208,6 +208,13 @@ Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one time
 - Hygiene: suggest `/clear` when switching between coding and marketing work, and `/mcp` to switch off
   Buffer/Meta Ads while coding.
 
+## Master directive (Dec 1): shared worker rules
+The full shared rules live in vesper-relay vesper/CLAUDE.md "Master directive (Dec 1, 2026)". One rule that applies to the nightly audit
+(Matthew, Dec 4, 2026: "build upgrades only on Sundays (ET) or after a night where the audit found a failure; other nights just add
+ranked ideas to ceo/improvements.md"): it overrides item 11 UPGRADES in the audit's own prompt. The audit still fixes failures every
+night, but builds new upgrades only on Sundays (America/New_York) or after a night where it found a failure. Other nights it adds its
+ideas, ranked, to ceo/improvements.md and builds nothing.
+
 ## Feature audit and previews (Matthew, Dec 1, 2026)
 - `docs/feature-audit.md` lists every feature Mileset has. Read it before pitching or building anything: never pitch
   what it lists, and update it in the same PR when a feature ships or goes away (keep its scout-have block true).
