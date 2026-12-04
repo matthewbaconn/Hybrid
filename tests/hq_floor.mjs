@@ -61,10 +61,11 @@ const FACE = pw => { window.__pwAsks = 0; window.__pwSeen = [];
     .observe(document, {childList: true, subtree: true}); };
 // Dec 3: HQ never sends the passcode: a change carries pc = {m, r}, made in the browser from the passcode and Vesper's
 // public salts (pc_kdf in the heartbeat). faceCheck checks every sealed command the way Vesper does (tests/hq_pc.mjs).
-const faceCheck = async (page, cs, pw) => { const tiers = await page.evaluate(cs => cs.map(c => HQ.tier(c)), cs);
-  const ch = cs.filter((c, i) => tiers[i] === 2 && !["install", "hold", "decline"].includes(c.t)), seen = await page.evaluate(() => ({ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}));
-  return {n: ch.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
-    reads: cs.filter(c => (c.t === "read" || c.t === "hold") && ("pw" in c || "pc" in c || c.pk)).length, ...seen}; };
+// Dec 4: only approvals (HQ.needsPw) carry it; every other command (lights, devices, reads, hold, focus...) carries none.
+const faceCheck = async (page, cs, pw) => { const need = await page.evaluate(cs => cs.map(c => HQ.needsPw(c)), cs);
+  const ch = cs.filter((c, i) => need[i]), fr = cs.filter((c, i) => !need[i]), seen = await page.evaluate(() => ({ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}));
+  return {n: ch.length, free: fr.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
+    reads: fr.filter(c => "pw" in c || "pc" in c || c.pk).length, ...seen}; };
 
 async function run(name, ctxOpt, phone){
   const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", telBreaker = false, noSignal = false;
@@ -242,8 +243,8 @@ async function run(name, ctxOpt, phone){
   check(cmds.some(c => c.t === "capture" && /scrubs/.test(c.text)) && /pick up scrubs/.test(await page.innerText("#views")), T("quick capture goes to Vesper and shows in the list"));
   await page.waitForFunction(() => /Completed/i.test(document.querySelector("#views").textContent), null, {timeout: 9000}).catch(() => {});
   check(/Completed/i.test(await page.innerText("#views")), T("quick capture shows its status badge (completed after approval)"));
-  // a network failure on the first try: a change that needs the passcode is sealed once, never queued or resent, and says so
-  dropNext = "capture"; const c0 = cmds.length, q0 = reqs.length; await page.fill("#cap", "renew parking pass"); await page.click("[data-capture]");
+  // a network failure on the first try: an approval that needs the passcode is sealed once, never queued or resent, and says so
+  dropNext = "ship"; const c0 = cmds.length, q0 = reqs.length; await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4"));
   await page.waitForFunction(() => /didn't reach Vesper/.test((document.querySelector("#toasts") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
   await page.waitForTimeout(1500);
   const tries = reqs.slice(q0).filter(r => r.body && /"d":"in"/.test(r.body)).map(r => JSON.parse(r.body));
@@ -448,10 +449,10 @@ async function run(name, ctxOpt, phone){
   check(reqs.every(r => /^https:\/\/(api\.github\.com|raw\.githubusercontent\.com|hybrid-api\.hybridapp\.workers\.dev)\//.test(r.u)), T("only Vesper's feeds, GitHub and the Mileset API are contacted"));
   check(reqs.filter(r => r.body).every(r => r.u.endsWith("/api/hq/box/" + BOX) && /^\{"d":"in","cid":"[0-9a-f-]{36}","iv":"[\w-]+","ct":"[\w-]+"\}$/.test(r.body)), T("the only writes are sealed envelopes to the HQ mailbox"));
   // fallback when the mailbox isn't deployed yet
-  boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.click('#focus [data-m="' + (await page.getAttribute('#focus [data-m="normal"]', "aria-pressed") === "true" ? "class" : "normal") + '"]'); await page.waitForTimeout(1200);
+  boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.waitForTimeout(1200);
   check(/can't go through yet/.test(await page.innerText("#toasts")) && !/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a passcode change says it can't go through (never copied for Telegram)"));
   { const f = await faceCheck(page, cmds, PW);
-    check(f.n >= 3 && f.bad === 0 && f.reads === 0, T(`every change sent from the floor carries an answer made from the owner passcode (never the passcode) inside the sealed command; reads and hold send none (${f.n} changes, ${f.bad} wrong)`));
+    check(f.n >= 1 && f.free >= 5 && f.bad === 0 && f.reads === 0, T(`only approvals from the floor carry an answer made from the owner passcode; capture, agenda, budget, focus, reads and hold send none (${f.n} approvals, ${f.free} others, ${f.bad} wrong)`));
     check(f.ok, T("every passcode prompt from the floor is a password field with autocomplete off")); }
   check(cErr.length === 0, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await ctx.close(); }

@@ -9,6 +9,7 @@ const FIELDS = ["act", "budget", "day", "end", "id", "key", "mode", "n", "name",
 export const testKdf = () => ({alg: "PBKDF2-SHA256", it: 100000, vs: crypto.randomBytes(16).toString("base64"), rs: crypto.randomBytes(16).toString("base64")});
 export function pcText(c){ let lines;
   if (c.t === "approve") lines = (Array.isArray(c.signs) ? c.signs : []).map(String).sort();
+  else if (c.t === "decline") lines = (Array.isArray(c.ids) ? c.ids : []).slice(0, 50).map(String).sort();   // Dec 4: = hqbox.py approvals_cmd decline
   else if (c.t === "addkey") lines = [String(c.name || "").trim().toUpperCase() + "|" + crypto.createHash("sha256").update(String(c.value)).digest("hex")];
   else lines = FIELDS.filter(k => typeof c[k] === "string" || (typeof c[k] === "number" && Number.isFinite(c[k]))).map(k => k + "=" + c[k]).sort();
   return [TAG, String(c.command_id || c.id || ""), String(Math.trunc(+c.ts || 0)), String(c.t || "")].concat(lines).join("\n"); }

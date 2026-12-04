@@ -90,10 +90,11 @@ const FACE = pw => { window.__pwAsks = 0; window.__pwSeen = [];
     .observe(document, {childList: true, subtree: true}); };
 // Dec 3: HQ never sends the passcode: a change carries pc = {m, r}, made in the browser from the passcode and Vesper's
 // public salts (pc_kdf in the heartbeat). faceCheck checks every sealed command the way Vesper does (tests/hq_pc.mjs).
-const faceCheck = async (page, cs, pw) => { const tiers = await page.evaluate(cs => cs.map(c => HQ.tier(c)), cs);
-  const ch = cs.filter((c, i) => tiers[i] === 2 && !["install", "hold", "decline"].includes(c.t)), seen = await page.evaluate(() => ({ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}));
-  return {n: ch.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
-    reads: cs.filter(c => (c.t === "read" || c.t === "hold") && ("pw" in c || "pc" in c || c.pk)).length, ...seen}; };
+// Dec 4: only approvals (HQ.needsPw) carry it; every other command (lights, devices, reads, hold, focus...) carries none.
+const faceCheck = async (page, cs, pw) => { const need = await page.evaluate(cs => cs.map(c => HQ.needsPw(c)), cs);
+  const ch = cs.filter((c, i) => need[i]), fr = cs.filter((c, i) => !need[i]), seen = await page.evaluate(() => ({ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}));
+  return {n: ch.length, free: fr.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
+    reads: fr.filter(c => "pw" in c || "pc" in c || c.pk).length, ...seen}; };
 
 async function run(name, ctxOpt, phone){
   PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
@@ -464,14 +465,19 @@ async function run(name, ctxOpt, phone){
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
   check(await page.locator("#tools .row").count() === 22 && /Count members with no first workout/.test(await txt("#tools")) && /Stage the \$5\.00\/day Meta ad/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")) && !/_/.test(await txt("#tools")), T("System: every Vesper tool in plain words with a live status"));
   check(/Mac/.test(await txt("#devices")) && /Stark/.test(await txt("#devices")) && /Govee/.test(await txt("#devices")) && /Live/.test(await txt("#mailbox")), T("System: device controls and the encrypted mailbox"));
-  const n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(1200);
+  // Dec 4 (Matthew: the passcode is ONLY for Approvals): the lights and device controls never ask for it
+  const a00 = await page.evaluate(() => window.__pwAsks), n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(1200);
   check(cmds.length === n0 + 1 && /control_govee/.test(cmds[cmds.length - 1].text), T("a device button only asks Vesper (which confirms before anything runs)"));
+  check(await page.evaluate(() => window.__pwAsks) === a00 && !("pc" in cmds[cmds.length - 1]) && !("pw" in cmds[cmds.length - 1]) && !(await page.$("#pw-ov")),
+        T("Govee lights on: sent at once with no passcode prompt and no passcode answer"));
+  { const a1 = await page.evaluate(() => window.__pwAsks), n1 = cmds.length; await page.click('[data-govee=off]'); await page.waitForTimeout(1200);
+    check(cmds.length === n1 + 1 && /control_govee/.test(cmds[n1].text) && await page.evaluate(() => window.__pwAsks) === a1, T("Govee lights off: no passcode prompt either")); }
   { const f = await faceCheck(page, cmds, PW);
-    check(f.n >= 3 && f.bad === 0 && f.reads === 0 && f.asks >= 1, T(`every change sent from HQ carries an answer made from the owner passcode (never the passcode) inside the sealed command; reads and hold send none (${f.n} changes, ${f.bad} wrong)`));
+    check(f.free >= 2 && f.bad === 0 && f.reads === 0, T(`only approvals carry an answer made from the owner passcode; lights, devices, reads and hold send none (${f.n} approvals, ${f.free} others, ${f.bad} wrong)`));
     check(f.ok, T("every passcode prompt from HQ is a password field with autocomplete off"));
     const a0 = await page.evaluate(() => window.__pwAsks), n1 = cmds.length; await page.evaluate(() => { window.__pwNo = true; });
-    await page.click('[data-govee=off]'); await page.waitForTimeout(400);
-    check(cmds.length === n1 && await page.evaluate(() => window.__pwAsks) === a0 + 1, T("cancelling the passcode prompt sends nothing"));
+    await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.waitForTimeout(400);
+    check(cmds.length === n1 && await page.evaluate(() => window.__pwAsks) === a0 + 1, T("a SHIP IT asks for the passcode, and cancelling the prompt sends nothing"));
     const st = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(HQ.S.out) + document.documentElement.outerHTML);
     check(!st.includes("test-only-passcode-Zq81"), T("the passcode is not left in the page or in storage")); }
   await page.click("#rawfeed summary"); await page.fill("#q", "timeout"); await page.waitForTimeout(100);

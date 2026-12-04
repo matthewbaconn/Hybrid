@@ -211,9 +211,20 @@ let toastFn = () => {}; const toast = (t, kind) => toastFn(t, kind);
 // action: never remembered, never kept in storage, and dropped as soon as the answer is made.
 // Vesper checks it (vesper/passcode.py) and says plainly when it is wrong or locked. These commands live in memory only:
 // never written to this device's storage, never queued offline, never copied for Telegram (a key's value is dropped once sent).
-const PW_FREE = ["install", "hold", "decline"];             // install keeps its own gate; hold and decline only stop things (SHIP IT needs the passcode)
-/** true when this command must carry the passcode: approve, addkey and every other change (Tier 2). Reads and defers don't. */
-const needsPw = cmd => cmd.t === "approve" || cmd.t === "addkey" || (tier(cmd) === 2 && !PW_FREE.includes(cmd.t));
+// Dec 4 (Matthew: "the owner password should be required ONLY for HQ Approvals: approving or rejecting installs, SHIP ITs
+// and approval cards. Every other HQ action (Govee lights, device controls, refresh buttons, views, etc.) must work with no
+// password prompt"). Mirrors vesper/hqbox.py needs_pw: these run on the HQ key alone, as before Dec 1. Vesper still puts
+// anything they'd need his OK for on the Approvals list. Hold stays free: a stop must work even with the passcode locked.
+const PW_FREE = ["read", "defer", "install", "hold", "rollback", "block", "agenda", "agent", "focus", "capture", "text", "budget"];
+// typed text that is itself an approval decision: HQ's "Approved/Rejected in HQ: ..." echo of a card, "greenlight 11", "greenlight posts"
+// (= vesper/hqbox.py text_gated: HQ_ECHO, command.GREENLIGHT, command.GREENLIGHT_POSTS)
+const PW_TEXT = [/^\s*(Approved|Rejected) in HQ\s*:/i, /^\s*green\s*-?\s*light\s*#?\s*(3[1-3]|2[1-5]|1[123]|[123])\s*[.!]*\s*$/i,
+  /^\s*(?:green\s*-?\s*light|approve)\s+(?:all\s+|the\s+)?(?:complaint\s+)?posts\s*[.!]*\s*$/i];
+/** true when this command must carry the passcode: approving or rejecting (approve, decline, SHIP IT, releasing a hold,
+ *  greenlights, the staged ad, a card's Approved/Rejected echo), plus a key, a member action and raising the spend cap.
+ *  A type HQ doesn't know is asked for too (Vesper refuses it without). Everything else never asks. */
+const needsPw = cmd => !PW_FREE.includes(cmd.t) || (cmd.t === "budget" && cmd.op === "cap")
+  || (cmd.t === "text" && PW_TEXT.some(r => r.test(String(cmd.text || "").trim())));
 const PC_TAG = "mileset-hq-approve-v1", PC_WAIT = "Vesper hasn't sent its passcode settings yet (or the passcode isn't set). Try again in a minute.";
 const PC_FIELDS = ["act", "budget", "day", "end", "id", "key", "mode", "n", "name", "op", "start", "text", "title", "uid", "v", "val", "what", "who"];   // = vesper/hqbox.py PC_FIELDS
 const pcOk = k => !!(k && k.alg === "PBKDF2-SHA256" && Number.isInteger(k.it) && k.it >= 100000 && k.it <= 5e6 && typeof k.vs === "string" && typeof k.rs === "string" && k.vs && k.rs);
@@ -228,6 +239,7 @@ const pcEnc = t => new TextEncoder().encode(t);
 /** the exact text Vesper checks for this command (vesper/approvals.py challenge_text + hqbox.py pc_text) */
 async function pcText(c){ let lines;
   if (c.t === "approve") lines = (Array.isArray(c.signs) ? c.signs : []).map(String).sort();
+  else if (c.t === "decline") lines = (Array.isArray(c.ids) ? c.ids : []).slice(0, 50).map(String).sort();   // Dec 4: rejecting needs it too
   else if (c.t === "addkey") lines = [String(c.name || "").trim().toUpperCase() + "|" + pcHex(await crypto.subtle.digest("SHA-256", pcEnc(String(c.value))))];
   else lines = PC_FIELDS.filter(k => typeof c[k] === "string" || (typeof c[k] === "number" && Number.isFinite(c[k]))).map(k => k + "=" + c[k]).sort();   // a decimal as String(7.5) == Python repr(7.5)
   return [PC_TAG, String(c.command_id || c.id || ""), String(Math.trunc(+c.ts || 0)), String(c.t || "")].concat(lines).join("\n"); }
@@ -270,7 +282,7 @@ function askPasscode(what){
     ov.querySelector(".pw-no").addEventListener("click", () => close(null));
     ov.addEventListener("click", e => { if (e.target === ov) close(null); });
     document.body.appendChild(ov); inp.focus(); }); }
-/** Send one Approvals command (approve, decline, addkey). It lives in memory only. The passcode is asked inside the tap and
+/** Send one Approvals command (approve, decline, addkey; each needs the passcode). It lives in memory only. The passcode is asked inside the tap and
  *  rides inside the sealed command. Resolves to the record, or null when nothing was sent (cancelled, offline, no link). */
 async function sendSigned(cmd, label){
   if (!keyStr() || !crypto.subtle){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
