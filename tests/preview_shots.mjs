@@ -45,7 +45,9 @@ async function wizard(p, toBody){   // a new member building a 10K plan; stops a
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
   if (toBody) return;
   await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "30"); await p.fill("#s-w", "160");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000}); await p.click('[data-act="next"]');
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000});
+  if (toBody === "week") return;   // stop on the last step (Lay out your week, start day)
+  await p.click('[data-act="next"]');
 }
 // a half-marathon member whose plan workouts came in about 5% faster than target at 6/10 effort, with a pace update in the
 // last 6 days so the Today card shows (paces scene; the same member as tests/auto_paces.mjs)
@@ -80,6 +82,23 @@ const SCENES = {
     const {p, ctx} = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
     await wizard(p, true); await show(p, 'label[for="s-ft"]');
     await shot(p, "setup-your-body-" + view);
+    await ctx.close();
+  },
+  // the sign-up path of a signed-out visitor (Dec 3, Day 1 preview). On main: the welcome page, then the plan questions, then the account form.
+  // On the change: the welcome page with "See my Day 1 first", the three taps, and tomorrow's workout before any account. Test data only.
+  async visitor(view){
+    const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage();
+    await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/founding" ? {left: 80} : {ok: true}}); });
+    await p.goto("http://localhost:" + PORT + "/?src=preview"); await p.waitForSelector(".welcome h1"); await p.waitForTimeout(800);
+    await shot(p, "visitor-welcome-" + view);
+    if (await p.$('[data-act="d1"]')){
+      await click(p, '[data-act="d1"]'); await click(p, '[data-act="d1pick"][data-k="goal"][data-v="half"]'); await click(p, '[data-act="d1pick"][data-k="lifts"][data-v="3"]'); await click(p, '[data-act="d1pick"][data-k="longDay"][data-v="5"]');
+      await shot(p, "visitor-three-taps-" + view);
+      await click(p, '[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(700); await shot(p, "visitor-day1-" + view);
+    } else {
+      await click(p, '[data-act="next"]'); await p.waitForSelector("#s-date", {timeout: 8000}); await shot(p, "visitor-first-question-" + view);
+    }
     await ctx.close();
   },
   // the reminder sheet right after a first plan is built, and Settings > Notifications
@@ -126,6 +145,24 @@ const SCENES = {
     await shot(p, "activities-export-" + view);
     if (has){ await p.evaluate(() => { try { Object.defineProperty(navigator, "canShare", {value: undefined, configurable: true}); } catch(e){} });
       await click(p, "[data-act=actcsv]"); await p.waitForTimeout(900); await shot(p, "activities-export-done-" + view); }
+    await ctx.close();
+  },
+  // Pick your start day (Dec 3): Today and the Plan tab for a member whose plan starts Jan 1, then the start question on the
+  // last step of changing the plan
+  async startday(view){
+    const j1 = (+today.slice(0, 4) + 1) + "-01-01", m1 = add(j1, -dw(j1));
+    const prof = {...REST, raceDate: add(j1, 70), days: [1, 3, 5], longDay: 5, start: m1, startOn: j1};
+    const {p, ctx} = await page(view, me(prof), {"hy-nask": String(Date.now())});
+    if (await p.$(".startcard")) await show(p, ".startcard");
+    await shot(p, "start-today-" + view);
+    await click(p, '#tabbar [data-tab="plan"]'); await p.waitForTimeout(800); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
+    await shot(p, "start-plan-tab-" + view);
+    // Settings > Race, training days and lifting: Next through the saved answers to the last step and its start question
+    await click(p, '#tabbar [data-tab="today"]'); await p.waitForTimeout(500);
+    await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "edit"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(600);
+    for (let k = 0; k < 4 && !(await p.$("#s-start")) && !(await p.$("#s-week")); k++){ await click(p, '[data-act="next"]'); await p.waitForTimeout(600); }
+    await p.evaluate(() => { const e = document.getElementById("s-start") || document.getElementById("s-week"); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }); await p.waitForTimeout(300);
+    await shot(p, "start-question-" + view);
     await ctx.close();
   },
   // a member whose workouts came in faster than target: Today, then Plan details > Training paces

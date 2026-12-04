@@ -51,6 +51,18 @@ try {
   const post = (body, qs = "", raw) => fetch(API + "/api/garmin/push" + qs, {method: "POST", headers: {"Content-Type": "application/json"}, body: raw !== undefined ? raw : JSON.stringify(body)});
   const acts = () => sql(`SELECT ext_id, name, mi FROM activities WHERE user_id = '${uid}' AND source = 'garmin'`);
   const pulls = (type = "activities") => seen.filter(s => s.method === "GET" && s.path === "/wellness-api/rest/" + type);
+  // Later sections each use their own freshly linked member, so none of them has to wait a minute for g-real's
+  // per-member limit to reset (this test used to sleep about 3 minutes, pushing PR checks past their time limit).
+  const linkFresh = async n => {
+    const email = "gpa-fresh" + n + "-" + Date.now() + "@mileset-test.dev";
+    await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"},
+      body: JSON.stringify({email, password: "garmin-push-test-123", name: "Gpa" + n, agree: true, adult: true})});
+    const id = sql("SELECT id FROM users WHERE email = '" + email + "'")[0].id;
+    sql(`INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) VALUES ('${id}', 'g-real${n}', 'tok-real${n}', 'r', ${far}, '${today}')`);
+    return "g-real" + n;
+  };
+  const g6 = await linkFresh(6), g7 = await linkFresh(7), g9 = await linkFresh(9);
+  ok(sql("SELECT COUNT(*) AS n FROM garmin_links WHERE garmin_user_id IN ('" + [g6, g7, g9].join("','") + "')")[0].n === 3, "three more throwaway members linked Garmin");
 
   // 1. a forged push naming a real linked member: its own data is never stored; the data Garmin itself returns is
   const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, userAccessToken: "made-up"}],
@@ -94,21 +106,19 @@ try {
   ok((await fetch(API + "/api/garmin/push")).status === 200, "a GET (Garmin's check that the address is alive) answers 200");
 
   // 6. prototype pollution (reviewer's PoC): a made-up user id that is a JavaScript property name must change nothing for anyone
-  await sleep(62000);   // the per-member limit resets
   const evs0 = sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0")[0].n;
   const W = "http://127.0.0.1:" + MOCK + "/wellness-api/rest/", t6 = Math.floor(Date.now() / 1000) - 600, win = "?uploadStartTimeInSeconds=" + t6 + "&uploadEndTimeInSeconds=" + (t6 + 300);
   for (const bad of ["__proto__", "constructor", "prototype"]) await post({activities: [{userId: bad, callbackURL: W + "activities" + win}], sleeps: [{userId: bad, callbackURL: W + "sleeps" + win}]});
   await sleep(2500);
   const b6 = pulls("activities").length;
-  await post({activities: [{userId: "g-real"}], sleeps: [{userId: "g-real"}]}); await sleep(3000);
+  await post({activities: [{userId: g6}], sleeps: [{userId: g6}]}); await sleep(3000);
   ok(pulls("activities").length === b6 + 1, "after posts naming __proto__, constructor and prototype, a ping for a real member still pulls normally");
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0")[0].n === evs0, "…and no pull failed (no TypeError in the event log)");
   ok(!seen.some(s => s.q.includes("uploadStartTimeInSeconds=" + t6)), "…and no call was made on the attacker's window");
 
   // 7. a callback window that ended long ago is ignored (the normal window is used)
-  await sleep(61000);
   const old7 = Math.floor(Date.now() / 1000) - 20000, b7 = seen.length;
-  await post({activities: [{userId: "g-real", callbackURL: W + "activities?uploadStartTimeInSeconds=" + old7 + "&uploadEndTimeInSeconds=" + (old7 + 600)}]}); await sleep(2500);
+  await post({activities: [{userId: g7, callbackURL: W + "activities?uploadStartTimeInSeconds=" + old7 + "&uploadEndTimeInSeconds=" + (old7 + 600)}]}); await sleep(2500);
   ok(seen.slice(b7).some(s => s.path === "/wellness-api/rest/activities" && !s.q.includes("uploadStartTimeInSeconds=" + old7)), "a callbackURL window that ended over 2 hours ago is not followed");
 
   // 8. before the secret is set: a record carrying the member's own Garmin access token is stored as a real push; a wrong token is only a ping
@@ -120,9 +130,8 @@ try {
   ok(acts().some(a => a.ext_id === "tok-right") && seen.length === b8, "a record with the member's own userAccessToken is stored, with no call to Garmin");
 
   // 9. forged deregistrations are throttled like every other ping
-  await sleep(61000);
   const b9 = seen.filter(s => s.path === "/wellness-api/rest/user/id").length, c9 = [];
-  for (let i = 0; i < 30; i++) c9.push((await post({deregistrations: [{userId: "g-real"}]})).status);
+  for (let i = 0; i < 30; i++) c9.push((await post({deregistrations: [{userId: g9}]})).status);
   await sleep(3000);
   ok(c9.every(c => c === 200) && seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9 <= 12, "30 forged deregistrations all answer 200 and cost Garmin at most " + (seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9) + " checks");
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }

@@ -402,6 +402,11 @@ button{cursor:pointer}
 .mlist li{align-items:flex-start}.mlist .fi span{display:block}.mtags{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
 .cityrow{display:flex;gap:8px}.cityrow input{flex:1;min-width:0}.cityrow .btn{flex:none;padding:0 12px;font-size:14px}
 .fbanner{display:grid;gap:4px;padding:14px 16px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,#14161C);border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin:4px 0 16px}.fbanner b{font:800 15px var(--f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff}.fbanner span{font-size:14px;color:var(--muted);line-height:1.45}.fbanner strong{color:var(--ink)}
+.chipb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--sunk);color:var(--ink);font:600 15px var(--f-body,inherit);border:1px solid transparent;cursor:pointer}
+.chipb[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:#F3C9CA}
+.opts.days .chipb{min-width:46px;padding:0 10px}
+.d1 .lead{font-size:15px;color:var(--muted);margin:0}.d1date{margin-top:12px}
+.d1day{border-color:var(--accent)}.d1day h3{margin:4px 0 6px;font-size:19px}.d1steps{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
 .fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--accent);padding:4px 9px;border-radius:999px}.fbadge svg{width:13px;height:13px}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
 #app.swiping{will-change:transform;box-shadow:-18px 0 30px rgba(0,0,0,.45)} #app.swipe-settle{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
@@ -1189,7 +1194,9 @@ let calcPick = (() => { try { const q = new URLSearchParams(location.search), g 
 let startPlan = (() => { try { const q = new URLSearchParams(location.search), src = String(q.get("src") || "").toLowerCase();
   let fromSite = false; try { fromSite = /^https:\/\/(www\.)?milesetapp\.com(\/|$)/.test(document.referrer || ""); } catch(e){}
   // A tap on any milesetapp.com page arrives with that page as the referrer, even when the site's first-touch script swapped the tag for the visitor's own channel (src=instagram).
-  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site)([-_]|$)/.test(src); } catch(e){ return false; } })();
+  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site|start)([-_]|$)/.test(src); } catch(e){ return false; } })();
+// ?start=jan1 or ?src=start-jan (the homepage's "Starting in January?" link, Dec 3): the plan builder's start day opens on Jan 1
+const startQ = (() => { try { const q = new URLSearchParams(location.search); return q.get("start") === "jan1" || q.get("src") === "start-jan" ? "jan1" : null; } catch(e){ return null; } })();
 // Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
 // account. Counts only: the step and the visitor's first ?src= tag, nothing about the person, once per step per tab.
 const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
@@ -3180,6 +3187,7 @@ function greeting(p, w){
   if (n === 0) { head = "Race day" + who + "."; sub = "Trust the work. Start slower than you want to."; }
   else if (allDone) { head = "Done for today" + who + "."; sub = "Eat, hydrate, sleep. That's training too."; }
   else if (n != null && n > 0 && n <= 7) { head = n + (n === 1 ? " day" : " days") + " out" + who + "."; sub = "The hay is in the barn. Stay fresh."; }
+  else if (HP.preStart(plan, TODAY)) { head = tod + who + "."; sub = "You're in. Your plan starts " + (HP.startOnOf(plan.profile) === addDays(TODAY, 1) ? "tomorrow" : fmtD(HP.startOnOf(plan.profile))) + "."; }
   else if (!ss.length) { head = "Rest day" + who + "."; sub = lastSport && lastSport.rpe >= 7 ? "After yesterday's " + esc(lastSport.name.toLowerCase()) + ", you earned it." : "Walk, stretch, eat well. Fitness is built today."; }
   else if (r && r.level >= 1 && hard) { head = tod + who + ". Go easy on yourself."; sub = (r.watchOnly ? "Your watch shows a rough night." : "Your check-in says tired.") + " The plan already softened today's " + esc(hard.title.toLowerCase().split(" ·")[0]) + "."; }
   else if (hard && hard.type === "long") { head = "Long run day" + who + "."; sub = "Slow is correct. Bring fuel if it's over 75 minutes."; }
@@ -3290,7 +3298,7 @@ function renderToday(){
       (w ? '<div class="rc-foot"><span>Week ' + w.n + ' of ' + plan.weeks.length + ' · ' + esc(w.phase) + '</span><span>' + pct + '% of the way</span></div>' : '') + '</div>';
   } else if (w) h += '<div class="count"><span class="pill">Week ' + w.n + ' of ' + plan.weeks.length + '</span><span class="pill">' + esc(w.phase) + '</span></div>';
   h += syncLine() + '</section>';
-  if (TODAY < first){ h += '<section class="card"><h2 class="sec-t">Your plan starts ' + fmtD(first) + '</h2><p class="sub">Keep running easy until then. Open the Plan tab to see week 1.</p></section>'; return h; }
+  if (TODAY < first || HP.preStart(plan, TODAY)){ h += startsCard(first); return h; }
   if (TODAY > last){ h += '<section class="card"><h2 class="sec-t">Plan complete</h2><p class="sub">Nice work. Open settings to build your next plan.</p></section>'; return h; }
   const day = dayOf(TODAY), f = fuelFor(p, day, TODAY), e = eaten(TODAY), left = f.cal - e.cal;
   const tile = (scrName, tone, title, big, sub, extra, wide) => '<div class="tl' + (wide ? ' wide' : '') + '" style="--tc:var(--' + tone + ')" data-act="go" data-scr="' + scrName + '"' + (/<button/.test(extra || "") ? '' : ' role="button" tabindex="0"') + '><div class="tt"><i></i>' + title + '<em>›</em></div><b>' + big + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + (extra || '') + '</div>';
@@ -3319,6 +3327,29 @@ function renderToday(){
   if (tm && !(fw && fw.date === addDays(TODAY, 1))){ const tt = dayType(tm); h += '<section class="card"><div class="card-h" style="--tone:var(--muted)">' + ic("cal") + '<span class="lbl">Tomorrow</span></div><div class="mini t-' + tt + '"><div><b>' + esc(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</b><span>' + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>'; }
   return h;
 }
+/* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
+   Monday or, in December, Jan 1, so a visitor waiting for the new year can claim a Founding spot now. ?start=jan1 (the
+   homepage's "Starting in January?" link) picks Jan 1. Until the start day, Today shows when it starts and what Day 1 is. */
+function startChoices(p){
+  const tm = addDays(TODAY, 1), nm = addDays(mondayOf(tm), 7), j1 = (+TODAY.slice(0, 4) + 1) + "-01-01", out = [["today", "Today", TODAY], ["tomorrow", "Tomorrow", tm]];
+  if (daysBetween(TODAY, j1) > 45 || nm !== j1) out.push(["monday", "Next Monday · " + fmtD(nm), nm]);
+  if (daysBetween(TODAY, j1) >= 2 && daysBetween(TODAY, j1) <= 45) out.push(["jan1", "Jan 1 · " + DAYF[dow(j1)].slice(0, 3), j1]);
+  const so = HP.startOnOf(p); if (so && so > TODAY && !out.some(c => c[2] === so)) out.push(["keep", fmtD(so), so]);
+  return out;
+}
+function startPickOf(st){
+  const cs = startChoices(st.p), so = HP.startOnOf(st.p), keep = so && so > TODAY ? (cs.find(c => c[2] === so) || [])[0] : null;
+  return [st.startPick, keep, startQ].find(k => k && cs.some(c => c[0] === k)) || "today";
+}
+function startDateOf(st){ const c = startChoices(st.p).find(x => x[0] === startPickOf(st)); return c && c[2] > TODAY ? c[2] : null; }
+function startsCard(first){
+  const so = HP.startOnOf(plan.profile), day1 = so && so > first ? so : first;
+  let d1 = null; for (let k = 0; k < 14 && !d1; k++){ const d = addDays(day1, k), x = dayOf(d); if (x && x.sessions.length) d1 = {date: d, x}; }
+  return '<section class="card startcard"><div class="card-h" style="--tone:var(--accent)">' + ic("cal") + '<span class="lbl">Day 1 · ' + DAYF[dow(day1)] + ', ' + fmtD(day1) + '</span></div>' +
+    '<h2 class="sec-t">Your plan starts ' + (day1 === addDays(TODAY, 1) ? 'tomorrow' : DAYF[dow(day1)] + ', ' + fmtD(day1)) + '</h2>' +
+    '<p class="sub">You\'re all set. Nothing counts as missed before then.' + (d1 ? ' First up' + (d1.date === day1 ? '' : ' on ' + DAYF[dow(d1.date)]) + ': <b>' + esc(d1.x.sessions.map(s => s.title).join(" + ")) + '</b>.' : '') + '</p>' +
+    '<div class="row"><button class="btn" type="button" data-act="fwsee" data-date="' + day1 + '">' + ic("cal") + 'See week 1</button><button class="linkbtn" type="button" data-act="edit">Change start day</button></div></section>';
+}
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
@@ -3329,7 +3360,7 @@ function renderPlan(){
   w.days.forEach((d, k) => {
     const t = dayType(d);
     h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + TYPE[t] + '</span></header><div class="day-b">' +
-      (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
+      (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
   });
   return h + '</div>';
 }
@@ -3879,10 +3910,12 @@ function renderSetup(){
       '<li><i style="--c:var(--lift)">' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
       '<li><i style="--c:var(--long)">' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Connect Garmin or Strava in the full app.</span></div></li></ul>' +
       (mode !== "account" ? foundBanner() : '') + '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
-        ? '<button class="btn primary block" type="button" data-act="next">Build my free plan</button><button class="btn block" type="button" data-act="authsignup">Create a free account</button><button class="btn block" type="button" data-act="authlogin">Log in</button>'
+        ? '<button class="btn primary block" type="button" data-act="d1">See my Day 1 first</button><button class="btn block" type="button" data-act="next">Build my free plan</button><button class="btn block" type="button" data-act="authsignup">Create a free account</button><button class="btn block" type="button" data-act="authlogin">Log in</button>'
         : '<button class="btn primary block" type="button" data-act="next">Build my plan</button>') +
       '<button class="btn block" type="button" data-act="sample" style="background:transparent">Look around with a sample runner</button></div></section>';
   }
+  if (st.step === -2) return renderD1Ask(st);
+  if (st.step === -3) return renderD1Show(st);
   if (st.step === 4) return header() + '<section class="building view"><div class="spin" aria-hidden="true"></div><h2 class="sec-t">Building your plan…</h2><p class="sub">Setting paces, weeks and strength days.</p></section>';
   const bars = '<div class="steps-bar" aria-hidden="true">' + [0,1,2,3].map(i => '<i class="' + (i <= st.step ? 'on' : '') + '"></i>').join("") + '</div>';
   let body = "";
@@ -3935,6 +3968,7 @@ function renderSetup(){
       '<div class="q"><label for="s-long">' + (fit ? 'Day for a longer session' : mk ? 'Long session day' : 'Long run day') + '</label><select id="s-long">' + p.days.slice().sort((a, b) => a - b).map(d => '<option value="' + d + '"' + (d === p.longDay ? ' selected' : '') + '>' + DAYF[d] + '</option>').join("") + '</select></div>' +
       (feat.liftdays && p.lifts > 0 ? '<div class="q" id="s-liftdays"><span class="ql">Lifting days <small>Optional</small></span><p class="hint" style="margin-top:0">Gym on set days? Pick up to ' + p.lifts + (mk ? ' from your training days' : '') + ' and the plan keeps your lifts there and builds the running around them. Leave blank and we pick.</p>' + optList("liftDays", DAYS.map((d, i) => [i, d]), p.liftDays || [], "checkbox") + '</div>' : '') +
       (fit ? '<div class="q" id="s-cardiodays"><span class="ql">Cardio days <small>Optional</small></span><p class="hint" style="margin-top:0">Pick which training days are for cardio and the plan puts one cardio session on each, with your lifting on the other days. Your longer session is cardio, so it goes on one of these. Leave blank and we pick.</p>' + optList("cardioDays", DAYS.map((d, i) => [i, d]), p.cardioDays || [], "checkbox") + '</div>' : '');
+    body += '<div class="q" id="s-start"><span class="ql">When do you want to start?</span><p class="hint" style="margin-top:0">Claim your spot now and start when it suits you. Days before your start stay empty.</p>' + optList("startPick", startChoices(p).map(c => [c[0], c[1]]), startPickOf(st)) + '</div>';
     body += '<div class="q"><label for="s-city">Where do you usually train? <small>Optional</small></label><small class="hint" style="margin:0">Used for the weather, the best time to run, and heat-adjusted paces.</small>' +
       '<div class="cityrow"><input id="s-city" autocomplete="address-level2" placeholder="City, e.g. Vero Beach, FL" value="' + esc(st.city != null ? st.city : ((wxLoc() || {}).place || "")) + '"><button class="btn" type="button" data-act="sgeo">' + (st.geoBusy ? 'Finding…' : 'Use my location') + '</button></div></div>';
   }
@@ -3997,6 +4031,11 @@ function weekTips(p, fit, word){
   if (new Set(runs.concat(lifts)).size === 7) out.push("No rest day. One day off a week helps your body absorb the training.");
   return out.length ? '<ul class="wktips" id="s-tips">' + out.map(t => '<li>' + esc(t) + '</li>').join("") + '</ul>' : '';
 }
+function readStart(st){   // start day (Dec 3): saved first, so the pick survives an error elsewhere on the step
+  const e = document.querySelector('input[name="startPick"]:checked'); if (e) st.startPick = e.value;
+  const so = startDateOf(st), rd = st.p.goal !== "fitness" && st.p.goal !== "everyday" ? st.p.raceDate : null;
+  return so && rd && so >= rd ? "Your race is " + fmtD(rd) + ". Pick a start day before it." : "";
+}
 function readStep(){
   const st = setup, p = st.p, v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id)); return isFinite(x) ? x : null; };
   const radio = n => { const e = document.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : null; };
@@ -4034,6 +4073,7 @@ function readStep(){
     p.liftExp = radio("liftExp") || p.liftExp;
     if (p.liftDays && !p.ownWeek){ p.liftDays = p.liftDays.slice(0, p.lifts); if (!p.liftDays.length) delete p.liftDays; }
     const be = readBody(p, "s", p.goal !== "everyday"); if (be) return be;   // race and run goals: height and age optional (Dec 1 audit)
+  } else if (st.step === 3 && readStart(st)){ return readStart(st);
   } else if (st.step === 3 && document.getElementById("s-week")){
     const fit = p.goal === "everyday", picks = n => Array.from(document.querySelectorAll('input[name="' + n + '"]:checked')).map(e => +e.value).sort((a, b) => a - b);
     const runs = picks(fit ? "cardioDays" : "days"), lifts = picks("liftDays");
@@ -4074,6 +4114,49 @@ function readStep(){
   return "";
 }
 
+/* Day 1 preview (Matthew approved Dec 3, 2026: "Add the Day 1 preview"; Vesper growth move 9d049451, "Tell visitors what Day 1
+   is before they sign up"; the funnel showed visits and no sign-ups). A signed-out visitor taps a goal, lift days and long-run
+   day (and a race date for a race goal), and sees tomorrow's workout and their first week, built by the real plan.js, before
+   any account. "Save my plan" keeps the same profile as plan first (hp-pending) and opens the normal sign-up, so the ?src= tag
+   (hp-src) and everything else go with it exactly as before. Nothing is sent or saved until they sign up; members never see this. */
+const D1_GOALS = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["fitness", "Run fitter, no race"]];
+function d1Profile(d){
+  const p = Object.assign(blankProfile(), {goal: d.goal, lifts: d.lifts, longDay: d.longDay});
+  p.days = [...new Set(p.days.concat(d.longDay))].sort((a, b) => a - b);
+  if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
+  return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V});
+}
+function d1Chip(k, v, label, on){ return '<button type="button" class="chipb" data-act="d1pick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; }
+function renderD1Ask(st){
+  const d = st.d1 || (st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)}), race = d.goal && d.goal !== "fitness", ok = d.goal && d.lifts != null && d.longDay != null;
+  return header() + '<section class="setup view d1"><h2 class="sec-t">See your Day 1 before you sign up</h2><p class="lead">Three taps. You get tomorrow\'s workout and your first week, built the same way as a member\'s plan.</p>' +
+    '<div class="q"><span class="ql">1. Your goal</span><div class="opts" role="group" aria-label="Your goal">' + D1_GOALS.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' +
+    (race ? '<div class="q d1date"><label for="d1-date">Race date</label><input id="d1-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') + '</div>' +
+    '<div class="q"><span class="ql">2. Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>' +
+    '<div class="q"><span class="ql">3. Your long-run day</span><div class="opts days" role="group" aria-label="Your long-run day">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>' +
+    '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
+    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>Show my Day 1</button></div></section>';
+}
+function renderD1Show(st){
+  const prof = d1Profile(st.d1);
+  let day1 = "";
+  try {
+    const pl = buildPlan(prof), tm = addDays(TODAY, 1);
+    outer: for (const w of pl.weeks) for (const d of (w.days || [])) if (d.date >= tm && (d.sessions || []).length){
+      const lbl = d.date === tm ? "Tomorrow, " + DAYF[dow(d.date)] : DAYF[dow(d.date)] + ", " + fmtD(d.date);
+      day1 = '<section class="card d1day" aria-label="Your Day 1"><div class="card-h"><span class="lbl">Day 1 · ' + esc(lbl) + '</span></div>' + d.sessions.map(x => {
+        const steps = (x.steps || []).slice(0, 6).map(sp => '<li>' + esc(String(Array.isArray(sp) ? sp[0] : sp)) + '</li>').join("");
+        return '<h3>' + esc(String(x.title || "")) + '</h3>' + (steps ? '<ul class="d1steps">' + steps + '</ul>' : '');
+      }).join("") + '</section>';
+      break outer;
+    }
+  } catch(e){}
+  const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
+  return header() + '<section class="setup view d1"><h2 class="sec-t">Here\'s your Day 1</h2>' + day1 + previewWeek(prof) +
+    '<p class="hint">Starts from 15 miles a week and a 6 mile long run. Change anything after you save it.</p>' + foundBanner() +
+    '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
+    '<button class="linkbtn" type="button" data-act="d1back" style="justify-self:center">Change my answers</button></section>';
+}
 /* Preview your hybrid week (Nov 28 leak audit: 409 visits, the account form was the first thing after the plan steps
    and it only said "Your plan is ready"). The visitor sees their real first week, built from the race goal and lifting
    days they just picked, before typing an email. Nothing is sent or saved; any error just hides the preview. */
@@ -4501,7 +4584,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "159";
+const APP_VERSION = "163";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4632,8 +4715,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-03";
+const NEW_ID = "2026-12-03.2";
 const NEWS = [
+  ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
   ["gauge", "Paces that keep up with you", "Your training paces now update from your runs. Every Monday, faster workouts at the same effort or quicker easy runs at the same heart rate tighten them, and slower or harder ones ease them off. A race or time trial counts right away. See what changed, or turn it off, on Training paces.", "t-paces", null, "2026-12-02.3"],
   ["bolt", "Start your first workout today", "Just joined and today is a rest day? The Your first workout card on Today has Do it today: it swaps that workout with today's rest day so you can start now. The Move button puts it back.", null, null, "2026-12-02.2"],
@@ -5101,6 +5185,18 @@ document.addEventListener("click", ev => {
   if (ev.target.classList && ev.target.classList.contains("back")){ closeMenu(); return; }
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
+  if (act === "d1"){ setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
+    const k = a.dataset.k, v = a.dataset.v; d[k] = k === "goal" ? v : +v; setup.err = ""; render(); return; }
+  if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
+    if (!d.goal || d.lifts == null || d.longDay == null) return;
+    if (d.goal !== "fitness" && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
+    setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1back" && setup){ setup.step = -2; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1save" && setup && setup.d1 && API && mode === "none"){
+    const prof = d1Profile(setup.d1); pendingProf = prof; pendingSetup = {step: -3, p: setup.p, d1: setup.d1};
+    try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
+    setup = null; authv = {view: "signup", save: true, name: ""}; render(); window.scrollTo(0, 0); return; }
   if (act === "next"){
     if (setup.step >= 0){ const e = readStep(); if (e){ setup.err = e;
       // keep what they typed (Dec 1): the re-render fills fields from the saved answers, which an error leaves unsaved
@@ -5113,7 +5209,7 @@ document.addEventListener("click", ev => {
     if (mode === "account" && !plan && me && setup.step >= 1 && setup.step <= 3) setupDraft.set(me.id, setup);
     if (setup.step === 4){
       const firstPlan = !plan || !!plan.profile.sample;   // their first real plan: ask for reminders right after (firstRemind)
-      const prof = {...setup.p, start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample;
+      const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
       { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
         prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time delete prof.swaps; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved days   // built: the day they made it, so earlier days that week never read as missed
       // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)

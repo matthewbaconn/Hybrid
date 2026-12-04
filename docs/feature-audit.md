@@ -8,11 +8,12 @@ main (app version 149: index.html, plan.js, api/worker.js, home/, hq/). Update i
 ships or goes away. Vesper's daily feature scout (vesper-relay `vesper/featurescout.py`) and the product lead's gap
 scan read this file and the scout-have block at the bottom, and never pitch what's listed.
 
-**In short: 107 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+**In short: 108 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
 ## 1. Sign-up and setup
-- Welcome screen with the pitch, Founding 100 spots left, Build my free plan, Create account, Log in, Look around with a sample runner.
+- Welcome screen with the pitch, Founding 100 spots left, See my Day 1 first, Build my free plan, Create account, Log in, Look around with a sample runner.
+- Day 1 preview before sign-up (Dec 3): a visitor taps a goal (plus a race date for a race), lifting days and a long-run day, sees tomorrow's workout and their first week built by plan.js, then "Save my plan, free for life" (plain "Save my plan" once the live Founding count is 0) opens the normal sign-up with the plan and the ?src= tag carried. Visitors only.
 - Sample runner mode: a demo plan with sample workouts and watch data, nothing saved.
 - Website calculator handoff: `?goal=` and `?gt=` pre-fill the goal and goal time.
 - Sign-up source and referral capture (`?src=`, `?ref=`, referring site), sent with sign-up.
@@ -31,6 +32,7 @@ first workout (below).
 - Strength and body step: lifting days and experience, height, age, weight, goal weight (with healthy guardrails), sex, daily activity.
 - Lay out your week: a 7-day grid of Run and Lift chips, double days, long-run day, tips.
 - Where do you usually train (city or location) for weather and heat-adjusted paces.
+- Pick your start day on the last step: Today, Tomorrow, Next Monday or Jan 1 (Jan 1 shows from mid-November). Days before it stay empty, Today shows "Your plan starts <date>" with what's first, and morning, bedtime and weekly pushes wait until then. `?start=jan1` or `?src=start-jan` pre-picks Jan 1. Change it in Settings > Race, training days and lifting.
 - Building your plan screen, then "Your plan is saved. Day 1 is on Today."
 - First-plan reminder sheet ("Day 1 is today" with Start Day 1 now, or "Want a reminder?"), with the iPhone Add to Home Screen guide.
 - Day-1 card on Today with Start Day 1 now, See the workout, I did it, Link your watch.
@@ -42,7 +44,7 @@ first workout (below).
 - Weather strip with the best 3 hours to run.
 - Race countdown with week and phase, or week and phase pills.
 - Sync line (Garmin, Strava, notifications).
-- Plan not started and plan complete cards.
+- Plan not started (including a chosen future start day) and plan complete cards.
 - Paused-plan card with I'm back: start today.
 - Source question for older members.
 - AI coach consent card for Garmin members.
@@ -145,7 +147,9 @@ first workout (below).
 
 ## Not member-facing (for reference)
 - Website: home page, race pace, fueling and HYROX calculators, training load check, plan pages (5K beginners, half for lifters, marathon that adapts to sleep, HYROX, triathlon), comparison pages, train together, ambassadors, links, partner club and gym pages.
-- HQ (Matthew only): overview, growth and money, office live board, approvals with Face ID, system and logs.
+- Website ambassador applications: "Apply to be an ambassador" on the home page and /ambassadors#apply opens a short form (name, email, Instagram or TikTok, sport, training); saved by `/api/apply` (spam checks, one per email per 30 days), Matthew gets a push and an email, owner-only `/api/admin/applications` lists them, HQ state counts new ones.
+- Home page sample week: pick a goal (half, 5K, marathon, HYROX, triathlon, get fitter) and the week changes; the main button opens a plan for that goal.
+- HQ (Matthew only): overview, growth and money, office live board, approvals with his owner passcode, system and logs.
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
 ## Not built yet (often asked for elsewhere)
@@ -180,5 +184,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview
 <!-- scout-have:end -->

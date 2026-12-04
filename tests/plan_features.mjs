@@ -231,6 +231,41 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
     t(["E", "M", "H", "T", "I", "R", "G"].every(k => (Array.isArray(P[k]) ? P[k][0] : P[k]) >= 180), g + " typed as " + sec + " s never plans a pace under 3:00/mi");
   }
 }
+// Morning readiness push (Dec 3): personal, real reason, rotates daily, differs between members
+{
+  const r79 = {score: 79, level: 0, watch: ["resting HR below normal"]};
+  const a = HP.morningPush({name: "Matthew", r: r79, sessions: "Strength · lower body", date: "2026-12-03", seed: "u1"});
+  t(/Matthew/.test(a.title + a.body) && / · 79$/.test(a.title), "morning push uses the first name and the score");
+  t(/^Resting HR below normal\./.test(a.body) && /Strength · lower body/.test(a.body), "morning push gives the real reason and today's session");
+  const days = [0, 1, 2, 3, 4, 5, 6].map(d => HP.morningPush({name: "M", r: r79, sessions: "Easy run", date: HP.addDays("2026-12-03", d), seed: "u1"}).title);
+  t(days.every((x, i) => i === 0 || x !== days[i - 1]), "never the same line two days running");
+  const ppl = ["u1", "u2", "u3", "u4", "u5", "u6"].map(sd => HP.morningPush({r: r79, sessions: "Easy run", date: "2026-12-03", seed: sd}).v);
+  t(new Set(ppl).size > 1, "members don't all get the same line the same day");
+  t(HP.morningPush({r: {score: 90, level: 0}, sessions: "Tempo", hard: true, date: "2026-12-03", seed: "x"}).tier === "primed", "85+ is primed");
+  t(HP.morningPush({r: {score: 60, level: 1}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).tier === "easy", "go-easier tier");
+  t(HP.morningPush({r: {score: 40, level: 2}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).tier === "rest", "recovery tier");
+  t(HP.morningPush({r: {score: 80, level: 0}, sessions: "Rest day", date: "2026-12-03", seed: "x"}).tier === "off", "plan rest day gets rest-day lines");
+  const anon = HP.morningPush({r: {score: 88, level: 0}, sessions: "Tempo", hard: true, date: "2026-12-05", seed: "x"});
+  t(!/\{|undefined|, ·|^, /.test(anon.title + anon.body), "no name: no leftover placeholders");
+  const odd = HP.morningPush({name: "M", r: {score: 55, level: 1}, odd: {hours: 5.2, diff: -2.1, dir: "short"}, sessions: "Tempo", date: "2026-12-03", seed: "x"});
+  t(/^You slept 5.2 h, 2.1 h under your usual\./.test(odd.body), "a short night is named with real numbers");
+  // easy, lift, recovery and rest days never get push-hard wording; hard days still get their lines
+  const PUSH = /go after|send it|push|attack|crush|hammer|empty the tank|go hard|make it count|stack another|dig deep|smash|beast/i;
+  for (const [lbl, r, sessions, hard] of [["easy run, high readiness", {score: 92, level: 0}, "Easy run", false], ["lift, good readiness", {score: 80, level: 0}, "Strength · lower body", false], ["go easier", {score: 60, level: 1}, "Tempo", true], ["recovery", {score: 40, level: 2}, "Tempo", true], ["rest day", {score: 90, level: 0}, "Rest day", false]])
+    for (let d = 0; d < 9; d++) for (const sd of ["a", "b", "c", "d"]) {
+      const m = HP.morningPush({name: "Sam", r, sessions, hard, date: HP.addDays("2026-12-03", d), seed: sd});
+      t(!PUSH.test(m.title + " " + m.body), lbl + " gets calm wording only: " + m.title + " / " + m.body);
+    }
+  const hardTiers = new Set(); for (let v = 0; v < 6; v++) hardTiers.add(HP.morningPush({r: {score: 90, level: 0}, sessions: "Tempo", hard: true, date: HP.addDays("2026-12-03", v), seed: "z"}).tier + HP.morningPush({r: {score: 90, level: 0}, sessions: "Tempo", hard: true, date: HP.addDays("2026-12-03", v), seed: "z"}).v);
+  t(hardTiers.size === 3 && HP.MORNING.primed.some(l => /go after it/.test(l[1])), "hard days still get their push lines");
+  t(HP.morningPush({r: {score: 80, level: 0}, sessions: "Easy run", hard: false, date: "2026-12-03", seed: "x"}).tier === "calm", "easy day with good readiness is calm");
+  let maxB = 0; for (const tier of Object.keys(HP.MORNING)) for (const sd of ["a", "b", "c", "d", "e", "f"]) {
+    const r = {score: tier === "primed" ? 90 : 75, level: {rest: 2, easy: 1}[tier] || 0, watch: ["HRV 14% below your normal", "resting HR below normal"]};
+    const m = HP.morningPush({name: "Christopher", r, hard: true, sessions: tier === "off" ? "Rest day" : "Long run 10 mi", date: "2026-12-03", seed: sd}); maxB = Math.max(maxB, m.body.length);
+  }
+  t(HP.morningPush({r: {score: 45, level: 2, watch: ["resting HR below normal", "HRV 14% below your normal"]}, sessions: "Tempo", date: "2026-12-03", seed: "x"}).body.startsWith("HRV 14%"), "a recovery day names what's off, not a good sign");
+  t(maxB <= 130, "morning push bodies stay short (longest " + maxB + ")");
+}
 // CSV export of a member's own workouts (Dec 3): a header, one row per workout oldest first, one row per strength exercise,
 // miles and min/mi, exact seconds from laps, nothing from the sample runner, and no spreadsheet formulas or broken quoting.
 {
@@ -332,5 +367,21 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   // multisport plans keep working
   const tri = HP.buildPlan({goal: "tri_olympic", raceDate: "2027-04-11", days: [0, 1, 3, 5, 6], longDay: 6, hours: 6, weekly: 15, start: "2026-10-26", built: "2026-10-26"}, today);
   t(HP.applyAuto(tri, [], today).P.G === tri.P.T, "a triathlon plan with no runs keeps its paces");
+}
+{ // Pick your start day (Dec 3, Matthew: "Build it"): p.startOn empties every day before Day 1; no startOn builds exactly as before
+  const today = "2026-12-03", base = {goal: "half", raceDate: "2027-04-18", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, built: today};
+  const j1 = "2027-01-01", P = HP.buildPlan({...base, start: HP.mondayOf(j1), startOn: j1}, today), plain = HP.buildPlan({...base, start: HP.mondayOf(today)}, today);
+  t(P.start === "2026-12-28" && HP.startOnOf(P.profile) === j1, "a Jan 1 start puts week 1 on Monday Dec 28");
+  const pre = P.weeks[0].days.filter(d => d.date < j1), after = P.weeks.flatMap(w => w.days).filter(d => d.date >= j1);
+  t(pre.length === 4 && pre.every(d => d.pre && !d.sessions.length), "Dec 28 to 31 are empty and marked as before the start");
+  t(after.some(d => d.sessions.length) && !after.some(d => d.pre), "training starts on Jan 1");
+  t(P.weeks[0].miles === HP.half(P.weeks[0].days.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), "week 1's miles count only the days from Jan 1");
+  t(!HP.dayOf(P, today) && HP.preStart(P, today) && HP.preStart(P, "2026-12-31") && !HP.preStart(P, j1), "before the start nothing is planned and preStart says so");
+  t(!plain.weeks.flatMap(w => w.days).some(d => d.pre) && !HP.preStart(plain, today), "a plan with no start day has no empty days");
+  const fri = "2026-12-04", T = HP.buildPlan({...base, start: HP.mondayOf(fri), startOn: fri}, today), d3 = HP.dayOf(T, today);
+  t(d3 && d3.pre && !d3.sessions.length && T.start === plain.start, "a start tomorrow keeps this week and empties today");
+  const fit = HP.buildPlan({goal: "everyday", bodyGoal: "lose", fitLevel: "some", cardio: "walk", days: [0, 2, 4, 5], longDay: 5, start: HP.mondayOf(j1), startOn: j1, built: today}, today);
+  t(fit.weeks[0].days.filter(d => d.date < j1).every(d => d.pre && !d.sessions.length) && fit.weeks[0].days.some(d => d.date >= j1 && d.sessions.length), "everyday strength plans start on the chosen day too");
+  t(!HP.startOnOf({startOn: "soon"}) && !HP.startOnOf(null), "a bad start date is ignored");
 }
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
