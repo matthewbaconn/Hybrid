@@ -16,8 +16,10 @@ async function app(qs){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), calls = [];
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); calls.push(r.request().method() + " " + u.pathname); return r.fulfill({json: {left: 80}}); });
-  await p.goto("http://localhost:8098/index.html" + qs); await p.waitForSelector(".welcome h1, #s-name");
+  await p.goto("http://localhost:8098/index.html" + qs); await p.waitForSelector('.welcome h1, #s-name, .d1 [data-act="d1show"]');
   // Dec 2: a calculator hand-off (?goal=) now opens straight on question 1; anything else still shows the welcome page first.
+  // Dec 3: a hand-off without a goal time whose goal fits the Day 1 screen opens there; its Skip keeps the goal.
+  if (await p.locator('.d1 [data-act="d1full"]').count()){ await p.click('[data-act="d1full"]'); await p.waitForSelector("#s-name"); }
   if (await p.locator(".welcome h1").count()){ await p.click('[data-act="next"]'); await p.waitForSelector("#s-name"); }
   const goal = await p.evaluate(() => (document.querySelector('input[name="goal"]:checked') || {}).value || "");
   const gt = await p.locator("#s-goal").count() ? await p.inputValue("#s-goal") : null;
