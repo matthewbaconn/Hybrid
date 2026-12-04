@@ -11,6 +11,10 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import { testKdf, pcIs } from "./hq_pc.mjs";
 import { SRCH } from "./hq_search_fixture.mjs";   // Search on Google (hq/search.js)
+// "Today" on the live board is the browser's local day. Pin this test (Node and the browser) to a fixed-offset zone where
+// it is about midday now, so a run just after midnight doesn't push the last hour's fixture activity into "yesterday".
+const TZ_OFF = (o => o > 12 ? o - 24 : o)(12 - new Date().getUTCHours()), TZID = TZ_OFF === 0 ? "Etc/UTC" : `Etc/GMT${TZ_OFF > 0 ? "-" : "+"}${Math.abs(TZ_OFF)}`;
+process.env.TZ = TZID;
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
 // Mail desk pictures also go into the CI log as JPEG text (test data only), so a session that can't download artifacts can still show them.
 const logShot = async (page, name, el) => { if (!process.env.GITHUB_ACTIONS) return; const b = await (el ? page.locator(el).screenshot({type: "jpeg", quality: 72}) : page.screenshot({type: "jpeg", quality: 72})); console.log(`SHOT ${name}.jpg ${b.toString("base64")}`); };
@@ -93,7 +97,7 @@ const faceCheck = async (page, cs, pw) => { const tiers = await page.evaluate(cs
 
 async function run(name, ctxOpt, phone){
   PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
-  const browser = await chromium.launch(), ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
+  const browser = await chromium.launch(), ctx = await browser.newContext({timezoneId: TZID, ...ctxOpt}), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
   await page.addInitScript(FACE, PW);
   let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
