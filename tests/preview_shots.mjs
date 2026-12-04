@@ -35,7 +35,7 @@ async function page(view, j, init = {}){
   await p.goto("http://localhost:" + PORT + "/"); await p.waitForTimeout(2200);
   return {p, ctx};
 }
-const shot = async (p, name) => { const f = path.join(out, name + ".png"); await p.screenshot({path: f}); saved.push(f); };
+const shot = async (p, name, o) => { const f = path.join(out, name + ".png"); fs.mkdirSync(path.dirname(f), {recursive: true}); await p.screenshot({path: f, ...(o || {})}); saved.push(f); };
 const click = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
 // scroll so el sits just under the fixed header
 const show = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }, sel).then(() => p.waitForTimeout(300));
@@ -164,6 +164,24 @@ const SCENES = {
     await p.evaluate(() => { const e = document.getElementById("s-start") || document.getElementById("s-week"); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }); await p.waitForTimeout(300);
     await shot(p, "start-question-" + view);
     await ctx.close();
+  },
+  // the new first run (Dec 4): a signed-out visitor on "Plan your first week", then "Here's your week", for a race and a lift focus.
+  // Phone 390x844 and desktop 1440x900, both at 2x. API mocked, nobody signed in, no real member data; the Founding count is mocked as 0.
+  async firstrun(view){
+    const size = view === "phone" ? {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true} : {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2};
+    for (const ex of [{k: "race", days: [0, 1, 3, 5, 6], pick: [["kind", "race"], ["dist", "half"]]}, {k: "lift", days: [0, 1, 3, 4, 5], pick: [["kind", "lift"], ["body", "gain"]]}]){
+      const ctx = await b.newContext(size), p = await ctx.newPage();
+      p.on("pageerror", e => { console.log("page error: " + e.message); bad++; });
+      await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+      await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 0}}));
+      await p.goto("http://localhost:" + PORT + "/?fr=week"); await p.waitForSelector('[data-act="frday"]'); await p.waitForTimeout(3500);
+      for (const d of ex.days) await click(p, '[data-act="frday"][data-v="' + d + '"]');
+      for (const [k, v] of ex.pick) await click(p, '[data-act="frpick"][data-k="' + k + '"][data-v="' + v + '"]');
+      await p.waitForTimeout(400); await shot(p, "first-run-week/screen1-" + ex.k + "-" + view, {fullPage: true});
+      await click(p, '[data-act="frshow"]'); await p.waitForSelector("#a-preview"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(400);
+      await shot(p, "first-run-week/screen2-" + ex.k + "-" + view, {fullPage: true});
+      await ctx.close();
+    }
   },
   // a member whose workouts came in faster than target: Today, then Plan details > Training paces
   async paces(view){

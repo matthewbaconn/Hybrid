@@ -3,7 +3,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
-import { track, reportError } from "./growth_tools.mjs";
+import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, accountKey } from "./security.mjs";
@@ -1751,7 +1751,10 @@ async function route(req, env, path, ctx){
     if (ctx && !/@example\.com$/.test(email)){
       ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
       ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
-      ctx.waitUntil(track(env, "signed_up", id, {src}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
+      // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
+      const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
+      ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
+      if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }
@@ -2137,6 +2140,15 @@ async function route(req, env, path, ctx){
       .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
     return {ok: true};
   }
+  if (M === "POST" && path === "/api/first-run"){
+    // First run steps (Dec 4): a signed-out visitor reached one step of the first run. Goes to PostHog (off until POSTHOG_KEY) under a
+    // hashed random id the browser made; nothing is stored here. Same rate limit as guest steps. Unknown steps, variants or ids are dropped quietly.
+    await limit(env, "frstep:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req).catch(() => ({})), v = String(b.variant || ""), st = String(b.step || "");
+    if (!FR_VARIANTS.includes(v) || !FR_STEP_NAMES[v].includes(st) || !/^[a-f0-9]{32}$/.test(String(b.id || ""))) return {ok: true};
+    if (ctx) ctx.waitUntil(trackFirstRun(env, b.id, st, v, guestSrc(b.src)));
+    return {ok: true};
+  }
   if (M === "POST" && path === "/api/report"){
     // works signed in or not (sample runner too)
     await limit(env, "report:" + (req.headers.get("CF-Connecting-IP") || "x"));
@@ -2299,7 +2311,12 @@ async function route(req, env, path, ctx){
   if (M === "PUT" && path === "/api/done"){
     const b = await body(req), key = String(b.key || "");
     if (!/^\d{4}-\d{2}-\d{2}-\d{1,2}$/.test(key)) throw new HttpError(400, "Bad session.");
-    if (b.done) await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(user.id, key).run();
+    if (b.done){
+      // first workout checked off in the app (Dec 4): one PostHog event with the first-run variant, nothing else (api/growth_tools.mjs)
+      const first = ctx && !/@example\.com$/.test(user.email || "") ? !(await env.DB.prepare("SELECT 1 AS n FROM done WHERE user_id = ? LIMIT 1").bind(user.id).first()) : false;
+      await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(user.id, key).run();
+      if (first) ctx.waitUntil(track(env, "first_workout", user.id, {variant: b.variant}));
+    }
     else await env.DB.prepare("DELETE FROM done WHERE user_id = ? AND key = ?").bind(user.id, key).run();
     return {ok: true};
   }
