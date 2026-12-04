@@ -109,7 +109,10 @@ async function run(){
   const settle = async (fn, arg, ms) => { const end = Date.now() + (ms || 20000); while (Date.now() < end){ if (await page.evaluate(fn, arg).catch(() => false)) return true; await sync(); await page.waitForTimeout(500); } return false; };   // polls the mailbox until fn is true (or ms pass)
   const apReads = () => cmds.filter(c => c.t === "read" && c.q === "approvals").length;
   const prompt = () => page.waitForSelector("#pw-ov #pw-in", {timeout: 4000}).then(() => true, () => false);
-  const answer = async v => { if (!(await prompt())) return false; await page.fill("#pw-in", v); await page.click("#pw-ov .pw-go"); return true; };
+  // types the passcode and confirms, then waits until the sealed command has reached the mailbox (HQ derives the answer
+  // with PBKDF2 first, so the command lands a moment after the tap)
+  const answer = async v => { if (!(await prompt())) return false; const n = cmds.length; await page.fill("#pw-in", v); await page.click("#pw-ov .pw-go");
+    for (let i = 0; i < 40 && cmds.length === n; i++) await page.waitForTimeout(150); return true; };
   const promptGone = async () => (await page.locator("#pw-ov").count()) === 0;
   // everything the page keeps: storage, the in-memory command lists, the whole document
   const leftover = s => page.evaluate(s => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)) + JSON.stringify(HQ.S.sig.map(r => r.cmd)) + JSON.stringify(HQ.S.out)
