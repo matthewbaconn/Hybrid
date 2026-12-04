@@ -22,7 +22,7 @@ const fill = (box, minutesAgo, count = 200) => { const t = new Date(Date.now() -
 const oldBox = "a".repeat(64), busyBox = "b".repeat(64), fullBox = "c".repeat(64);
 fill(oldBox, 90);                      // 200 handled commands from 90 minutes ago (what Matthew's box looked like)
 fill(busyBox, 5);                      // 200 in the last five minutes (a flood)
-fill(fullBox, 600, 2000);              // a slow flood: 2,000 kept rows, none in the last hour
+fill(fullBox, 600, 2000);              // 2,000 kept rows, none in the last hour (Dec 4: Matthew's box after a day of normal use)
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
@@ -31,8 +31,9 @@ const post = async (box, n) => { for (let i = 0; ; i++){ try { const r = await f
 try {
   ok(await post(oldBox, 1) === 200, "200 old, handled rows no longer block a new command (the Dec 1 'didn't reach Vesper')");
   ok(await post(busyBox, 2) === 429, "200 rows in the last hour still stop a flood");
-  ok(await post(fullBox, 3) === 429, "2,000 kept rows stop a slow flood from growing the table for two days");
+  ok(await post(fullBox, 3) === 200, "2,000 kept rows, all over an hour old, are cleared and the new command goes in (the Dec 4 'didn't reach Vesper')");
+  ok(await post(fullBox, 4) === 200, "and the next command goes in too");
 } catch(e){ console.log("::error::" + (e && e.stack || e)); failed++; }
 finally { stop(); }
-console.log(failed ? `${failed} failed` : "HQ mailbox cap OK: 200 an hour, 2,000 kept");
+console.log(failed ? `${failed} failed` : "HQ mailbox cap OK: 200 an hour; old rows give way at 2,000");
 process.exit(failed ? 1 : 0);
