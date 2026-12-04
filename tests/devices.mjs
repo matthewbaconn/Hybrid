@@ -1,0 +1,144 @@
+// More devices (Oura, WHOOP, COROS, Polar, Suunto, Wahoo), Dec 3, 2026. Runs its own local API against a fake Oura and a
+// fake WHOOP and a throwaway local database, so it never touches live data or the real services. Checks: a device stays
+// hidden until its keys are set (COROS stays hidden until its docs are checked), the sign-in round trip, the first sync
+// (sleep, HRV, resting heart rate, recovery, workouts), Garmin winning over a device, a device replacing a Strava copy
+// (keeping what the member added), Apple Health only filling gaps, and disconnect telling the maker and deleting the data.
+//   cd api && node ../tests/devices.mjs
+import http from "node:http";
+import {spawn, execFileSync} from "node:child_process";
+import {mkdtempSync, rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+
+const PORT = 8797, MOCK = 9917, API = "http://127.0.0.1:" + PORT, M = "http://127.0.0.1:" + MOCK;
+let failed = 0;
+const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// the local server drops idle connections while the slow database inserts run; retry once on a closed socket
+const fetch = async (u, o) => { try { return await globalThis.fetch(u, o); } catch(e){ if (!/closed|ECONNRESET|socket/i.test(String(e && e.cause && (e.cause.message || e.cause.code)))) throw e; await sleep(300); return globalThis.fetch(u, o); } };
+const day = k => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
+const Y = day(1), Y2 = day(2), Y3 = day(3), Y4 = day(4);
+const hits = [];
+
+// fake Oura under /oura and fake WHOOP under /whoop
+const mock = http.createServer((req, res) => {
+  const u = req.url.split("?")[0], send = (code, body) => { res.writeHead(code, {"Content-Type": "application/json"}); res.end(JSON.stringify(body)); };
+  hits.push(req.method + " " + u + (req.headers["user-agent"] ? "" : " (no user-agent)"));
+  if (u === "/oura/oauth/token") return send(200, {access_token: "oura-tok", refresh_token: "oura-r", expires_in: 86400});
+  if (u === "/oura/oauth/revoke") return send(200, {});
+  if (u === "/oura/v2/usercollection/personal_info") return send(200, {id: "oura-user-1"});
+  if (u === "/oura/v2/usercollection/daily_sleep") return send(200, {data: [{day: Y, score: 85}], next_token: null});
+  if (u === "/oura/v2/usercollection/daily_readiness") return send(200, {data: [{day: Y, score: 81}]});
+  if (u === "/oura/v2/usercollection/sleep") return send(200, {data: [
+    {day: Y, type: "long_sleep", total_sleep_duration: 27000, lowest_heart_rate: 48, average_hrv: 70},
+    {day: Y, type: "rest", total_sleep_duration: 1800, lowest_heart_rate: 60, average_hrv: 20},   // a nap: ignored
+    {day: Y3, type: "long_sleep", total_sleep_duration: 28800, lowest_heart_rate: 47, average_hrv: 72},
+    {day: Y4, type: "long_sleep", total_sleep_duration: 25200, lowest_heart_rate: 49, average_hrv: 66}]});
+  if (u === "/oura/v2/usercollection/workout") return send(200, {data: [
+    {id: "ow1", activity: "running", start_datetime: Y + "T07:00:00-05:00", end_datetime: Y + "T07:45:00-05:00", distance: 8046.7, calories: 500}]});
+  if (u === "/whoop/oauth/oauth2/token") return send(200, {access_token: "whoop-tok", refresh_token: "whoop-r", expires_in: 3600});
+  if (u === "/whoop/developer/v2/user/profile/basic") return send(200, {user_id: 777});
+  if (u === "/whoop/developer/v2/user/access") return send(204, {});
+  if (u === "/whoop/developer/v2/activity/sleep") return send(200, {records: [{id: "s1", nap: false, start: Y3 + "T03:00:00Z", end: Y2 + "T11:00:00Z", timezone_offset: "-05:00",
+    score: {sleep_performance_percentage: 90, stage_summary: {total_in_bed_time_milli: 8 * 3600e3, total_awake_time_milli: 1800e3}}}], next_token: null});
+  if (u === "/whoop/developer/v2/recovery") return send(200, {records: [{sleep_id: "s1", score_state: "SCORED", score: {recovery_score: 60, resting_heart_rate: 50, hrv_rmssd_milli: 65.4}}]});
+  if (u === "/whoop/developer/v2/activity/workout") return send(200, {records: [{id: "ww1", sport_name: "running", start: Y2 + "T12:00:00Z", end: Y2 + "T12:40:00Z", timezone_offset: "-05:00",
+    score: {distance_meter: 6437, kilojoule: 2000, average_heart_rate: 150, max_heart_rate: 170}}]});
+  send(404, {});
+}).listen(MOCK, "127.0.0.1");
+
+const dir = mkdtempSync(join(tmpdir(), "dev-"));
+const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
+const vars = {OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_BASE: M + "/oura", WHOOP_CLIENT_ID: "whoop-id", WHOOP_CLIENT_SECRET: "whoop-secret", WHOOP_BASE: M + "/whoop",
+  COROS_CLIENT_ID: "coros-id", COROS_CLIENT_SECRET: "coros-secret"};
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: "ignore", detached: true});
+const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
+const H = token => ({"Content-Type": "application/json", Origin: "http://localhost:8000", Authorization: "Bearer " + token});
+
+// one sign-in: start, then the maker sends the member back with a code
+async function connect(token, id){
+  const s = await (await fetch(API + "/api/device/" + id + "/start", {method: "POST", headers: H(token)})).json();
+  const url = new URL(s.url || "http://x/"), st = url.searchParams.get("state");
+  ok(url.searchParams.get("client_id") === id + "-id" && /\/api\/device\/[a-z]+\/callback$/.test(url.searchParams.get("redirect_uri") || "") && st && st.length >= 8, id + ": start gives the maker's sign-in page with our redirect and a state");
+  const r = await fetch(API + "/api/device/" + id + "/callback?state=" + st + "&code=c", {redirect: "manual"});
+  ok(r.status === 302 && new RegExp("device=" + id + "&r=connected").test(r.headers.get("location") || ""), id + ": callback sends the member back connected");
+  for (let i = 0; i < 30; i++){ await sleep(500); if (sql(`SELECT 1 FROM events WHERE kind = 'device_sync' AND detail LIKE '${id} %'`).length) break; }
+}
+
+try {
+  for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "dev-" + Date.now() + "@example.com", password: "devices-test-123", name: "Dev", agree: true})});
+  const {token} = await r.json(); ok(!!token, "signed up a throwaway local member");
+  const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id;
+
+  // hidden until set up
+  let me = await (await fetch(API + "/api/me", {headers: H(token)})).json();
+  const av = Object.fromEntries((me.devices || []).map(d => [d.id, d.available]));
+  ok(av.oura === true && av.whoop === true, "Oura and WHOOP show once their keys are set");
+  ok(av.polar === false && av.suunto === false && av.wahoo === false, "devices without keys stay hidden");
+  ok(av.coros === false, "COROS stays hidden even with keys until its docs are checked");
+  const nope = await fetch(API + "/api/device/polar/start", {method: "POST", headers: H(token)});
+  ok(nope.status === 503, "starting a device that isn't set up is refused");
+
+  // a stale or wrong state never links anything
+  sql(`INSERT INTO oauth_states (state, user_id, created, provider) VALUES ('wrongdev123', '${uid}', '${new Date().toISOString()}', 'whoop')`);
+  const wr = await fetch(API + "/api/device/oura/callback?state=wrongdev123&code=c", {redirect: "manual"});
+  ok(/r=expired/.test(wr.headers.get("location") || "") && !sql("SELECT 1 FROM device_links").length, "a state made for another device is refused");
+
+  // what's already there before the first sync
+  sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, start_local, title, rpe, created) VALUES ('stv1', '${uid}', 'strava', 's-99', '${Y}', 'run', 'Morning Run', 5.02, 43, '${Y}T07:02', 'Tempo with Sam', 7, '${new Date().toISOString()}')`);
+  sql(`INSERT INTO reviews (activity_id, user_id, date, data, created) VALUES ('stv1', '${uid}', '${Y}', '{"headline":"Done"}', '${new Date().toISOString()}')`);
+  sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, start_local, created) VALUES ('gm1', '${uid}', 'garmin', 'g-1', '${Y2}', 'run', 'Run', 4.01, 40, '${Y2}T07:01', '${new Date().toISOString()}')`);
+  sql(`INSERT INTO health_daily (user_id, date, sleep_h, rhr, source, updated) VALUES ('${uid}', '${Y3}', 6, 52, 'garmin', '${new Date().toISOString()}')`);
+  sql(`INSERT INTO health_daily (user_id, date, steps, source, updated) VALUES ('${uid}', '${Y4}', 9000, 'apple', '${new Date().toISOString()}')`);
+
+  await connect(token, "oura");
+  const link = sql(`SELECT ext_user_id, refresh_token, status FROM device_links WHERE user_id = '${uid}' AND provider = 'oura'`)[0] || {};
+  ok(link.ext_user_id === "oura-user-1" && link.refresh_token === "oura-r" && link.status === "ok", "Oura link saved with the member's Oura id");
+  const hy = sql(`SELECT * FROM health_daily WHERE user_id = '${uid}' AND date = '${Y}'`)[0] || {};
+  ok(hy.source === "oura" && hy.sleep_h === 7.5 && hy.rhr === 48 && hy.hrv === 70 && hy.sleep_score === 85 && hy.recovery === 81, "Oura night saved: sleep, resting HR, HRV, sleep score, readiness (naps left out) " + JSON.stringify(hy));
+  const h3 = sql(`SELECT * FROM health_daily WHERE user_id = '${uid}' AND date = '${Y3}'`)[0] || {};
+  ok(h3.source === "garmin" && h3.sleep_h === 6 && h3.rhr === 52 && h3.hrv === null, "a Garmin day is left alone by Oura " + JSON.stringify(h3));
+  const h4 = sql(`SELECT * FROM health_daily WHERE user_id = '${uid}' AND date = '${Y4}'`)[0] || {};
+  ok(h4.source === "oura" && h4.sleep_h === 7 && h4.steps === 9000, "Oura fills an Apple Health day and keeps its steps " + JSON.stringify(h4));
+  const oa = sql(`SELECT * FROM activities WHERE user_id = '${uid}' AND source = 'oura'`);
+  ok(oa.length === 1 && oa[0].date === Y && oa[0].type === "run" && oa[0].minutes === 45 && oa[0].mi === 5 && oa[0].start_local === Y + "T07:00", "Oura workout saved as a 5 mi, 45 min run " + JSON.stringify(oa[0]));
+  ok(oa[0] && oa[0].title === "Tempo with Sam" && oa[0].rpe === 7, "what the member added to the Strava copy moved to the Oura copy");
+  ok(!sql("SELECT 1 FROM activities WHERE id = 'stv1'").length && !sql("SELECT 1 FROM reviews WHERE activity_id = 'stv1'").length, "the Strava copy and its review are gone");
+  ok(!hits.some(h => /no user-agent/.test(h)), "every call to Oura sends a User-Agent");
+
+  // a Garmin day and workout beat WHOOP
+  await connect(token, "whoop");
+  const h2 = sql(`SELECT * FROM health_daily WHERE user_id = '${uid}' AND date = '${Y2}'`)[0] || {};
+  ok(h2.source === "whoop" && h2.sleep_h === 7.5 && h2.recovery === 60 && h2.rhr === 50 && h2.hrv === 65 && h2.sleep_score === 90, "WHOOP night lands on the day you woke up, with recovery " + JSON.stringify(h2));
+  ok(!sql(`SELECT 1 FROM activities WHERE user_id = '${uid}' AND source = 'whoop'`).length && sql("SELECT 1 FROM activities WHERE id = 'gm1'").length, "a WHOOP workout already here from Garmin is skipped, Garmin's stays");
+
+  // the app's view
+  me = await (await fetch(API + "/api/me", {headers: H(token)})).json();
+  const om = (me.devices || []).find(d => d.id === "oura") || {};
+  ok(om.connected === true && !!om.last_sync && om.reconnect === false, "/api/me shows Oura linked with its last sync");
+  ok((me.health || []).some(x => x.date === Y && x.recovery === 81), "/api/me sends the recovery score to the app");
+  ok((me.activities || []).some(a => a.source === "oura"), "/api/me lists the Oura workout");
+  const sy = await fetch(API + "/api/device/oura/sync", {method: "POST", headers: H(token)});
+  ok(sy.ok && (await sy.json()).fresh === 0, "sync now works and finds nothing new the second time");
+  ok(sql(`SELECT COUNT(*) AS n FROM activities WHERE user_id = '${uid}' AND source = 'oura'`)[0].n === 1, "a second sync doesn't duplicate the workout");
+  const ev = sql("SELECT detail FROM events WHERE kind LIKE 'device%'");
+  ok(ev.length && ev.every(e => e.detail !== "[removed]"), "device events log plain codes " + JSON.stringify(ev.map(e => e.detail)));
+
+  // disconnect: the maker is told and everything from that device goes
+  hits.length = 0;
+  const dc = await fetch(API + "/api/device/oura/disconnect", {method: "POST", headers: H(token)});
+  ok(dc.ok && hits.includes("POST /oura/oauth/revoke"), "disconnect tells Oura");
+  ok(!sql(`SELECT 1 FROM device_links WHERE user_id = '${uid}' AND provider = 'oura'`).length && !sql(`SELECT 1 FROM activities WHERE user_id = '${uid}' AND source = 'oura'`).length && !sql(`SELECT 1 FROM health_daily WHERE user_id = '${uid}' AND source = 'oura'`).length,
+    "disconnect deletes the Oura link, workouts and days");
+  ok(sql(`SELECT 1 FROM health_daily WHERE user_id = '${uid}' AND source = 'whoop'`).length === 1, "WHOOP's data stays");
+  const k4 = sql(`SELECT * FROM health_daily WHERE user_id = '${uid}' AND date = '${Y4}'`)[0] || {};
+  ok(k4.steps === 9000 && k4.source === "apple" && k4.sleep_h === null && k4.hrv === null, "Apple Health's steps on an Oura day stay after disconnect " + JSON.stringify(k4));
+  hits.length = 0;
+  await fetch(API + "/api/device/whoop/disconnect", {method: "POST", headers: H(token)});
+  ok(hits.includes("DELETE /whoop/developer/v2/user/access"), "disconnect tells WHOOP");
+} catch(e){ ok(false, "test crashed: " + (e && e.stack || e)); }
+finally { stop(); }
+console.log(failed ? failed + " device check(s) failed" : "devices: all checks pass");
+process.exit(failed ? 1 : 0);
