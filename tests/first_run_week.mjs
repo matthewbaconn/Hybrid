@@ -185,10 +185,14 @@ try {
   t(await p.locator('input[name="days"]:checked').count() === 3 && await p.locator('input[name="days"][value="1"]:checked').count() === 1 && await p.locator("#s-long").inputValue() === "5", "the old questions start from the days picked (Tue, Thu, Sat) and the derived long run day");
   await ctx.close();
 
-  /* 2d. the welcome page (the current first run) has no food or HYROX */
+  /* 2d. the welcome page: the new variant pushes no food or HYROX calculator; the "current" control keeps today's copy word for word */
+  ({ctx, p} = await open("/index.html?fr=week"));
+  const ww = await p.locator(".welcome").count() ? await p.innerText(".welcome") : "";
+  t(!/food|meal|grocer|calorie|calculator/i.test(ww), "the new first run's welcome page doesn't push food targets, meal prep, groceries or the HYROX calculator (HYROX stays as a goal choice)");
+  await ctx.close();
   ({ctx, p, steps} = await open("/index.html?fr=current"));
   const wt = await p.innerText(".welcome");
-  t(!/food|meal|grocer|calorie|calculator/i.test(wt), "the welcome page's feature list no longer pushes food targets, meal prep, groceries or the HYROX calculator (HYROX stays as a goal choice)");
+  t(/Food targets from your body/.test(wt) && /strength days and food targets/.test(wt), "the current flow's welcome page is unchanged, so the comparison is fair");
   t(await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="next"]').count() === 1 && await p.locator('.welcome [data-act="authsignup"]').count() === 1, "the welcome page still has Day 1, Build my free plan, Create account and Log in");
   await p.waitForTimeout(300);
   t(steps.length === 1 && steps[0].step === "door" && steps[0].variant === "current", "current variant sends its own step name (door)");

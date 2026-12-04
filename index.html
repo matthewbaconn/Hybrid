@@ -3934,8 +3934,10 @@ function optList(name, items, cur, type){ return '<div class="opts' + (name === 
 function renderSetup(){
   const st = setup, p = st.p;
   if (st.step === -1){
-    return header() + '<section class="setup view welcome"><h1>Your training plan, built around your life.</h1><p class="lead">Racing or just getting fitter, answer a few questions and get a week-by-week plan with strength days built in.</p>' +
+    const wk = API && mode === "none" && frVariant() === "week";   // the "current" control keeps today's welcome copy word for word
+    return header() + '<section class="setup view welcome"><h1>Your training plan, built around your life.</h1><p class="lead">Racing or just getting fitter, answer a few questions and get a week-by-week plan with strength days ' + (wk ? 'built in.' : 'and food targets.') + '</p>' +
       '<ul class="feat"><li><i style="--c:var(--easy)">' + ic("cal") + '</i><div><b>Any goal</b><span>Lose, maintain or gain weight, or train for a race: 5K to marathon, HYROX, triathlon, swims and rides.</span></div></li>' +
+      (wk ? '' : '<li><i style="--c:var(--work)">' + ic("scale") + '</i><div><b>Food targets from your body</b><span>Calories from your height, weight, age and activity, adjusted as your weight changes.</span></div></li>') +
       '<li><i style="--c:var(--lift)">' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
       '<li><i style="--c:var(--long)">' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Connect Garmin or Strava in the full app.</span></div></li></ul>' +
       (mode !== "account" ? foundBanner() : '') + '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
