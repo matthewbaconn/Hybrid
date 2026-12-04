@@ -1134,7 +1134,7 @@ html[data-theme="light"]{
 html[data-theme="light"],html[data-theme="light"] body{color-scheme:light}
 html[data-theme="light"] ::selection{background:color-mix(in srgb,#BE383E 22%,transparent)}
 /* iPhone status bar: the app runs under a see-through status bar with white text, so in light it sits on a maroon band */
-html[data-theme="light"] body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#800000;z-index:60;pointer-events:none}
+html[data-theme="light"] body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#800000;z-index:300;pointer-events:none}
 
 /* header, logo, tab bar */
 html[data-theme="light"] .logo.hdr svg.mark{color:#BE383E}
@@ -1142,15 +1142,12 @@ html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,var(--bg) 82%
 html[data-theme="light"] .iconbtn:active{background:var(--surface-2)}
 html[data-theme="light"] .tabbar{background:color-mix(in srgb,#FFFFFF 88%,transparent);border-color:var(--line);box-shadow:0 -6px 20px rgba(21,23,29,.05)}
 html[data-theme="light"] .tabbar .tb-today .ic{box-shadow:0 6px 16px rgba(128,0,0,.28),0 0 0 4px #fff!important}
-html[data-theme="light"] .tabbar [data-tab="more"][aria-current="page"]{background:var(--surface-2)}
 
 /* surfaces and lines that were set for the dark canvas */
 html[data-theme="light"] :is(.card,.pc,.tl,.mywl,.coach,.asum,.scards,.racecd,.me-card,.wxs,.slist,.segsw,.icard,.scard,.atile,#ptr,.amap,.amap.big){border-color:var(--line)}
 html[data-theme="light"] :is(.srow + .srow,.prs .pr + .pr,.app + .app,.rrow,.rgrp,.food-in,.mywc,.mywdo .lrow,.mywp,.astats .agrid > div:nth-child(-n+3),.scards > .scard,.autop,.rc-nums){border-color:var(--line)}
 html[data-theme="light"] :is(.srow:active,.mywc:active,.scards > .scard:active,.deep:active,.ask-chips button:active){background:var(--sunk)}
 html[data-theme="light"] .card{box-shadow:none}
-html[data-theme="light"] .btn{background:var(--sunk);color:var(--ink)}
-html[data-theme="light"] .btn.primary{background:var(--accent);color:#fff}
 @media (hover:hover) and (pointer:fine){html[data-theme="light"] .btn:hover:not(:disabled){background:var(--surface-2)} html[data-theme="light"] .btn.primary:hover:not(:disabled){background:#9A1010}}
 html[data-theme="light"] :is(input,select,textarea,.gbox textarea){background:var(--sunk);border-color:var(--line)}
 html[data-theme="light"] :is(input,select,textarea):focus{border-color:#BE383E;box-shadow:0 0 0 3px rgba(190,56,62,.18)}
@@ -1232,6 +1229,10 @@ html[data-theme="light"] :is(.rc-h,.rc-nums b){color:var(--ink)}
 html[data-theme="light"] :is(.rc-you,.rc-coach p){color:#2E323C}
 html[data-theme="light"] .rc-chips span{background:var(--sunk);border-color:var(--line);color:var(--ink)}
 html[data-theme="light"] .rc-chips .hot{color:#fff;border-color:transparent}
+html[data-theme="light"] :is(.chipb[aria-pressed="true"],.opt input:checked + span){color:#800000}
+html[data-theme="light"] :is(.coach,.asum){background:var(--surface)}
+html[data-theme="light"] :is(.amap .leaflet-container,.amap.leaflet-container){background:#E9E5DF}
+html[data-theme="light"] :is(.rc-kick,.rc-ic,.rc-q i){color:#BE383E}
 </style>
 </head>
 <body>
