@@ -91,6 +91,15 @@ try {
   ok(!seen.slice(b3).some(s => s.path === "/wellness-api/rest/user/registration"), "a callbackURL for a non-summary path was not followed");
   const hr = seen.slice(b3).find(s => s.path === "/wellness-api/rest/hrv");
   ok(!!hr && hr.q === "?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600), "a callbackURL on Garmin's API host was followed with only its time window (" + (hr ? hr.q : "none") + ")");
+  // 3b. Garmin's own pull token (Dec 4, incident fail-garmin_push): Garmin refuses a ping's pull without the "token" in its
+  // callbackURL, so that one parameter is kept; a token with odd characters is dropped like any other extra
+  const b3b = seen.length;
+  await post({activityDetails: [{userId: "g-real", callbackURL: "http://127.0.0.1:" + MOCK + "/wellness-api/rest/activityDetails?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600) + "&token=CPT-pull_123.abc"}],
+    manuallyUpdatedActivities: [{userId: "g-real", callbackURL: "http://127.0.0.1:" + MOCK + "/wellness-api/rest/manuallyUpdatedActivities?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600) + "&token=" + encodeURIComponent("x&userAccessToken=leak")}]});
+  await sleep(3000);
+  const ad = seen.slice(b3b).find(s => s.path === "/wellness-api/rest/activityDetails"), mu = seen.slice(b3b).find(s => s.path === "/wellness-api/rest/manuallyUpdatedActivities");
+  ok(!!ad && ad.q === "?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600) + "&token=CPT-pull_123.abc", "Garmin's pull token in a callbackURL is passed back to Garmin (" + (ad ? ad.q : "none") + ")");
+  ok(!!mu && mu.q === "?uploadStartTimeInSeconds=" + ts + "&uploadEndTimeInSeconds=" + (ts + 600), "a pull token with odd characters is dropped (" + (mu ? mu.q : "none") + ")");
 
   // 4. a flood is throttled per member and still answers 200 every time
   const b4 = pulls("activities").length, codes = [];

@@ -425,7 +425,10 @@ function garminCallback(env, raw, type){
     if (u.origin !== base.origin || u.pathname !== "/wellness-api/rest/" + type) return null;
     const a = +u.searchParams.get("uploadStartTimeInSeconds"), b = +u.searchParams.get("uploadEndTimeInSeconds");
     if (!(a > 0 && b > a && b - a <= 86400) || b < Date.now() / 1000 - 7200) return null;   // a window that ended over 2 hours ago is old news: the default window is used instead
-    return base.origin + u.pathname + "?uploadStartTimeInSeconds=" + Math.floor(a) + "&uploadEndTimeInSeconds=" + Math.floor(b);
+    // Dec 4 (incident fail-garmin_push): Garmin's ping callbackURL carries a one-time pull "token"; Garmin refuses a pull
+    // for that window without it, so it is the one extra parameter kept (plain characters only, re-encoded)
+    const t = u.searchParams.get("token"), tok = t && /^[A-Za-z0-9._~-]{1,256}$/.test(t) ? "&token=" + encodeURIComponent(t) : "";
+    return base.origin + u.pathname + "?uploadStartTimeInSeconds=" + Math.floor(a) + "&uploadEndTimeInSeconds=" + Math.floor(b) + tok;
   } catch(e){ return null; }
 }
 async function garminPull(env, link, type, cb){
@@ -473,7 +476,7 @@ async function garminPing(env, data){
 // the push secret counts only at 16+ characters; a shorter one is treated as not set (ping mode) and noted once an hour, never its value
 const garminSecret = env => { const v = env.GARMIN_PUSH_SECRET == null ? "" : String(env.GARMIN_PUSH_SECRET); return v.length >= 16 ? v : ""; };
 async function garminShortSecret(env){
-  try { if (!(await env.DB.prepare("SELECT 1 FROM events WHERE kind = 'garmin_push' AND detail = 'secret too short ignored' AND ts > ?").bind(new Date(Date.now() - 3600e3).toISOString()).first())) await logEvent(env, "garmin_push", false, "secret too short ignored"); } catch(e){}
+  try { if (!(await env.DB.prepare("SELECT 1 FROM events WHERE kind = 'garmin_push' AND detail = 'secret too short ignored' AND ts > ?").bind(new Date(Date.now() - 3600e3).toISOString()).first())) await logEvent(env, "garmin_push", true, "secret too short ignored"); } catch(e){}   // a setup note, not a failed push (pushes still work as pings): counting it as a failure opened a false incident
 }
 async function garminPush(env, data, ctx, trusted){
   if (!trusted){ if (garminSecret(env)) return; data = await garminPing(env, data); }   // once the secret is set, a post without it is ignored
