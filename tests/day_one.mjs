@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8096);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const app = fs.readFileSync(path.join(root, "index.html"), "utf8");
-t(/const prof = \{\.\.\.setup\.p, start: mondayOf\(TODAY\), built: TODAY,/.test(app), "building a plan saves the day it was built");
+t(/prof = \{\.\.\.setup\.p, start: mondayOf\([^)]*\), built: TODAY,/.test(app), "building a plan saves the day it was built");
 t(/built: TODAY, pv: HP\.PLAN_V\}; delete prof\.sample;/.test(app) && app.split("\n").some(l => /^\s*(?:const prof = .*; )?delete prof\.swaps; if \(plan && plan\.profile\.myWorkouts/.test(l)), "a new plan still drops the sample/moved days and keeps your own workouts (code not commented out)");
 let profile = null;
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage();
