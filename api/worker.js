@@ -34,6 +34,7 @@ const n0 = x => { x = Math.round(Number(x)); return Number.isFinite(x) && x >= 0
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must restore under D1's 100 KB statement limit
+const HQ_BOX_KEEP_MS = 6 * 3600e3;   // Dec 4: how long HQ commands and confirmations are kept (was two days)
 class HttpError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
 
 async function sha256(s){ return hex(await crypto.subtle.digest("SHA-256", enc.encode(s))); }
@@ -1263,8 +1264,12 @@ async function cron(env, ctx){
   await day7Nudges(env).catch(e => logEvent(env, "nudge_mail", false, "cron " + errName(e)));
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + errName(e)));
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + errName(e)));
-  // HQ mailbox housekeeping: commands and confirmations are kept two days (the latest "state" row stays)
-  await env.DB.prepare("DELETE FROM hq_box WHERE d NOT IN ('state', 'tel') AND created < ?").bind(new Date(Date.now() - 2 * 864e5).toISOString()).run().catch(() => {});
+  // HQ mailbox housekeeping: commands and confirmations are kept six hours (the latest "state" row stays). Dec 4: two days
+  // was too long. Normal use is about 100 rows an hour per kind, so the box hit its 2,000 ceiling within a day and every
+  // approval came back "didn't reach Vesper". The confirmations are up to 48 KB each, so 4,000 of them were also ~80 MB
+  // of the database (the Dec 4 50 MB backup failure). Vesper reads a command within seconds and HQ reads its answer
+  // the same way, so a six-hour-old row has long been handled.
+  await env.DB.prepare("DELETE FROM hq_box WHERE d NOT IN ('state', 'tel') AND created < ?").bind(new Date(Date.now() - HQ_BOX_KEEP_MS).toISOString()).run().catch(() => {});
   await env.DB.prepare("DELETE FROM hq_ok WHERE created < ?").bind(new Date(Date.now() - 2 * 864e5).toISOString()).run().catch(() => {});   // approve links: two days
   // once a day (after 4 am local) refresh the next 7 days of workouts on each athlete's Garmin
   for (const {user_id} of (await env.DB.prepare("SELECT user_id FROM garmin_links WHERE permissions LIKE '%WORKOUT_IMPORT%'").all()).results){
@@ -1980,8 +1985,14 @@ async function route(req, env, path, ctx){
     // Dec 1: the cap counts the last hour only. It counted every row kept for two days, and HQ's own tab reads go through
     // this box too, so on Dec 1 Matthew's box sat at 200 and every approval came back "Mailbox full" (HQ: "didn't reach
     // Vesper"). Old rows are already handled and the cron clears them after two days; the cap only stops a flood.
-    // A ceiling on everything kept (2,000, about ten times normal use) keeps a flood from growing the table for two days.
-    else { const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN created > ? THEN 1 ELSE 0 END) AS hr FROM hq_box WHERE box = ? AND d = ?").bind(new Date(Date.now() - 3600e3).toISOString(), hb[1], d).first();
+    // A ceiling on everything kept (2,000) keeps a flood from growing the table. Dec 4: reaching it no longer refuses.
+    // Rows over an hour old are handled, so this box's old rows of that kind are cleared first and the command goes in.
+    // Only a real flood (200 in the last hour) is refused.
+    else { const count = () => env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN created > ? THEN 1 ELSE 0 END) AS hr FROM hq_box WHERE box = ? AND d = ?").bind(new Date(Date.now() - 3600e3).toISOString(), hb[1], d).first();
+      let c = await count();
+      if ((c.hr || 0) < 200 && c.n >= 2000){
+        await env.DB.prepare("DELETE FROM hq_box WHERE box = ? AND d = ? AND created < ?").bind(hb[1], d, new Date(Date.now() - 3600e3).toISOString()).run();
+        c = await count(); }
       if ((c.hr || 0) >= 200 || c.n >= 2000) throw new HttpError(429, "Mailbox full. Try again later."); }
     try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES (?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid).run();
       return {id: r.meta.last_row_id}; }
