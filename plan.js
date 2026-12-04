@@ -1393,11 +1393,12 @@ function frReasons(plan, wi){
       kind = "lift"; const legs = x.sessions.some(FR_LEGS), nm = legs ? (/full body/i.test(lf.title) ? "Full-body" : "Lower-body") : "Upper-body";
       const nx = day(i + 1), nl = nx && nx.sessions.find(isLong), nh = nx && !nl && nx.sessions.find(isHard), toLong = near(i, 1, isLong, 3);
       let t;
-      if (!legs && nl) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s long run.";
+      if (!legs && nl) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s " + frName(nl).toLowerCase() + ".";
       else if (!legs && nh) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s " + frName(nh).toLowerCase() + ".";
       else if (!legs) t = "upper body only, so your legs stay fresh for running.";
-      else if (toLong >= 2) t = FR_NUM[toLong] + " days before " + DAYF[dow(day(i + toLong).date)] + "'s long run, so your legs recover in time.";
-      else t = has(i - 1, FR_LEGS) || has(i + 1, FR_LEGS) ? "your leg days sit close together this week." : "legs get a day off either side of it.";
+      else if (toLong >= 2) t = FR_NUM[toLong] + " days before " + DAYF[dow(day(i + toLong).date)] + "'s " + frName(day(i + toLong).sessions.find(isLong)).toLowerCase() + ", so your legs recover in time.";
+      else if (has(i - 1, isLong)) t = "the day after your " + frName(day(i - 1).sessions.find(isLong)).toLowerCase() + ", so your legs get the most time before the next one.";
+      else t = has(i - 1, FR_LEGS) || has(i + 1, FR_LEGS) ? "your leg days sit close together this week." : "kept away from your longest session, so your legs recover in time.";
       text = nm + " lift " + dn(i) + ": " + t;
     }
     if (text) out.push({date: x.date, dow: d, kind, text});
