@@ -45,6 +45,15 @@ CLARITY_ID = "zmaldr5xsv"
 # Vesper's server signing key, PUBLIC half (Ed25519, raw 32 bytes, base64). Checks signed admin actions such as
 # "Resend welcome" from HQ. The private half never leaves Vesper's server. Same key as keys/owner.pub in the vesper-relay repo.
 VESPER_ADMIN_PUB = "f3dxoMfc47NLascPsXRAnHtjR7W+FUMaEDOTtG74K94="
+# AI spend guard (Dec 4, 2026; api/ai_guard.mjs). PLACEHOLDER dollar caps: Matthew to confirm before this ships.
+# AI_DAY_USD: all of Mileset per UTC day. AI_USER_DAY_USD: one account per UTC day. Both are reserved before each call.
+# AI_PAUSE: "" = everything on; "coach", "food", "mail" or "all" (comma-separated) stops those AI calls at once.
+AI_DAY_USD = "10"
+AI_USER_DAY_USD = "2"
+AI_ALERT_PCT = "80"
+AI_USER_INFLIGHT = "2"
+AI_INFLIGHT = "20"
+AI_PAUSE = ""
 
 [triggers]
 crons = ["*/15 * * * *"]

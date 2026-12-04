@@ -7,6 +7,7 @@ import { track, reportError } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, accountKey } from "./security.mjs";
+import { aiGuard } from "./ai_guard.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch } from "./devices.mjs";
 const HP = globalThis.HP;
@@ -35,6 +36,17 @@ const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must restore under D1's 100 KB statement limit
 class HttpError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
+// Dec 4: every paid AI call goes through this guard (api/ai_guard.mjs): pause switch, calls in flight, and dollar caps
+// per account and for all of Mileset, reserved before the call. The alert goes to the owner's phone and inbox.
+const AI = aiGuard({HttpError, logEvent: (env, k, ok, d) => logEvent(env, k, ok, d), alert: (env, a) => aiAlert(env, a)});
+async function aiAlert(env, a){
+  const usd = m => "$" + (m / 1e6).toFixed(2), title = a.kind === "cap" ? "AI spend hit today's cap" : "AI spend near today's cap";
+  const body = usd(a.spent) + " of " + usd(a.cap) + " used today (UTC). " + (a.kind === "cap" ? "New AI calls are refused until midnight UTC." : "AI calls stop at the cap.") +
+    " Pause a feature with AI_PAUSE (coach, food, mail or all).";
+  const own = await ownerId(env).catch(() => null);
+  if (own) await pushTo(env, own, {title, body, tag: "ai-spend"}).catch(() => {});
+  if (env.RESEND_API_KEY) await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: title, text: body}).catch(() => {});
+}
 
 async function sha256(s){ return hex(await crypto.subtle.digest("SHA-256", enc.encode(s))); }
 // Dec 1: true when Vesper's server key signed msg (Ed25519, public half VESPER_ADMIN_PUB). False on anything odd.
@@ -137,9 +149,8 @@ async function analyze(env, user, b){
   if (image.length > MAX_IMAGE_B64) throw new HttpError(413, "That photo is too large.");
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Photo reading isn't switched on yet. Enter the numbers for now.");
   const day = now().slice(0, 10);
-  const used = await env.DB.prepare("SELECT count FROM ai_usage WHERE user_id = ? AND day = ?").bind(user.id, day).first("count");
-  if ((used || 0) >= AI_PER_DAY) throw new HttpError(429, "You've hit today's limit of " + AI_PER_DAY + " food reads. Enter the numbers yourself, or try tomorrow.");
-  await env.DB.prepare("INSERT INTO ai_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1").bind(user.id, day).run();
+  // Dec 4: one atomic statement takes the read or refuses, so simultaneous requests can't all pass the same check
+  if (!(await AI.takeQuota(env, user.id, day, AI_PER_DAY))) throw new HttpError(429, "You've hit today's limit of " + AI_PER_DAY + " food reads. Enter the numbers yourself, or try tomorrow.");
 
   const content = [];
   if (image) content.push({type: "image", source: {type: "base64", media_type: mediaType, data: image}});
@@ -147,15 +158,12 @@ async function analyze(env, user, b){
   // Nov 17: 6 failed food reads in 3 days. A busy or overloaded API (429/5xx/529), a dropped connection or a reply
   // without JSON now gets one more try; a bad request (4xx) does not. A read that fails on our side gives the
   // member's daily read back, so a hiccup never costs them one of their 30.
-  const ask = nudge => fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {"x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-    body: JSON.stringify({model: env.MODEL || "claude-sonnet-5-5", max_tokens: 2000, system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]})
-  }).catch(() => null);
-  const refund = () => env.DB.prepare("UPDATE ai_usage SET count = MAX(count - 1, 0) WHERE user_id = ? AND day = ?").bind(user.id, day).run().catch(() => {});
+  const ask = nudge => AI.paidFetch(env, {feature: "food", user: user.id},
+    {model: env.MODEL || "claude-sonnet-5-5", max_tokens: 2000, system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
+  const refund = () => AI.giveBack(env, user.id, day);
   let parsed = null, fail = null;
   for (let tries = 0; tries < 2 && !parsed; tries++){
-    const r = await ask(tries > 0 && fail && fail.kind === "unreadable");
+    let r; try { r = await ask(tries > 0 && fail && fail.kind === "unreadable"); } catch(e){ await refund(); throw e; }   // the guard said no: nothing was sent
     if (!r){ fail = {kind: "net", why: "network"}; continue; }
     if (!r.ok){
       const t = (await r.text()).slice(0, 300); console.log("anthropic error", r.status, t);
@@ -844,10 +852,7 @@ function sessionsText(U, date, fbk){
 /* ---------- AI coach ---------- */
 async function coachUsage(env, userId){
   const day = now().slice(0, 10);
-  const used = await env.DB.prepare("SELECT count FROM ai_usage WHERE user_id = ? AND day = ?").bind(userId, "coach:" + day).first("count");
-  if ((used || 0) >= 12) return false;
-  await env.DB.prepare("INSERT INTO ai_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1").bind(userId, "coach:" + day).run();
-  return true;
+  return AI.takeQuota(env, userId, "coach:" + day, 12);   // Dec 4: atomic, see api/ai_guard.mjs
 }
 let lastCoachError = "";
 /* health log for the nightly check: cron runs, Strava notices and syncs, notifications, AI calls */
@@ -857,11 +862,12 @@ async function logEvent(env, kind, ok, detail){
 // events.detail: only codes and counts, see events_safe.mjs (the repo and its workflow logs are public)
 // trim to the last full sentence that fits
 const clip = (t, n) => { if (t.length <= n) return t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(". "), c.lastIndexOf("! "), c.lastIndexOf("? ")); return i > 40 ? c.slice(0, i + 1) : c.replace(/\s+\S*$/, "") + "…"; };
-async function askCoach(env, system, data){
+async function askCoach(env, system, data, meta){
   if (!env.ANTHROPIC_API_KEY) return null;
-  const r = await fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {method: "POST",
-    headers: {"x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-    body: JSON.stringify({model: env.COACH_MODEL || "claude-haiku-5-5", max_tokens: 1500, system, messages: [{role: "user", content: JSON.stringify(data)}]})});
+  // a refusal from the spend guard (paused, over a cap, store down) means no AI note: callers fall back to the fixed-rule one
+  let r; try { r = await AI.paidFetch(env, meta, {model: env.COACH_MODEL || "claude-haiku-5-5", max_tokens: 1500, system, messages: [{role: "user", content: JSON.stringify(data)}]}, 30000); }
+  catch(e){ if (e instanceof HttpError){ lastCoachError = "guard " + (e.aiGuard || e.status); return null; } throw e; }
+  if (!r){ lastCoachError = "net"; await logEvent(env, "ai_coach", false, "net"); return null; }
   if (!r.ok){ const t = (await r.text()).slice(0, 300); console.log("coach error", r.status, t); lastCoachError = "api " + r.status + " " + apiErrType(t); await logEvent(env, "ai_coach", false, lastCoachError); return null; }
   const out = await r.json(), raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
   try { const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); await logEvent(env, "ai_coach", true); return j; } catch(e){ lastCoachError = "unreadable reply (" + out.stop_reason + ", " + raw.length + " chars)"; await logEvent(env, "ai_coach", false, lastCoachError); return null; }
@@ -927,10 +933,12 @@ async function askAnything(env, user, b){
   const q = (typeof b.q === "string" ? b.q : "").replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, 600);
   if (q.length < 2) throw new HttpError(400, "Type a question first.");
   const st = await settingsOf(env, user.id), L = localNow(st.tz), day = "ask:" + L.date;
-  const used = await env.DB.prepare("SELECT count FROM ai_usage WHERE user_id = ? AND day = ?").bind(user.id, day).first("count");
-  if ((used || 0) >= 40) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
   const U0 = await loadUser(env, user.id, L.date);
   if (!U0 || !U0.plan) return {answer: "Build your plan first, then ask me anything about it.", actions: []};
+  // Dec 4: the question's slot is taken atomically BEFORE the call (simultaneous questions can't all pass the check)
+  // and given back when the coach doesn't answer, so only answered questions still count toward the day's 40.
+  if (!(await AI.takeQuota(env, user.id, day, 40))) throw new HttpError(429, "That's 40 questions today. The coach is back tomorrow.");
+  const unanswered = async (why, err) => { await AI.giveBack(env, user.id, day); if (why) await logEvent(env, "ai_ask", false, why); throw err || new HttpError(502, "The coach didn't answer. Try again in a moment."); };
   const ctx = askContext(noStrava(U0, L.date), L);
   const hist = (Array.isArray(b.history) ? b.history : []).slice(-6).map(m => ({role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.text) || "").slice(0, 800)})).filter(m => m.content);
   while (hist.length && hist[0].role !== "user") hist.shift();
@@ -956,12 +964,11 @@ async function askAnything(env, user, b){
   // The model may think before it answers, and thinking counts toward max_tokens (the first real test, Nov 16: with
   // 700 the answers arrived cut off or not at all). So: low effort (a chat needs little thinking and should be quick),
   // plenty of room, and one retry without the effort setting if a model refuses it.
-  const send = extra => fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {method: "POST",
-    headers: {"x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-    body: JSON.stringify({model: env.COACH_MODEL || "claude-haiku-5-5", max_tokens: 3000, system, messages: msgs, ...extra}), signal: AbortSignal.timeout(30000)}).catch(() => null);
-  let r = await send({output_config: {effort: "low"}});
-  if (r && r.status === 400) r = await send({});
-  if (!r || !r.ok){ await logEvent(env, "ai_ask", false, r ? "api " + r.status + " " + apiErrType(await r.text().catch(() => "")) : "net"); throw new HttpError(502, "The coach didn't answer. Try again in a moment."); }
+  const send = extra => AI.paidFetch(env, {feature: "ask", user: user.id}, {model: env.COACH_MODEL || "claude-haiku-5-5", max_tokens: 3000, system, messages: msgs, ...extra}, 30000);
+  let r;
+  try { r = await send({output_config: {effort: "low"}}); if (r && r.status === 400) r = await send({}); }
+  catch(e){ if (e instanceof HttpError) await unanswered(null, e); throw e; }
+  if (!r || !r.ok) await unanswered(r ? "api " + r.status + " " + apiErrType(await r.text().catch(() => "")) : "net");
   const out = await r.json().catch(() => null), raw = out && Array.isArray(out.content) ? out.content.filter(c => c && c.type === "text" && typeof c.text === "string").map(c => c.text).join("") : "";
   let j = null; try { j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch(e){}
   if (j && (typeof j !== "object" || Array.isArray(j))) j = null;
@@ -970,8 +977,7 @@ async function askAnything(env, user, b){
   if (!j && /^\s*(```[a-z]*\s*)?\{/.test(raw)){ const m = raw.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/); text = ""; if (m && out.stop_reason !== "max_tokens"){ try { text = JSON.parse('"' + m[1] + '"'); } catch(e){} } }
   // the reply is shown as plain text: markup, tags and code fences are stripped here as well as escaped in the app
   const answer = clip(screenWords(String(text)).replace(/```[a-z]*|<[^>]{0,300}>/gi, " ").replace(/[*_#`<>]/g, "").replace(/\s+/g, " ").trim(), 1000);
-  if (!answer){ await logEvent(env, "ai_ask", false, "unreadable reply (" + (out && out.stop_reason) + ", " + raw.length + " chars)"); throw new HttpError(502, "The coach didn't answer. Try again in a moment."); }
-  await env.DB.prepare("INSERT INTO ai_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1").bind(user.id, day).run();   // only answered questions count toward the day's 40
+  if (!answer) await unanswered("unreadable reply (" + (out && out.stop_reason) + ", " + raw.length + " chars)");
   const last = plan => HP.addDays(plan.start, plan.weeks.length * 7 - 1), inPlan = d => ISO_DAY.test(d) && d >= U0.plan.start && d <= last(U0.plan);
   const actions = (j && Array.isArray(j.actions) ? j.actions : []).map(a => {
     if (!a || typeof a !== "object") return null;
@@ -1020,7 +1026,7 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
     const prompt = strava
       ? COACH_STYLE + ' Write short post-workout coaching from what the athlete says about how the session felt, compared with what was planned. You do not have their workout numbers, so do not mention or invent any. Reply with ONLY JSON: {"headline":"2-5 word verdict","meaning":"one sentence under 25 words on what their feedback means","next":"one sentence under 25 words on what to do next"}'
       : COACH_STYLE + ' Write a post-workout summary. Reply with ONLY JSON: {"headline":"2-5 word verdict","numbers":"key numbers joined with \' · \'","meaning":"one sentence under 25 words on what it means","next":"one sentence under 25 words on what comes next"}';
-    const out = await askCoach(env, prompt, data);
+    const out = await askCoach(env, prompt, data, {feature: "review", user: userId});
     review = out && out.headline
       ? {headline: String(out.headline).slice(0, 60), numbers: strava ? ruleBased.numbers : clip(String(out.numbers || ""), 140), meaning: clip(String(out.meaning || ""), 240), next: clip(String(out.next || ""), 240), verdict: as ? as.verdict : "extra", title: s ? s.title : act.name, ...(strava ? {feel: feel.feel} : {})}
       : {...ruleBased, ...(strava ? {feel: feel.feel} : {})};
@@ -1055,7 +1061,7 @@ async function morningNote(env, userId, today){
     last_3_days: recent,
     watch: sig ? {sleep_h: sig.sleep_h, resting_hr: sig.rhr, resting_hr_14day_avg: sig.rhrA ? Math.round(sig.rhrA) : null, hrv_ms: sig.hrv, hrv_14day_avg: sig.hrvA ? Math.round(sig.hrvA) : null, flags: sig.notes,
       sleep_score: (U.dev[today] || {}).sleep_score ?? null, body_battery_at_wake: (U.dev[today] || {}).bb ?? null, stress_avg: (U.dev[today] || {}).stress ?? null, source: (U.dev[today] || {}).source || null} : "no watch data today"};
-  const out = await askCoach(env, COACH_STYLE + ' Write the morning check-in note. Reply with ONLY JSON: {"headline":"2-6 words","lines":["recovery read, under 20 words","today\'s session, under 20 words","fuel for today, under 20 words"]}. Three separate array items, one sentence each.', data);
+  const out = await askCoach(env, COACH_STYLE + ' Write the morning check-in note. Reply with ONLY JSON: {"headline":"2-6 words","lines":["recovery read, under 20 words","today\'s session, under 20 words","fuel for today, under 20 words"]}. Three separate array items, one sentence each.', data, {feature: "morning", user: userId});
   if (!out || !out.headline) return null;
   const note = {headline: String(out.headline).slice(0, 60), lines: (Array.isArray(out.lines) ? out.lines : []).slice(0, 3).map(x => clip(String(x), 220))};
   await env.DB.prepare("INSERT INTO coach_notes (user_id, date, kind, data, created) VALUES (?, ?, 'morning', ?, ?) ON CONFLICT (user_id, date, kind) DO UPDATE SET data = excluded.data, created = excluded.created")
@@ -1258,6 +1264,7 @@ async function saveFunnelDaily(env){
 
 async function cron(env, ctx){
   await logEvent(env, "cron", true);
+  await AI.sweep(env);   // expired AI call leases (api/ai_guard.mjs)
   await outbox(env).catch(e => logEvent(env, "bulk_mail", false, "outbox " + errName(e)));
   await weeklyAuto(env).catch(e => logEvent(env, "weekly_auto", false, "cron " + errName(e)));
   await day7Nudges(env).catch(e => logEvent(env, "nudge_mail", false, "cron " + errName(e)));
@@ -1605,9 +1612,8 @@ async function weeklyWrite(env, news, last, founding){
     "Reply with only a JSON object: {\"subject\": \"...\", \"message\": \"...\"} using \\n for line breaks and a blank line between paragraphs.";
   const user = JSON.stringify({new_features: news, last_week: last || null});
   for (let i = 0; i < 2; i++){
-    const r = await fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {method: "POST",
-      headers: {"x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-      body: JSON.stringify({model: env.WEEKLY_MODEL || "claude-haiku-5-5", max_tokens: 1200, system, messages: [{role: "user", content: user}]}), signal: AbortSignal.timeout(30000)}).catch(() => null);
+    let r; try { r = await AI.paidFetch(env, {feature: "weekly", user: "system"}, {model: env.WEEKLY_MODEL || "claude-haiku-5-5", max_tokens: 1200, system, messages: [{role: "user", content: user}]}, 30000); }
+    catch(e){ if (e instanceof HttpError){ await logEvent(env, "weekly_auto", false, "stopped"); return null; } throw e; }   // guard said no: the fixed template is used
     if (!r || !r.ok){ await logEvent(env, "weekly_auto", false, r ? "HTTP " + r.status : "net"); continue; }
     const raw = ((await r.json().catch(() => ({}))).content || []).filter(c => c.type === "text").map(c => c.text).join("");
     let d = null; try { d = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch(e){}
@@ -1689,6 +1695,10 @@ async function foodMcp(req, env, key){
   // Dec 1: this door spends Mileset's AI key, so even with the right link it answers at most 10 calls a minute
   if (env.LIMITER && !(await env.LIMITER.limit({key: "foodmcp"})).success) return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32000, message: "Too many requests. Wait a minute."}}), {status: 429, headers: H});
   let m; try { m = await req.json(); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32700, message: "Parse error"}}), {status: 400, headers: H}); }
+  // Dec 4: the minute limit above counts HTTP requests, so a JSON-RPC batch could carry hundreds of paid calls in one.
+  // A batch may hold at most 4 messages, and at most one tool call.
+  if (Array.isArray(m) && (m.length > 4 || m.filter(x => x && x.method === "tools/call").length > 1))
+    return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32600, message: "Send one tool call at a time."}}), {status: 400, headers: H});
   const one = async x => {
     const ok = result => ({jsonrpc: "2.0", id: x.id, result}), bad = (code, message) => ({jsonrpc: "2.0", id: x.id ?? null, error: {code, message}});
     if (x.id === undefined) return null;   // notifications need no answer
@@ -1699,10 +1709,11 @@ async function foodMcp(req, env, key){
     if (x.method === "tools/call"){
       const a = (x.params && x.params.arguments) || {}, prompt = String(a.prompt || "").slice(0, 20000), imgs = (Array.isArray(a.images) ? a.images : []).slice(0, 4).map(String);
       if (!prompt) return ok({isError: true, content: [{type: "text", text: "prompt is required"}]});
+      if (imgs.some(d => d.length > MAX_IMAGE_B64)) return ok({isError: true, content: [{type: "text", text: "A photo is too large."}]});
       const content = imgs.map(d => ({type: "image", source: {type: "base64", media_type: "image/jpeg", data: d.replace(/^data:[^,]*,/, "")}})).concat([{type: "text", text: prompt}]);
-      const r = await fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {method: "POST",
-        headers: {"x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-        body: JSON.stringify({model: env.MODEL || "claude-sonnet-5-5", max_tokens: 4000, system: "Reply with only the JSON object asked for. No other text.", messages: [{role: "user", content}]})});
+      let r; try { r = await AI.paidFetch(env, {feature: "s180", user: "owner-s180"}, {model: env.MODEL || "claude-sonnet-5-5", max_tokens: 4000, system: "Reply with only the JSON object asked for. No other text.", messages: [{role: "user", content}]}, 60000); }
+      catch(e){ if (e instanceof HttpError) return ok({isError: true, content: [{type: "text", text: e.message}]}); throw e; }
+      if (!r) return ok({isError: true, content: [{type: "text", text: "Estimating failed. Try again."}]});
       if (!r.ok){ const t = (await r.text()).slice(0, 200); await logEvent(env, "s180_food", false, r.status + " " + apiErrType(t)); return ok({isError: true, content: [{type: "text", text: "Estimating failed (" + r.status + "). Try again."}]}); }
       const raw = ((await r.json()).content || []).filter(c => c.type === "text").map(c => c.text).join("");
       let parsed = null; try { parsed = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch(e){}
@@ -2532,25 +2543,23 @@ async function route(req, env, path, ctx){
     if (q.length < 3) throw new HttpError(400, "Type a race name, city or sport.");
     if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Race search isn't set up yet.");
     const st = await settingsOf(env, user.id), today = localNow(st.tz).date, day = "race:" + today;
-    const used = await env.DB.prepare("SELECT count FROM ai_usage WHERE user_id = ? AND day = ?").bind(user.id, day).first("count");
-    if (used >= 15) throw new HttpError(429, "That's the most race searches for today. Try again tomorrow, or type the date yourself.");
-    await env.DB.prepare("INSERT INTO ai_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1").bind(user.id, day).run();
+    if (!(await AI.takeQuota(env, user.id, day, 15))) throw new HttpError(429, "That's the most race searches for today. Try again tomorrow, or type the date yourself.");
     const SPORTS = ["5k", "10k", "half", "marathon", "50k", "hyrox", "tri_sprint", "tri_olympic", "tri_half", "tri_full", "swim", "bike", "other"];
     const system = "You find real, upcoming endurance races for a training app. Today is " + today + ". Search the web, then reply with ONLY a JSON object and nothing else: " +
       '{"races":[{"name":"...","date":"YYYY-MM-DD","city":"City, Country","sport":"one of ' + SPORTS.join("|") + '","url":"https://..."}]}. ' +
       "Up to 6 races, soonest first, only dates after today and within 18 months. Only include a race if a search result shows its date; never guess a date. " +
       "sport: 5k/10k/half/marathon/50k for runs (50k = trail or ultra), hyrox, tri_sprint/tri_olympic/tri_half (70.3)/tri_full (140.6), swim, bike (cycling), otherwise other. url: the official race page if you found it. If nothing matches, return {\"races\":[]}.";
     const callModel = async model => {
-      const r = await fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {method: "POST",
-        headers: {"x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-        body: JSON.stringify({model, max_tokens: 2500, system, tools: [{type: "web_search_20250305", name: "web_search", max_uses: 4}], messages: [{role: "user", content: "Find races: " + q + (b.sport && SPORTS.includes(b.sport) ? " (sport: " + b.sport + ")" : "")}]})});
+      const r = await AI.paidFetch(env, {feature: "race", user: user.id}, {model, max_tokens: 2500, system, tools: [{type: "web_search_20250305", name: "web_search", max_uses: 4}], messages: [{role: "user", content: "Find races: " + q + (b.sport && SPORTS.includes(b.sport) ? " (sport: " + b.sport + ")" : "")}]}, 60000);
+      if (!r) throw new Error("search failed (net)");
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((j.error && j.error.message) || "search failed (" + r.status + ")");
       return (j.content || []).filter(c => c.type === "text").map(c => c.text).join("\n");
     };
     let text;
     try { text = await callModel(env.SEARCH_MODEL || "claude-haiku-5-5"); }
-    catch(e){ try { text = await callModel(env.MODEL || "claude-sonnet-5-5"); } catch(e2){ await logEvent(env, "race_search", false, errName(e2)); throw new HttpError(502, "Race search didn't work just now. Try again, or type the date yourself."); } }
+    catch(e){ if (e instanceof HttpError){ await AI.giveBack(env, user.id, day); throw e; }   // the spend guard said no before sending: no fallback, and the search isn't used up
+      try { text = await callModel(env.MODEL || "claude-sonnet-5-5"); } catch(e2){ if (e2 instanceof HttpError) throw e2; await logEvent(env, "race_search", false, errName(e2)); throw new HttpError(502, "Race search didn't work just now. Try again, or type the date yourself."); } }
     let out = [];
     try { const m = text.match(/\{[\s\S]*\}/); out = (JSON.parse(m ? m[0] : "{}").races || []); } catch(e){ out = []; }
     const clean = out.filter(x => x && isDate(String(x.date)) && String(x.date) > today && x.name).slice(0, 6).map(x => ({
@@ -2595,22 +2604,18 @@ async function route(req, env, path, ctx){
     const diet = ["any", "vegetarian", "vegan", "pescatarian", "dairy-free", "gluten-free"].includes(b.diet) ? b.diet : "any";
     const avoid = String(b.avoid || "").replace(/[^\w ,'-]/g, "").slice(0, 120), time = b.time === "quick" ? "quick (20 min or less per prep session)" : "normal";
     const st = await settingsOf(env, user.id), today = localNow(st.tz).date, day = "meal:" + today;
-    const used = await env.DB.prepare("SELECT count FROM ai_usage WHERE user_id = ? AND day = ?").bind(user.id, day).first("count");
-    if (used >= 3) throw new HttpError(429, "You've made 3 meal plans today. Try again tomorrow.");
-    await env.DB.prepare("INSERT INTO ai_usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1").bind(user.id, day).run();
+    if (!(await AI.takeQuota(env, user.id, day, 3))) throw new HttpError(429, "You've made 3 meal plans today. Try again tomorrow.");
     const system = "You write simple, budget-friendly meal prep plans for a training app. General healthy-eating ideas for active adults, not a medical or therapeutic diet. " +
       "Reply with ONLY JSON: {\"preps\":[{\"label\":\"Prep 1 · Sun (covers Mon–Wed)\",\"meals\":[{\"slot\":\"Breakfast|Lunch|Dinner|Snack\",\"name\":\"...\",\"cal\":0,\"protein\":0,\"how\":\"one short sentence\"}]}],\"grocery\":[{\"section\":\"Produce|Protein|Dairy & eggs|Grains & bread|Pantry|Frozen\",\"items\":[\"2 lb chicken thighs\"]}],\"tips\":[\"...\"]}. " +
       "Two preps (Sun covers Mon–Wed, Wed covers Thu–Sat), 4 meals each that repeat on those days. Each day's 4 meals should add up to about the calorie and protein targets (within 10%). " +
       "Grocery amounts must cover all the days. Common grocery-store foods only. 2–3 short tips. Never go below the calorie target.";
-    const r = await fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {method: "POST",
-      headers: {"x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-      body: JSON.stringify({model: env.MODEL || "claude-sonnet-5-5", max_tokens: 8000, system,
-        messages: [{role: "user", content: "Daily target about " + cal + " calories and " + pro + " g protein. Diet: " + diet + ". Avoid: " + (avoid || "nothing") + ". Cooking time: " + time + "."}]})});
+    const ask = sys => AI.paidFetch(env, {feature: "meal", user: user.id}, {model: env.MODEL || "claude-sonnet-5-5", max_tokens: 8000, system: sys,
+      messages: [{role: "user", content: "Daily target about " + cal + " calories and " + pro + " g protein. Diet: " + diet + ". Avoid: " + (avoid || "nothing") + ". Cooking time: " + time + "."}]}, 120000);
     let plan = null, why = "";
     for (let tries = 0; tries < 2 && !plan; tries++){
-      const rr = tries ? await fetch(env.ANTHROPIC_URL || "https://api.anthropic.com/v1/messages", {method: "POST", headers: {"x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-        body: JSON.stringify({model: env.MODEL || "claude-sonnet-5-5", max_tokens: 8000, system: system + " Keep it compact: short meal names, each 'how' under 10 words, at most 22 grocery items. Output the JSON object only, no other text.",
-          messages: [{role: "user", content: "Daily target about " + cal + " calories and " + pro + " g protein. Diet: " + diet + ". Avoid: " + (avoid || "nothing") + ". Cooking time: " + time + "."}]})}) : r;
+      let rr; try { rr = await ask(tries ? system + " Keep it compact: short meal names, each 'how' under 10 words, at most 22 grocery items. Output the JSON object only, no other text." : system); }
+      catch(e){ if (e instanceof HttpError && !tries) await AI.giveBack(env, user.id, day); throw e; }   // refused before anything was sent
+      if (!rr){ why = "net"; continue; }
       const j = await rr.json().catch(() => ({}));
       if (!rr.ok){ why = "api " + rr.status + " " + apiErrType(JSON.stringify(j)); continue; }
       const t = (j.content || []).filter(c => c.type === "text").map(c => c.text).join("").replace(/```(json)?/g, "");

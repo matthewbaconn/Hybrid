@@ -23,6 +23,10 @@ Plans adapt to sleep, HRV and workouts from Garmin, Strava and Apple Health.
 - `index.html`: the whole app, about 3k lines. **Never read it whole.** `grep -n` first, then read ranges.
 - `plan.js`: plan, readiness and calorie logic, shared by the app and the API.
 - `api/worker.js`: Cloudflare Worker (API, cron, Strava/Garmin, Resend email, web push, site proxy).
+- AI spend guard (Dec 4): EVERY call on Mileset's Anthropic key goes through `AI.paidFetch` (`api/ai_guard.mjs`), never a
+  raw fetch. It reserves the worst-case price against a per-account and a whole-app daily dollar cap before calling,
+  caps calls in flight, and pauses per group with `AI_PAUSE` (wrangler.toml vars). Count quotas use `AI.takeQuota`
+  (atomic). Tested with a mocked AI in `tests/ai_guard.mjs`.
   D1 database `hybrid`, migrations in `api/migrations/` (numbered, add only, never edit old ones).
 - `brand/ig/`: Instagram images (public URLs Buffer can fetch). `home/`: website. `mail/outbox.json`: a one-off member email (the API cron sends it once per id). The weekly member email is written and sent by the Worker itself (`weeklyAuto` in api/worker.js, Nov 23): Mondays 10:00 ET it drafts from the What's new list, Matthew gets a [Test] copy with a cancel link, members get it 2 hours later. `WEEKLY_AUTO="0"` turns it off; `tests/weekly_auto.mjs`.
 - `tests/e2e.mjs` (Playwright), `tests/health.sh`. GitHub Actions: `nightly.yml`, `api.yml` (deploys
