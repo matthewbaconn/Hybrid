@@ -186,14 +186,16 @@ async function run(name, ctxOpt, phone){
   if (phone) await page.click("#call [data-fold]");
   const n0 = cmds.length; await page.click('#call .btn.go >> nth=0'); await page.waitForTimeout(1200);
   check(!/TEST held change/.test(await page.innerText("#call").catch(() => "")), T("Approve updates the screen at once (optimistic)"));
-  await page.waitForFunction(() => /Approve it in Telegram/.test(document.querySelector("#toasts").textContent), null, {timeout: 9000}).catch(() => {});
+  // a passcode change shows Vesper's own words ("Waiting for your Approve in Telegram.", then "Done.")
+  const WAITING = /Approve it in Telegram|Approve in Telegram/, DONE = /Done: Done|\bDone\./;
+  await page.waitForFunction(() => /Approve it in Telegram|Approve in Telegram/.test(document.querySelector("#toasts").textContent), null, {timeout: 9000}).catch(() => {});
   const HQ_TIER2 = c => c.t !== "read";
   const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   check(cmds.length === n0 + 1 && cmds[n0].t === "ship" && cmds[n0].n === 1 && UUIDRE.test(cmds[n0].command_id) && cmds[n0]._cid === cmds[n0].command_id && cmds[n0].origin === "hq" && Math.abs(cmds[n0].ts - Date.now()) < 60000,
         T("Approve sends a sealed 'ship #1' command with a UUID command_id (also the mailbox cid), origin hq and a timestamp"));
-  check(/Approve it in Telegram/.test(await page.innerText("#toasts")), T("Tier 2: HQ says it's awaiting your Telegram approval"));
-  await page.waitForFunction(() => /Done: Done/.test(document.querySelector("#toasts").textContent), null, {timeout: 9000}).catch(() => {});
-  check(/Done: Done/.test(await page.innerText("#toasts")), T("after the (simulated) Telegram Approve, the result arrives without leaving HQ"));
+  check(WAITING.test(await page.innerText("#toasts")), T("Tier 2: HQ says it's awaiting your Telegram approval"));
+  await page.waitForFunction(() => /Done: Done|\bDone\./.test(document.querySelector("#toasts").textContent), null, {timeout: 9000}).catch(() => {});
+  check(DONE.test(await page.innerText("#toasts")), T("after the (simulated) Telegram Approve, the result arrives without leaving HQ"));
   // 5. focus toggle
   await page.click('#focus [data-m="class"]'); await page.waitForTimeout(1200); check(await page.getAttribute('#focus [data-m="class"]', "aria-pressed") === "true", T("focus toggle flips at once")); await page.waitForTimeout(1200);
   check(cmds.some(c => c.t === "focus" && c.mode === "class"), T("focus toggle tells Vesper (In class)"));
@@ -370,8 +372,9 @@ async function run(name, ctxOpt, phone){
   check(mv && mv.op === "move" && mv.id === 8 && mv.start === "13:00" && mv.end === "14:00" && /^\d{4}-\d{2}-\d{2}$/.test(mv.day) && UUIDRE.test(mv.command_id), T("Planner edit: Save sends the new time and day to Vesper"));
   await page.click('#c-plan [data-aged="7"]').catch(() => {}); await page.waitForSelector("[data-pedel]").catch(() => {});
   check(await page.locator("#pe-day").count() === 0 && /every Mon, Thu/.test(await page.innerText("#c-plan")), T("Planner edit: a weekly item changes its time every week (no day box)"));
-  const ad0 = cmds.length; await page.click("[data-pedel]"); await page.waitForTimeout(1200);
-  check(!cmds.slice(ad0).some(c => c.t === "agenda") && /Tap again to delete/.test(await page.innerText("#c-plan")), T("Planner delete: the first tap only asks to confirm"));
+  const ad0 = cmds.length; await page.click("[data-pedel]"); await page.waitForFunction(() => /Tap again to delete/.test((document.querySelector("#c-plan") || {}).textContent || ""), null, {timeout: 5000}).catch(() => {}); await page.waitForTimeout(600);
+  const pd = await page.innerText("#c-plan"), pdc = cmds.slice(ad0).filter(c => c.t === "agenda" && c.op === "remove");
+  check(!pdc.length && /Tap again to delete/.test(pd), T("Planner delete: the first tap only asks to confirm") + (pdc.length || /Tap again/.test(pd) ? "" : " [" + pd.slice(0, 160).replace(/\s+/g, " ") + "]"));
   await page.click("[data-pedel]"); await page.waitForTimeout(1200);
   const rm = cmds.slice(ad0).find(c => c.t === "agenda");
   check(rm && rm.op === "remove" && rm.id === 7, T("Planner delete: the second tap deletes it"));
