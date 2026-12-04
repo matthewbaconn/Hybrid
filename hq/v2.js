@@ -579,8 +579,9 @@ function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices(
 
 // ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with his passcode ----------
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
-// Yes needs his owner passcode, typed for each tap (one prompt for Approve all); the HQ key alone can't approve. Money, public
-// posts and deletes keep their own tap. Declining needs no passcode (saying no changes nothing). Nothing here is stored on this device.
+// Yes and no both need his owner passcode, typed for each tap (one prompt for Approve all); the HQ key alone can't approve or
+// reject (Dec 4). Money, public posts and deletes keep their own tap. Nothing here is stored on this device. Everything else in
+// HQ (lights, devices, refreshes, views) never asks for the passcode.
 const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), pv: {}};
 const apvLive = () => !!(S.tel && S.tel.apv);
 // Dec 2 (Matthew, 8:54pm: "It was buggy and not mobile friendly"): Vesper's answer stays on the tab instead of a toast that
@@ -675,11 +676,11 @@ function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + 
     ${it.note ? `<p class="xs ${/didn't go through|Not tried/i.test(it.note) ? "apback" : "mut"}">${esc(it.note)}</p>` : ""}
     ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
     <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Waiting for your passcode…" : busy === "sent" ? "Approving…" : "Approve"}</button>
-      <button class="btn no" data-apno="${esc(it.id)}"${busy || !ok ? " disabled" : ""}>${busy === "no" ? "Declining…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
+      <button class="btn no" data-apno="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "no" ? "Waiting for your passcode…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
 /** The passcode status line: set over SSH only, so there is nothing to tap here. */
 function apPass(L){ const c = pcOf(L);
-  const say = c.locked ? `Locked until ${pcTime(c.until)}. Too many wrong tries; it opens by itself then.` : c.set ? "Passcode set. HQ asks for it on every approval; nothing is remembered on this device."
-    : "Not set: set it over SSH, see docs. Until then nothing can be approved here.";
+  const say = c.locked ? `Locked until ${pcTime(c.until)}. Too many wrong tries; it opens by itself then.` : c.set ? "Passcode set. HQ asks for it when you approve or decline here, and nowhere else; nothing is remembered on this device."
+    : "Not set: set it over SSH, see docs. Until then nothing can be approved or declined here.";
   return `<section class="card" id="passcode"><h2>Passcode</h2><p class="say ${c.set && !c.locked ? "ok" : "warn"}" role="status" id="pcstate">${esc(say)}</p></section>`; }
 function apKeys(L){ const can = apCan(L);
   return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper, which saves it in its settings; it is never kept on this device. Needs your passcode.</p>
@@ -706,7 +707,7 @@ function vApprovals(){
   if (W.length){
     h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with passcode</button>
       ${L.lite ? "" : `<button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button>`}</div>`;
-    if (!apCan(L)) h += `<p class="xs mut">${pcOf(L).locked ? "The passcode is locked right now." : "No passcode is set yet."} You can decline without it.</p>`; }
+    if (!apCan(L)) h += `<p class="xs mut">${pcOf(L).locked ? "The passcode is locked right now." : "No passcode is set yet."} Approving and declining wait for it. Hold in the Ship Gate still works.</p>`; }
   if (W.length) h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`;
   else h += empty("Nothing is waiting for you.");
   const prow = i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`;

@@ -4,8 +4,8 @@
 // plain words, five wrong ones lock it, a locked one is refused even when right.
 // Checks: an older Vesper never gets the new read; the Approvals tab shows only a passcode status line (set / not set /
 // locked) and no Face ID or passkey setup; Approve asks for the passcode in a prompt (password field, autocomplete off, big
-// tap targets); cancelling sends nothing; a wrong passcode says so and nothing runs; Approve all sends ONE `pw`; Decline and
-// hold need none; saving a key clears the value before the prompt; the passcode and the key are never left in the page,
+// tap targets); cancelling sends nothing; a wrong passcode says so and nothing runs; Approve all sends ONE `pw`; Decline asks
+// too (Dec 4), hold, the lights and a plain typed request need none; saving a key clears the value before the prompt; the passcode and the key are never left in the page,
 // storage, a URL or the offline queue; the Ship Gate's Approve goes through the passcode. Everything below is a TEST-ONLY
 // fixture with a throwaway passcode; it is never published.
 import { chromium } from "playwright";
@@ -31,7 +31,7 @@ const iso = m => new Date(Date.now() - m * 60000).toISOString().slice(0, 19) + "
 // ---- Vesper's side, as in vesper/approvals.py and vesper/passcode.py ----
 const OWN = /\$\s*\d|\bspend|\bpay(ment)?\b|\bbuy\b|\bdelete|\bpost(s|ing)?\b|\bpublish/i;
 const now = () => Date.now() / 1000;
-const GATED_FREE = ["install", "hold", "decline", "read", "defer"];
+const GATED_FREE = ["install", "hold", "read", "defer", "text", "focus", "agenda", "block", "agent", "capture", "rollback"];   // Dec 4: only approvals ask
 function freshItems(){ const t = now() - 600;
   return {"install:367": {id: "install:367", kind: "install", n: 367, sha: "aaa367", title: "TEST Vesper upgrade: approvals", st: "waiting", at: t},
     "ship:190": {id: "ship:190", kind: "ship", n: 190, sha: "bbb190", title: "TEST HQ change that needs you", st: "waiting", at: t + 1},
@@ -69,7 +69,7 @@ async function run(){
     if (c.t === "read" && c.q === "preview"){ const it = items[c.id];
       return say(c, "completed", {result: it && it.kind === "golive" && it.st === "waiting" && (it.shots || []).includes(c.v) ? {img: PVJPG, v: c.v} : {none: "no preview of that kind for this change"}}); }
     if (c.t === "read") return say(c, "completed", {result: {title: "Finance", lines: ["burn"]}});
-    if (c.t === "decline"){ for (const i of c.ids || []) if (items[i] && items[i].st === "waiting") Object.assign(items[i], {st: "declined", upd: now(), via: "HQ"}); return say(c, "completed", {say: "Declined 1. Nothing ran."}); }
+    if (c.t === "decline"){ const why = checkPw(c); if (why) return say(c, "rejected", {say: why + ". Nothing was declined."}); for (const i of c.ids || []) if (items[i] && items[i].st === "waiting") Object.assign(items[i], {st: "declined", upd: now(), via: "HQ"}); return say(c, "completed", {say: "Declined 1. Nothing ran."}); }
     if (c.t === "approve"){ const chosen = (c.ids || []).map(i => items[i]);
       if (!chosen.length || chosen.some(x => !x || x.st !== "waiting")) return say(c, "rejected", {say: "One of those is no longer on the list. Nothing ran."});
       if (chosen.length > 1 && chosen.some(ownTap)) return say(c, "rejected", {say: "Money, public posts and deletes need their own tap. Nothing ran."});
@@ -193,7 +193,7 @@ async function run(){
   check(/Settled in the last two days/i.test(await txt("#apv")) && /HQ, passcode/.test(await txt("#apv")), "settled items show who approved and how");
   check(/Approved 4/.test(await txt("#apres")), "Vesper's answer stays on the tab after Approve all (" + (await txt("#apres")).slice(0, 60) + ")");
 
-  // 5. the money card on its own; then Decline needs no passcode
+  // 5. the money card on its own; then Decline needs the passcode too (Dec 4: approving OR rejecting)
   await page.click("[data-apyes='card:cd34']"); await answer(PASS); await page.waitForTimeout(900);
   { const one = cmds.filter(c => c.t === "approve").pop(); check(one && one.ids.length === 1 && one.ids[0] === "card:cd34" && hasPc(one) && items["card:cd34"].st === "approved", "a money card is approved on its own tap, with the passcode"); }
   items["ship:192"] = {...freshItems()["ship:192"]};                  // Approve all took it; bring it back to test Decline
@@ -201,11 +201,21 @@ async function run(){
   await settle(() => { const b = document.querySelector("[data-apno='ship:192']"); return !!b && !b.disabled; });
   await page.click("[data-apno='ship:192']"); await page.waitForTimeout(100);
   check(!cmds.some(c => c.t === "decline"), "one tap arms Decline; nothing is sent yet");
-  await page.click("[data-apno='ship:192']"); await page.waitForTimeout(800);
+  await page.click("[data-apno='ship:192']"); check(await prompt(), "the second tap on Decline asks for the passcode");
+  await page.click("#pw-ov .pw-no"); await page.waitForTimeout(500);
+  check(!cmds.some(c => c.t === "decline") && items["ship:192"].st === "waiting", "cancelling the Decline prompt declines nothing");
+  await settle(() => { const b = document.querySelector("[data-apno='ship:192']"); return !!b && !b.disabled; });
+  await page.click("[data-apno='ship:192']"); await page.waitForTimeout(100); await page.click("[data-apno='ship:192']"); await answer(PASS); await page.waitForTimeout(800);
   { const dc = cmds.find(c => c.t === "decline");
-    check(dc && !("pw" in dc) && !("pc" in dc) && dc.ids[0] === "ship:192" && items["ship:192"].st === "declined" && await promptGone(), "the second tap declines with no passcode asked and none sent"); }
+    check(dc && !("pw" in dc) && hasPc(dc) && dc.ids[0] === "ship:192" && items["ship:192"].st === "declined" && await promptGone() && await clean("decline", PASS),
+          "with the passcode, Decline carries an answer bound to that item (never the passcode itself) and Vesper declines it"); }
   { const s0 = cmds.length; await page.evaluate(() => HQ.send({t: "hold", n: 77}, "hold 77")); await page.waitForTimeout(500);
-    check(await promptGone() && cmds.slice(s0).some(c => c.t === "hold" && !("pw" in c) && !("pc" in c)), "hold needs no passcode"); }
+    check(await promptGone() && cmds.slice(s0).some(c => c.t === "hold" && !("pw" in c) && !("pc" in c)), "hold needs no passcode (a stop always works)"); }
+  // Dec 4: the lights and every other non-approval change go out with no prompt and no answer
+  { const s0 = cmds.length, a0 = await page.evaluate(() => document.querySelectorAll("#pw-ov").length);
+    await page.evaluate(() => HQ.send({t: "text", text: "From HQ, for the Govee lights (control_govee): turn the lights off."}, "Govee lights off")); await page.waitForTimeout(600);
+    const g = cmds.slice(s0).find(c => c.t === "text");
+    check(g && /control_govee/.test(g.text) && !("pc" in g) && !("pw" in g) && await promptGone() && a0 === 0, "a lights command goes out at once: no passcode prompt, no passcode answer"); }
 
   // 6. add a key: the value leaves the screen BEFORE the prompt; the passcode rides with it; neither stays
   await page.fill("#ap-kname", "meta_ads_token"); await page.fill("#ap-kval", KEYVAL);
@@ -217,12 +227,16 @@ async function run(){
     check(await clean("key", KEYVAL, PASS), "the key's value and the passcode are never kept on the device");
     check(!(await page.evaluate(() => HQ.S.out.some(r => /approve|addkey|decline/.test(r.cmd && r.cmd.t)))), "approvals never enter the offline queue"); }
 
-  // 7. a change from HQ (Tier 2 text) asks too, and is never queued or copied for Telegram; a Cancel sends nothing
-  { const s0 = cmds.length; const p = page.evaluate(() => HQ.send({t: "text", text: "TEST hello vesper"}, "Tell Vesper hello").then(r => r ? r.st : "none"));
-    await prompt(); await page.click("#pw-ov .pw-no"); check((await p) === "none" && !cmds.slice(s0).some(x => x.t === "text"), "a Tier 2 change: Cancel sends nothing");
-    const q = page.evaluate(() => HQ.send({t: "text", text: "TEST hello vesper"}, "Tell Vesper hello").then(r => r ? r.st : "none")); await answer(PASS); await q; await page.waitForTimeout(400);
+  // 7. an approval card's Approve/Reject (HQ's "Approved in HQ: ..." echo) asks too, and is never queued or copied for
+  // Telegram; a Cancel sends nothing. A plain typed request (Dec 4) asks nothing.
+  { const s0 = cmds.length; const p = page.evaluate(() => HQ.send({t: "text", text: "Approved in HQ: TEST the email to Casey [card:ab12]"}, "Approved: TEST").then(r => r ? r.st : "none"));
+    await prompt(); await page.click("#pw-ov .pw-no"); check((await p) === "none" && !cmds.slice(s0).some(x => x.t === "text"), "an approval card's Approve: Cancel sends nothing");
+    const q = page.evaluate(() => HQ.send({t: "text", text: "Approved in HQ: TEST the email to Casey [card:ab12]"}, "Approved: TEST").then(r => r ? r.st : "none")); await answer(PASS); await q; await page.waitForTimeout(400);
     const c = cmds.slice(s0).find(x => x.t === "text");
-    check(c && hasPc(c) && await clean("t2", PASS) && !(await page.evaluate(() => JSON.stringify(HQ.S.out.filter(r => r.mem)) + localStorage.getItem("hq-out")).then(s => s.includes(PASS))), "a Tier 2 change carries the passcode answer, is kept in memory only and never stored for a retry"); }
+    check(c && hasPc(c) && await clean("t2", PASS) && !(await page.evaluate(() => JSON.stringify(HQ.S.out.filter(r => r.mem)) + localStorage.getItem("hq-out")).then(s => s.includes(PASS))), "an approval card's Approve carries the passcode answer, is kept in memory only and never stored for a retry"); }
+  { const s0 = cmds.length; await page.evaluate(() => HQ.send({t: "text", text: "TEST hello vesper"}, "Tell Vesper hello")); await page.waitForTimeout(600);
+    const c = cmds.slice(s0).find(x => x.t === "text");
+    check(c && !("pc" in c) && !("pw" in c) && await promptGone(), "a plain typed request goes out with no passcode prompt"); }
 
   // 8. the Ship Gate's Approve goes through the passcode
   items["ship:192"] = {...freshItems()["ship:192"]}; await page.waitForTimeout(1500); await page.evaluate(() => HQ.v2.refreshApprovals());
@@ -296,8 +310,8 @@ async function run(){
   await settle(() => /locked until/i.test((document.querySelector("#apres") || {}).textContent || ""));
   check(/Too many wrong tries: locked until \d\d:\d\d/.test(await txt("#apres")), "the fifth wrong passcode: HQ shows Vesper's plain 'locked until' words");
   await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Locked until/.test((document.querySelector("#pcstate") || {}).textContent || ""));
-  check(new RegExp("Locked until " + hhmm(PC.locked)).test(await txt("#pcstate")) && await page.isDisabled("[data-apyes='ship:230']") && await page.isDisabled("[data-ap=all]") && await page.isDisabled("[data-ap=addkey]") && !(await page.isDisabled("[data-apno='ship:230']")),
-    "locked: the status line says 'Locked until HH:MM', Approve / Approve all / Save are off, Decline still works");
+  check(new RegExp("Locked until " + hhmm(PC.locked)).test(await txt("#pcstate")) && await page.isDisabled("[data-apyes='ship:230']") && await page.isDisabled("[data-ap=all]") && await page.isDisabled("[data-ap=addkey]") && await page.isDisabled("[data-apno='ship:230']"),
+    "locked: the status line says 'Locked until HH:MM', Approve / Approve all / Save / Decline are off (Dec 4: declining needs the passcode too)");
   PC.locked = 0; PC.set = false; await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Not set/.test((document.querySelector("#pcstate") || {}).textContent || ""));
   check(/Not set: set it over SSH, see docs/.test(await txt("#pcstate")) && await page.isDisabled("[data-ap=all]") && await page.isDisabled("[data-apyes='ship:230']"), "not set: the status line says to set it over SSH, and nothing can be approved");
   await shot("5-notset"); PC.set = true;
