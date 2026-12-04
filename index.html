@@ -10,6 +10,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mileset">
+<!-- Light, dark or system look (Matthew, Dec 4: "add a light, dark, or system theme"). Read before the first paint so the
+     app never flashes the other look; dark stays the default. The choice lives on this device (Settings > Appearance). -->
+<script>(function(){var t="dark",d=document.documentElement;try{t=localStorage.getItem("hy-theme")||"dark"}catch(e){}
+var l=t==="light"||t==="system"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);d.setAttribute("data-theme",l?"light":"dark");
+if(l){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light"}})();</script>
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1095,6 +1100,139 @@ a.scard{text-decoration:none;color:var(--ink)}
 .rc-q span{flex:1;min-width:0} .rc-q i{font-style:normal;color:#F08A8E;font-size:17px} .rc-q:active{transform:scale(.99);background:var(--sunk)}
 .rc-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px} .rc-b:empty{display:none} .rc-b .ic{width:17px;height:17px}
 .rc-full{justify-self:center}
+/* ===== Appearance: Light, Dark or System (Matthew, Dec 4, 2026: "add a light, dark, or system theme interface option").
+   Dark is the default and is untouched: every rule below starts with html[data-theme="light"], set by the script in <head>
+   before the first paint (Settings > Appearance). Light keeps the brand red and maroon on a warm paper canvas with white
+   sections, and darker workout colours so they read on white. Undo = revert this PR. ===== */
+/* the picker (both looks) */
+.thm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.thm button{display:grid;gap:9px;justify-items:center;padding:10px 10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:600 14px/1 var(--f-body);cursor:pointer;transition:border-color .15s,color .15s,transform .15s var(--ease,ease)}
+.thm button:active{transform:scale(.97)}
+.thm button[aria-checked="true"]{border-color:#BE383E;color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,#BE383E 22%,transparent)}
+.thm-sw{position:relative;display:block;width:100%;height:62px;border-radius:9px;overflow:hidden;font-style:normal;border:1px solid rgba(128,128,128,.25)}
+.thm-sw u,.thm-sw s{position:absolute;left:9px;height:8px;border-radius:3px;text-decoration:none}
+.thm-sw u{top:10px;width:46%;background:linear-gradient(90deg,#BE383E,#800000)}
+.thm-sw s{top:24px;right:9px;height:26px;border-radius:5px}
+.thm-dark{background:#0A0B0F} .thm-dark s{background:#1A1D26}
+.thm-light{background:#EFECE8} .thm-light s{background:#fff;box-shadow:0 2px 6px rgba(21,23,29,.1)}
+.thm-system{background:linear-gradient(120deg,#EFECE8 0 50%,#0A0B0F 50% 100%)} .thm-system s{background:linear-gradient(120deg,#fff 0 50%,#1A1D26 50% 100%)}
+.slist:has(> .thm){padding:12px} .thm-n{margin:10px 4px 0;font-size:13px;line-height:1.4;color:var(--muted)}
+
+/* palette */
+html[data-theme="light"]{
+  --bg:#EFECE8; --surface:#FFFFFF; --sunk:#F3F0EC; --ink:#15171D; --muted:#5D6371; --line:#E4DFD9;
+  --accent:#800000; --accent-2:#BE383E; --accent-soft:#FBE7E8;
+  --easy:#0E8FB0; --long:#0E9F6E; --work:#C27A0A; --race:#DC1F3A; --lift:#D6286F; --rest:#6B7181; --swim:#2563EB; --bike:#5F9A0C; --hyrox:#DB2758;
+  --walk:#0D9488; --cardio:#D6286F;
+  --good:#0E9F6E; --warn:#B86A00; --crit:#D42A38;
+  --raise:linear-gradient(180deg,#FFFFFF 0%,#FBF9F7 100%);
+  --sh:0 1px 2px rgba(21,23,29,.05),0 10px 26px rgba(21,23,29,.07);
+  --chk:repeating-conic-gradient(#E6E1DB 0 25%,#F5F2EE 0 50%);
+  --surface-2:#ECE7E1; --card:#FFFFFF;
+  color-scheme:light;
+}
+html[data-theme="light"],html[data-theme="light"] body{color-scheme:light}
+html[data-theme="light"] ::selection{background:color-mix(in srgb,#BE383E 22%,transparent)}
+/* iPhone status bar: the app runs under a see-through status bar with white text, so in light it sits on a maroon band */
+html[data-theme="light"] body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#800000;z-index:300;pointer-events:none}
+
+/* header, logo, tab bar */
+html[data-theme="light"] .logo.hdr svg.mark{color:#BE383E}
+html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,var(--bg) 82%,transparent)}
+html[data-theme="light"] .iconbtn:active{background:var(--surface-2)}
+html[data-theme="light"] .tabbar{background:color-mix(in srgb,#FFFFFF 88%,transparent);border-color:var(--line);box-shadow:0 -6px 20px rgba(21,23,29,.05)}
+html[data-theme="light"] .tabbar .tb-today .ic{box-shadow:0 6px 16px rgba(128,0,0,.28),0 0 0 4px #fff!important}
+
+/* surfaces and lines that were set for the dark canvas */
+html[data-theme="light"] :is(.card,.pc,.tl,.mywl,.coach,.asum,.scards,.racecd,.me-card,.wxs,.slist,.segsw,.icard,.scard,.atile,#ptr,.amap,.amap.big){border-color:var(--line)}
+html[data-theme="light"] :is(.srow + .srow,.prs .pr + .pr,.app + .app,.rrow,.rgrp,.food-in,.mywc,.mywdo .lrow,.mywp,.astats .agrid > div:nth-child(-n+3),.scards > .scard,.autop,.rc-nums){border-color:var(--line)}
+html[data-theme="light"] :is(.srow:active,.mywc:active,.scards > .scard:active,.deep:active,.ask-chips button:active){background:var(--sunk)}
+html[data-theme="light"] .card{box-shadow:none}
+@media (hover:hover) and (pointer:fine){html[data-theme="light"] .btn:hover:not(:disabled){background:var(--surface-2)} html[data-theme="light"] .btn.primary:hover:not(:disabled){background:#9A1010}}
+html[data-theme="light"] :is(input,select,textarea,.gbox textarea){background:var(--sunk);border-color:var(--line)}
+html[data-theme="light"] :is(input,select,textarea):focus{border-color:#BE383E;box-shadow:0 0 0 3px rgba(190,56,62,.18)}
+html[data-theme="light"] .pill2{border-color:rgba(21,23,29,.16)} html[data-theme="light"] .pill2.act{border-color:rgba(21,23,29,.4)}
+html[data-theme="light"] .mseg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 3px rgba(21,23,29,.12)}
+html[data-theme="light"] .segsw button[aria-selected="true"]{background:#800000;color:#fff}
+html[data-theme="light"] :is(.pc .ph,.legal p,.legal li,.coach small.ai,.pk,.scards > .scard .mi){color:var(--muted)}
+html[data-theme="light"] .astats .agrid > div:nth-child(n+4) b{color:var(--ink)}
+html[data-theme="light"] .scards > .scard .mi{background:var(--sunk)}
+html[data-theme="light"] .scards > .scard.hi .mi{background:color-mix(in srgb,var(--accent-2) 14%,#fff);color:#BE383E}
+html[data-theme="light"] .scard{background:linear-gradient(140deg,color-mix(in srgb,#BE383E 7%,#fff) 0%,#fff 60%)}
+html[data-theme="light"] .view > .scards > .scard{background:var(--surface)}
+html[data-theme="light"] .icard{background:linear-gradient(140deg,color-mix(in srgb,#BE383E 5%,#fff) 0%,#fff 70%)}
+html[data-theme="light"] .toast{background:#15171D;color:#fff;border-color:#15171D;box-shadow:0 12px 30px rgba(21,23,29,.25)}
+html[data-theme="light"] .back{background:rgba(21,23,29,.42)}
+html[data-theme="light"] .sheet::before,html[data-theme="light"] .sheet.myws:before,html[data-theme="light"] :is(.sheet.asks,.sheet.asks-out):before{background:rgba(21,23,29,.18)}
+html[data-theme="light"] :is(.sheet.myws,.sheet.asks,.sheet.asks-out){background:#fff;border-color:var(--line);box-shadow:0 -12px 40px rgba(21,23,29,.14)}
+html[data-theme="light"] .sheet{box-shadow:0 -12px 40px rgba(21,23,29,.12)}
+html[data-theme="light"] #app.swiping{box-shadow:-18px 0 30px rgba(21,23,29,.14)}
+html[data-theme="light"] .wrng button.on{background:#fff;box-shadow:0 1px 3px rgba(21,23,29,.12)}
+html[data-theme="light"] .amap{background:#E9E5DF}
+html[data-theme="light"] .dark-tiles{filter:saturate(.85) contrast(.96)}
+html[data-theme="light"] .amap .leaflet-control-attribution{background:rgba(255,255,255,.8)!important}
+
+/* Today: the workout card and the week strip */
+html[data-theme="light"] .hub-hero{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:inset 0 3px 0 var(--tc),0 1px 2px rgba(21,23,29,.04)}
+html[data-theme="light"] .hub-hero:before{height:150px;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 15%,transparent),transparent)}
+html[data-theme="light"] .hub-hero .hh .chip{background:color-mix(in srgb,var(--tc) 13%,#fff);color:color-mix(in srgb,var(--tc) 82%,#000);border-color:color-mix(in srgb,var(--tc) 32%,transparent)}
+html[data-theme="light"] .hub-hero .hgo{border-top-color:var(--line)}
+html[data-theme="light"] .hub-hero .hfirst{background:var(--sunk);color:var(--ink);border-color:var(--line)}
+html[data-theme="light"] .hub-hero .hcheck{background:color-mix(in srgb,var(--tc) 12%,#fff);color:color-mix(in srgb,var(--tc) 80%,#000);border-color:color-mix(in srgb,var(--tc) 40%,transparent)}
+html[data-theme="light"] .hub-hero .hdone{color:var(--good)} html[data-theme="light"] .hub-hero .hadj{color:var(--warn)}
+html[data-theme="light"] .hero-h{background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 92%,#000) 0%,color-mix(in srgb,var(--tc) 70%,#15171D) 100%);color:#fff}
+html[data-theme="light"] .sd.on,html[data-theme="light"] .sd.on span,html[data-theme="light"] .sd.on b{color:#fff}
+html[data-theme="light"] .sd.on i{background:rgba(255,255,255,.6)}
+html[data-theme="light"] .day-h{background:#fff;border-bottom-color:var(--line)}
+html[data-theme="light"] .day.today .day-h{background-color:#fff;background-image:linear-gradient(90deg,color-mix(in srgb,#BE383E 12%,#fff),#fff 70%)}
+html[data-theme="light"] .day-h .mvb{color:#BE383E}
+html[data-theme="light"] .verdict{background:color-mix(in srgb,var(--good) 9%,#fff)}
+html[data-theme="light"] .verdict.v1{background:color-mix(in srgb,var(--work) 10%,#fff)}
+html[data-theme="light"] .verdict.v2{background:color-mix(in srgb,var(--race) 8%,#fff)}
+html[data-theme="light"] .card.rtoday .verdict{background:none}
+html[data-theme="light"] .inst{background:color-mix(in srgb,#BE383E 8%,#fff)}
+html[data-theme="light"] .fbanner{background:linear-gradient(135deg,color-mix(in srgb,#BE383E 12%,#fff),#fff 80%);border-color:color-mix(in srgb,#BE383E 40%,transparent)}
+html[data-theme="light"] .fbanner b{color:#800000}
+html[data-theme="light"] .gels,html[data-theme="light"] .afilt button[aria-pressed="true"]{color:#fff}
+html[data-theme="light"] .mywp-h em{background:var(--sunk)}
+html[data-theme="light"] .mywp-h em.up{background:color-mix(in srgb,var(--long) 12%,#fff)}
+html[data-theme="light"] .myw-ic{background:color-mix(in srgb,var(--lift) 14%,#fff);color:var(--lift)}
+html[data-theme="light"] :is(.myws-x,.mywe-x,.ask-x){background:var(--sunk)}
+html[data-theme="light"] .mywm{background:var(--sunk)}
+html[data-theme="light"] .cav{box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+html[data-theme="light"] #wnpill{background:#fff;box-shadow:0 10px 26px rgba(21,23,29,.16)}
+html[data-theme="light"] .rs-bar u,html[data-theme="light"] .lg-bar u{background:#15171D}
+
+/* the coach bar and sheet */
+html[data-theme="light"] .askbar{background:#fff;border-color:var(--line);color:var(--muted);box-shadow:0 10px 24px rgba(21,23,29,.1)}
+html[data-theme="light"] .askbar:active{background:var(--sunk)}
+html[data-theme="light"] .askbar .go{background:var(--sunk)}
+html[data-theme="light"] .back.askback{background:rgba(21,23,29,.35)}
+html[data-theme="light"] .ask-m.u{background:#15171D;color:#fff}
+html[data-theme="light"] .ask-m.a{color:var(--ink)}
+html[data-theme="light"] .ask-m.busy{border-left-color:var(--line)}
+html[data-theme="light"] .ask-acts .btn{background:var(--sunk);border-color:var(--line)}
+html[data-theme="light"] .ask-chips{background:#fff;border-color:var(--line)}
+html[data-theme="light"] .ask-chips button{border-top-color:var(--line)}
+html[data-theme="light"] .ask-f{background:var(--sunk);border-color:var(--line)}
+html[data-theme="light"] .deep{background:#fff;border-color:var(--line)}
+
+/* Progress and Recovery charts */
+html[data-theme="light"] .tc-s .g{stroke:rgba(21,23,29,.08)}
+html[data-theme="light"] .tc-s .rf{stroke:#5D6371}
+html[data-theme="light"] .tc-s .tc-g{stroke:rgba(21,23,29,.3)}
+html[data-theme="light"] .tc-k i.dash{background:#5D6371}
+
+/* workout recap */
+html[data-theme="light"] .rc-hero{border-color:color-mix(in srgb,#BE383E 26%,var(--line));background:radial-gradient(130% 85% at 0% 0%,rgba(190,56,62,.16),transparent 62%),radial-gradient(90% 70% at 100% 100%,color-mix(in srgb,var(--tone) 10%,transparent),transparent 70%),#fff}
+html[data-theme="light"] :is(.rc-h,.rc-nums b){color:var(--ink)}
+html[data-theme="light"] :is(.rc-you,.rc-coach p){color:#2E323C}
+html[data-theme="light"] .rc-chips span{background:var(--sunk);border-color:var(--line);color:var(--ink)}
+html[data-theme="light"] .rc-chips .hot{color:#fff;border-color:transparent}
+html[data-theme="light"] :is(.chipb[aria-pressed="true"],.opt input:checked + span){color:#800000}
+html[data-theme="light"] :is(.coach,.asum){background:var(--surface)}
+html[data-theme="light"] :is(.amap .leaflet-container,.amap.leaflet-container){background:#E9E5DF}
+html[data-theme="light"] :is(.rc-kick,.rc-ic,.rc-q i){color:#BE383E}
 </style>
 </head>
 <body>
@@ -1134,6 +1272,16 @@ const SAMPLE = {name:"Jordan", sample:true, goal:"half", raceDate: addDays(monda
 const API = "https://hybrid-api.hybridapp.workers.dev";
 const tokenStore = { get(){ try { return localStorage.getItem("hp-token"); } catch(e){ return null; } },
   set(t){ try { t ? localStorage.setItem("hp-token", t) : localStorage.removeItem("hp-token"); } catch(e){} } };
+// Appearance (Matthew, Dec 4): dark (the default), light, or System to follow the phone. Saved on this device; the script in
+// <head> applies it before the first paint, and System follows the phone when it switches (sunset, Control Center).
+const THEME_KEY = "hy-theme", themeMq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+function themePref(){ try { const t = localStorage.getItem(THEME_KEY); return t === "light" || t === "system" ? t : "dark"; } catch(e){ return "dark"; } }
+function themeApply(){
+  const t = themePref(), light = t === "light" || (t === "system" && !!(themeMq && themeMq.matches)), m = document.querySelector('meta[name="color-scheme"]');
+  document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); if (m) m.content = light ? "light" : "dark";
+}
+function themeSet(t){ try { t === "dark" ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, t); } catch(e){} themeApply(); }
+if (themeMq){ try { themeMq.addEventListener("change", themeApply); } catch(e){ try { themeMq.addListener(themeApply); } catch(e2){} } }
 // plan setup answers, kept on this phone so a member who leaves halfway comes back to the step they were on
 // (onboarding incident, Nov 18: members sign up but don't finish a plan). One account at a time, 30 days, cleared on log out.
 const setupDraft = {
@@ -4432,6 +4580,9 @@ function settingsScreen(k){
   const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"') : '';
   const helpCard = card("set-help", "Help and support", "Report a problem, how Mileset works, health and safety, terms and privacy");
   const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · run time' : 'Goal, heart rate zones and run time');
+  const look = group("Appearance", '<div class="thm" role="radiogroup" aria-label="Appearance">' + [["dark", "Dark"], ["light", "Light"], ["system", "System"]].map(([v, l]) =>
+    '<button type="button" role="radio" aria-checked="' + (themePref() === v) + '" data-act="theme" data-v="' + v + '"><i class="thm-sw thm-' + v + '" aria-hidden="true"><u></u><s></s></i><b>' + l + '</b></button>').join("") +
+    '</div><p class="thm-n">System matches your phone, so Mileset turns light or dark when your phone does.</p>');
   if (k === "settings"){
     if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i>›</i></button>' +
       '<div class="scards">' + invite +
@@ -4439,10 +4590,10 @@ function settingsScreen(k){
       card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + ' · Apple Health and more') +
       trainCard +
       card("set-notif", "Notifications", pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries') +
-      helpCard + '</div>' +
+      helpCard + '</div>' + look +
       group("", row("", "Log out", "", "logout", "logout"));
-    if (mode === "sample") return group("Sample runner", '<p class="sub" style="padding:16px 16px 4px">You\'re looking at a sample runner. Nothing here is saved.</p>' + row("", "Create a free account", "", "user", "authsignup") + row("", "Log in", "", "logout", "authlogin")) + '<div class="scards">' + trainCard + helpCard + '</div>';
-    return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
+    if (mode === "sample") return group("Sample runner", '<p class="sub" style="padding:16px 16px 4px">You\'re looking at a sample runner. Nothing here is saved.</p>' + row("", "Create a free account", "", "user", "authsignup") + row("", "Log in", "", "logout", "authlogin")) + '<div class="scards">' + trainCard + helpCard + '</div>' + look;
+    return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + look + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
   }
   if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? pr.weight + ' lb' : 'Weight not set') + (pr.goalWeight ? ' → ' + pr.goalWeight + ' lb' : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
       group("Sign-in", row("set-email", "Email", esc(me.email), "user") + row("set-password", "Password", "Change your password", "lock")) +
@@ -4592,7 +4743,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "164";
+const APP_VERSION = "165";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4723,8 +4874,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-03.2";
+const NEW_ID = "2026-12-04";
 const NEWS = [
+  ["moon", "Light or dark", "Open Settings > Appearance and pick Dark, Light or System. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-04"],
   ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
   ["gauge", "Paces that keep up with you", "Your training paces now update from your runs. Every Monday, faster workouts at the same effort or quicker easy runs at the same heart rate tighten them, and slower or harder ones ease them off. A race or time trial counts right away. See what changed, or turn it off, on Training paces.", "t-paces", null, "2026-12-02.3"],
@@ -5460,6 +5612,7 @@ document.addEventListener("click", ev => {
   if (act === "recm"){ recM = a.dataset.k; render(); return; }
   if (act === "recn"){ recN = +a.dataset.n === 30 ? 30 : 14; render(); return; }
   if (act === "progm"){ progM = a.dataset.k; render(); return; }
+  if (act === "theme"){ themeSet(a.dataset.v); render(); return; }
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
   if (act === "go"){ if (a.dataset.scr === "set-report" && reportView && reportView.sent) reportView = null; go(a.dataset.scr); return; }
   if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = SCR_UP[scr] || null; if (scr === "set-report") reportView = null; go(up); return; }

@@ -175,6 +175,22 @@ const SCENES = {
     if (await p.$(".autop")){ await show(p, ".autop"); await shot(p, "paces-what-changed-" + view); }
     await ctx.close();
   },
+  // Light, dark or system (Dec 4): the main screens in the light look (main has no light look, so its pictures are the dark
+  // look as it is today), then Settings > Appearance with the picker. A member with a few weeks of runs, so charts fill in.
+  async theme(view){
+    const j = await fastMember(), init = {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(j.activities.map(a => a.id)), "hy-theme": "light"};
+    const {p, ctx} = await page(view, j, init), top = () => p.evaluate(() => window.scrollTo(0, 0)).then(() => p.waitForTimeout(300));
+    const tab = async (t, n) => { if (await p.$('#tabbar [data-tab="' + t + '"]')){ await click(p, '#tabbar [data-tab="' + t + '"]'); await p.waitForTimeout(800); await top(); await shot(p, "theme-" + n + "-" + view); } };
+    await top(); await shot(p, "theme-today-" + view);
+    await tab("plan", "plan"); await tab("training", "training");
+    if (await p.$('[data-tab2="recovery"]')){ await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(600); await shot(p, "theme-recovery-" + view); }
+    await tab("activities", "activities"); await tab("more", "more");
+    await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = "settings"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(700);
+    if (await p.$(".thm")) await show(p, ".thm"); await shot(p, "theme-settings-" + view);
+    await ctx.close();
+    const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now()), "hy-theme": "light"});
+    await wizard(n.p, true); await show(n.p, 'label[for="s-ft"]'); await shot(n.p, "theme-setup-" + view); await n.ctx.close();
+  },
 };
 for (const s of scenes) for (const v of Object.keys(VIEWS)){ try { await SCENES[s](v); } catch(e){ console.log("scene " + s + " (" + v + ") failed: " + e.message); bad++; } }
 await b.close(); srv.close();
