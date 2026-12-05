@@ -1511,6 +1511,12 @@ async function mailSig(env, uid){ return (await sha256("unsub:" + uid + ":" + (e
 const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev";
 async function sendUpdate(env, owner, subject, message, test){
   const list = test ? [owner] : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results;
+  // Matthew always gets his own copy of every member email, exactly as members get it (Dec 4, 2026: "always send me
+  // one too, just so i can see it"), even if his own account is unsubscribed. Never twice.
+  if (!test){
+    const own = await ownerId(env);
+    if (own && !list.some(u => u.id === own)){ const o = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first(); if (o) list.push(o); }
+  }
   const esc2 = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const linkify = t => t.replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" style="color:#800000">' + u + '</a>');
   const addr = env.MAIL_ADDRESS || "";
@@ -1555,13 +1561,18 @@ async function outbox(env){
 }
 /* ---------- weekly member email, written and sent by the Worker (Matthew, Nov 23, 2026: "Can we start sending these
    from the cloud? From one of the workers" -> option 1, AI-written with a 2-hour hold).
-   Mondays from 10:00 ET: build this week's email from the What's new list (NEWS in index.html: member-facing features
+   Fridays from 10:00 ET (moved from Mondays on Dec 4, 2026, Matthew: "Move it to Fridays"; the first Friday is Dec 11):
+   build this week's email from the What's new list (NEWS in index.html: member-facing features
    that actually shipped, last 7 days, no sex-filtered entries). One Haiku call writes it (no member data goes to the AI,
    only that list and last week's email); a strict check rejects anything off-script, and the fixed template is used
    if the AI is off or fails twice. Matthew gets a [Test] copy with a cancel link and a push; it goes to every member
-   2 hours later unless he cancels. Same id as mail/outbox.json ("<date>-weekly") and the same mail_sent claim, so a
+   2 hours later unless he cancels, and he gets the members' copy too (sendUpdate). Same id as mail/outbox.json ("<date>-weekly") and the same mail_sent claim, so a
    week can never be sent twice. WEEKLY_AUTO="0" switches it off. WEEKLY_NOW and NEWS_URL are for tests only. */
 const IG_URL = "https://www.instagram.com/hybrdrunning/", WEEKLY_HOLD = 2 * 3600e3;
+const WEEKLY_DAY = "Fri", WEEKLY_FIRST = "2026-12-11";
+// Oura and WHOOP were announced to every member in their own email on Dec 4, 2026, so the first Friday email
+// doesn't repeat them even if a What's new entry about them lands that week.
+const WEEKLY_ALREADY_SENT = {re: /\b(oura|whoop)\b/i, through: "2026-12-11"};
 const etParts = t => {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"})
     .formatToParts(new Date(t)).map(x => [x.type, x.value]));
@@ -1581,18 +1592,24 @@ async function weeklyNews(env, today){
     let e; try { e = JSON.parse(line.trim().replace(/,$/, "")); } catch(x){ continue; }
     if (!Array.isArray(e) || typeof e[1] !== "string" || typeof e[2] !== "string" || e[4] || typeof e[5] !== "string") continue;
     const d = e[5].slice(0, 10);
+    if (d <= WEEKLY_ALREADY_SENT.through && WEEKLY_ALREADY_SENT.re.test(e[1] + " " + e[2])) continue;
     if (d > from && d <= today) out.push({title: e[1].slice(0, 80), how: e[2].slice(0, 400)});
   }
   return out.slice(0, 6);
 }
+// Friday email (Matthew, Dec 4, 2026: "combine the previous monday emails ... with what i just suggested, don't [make]
+// it too long"): what's new in the app first, then the Monday email's thanks, Founding 100 and Instagram in a few lines.
+// Reads in under a minute: WEEKLY_WORDS at most, and the Instagram link is the only link in the text.
+const WEEKLY_WORDS = 140;
 function weeklyTemplate(news, founding){
   for (let n = Math.min(3, news.length); n >= 0; n--){
-    const pick = news.slice(0, n), parts = ["Hey {name},", "Thanks for being part of Mileset and for your support. Big things are coming soon."];
-    if (pick.length) parts.push("New in the app this week:\n\n" + pick.map(x => x.title + ": " + x.how).join("\n\n"));
-    if (founding) parts.push("As a founding member, Mileset is free for you for life. If a friend runs, lifts or races, share Mileset with them before the Founding 100 spots run out.");
-    parts.push("We're on Instagram at " + IG_URL + " for training tips and updates.", "Got an idea or something you'd change? Just reply. I read every one.", "Matthew\nMileset");
+    const pick = news.slice(0, n), parts = ["Hey {name},"];
+    if (pick.length) parts.push("New in Mileset this week:\n\n" + pick.map(x => x.title + ": " + x.how).join("\n\n"));
+    parts.push("Thanks for training with Mileset and for your support. Big things are coming soon.");
+    if (founding) parts.push("Founding members get Mileset free for life. Know someone who trains? Share it before the Founding 100 fills up.");
+    parts.push("Training tips on Instagram: " + IG_URL + "\nGot an idea? Just reply. I read every one.", "Matthew\nMileset");
     const message = parts.join("\n\n");
-    if (wordCount(message) <= 170 || n === 0) return {subject: pick.length ? "New this week: " + pick[0].title : "A quick hello from Mileset", message};
+    if (wordCount(message) <= WEEKLY_WORDS || n === 0) return {subject: pick.length ? "New in Mileset: " + pick[0].title : "A quick hello from Mileset", message};
   }
 }
 // The AI's draft must follow every rule, or it isn't used.
@@ -1601,7 +1618,8 @@ function weeklyCheck(d, news, founding){
   const s = d.subject.trim(), m = d.message.trim().replace(/\r/g, "");
   if (s.length < 3 || s.length > 90 || /[\n*#]/.test(s)) return "subject";
   if (!m.startsWith("Hey {name},") || !m.endsWith("\nMatthew\nMileset")) return "frame";
-  if (wordCount(m) > 170 || wordCount(m) < 50) return "length";
+  if (wordCount(m) > WEEKLY_WORDS || wordCount(m) < 40) return "length";
+  if (news.length && !/^New in Mileset this week:/m.test(m)) return "new";
   if (!m.includes(IG_URL)) return "instagram";
   const bare = (s + "\n" + m).split(IG_URL).join(" ");
   if (/\bMatt\b|hybrd|\*\*|^\s*#|```|\{(?!name\})|https?:\/\//im.test(bare)) return "words";
@@ -1615,12 +1633,13 @@ async function weeklyWrite(env, news, last, founding){
   if (!env.ANTHROPIC_API_KEY || env.WEEKLY_AI === "0") return null;
   const system = "You write Mileset's weekly email to its members, from Matthew, the founder. Mileset is a training app for runners, triathletes, HYROX and hybrid athletes. " +
     "Voice: an experienced endurance coach, warm, practical, direct. Short sentences. No hype words, no fake urgency, no health or medical claims. Plain text only, no markdown, no bullet symbols, no emojis. " +
-    "Rules: start exactly with \"Hey {name},\" (keep {name} as written, once). Thank members for being part of Mileset and for the support. Say big things are coming soon, with no specific promises or dates. " +
-    "Mention 1 to 3 of the new features listed, in plain words, saying where to find them, using ONLY what the list says (no other features, numbers or claims). If the list is empty, mention no features. " +
+    "Rules: start exactly with \"Hey {name},\" (keep {name} as written, once). " +
+    "If the list of new features isn't empty, put them first, right after the greeting: a line that says exactly \"New in Mileset this week:\", then 1 to 3 of them, one short paragraph each saying what it does and where to find it, in plain words, using ONLY what the list says (no other features, numbers or claims). If the list is empty, mention no features. " +
+    "Then, in one or two short sentences, thank members for being part of Mileset and for the support, and say big things are coming soon, with no specific promises or dates. " +
     (founding ? "Mention briefly that founding members get Mileset free for life (the Founding 100) and ask them to share Mileset with a friend before spots run out; never say how many spots are left. "
               : "Do not mention the Founding 100, founding members or anything being free. ") +
     "Include this Instagram link exactly once, as is: " + IG_URL + " . Ask them to reply with any recommendations or ideas. Never write any other link. Never write HYBRD or Matt. " +
-    "End with exactly \"Matthew\" then a line \"Mileset\". 90 to 160 words. Use a different subject, opening and angle from last week's email. " +
+    "End with exactly \"Matthew\" then a line \"Mileset\". 60 to " + WEEKLY_WORDS + " words in all, so it reads in under a minute. Use a different subject and angle from last week's email. " +
     "Reply with only a JSON object: {\"subject\": \"...\", \"message\": \"...\"} using \\n for line breaks and a blank line between paragraphs.";
   const user = JSON.stringify({new_features: news, last_week: last || null});
   for (let i = 0; i < 2; i++){
@@ -1638,8 +1657,8 @@ async function weeklyWrite(env, news, last, founding){
 async function weeklyAuto(env){
   if (env.WEEKLY_AUTO === "0" || !env.RESEND_API_KEY) return;
   const t = weeklyNow(env), et = etParts(t), iso = new Date(t).toISOString();
-  // 1. Monday from 10:00 ET: write this week's draft, once
-  if (et.weekday === "Mon" && et.hm >= "10:00"){
+  // 1. Friday from 10:00 ET (from Dec 11, 2026): write this week's draft, once
+  if (et.weekday === WEEKLY_DAY && et.date >= WEEKLY_FIRST && et.hm >= "10:00"){
     const id = et.date + "-weekly";
     const have = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM weekly_drafts WHERE id = ?1) + (SELECT COUNT(*) FROM mail_sent WHERE id = ?1) AS n").bind(id).first();
     if (!have.n){

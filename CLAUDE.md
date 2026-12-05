@@ -28,7 +28,7 @@ Plans adapt to sleep, HRV and workouts from Garmin, Strava and Apple Health.
   caps calls in flight, and pauses per group with `AI_PAUSE` (wrangler.toml vars). Count quotas use `AI.takeQuota`
   (atomic). Tested with a mocked AI in `tests/ai_guard.mjs`.
   D1 database `hybrid`, migrations in `api/migrations/` (numbered, add only, never edit old ones).
-- `brand/ig/`: Instagram images (public URLs Buffer can fetch). `home/`: website. `mail/outbox.json`: a one-off member email (the API cron sends it once per id). The weekly member email is written and sent by the Worker itself (`weeklyAuto` in api/worker.js, Nov 23): Mondays 10:00 ET it drafts from the What's new list, Matthew gets a [Test] copy with a cancel link, members get it 2 hours later. `WEEKLY_AUTO="0"` turns it off; `tests/weekly_auto.mjs`.
+- `brand/ig/`: Instagram images (public URLs Buffer can fetch). `home/`: website. `mail/outbox.json`: a one-off member email (the API cron sends it once per id). The weekly member email is written and sent by the Worker itself (`weeklyAuto` in api/worker.js, Nov 23): Fridays 10:00 ET (Mondays until Dec 4, 2026; first Friday Dec 11) it drafts from the What's new list, Matthew gets a [Test] copy with a cancel link, members get it 2 hours later, and Matthew always gets the members' copy too. `WEEKLY_AUTO="0"` turns it off; `tests/weekly_auto.mjs`.
 - `tests/e2e.mjs` (Playwright), `tests/health.sh`. GitHub Actions: `nightly.yml`, `api.yml` (deploys
   the Worker on push to main), `events.yml` (reads the live event log: use it, not raw DB queries).
 - Merging to `main` deploys: Pages serves the app/site, `api.yml` deploys the Worker and runs migrations.
@@ -186,7 +186,7 @@ have to do this constantly ... only ask me when you need to spend money or you'r
 - anything that spends money (Meta Ads budgets, new ad spend, paid plans or services)
 - deleting data, changing DNS, Cloudflare secrets or Resend domain settings
 - anything that cannot be undone and could reasonably go either way
-Existing scheduled tasks keep running as approved: daily 10:47 health check/auto-fix, Monday member
+Existing scheduled tasks keep running as approved: daily 10:47 health check/auto-fix, Friday member
 email (now sent by the Worker, see above). Instagram posts are scheduled in Buffer (free plan: max 10 queued).
 
 ## Stay caught up (Matthew, Nov 29, 2026: "i want everyone to always be caught up with each other")
