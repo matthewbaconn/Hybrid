@@ -17,6 +17,12 @@ Plans adapt to sleep, HRV and workouts from Garmin, Strava and Apple Health.
 - App: https://app.milesetapp.com · Site: https://milesetapp.com · IG: @hybrdrunning
   (moved from hybrdrunning.com on Nov 21, 2026: the old website 301s; the old app address keeps serving Home Screen installs. api/domains.mjs)
 - Contact/replies: milesetapp@gmail.com · Emails are signed "Matthew" (never "Matt")
+- Email deliverability (Dec 5, 2026, Matthew: "Fix it, so we don't end up in people's spam folders"): an email to
+  members goes out through the Worker (Resend, `mail/outbox.json` or the weekly email), never through the Gmail
+  connector from milesetapp@gmail.com. The Dec 4 Oura/WHOOP email went to ~20 members from Gmail in one minute with
+  every link rewritten into a google.com/url redirect, and a Yahoo member never saw it. Resend sends with SPF + DKIM,
+  an unsubscribe link and List-Unsubscribe headers, and links stay direct. The Gmail connector is only for one-to-one
+  replies; it rewrites every link (HTML and plain text), so don't put tracked links in mail sent through it.
 - Promo: Founding 100. The first 100 members before Jan 1, 2027 are free for life.
 
 ## Stack and where things live
