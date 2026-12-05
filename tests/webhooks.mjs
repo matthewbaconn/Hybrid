@@ -72,6 +72,9 @@ catch(e){ failed++; console.log("::error::setup step test failed"); }
 // The food-read retry test (Nov 17) runs here too, for the same reason.
 try { execFileSync("node", [new URL("./food_retry.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::food-read retry test failed"); }
+// The AI spend guard test (Dec 4) runs here too, for the same reason: mocked AI, no money spent.
+try { execFileSync("node", [new URL("./ai_guard.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::AI spend guard test failed"); }
 // The report-kind test (Nov 17) runs here too, for the same reason.
 try { execFileSync("node", [new URL("./report_kind.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::report kind test failed"); }
