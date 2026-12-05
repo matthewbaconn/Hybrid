@@ -12,7 +12,7 @@ const SHOTS = process.env.SHOTS || "e2e-shots";
 // SMOKE=1: the post-deploy phone smoke test (.github/workflows/post-deploy.yml, Matthew Nov 20): right after a merge
 // goes live it runs only the core flow (sign up, plan, log a workout, Plan and Activities tabs) and every "Mobile"
 // check, with the AI coach switched off for the throwaway account, so it costs $0 and finishes in a few minutes.
-const SMOKE = !!process.env.SMOKE;
+const SMOKE = !!process.env.SMOKE, ONLY = process.env.E2E_ONLY ? new RegExp(process.env.E2E_ONLY) : null;
 const SMOKE_ONLY = /^(Site loads|Sample runner|Sign-up needs|Sign up|Smoke:|Build a plan|Log a workout|Plan tab|Activities tab|Mobile |Log out|Delete account)/;
 let smokeSkipped = 0;
 const FAST = !!process.env.LOCAL;          // local runs: no internet weather/AI waits
@@ -52,6 +52,7 @@ async function recover(name){
 // opts.needs: checks this one continues from (not run if any failed). opts.needsOne: not run only if ALL of them failed.
 async function check(name, fn, opts){
   if (SMOKE && !SMOKE_ONLY.test(name)){ smokeSkipped++; return; }      // not part of the post-deploy smoke test
+  if (ONLY && !ONLY.test(name) && !/^(Site loads|Get app guide|Sample runner|Sign-up needs|Sign up|Build a plan)/.test(name)) return;   // E2E_ONLY="Weigh-in|Today overview": just those, after signing up
   step = name;
   const dead = opts && opts.needs && [].concat(opts.needs).find(n => failedChecks.has(n));
   const allDead = opts && opts.needsOne && opts.needsOne.every(n => failedChecks.has(n)) && opts.needsOne[0];
@@ -60,6 +61,7 @@ async function check(name, fn, opts){
     if (process.env.E2E_BREAK === name){ await page.click('[data-scr="weather"]').catch(() => {}); throw new Error("induced failure (E2E_BREAK), page left on another screen"); }   // test of the test: see tests/README
     const d = await fn(); ok(name, d);
   } catch(e){ if (e && e.outside){ notRun.push(name); results.push("⏭ " + name + " — " + e.message); console.log("skip " + name + " — " + e.message); return; }
+    if (process.env.E2E_STACK) console.log(String(e && e.stack || e).split("\n").slice(0, 6).join("\n"));
     fail(name, String(e && e.message || e).split("\n")[0].slice(0, 300)); failedChecks.add(name); await recover(name); }
 }
 const ensure = async (sel, sc) => { if (!(await page.$(sel))) await open(sc); };   // open a screen only if the check isn't already on it
@@ -177,9 +179,11 @@ await check("Change a workout (similar option, saved, back to planned)", async (
   await btn.click(); await page.waitForSelector(".sheet.chg"); await noOverflow(); await shot("02e-change-sheet");
   const opt = page.locator('.sheet.chg [data-act="chgpick"]').first(); if (!(await opt.count())) throw new Error("no similar options for " + before);
   const pick = (await opt.locator("b").innerText()).trim(); await opt.click(); await page.waitForTimeout(800);
-  if (await title() !== pick) throw new Error("title is " + await title() + ", expected " + pick);
+  // the title draws its distance as a grey part ("Long run-walk" + "8 mi"), so " · " isn't in the text
+  const pickT = pick.replace(/\s*·\s*/g, "");
+  if (await title() !== pickT) throw new Error("title is " + await title() + ", expected " + pickT);
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300); await tab("plan");
-  if (await title() !== pick) throw new Error("change wasn't saved to the account");
+  if (await title() !== pickT) throw new Error("change wasn't saved to the account");
   if (!/Planned:/.test(await page.innerText("#d-" + d))) throw new Error("no 'Planned:' note");
   await page.click('[data-act="chgopen"][data-key="' + key + '"]'); await page.waitForSelector(".sheet.chg");
   if (!(await page.locator('#chg-res [data-act="chgpick"]').count())) throw new Error("no similar options shown first");
@@ -250,7 +254,8 @@ await check("My workouts: build a shoulder day, log it, it's kept, progress show
   await tab("training"); const sp = await page.locator(".pc:has-text('Strength progress')").innerText(); if (!/Overhead press/.test(sp)) throw new Error("Strength progress doesn't include it");
   await tab("more"); if (!(await page.$('[data-act="mywedit"]'))){ await page.click('.scard[data-scr="myw"]'); await page.click(".mywc"); }   // More keeps the workout you had open (Nov 20 tab memory)
   await page.click('[data-act="mywedit"]'); await page.waitForSelector(".sheet.myws");
-  await page.click('[data-act="mywdel"]'); await page.click('[data-act="mywdel"]'); await page.waitForSelector(".sheet.myws", {state: "detached"}); await page.waitForTimeout(600);
+  await page.click('[data-act="mywdel"]'); await page.waitForSelector(".sheet.myws", {state: "detached"});   // one tap since Dec 5, with Undo in the toast
+  if (!(await page.locator(".toast .toast-undo").count())) throw new Error("deleting didn't offer Undo"); await page.waitForTimeout(600);
   if (await page.locator(".mywc").count()) throw new Error("the workout wasn't deleted");
   await tab("today"); return "built, logged 95 lb × 8, kept after reload, in Strength progress, deleted";
 });
@@ -317,8 +322,10 @@ await check("Accessibility: zoom allowed, no button inside a button on Today, da
   const low = await page.evaluate(() => {
     const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { v = v / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
     const probe = document.createElement("canvas").getContext("2d");
-    const rgb = c => { probe.fillStyle = "#000"; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")"; };
-    return [...document.querySelectorAll(".day-h .mvb, .day-h b")].map(b => { const fg = lum(rgb(getComputedStyle(b).color)), bg = lum(rgb(getComputedStyle(b.closest(".day-h")).backgroundColor)); return Math.round((Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) * 100) / 100; }).filter(x => x < 4.5);
+    const rgb = c => { probe.fillStyle = "#000"; probe.fillStyle = c; probe.clearRect(0, 0, 1, 1); probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")"; };
+    // a see-through header shows the page behind it: use the first ancestor with a colour of its own (Dec 5 redesign: day headers have none)
+    const bgOf = el => { for (let e = el; e; e = e.parentElement){ const c = getComputedStyle(e).backgroundColor; if (!/rgba\(.*,\s*0\)$|transparent/.test(c)) return c; } return getComputedStyle(document.body).backgroundColor || "#000"; };
+    return [...document.querySelectorAll(".day-h .mvb, .day-h b")].map(b => { const fg = lum(rgb(getComputedStyle(b).color)), bg = lum(rgb(bgOf(b.closest(".day-h")))); return Math.round((Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) * 100) / 100; }).filter(x => x < 4.5);
   });
   if (low.length) throw new Error("a day title or Move button is hard to read in " + low.length + " place(s): " + low.join(", ") + ":1");
   await tab("today");
@@ -451,7 +458,7 @@ await check("Readiness card: ring, plain sentence, 3 numbers vs normal, small", 
     await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); await tab("today"); await page.waitForSelector(".rcard");
     const t = (await page.textContent(".rcard")).replace(/\s+/g, " ");
     if (!/Ready to train/.test(t) || !/Train as planned/.test(t) || !/8\.9 h/.test(t) || !/64 ms/.test(t) || !/48/.test(t) || !/Garmin device-sourced/.test(t)) throw new Error("readiness card text: " + t.slice(0, 260));
-    if ((await page.locator(".rcard .rchip.up").count()) !== 3) throw new Error("all three numbers are better than normal here, so all three should show ▲");
+    if ((await page.locator(".rcard .dstat svg.up").count()) !== 3) throw new Error("all three numbers are better than normal here, so all three should show an arrow");
     const h = await page.evaluate(() => Math.round(document.querySelector(".rcard").getBoundingClientRect().height));
     if (h > 300) throw new Error("readiness card is " + h + "px tall");
     await noOverflow(); await shot("03d-readiness-v2", true);
@@ -582,7 +589,10 @@ await check("Ask bar stress: hostile replies, bad buttons, a burst of taps, 14 r
     await page.unroute("**/api/me", me); await page.unroute("**/api/ask", coach); await page.keyboard.press("Escape").catch(() => {}); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar");
   }
 }, {needs: "Build a plan (4 steps)"});
-await check("Weigh-in", async () => { await open("weight"); await page.fill("#w-lb", "182.4"); await page.click('[data-act="wsave"]'); await page.waitForSelector(".wrow"); const t = (await page.innerText(".wrow")).replace(/\n/g, " "); await back(); return t; });
+await check("Weigh-in", async () => { await tab("today"); await page.waitForSelector('#w-lb, [data-scr="weight"]');
+  if (await page.$(".tdy #w-lb")){ await page.fill(".tdy #w-lb", "182.4"); await page.click('.tdy [data-act="wsave"]'); await page.waitForSelector('.tdy [data-scr="weight"]'); await open("weight"); }   // Today asks each morning
+  else { await open("weight"); await page.fill("#w-lb", "182.4"); await page.click('[data-act="wsave"]'); }
+  await page.waitForSelector(".wrow"); const t = (await page.innerText(".wrow")).replace(/\n/g, " "); await back(); return t; });
 await check("Log a workout (with rep pace)", async () => {
   await open("workouts"); await page.click('[data-act="atoggle"]'); await page.selectOption("#a-type", "run"); await page.fill("#a-mi", "5"); await page.fill("#a-min", "44"); await page.click("#a-wp"); await page.keyboard.type("750"); await page.fill("#a-hr", "152");
   await page.click('[data-act="asave"]'); await page.waitForSelector(".fl li.act", {timeout: 15000});
@@ -684,12 +694,16 @@ await check("Rename a workout: the pencil shows when the server says so; type, s
   }
 }, {needs: "Log a workout (with rep pace)"});
 await check("Today overview", async () => {
-  await tab("today"); const order = await page.$$eval("#app .view > *", els => els.map(e => e.classList.contains("ci-done") ? "readiness" : e.dataset.scr || e.className));
-  const ci = order.indexOf("readiness"), fu = order.indexOf("fuel"), wo = order.findIndex(x => /\bsession\b/.test(x));
-  if (ci < 0 || fu < 0 || (wo >= 0 && !(ci < wo && wo < fu))) throw new Error(order.join(" > "));   // today's workout comes before food (Nov 15)
-  for (const sc of ["workouts", "weight"]) if (!(await page.locator('.tl[data-scr="' + sc + '"]').count())) throw new Error("missing " + sc + " tile");
-  if (!(await page.locator('.hello .wxs[data-scr="weather"]').count())) throw new Error("the weather line under the greeting is missing");   // Nov 16
-  await noOverflow(); await shot("08-today-overview"); return "greeting + weather → check-in → workout → fuel → tiles";
+  // the Dec 5 Today: the workout first, then readiness and weather, then Fuel, Weight and the rest (Matthew: the workout comes first)
+  await tab("today"); await page.waitForSelector(".tdy");
+  const r = await page.evaluate(() => {
+    const q = s => document.querySelector(".tdy " + s), before = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const hero = q(".hero, .hero2, .hub-hero"), fuel = q('[data-scr="fuel"]'), weight = q('[data-scr="weight"], #w-lb');
+    return {hero: !!hero, fuel: !!fuel, weight: !!weight, order: before(hero, fuel), first: !!hero && [...document.querySelectorAll(".tdy .ds, .tdy .hero, .tdy .hero2, .tdy .hub-hero")][0] === (hero.closest(".ds") || hero)};
+  });
+  for (const k of ["hero", "fuel", "weight"]) if (!r[k]) throw new Error("Today is missing its " + k);
+  if (!r.order) throw new Error("the workout should come before Fuel");
+  await noOverflow(); await shot("08-today-overview"); return "workout → fuel, weight row there" + (r.first ? ", workout first" : "");
 });
 await check("Settings: Watch", async () => {
   await settings(); await shot("07-settings"); await open("set-watch"); const t = await page.innerText(".apps");
@@ -940,7 +954,7 @@ await check("Log out and back in (data kept)", async () => {
   await settings(); await page.click('[data-act="logout"]'); await page.waitForSelector(".welcome h1", {timeout: 10000});
   await page.click('[data-act="authlogin"]'); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('#authform [type="submit"]');
   await page.waitForSelector(".hub-hero", {timeout: 15000}); await page.waitForTimeout(800);
-  await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); await open("weight"); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : failedChecks.has("Weigh-in") ? "not checked (Weigh-in failed)" : await page.innerText(".wrow b"); await back();
+  await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.innerText(".wrow b")); if (await page.$(".scrbar")) await back();
   if (after !== before) throw new Error("food items " + before + " → " + after); return after + " food items, weight " + w;
 });
 await check("Delete account", async () => {

@@ -1519,6 +1519,9 @@ body{font-variant-numeric:tabular-nums}
 .view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep){padding-inline:0!important}
 .view > .btn.block,.view > .block{width:auto}
 .view > .scrbar,.view > .adet-h{position:static;margin-inline:16px;padding:0 0 4px!important;background:none;margin-top:0;border:0}
+/* Dec 5: Back stays in reach while a long screen scrolls (FAQ, a workout): the header pins to the top on a blurred band of the page colour */
+.view > .scrbar,.view > .adet-h{position:sticky;top:0;z-index:24;margin-inline:0;padding:4px 16px 6px!important;background:color-mix(in srgb,var(--bg) 97%,transparent);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+.view > .adet-h{top:var(--toph,0px)}   /* a workout opens under the Mileset header, so its back row pins just below it */
 .view > .card,.view > .pc.wide,.view > .tl.wide,.days > .card{border-radius:14px;padding-inline:16px!important;box-shadow:inset 0 0 0 1px var(--d-hi)}
 .view > .card.actc,.days > .card.day{padding-inline:0!important}
 .view > .scards{padding:0!important;background:var(--d-surf)}
@@ -2267,6 +2270,7 @@ function readyCard2(r, sg, fromGarmin, mn){
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
     '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone, r.level) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p></div></div>' +
     (stats ? '<div class="dthree">' + stats + '</div>' : '<p class="dp dsub" style="padding-top:0">Waiting for last night\'s watch numbers.</p>') +
+    (fromGarmin && stats ? '<div class="dp" style="padding-top:0">' + gAttr(true) + '</div>' : '') +   // Garmin's brand rules: credit device-sourced numbers where they show
     (mn ? '<details class="rnote"><summary class="dr">' + ic("spark") + '<span class="dgrow">Coach: ' + esc(mn.headline) + '</span>' + D_CHEV + '</summary><p>' + esc((mn.lines || []).join(" ")) + '</p></details>' : '') +
     (askOn() ? '<button class="dr dhair rfeel" type="button" data-act="askfeel"><span class="dgrow">Tell your coach how you feel</span>' + D_CHEV + '</button>' : '') + '</div>';
 }
@@ -4434,7 +4438,7 @@ function renderToday(){
     '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i class="' + (fuelSt(e.cal, f.cal).k ? 'st-' + fuelSt(e.cal, f.cal).k : '') + '" style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
     '<button class="dr dhair" type="button" data-act="go" data-scr="fuel"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log food</span></button></div></section>';
   const weighS = !wt && wskip !== TODAY && wAsk() ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? aw7.toFixed(1) : "Weight") + '" aria-label="Weight in pounds"><span>lb</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>'
-    : wt ? '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + wt + ' lb</span><span class="dsub">Weighed in today</span></span>' + D_CHEV + '</button></div></section>' : '';
+    : '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + (wt ? wt + ' lb' : aw7 ? aw7.toFixed(1) + ' lb' : 'Weigh in') + '</span><span class="dsub">' + (wt ? 'Weighed in today' : aw7 ? 'Your 7-day average' : 'Track your weight') + '</span></span>' + D_CHEV + '</button></div></section>';   // always a way in: the screen also holds the history and the "ask me each morning" switch
   /* This week: workouts done so far (check-offs, matched workouts and any extra ones synced or logged), and miles done
      against the miles planned up to now (days before today, plus today's sessions once done), so a finished week is green */
   let wdone = 0, wplan = 0, wn = 0, wlast = null;
