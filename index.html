@@ -800,7 +800,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .mywp-h{display:flex;align-items:center;gap:10px} .mywp-h b{flex:1;font-size:15.5px;font-weight:600;min-width:0} .mywp-h .spk{width:80px;height:24px;flex:none}
 .mywp-h em{font-style:normal;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:#20232C;color:var(--muted);flex:none} .mywp-h em.up{background:color-mix(in srgb,var(--long) 18%,#14161C);color:var(--long)} .mywp-h em.dn{color:var(--accent-2)}
 .mywm{border-radius:12px;background:#171920} .mywm-b{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-size:14.5px;font-weight:600}
-.mywm-b small{color:var(--muted);font-size:13px;font-weight:500;flex:1} .mywm-b i{font-style:normal;color:var(--muted);transition:transform .15s} .mywm.open .mywm-b i{transform:rotate(90deg)}
+.mywm-b small{color:var(--muted);font-size:13px;font-weight:500;flex:1} .mywm-b i{font-style:normal;color:var(--muted);transition:transform .15s} .mywm.open .mywm-b i{transform:rotate(90deg)} .mywm-b i.rchev{display:grid}
 .mywm .mywh{padding:0 12px 10px} .mywm-b:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px} .mywnone{margin:0}
 .mywh{list-style:none;margin:0;padding:0;display:grid;gap:4px} .mywh li{display:grid;grid-template-columns:60px 1fr 18px;gap:8px;font-size:14px;align-items:center} .mywh li span{color:var(--muted);font-size:13px} .mywh li b{font-weight:600} .mywh li i{font-style:normal;color:var(--long)}
 .sheet.myws{max-width:560px;gap:14px;border-radius:22px 22px 0 0;background:#121419;padding:16px 18px calc(14px + env(safe-area-inset-bottom,0px));margin-bottom:0}
@@ -1496,7 +1496,7 @@ body{font-variant-numeric:tabular-nums}
 @media (max-width:379px){.afilt{gap:6px}.afilt button{padding:9px 12px}}
 .afilt.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
 .afilt.more.end{-webkit-mask-image:none;mask-image:none}
-.afilt button[aria-pressed="true"]{background:var(--d-red);color:#fff}
+.afilt button[aria-pressed="true"]{background:var(--ink);color:#0A0B0F}   /* selected = white; red is for actions only */
 .pill2{border-color:rgba(255,255,255,.18);color:var(--d-t2)}.pill2.on,.pill2.soon,.pill2.act{border-color:rgba(255,255,255,.3);color:var(--ink);background:none}
 .rpe button[aria-pressed="true"]{background:var(--d-red);border-color:var(--d-red)}
 /* status as words, not colour */
@@ -1515,7 +1515,7 @@ body{font-variant-numeric:tabular-nums}
 .wrap{padding-inline:0;padding-top:8px;gap:6px}
 .wrap > .view{gap:24px}
 .view > :not(.tdy):not(.scrbar):not(.adet-h){margin-inline:16px}
-.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw){padding-inline:0!important}
+.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep){padding-inline:0!important}
 .view > .btn.block,.view > .block{width:auto}
 .view > .scrbar,.view > .adet-h{position:static;margin-inline:16px;padding:0 0 4px!important;background:none;margin-top:0;border:0}
 .view > .card,.view > .pc.wide,.view > .tl.wide,.days > .card{border-radius:14px;padding-inline:16px!important;box-shadow:inset 0 0 0 1px var(--d-hi)}
@@ -1804,6 +1804,63 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 #splash .lg-tag text,#splash .lg-word text,.actc h3,.adet-h .arrow,.adet-h h1,.agrid b,.apls h2,.arrow,.ast b,.astats .agrid > div:nth-child(-n+3) b,.avatar,.building .sec-t,.card .figs b,.card.rtoday .verdict b,.ci-row > b,.code,.day-b .sess-t,.day-b .stats b,.deep i,.faq summary::after,.figs b,.hello h1,.hero-h .d,.hub-hero .hs b,.hub-hero h3,.invbig,.keepmi label b,.left .big b,.me-card .avatar,.me-card > i,.mvo > i,.mvs h2,.mywc i,.nask h2,.pc .figs b,.pc .pv,.pl-big,.pl-now h2,.preds b,.prog-h h1,.prog-h h2,.ptitle .arrow,.rc-h,.rc-n b,.rc-nums b,.ready > b,.rnum,.rscore b,.scard>i,.scrbar .iconbtn,.scrbar h1,.sec-t,.sess-t,.setup .sec-t,.setup > .sec-t,.sheet .sec-t,.sheet.rings .rgv b,.shs h2,.srow > i,.stats b,.tc-v,.tc.hero .tc-v,.tdy .dbig,.tdy .dhead .ttl,.tdy .dstat .v,.tdy .dtile .v,.tdy .dwx .wxs > i,.tdy .dwx .wxs-t,.tdy .feelq,.tdy .hero h3,.tdy .hero2 h3,.tdy .hs b,.tdy .rscore b,.tdy .rtxt strong,.tile b,.tl b,.tl b .tl-add,.view > .sec-t,.welcome h1,.wkstats b,.wm-now b,.wrow > b,.wsum b,.wx-t,.wxs-t{font-stretch:78%;letter-spacing:-.01em}
 /* units and labels inside a big figure ("cal left", "mi", "/mi") stay at normal width */
 :is(small,sub,sup,.u,.unit){font-stretch:100%;letter-spacing:0}
+/* After-workout sheet (Dec 5): result first, one question, details folded away. Selected states are white, not red:
+   red stays for the one action (Save). The feel scale borrows the effort colours (z1 easy to z5 all-out). */
+.apls{gap:0;padding-top:10px}
+.apl-top{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+.apl-badge{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--st-good) 18%,transparent)}
+.apl-badge svg{width:20px;height:20px;fill:none;stroke:var(--st-good);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.apl-badge.play{animation:apl-pop .42s cubic-bezier(.2,.9,.3,1.15) both}
+.apl-badge.play path{stroke-dasharray:22;stroke-dashoffset:22;animation:apl-draw .36s .2s ease-out forwards}
+@keyframes apl-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes apl-draw{to{stroke-dashoffset:0}}
+.apl-tt{flex:1;min-width:0}
+.apls .apl-k{margin:0;font:600 15px/1.25 var(--f-body);color:var(--ink);letter-spacing:0;text-transform:none}
+.apl-w{margin:2px 0 0;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+.apl-x{flex:none;width:44px;height:44px;margin:-6px -10px -6px 0;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.apl-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.apl-x:hover{background:var(--sunk)}
+.apls .apl-f{gap:16px}
+.sheet.apls .apl-f .apl-name{width:100%;margin:0;padding:2px 0 4px;min-height:0;border:0;border-bottom:1px solid transparent;border-radius:0;background:none;color:var(--ink);font:700 30px/1.1 var(--f-display);font-stretch:78%;letter-spacing:-.01em}
+@media (pointer:coarse){.sheet.apls input.apl-name{font-size:30px!important}}   /* above the 16px no-zoom floor */
+.sheet.apls input.apl-name:focus{outline:0;border-bottom-color:var(--muted)}
+.apl-plan{display:flex;align-items:center;gap:6px;margin:-10px 0 0;font:500 13.5px/1.3 var(--f-body);color:var(--st-good)} .apl-plan .ic{flex:none;width:16px;height:16px}
+.apl-st{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.apl-st div{min-width:0;padding:0 10px;border-left:1px solid var(--line)} .apl-st div:first-child{padding-left:0;border-left:0}
+.apls .apl-st b{display:block;font:600 24px/1.1 var(--f-num);font-stretch:78%;color:var(--ink);white-space:nowrap;letter-spacing:-.01em}
+.apl-st b small{font:400 13px var(--f-body);color:var(--muted);margin-left:2px}
+.apl-st span{display:block;margin-top:3px;font:400 12.5px var(--f-body);color:var(--muted)}
+.apls .apl-map{height:170px;border-radius:14px;overflow:hidden}
+.apls .apl-feel .apl-fh,.apls .apl-feel .apl-ends{grid-template-columns:none}
+.apls .apl-feel .apl-fh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.apl-fh span{font:600 15px var(--f-body);color:var(--ink)} .apl-fh b{font:500 13.5px var(--f-body);color:var(--muted)}
+.apls .apl-scale{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.apls .apl-scale button{min-height:44px;padding:0;border:0;border-radius:6px;background:var(--sunk);color:var(--muted);font:600 14px var(--f-num);cursor:pointer;transition:background-color .18s ease,color .18s ease}
+.apls .apl-scale button:first-child{border-radius:10px 6px 6px 10px} .apls .apl-scale button:last-child{border-radius:6px 10px 10px 6px}
+.apls .apl-scale .fill{color:#0A0B0F}
+.apls .apl-scale .z1.fill{background:var(--z1)} .apls .apl-scale .z2.fill{background:var(--z2)} .apls .apl-scale .z3.fill{background:var(--z3)} .apls .apl-scale .z4.fill{background:var(--z4)} .apls .apl-scale .z5.fill{background:var(--z5)}
+.apls .apl-scale button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+.apls .apl-scale button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.apls .apl-feel .apl-ends{display:flex;justify-content:space-between;margin-top:6px;font:400 12px var(--f-body);color:var(--muted)}
+.apl-more{border-top:1px solid var(--line)}
+.apl-more summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer}
+.apl-more summary::-webkit-details-marker{display:none}
+.apl-more summary span{font:600 15px var(--f-body);color:var(--ink)}
+.apl-more summary small{flex:1;min-width:0;font:400 13px var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apl-more summary svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;transition:transform .2s ease}
+.apl-more[open] summary svg{transform:rotate(90deg)}
+.apl-mb{display:grid;gap:10px;padding-bottom:4px}
+.apls .apl-g button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0A0B0F}
+.apl-foot{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));z-index:2;display:grid;gap:4px;margin:16px -20px calc(-20px - env(safe-area-inset-bottom,0px));padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.apl-foot .apl-b{flex-wrap:nowrap}
+.apl-foot .btn.primary{flex:1}
+.apls .apl-foot .apl-sh{flex:0 0 auto;padding:0 18px}
+.apl-full{justify-self:center;min-height:40px}
+.apl-foot .apl-priv{text-align:center}
+@media (prefers-reduced-motion:reduce){.apl-badge.play,.apl-badge.play path{animation:none;stroke-dashoffset:0}.apls .apl-scale button,.apl-more summary svg{transition:none}}
+/* Back and step arrows (Dec 5): a drawn chevron instead of the "‹" character, which is hairline-thin in Instrument Sans */
+.chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+.rchev{display:grid;place-items:center;font-style:normal} .rchev svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 </style>
 </head>
 <body>
@@ -2242,7 +2299,7 @@ function decodePoly(str){
 const ptsOf = a => a.pts || (a.poly ? decodePoly(a.poly) : null);
 const ACT_TONE = {run: "easy", lift: "lift", bike: "bike", swim: "swim", other: "rest"};
 const ACT_IC = {run: "run", lift: "dumbbell", bike: "bike", swim: "wave", other: "watch"};
-function durTxt(min){ min = Math.round(min || 0); return min >= 60 ? Math.floor(min / 60) + 'h ' + (min % 60) + 'm' : min + 'm'; }
+function durTxt(min){ min = Math.round(min || 0); return min >= 60 ? Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'm' : '') : min + 'm'; }
 function whenTxt(a){
   const d = a.date, back = daysBetween(d, TODAY), t = (a.start_local || "").slice(11, 16);
   const day = back === 0 ? "Today" : back === 1 ? "Yesterday" : back < 7 ? DAYF[dow(d)] : fmtD(d);
@@ -2358,7 +2415,7 @@ async function exportCsv(){
 }
 function actDetail(a){
   const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", rv = reviewFor(a);
-  let h = '<div class="adet-h"><button class="arrow" type="button" data-act="actback" aria-label="Back to activities">‹</button><div>' + (actName && actName.id === a.id
+  let h = '<div class="adet-h"><button class="arrow" type="button" data-act="actback" aria-label="Back to activities"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div>' + (actName && actName.id === a.id
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
       '<div class="an-row"><button class="btn primary" type="submit"' + (actName.busy ? ' disabled aria-busy="true"' : '') + '>' + (actName.busy ? 'Saving…' : 'Save') + '</button><button class="btn" type="button" data-act="ancancel">Cancel</button>' +
       (a.src_name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
@@ -2675,27 +2732,40 @@ function aplDraw(a){
   const pts = ptsOf(a), can = canRename(a), f = apl.f, st = b.querySelector(".apls") ? b.querySelector(".apls").scrollTop : 0;
   const shoes = gear.filter(g => !g.retired || g.id === f.gear_id);
   const oldMap = b.querySelector(".apl-map[data-map]"), keep = oldMap && oldMap._map && oldMap.dataset.map === a.id ? oldMap : null;   // redraws (tags, effort) keep the live map
-  b.innerHTML = '<div class="sheet apls" role="dialog" aria-modal="true" aria-labelledby="apl-h"><p class="kick">' + (apl.fresh ? (a.type === "run" ? 'Nice run' : 'Nice work') + ' · ' : 'Edit workout · ') + whenTxt(a) + '</p>' +
+  // Dec 5 (Matthew: "the pop-up after a workout ... look better, smoother"): the result first (a check, the name, which
+  // planned session it counts for, the numbers, the route), one question (how it felt), and the editing under Add details
+  const fresh = apl.fresh, more = apl.more != null ? apl.more : !fresh;
+  const pd = plan ? dayOf(a.date) : null, pm = pd ? dayMatches(a.date) : {}, pi = Object.keys(pm).find(k => pm[k] && pm[k].id === a.id), ps = pi != null && pd ? pd.sessions[+pi] : null;
+  const kind = a.type === "run" ? "Run" : a.type === "lift" ? "Strength" : a.type === "bike" ? "Ride" : a.type === "swim" ? "Swim" : "Workout";
+  const stx = actStats(a).slice(0, 3); if (a.avg_hr && !stx.some(x => x[0] === "Avg HR")) stx.push(["Avg HR", a.avg_hr + ' bpm']);
+  const big = v => { const m = String(v).match(/^([\d:.,]+(?:h \d+m|m)?)\s*(.*)$/); return m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : esc(v); };
+  const zt = n => n <= 2 ? "z1" : n <= 4 ? "z2" : n <= 6 ? "z3" : n <= 8 ? "z4" : "z5";
+  b.innerHTML = '<div class="sheet apls' + (fresh ? ' fresh' : '') + '" role="dialog" aria-modal="true" aria-labelledby="apl-h">' +
+    '<div class="apl-top">' + (fresh ? '<span class="apl-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>' : '') +
+      '<div class="apl-tt"><p class="apl-k" id="apl-h">' + (fresh ? kind + (a.type === "run" || a.type === "other" ? ' complete' : ' done') : 'Edit workout') + '</p><p class="apl-w">' + esc(whenTxt(a)) + '</p></div>' +
+      '<button class="apl-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<form id="apl-form" class="apl-f">' +
-    (can ? '<input id="apl-q" class="apl-in apl-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(f.name) + '">' : '<h2 id="apl-h">' + esc(a.name) + '</h2>') +
-    (can ? '<span id="apl-h" hidden>Edit workout</span>' : '') +
-    '<textarea id="apl-d" class="apl-in" rows="3" maxlength="600" placeholder="How\'d it go? Share more about your workout." aria-label="Description">' + esc(f.descr) + '</textarea>' +
+    (can ? '<input id="apl-q" class="apl-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name, tap to rename" value="' + esc(f.name) + '">' : '<h2 class="apl-name">' + esc(a.name) + '</h2>') +
+    (ps ? '<p class="apl-plan">' + ic("check") + '<span>Counts for ' + (a.date === TODAY ? 'today' : DAYF[dow(a.date)]) + '\'s ' + esc(ps.title) + '</span></p>' : '') +
+    (stx.length ? '<div class="apl-st">' + stx.map(([k, v]) => '<div><b>' + big(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' : '') +
     (pts && pts.length > 1 ? '<div class="amap apl-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') +
-    '<div class="ast">' + actStats(a).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' +
-    '<h3 class="apl-s">Details</h3>' +
+    '<div class="apl-feel"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : '') + '</b></div><div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button type="button" class="' + zt(n) + (f.rpe && n <= f.rpe ? ' fill' : '') + '" data-act="aplrpe" data-n="' + n + '" aria-pressed="' + (f.rpe === n) + '" aria-label="' + n + ' of 10, ' + FEEL[n] + '">' + n + '</button>').join("") + '</div>' +
+      '<div class="apl-ends"><span>Very easy</span><span>All-out</span></div></div>' +
+    '<details class="apl-more"' + (more ? ' open' : '') + '><summary><span>Add details</span><small>Description, type, tag, notes, shoes</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="apl-mb">' +
+    '<textarea id="apl-d" class="apl-in" rows="3" maxlength="600" placeholder="How\'d it go? Share more about your workout." aria-label="Description">' + esc(f.descr) + '</textarea>' +
     '<label class="apl-row">' + ic(ACT_IC[f.type] || "watch") + '<select id="apl-t" aria-label="Workout type">' + TYPES.map(([k, l]) => '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
     '<div class="apl-g" role="group" aria-label="Tag">' + TAGS.map(([k, l]) => '<button type="button" data-act="apltag" data-k="' + k + '" aria-pressed="' + (f.tag === k) + '">' + l + '</button>').join("") + '</div>' +
-    '<div class="apl-feel"><span>How did it feel?' + (f.rpe ? ' <b>' + f.rpe + '/10 · ' + FEEL[f.rpe] + '</b>' : '') + '</span><div role="group" aria-label="How hard it felt, 1 to 10">' +
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button type="button" data-act="aplrpe" data-n="' + n + '" aria-pressed="' + (f.rpe === n) + '" aria-label="' + n + ' of 10, ' + FEEL[n] + '">' + n + '</button>').join("") + '</div></div>' +
     '<label class="apl-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><textarea id="apl-n" class="apl-in" rows="2" maxlength="600" placeholder="Private notes. Only you can see these." aria-label="Private notes">' + esc(f.note) + '</textarea></label>' +
     '<label class="apl-row">' + ic("run") + '<select id="apl-g" aria-label="Shoes"><option value="">' + (shoes.length ? 'No shoes' : 'Shoes: none added yet') + '</option>' + shoes.map(g => '<option value="' + esc(g.id) + '"' + (f.gear_id === g.id ? ' selected' : '') + '>' + esc(g.name) + ' · ' + comma(Math.round(g.mi)) + ' mi</option>').join("") + '</select></label>' +
     (apl.addShoe ? '<div class="apl-shoe"><input id="apl-sn" class="apl-in" type="text" maxlength="40" placeholder="Shoe name, e.g. Pegasus 41" aria-label="Shoe name" value="' + esc(apl.addShoe.name) + '"><input id="apl-sm" class="apl-in" type="number" inputmode="decimal" min="0" max="3000" placeholder="Miles on them" aria-label="Miles already on them" value="' + esc(apl.addShoe.mi) + '"><button class="btn" type="button" data-act="aplshoeadd">Add</button></div>'
-      : '<button class="linkbtn apl-add" type="button" data-act="aplshoe">+ Add new shoes</button>') +
-    '<p class="apl-priv">Only you can see your workouts in Mileset.</p>' +
+      : '<button class="linkbtn apl-add" type="button" data-act="aplshoe">+ Add new shoes</button>') + '</div></details>' +
     (apl.err ? '<p class="err" role="alert">' + esc(apl.err) + '</p>' : '') + '</form>' +
-    '<div class="apl-b"><button class="btn primary" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button>' +
-    '<button class="btn" type="button" data-act="aplshare">' + ic("share") + ' Share</button></div>' +
-    '<div class="apl-b">' + (apl.fresh ? '<button class="linkbtn" type="button" data-act="aplopen">See the full workout</button>' : '<span></span>') + '<button class="linkbtn" type="button" data-act="close">Close</button></div></div>';
+    '<div class="apl-foot"><div class="apl-b"><button class="btn primary" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button>' +
+    '<button class="btn apl-sh" type="button" data-act="aplshare" aria-label="Share">' + ic("share") + '<span>Share</span></button></div>' +
+    (fresh ? '<button class="linkbtn apl-full" type="button" data-act="aplopen">See the full workout</button>' : '') + '<p class="apl-priv">Only you can see your workouts in Mileset.</p></div></div>';
+  { const d = b.querySelector(".apl-more"); if (d) d.addEventListener("toggle", () => { if (apl) apl.more = d.open; }); }
+  if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); }
   const nm = b.querySelector(".apl-map[data-map]");
   if (nm && keep){ nm.replaceWith(keep); try { keep._map.invalidateSize(false); } catch(e){} } else if (nm) mountMaps();   // street map behind the route, same as the workout cards
   const sh = b.querySelector(".apls"); if (sh && st) sh.scrollTop = st;
@@ -3245,7 +3315,7 @@ function weatherCard(){
 /* Today: one slim line under the greeting with the weather now and the best 3 hours to run (today or tomorrow). Opens the Weather screen. */
 function wxStrip(){
   const L = wxLoc(), open = (label, big, top, sub) => '<button class="wxs" type="button" data-act="go" data-scr="weather" aria-label="' + esc(label) + '">' + ic("sun") + (big ? '<span class="wxs-t">' + big + '</span>' : '') +
-    '<span class="wxs-c"><b>' + top + '</b><span>' + sub + '</span></span><i aria-hidden="true">›</i></button>';
+    '<span class="wxs-c"><b>' + top + '</b><span>' + sub + '</span></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   if (!L) return open("Add your city for the weather", "", "Weather and best time to run", "Add your city");
   if (wxState === "error") return open("Weather didn't load. Open to try again", "", "Weather didn't load", "Tap to try again");
   if (wxState !== "ok" || !wx) return open("Weather is loading", "", "Weather", "Loading the forecast…");
@@ -3369,7 +3439,7 @@ function foodCard(inner){
   const list = food[fdate] || [], ai = aiOn(), meal = fs.meal || mealNow();
   const back = daysBetween(fdate, TODAY), dayLbl = back === 0 ? "Today" : back === 1 ? "Yesterday" : DAYF[dow(fdate)] + ", " + fmtD(fdate);
   const e = eaten(fdate), tgt = plan ? fuelFor(plan.profile, dayOf(fdate), fdate).cal : 0;
-  const nav = '<div class="fdate"><button class="arrow" type="button" data-act="fday" data-dir="-1" aria-label="Previous day"' + (back >= 30 ? ' disabled' : '') + '>‹</button><div><b>' + dayLbl + '</b><span>' + comma(e.cal) + ' of ' + comma(tgt) + ' cal</span></div><button class="arrow" type="button" data-act="fday" data-dir="1" aria-label="Next day"' + (back <= 0 ? ' disabled' : '') + '>›</button></div>';
+  const nav = '<div class="fdate"><button class="arrow" type="button" data-act="fday" data-dir="-1" aria-label="Previous day"' + (back >= 30 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><b>' + dayLbl + '</b><span>' + comma(e.cal) + ' of ' + comma(tgt) + ' cal</span></div><button class="arrow" type="button" data-act="fday" data-dir="1" aria-label="Next day"' + (back <= 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
   let rows = '';
   MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
     rows += '<div class="mealh">' + m + '</div><ul class="fl">' + xs.map(x => '<li><div class="fi"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
@@ -3516,7 +3586,7 @@ function mywMonthsHtml(e, hs){
   let h = cur.length ? '<ul class="mywh">' + cur.map(mywRow).join("") + '</ul>' : '<p class="fine mywnone">Nothing logged in ' + mywMonthName(now) + ' yet.</p>';
   Object.keys(by).filter(m => m !== now).sort().reverse().forEach(m => {
     const k = e.n.toLowerCase() + '|' + m, open = !!mywOpen[k], n = by[m].length;
-    h += '<div class="mywm' + (open ? ' open' : '') + '"><button class="mywm-b" type="button" data-act="mywmonth" data-k="' + esc(k) + '" aria-expanded="' + open + '"><span>' + mywMonthName(m) + '</span><small>' + n + (n === 1 ? ' time' : ' times') + '</small><i aria-hidden="true">›</i></button>' +
+    h += '<div class="mywm' + (open ? ' open' : '') + '"><button class="mywm-b" type="button" data-act="mywmonth" data-k="' + esc(k) + '" aria-expanded="' + open + '"><span>' + mywMonthName(m) + '</span><small>' + n + (n === 1 ? ' time' : ' times') + '</small><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
       (open ? '<ul class="mywh">' + by[m].map(mywRow).join("") + '</ul>' : '') + '</div>';
   });
   return h;
@@ -3534,7 +3604,7 @@ function mywListHtml(){
   return h + '<div class="mywl">' + L.map(w => {
     const last = mywLast(w), ups = w.ex.map(mywChange).filter(c => c && c.up).length;
     return '<button class="mywc" type="button" data-act="mywopen" data-id="' + esc(w.id) + '"><span class="myw-ic" aria-hidden="true">' + ic("dumbbell") + '</span><span class="t"><b>' + esc(w.name) + '</b><small>' +
-      w.ex.length + (w.ex.length === 1 ? ' exercise' : ' exercises') + ' · ' + (last ? 'last done ' + shortD(last) : 'not done yet') + (ups ? ' · ' + ups + ' going up' : '') + '</small></span><i aria-hidden="true">›</i></button>';
+      w.ex.length + (w.ex.length === 1 ? ' exercise' : ' exercises') + ' · ' + (last ? 'last done ' + shortD(last) : 'not done yet') + (ups ? ' · ' + ups + ' going up' : '') + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   }).join("") + '</div>';
 }
 function mywDoHtml(){
@@ -3764,7 +3834,7 @@ function crewCardHtml(){
 function crewsHtml(){
   const v = crv || (crv = {});
   let h = '<section class="card"><p class="sub">Crews are private and invite-only. Members see your nickname and the weekly challenge total. Nothing else: no weight, food, goals, plan or routes.</p></section>';
-  if (crews.length) h += '<div class="slist">' + crews.map(c => '<button class="srow" type="button" data-act="crewopen" data-id="' + c.id + '">' + ic("user") + '<div><b>' + esc(c.name) + '</b><span>' + c.members + ' member' + (c.members === 1 ? '' : 's') + ' · ' + METRIC[c.metric][0] + '</span></div><i>›</i></button>').join("") + '</div>';
+  if (crews.length) h += '<div class="slist">' + crews.map(c => '<button class="srow" type="button" data-act="crewopen" data-id="' + c.id + '">' + ic("user") + '<div><b>' + esc(c.name) + '</b><span>' + c.members + ' member' + (c.members === 1 ? '' : 's') + ' · ' + METRIC[c.metric][0] + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>';
   h += '<section class="card form"><div class="card-h" style="--tone:var(--lift)"><span class="lbl">Join a crew</span></div><label>Invite code<input id="cj-code" autocapitalize="characters" maxlength="10" placeholder="6 letters" value="' + esc(v.code || "") + '"></label>' +
     '<label>Your nickname<small>What the crew sees. It doesn\'t have to be your name.</small><input id="cj-nick" maxlength="20" value="' + esc(v.nick || "") + '"></label><button class="btn primary block" type="button" data-act="crewjoin"' + (v.busy ? ' disabled' : '') + '>Join</button></section>';
   h += '<section class="card form"><div class="card-h" style="--tone:var(--lift)"><span class="lbl">Start a crew</span></div><label>Crew name<input id="cc-name" maxlength="30" placeholder="Saturday long run club"></label>' +
@@ -4270,7 +4340,7 @@ function startsCard(first){
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
-  let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '>‹</button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '>›</button></div>' +
+  let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>' +
     (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>' : '<div><span>Run miles</span><b>' + w.miles + '</b></div>') + '</div></section><div class="days">'
       : '<div class="wkstats"><div><span>Miles</span><b>' + w.miles + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
@@ -4295,7 +4365,7 @@ function openChange(key){
   document.body.appendChild(b); chgRender();
 }
 const sessLine = x => x.type === "lift" ? x.steps.length + " exercises" : x.mi ? x.mi + " mi" + (x.min ? " · " + x.min + " min" : "") : x.min ? x.min + " min" : "";
-const chgItem = (x, i, src, sub) => '<button type="button" class="mvo t-' + x.type + '" data-act="chgpick" data-src="' + src + '" data-i="' + i + '"><div><span class="ty">' + esc(TYPE[x.type] || x.type) + '</span><b>' + esc(x.title) + '</b><span>' + esc(x.steps.map(z => z[0]).slice(0, 3).join(" · ")) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><i>›</i></button>';
+const chgItem = (x, i, src, sub) => '<button type="button" class="mvo t-' + x.type + '" data-act="chgpick" data-src="' + src + '" data-i="' + i + '"><div><span class="ty">' + esc(TYPE[x.type] || x.type) + '</span><b>' + esc(x.title) + '</b><span>' + esc(x.steps.map(z => z[0]).slice(0, 3).join(" · ")) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
 function chgList(){
   const s = chgSess(); if (!s) return '';
   if (chg.q.trim()) return '<p class="chgl">Results</p><div class="mvl">' + chgResults() + '</div>';
@@ -4317,9 +4387,9 @@ function chgRender(){
     // similar options first; the search box on top searches everything (Matthew, Nov 14)
     body = '<input id="chg-q" type="search" enterkeyhint="search" placeholder="Search: tempo, hills, upper body, bike, 6 mi…" value="' + esc(chg.q) + '" aria-label="Search workouts"><div id="chg-res">' + chgList() + '</div>';
   } else if (chg.tab === "ex"){
-    if (chg.ex == null) body = '<p class="sub">Tap an exercise to swap it for one that works the same muscles. Sets and reps stay the same.</p><div class="mvl">' + s.steps.map((st, i) => '<button type="button" class="mvo t-lift" data-act="chgexsel" data-i="' + i + '"><div><b>' + esc(exName(st[0])) + '</b><span>' + esc(exScheme(st[0])) + '</span></div><i>›</i></button>').join("") + '</div>';
+    if (chg.ex == null) body = '<p class="sub">Tap an exercise to swap it for one that works the same muscles. Sets and reps stay the same.</p><div class="mvl">' + s.steps.map((st, i) => '<button type="button" class="mvo t-lift" data-act="chgexsel" data-i="' + i + '"><div><b>' + esc(exName(st[0])) + '</b><span>' + esc(exScheme(st[0])) + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>';
     else { const nm = exName(s.steps[chg.ex][0]), al = HP.exAlts(nm);
-      body = '<p class="sub">Swap <b style="color:var(--ink)">' + esc(nm) + '</b>' + (al.group ? ' (' + esc(al.group.toLowerCase()) + ')' : '') + ' for:</p><div class="mvl">' + al.list.map(n => '<button type="button" class="mvo t-lift" data-act="chgex" data-name="' + esc(n) + '"><div><b>' + esc(n) + '</b><span>' + esc(exScheme(s.steps[chg.ex][0])) + '</span></div><i>›</i></button>').join("") + '</div>' +
+      body = '<p class="sub">Swap <b style="color:var(--ink)">' + esc(nm) + '</b>' + (al.group ? ' (' + esc(al.group.toLowerCase()) + ')' : '') + ' for:</p><div class="mvl">' + al.list.map(n => '<button type="button" class="mvo t-lift" data-act="chgex" data-name="' + esc(n) + '"><div><b>' + esc(n) + '</b><span>' + esc(exScheme(s.steps[chg.ex][0])) + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>' +
         '<label class="f">Or type your own exercise<input id="chg-exname" maxlength="60" placeholder="e.g. Hack squat"></label><button class="btn" type="button" data-act="chgex">Use this exercise</button><button class="linkbtn" type="button" data-act="chgexsel" data-i="">‹ All exercises</button>'; }
   } else {
     const o = chg.own;
@@ -4629,7 +4699,7 @@ function renderTraining(part){
     (p.goal === "everyday" && p.cardioDays && p.cardioDays.length ? '<dt>Cardio days</dt><dd>' + p.cardioDays.map(d => DAYS[d]).join(", ") + '</dd>' : '') + (p.weight ? '<dt>Weight</dt><dd>' + p.weight + ' lb' + (p.goalWeight ? ' → ' + p.goalWeight + ' lb' : '') + '</dd>' : '') +
     '</dl><button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
   if (part) return S[part] || '';
-  const aw = avgWeight(TODAY), row = (k, label, sub, icon) => '<button class="srow" type="button" data-act="go" data-scr="t-' + k + '">' + ic(icon) + '<div><b>' + label + '</b><span>' + sub + '</span></div><i>›</i></button>';
+  const aw = avgWeight(TODAY), row = (k, label, sub, icon) => '<button class="srow" type="button" data-act="go" data-scr="t-' + k + '">' + ic(icon) + '<div><b>' + label + '</b><span>' + sub + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return progressHtml() + '<section class="sgroup"><h2>Plan details</h2><div class="slist">' +
     row("races", plan.raceDate && !["5k","10k","half","marathon"].includes(p.goal) ? "Race day" : "Race predictions", ["5k","10k","half","marathon"].includes(p.goal) ? RACES[p.goal].name + ' · ' + fmtTime(plan.pred[p.goal]) : plan.raceDate ? HP.raceName(p) + ' · ' + fmtD(plan.raceDate) : '5K to marathon', "flag") +
     row("paces", "Training paces", 'Easy ' + pace(P, "E") + '/mi', "gauge") +
@@ -4769,10 +4839,10 @@ function progressHtml(){
       yfmt: v => isMi ? String(v) : v + 'h', xl: weeks.map((x, i) => (N - 1 - i) % 2 ? '' : shortD(x.ws)), read: wkRead, aria: (isMi ? "Run miles" : "Training time") + " per week, last 12 weeks"});
   // race prediction
   const runG = ["5k","10k","half","marathon"].includes(p.goal), gk = runG ? p.goal : "half", pred = plan.pred[gk];
-  if (!runG && plan.raceDate) h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race day</span><i>›</i></div><div class="pv">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + '<small>days to go</small></div><div class="pf"><span>' + esc(HP.raceName(p)) + '</span><b>' + fmtD(plan.raceDate) + '</b></div></div>';
-  else h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race prediction</span><i>›</i></div><div class="pv">' + fmtTime(pred) + '<small>' + RACES[gk].name + '</small></div>' +
+  if (!runG && plan.raceDate) h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race day</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div><div class="pv">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + '<small>days to go</small></div><div class="pf"><span>' + esc(HP.raceName(p)) + '</span><b>' + fmtD(plan.raceDate) + '</b></div></div>';
+  else h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race prediction</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div><div class="pv">' + fmtTime(pred) + '<small>' + RACES[gk].name + '</small></div>' +
     (p.goalSec && runG ? '<div class="pf"><span>Goal ' + fmtTime(p.goalSec) + '</span><b class="' + (pred <= p.goalSec ? 'up sv-g' : 'down') + '">' + (pred <= p.goalSec ? 'On track' : fmtTime(pred - p.goalSec) + ' to go') + '</b></div>' : '<div class="pf"><span>From your recent race and training</span></div>') + '</div>';
-  const pc = (to, icon, title, body, isTab) => '<div class="pc wide" data-act="' + (isTab ? 'tab" data-tab2="' : 'go" data-scr="') + to + '" role="button" tabindex="0"><div class="ph">' + ic(icon) + '<span>' + title + '</span><i>›</i></div>' + body + '</div>';
+  const pc = (to, icon, title, body, isTab) => '<div class="pc wide" data-act="' + (isTab ? 'tab" data-tab2="' : 'go" data-scr="') + to + '" role="button" tabindex="0"><div class="ph">' + ic(icon) + '<span>' + title + '</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div>' + body + '</div>';
   // load and fitness
   const st = loadState(acts), fs_ = fitnessSeries(90, acts), F = fitState(fs_);
   h += '<h3 class="pgh">Load and fitness</h3>' +
@@ -5504,11 +5574,11 @@ function toast(msg){
 }
 function openMenu(){ go("settings"); }
 function settingsScreen(k){
-  const row = (to, label, sub, icon, act, cls) => '<button class="srow' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + ic(icon) + '<div><b>' + label + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + (to || act === "edit" ? '<i>›</i>' : '') + '</button>';
+  const row = (to, label, sub, icon, act, cls) => '<button class="srow' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + ic(icon) + '<div><b>' + label + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + (to || act === "edit" ? '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>' : '') + '</button>';
   const group = (title, rows) => '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>';
   const pr = plan ? plan.profile : {}, nm = (me && me.name) || pr.name || "";
   const help = group("", (API ? row("set-report", "Report a problem", "Something broken or confusing? Tell us.", "flag") : '') + (mode === "account" && isOwner ? row("set-reports", "Reported problems", reports.length + ' waiting', "bars") : '') + row("set-about", "How Mileset works", "Your plan, readiness and calories, explained", "spark") +
-    row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b><span>What we collect and how it\'s used</span></div><i>›</i></a>');
+    row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b><span>What we collect and how it\'s used</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>');
   const training = group("Your plan", row("", "Race, training days and lifting", plan ? HP.raceName(pr) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · rebuilds your plan' : '', "cal", "edit") +
     (plan ? row("", "Pause my plan", HP.pauseOn(plan, TODAY) ? 'Paused until ' + fmtD(HP.pauseOn(plan, TODAY).to) : 'Sick, hurt or away: rest days, then an easy week back', "moon", "pauseopen") : '') +
     row("set-hr", "Heart rate zones", hrSummary(), "heart") + row("set-run", "Running", (plan ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + 'Usual run time ' + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
@@ -5517,7 +5587,7 @@ function settingsScreen(k){
   const helpCard = card("set-help", "Help and support", "Report a problem, how Mileset works, health and safety, terms and privacy");
   const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · run time' : 'Goal, heart rate zones and run time');
   if (k === "settings"){
-    if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i>›</i></button>' +
+    if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
       '<div class="scards">' + invite +
       card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
       card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + ' · Apple Health and more') +
@@ -5855,8 +5925,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-05.3";
+const NEW_ID = "2026-12-05.4";
 const NEWS = [
+  ["check", "A smoother finish to every workout", "The card after a workout now leads with your numbers and the effort scale. Description, tags, notes and shoes sit under Add details, so saving takes one tap.", null, null, "2026-12-05.4"],
   ["moon", "Pick your sleep tracker", "Wear more than one, like a Garmin and an Oura ring? Choose which one Mileset uses for sleep and recovery. A night it misses comes from the others.", "set-watch", null, "2026-12-05.3"],
   ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and colour only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05.2"],
   ["watch", "See what connects", "Settings > Devices and apps is tidier: one small Connect button for Strava, Garmin, Oura and WHOOP. A workout shows where it came from, like Thursday · Garmin.", "settings", null, "2026-12-05"],
@@ -6067,12 +6138,12 @@ function go(s){
   nav(dir, () => { scr = s; render(); if (dir === "back") restoreScroll(viewKey()); else window.scrollTo(0, 0); });
 }
 function renderScreen(){
-  const s = scr, back = '<header class="scrbar"><button class="iconbtn" type="button" data-act="back" aria-label="Back">‹</button><h1>' + esc(SCR_T[s] || "") + '</h1></header>';
+  const s = scr, back = '<header class="scrbar"><button class="iconbtn" type="button" data-act="back" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + esc(SCR_T[s] || "") + '</h1></header>';
   const day = plan && dayOf(TODAY), p = plan && plan.profile;
   let h = '';
   if (s === "fuel") h = (day ? fuelCard(fuelFor(p, day, TODAY)) : '') + foodCard() + '<div class="slist">' +
-      (plan && plan.raceDate ? '<button class="srow" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + '<div><b>Race fueling and hydration</b><span>Carbs, fluid and sodium per hour, plus a sweat test</span></div><i>›</i></button>' : '') +
-      '<button class="srow" type="button" data-act="go" data-scr="meals">' + ic("fork") + '<div><b>Meal prep and grocery list</b><span>' + (mealplan ? 'Your plan is ready' : 'Two preps a week, sized to your targets') + '</span></div><i>›</i></button></div>';
+      (plan && plan.raceDate ? '<button class="srow" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + '<div><b>Race fueling and hydration</b><span>Carbs, fluid and sodium per hour, plus a sweat test</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' : '') +
+      '<button class="srow" type="button" data-act="go" data-scr="meals">' + ic("fork") + '<div><b>Meal prep and grocery list</b><span>' + (mealplan ? 'Your plan is ready' : 'Two preps a week, sized to your targets') + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button></div>';
   else if (s === "faq") h = faqHtml();
   else if (s === "members") h = membersHtml();
   else if (s === "fuelplan") h = plan ? fuelPlanHtml() : '';
@@ -6095,7 +6166,7 @@ function renderScreen(){
   // go deeper on anything (Matthew, Nov 18: "make sure you can go into depth about everything"): every plan and
   // progress screen ends with a way to have the coach walk through it. Only the screen's name is sent; the coach
   // already has the plan, and Strava data never goes to the AI.
-  if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(SCR_T[s] || s) + '"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span><b>Go deeper with your coach</b><small>' + DEEP[s] + '</small></span><i aria-hidden="true">›</i></button>';
+  if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(SCR_T[s] || s) + '"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span><b>Go deeper with your coach</b><small>' + DEEP[s] + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return back + h;
 }
 const DEEP = {"t-races": "Why these times, and what moves them", "t-paces": "Why each pace, and when to use it", "t-miles": "Why the miles build the way they do", "t-body": "How your calories and weight trend are worked out",
@@ -6105,7 +6176,7 @@ function progSwitch(cur){
   return '<div class="segsw" role="tablist" aria-label="Progress or recovery">' + [["training", "Progress"], ["recovery", "Recovery"]].map(([k, l]) => '<button type="button" role="tab" data-act="tab" data-tab2="' + k + '" aria-selected="' + (cur === k) + '">' + l + '</button>').join("") + '</div>';
 }
 function renderMore(){
-  const card = (act, title, sub, icon, scrTo, cls) => '<button class="scard' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + act + '"' + (scrTo ? ' data-scr="' + scrTo + '"' : '') + '><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div><i>›</i></button>';
+  const card = (act, title, sub, icon, scrTo, cls) => '<button class="scard' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + act + '"' + (scrTo ? ' data-scr="' + scrTo + '"' : '') + '><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   const grp = (t, rows) => rows ? '<section class="mgrp"><h3 class="gh">' + t + '</h3><div class="scards">' + rows + '</div></section>' : '';
   let h = '<div class="ttl-b"><h2 class="sec-t">More</h2><p class="tsub">Plans, people and the rest</p></div>' + (founding ? '<div class="fcard"><i>' + ic("bolt") + '</i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '');
   let a = '', c = '', d = '';
@@ -6115,12 +6186,12 @@ function renderMore(){
   if (plan && plan.raceDate) a += card("go", "Race fueling and hydration", "Carbs, fluid and sodium per hour, and a sweat test", "bolt", "fuelplan");
   a += card("go", "Food log and calorie targets", "Log meals and see today's target", "scale", "fuel");
   a += card("go", "Meal prep and grocery list", "Two preps a week, sized to your targets", "fork", "meals");
-  a += '<a class="scard" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="mi">' + ic("bolt") + '</i><div><b>HYROX calculator</b><span>Run and station splits for your goal time</span></div><i>›</i></a>';
+  a += '<a class="scard" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="mi">' + ic("bolt") + '</i><div><b>HYROX calculator</b><span>Run and station splits for your goal time</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
   if (mode === "account") c += card("go", "Crews", "Train with friends. They only see your nickname and weekly total", "user", "crews");
   if (mode === "account" && isOwner) c += card("go", "Members", "Only you see this · who signed up and what they've linked", "user", "members", "hi");
   if (API) c += card("invite", "Invite a friend", "Send them Mileset. It's free to try", "share");
   if (API && mode === "account") c += card("go", "Your invite link", "See how many people joined through your link", "bars", "invites");
-  c += '<a class="scard" href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener"><i class="mi">' + ic("camera") + '</i><div><b>Follow @hybrdrunning</b><span>Tips, new features and early access news on Instagram</span></div><i>›</i></a>';
+  c += '<a class="scard" href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener"><i class="mi">' + ic("camera") + '</i><div><b>Follow @hybrdrunning</b><span>Tips, new features and early access news on Instagram</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
   if (plan && mode !== "sample") d += card("wnopen", "What's new", "The latest features and how to use them", "star");
   d += card("go", "FAQ", "How plans, calories, recovery and syncing work", "help", "faq");
   d += card("go", "Settings", "Account, devices and apps, notifications", "gear", "settings");
@@ -6129,7 +6200,7 @@ function renderMore(){
   return h + grp("Training", a) + grp("Community", c) + grp("App", d);
 }
 const CONTACT = "milesetapp@gmail.com";
-const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' + encodeURIComponent("Mileset question") + '"><i class="mi">' + ic("mail") + '</i><div><b>Email us</b><span>' + CONTACT + ' · questions, ideas, anything</span></div><i>›</i></a>';
+const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' + encodeURIComponent("Mileset question") + '"><i class="mi">' + ic("mail") + '</i><div><b>Email us</b><span>' + CONTACT + ' · questions, ideas, anything</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
 /* owner only: everyone who signed up */
 let mem = null, mailv = {}, founding = null, fspots = null;
 /* Founding 100 promo: spots left, shown to people who haven't signed up yet */

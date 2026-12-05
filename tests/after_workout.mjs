@@ -45,6 +45,7 @@ await p.waitForSelector(".apls .apl-map .leaflet-tile-loaded", {timeout: 10000})
 t(await p.$$eval(".apls .apl-map .leaflet-tile-loaded", x => x.length) > 0 && await p.$$eval(".apls .apl-map .leaflet-overlay-pane path", x => x.length) >= 2, "the route sits on a street map, like the workout cards (Matthew, Nov 27)");
 await p.evaluate(() => { window.__aplMap = document.querySelector(".apls .apl-map"); });
 await p.fill("#apl-q", "Tempo by the river");
+await p.click(".apl-more summary"); // the extra fields sit under Add details (Dec 5 redesign)
 await p.fill("#apl-d", "Felt smooth, negative split the last 3.");
 await p.click('[data-act="apltag"][data-k="workout"]');
 await p.click('[data-act="aplrpe"][data-n="7"]');
@@ -69,7 +70,7 @@ await p.click('[data-act="actopen"][data-id="a-today"]'); await p.waitForSelecto
 const det = await p.evaluate(() => document.querySelector(".adescr").textContent + " | " + [...document.querySelectorAll(".adet-chips span")].map(x => x.textContent).join(",") + " | " + document.querySelector(".anote").textContent);
 t(/negative split/.test(det) && /Workout/.test(det) && /Pegasus 41/.test(det) && /Felt 7\/10/.test(det) && /calf/.test(det), "the workout's screen shows description, tag, shoes, effort and the private note");
 await p.click('[data-act="aedit"]'); await p.waitForSelector(".back.apl .apls");
-t(/Edit workout/.test(await p.textContent(".apls .kick")) && await p.inputValue("#apl-d") !== "", "Edit opens the same sheet with what was saved");
+t(/Edit workout/.test(await p.textContent(".apls .apl-k")) && await p.inputValue("#apl-d") !== "", "Edit opens the same sheet with what was saved");
 await p.click('.apls [data-act="close"]');
 const wide = await p.evaluate(() => document.scrollingElement.scrollWidth); t(wide <= 390, "nothing scrolls sideways at 390px (" + wide + ")");
 await p.reload(); await p.waitForTimeout(2500);
