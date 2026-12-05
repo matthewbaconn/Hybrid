@@ -1178,7 +1178,10 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .eg{min-width:0;display:flex;flex-direction:column;gap:8px}
 .tdy .eb{height:28px;display:flex;gap:2px;align-items:flex-end}
 .tdy .eb i{display:block;border-radius:4px;min-width:3px}
-.tdy .eg span{font-size:13px;line-height:16px;color:rgba(255,255,255,.55);text-align:center;white-space:nowrap}
+.tdy .eg span{font-size:13px;line-height:16px;color:rgba(255,255,255,.55);white-space:nowrap;display:flex;justify-content:center}
+.tdy .eg span b{font-weight:inherit;flex:none}
+.tdy .eg:first-child:not(:last-child) span{justify-content:flex-start}.tdy .eg:last-child:not(:first-child) span{justify-content:flex-end}
+.tdy .eg span.ehide b{visibility:hidden}
 .tdy .hs{display:grid;margin-top:20px;padding:16px 0;border-top:.5px solid rgba(255,255,255,.12);border-bottom:.5px solid rgba(255,255,255,.12)}
 .tdy .hs3{grid-template-columns:.8fr .8fr 1.7fr}.tdy .hs2{grid-template-columns:1fr 1fr}.tdy .hs1{grid-template-columns:1fr}
 .tdy .hs div{min-width:0}
@@ -3761,7 +3764,7 @@ const D_CHEV = '<svg class="dc" width="8" height="14" viewBox="0 0 8 14" fill="n
 /* The effort bar is drawn only from the session's real steps ([text, miles, pace key]): a warm-up, the main part and a
    cool-down, each as wide as its miles. "6 × 800 m at threshold, 90 s rest" becomes six hard blocks with five easy gaps.
    Heights say effort, colours are the step's zone (--z1 to --z5). No steps with miles (strength, swim, bike, walk-run, race): no bar, nothing is made up. */
-const EFFORT_H = {E: .7, L: .8, M: .85, H: .9, T: .92, I: 1, G: 1}, EFFORT_Z = {E: 1, L: 2, M: 3, H: 3, T: 4, G: 4, I: 5}, EFFORT_NAME = {E: "Easy", L: "Easy", M: "Marathon pace", H: "Half pace", T: "Threshold", I: "Fast", G: "Goal pace"};
+const EFFORT_H = {E: .7, L: .8, M: .85, H: .9, T: .92, I: 1, G: 1}, EFFORT_Z = {E: 1, L: 2, M: 3, H: 3, T: 4, G: 4, I: 5}, EFFORT_NAME = {E: "Easy", L: "Long, easy", M: "Marathon pace", H: "Half pace", T: "Threshold", I: "Fast", G: "Goal pace"};
 function effortBar(s){
   if (!s || !["easy", "long", "workout"].includes(s.type) || !Array.isArray(s.steps)) return '';
   const st = s.steps.filter(x => Array.isArray(x) && x[1] > 0 && x[2] && EFFORT_H[x[2]]);
@@ -3784,11 +3787,12 @@ function effortBar(s){
       return {mi: x[1] + gap * (n - 1), html: out};
     }
     if (!label) label = EFFORT_NAME[x[2]] || "Main";
-    return {mi: x[1], html: blk(x[1], EFFORT_H[x[2]], ec(x[2]))};
+    const calm = main.length === 1 && !wu.length && !cd.length && EFFORT_Z[x[2]] <= 2;   // a steady easy or long run: low effort the whole way
+    return {mi: x[1], html: blk(x[1], calm ? .4 : EFFORT_H[x[2]], ec(x[2]))};
   });
   const ks = main.map(x => x[2]).filter((k, j, a) => a.indexOf(k) === j);   // a run that builds (easy, then steady) names both parts
   if (main.length > 1 && ks.length > 1 && !/ × /.test(label)) label = (EFFORT_NAME[ks[0]] || "Main") + " to " + (EFFORT_NAME[ks[ks.length - 1]] || "").toLowerCase();
-  const grp = (mi, html, name) => '<div class="eg" style="flex:' + mi.toFixed(3) + '"><div class="eb">' + html + '</div><span>' + name + '</span></div>';
+  const grp = (mi, html, name) => '<div class="eg" style="flex:' + mi.toFixed(3) + '"><div class="eb">' + html + '</div><span><b>' + name + '</b></span></div>';
   let out = '';
   if (wu.length) out += grp(sum(wu), blk(1, .4, "wc z" + EFFORT_Z[wu[0][2]]), "Warm-up");
   out += grp(mainBars.reduce((t, b) => t + b.mi, 0), mainBars.map(b => b.html).join(""), esc(label));
@@ -4888,8 +4892,24 @@ function render(){
   { const tp = app.querySelector(".wrap > .top, #app > .top"); if (tp) document.documentElement.style.setProperty("--toph", tp.offsetHeight + "px"); }
   app.querySelectorAll(".amap[data-map]").forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && app.querySelector(".amap[data-map]")) mountMaps();
-  countUp();
+  countUp(); fitEffort();
 }
+/* Effort bar labels: the first sits flush left, the last flush right, the rest centred under their block. Where two would
+   touch (narrow phones, short warm-ups), the one under the smaller block is dropped. */
+function fitEffort(){
+  app.querySelectorAll(".tdy .effort").forEach(ef => {
+    const g = [...ef.querySelectorAll(".eg")]; g.forEach(e => e.querySelector("span").classList.remove("ehide"));
+    const w = e => parseFloat(e.style.flex) || 0, r = e => e.querySelector("span b").getBoundingClientRect();
+    const bx = ef.getBoundingClientRect();
+    for (let k = 0; k < g.length; k++){ const sp = g[k].querySelector("span"); if (sp.classList.contains("ehide")) continue;
+      const a = r(g[k]); if (a.left < bx.left - .5 || a.right > bx.right + .5){ sp.classList.add("ehide"); continue; }
+      for (let j = k + 1; j < g.length; j++){ const sj = g[j].querySelector("span"); if (sj.classList.contains("ehide")) continue;
+        if (r(g[j]).left < a.right + 8){ (w(g[j]) < w(g[k]) ? sj : sp).classList.add("ehide"); if (sp.classList.contains("ehide")) break; }
+        else break; } }
+  });
+}
+addEventListener("resize", () => { if (tab === "today" && !scr) fitEffort(); });
+if (document.fonts) document.fonts.ready.then(() => { if (tab === "today" && !scr) fitEffort(); });
 let counted = false;
 function countUp(){   /* big numbers count up once, on the first Today render after load */
   if (counted || reduceMotion || scr || tab !== "today") return;
