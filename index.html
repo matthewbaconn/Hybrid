@@ -1185,12 +1185,20 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .eg span.ehide b{visibility:hidden}
 .tdy .hs{display:grid;margin-top:20px;padding:16px 0;border-top:.5px solid rgba(255,255,255,.12);border-bottom:.5px solid rgba(255,255,255,.12)}
 .tdy .hs3{grid-template-columns:.8fr .8fr 1.7fr}.tdy .hs2{grid-template-columns:1fr 1fr}.tdy .hs1{grid-template-columns:1fr}
+/* narrow phones: a pace range (9:46–10:36 /mi) won't fit a third of the row, so it moves to its own row under distance and time */
+@media (max-width:379px){.tdy .hs3.hsr{grid-template-columns:1fr 1fr;row-gap:12px}
+  .tdy .hs3.hsr div:last-child{grid-column:1 / -1;padding:12px 0 0;border-left:0;border-top:.5px solid rgba(255,255,255,.12)}}
 .tdy .hs div{min-width:0}
 .tdy .hs div + div{padding-left:14px;border-left:.5px solid rgba(255,255,255,.12)}
 .tdy .hs b{display:flex;align-items:baseline;height:24px;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.4px;white-space:nowrap;color:#fff}
 .tdy .hs b small{font-size:13px;font-weight:500;color:rgba(255,255,255,.55);margin-left:2px;letter-spacing:0}
 .tdy .hs span{display:block;font-size:13px;line-height:16px;color:rgba(255,255,255,.55);margin-top:2px}
-.tdy .hfirst{margin:16px 0 0;font-size:14px;line-height:20px;color:rgba(255,255,255,.7)}
+/* the check-in result and "waiting for your watch" cards: the same calm surface as the rest of Today, no tinted colour */
+.tdy .ci-done{background:var(--d-surf)!important;border:0!important;box-shadow:inset 0 0 0 1px var(--d-hi)!important;border-radius:14px!important}
+.tdy .ci-done .ci-row > b,.tdy .ci-done .ci-row strong{color:var(--ink)}.tdy .ci-done .ci-row div span{color:var(--d-t2);font-size:13px;line-height:18px}
+.tdy .hgo .hbtn{flex:1 1 0;padding:0 12px}
+.tdy .syncline{margin:-2px 0 8px;padding:0 16px;font-size:13px;line-height:18px;color:var(--d-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdy .syncline .ok{color:inherit}
+.tdy .hfirst{margin:16px 0 0;font-size:14px;line-height:20px;color:rgba(255,255,255,.7);background:none;border:0;border-radius:0;padding:0}
 .tdy .hfirst b{color:#fff;font-weight:600}
 .tdy .hfirst .hsee{display:inline;min-height:0;background:none;border:0;padding:0;color:#fff;font:inherit;text-decoration:underline;cursor:pointer}
 .tdy .hfirst .linkbtn{color:#fff}
@@ -1311,7 +1319,9 @@ a.scard{text-decoration:none;color:var(--ink)}
 .askbar{left:16px;right:16px;max-width:none;min-height:44px;height:44px;padding:0 6px 0 16px;gap:8px;border-radius:22px;background:rgba(30,30,33,.9);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#8E8E93;font-size:15px;transition:opacity .15s}
 .askbar:active{transform:none;opacity:.8;background:rgba(30,30,33,.9)}
 .askbar .go{width:32px;height:32px;border-radius:50%;background:#BE383E;color:#fff}
-@media (min-width:1024px){.askbar{max-width:1008px}}
+/* the coach's mark: flat and calm, no red gradient */
+.cav{background:#2C2C2E;box-shadow:none;color:#D1D1D6}
+.askbar .cav{width:28px;height:28px}
 .tabbar{left:0;right:0;bottom:0;max-width:none;margin:0;border:0;border-top:.5px solid rgba(255,255,255,.09);border-radius:0;box-shadow:none;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(10,10,11,.88);-webkit-backdrop-filter:blur(28px) saturate(1.4);backdrop-filter:blur(28px) saturate(1.4)}
 .tabbar button{color:#8E8E93;background:none!important;border-radius:0;padding:4px 0;min-height:44px;transition:color .2s,opacity .15s}
 .tabbar button .ic{width:24px;height:24px}
@@ -1323,10 +1333,14 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tabbar .tb-today[aria-current="page"] .ic{background:#BE383E;box-shadow:none;color:#fff}
 .tabbar button:active{transform:none;opacity:.6}
 @media (min-width:700px){body:has(.tdy) .tabbar{max-width:1040px;border-left:0;border-right:0;margin:0 auto}}
+/* desktop: the tab bar and coach bar are one centred, narrower floating bar each, not 1040 px wide */
+@media (min-width:1024px){.tabbar,body:has(.tdy) .tabbar{max-width:480px;margin:0 auto;bottom:16px;border-radius:22px;border:0;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.4);padding:6px 4px}
+  .askbar{max-width:480px;margin:0 auto;bottom:100px}}
 /* desktop: two columns */
 @media (min-width:1024px){
   .wrap:has(.tdy){max-width:1040px}
   .tdy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start;padding-top:8px}
+  .tdy > .dhead{grid-column:1 / -1}.tdy > .dhead .dcd{max-width:calc(50% - 12px)}
   .tdy .dhead{padding-top:16px}
 }
 @media (prefers-reduced-motion:reduce){.tdy .dr,.tdy .dqt,.tdy .dtile,.tdy .dcd,.tdy .hbtn,.tdy .dfuel,.tabbar button,.askbar{transition:none}}
@@ -1382,6 +1396,10 @@ body{font-variant-numeric:tabular-nums}
 .seg button,.mseg button{border-radius:8px}
 .seg button[aria-pressed="true"],.mseg button[aria-pressed="true"],.segsw button[aria-selected="true"]{background:#3A3A3E;color:#fff}
 .afilt button{background:var(--d-surf2);border-radius:999px;color:var(--ink)}
+/* narrow phones: tighter chips so the row fits; if it still scrolls, the right edge fades as a hint */
+@media (max-width:379px){.afilt{gap:6px}.afilt button{padding:9px 12px}}
+.afilt.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.afilt.more.end{-webkit-mask-image:none;mask-image:none}
 .afilt button[aria-pressed="true"]{background:var(--d-red);color:#fff}
 .pill2{border-color:rgba(255,255,255,.18);color:var(--d-t2)}.pill2.on,.pill2.soon,.pill2.act{border-color:rgba(255,255,255,.3);color:var(--ink);background:none}
 .rpe button[aria-pressed="true"]{background:var(--d-red);border-color:var(--d-red)}
@@ -1509,7 +1527,11 @@ body{font-variant-numeric:tabular-nums}
 .day.today .day-h b{color:#fff!important}
 .day.t-rest .day-b{padding:13px 16px}.day.t-rest .day-b .muted{margin:0;color:var(--d-t2);font-size:15px}
 .day.t-rest .day-h .chip{display:none}
-.day.past .day-b{opacity:1}
+/* days already behind you step back with colour, not opacity, so their text stays above 4.5:1 */
+.day.past,.day.past:has(:focus-visible){opacity:1}
+.day.past .day-b{opacity:1;background:#141416;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);color:#AEAEB2}
+.day.past .day-b :is(h3,h4,b,strong,.sess-t){color:#C7C7CC}
+.day.past .day-b img,.day.past .day-b svg{opacity:.75}
 /* session blocks (plan, session detail): hero-like title, stats, row steps */
 .sess{gap:12px}.sess + .sess{border-top:.5px solid var(--d-sep);padding-top:14px}
 .sess-t{font:700 20px/24px var(--f-display);letter-spacing:-.3px}.sess-t span{color:var(--d-t2);font-weight:500}
@@ -1556,6 +1578,14 @@ body{font-variant-numeric:tabular-nums}
 .pc .ph .ic{display:none}.pc .ph i,.card-h .r,.card-h .linkbtn.r{color:var(--d-t2);font-size:13px;margin-left:auto}
 .pc .ph .linkbtn{color:var(--d-t2);font-size:13px;min-height:0;padding:0}
 .card-h .linkbtn,.card-h button{min-height:30px}
+/* number trios (Fitness and form, Recovery): columns split by hairlines, no boxes inside the card */
+.pc .figs,.card .figs{gap:0}
+.pc .figs > div,.card .figs > div{background:none;border-radius:0;padding:2px 0 2px 14px;position:relative}
+.pc .figs > div:first-child,.card .figs > div:first-child{padding-left:0}
+.pc .figs > div + div:before,.card .figs > div + div:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:.5px;background:var(--d-sep)}
+.pc .figs span,.card .figs span{font-size:13px;line-height:16px;color:var(--d-t2)}
+.pc .figs b,.card .figs b{font:600 20px/24px var(--f-body);letter-spacing:-.3px}
+.pc .figs small,.card .figs small{font-size:12px;line-height:16px;color:var(--d-t2)}
 /* progress cards sit tighter */
 .pc .pv{font:600 34px/38px var(--f-body);letter-spacing:-.9px}.pc .pv small{font:500 15px var(--f-body)}
 /* gauges and scales */
@@ -1934,11 +1964,16 @@ function readyRing(score, tone, lv){
 }
 function readyStat(label, val, unit, cmp, norm, up){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers
   return '<div class="dstat ' + (cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
-    (cmp ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
+    (cmp && up !== "none" ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
 }
 function readyCard2(r, sg, fromGarmin, mn){
   const n1 = x => Math.round(x * 10) / 10, vs = (v, a, higherBetter) => !v || !a || Math.abs(v - a) / a < 0.05 ? 0 : ((v > a) === higherBetter ? 1 : -1);
-  const stats = [sg.sleep_h ? readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", sg.sleep_h >= 7.5) : '',
+  /* sleep: against your own normal (the last 14 nights, at least 3 of them), colour and arrow from the same comparison;
+     without a normal yet, plain hours (7+ good, under 6 short) and no arrow */
+  const sl = Object.keys(dev || {}).filter(k => k < TODAY && k >= addDays(TODAY, -14) && dev[k] && dev[k].sleep_h > 0).map(k => dev[k].sleep_h);
+  const slA = sl.length >= 3 ? sl.reduce((a, b) => a + b, 0) / sl.length : 0;
+  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA)
+      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none")) : '',
     sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA) : '',
     sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA) : ''].filter(Boolean).join('');
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
@@ -1951,7 +1986,7 @@ function watchReadyCard(){
   const sg0 = sigOn(TODAY), sg = sg0 || {}, c = checkins[TODAY], r = readiness(c, sg0);   // a check-in already saved today still counts, so the score matches the rest of the app
   if (!r) return morningNow() ? '<section class="card ci-done wr" style="--tone:var(--long)"><div class="ci-row"><div><strong>Waiting for your watch</strong><span>Last night\'s sleep and today\'s readiness show here once your watch syncs.</span></div>' + (watchFeeding() ? feelBtn() : '<button class="linkbtn" type="button" data-act="ciopen">Check in by hand</button>') + '</div></section>' : '';
   const n1 = x => Math.round(x * 10) / 10, mn = morningNote(), fromGarmin = !!(dev && dev[TODAY] && dev[TODAY].source === "garmin");
-  if (feat && feat.ready2) return readyCard2(r, sg, fromGarmin, mn);
+  if ((feat && feat.ready2) || mode === "sample") return readyCard2(r, sg, fromGarmin, mn);   // the sample runner sees today's card, not the old one
   const bits = [sg.sleep_h ? n1(sg.sleep_h) + ' h sleep' : '', sg.sleep_score != null ? 'sleep score ' + sg.sleep_score : '',
     sg.hrv ? 'HRV ' + Math.round(sg.hrv) + ' ms' + (sg.hrvA ? ' (your normal ' + Math.round(sg.hrvA) + ')' : '') : '',
     sg.rhr ? 'resting HR ' + Math.round(sg.rhr) + (sg.rhrA ? ' (your normal ' + Math.round(sg.rhrA) + ')' : '') : ''].filter(Boolean);
@@ -2223,7 +2258,7 @@ function shareStats(a){
 async function drawCard(a){
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
-  try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('600 32px Inter'); } catch(e){}
+  try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('600 32px Geist'); await document.fonts.load('700 26px Geist'); } catch(e){}
   const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#1A080C"); bg.addColorStop(.55, "#0E0F14"); bg.addColorStop(1, "#0A0B0F");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   const pts = ptsOf(a);
@@ -2243,22 +2278,22 @@ async function drawCard(a){
   g.fillStyle = "#FFFFFF"; g.fillText(fit(a.name || "Workout", "800 66px Archivo, system-ui, sans-serif", W - 160), 80, 140);
   const day = a.date ? new Date(a.date + "T12:00:00").toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", year: "numeric"}) : "";
   const tm = a.start_local && a.start_local.length >= 16 ? new Date(a.start_local.slice(0, 16) + ":00").toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}) : "";
-  g.fillStyle = "#A7ACB8"; g.font = "600 32px Inter, system-ui, sans-serif"; g.fillText(fit([day, tm].filter(Boolean).join(" · ") || whenTxt(a), g.font, W - 160), 82, 192);   // a real date: the picture outlives "yesterday"
+  g.fillStyle = "#A7ACB8"; g.font = "600 32px Geist, system-ui, sans-serif"; g.fillText(fit([day, tm].filter(Boolean).join(" · ") || whenTxt(a), g.font, W - 160), 82, 192);   // a real date: the picture outlives "yesterday"
   const st = shareStats(a), cw = (W - 160) / Math.max(1, st.length);
   st.forEach(([k, v], i) => {
     const x = 80 + i * cw;
-    g.fillStyle = "#8A90A0"; g.font = "700 26px Inter, system-ui, sans-serif"; g.fillText(k.toUpperCase(), x, 1010);
+    g.fillStyle = "#8A90A0"; g.font = "700 26px Geist, system-ui, sans-serif"; g.fillText(k.toUpperCase(), x, 1010);
     g.fillStyle = "#FFFFFF"; g.fillText(fit(v, "800 " + (st.length > 2 ? 62 : 72) + "px Archivo, system-ui, sans-serif", cw - 24), x, 1085);
   });
   g.fillStyle = "#BE383E"; g.fillRect(80, 1170, W - 160, 4);
   g.fillStyle = "#FFFFFF"; g.font = "800 44px Archivo, system-ui, sans-serif"; g.fillText("MILESET", 80, 1250);
-  g.fillStyle = "#A7ACB8"; g.font = "600 28px Inter, system-ui, sans-serif"; g.textAlign = "right";
+  g.fillStyle = "#A7ACB8"; g.font = "600 28px Geist, system-ui, sans-serif"; g.textAlign = "right";
   g.fillText((a.source === "strava" ? "Data via Strava · " : a.source === "garmin" ? "Data via Garmin · " : DEV_NAME[a.source] ? "Data via " + DEV_NAME[a.source] + " · " : "") + "Train for anything", W - 80, 1248);
   g.textAlign = "left";
   return c;
 }
 const MARK_P = ["M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300", "M30 95 L8 140 M18 205 L4 236"];
-const STF = (w, px) => w + " " + px + "px Archivo, system-ui, sans-serif", STI = (w, px) => w + " " + px + "px Inter, system-ui, sans-serif";
+const STF = (w, px) => w + " " + px + "px Archivo, system-ui, sans-serif", STI = (w, px) => w + " " + px + "px Geist, system-ui, sans-serif";
 function stShadow(g, on){ g.shadowColor = on ? "rgba(0,0,0,.55)" : "transparent"; g.shadowBlur = on ? 18 : 0; g.shadowOffsetY = on ? 2 : 0; }
 // the Mileset mark (the bolt) and wordmark, `px` tall, centred on x (or from x when align is "left")
 function stLogo(g, x, y, px, align){
@@ -2291,7 +2326,7 @@ function stickers(a){
   return L;
 }
 async function drawSticker(a, k){
-  try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('700 32px Inter'); } catch(e){}
+  try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('700 32px Geist'); await document.fonts.load('600 28px Geist'); } catch(e){}
   if (k === "card") return drawCard(a);
   const st = shareStats(a), W = 1080, H = {stats: 520, stack: 1080, route: 1180, splits: 1080, hr: 560}[k] || 1080;
   const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");   // never filled: see-through
@@ -3118,8 +3153,13 @@ function watchWorkoutsHtml(){
         : '<p class="sub">Mileset can put each planned run, ride and swim on your Garmin, with pace targets and intervals. Garmin needs your OK first: reconnect Garmin and allow <b>Workout import</b>.</p>' +
           '<button class="btn primary block" type="button" data-act="gmconnect">Reconnect Garmin</button><button class="linkbtn" type="button" data-act="gwsync" style="margin-top:8px">I already allowed it, check again</button>') + '</section>';
 }
-function syncLine(){
+function syncLine(short){   // short (Today): the first linked source and notifications, one line
   if (mode !== "account") return '';
+  if (short){
+    const d = devices.find(x => x.connected), src = garmin.connected ? 'Garmin linked' + (garmin.last_push ? ' · last data ' + agoText(garmin.last_push) : '')
+      : strava.connected ? 'Strava linked · synced ' + agoText(strava.last_sync) : d ? esc(d.name) + ' linked' + (d.last_sync ? ' · synced ' + agoText(d.last_sync) : '') : 'No watch linked';
+    return '<p class="syncline">' + src + (pushState.checked ? ' · Notifications ' + (pushState.on ? 'on' : 'off') : '') + '</p>';
+  }
   const parts = [garmin.connected ? '<span class="ok">Garmin linked' + (garmin.last_push ? ' · last data ' + agoText(garmin.last_push) : '') + '</span>' : '', strava.connected ? '<span class="ok">Strava · synced ' + agoText(strava.last_sync) + '</span>' : '',
     ...devices.filter(d => d.connected).map(d => '<span class="ok">' + esc(d.name) + ' linked' + (d.last_sync ? ' · synced ' + agoText(d.last_sync) : '') + '</span>'),
     garmin.connected || strava.connected || devices.some(d => d.connected) ? '' : '<span>No watch linked</span>',
@@ -3768,7 +3808,7 @@ function missedCard(){
 }
 function sessionCard(day){
   const t = dayType(day);
-  return '<article class="card hero t-' + t + '"><header class="hero-h"><div><div class="d">Today</div><div class="dd">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div></div><span class="chip">' + TYPE[t] + '</span></header><div class="hero-b">' +
+  return '<article class="card hero t-' + t + '"><header class="hero-h"><div><div class="d">Today</div><div class="dd">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div></div></header><div class="hero-b">' +   // no type chip: each session below already names its type
     (day.sessions.length ? day.sessions.map((s, i) => sessHtml(s, TODAY + "-" + i, true)).join("") : '<div class="sess"><h3 class="sess-t">Rest day</h3><p class="muted">An easy walk or mobility is plenty. Sleep and food do the work today.</p></div>') + '</div></article>';
 }
 /* the hello line talks about THIS person's day, like a coach would, not a generic "Hi" */
@@ -3779,7 +3819,7 @@ function greeting(p, w){
   const n = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null, yday = actsOn(addDays(TODAY, -1)), lastSport = yday.length ? HP.actSummary(plan, acts, yday[yday.length - 1], TODAY, maxHrNow()) : null;
   const who = nm ? ", " + nm : "";
   let head, sub = "";
-  if (n === 0) { head = "Race day" + who + "."; sub = "Trust the work. Start slower than you want to."; }
+  if (n === 0) { head = "Go get it" + who + "."; sub = "Trust the work. Start slower than you want to."; }   // not "Race day": the hero already says it
   else if (allDone) { head = "Done for today" + who + "."; sub = "Eat, hydrate, sleep. That's training too."; }
   else if (n != null && n > 0 && n <= 7) { head = n + (n === 1 ? " day" : " days") + " out" + who + "."; sub = "The hay is in the barn. Stay fresh."; }
   else if (HP.preStart(plan, TODAY)) { head = tod + who + "."; sub = "You're in. Your plan starts " + (HP.startOnOf(plan.profile) === addDays(TODAY, 1) ? "tomorrow" : fmtD(HP.startOnOf(plan.profile))) + "."; }
@@ -3864,7 +3904,7 @@ function heroSummary(day, sub){
       (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (i ? '' : effortBar(s)) +
-      '<div class="hs hs' + stats.length + '">' + stats.map(([k, v]) => '<div><b>' + unit(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' +
+      '<div class="hs hs' + stats.length + (stats.length === 3 && /–/.test(stats[2][1]) ? ' hsr' : '') + '">' + stats.map(([k, v]) => '<div><b>' + unit(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' +
       (d1 ? '<p class="hfirst"><b>' + esc(d1.line) + '</b> ' + (d1.play ? 'Start with my phone talks you through it, no watch needed. ' : '') + 'Already did it? Tap I did it. Runs from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
       '<div class="hgo">' + (isDone ? '<span class="hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</span>' : d1 ? '<button class="hbtn pri hstart" type="button" data-act="d1start" data-key="' + key + '">' + ic(d1.play ? "run" : "bolt") + esc(d1.btn) + '</button>' : inner ? '<button class="hbtn glass hsee" type="button" data-act="go" data-scr="session">See the workout</button>' : '<span class="hmore">See the workout</span>') +
       (inner ? '<button class="hbtn pri hcheck" type="button" data-act="done" data-key="' + key + '" aria-label="I did it: check off ' + esc(s.title) + '">' + ic("check") + 'I did it</button>' : D_CHEV) + '</div></article>';
@@ -3945,14 +3985,14 @@ function renderToday(){
   const wi = weekOf(TODAY), w = plan.weeks[wi], g = greeting(p, w), NW = plan.weeks.length;
   const rn = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
   const S = (h, cls) => h ? '<section class="ds' + (cls ? ' ' + cls : '') + '">' + h + '</section>' : '';
-  const col = (l, r) => '<div class="tdy"><div class="dcol">' + l + '</div><div class="dcol">' + (r || '') + '</div></div>';
+  const col = (hd, l, r) => '<div class="tdy">' + hd + '<div class="dcol">' + l + '</div><div class="dcol">' + (r || '') + '</div></div>';   // the title spans both columns on desktop, so both start level
   // countdown line under the greeting: opens the Plan tab
   let cd = '';
   if (w){
     let pct, txt, aria;
     if (rn >= 0){
       const span = Math.max(1, daysBetween(first, plan.raceDate)); pct = Math.max(2, Math.min(100, Math.round(daysBetween(first, TODAY) / span * 100)));
-      txt = rn === 0 ? '<b>Race day</b>' : '<b>' + rn + (rn === 1 ? ' day' : ' days') + '</b> to go';
+      txt = rn === 0 ? '<b>This is it</b>' : '<b>' + rn + (rn === 1 ? ' day' : ' days') + '</b> to go';
       aria = (rn === 0 ? 'Race day' : rn + (rn === 1 ? ' day' : ' days') + ' to your ' + (p.raceName || HP.raceName(p).toLowerCase())) + ', week ' + w.n + ' of ' + NW + '. Open your plan';
     } else { pct = Math.max(2, Math.min(100, Math.round(w.n / NW * 100))); txt = '<b>Week ' + w.n + '</b> of ' + NW; aria = 'Week ' + w.n + ' of ' + NW + '. Open your plan'; }
     cd = '<button class="dcd" type="button" data-act="gotab" data-tab="plan" aria-label="' + esc(aria) + '"><span>' + txt + D_CHEV + '</span><span class="dbar" aria-hidden="true"><i style="width:' + pct + '%"></i></span></button>';
@@ -3967,8 +4007,8 @@ function renderToday(){
   const st = '<label class="dqt dscan" aria-label="Scan food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Scan food</span><input type="file" id="today-scan" class="vh" accept="image/*" capture="environment" aria-label="Scan a food barcode with your camera"></label>';
   const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div><div class="dquick">' + rt + st + '</div></section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
-  if (TODAY < first || HP.preStart(plan, TODAY)) return col(head + wxS + startsCard(first));
-  if (TODAY > last) return col(head + wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
+  if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
+  if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
   const day = dayOf(TODAY), f = fuelFor(p, day, TODAY), e = eaten(TODAY), left = f.cal - e.cal;
   const sessUp = day.sessions.length && !day.paused;
   const hero = '<section class="ds dhero">' + (sessUp ? '<div class="dh"><span>Today\'s session</span></div>' : '') + heroSummary(day, sessUp ? g.sub : '') + '</section>';
@@ -3977,31 +4017,40 @@ function renderToday(){
   let readyS = '';
   if (rc || !linked){
     const connect = !linked && mode === "account" ? '<div class="dg"><button class="dr dico" type="button" data-act="go" data-scr="set-watch"><span class="di">' + ic("watch") + '</span><span class="dgrow"><span>Connect a watch</span><span class="dsub">Readiness, sleep and heart rate from Garmin, Oura, WHOOP and more.</span></span>' + D_CHEV + '</button></div>' : '';
-    readyS = '<section class="ds" id="d-ready"><div class="dh"><span>Readiness</span>' + (attr && linked && rc ? '<span>' + esc(attr) + '</span>' : '') + '</div>' + (connect || rc) + '</section>' + (connect && rc ? S(rc) : '');
-  }
-  const list = actsOn(TODAY), wt = weights[TODAY], aw7 = avgWeight(TODAY);
+    readyS = '<section class="ds" id="d-ready"><div class="dh"><span>Readiness</span>' + (attr && linked && rc ? '<span>' + esc(attr) + '</span>' : '') + '</div>' + syncLine(true) + (connect || rc) + '</section>' + (connect && rc ? S(rc) : '');
+  } else readyS = syncLine(true) ? '<section class="ds">' + syncLine(true) + '</section>' : '';   // one quiet line: watch, last data, notifications
+  const wt = weights[TODAY], aw7 = avgWeight(TODAY);
   let wskip = null; try { wskip = localStorage.getItem("hy-wskip"); } catch(e){}
   const fuelS = '<section class="ds"><div class="dh"><span>Fuel</span></div><div class="dg"><div class="dp dfuel" data-act="go" data-scr="fuel" role="button" tabindex="0" aria-label="Fuel: ' + comma(Math.abs(left)) + (left < 0 ? ' calories over' : ' calories left') + ', open the food log"><div class="dbig">' + comma(Math.abs(left)) + '<small>' + (left < 0 ? 'cal over' : 'cal left') + '</small></div>' +
     '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i class="' + (f.cal ? (e.cal / f.cal > 1.05 ? 'st-w' : e.cal / f.cal >= .85 ? 'st-g' : e.cal / f.cal > 0 ? 'st-o' : '') : '') + '" style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
     '<button class="dr dhair" type="button" data-act="go" data-scr="fuel"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log food</span></button></div></section>';
   const weighS = !wt && wskip !== TODAY && wAsk() ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? aw7.toFixed(1) : "Weight") + '" aria-label="Weight in pounds"><span>lb</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>'
     : wt ? '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + wt + ' lb</span><span class="dsub">Weighed in today</span></span>' + D_CHEV + '</button></div></section>' : '';
-  let wdone = 0;
-  if (w) w.days.forEach(d => { const m = dayMatches(d.date); d.sessions.forEach((s, i) => { if (sessDone(d.date, i, m)) wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; }); });
-  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (list.length ? '' : ' plain') + '">' + (list.length ? list.length + ' <small>today</small>' : '+ Log') + '</div><div class="n">' + (list.length ? esc(list[list.length - 1].name) : 'Log one, or sync Strava') + '</div></div>' +
-    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : 'Miles') + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / (w.miles * (dow(TODAY) + 1) / 7))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : half(wdone) + ' <small>of ' + w.miles + ' mi</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
+  /* This week: workouts done so far (check-offs, matched workouts and any extra ones synced or logged), and miles done
+     against the miles planned up to now (days before today, plus today's sessions once done), so a finished week is green */
+  let wdone = 0, wplan = 0, wn = 0, wlast = null;
+  if (w) w.days.forEach(d => { if (d.date > TODAY) return; const m = dayMatches(d.date), used = new Set();
+    d.sessions.forEach((s, i) => { const dn = sessDone(d.date, i, m), amt = plan.multi ? (s.min || 0) / 60 : s.mi || 0;
+      if (m[i]) used.add(m[i].id);
+      if (dn){ wn++; wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; if (m[i]) wlast = m[i]; else if (!wlast || wlast.date <= d.date) wlast = {name: s.title.split(" ·")[0], date: d.date}; }
+      if (d.date < TODAY || dn) wplan += amt; });
+    actsOn(d.date).forEach(a => { if (!used.has(a.id)){ wn++; wlast = a; } }); });
+  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? esc(wlast.name || "Workout") : 'Log one, or sync Strava') + '</div></div>' +
+    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : 'Miles') + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : half(wdone) + ' <small>of ' + w.miles + ' mi</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
   const mvT = day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length && !day.sessions.some((s, i) => sessDone(TODAY, i, dayMatches(TODAY)));
   const rowsH = (mvT ? '<button class="dr dico hmove" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
     (day.paused ? '' : '<button class="dr dico hmove" type="button" data-act="pauseopen"><span class="di">' + ic("moon") + '</span><span class="dgrow">Sick, hurt or away? Pause your plan</span>' + D_CHEV + '</button>');
   const planS = rowsH ? '<section class="ds"><div class="dh"><span>Plan</span></div><div class="dg">' + rowsH + '</div></section>' : '';
   const pmHtml = partnerCard();   // growth move 12: one ask right after the 3rd workout, in place of the general invite card
   const tm = dayOf(addDays(TODAY, 1)), fw = !day.sessions.length && firstWorkout();   // fw: the first-workout card already shows tomorrow
-  const tmS = tm && !(fw && fw.date === addDays(TODAY, 1)) ? '<section class="ds"><div class="dh"><span>Tomorrow</span></div><div class="dg"><div class="dr dtm t-' + (tm.sessions.length ? tm.sessions[0].type : 'rest') + '"><span class="dgrow">' + esc(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</span><span class="dsub"><i class="tw">' + (tm.sessions.length ? TYPE[tm.sessions[0].type] : 'Rest') + '</i> · ' + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>' : '';
+  const tmS = tm && !(fw && fw.date === addDays(TODAY, 1)) ? '<section class="ds"><div class="dh"><span>Tomorrow</span></div><div class="dg"><div class="dr dtm t-' + (tm.sessions.length ? tm.sessions[0].type : 'rest') + '"><span class="dgrow">' + esc(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</span><span class="dsub">' + (tm.sessions.length && !tm.sessions[0].title.toLowerCase().startsWith(TYPE[tm.sessions[0].type].toLowerCase()) ? '<i class="tw">' + TYPE[tm.sessions[0].type] + '</i> · ' : '') + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>' : '';
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   // order: the asks that need an answer first (AI consent, reconnect), the session, weather, readiness; then food, the week, the plan, tomorrow and the one quick question last
-  const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(cycleCard(day));
-  const right_ = fuelS + weighS + weekS + planS + S(missedCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + tmS + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
-  return col(head + left_, right_);
+  // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
+  const wide = matchMedia("(min-width:1024px)").matches;
+  const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(cycleCard(day)) + (wide ? planS + tmS : '');
+  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  return col(head, left_, right_);
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
    Monday or, in December, Jan 1, so a visitor waiting for the new year can claim a Founding spot now. ?start=jan1 (the
@@ -5000,6 +5049,7 @@ function render(){
   app.querySelectorAll(".amap[data-map]").forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && app.querySelector(".amap[data-map]")) mountMaps();
   countUp(); fitEffort();
+  app.querySelectorAll(".afilt").forEach(r => { const f = () => { r.classList.toggle("more", r.scrollWidth > r.clientWidth + 1); r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2); }; f(); r.onscroll = f; });
 }
 /* Effort bar labels: the first sits flush left, the last flush right, the rest centred under their block. Where two would
    touch (narrow phones, short warm-ups), the one under the smaller block is dropped; a warm-up, cool-down or sprints label
@@ -5017,6 +5067,7 @@ function fitEffort(){
   });
 }
 addEventListener("resize", () => { if (tab === "today" && !scr) fitEffort(); });
+matchMedia("(min-width:1024px)").addEventListener("change", () => { if (tab === "today" && !scr && plan) render(); });   // Today's two-column split
 if (document.fonts) document.fonts.ready.then(() => { if (tab === "today" && !scr) fitEffort(); });
 let counted = false;
 function countUp(){   /* big numbers count up once, on the first Today render after load */
