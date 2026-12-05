@@ -8,7 +8,11 @@ name: Daily sign-up test
 # Matthew, Dec 1, 2026: "Add a daily synthetic sign-up through milesetapp.com ... that alerts in HQ, never Telegram".
 on:
   schedule:
+    # GitHub quietly drops scheduled runs now and then (Dec 2 and Dec 4 never ran), so the test runs three times a
+    # day at off-peak minutes. HQ's "hasn't run for 26 hours" warning then needs three misses in a row.
     - cron: "10 11 * * *"
+    - cron: "37 17 * * *"
+    - cron: "41 23 * * *"
   workflow_dispatch:
   pull_request:
     paths: ["tests/signup_flow.mjs", ".github/workflows/signup-test.yml"]
