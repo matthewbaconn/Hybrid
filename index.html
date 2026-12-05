@@ -11,6 +11,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mileset">
+<!-- Light, dark or system look (Matthew, Dec 4: "add a light, dark, or system theme"). Read before the first paint so the
+     app never flashes the other look; dark stays the default. The choice lives on this device (Settings > Appearance). -->
+<script>(function(){var t="dark",d=document.documentElement;try{t=localStorage.getItem("hy-theme")||"dark"}catch(e){}
+var l=t==="light"||t==="system"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);d.setAttribute("data-theme",l?"light":"dark");
+if(l){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light";
+/* light: the iPhone status bar (time, battery) draws dark text on a light bar, not white text over the page */
+var sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(sb)sb.content="default";
+document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.content="#F2F2F7"})}})();</script>
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
@@ -816,6 +824,19 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .exsw .ic{width:14px;height:14px} .exsw:active{transform:scale(.96)}
 .exsw select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
 .chgtabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--sunk);border-radius:6px;padding:3px} .chgtabs button{border:0;background:none;border-radius:4px;min-height:38px;font-weight:600;font-size:13.5px;color:var(--muted)} .chgtabs button[aria-pressed="true"]{background:var(--accent);color:#fff}
+/* Appearance (Settings): three little previews of the look; the chosen one gets a white ring, like every chosen option */
+.thm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.thm button{display:grid;gap:9px;justify-items:center;padding:10px 10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:600 14px/1 var(--f-body);cursor:pointer;transition:border-color .15s,color .15s,transform .15s ease}
+.thm button:active{transform:scale(.97)}
+.thm button[aria-checked="true"]{border-color:var(--ink);color:var(--ink)}
+.thm-sw{position:relative;display:block;width:100%;height:62px;border-radius:9px;overflow:hidden;font-style:normal;border:1px solid rgba(128,128,128,.25)}
+.thm-sw u,.thm-sw s{position:absolute;left:9px;height:8px;border-radius:3px;text-decoration:none}
+.thm-sw u{top:10px;width:46%;background:#BE383E}
+.thm-sw s{top:24px;right:9px;height:26px;border-radius:5px}
+.thm-dark{background:#0A0B0F} .thm-dark s{background:#1C1C1E}
+.thm-light{background:#F2F2F7} .thm-light s{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.thm-system{background:linear-gradient(120deg,#F2F2F7 0 50%,#0A0B0F 50% 100%)} .thm-system s{background:linear-gradient(120deg,#fff 0 50%,#1C1C1E 50% 100%)}
+.slist:has(> .thm){padding:12px} .thm-n{margin:10px 4px 0;font-size:13px;line-height:1.4;color:var(--muted)}
 .chg .mvo small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px} .chg .mvo .ty{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tc,var(--muted));margin-bottom:2px}
 .chg label.f{display:grid;gap:5px;font-size:13px;color:var(--muted)} .chg textarea{min-height:110px;font:inherit} .chg .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mcard p{margin:4px 0 10px} .mcard .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -1879,6 +1900,76 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;vertical-align:middle}
 .rchev{display:grid;place-items:center;font-style:normal} .rchev svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 </style>
+<script>/* Light look (Matthew, Dec 5: "fix ... light mode"). The app is drawn dark; light is worked out from it here, once, before the first
+   paint: every colour in the app's own styles gets a light twin under html[data-theme="light"], so a screen added later is light too
+   with nothing to keep in step. Greys flip (the page and its cards go light, text goes dark), brand and status colours keep their
+   hue (text ones darken so they stay readable on white), white overlays and hairlines become black ones. Dark is untouched.
+   Fine-tuning for one element goes in the hand-written block after it (#lightfix). */
+(function(){
+  var P = 'html[data-theme="light"]', out = [];
+  function hsl(r, g, b){ r /= 255; g /= 255; b /= 255; var M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m, h = 0, s = 0;
+    if (d){ s = d / (1 - Math.abs(2 * l - 1)); h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, s, l]; }
+  function css(h, s, l, a){ return "hsl(" + Math.round(h) + " " + Math.round(s * 100) + "% " + Math.round(l * 1000) / 10 + "%" + (a < 1 ? " / " + Math.round(a * 1000) / 1000 : "") + ")"; }
+  // role: "bg" (fills, surfaces), "fg" (text, icons), "line" (borders, hairlines), "shadow"
+  function map(r, g, b, a, role){
+    var x = hsl(r, g, b), h = x[0], s = x[1], l = x[2], grey = s < 0.25 || l < 0.1 || l > 0.94;
+    if (a < 1 && grey){                                   // see-through overlays: white ones become black ones; black scrims and shadows soften
+      if (l > 0.5) return css(0, 0, 0, Math.min(1, a * (role === "fg" ? 1.1 : 0.9)));
+      if (role === "bg" && l > 0.03 && a >= 0.5) return css(h, s * 0.3, l < 0.2 ? 0.985 : 0.92, a);   // a see-through dark bar (tab bar, headers) is a light glass bar
+      return role === "shadow" ? css(0, 0, 0, a * 0.3) : role === "bg" ? css(0, 0, 0, a * 0.45) : css(0, 0, 0, a);
+    }
+    if (grey){
+      if (role === "bg") return css(h, s * 0.3, l < 0.055 ? 0.955 : l < 0.2 ? 1 : l < 0.32 ? 0.9 : 1 - l, a);   // page, cards, raised fills
+      if (role === "line") return css(h, s * 0.3, l < 0.3 ? 0.9 : 1 - l, a);   // a faint dark edge stays a faint light one
+      if (role === "shadow") return css(0, 0, 0, 0.08);
+      return css(h, s * 0.3, l > 0.9 ? 0.11 : l > 0.75 ? 0.2 : l > 0.35 ? Math.min(0.45, 1 - l) : l < 0.12 ? 1 : 1 - l, a);   // text: white -> near-black, mid greys stay mid
+    }
+    if (role === "fg" && l > 0.42) return css(h, s, 0.42, a);           // coloured text darkens to stay readable on white
+    if (role === "bg" && l < 0.2) return css(h, Math.min(s, 0.6), 0.95, a); // a dark tinted fill (the maroon hero) becomes a pale tint
+    if (role === "line" && l < 0.25) return css(h, s, 0.8, a);
+    return null;                                          // brand red buttons and other mid colours stay as they are
+  }
+  var COL = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|rgba?\([^)]*\)|\b(?:white|black)\b/gi;
+  function parse(c){ c = c.toLowerCase(); if (c === "white") return [255, 255, 255, 1]; if (c === "black") return [0, 0, 0, 1];
+    if (c[0] === "#"){ c = c.slice(1); if (c.length < 5) c = c.split("").map(function(z){ return z + z; }).join(""); return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16), c.length === 8 ? parseInt(c.slice(6, 8), 16) / 255 : 1]; }
+    var n = c.match(/[\d.]+%?/g); if (!n || n.length < 3) return null; var v = n.map(function(z){ return /%$/.test(z) ? parseFloat(z) / 100 : parseFloat(z); });
+    return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; }
+  function roleOf(p, val){
+    if (/^(color|fill|stroke|caret-color|-webkit-text-fill-color|text-decoration-color|accent-color)$/.test(p)) return "fg";
+    if (/shadow/.test(p)) return /inset/.test(val) ? "line" : "shadow";
+    if (/^(border|outline|column-rule)/.test(p)) return "line";
+    if (/^--/.test(p)) return /(^|-)(t2|ink|muted|text|tint|fg|ic|lbl)\b|color|^--(st-|stc|z\d|slate|good|warn|crit)/.test(p) ? "fg"   /* status and zone colours are read as text too, so they deepen on white */ : /(sep|line|hi|hair|border|ring)\b/.test(p) ? "line" : "bg";
+    if (/^background/.test(p)) return "bg";
+    return null;
+  }
+  function conv(p, val){
+    var role = roleOf(p, val); if (!role || /url\(/.test(val)) return null; var changed = false;
+    var nv = val.replace(COL, function(c){ var q = parse(c); if (!q) return c; var r = role === "line" && /^(box-)?shadow/.test(p) && q[3] < 1 && hsl(q[0], q[1], q[2])[2] < 0.5 ? "shadow" : role;
+      var m = map(q[0], q[1], q[2], q[3], r); if (m){ changed = true; return m; } return c; });
+    return changed ? nv : null;
+  }
+  function split(t, ch){ var o = [], depth = 0, q = null, cur = "";   // split on ch outside brackets and quotes
+    for (var i = 0; i < t.length; i++){ var c = t[i]; if (q){ if (c === q) q = null; } else if (c === '"' || c === "'") q = c; else if (c === "(" || c === "[") depth++; else if (c === ")" || c === "]") depth--; else if (c === ch && !depth){ o.push(cur); cur = ""; continue; } cur += c; }
+    if (cur.trim()) o.push(cur); return o; }
+  function decls(t){ return split(t, ";").map(function(x){ var i = x.indexOf(":"); if (i < 0) return null; var p = x.slice(0, i).trim(), v = x.slice(i + 1).trim(), imp = /!\s*important\s*$/i.test(v); return [p, imp ? v.replace(/!\s*important\s*$/i, "").trim() : v, imp]; }).filter(Boolean); }
+  function scope(sel){ return split(sel, ",").map(function(x){ x = x.trim(); if (/^:root\b/.test(x)) return P + x.slice(5);
+    if (/^html\b/.test(x)) return P + x.slice(4); return P + " " + x; }).join(","); }
+  function walk(rules, into){
+    for (var i = 0; i < rules.length; i++){ var r = rules[i];
+      if (r.type === 1){ if (/data-theme|\.thm-|\.brt|\.ww-|\.cws/.test(r.selectorText)) continue; var d = [];   /* the Appearance previews and brand logos keep their own colours */
+        decls(r.style.cssText).forEach(function(x){ var nv = conv(x[0], x[1]); if (nv) d.push(x[0] + ":" + nv + (x[2] ? "!important" : "")); });
+        if (d.length) into.push(scope(r.selectorText) + "{" + d.join(";") + "}"); }
+      else if (r.type === 4 || r.type === 12){ var inner = []; walk(r.cssRules, inner); if (inner.length) into.push("@" + (r.type === 4 ? "media " + r.conditionText : "supports " + r.conditionText) + "{" + inner.join("") + "}"); }
+    }
+  }
+  for (var k = 0; k < document.styleSheets.length; k++){ try { walk(document.styleSheets[k].cssRules, out); } catch(e){} }   // a sheet from another site (fonts) can't be read; it has no colours
+  var st = document.createElement("style"); st.id = "lightgen"; st.textContent = out.join("\n"); document.head.appendChild(st);
+  var fix = document.getElementById("lightfix"); if (fix) document.head.appendChild(fix);   // hand-tuning always comes last
+})();</script>
+<style id="lightfix">
+/* hand-tuned light details (the generated block can't know these) */
+html[data-theme="light"]{color-scheme:light}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="logo" role="img" aria-label="Mileset. Train for anything."><svg class="lg-mark" viewBox="462 145 103 446" style="left:100.19px;top:0.00px;width:30.62px;height:132.60px" aria-hidden="true"><g class="mk"><path class="sp" pathLength="1" d="M550.09 158.45 L512.15 300.73 L541.96 310.21 L495.89 449.77 L531.12 459.26 L506.73 578.50"/><path class="b1" pathLength="1" d="M512.15 300.73 L482.34 361.70"/><path class="b2" pathLength="1" d="M495.89 449.77 L476.92 491.78"/></g></svg><svg class="lg-word" viewBox="125 625 783 150" style="left:0.00px;top:142.70px;width:232.79px;height:44.59px" aria-hidden="true"><clipPath id="wclip"><rect x="0" y="625" width="1100" height="150"/></clipPath><g clip-path="url(#wclip)"><text class="l" style="--i:0" x="121" y="761">M</text><text class="l" style="--i:1" x="276" y="761">I</text><text class="l" style="--i:2" x="331" y="761">L</text><text class="l" style="--i:3" x="436" y="761">E</text><text class="l" style="--i:4" x="554" y="761">S</text><text class="l" style="--i:5" x="672" y="761">E</text><text class="l" style="--i:6" x="790" y="761">T</text></g></svg><svg class="lg-tag" viewBox="265 805 490 72" style="left:41.62px;top:196.22px;width:145.68px;height:21.41px" aria-hidden="true"><text y="859"><tspan x="274">T</tspan><tspan x="306">r</tspan><tspan x="327">a</tspan><tspan x="359">i</tspan><tspan x="373">n</tspan><tspan x="419">f</tspan><tspan x="436">o</tspan><tspan x="471">r</tspan><tspan x="503">a</tspan><tspan x="535">n</tspan><tspan x="569">y</tspan><tspan x="599">t</tspan><tspan x="617">h</tspan><tspan x="651">i</tspan><tspan x="666">n</tspan><tspan x="699">g</tspan><tspan x="733">.</tspan></text></svg></div></div>
@@ -1917,6 +2008,17 @@ const SAMPLE = {name:"Jordan", sample:true, goal:"half", raceDate: addDays(monda
 const API = "https://hybrid-api.hybridapp.workers.dev";
 const tokenStore = { get(){ try { return localStorage.getItem("hp-token"); } catch(e){ return null; } },
   set(t){ try { t ? localStorage.setItem("hp-token", t) : localStorage.removeItem("hp-token"); } catch(e){} } };
+// Appearance (Matthew, Dec 4): dark (the default), light, or System to follow the phone. Saved on this device; the script in
+// <head> applies it before the first paint, and System follows the phone when it switches (sunset, Control Center).
+const THEME_KEY = "hy-theme", themeMq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
+function themePref(){ try { const t = localStorage.getItem(THEME_KEY); return t === "light" || t === "system" ? t : "dark"; } catch(e){ return "dark"; } }
+function themeApply(){
+  const t = themePref(), light = t === "light" || (t === "system" && !!(themeMq && themeMq.matches)), m = document.querySelector('meta[name="color-scheme"]');
+  document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); if (m) m.content = light ? "light" : "dark";
+  document.querySelectorAll('meta[name="theme-color"]').forEach(x => { x.content = light ? "#F2F2F7" : "#07080B"; });
+}
+function themeSet(t){ try { t === "dark" ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, t); } catch(e){} themeApply(); }
+if (themeMq){ try { themeMq.addEventListener("change", themeApply); } catch(e){ try { themeMq.addListener(themeApply); } catch(e2){} } }
 // plan setup answers, kept on this phone so a member who leaves halfway comes back to the step they were on
 // (onboarding incident, Nov 18: members sign up but don't finish a plan). One account at a time, 30 days, cleared on log out.
 const setupDraft = {
@@ -5745,6 +5847,9 @@ function settingsScreen(k){
   const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"').replace('data-act="invite"', 'data-act="invite" data-from="settings"') : '';
   const helpCard = card("set-help", "Help and support", "Report a problem, how Mileset works, health and safety, terms and privacy");
   const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · run time' : 'Goal, heart rate zones and run time');
+  const look = group("Appearance", '<div class="thm" role="radiogroup" aria-label="Appearance">' + [["dark", "Dark"], ["light", "Light"], ["system", "System"]].map(([v, l]) =>
+    '<button type="button" role="radio" aria-checked="' + (themePref() === v) + '" data-act="theme" data-v="' + v + '"><i class="thm-sw thm-' + v + '" aria-hidden="true"><u></u><s></s></i><b>' + l + '</b></button>').join("") +
+    '</div><p class="thm-n">System matches your phone, so Mileset turns light or dark when your phone does.</p>');
   if (k === "settings"){
     if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
       '<div class="scards">' + invite +
@@ -5752,10 +5857,10 @@ function settingsScreen(k){
       card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + ' · Apple Health and more') +
       trainCard +
       card("set-notif", "Notifications", pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries') +
-      helpCard + '</div>' +
+      helpCard + '</div>' + look +
       group("", row("", "Log out", "", "logout", "logout"));
-    if (mode === "sample") return group("Sample runner", '<p class="sub" style="padding:16px 16px 4px">You\'re looking at a sample runner. Nothing here is saved.</p>' + row("", "Create a free account", "", "user", "authsignup") + row("", "Log in", "", "logout", "authlogin")) + '<div class="scards">' + trainCard + helpCard + '</div>';
-    return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
+    if (mode === "sample") return group("Sample runner", '<p class="sub" style="padding:16px 16px 4px">You\'re looking at a sample runner. Nothing here is saved.</p>' + row("", "Create a free account", "", "user", "authsignup") + row("", "Log in", "", "logout", "authlogin")) + '<div class="scards">' + trainCard + helpCard + '</div>' + look;
+    return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + look + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
   }
   if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? pr.weight + ' lb' : 'Weight not set') + (pr.goalWeight ? ' → ' + pr.goalWeight + ' lb' : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
       group("Sign-in", row("set-email", "Email", esc(me.email), "user") + row("set-password", "Password", "Change your password", "lock")) +
@@ -5905,7 +6010,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "172";
+const APP_VERSION = "173";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6090,8 +6195,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-05.6";
+const NEW_ID = "2026-12-05.7";
 const NEWS = [
+  ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
   ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
   ["swap", "Smoother everywhere", "Pull any card down to close it. Moved a workout by mistake? Tap Undo. No signal on a trail or in the gym? Your changes wait on your phone and sync on their own.", null, null, "2026-12-05.5"],
   ["check", "A smoother finish to every workout", "The card after a workout now leads with your numbers and the effort scale. Description, tags, notes and shoes sit under Add details. Pull it down or close it and your changes save on their own.", null, null, "2026-12-05.4"],
@@ -6866,6 +6972,7 @@ document.addEventListener("click", ev => {
   if (act === "recm"){ recM = a.dataset.k; render(); return; }
   if (act === "recn"){ recN = +a.dataset.n === 30 ? 30 : 14; render(); return; }
   if (act === "progm"){ progM = a.dataset.k; render(); return; }
+  if (act === "theme"){ themeSet(a.dataset.v); render(); return; }
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
   if (act === "gotab"){ setTab(a.dataset.tab, true); return; }
   if (act === "ringsopen"){ openRings(); return; }
