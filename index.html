@@ -407,6 +407,7 @@ button{cursor:pointer}
 .chipb[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:#F3C9CA}
 .opts.days .chipb{min-width:46px;padding:0 10px}
 .d1 .lead{font-size:15px;color:var(--muted);margin:0}.d1date{margin-top:12px}
+.pvw .pvwhy{display:block;margin:3px 0 0 15px;font-size:12.5px;color:var(--muted);line-height:1.4}.fr .opts{margin-top:2px}.fr .q{display:grid;gap:8px}.fr .frdate{margin-top:4px}.frlong{display:grid;gap:6px;margin:4px 0 2px}
 .d1day{border-color:var(--accent)}.d1day h3{margin:4px 0 6px;font-size:19px}.d1steps{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
 .fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--accent);padding:4px 9px;border-radius:999px}.fbadge svg{width:13px;height:13px}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
@@ -1206,8 +1207,37 @@ const startQ = (() => { try { const q = new URLSearchParams(location.search); re
 // Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
 // account. Counts only: the step and the visitor's first ?src= tag, nothing about the person, once per step per tab.
 const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
+/* First run split (Dec 4, 2026): a signed-out visitor who would see the first run is given a variant once, kept in localStorage:
+   "week" (days and goal first, then your week) or "current" (the welcome page and questions as before). FR_SPLIT is the share who get
+   "week"; set it to 1 to give it to everyone. ?fr=week or ?fr=current picks one for testing. Automated browsers (webdriver) are never
+   put in the split: they get "current" and send nothing, so tests and the daily sign-up check don't skew the numbers.
+   Each first-run step sends one count to /api/first-run (step, variant, the link group) under a random id kept only in this
+   browser's localStorage; the Worker hashes it. No cookie, no script, nothing about the person. Strava and Garmin data never. */
+const FR_SPLIT = 0.5;
+const FR_STEPS = {week: ["fr_days", "fr_goal", "fr_week_seen", "fr_save", "fr_signed_up"], current: ["door", "q1", "q2", "q3", "q4", "d1_ask", "d1_show", "form", "made"]};
+let frMem = null;
+function frGet(){ try { const v = localStorage.getItem("hp-fr"); return v === "week" || v === "current" ? v : frMem; } catch(e){ return frMem; } }
+function frVariant(){
+  let q = null; try { q = new URLSearchParams(location.search).get("fr"); } catch(e){}
+  const set = v => { frMem = v; try { localStorage.setItem("hp-fr", v); } catch(e){} return v; };
+  if (q === "week" || q === "current") return set(q);
+  if (frGet()) return frGet();
+  if (navigator.webdriver) return "current";
+  return set(Math.random() < FR_SPLIT ? "week" : "current");
+}
+function frId(){ try { let i = localStorage.getItem("hp-fid"); if (!/^[a-f0-9]{32}$/.test(i || "")){ i = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("hp-fid", i); } return i; } catch(e){ return ""; } }
+function frSend(step){
+  const v = frGet(); if (!API || !v || !FR_STEPS[v].includes(step)) return;
+  const id = frId(); if (!id) return;
+  try { const k = "hp-fs-" + step; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch(e){}
+  let src = ""; try { src = localStorage.getItem("hp-src") || ""; } catch(e){}
+  try { fetch(API + "/api/first-run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id, step, variant: v, src})}).then(r => r.text()).catch(() => {}); } catch(e){}
+}
+const frBody = () => { const v = frGet(), id = v ? frId() : ""; return v && id ? {variant: v, id} : undefined; };   // goes with the sign-up so signed_up carries the variant
 function gstep(st){
-  if (!API || mode !== "none" || !GSTEPS.includes(st)) return;
+  if (!API || mode !== "none") return;
+  frSend(st);
+  if (!GSTEPS.includes(st)) return;
   try { const k = "hp-gs-" + st; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch(e){ return; }
   let src = ""; try { src = localStorage.getItem("hp-src") || ""; } catch(e){}
   try { fetch(API + "/api/guest-step", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({step: st, src})}).then(r => r.text()).catch(() => {}); } catch(e){}
@@ -3913,9 +3943,10 @@ function optList(name, items, cur, type){ return '<div class="opts' + (name === 
 function renderSetup(){
   const st = setup, p = st.p;
   if (st.step === -1){
-    return header() + '<section class="setup view welcome"><h1>Your training plan, built around your life.</h1><p class="lead">Racing or just getting fitter, answer a few questions and get a week-by-week plan with strength days and food targets.</p>' +
+    const wk = API && mode === "none" && frVariant() === "week";   // the "current" control keeps today's welcome copy word for word
+    return header() + '<section class="setup view welcome"><h1>Your training plan, built around your life.</h1><p class="lead">Racing or just getting fitter, answer a few questions and get a week-by-week plan with strength days ' + (wk ? 'built in.' : 'and food targets.') + '</p>' +
       '<ul class="feat"><li><i style="--c:var(--easy)">' + ic("cal") + '</i><div><b>Any goal</b><span>Lose, maintain or gain weight, or train for a race: 5K to marathon, HYROX, triathlon, swims and rides.</span></div></li>' +
-      '<li><i style="--c:var(--work)">' + ic("scale") + '</i><div><b>Food targets from your body</b><span>Calories from your height, weight, age and activity, adjusted as your weight changes.</span></div></li>' +
+      (wk ? '' : '<li><i style="--c:var(--work)">' + ic("scale") + '</i><div><b>Food targets from your body</b><span>Calories from your height, weight, age and activity, adjusted as your weight changes.</span></div></li>') +
       '<li><i style="--c:var(--lift)">' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
       '<li><i style="--c:var(--long)">' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Connect Garmin or Strava in the full app.</span></div></li></ul>' +
       (mode !== "account" ? foundBanner() : '') + '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
@@ -3923,8 +3954,8 @@ function renderSetup(){
         : '<button class="btn primary block" type="button" data-act="next">Build my plan</button>') +
       '<button class="btn block" type="button" data-act="sample" style="background:transparent">Look around with a sample runner</button></div></section>';
   }
-  if (st.step === -2) return renderD1Ask(st);
-  if (st.step === -3) return renderD1Show(st);
+  if (st.step === -2) return st.fr ? renderFrDays(st) : renderD1Ask(st);
+  if (st.step === -3) return st.fr ? renderFrWeek(st) : renderD1Show(st);
   if (st.step === 4) return header() + '<section class="building view"><div class="spin" aria-hidden="true"></div><h2 class="sec-t">Building your plan…</h2><p class="sub">Setting paces, weeks and strength days.</p></section>';
   const bars = '<div class="steps-bar" aria-hidden="true">' + [0,1,2,3].map(i => '<i class="' + (i <= st.step ? 'on' : '') + '"></i>').join("") + '</div>';
   let body = "";
@@ -3932,7 +3963,7 @@ function renderSetup(){
     const cg = p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal, noRace = p.goal === "fitness" || p.goal === "everyday";
     body = '<h2 class="sec-t">What\'s your goal?</h2>' + goalBox(st) +
       '<div class="q"><label for="s-name">First name</label><input id="s-name" autocomplete="given-name" placeholder="Optional" value="' + esc(p.name) + '"></div>' +
-      '<div class="q"><span class="ql">Get fitter and healthier</span><p class="hint">No race needed. Strength and cardio you can do from home or the gym, with food targets for your goal.</p>' + optList("goal", [["fit-lose","Lose weight"],["fit-maintain","Maintain and get fitter"],["fit-gain","Gain weight and muscle"]], cg) + '</div>' +
+      '<div class="q"><span class="ql">Get fitter and healthier</span><p class="hint">No race needed. Strength and cardio you can do from home or the gym.</p>' + optList("goal", [["fit-lose","Lose weight"],["fit-maintain","Maintain and get fitter"],["fit-gain","Gain weight and muscle"]], cg) + '</div>' +
       '<div class="q"><span class="ql">Running</span>' + optList("goal", [["5k","5K"],["10k","10K"],["half","Half marathon"],["marathon","Marathon"],["50k","50K trail / ultra"],["fitness","Run fitter, no race"]], cg) + '</div>' +
       '<div class="q"><span class="ql">HYROX and triathlon</span>' + optList("goal", [["hyrox","HYROX"],["tri_sprint","Sprint tri"],["tri_olympic","Olympic tri"],["tri_half","70.3"],["tri_full","140.6 (full)"]], cg) + '</div>' +
       '<div class="q"><span class="ql">Swim or bike</span>' + optList("goal", [["swim","Swim event"],["bike","Cycling event"]], cg) + '</div>' +
@@ -4183,6 +4214,62 @@ function previewWeek(prof){
       '<p class="pvw-sub">' + esc(goal) + ' · ' + lifts + ' lifting day' + (lifts === 1 ? '' : 's') + (w.miles ? ' · ' + w.miles + ' mi' : '') + '</p><ol>' + rows + '</ol></section>';
   } catch(e){ return ""; }
 }
+/* First run: your week (Dec 4, 2026; the "week" variant of the first run). Screen 1 asks the days you can train this week and a goal
+   (a race: distance and date, or a lift focus), with the start day as one compact row. Screen 2 shows that week built by the real
+   plan.js (HP.frProfile makes the profile; hard days spaced out and no heavy legs before the long run come from plan.js for
+   profiles marked fr: "week"), one plain line under each hard day (HP.frReasons), then Save my plan and the normal sign-up. Food,
+   meal prep, grocery list and the HYROX calculator are not part of it: they are in More. tests/first_run_week.mjs */
+const FR_DIST = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"]];
+const FR_BODY = [["gain", "Build muscle"], ["maintain", "Get stronger"], ["lose", "Lose fat, keep muscle"]];
+function frNew(pre){ return {days: [], kind: pre && pre.kind || null, dist: pre && pre.dist || null, body: pre && pre.body || null, date: addDays(TODAY, 84), longDay: null, startPick: null}; }
+function frStartPick(f){ const cs = startChoices({}); return [f.startPick, startQ].find(k => k && cs.some(c => c[0] === k)) || "today"; }
+function frStartDate(f){ const c = startChoices({}).find(x => x[0] === frStartPick(f)); return c && c[2] > TODAY ? c[2] : null; }
+function frProf(f){ return HP.frProfile({days: f.days, kind: f.kind, goal: f.dist, date: f.date, body: f.body, longDay: f.longDay, startOn: frStartDate(f)}, TODAY); }
+function frRead(f){ const de = document.getElementById("fr-date"); if (de && de.value) f.date = de.value; }
+function frChip(act, k, v, label, on){ return '<button type="button" class="chipb" data-act="' + act + '" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; }
+function frReady(f){ return f.days.length >= 3 && f.days.length <= 6 && ((f.kind === "race" && f.dist) || (f.kind === "lift" && f.body)); }
+function renderFrDays(st){
+  const f = st.fr, ok = frReady(f);
+  return header() + '<section class="setup view d1 fr"><h2 class="sec-t">Plan your first week</h2><p class="lead">Pick the days you can train and what you are working toward. You see your week before you sign up.</p>' +
+    '<div class="q"><span class="ql">Which days can you train this week?</span><div class="opts days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => frChip("frday", "day", i, x, f.days.includes(i))).join("") + '</div><p class="hint" style="margin-top:0">Pick 3 to 6.</p></div>' +
+    '<div class="q"><span class="ql">What are you training for?</span><div class="opts" role="group" aria-label="Your goal">' + frChip("frpick", "kind", "race", "A race", f.kind === "race") + frChip("frpick", "kind", "lift", "Lifting", f.kind === "lift") + '</div>' +
+    (f.kind === "race" ? '<div class="opts" role="group" aria-label="Race distance">' + FR_DIST.map(([v, l]) => frChip("frpick", "dist", v, l, f.dist === v)).join("") + '</div>' +
+      '<div class="frdate"><label for="fr-date">Race date</label><input id="fr-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(f.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') +
+    (f.kind === "lift" ? '<div class="opts" role="group" aria-label="Lifting focus">' + FR_BODY.map(([v, l]) => frChip("frpick", "body", v, l, f.body === v)).join("") + '</div>' : '') + '</div>' +
+    '<div class="q"><span class="ql">When do you start?</span><div class="opts" role="group" aria-label="Start day">' + startChoices({}).map(c => frChip("frpick", "startPick", c[0], c[1], frStartPick(f) === c[0])).join("") + '</div></div>' +
+    '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
+    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="frshow"' + (ok ? '' : ' disabled') + '>Show my week</button></div>' +
+    '<button class="linkbtn" type="button" data-act="frfull" style="justify-self:center">Skip, answer the full plan questions</button>' +
+    '<button class="linkbtn" type="button" data-act="authlogin" style="justify-self:center;color:var(--muted)">Already have an account? Log in</button></section>';
+}
+/* the 7 days from the start day with a plain line under each hard day */
+function frWeekHtml(pl, prof){
+  const d0 = prof.startOn || TODAY, all = pl.weeks.flatMap(w => w.days), by = {}; all.forEach(d => by[d.date] = d);
+  const wi = Math.max(0, pl.weeks.findIndex(w => addDays(w.start, 6) >= d0)), why = {};
+  [wi, wi + 1].forEach(i => HP.frReasons(pl, i).forEach(r => { why[r.date] = r.text; }));
+  const tone = {lift: "--lift", long: "--long", workout: "--work", race: "--race", swim: "--swim", bike: "--bike", walk: "--walk", hyrox: "--hyrox"};
+  let lifts = 0, mi = 0, first = null;
+  const rows = Array.from({length: 7}, (_, k) => addDays(d0, k)).map(dt => { const d = by[dt], ss = d ? d.sessions : [];
+    if (ss.some(x => x.type === "lift")) lifts++; ss.forEach(x => { mi += x.mi || 0; }); if (!first && ss.length) first = {dt, t: ss.map(x => String(x.title || "")).join(" + ")};
+    return '<li><b>' + DAYS[dow(dt)] + '</b><span>' + (ss.length ? ss.map(x => '<span class="pvs" style="--tc:var(' + (tone[x.type] || "--muted") + ')">' + esc(String(x.title || "")) + '</span>').join("") : '<span class="pvr">Rest</span>') +
+      (why[dt] ? '<span class="pvwhy">' + esc(why[dt]) + '</span>' : '') + '</span></li>'; }).join("");
+  return {rows, lifts, mi: Math.round(mi * 10) / 10, first};
+}
+function renderFrWeek(st){
+  const f = st.fr, prof = frProf(f); let body = "";
+  try {
+    const pl = buildPlan(prof), w = frWeekHtml(pl, prof), race = prof.goal !== "everyday";
+    const goal = race ? HP.raceName(prof) + " · " + fmtD(prof.raceDate) : "Lifting: " + (FR_BODY.find(x => x[0] === prof.bodyGoal) || ["", ""])[1].toLowerCase();
+    body = (w.first ? '<p class="lead">Your first workout: <b style="color:var(--ink)">' + DAYF[dow(w.first.dt)] + ', ' + esc(w.first.t) + '</b>.</p>' : '') +
+      '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + w.mi + ' mi' : '') + '</p><ol>' + w.rows + '</ol></section>' +
+      '<div class="q frlong"><span class="ql">' + (race ? 'Long run day' : 'Longest session day') + '</span><div class="opts days" role="group" aria-label="' + (race ? 'Long run day' : 'Longest session day') + '">' + f.days.map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div></div>';
+  } catch(e){ body = '<p class="lead">Your week is ready. Save it to see it.</p>'; }
+  const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
+  return header() + '<section class="setup view d1 fr"><h2 class="sec-t">Here\'s your week</h2>' + body +
+    '<p class="hint">Change anything after you save it.</p>' + foundBanner() +
+    '<button class="btn primary block" type="button" data-act="frsave">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
+    '<button class="linkbtn" type="button" data-act="frback" style="justify-self:center">Change my answers</button></section>';
+}
 /* ============ main render ============ */
 function renderAuth(){
   const a = authv, up = a.view === "signup";
@@ -4239,8 +4326,8 @@ async function submitAuth(){
   if (up) a.heardNote = v("a-heard-note").trim().slice(0, 60);
   a.busy = true; a.err = ""; rr();
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined} : {email: a.email, password: pw});
-    if (up && pendingProf) gstep("made");
+    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {email: a.email, password: pw});
+    if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
     token = j.token; tokenStore.set(token); authv = null; loading = true; render();
     loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
     if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
@@ -4251,7 +4338,8 @@ function render(){
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<section class="building"><div class="spin" aria-hidden="true"></div><p class="sub">Loading your plan…</p></section>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
-  if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : ""); return; }
+  if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); if (mode === "none") frSend(setup.fr ? (setup.step === -2 ? "fr_days" : setup.step === -3 ? "fr_week_seen" : "") : "");
+    gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : setup.step === -2 && !setup.fr ? "d1_ask" : setup.step === -3 && !setup.fr ? "d1_show" : ""); return; }
   if (!plan){ const cp = calcPick, go = startPlan && API && mode === "none"; calcPick = null; startPlan = false; setup = {step: go ? 0 : -1, p: Object.assign(blankProfile(), cp || {})};
     // Day 1 first for site visitors too (Dec 3, Matthew: "Add the Day 1 preview"): a plan button on milesetapp.com opens
     // the Day 1 screen with their goal already tapped. Goals the Day 1 screen has no chip for (trail, HYROX, tri, swim,
@@ -4259,6 +4347,11 @@ function render(){
     // to question 1 as before.
     const dg = !cp ? null : cp.goalSec ? undefined : /^(5k|10k|half|marathon|fitness)$/.test(cp.goal) ? cp.goal : undefined;
     if (go && dg !== undefined){ setup.step = -2; setup.d1 = {goal: dg, lifts: null, longDay: null, date: addDays(TODAY, 84)}; }
+    // First run split (Dec 4): everyone who lands on the welcome page or the Day 1 screen is in it. Straight-to-question-1 visits
+    // (a calculator result with a goal time, HYROX, triathlon) keep the questions and are not in the split.
+    const lift = cp && cp.goal === "everyday" && !cp.goalSec;
+    if (API && mode === "none" && (!(go && dg === undefined) || lift) && frVariant() === "week"){
+      setup = {step: -2, p: setup.p, fr: frNew(lift ? {kind: "lift", body: cp.bodyGoal} : /^(5k|10k|half|marathon)$/.test(dg || "") ? {kind: "race", dist: dg} : null)}; }
     return render(); }
   paceSync();
   bar.hidden = false; askBarShow(!scr);
@@ -4344,7 +4437,7 @@ function plEnd(){
 function plForm(){ go("workouts"); setTimeout(() => { const f = document.querySelector(".aform"); if (f) f.scrollIntoView({behavior: "smooth", block: "center"}); }, 60); }
 function plLog(x, key, pre){
   const firstEver = !trainedYet();
-  if (key && !done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true}).catch(e => { delete done[key]; render(); toast(e.message); }); }
+  if (key && !done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
   save(); scr = null; render(); window.scrollTo(0, 0);
   (mode === "account" ? api("POST", "/api/activity", x).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual"}))
     .then(saved => {
@@ -4601,7 +4694,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "166";
+const APP_VERSION = "167";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4735,6 +4828,7 @@ async function pushOn(){
 const NEW_ID = "2026-12-05";
 const NEWS = [
   ["run", "Grade-adjusted pace on hilly runs", "Open a run with some climbing in Activities: under your pace you'll see grade-adjusted pace, about what that effort is worth on flat ground, so a slow hilly run doesn't look like a bad day. It's estimated from the run's total climb.", "activities", null, "2026-12-05"],
+  ["fork", "Food log and HYROX calculator in More", "Open More to log food and see today's calorie target, or work out HYROX run and station splits for your goal time. Both sit next to meal prep and your grocery list.", "fuel", null, "2026-12-04"],
   ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
   ["gauge", "Paces that keep up with you", "Your training paces now update from your runs. Every Monday, faster workouts at the same effort or quicker easy runs at the same heart rate tighten them, and slower or harder ones ease them off. A race or time trial counts right away. See what changed, or turn it off, on Training paces.", "t-paces", null, "2026-12-02.3"],
@@ -4986,7 +5080,9 @@ function renderMore(){
   if (plan) h += card("go", "My workouts", mywList().length ? mywList().length + (mywList().length === 1 ? " workout" : " workouts") + " · log them and watch every lift go up" : "Build your own, like a shoulder day, and track every lift week to week", "dumbbell", "myw");
   h += card("edit", "Change goal or start a new plan", plan ? "Now: " + esc(HP.raceName(plan.profile)) + (plan.raceDate ? " · " + fmtD(plan.raceDate) : "") : "Pick a goal and your training days", "cal");
   if (plan && plan.raceDate) h += card("go", "Race fueling and hydration", "Carbs, fluid and sodium per hour, and a sweat test", "bolt", "fuelplan");
+  h += card("go", "Food log and calorie targets", "Log meals and see today's target", "scale", "fuel");
   h += card("go", "Meal prep and grocery list", "Two preps a week, sized to your targets", "fork", "meals");
+  h += '<a class="scard" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="mi">' + ic("bolt") + '</i><div><b>HYROX calculator</b><span>Run and station splits for your goal time</span></div><i>›</i></a>';
   if (mode === "account") h += card("go", "Crews", "Train with friends. They only see your nickname and weekly total", "user", "crews");
   if (mode === "account" && isOwner) h += card("go", "Members", "Only you see this · who signed up and what they've linked", "user", "members", "hi");
   h += card("go", "FAQ", "How plans, calories, recovery and syncing work", "help", "faq");
@@ -5210,6 +5306,25 @@ document.addEventListener("click", ev => {
     if (!d.goal || d.lifts == null || d.longDay == null) return;
     if (d.goal !== "fitness" && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
     setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
+  if (act === "frday" && setup && setup.fr){ const f = setup.fr, v = +a.dataset.v; frRead(f);
+    if (f.days.includes(v)) f.days = f.days.filter(x => x !== v); else if (f.days.length >= 6){ setup.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else f.days = f.days.concat(v).sort((x, y) => x - y);
+    f.longDay = null; setup.err = ""; render(); return; }
+  if (act === "frpick" && setup && setup.fr){ const f = setup.fr, k = a.dataset.k, v = a.dataset.v; frRead(f);
+    if (k === "kind"){ f.kind = v; if (v === "race") f.body = null; else f.dist = null; } else f[k] = v;
+    if (k === "dist" || k === "body") frSend("fr_goal"); setup.err = ""; render(); return; }
+  if (act === "frshow" && setup && setup.fr){ const f = setup.fr; frRead(f); if (!frReady(f)) return;
+    const sd = frStartDate(f) || TODAY; if (f.kind === "race" && !(f.date > sd)){ setup.err = f.date > TODAY ? "Your race is before your start day. Pick a later race date or an earlier start." : "Pick a race date from tomorrow on."; render(); return; }
+    setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
+  if (act === "frlong" && setup && setup.fr){ setup.fr.longDay = +a.dataset.v; render(); return; }
+  if (act === "frback" && setup){ setup.step = -2; render(); window.scrollTo(0, 0); return; }
+  if (act === "frfull" && setup && setup.fr){ const f = setup.fr; frRead(f);
+    if (f.kind === "lift" && f.body){ setup.p.goal = "everyday"; setup.p.bodyGoal = f.body; } else if (f.dist) setup.p.goal = f.dist;
+    if (f.days.length >= 3){ setup.p.days = f.days.slice(); setup.p.longDay = HP.frProfile({days: f.days, kind: "race", goal: "half"}, TODAY).longDay; }
+    setup.fr = null; setup.step = 0; render(); window.scrollTo(0, 0); return; }
+  if (act === "frsave" && setup && setup.fr && API && mode === "none"){
+    const prof = frProf(setup.fr); pendingProf = prof; pendingSetup = {step: -3, p: setup.p, fr: setup.fr}; frSend("fr_save");
+    try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
+    setup = null; authv = {view: "signup", save: true, name: ""}; render(); window.scrollTo(0, 0); return; }
   if (act === "d1back" && setup){ setup.step = -2; render(); window.scrollTo(0, 0); return; }
   if (act === "d1full" && setup){ if (setup.d1 && setup.d1.goal) setup.p.goal = setup.d1.goal; setup.step = 0; render(); window.scrollTo(0, 0); return; }
   if (act === "d1save" && setup && setup.d1 && API && mode === "none"){
@@ -5265,7 +5380,7 @@ document.addEventListener("click", ev => {
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
     if (on) done[k] = 1; else delete done[k]; save(); render();
     if (firstEver) toast("First workout checked off. The first one is the hardest. Nice work.");
-    if (mode === "account") api("PUT", "/api/done", {key: k, done: on}).catch(e => { if (on) delete done[k]; else done[k] = 1; render(); toast(e.message); });
+    if (mode === "account") api("PUT", "/api/done", {key: k, done: on, variant: on ? frGet() || undefined : undefined}).catch(e => { if (on) delete done[k]; else done[k] = 1; render(); toast(e.message); });
     return;
   }
   if (act === "actgo"){ const id = a.dataset.id; nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
@@ -5726,7 +5841,7 @@ document.addEventListener("click", ev => {
     const keys = d.sessions.map((x, i) => date + "-" + i).filter(k => !done[k]), firstEver = keys.length && !trainedYet();
     keys.forEach(k => { done[k] = 1; }); save(); render();
     toast(firstEver ? "First workout checked off. The first one is the hardest. Nice work." : "Checked off. Nice work.");
-    if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true}).catch(e => { delete done[k]; render(); toast(e.message); }));
+    if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
   }
   if (act === "mskip"){ try { localStorage.setItem("hy-mskip-" + a.dataset.date, "1"); } catch(e){} render(); return; }
