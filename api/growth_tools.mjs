@@ -5,7 +5,10 @@
 // Keys are set through the Worker's secrets (never in this public repo, never in wrangler.toml [vars]).
 //
 // PostHog: server-side events only, so the app and website get no new script and no cookie.
-//   - Two events: signed_up (with the ?src= tag) and workout_logged (only workouts the member logged by hand in Mileset).
+//   - Events: signed_up (with the ?src= tag and the first-run variant), workout_logged (only workouts the member logged by hand in
+//     Mileset), first_workout (the first workout checked off in the app, with the variant, nothing else), first_run_step (one count
+//     per step of the signed-out first run: step name, variant, link group, under a hashed random id kept in the visitor's browser)
+//     and one $identify that links that anonymous id to the member's hashed id when they sign up (Dec 4, 2026).
 //   - Strava and Garmin workouts are NEVER sent: Strava's API Policy (2026) §5.4 bans analytics on Strava data, even
 //     aggregated or anonymized, and our privacy page says Garmin data goes only to the providers needed to run Mileset.
 //   - The person is a one-way hash of the member id: no email, no name, no IP (geoip off), no health or workout numbers.
@@ -16,7 +19,12 @@
 
 const PH_KEY_RE = /^phc_[A-Za-z0-9]{20,80}$/;
 const PH_HOST = "https://us.i.posthog.com";
-const EVENTS = new Set(["signed_up", "workout_logged"]);
+const EVENTS = new Set(["signed_up", "workout_logged", "first_workout", "first_run_step", "$identify"]);
+export const FR_VARIANTS = ["week", "current"];
+// first-run steps, per variant (the app sends the same names, see FR_STEPS in index.html)
+export const FR_STEP_NAMES = {week: ["fr_days", "fr_goal", "fr_week_seen", "fr_save", "fr_signed_up"], current: ["door", "q1", "q2", "q3", "q4", "d1_ask", "d1_show", "form", "made"]};
+const SRC_GROUPS = new Set(["none", "other", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref"]);
+const ID_RE = /^[a-f0-9]{32}$/;
 const TYPES = new Set(["run", "lift", "bike", "swim", "other"]);
 const SRC_RE = /^[a-z0-9_-]{1,48}$/;
 
@@ -36,9 +44,22 @@ export async function memberKey(id){
 export function phProps(event, props){
   props = props || {};
   if (!EVENTS.has(event)) return null;
+  const variant = FR_VARIANTS.includes(props.variant) ? props.variant : null;
   if (event === "signed_up"){
     const src = String(props.src || "");
-    return {src: SRC_RE.test(src) ? src : "unknown"};
+    return {src: SRC_RE.test(src) ? src : "unknown", ...(variant ? {variant} : {})};
+  }
+  // first_workout: only that it happened, and which first run the member came through. No workout type, numbers or source.
+  if (event === "first_workout") return {variant: variant || "none"};
+  // first_run_step: a step the visitor reached; the step must belong to the variant, the src is a link group, never free text
+  if (event === "first_run_step"){
+    if (!variant || !FR_STEP_NAMES[variant].includes(props.step)) return null;
+    return {step: props.step, variant, src: SRC_GROUPS.has(props.src) ? props.src : "other"};
+  }
+  // $identify: PostHog's way to say "this anonymous id is now that member" (both ids are hashes). Carries the variant as a person property.
+  if (event === "$identify"){
+    if (!variant || !ID_RE.test(String(props.anon || ""))) return null;
+    return {$anon_distinct_id: props.anon, $set: {first_run_variant: variant}};
   }
   // workout_logged: hand-logged only. Anything synced (Strava, Garmin, Apple Health) is refused here, not just by callers.
   if (props.source !== "manual") return null;
@@ -62,6 +83,20 @@ export async function track(env, event, memberId, props, fetchImpl){
     if (!r) return false;
     const res = await (fetchImpl || fetch)(r.url, r.init);
     return !!(res && res.ok);
+  } catch(e){ return false; }
+}
+
+/** A signed-out visitor's first-run step (the Worker has checked the random id). One-way hashed like member ids. Never throws. */
+export async function trackFirstRun(env, anonId, step, variant, src, fetchImpl){
+  if (!ID_RE.test(String(anonId || ""))) return false;
+  return track(env, "first_run_step", "fr:" + anonId, {step, variant, src}, fetchImpl);
+}
+
+/** At sign-up: tell PostHog the anonymous first-run id and the member are one person. Never throws. */
+export async function linkFirstRun(env, memberId, anonId, variant, fetchImpl){
+  try {
+    if (!posthogKey(env) || !memberId || !ID_RE.test(String(anonId || "")) || !FR_VARIANTS.includes(variant)) return false;
+    return track(env, "$identify", memberId, {anon: await memberKey("fr:" + anonId), variant}, fetchImpl);
   } catch(e){ return false; }
 }
 
