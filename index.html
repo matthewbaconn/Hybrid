@@ -891,8 +891,11 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}.welcome .linkbtn{min-height:44px;display:inline-flex;align-items:center;font-size:15px;font-weight:500;color:var(--muted)}
 .welcome .wel-sample{align-self:center;color:var(--muted);font-weight:600;font-size:16px;min-height:44px;padding-inline:12px;margin-top:-8px}
 .wi-foot{margin-top:18px}.wi-foot .fbanner{margin:0 0 14px}
-.welcome .ww{margin:0;justify-content:center;gap:6px 14px;font-size:12px}.welcome .ww>*{opacity:.65}.welcome .ww>span{flex-basis:100%;text-align:center}.welcome .ww img{height:11px}.welcome .ww .ww-s{height:11px}.welcome .ww .ww-w{height:11px}.welcome .ww .ww-g{height:33px;margin:-11px}.welcome .ww b{font-size:13px}
-@media (max-width:370px){.welcome .ww{column-gap:10px}.welcome .ww .ww-s,.welcome .ww img.ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
+/* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
+   are white at .8 (about 12:1) so they stay quieter than the buttons. The opacity is on each logo, not the row: on the row it would
+   isolate the group and Garmin's mix-blend-mode would show its black field. */
+.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww img{height:11px}.welcome .ww .ww-s{height:11px}.welcome .ww .ww-w{height:11px}.welcome .ww .ww-g{height:33px;margin:-11px}.welcome .ww b{font-size:13px}
+@media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s,.welcome .ww img.ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
 .wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
 .wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
 .wi-run .wi.rise{animation-name:wi-rise}
@@ -992,8 +995,10 @@ a.scard{text-decoration:none;color:var(--ink)}
 .view > .sec-t{padding-top:10px;font-size:28px;letter-spacing:-.03em}
 /* Dec 5: the full-width submit button on the sign-up, log-in and reset forms ran edge to edge, because the 20px side padding above is padding, not margin, and a button paints its background under its padding. Margin keeps it level with the inputs. */
 #authform > .btn.block{width:auto;margin-inline:20px}
-/* The Founding 100 banner on the welcome and sign-up screens ran edge to edge for the same reason; margin insets it to the buttons' edges. */
-.view > .fbanner{margin-inline:20px}
+/* The Founding 100 banner sits in its own wrapper (.fbwrap), so a ".view > ..." side-padding rule (20px here; a padding-inline:0 reset
+   on a restyle) only ever sets the wrapper's inset and never the banner's own 14px 16px. The wrapper takes the screen's 20px, level
+   with the buttons; on the welcome screen it is inside .wi-foot. */
+.fbwrap{display:grid}
 /* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
 #authform > .btn.primary{background:#BE383E}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
@@ -3985,9 +3990,9 @@ function keepMiField(p){
 }
 function blankProfile(){ return {name:"", goal:"half", raceDate: addDays(TODAY, 84), goalSec:null, weekly:15, longest:6, prDist:"none", prSec:null, easyPace:null, weight:null, goalWeight:null, lifts:2, liftExp:"Some", days:[0,2,4,6], longDay:6}; }
 function optList(name, items, cur, type){ return '<div class="opts' + (name === "days" || name === "liftDays" || name === "cardioDays" ? ' days' : '') + '" role="group">' + items.map(([v, l]) => '<label class="opt"><input type="' + (type || "radio") + '" name="' + name + '" value="' + v + '"' + ((type === "checkbox" ? cur.includes(+v) : String(cur) === String(v)) ? ' checked' : '') + '><span>' + l + '</span></label>').join("") + '</div>'; }
-/* Quick start intro (Dec 5). The "I'm here for" chips: [value, label, the words in "Day 1 is shaped for ..."]. Nothing is picked
-   until the visitor taps one; tapping it again clears it. */
-const INTENTS = [["fitter", "Get fitter", "get fitter"], ["strength", "Build strength", "build strength"], ["run", "Run", "run"], ["hyrox", "HYROX", "HYROX"], ["lose", "Lose weight", "lose weight"]];
+/* Quick start intro (Dec 5). The "I'm here for" chips: [value, label]. Nothing is picked until the visitor taps one; tapping it
+   again clears it. */
+const INTENTS = [["fitter", "Get fitter"], ["strength", "Build strength"], ["run", "Run"], ["hyrox", "HYROX"], ["lose", "Lose weight"]];
 /* The chip pre-selects only an exact match on the step it opens, never advances, and never overwrites an answer the visitor
    picked themselves (it changes a field only while it is still empty or still holds what an earlier chip put there). The first-run
    split, its step names and its counts are untouched. */
@@ -4008,6 +4013,25 @@ function intentApply(st){
   const cur = {goal: st.p.goal, bodyGoal: st.p.goal === "everyday" ? st.p.bodyGoal || "maintain" : null}, same = (x, y) => x && y && x.goal === y.goal && (x.bodyGoal || null) === (y.bodyGoal || null);
   if (!was.p0) was.p0 = cur;
   if (same(cur, was.p || was.p0)){ const nv = pg || was.p0; st.p.goal = nv.goal; if (nv.bodyGoal) st.p.bodyGoal = nv.bodyGoal; was.p = pg; }
+}
+/* The hint under the chips names only what the next screen really has pre-selected for this chip, worked out by running
+   intentApply on a copy, so it can't drift from it. Next screen = the one the main button opens: the Day 1 screen (or the first-week
+   screen in the "week" variant) when "See my Day 1 first" is there, else question 1. Nothing pre-selected there: no hint. It never
+   says Day 1 is shaped by the chip; the chip only pre-picks an answer the visitor can change. */
+const P_GOAL_LABEL = {"fit-lose": "Lose weight", "fit-maintain": "Maintain and get fitter", "fit-gain": "Gain weight and muscle", hyrox: "HYROX"};
+function intentHint(st){
+  if (!st || !st.intent) return "";
+  const run = it => { const c = JSON.parse(JSON.stringify(st)); c.intent = it; intentApply(c); return c; };
+  const on = run(st.intent), off = run(null);
+  if (API && mode !== "account"){
+    if (on.fr){ const k = on.fr.kind, ds = on.fr.dist;
+      if (!k || (k === (off.fr && off.fr.kind) && ds === (off.fr && off.fr.dist))) return "";
+      return k === "lift" ? "Lifting" : "A race" + (ds ? ", " + ((FR_DIST.find(x => x[0] === ds) || ["", ds])[1]) : ""); }
+    const g = on.d1 && on.d1.goal;
+    return g && g !== (off.d1 && off.d1.goal) ? (D1_GOALS.find(x => x[0] === g) || ["", ""])[1] : "";
+  }
+  const key = p => p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal;
+  return key(on.p) !== key(off.p) ? P_GOAL_LABEL[key(on.p)] || "" : "";
 }
 /* The entrance: once per browser (hp-intro-seen), after the splash has gone, about 1.6s; a tap or key skips to the end; reduced motion
    shows the end at once. Returns "wait" (splash still up), the ms into the entrance, or "" (show the end state). */
@@ -4038,13 +4062,13 @@ function renderSetup(){
     /* Quick start intro (Dec 5, approved mockup "3 Quick start"). Every data-act and button label below is unchanged; the chips are
        optional and only pre-select an exact match on the next step (intentApply). Entrance: introMode(). */
     const im = introMode(), run = typeof im === "number", el = run ? ' style="--el:' + Math.round(im) + 'ms"' : '', d = ms => ' style="--d:' + ms + 'ms"';
-    const it = INTENTS.find(x => x[0] === st.intent), hd = header();
+    const hint = intentHint(st), hd = header();
     return (run ? hd.replace('<header class="top"', '<header class="top"' + el) : hd) + '<section class="setup view welcome' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '>' +
       '<h1 class="wi"' + d(100) + '>Your coach for getting fitter.</h1>' +
       '<p class="lead wi"' + d(200) + '>Strength, cardio, running or your next race. A plan that adapts to how you recover.</p>' +
       '<div class="wi-pick"><span class="wi-pre wi" id="wi-pre"' + d(300) + '>I\'m here for</span><div class="wi-chips" role="group" aria-labelledby="wi-pre">' +
       INTENTS.map(([v, l], i) => '<button type="button" class="wi-chip wi" data-act="intent" data-v="' + v + '" aria-pressed="' + (st.intent === v ? "true" : "false") + '"' + d(360 + i * 60) + '>' + l + '</button>').join("") + '</div>' +
-      '<p class="wi-hint" aria-live="polite">' + (it ? 'Day 1 is shaped for <b>' + esc(it[2]) + '</b>.' : '') + '</p></div>' +
+      '<p class="wi-hint" aria-live="polite">' + (hint ? 'We\'ll start you on <b>' + esc(hint) + '</b>.' : '') + '</p></div>' +
       '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
         ? '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(800) + '>See my Day 1 first</button><button class="btn block ghost wi rise" type="button" data-act="next"' + d(870) + '>Build my free plan</button><div class="wel-links wi rise"' + d(940) + '><button class="linkbtn" type="button" data-act="authsignup">Create a free account</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
         : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button>') +
@@ -5220,7 +5244,7 @@ function foundBanner(){
   if (!API || fspots === 0) return '';
   if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = j.left; render(); }).catch(() => { fspots = 0; }); return ''; }
   if (fspots < 0) return '';
-  return '<div class="fbanner"><b>Founding 100</b><span>The first 100 members get Mileset free for life, including anything paid we add later. <strong>' + fspots + ' spot' + (fspots === 1 ? '' : 's') + ' left</strong> · ends Jan 1, 2027</span></div>';
+  return '<div class="fbwrap"><div class="fbanner"><b>Founding 100</b><span>The first 100 members get Mileset free for life, including anything paid we add later. <strong>' + fspots + ' spot' + (fspots === 1 ? '' : 's') + ' left</strong> · ends Jan 1, 2027</span></div></div>';
 }
 /* Members: invite a training partner while Founding 100 spots are open (hidden for 7 days after "Not now") */
 function inviteCard(){

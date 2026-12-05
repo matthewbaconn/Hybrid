@@ -108,7 +108,7 @@ t(/<span class="ww-l">Connects to<\/span><span class="ww-row">/.test(wf) && !/te
 t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
 t(/card\(A\("garmin"\), "[^"]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");
-t(/\.view > \.fbanner\{margin-inline:20px\}/.test(appJs), "the Founding 100 banner is inset to the buttons' edges");
+t(/return '<div class="fbwrap"><div class="fbanner">/.test(appJs) && !/\.view > \.fbanner/.test(appJs), "the Founding 100 banner is never a direct child of a screen, so side-padding rules inset its wrapper, not its text");
 t(/mix-blend-mode:screen/.test(appJs) && /mix-blend-mode:screen/.test(read("home/index.html")), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app and homepage)");
 t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|png)[^\n]*(?:a\.source|t\.source)/.test(appJs), "workout sources are plain text, with no logo image next to an activity");
 t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");
