@@ -1328,6 +1328,148 @@ a.scard{text-decoration:none;color:var(--ink)}
   .tdy .dhead{padding-top:16px}
 }
 @media (prefers-reduced-motion:reduce){.tdy .dr,.tdy .dqt,.tdy .dtile,.tdy .dcd,.tdy .hbtn,.tdy .dfuel,.tabbar button,.askbar{transition:none}}
+/*ALLCSS*/
+/* ===== whole-app inset-grouped look (shared with Today) ===== */
+:root{--bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--line:rgba(255,255,255,.09);--muted:#8E8E93;--accent:#BE383E;--accent-2:#E8545A;--accent-soft:#2A1213;
+ --easy:#8E8E93;--long:#8E8E93;--work:#8E8E93;--race:#E5E5EA;--lift:#8E8E93;--rest:#6E6E73;--swim:#8E8E93;--bike:#8E8E93;--hyrox:#8E8E93;--walk:#8E8E93;--cardio:#8E8E93;
+ --good:#E5E5EA;--warn:#B0B0B5;--crit:#8E8E93;--raise:var(--surface);--sh:none;--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-tint:#E8545A}
+body{font-variant-numeric:tabular-nums}
+.wrap{padding-left:16px;padding-right:16px;gap:24px}
+/* titles */
+.sec-t,.prog-h h2,.prog-h h1{font:700 34px/41px var(--f-display);letter-spacing:-.9px;margin:0}
+.scrbar{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-height:0;align-items:start}
+.scrbar .iconbtn{margin:0 0 0 -10px;width:44px;height:44px;background:none;color:var(--d-tint);font-size:34px;justify-self:start;display:grid;place-items:center;padding-bottom:4px}
+.scrbar h1{font:700 34px/41px var(--f-display);letter-spacing:-.9px}
+/* surfaces */
+.card,.slist,.me-card,.pc,.scard,.icard,.rs-item,.day{background:var(--d-surf);background-image:none;border:0;border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi)}
+.card{padding:16px;gap:14px}
+.card-h .lbl{font:600 17px/22px var(--f-body);letter-spacing:-.3px}
+.card-h .r{color:var(--d-t2)}
+.slist{padding:0}
+.srow{min-height:56px;padding:12px 16px;position:relative}
+.srow + .srow{border-top:0}
+.srow + .srow:before{content:"";position:absolute;top:0;left:50px;right:0;height:.5px;background:var(--d-sep)}
+.srow b{font-weight:500;font-size:17px;line-height:22px;letter-spacing:-.3px}
+.srow span{font-size:13px;line-height:18px}
+.srow > i{color:#5C5C61}
+.srow.danger b{color:var(--d-tint)}
+.sgroup{gap:8px}.sgroup h2{font:400 13px/18px var(--f-body);color:var(--d-t2);margin:0 16px;text-transform:none}
+.scards{gap:0;background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);overflow:hidden}
+.scards .scard{border-radius:0;box-shadow:none;background:none;padding:12px 16px;gap:14px;position:relative;min-height:56px}
+.scards .scard + .scard:before{content:"";position:absolute;top:0;left:72px;right:0;height:.5px;background:var(--d-sep)}
+.scard.hi{background:none}
+.scard b{font:500 17px/22px var(--f-body);letter-spacing:-.3px}
+.scard span{margin-top:2px;font-size:13px;line-height:18px}
+.scard .mi{background:var(--d-surf2);border-radius:10px;width:40px;height:40px}
+.scard>i{color:#5C5C61;font-size:20px}
+.me-card{padding:14px 16px}.avatar{background:var(--d-red)}
+/* buttons */
+.btn{border-radius:12px;background:var(--d-surf2);font-weight:600;font-size:16px;min-height:48px;box-shadow:none}
+.btn.primary{background:var(--d-red);color:#fff}
+.btn.done{background:var(--d-surf2);color:var(--ink)}
+.btn.ghost{background:none}
+.btn:active{filter:none}
+.linkbtn{color:var(--d-t2)}
+.iconbtn,.arrow{background:var(--d-surf2);border-radius:12px}
+/* chips, segments, pills (neutral) */
+.chip{background:var(--d-surf2);color:var(--ink);border-radius:999px;padding:4px 10px;font-weight:500}
+.chip::before{display:none}
+.seg,.mseg,.segsw{background:var(--d-surf2);border-radius:10px}
+.seg button,.mseg button{border-radius:8px}
+.seg button[aria-pressed="true"],.mseg button[aria-pressed="true"],.segsw button[aria-selected="true"]{background:#3A3A3E;color:#fff}
+.afilt button{background:var(--d-surf2);border-radius:999px;color:var(--ink)}
+.afilt button[aria-pressed="true"]{background:var(--d-red);color:#fff}
+.pill2{border-color:rgba(255,255,255,.18);color:var(--d-t2)}.pill2.on,.pill2.soon,.pill2.act{border-color:rgba(255,255,255,.3);color:var(--ink);background:none}
+.rpe button[aria-pressed="true"]{background:var(--d-red);border-color:var(--d-red)}
+/* status as words, not colour */
+.verdict,.verdict.v1,.verdict.v2{background:var(--d-surf2);border:0;border-radius:12px}
+.verdict b,.verdict.v1 b,.verdict.v2 b{color:var(--ink)}
+.fbnote{background:var(--d-surf2);color:var(--ink)}.fbnote .ic,.fueltip > .ic{color:var(--d-t2)}
+.achips .ok,.achips .warn,.achips .mut{color:var(--d-t2)}.achips .ac-hr{color:var(--ink)}
+.achips span{background:var(--d-surf2)}
+.pc .pf b.up,.pc .pf b.down{color:var(--ink)}
+/* charts: grey, red only on the picked / current value */
+.tc-s .m path{fill:#5A5A5F}.tc-s .m.on path{fill:#BE383E}
+.tc-s path[fill="none"]:not(.rf){stroke:#C7C7CC}.tc-s circle.dot{fill:#C7C7CC}.tc-s .dot.on{fill:#BE383E}
+.tc-s .g{stroke:rgba(255,255,255,.07)}
+.tc-k i{background:#8E8E93!important}
+.rs-bar i,.lg-bar i{background:#5A5A5F!important}.rs-bar i.on,.lg-bar i.on{background:#BE383E!important}
+.steps-bar i.on{background:var(--d-red)}
+/* tabs and bars: the 5th tab icon etc. */
+/* layout: 16px side margins, cards are inset-grouped */
+.wrap{padding-inline:0;padding-top:8px;gap:6px}
+.wrap > .view{gap:24px}
+.view > :not(.tdy):not(.scrbar):not(.adet-h){margin-inline:16px}
+.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw){padding-inline:0!important}
+.view > .btn.block,.view > .block{width:auto}
+.view > .scrbar,.view > .adet-h{position:static;margin-inline:16px;padding:0 0 4px!important;background:none;margin-top:0;border:0}
+.view > .card,.view > .pc.wide,.view > .tl.wide,.days > .card{border-radius:14px;padding-inline:16px!important;box-shadow:inset 0 0 0 1px var(--d-hi)}
+.view > .card.actc,.days > .card.day{padding-inline:0!important}
+.view > .scards{padding:0!important;background:var(--d-surf)}
+.view > .scards > .scard{border:0;padding:12px 16px;background:none;border-radius:0}
+.view > .segsw{margin-inline:16px;padding:3px!important}
+.view > .sec-t{padding-top:6px;font-size:34px}
+.scards > .scard{border-top:0;box-shadow:none}
+.scards > .scard.hi{background:none;box-shadow:none}.scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
+.scard.hi{border:0}
+.scards > .scard + .scard:before{content:"";position:absolute;top:0;left:72px;right:0;height:.5px;background:var(--d-sep)}
+.scards > .scard{position:relative}
+.prog-h button{color:var(--d-t2)}
+.left .big b,.left .big b.over{color:var(--ink)}
+.card a,.card .linkbtn,.fine a,.inl{color:var(--d-t2)}
+.fine a,.card .fine a{text-decoration:underline}
+/* plan: week strip, day cards */
+.sd{background:var(--d-surf2);border-radius:10px}
+.sd.on{background:var(--d-red);box-shadow:none;color:#fff}.sd.on span,.sd.on b,.sd.on:not([class*="t-"]) span,.sd.on:not([class*="t-"]) b{color:#fff}.sd.on i{background:rgba(255,255,255,.6)}
+.sd i{background:#5A5A5F}.sd.now{border-color:rgba(255,255,255,.55)}
+.wkstats div{background:var(--d-surf2);border-radius:10px}
+.day{background:var(--d-surf)}
+.day-h{background:none;border-bottom:.5px solid var(--d-sep);padding:14px 16px}
+.day-h b:before{background:#5A5A5F}.day-h .mvb{color:var(--d-t2)}
+.day-b{padding:14px 16px}
+.day.today .day-h,.day.now .day-h{background:rgba(190,56,62,.1)}
+.steps li::before{background:#5A5A5F}
+.steps b.pc{background:var(--d-surf2);color:var(--ink)}
+.stats b{color:var(--ink)}
+/* session detail: hero keeps the matte red tint */
+.hero{background:var(--d-surf)}
+.hero-h{background:#2A1113;padding:18px 16px}
+.hero-h .chip{background:rgba(255,255,255,.1)}
+.hero-b{padding:16px}
+/* activity detail header */
+.adet-h .arrow{background:none;color:var(--d-tint);font-size:30px;width:44px;margin-left:-10px}
+.adet-h h1{font:700 28px/34px var(--f-display);letter-spacing:-.7px}
+.adet-b .btn{white-space:nowrap;font-size:15px;padding:0 10px}
+.actc .aic{background:var(--d-surf2);color:var(--ink)}
+.astats .agrid > div:nth-child(-n+3){border-bottom-color:var(--d-sep)}
+/* settings: list, log out */
+.slist .srow .ic{color:var(--d-t2)}
+.sgroup .slist .srow b{font-weight:500}
+/* fuel and food */
+.macs .mac i,.bar i,.wbar i{background:var(--d-red)}
+.bar,.wbar{background:var(--d-surf2)}
+.tc-s .m path{fill:#5A5A5F}
+.me-card{width:auto}.avatar{background:var(--d-surf2);color:#fff}
+.scrbar .iconbtn,.adet-h .arrow{color:#fff}
+/* sheets, toasts: one surface, radius 20 on top, grabber */
+.sheet,.sheet.asks,.sheet.asks-out,.sheet.myws{background:var(--d-surf);border:0;border-radius:20px 20px 0 0;box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
+.sheet::before,.sheet.asks:before,.sheet.asks-out:before,.sheet.myws:before{background:rgba(255,255,255,.25)}
+.toast{background:#2C2C2E;border:0;border-radius:12px;box-shadow:none;color:#fff}
+.mvd{background:var(--d-surf2);border-radius:10px}.mvd i{background:#5A5A5F}.mvd.src{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);background:var(--d-surf2)}
+.mvd.now:not(.src) small{color:var(--ink)}.mvd[aria-pressed="true"]{background:var(--d-red)}
+.ask-chips button,.ask-chips > *{background:var(--d-surf2)}
+.deep{width:auto}
+.view a,.view .fine a{color:var(--d-t2);text-decoration:underline}
+@media (min-width:1024px){.wrap:not(:has(.tdy)){max-width:720px}}
+.iconbtn,.arrow{min-width:44px;min-height:44px;width:44px;height:44px}
+.strip{gap:2px}.sd{min-height:58px}
+.linkbtn:not(.inl){min-height:44px;display:inline-flex;align-items:center}.day-h .mvb{min-height:44px}
+.afilt button,.mseg button,.seg button,.wrng button,.pseg .mseg button{min-height:44px}
+.rpe{grid-template-columns:repeat(5,1fr);gap:6px}.rpe button{min-height:44px}
+.segsw button,.prog-h button{min-height:44px}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.me-card .avatar{color:#fff;font-size:24px}
+/*ENDALLCSS*/
 </style>
 </head>
 <body>
@@ -5022,7 +5164,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-05";
 const NEWS = [
-  ["bolt", "A cleaner Today screen", "Your session is up top with how hard each part is, readiness and food scan are one tap away, and the rest sits in tidy groups below.", null, null, "2026-12-05"],
+  ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and colour only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05"],
   ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
   ["gauge", "Paces that keep up with you", "Your training paces now update from your runs. Every Monday, faster workouts at the same effort or quicker easy runs at the same heart rate tighten them, and slower or harder ones ease them off. A race or time trial counts right away. See what changed, or turn it off, on Training paces.", "t-paces", null, "2026-12-02.3"],
