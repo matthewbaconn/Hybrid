@@ -31,8 +31,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the font file no longer holds up the first paint (Nov 18: white screen on open with a slow connection) -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Geist:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Geist:wght@400;500;600;700&display=swap"></noscript>
 <style>
 /* Layout idea: a phone-first training app on a dark canvas. Raised cards, one colour per workout type,
    a floating four-tab bar (Today · Plan · Recovery · Training), and a setup flow that builds the plan. */
@@ -43,8 +43,8 @@
   --good:#34D399; --warn:#FACC15; --crit:#FF5C6C;
   --raise:linear-gradient(180deg,#1A1D26 0%,#13151B 100%);
   --sh:0 1px 0 rgba(255,255,255,.05) inset,0 12px 28px rgba(0,0,0,.38);
-  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
-  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-display:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif; --f-num:"Geist Digits","Geist",system-ui,sans-serif; --f-brand:"Archivo","Arial Narrow",system-ui,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -1329,9 +1329,10 @@ a.scard{text-decoration:none;color:var(--ink)}
 }
 @media (prefers-reduced-motion:reduce){.tdy .dr,.tdy .dqt,.tdy .dtile,.tdy .dcd,.tdy .hbtn,.tdy .dfuel,.tabbar button,.askbar{transition:none}}
 /*ALLCSS*/
+@font-face{font-family:"Geist Digits";src:url(brand/geist-mono.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0030-0039}
 /* ===== whole-app inset-grouped look (shared with Today) ===== */
 :root{--bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--line:rgba(255,255,255,.09);--muted:#8E8E93;--accent:#BE383E;--accent-2:#E8545A;--accent-soft:#2A1213;
- --z1:#6E9BD1;--z2:#9A8CD6;--z3:#D9A14A;--z4:#E58A5A;--z5:#D2474D;--slate:#8F9BAD;--st-good:#7FB3D5;--st-ok:#C9B58A;--st-warn:#D9A14A;--st-bad:#EE7A68;
+ --z1:#7F93B2;--z2:#A596C9;--z3:#C9A45C;--z4:#C97B5A;--z5:#C4584C;--slate:#8F9BAD;--st-good:#8FBF9A;--st-ok:#D3C29A;--st-warn:#D9A14A;--st-bad:#E0806E;
  --easy:var(--z1);--long:var(--z2);--work:var(--z3);--race:var(--z5);--lift:var(--slate);--rest:#8E8E93;--swim:#B2BAC6;--bike:#6F7A8B;--hyrox:var(--slate);--walk:#8E8E93;--cardio:var(--slate);
  --good:var(--st-good);--warn:var(--st-warn);--crit:var(--st-bad);--raise:var(--surface);--sh:none;--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-tint:#E8545A}
 body{font-variant-numeric:tabular-nums}
@@ -1623,7 +1624,18 @@ body{font-variant-numeric:tabular-nums}
 .dstat.st-g .v,.dstat.st-g .up{color:var(--st-good)}.dstat.st-w .v,.dstat.st-w .up{color:var(--st-warn)}
 .tdy .dbar4 i.st-g{background:var(--st-good)}.tdy .dbar4 i.st-o{background:var(--st-ok)}.tdy .dbar4 i.st-w{background:var(--st-warn)}
 .tdy .dtile .v.st-g{color:var(--st-good)}.tdy .dtile .v.st-o{color:var(--st-ok)}.tdy .dtile .v.st-w{color:var(--st-warn)}.tdy .dtile .v small{color:var(--d-t2)}
-.tdy .qring:has(.l0) b,.tdy .rscore:has(.l0) b{color:var(--st-good)}.tdy .qring:has(.l1) b,.tdy .rscore:has(.l1) b{color:var(--st-warn)}.tdy .qring:has(.l2) b,.tdy .rscore:has(.l2) b{color:var(--st-bad)}
+/* ===== look: Modern minimal (Geist; digits in Geist Mono) ===== */
+body,button,input,textarea,select{font-family:var(--f-body)}
+body :not(#_){font-family:var(--f-body)}
+.brand .word{font-family:var(--f-brand)!important;font-weight:800;letter-spacing:.14em}
+.sec-t,.prog-h h2,.scrbar h1,.tdy .dhead h1 .ttl,.tdy .hero h3,.hub-hero h3,.sess-t,.adet-h h1,.tdy .rtxt strong,.verdict b{font-weight:600;letter-spacing:-.04em}
+.tdy .hero h3 span,.sess-t span{font-weight:400}
+.tdy .dbig,.tdy .hs b,.tdy .dstat .v,.tdy .dtile .v:not(.plain),.tdy .qring b,.tdy .rscore b,.pv,.wsum b,.rnum,.stats b,.ast b,.tdy .dthree b,.tdy .dgrow,.tdy .dsub,.sess .steps em,.tdy .dcd b{font-family:var(--f-num)!important;font-weight:500;letter-spacing:-.02em}
+.tdy .dbig small,.tdy .hs b small,.tdy .dstat .v small,.tdy .dtile .v small,.pv small,.wsum b small{font-family:var(--f-body)!important;font-weight:400;color:var(--d-t2);letter-spacing:0;margin-left:3px}
+.tdy .dsub,.tdy .dgrow{font-family:var(--f-body)!important;font-weight:400}
+.strip{margin-inline:-8px;gap:0;grid-template-columns:repeat(7,minmax(44px,1fr))}
+.view .linkbtn:not(.inl),.pc .linkbtn:not(.inl){min-height:44px!important;display:inline-flex;align-items:center}
+.steps .pc,.steps b.pc,.steps li > *{border:0!important;box-shadow:none!important;outline:0!important}
 /*ENDALLCSS*/
 </style>
 </head>
@@ -1867,15 +1879,15 @@ function readyRing(score, tone, lv){
   const r = 28, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, score)) / 100;
   return '<svg class="rring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="rr-bg dtrack"/><circle cx="32" cy="32" r="' + r + '" class="rr-fg dfill l' + lv + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
 }
-function readyStat(label, val, unit, cmp, norm){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers
+function readyStat(label, val, unit, cmp, norm, up){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers
   return '<div class="dstat ' + (cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
-    (cmp ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + (cmp > 0 ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
+    (cmp ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
 }
 function readyCard2(r, sg, fromGarmin, mn){
   const n1 = x => Math.round(x * 10) / 10, vs = (v, a, higherBetter) => !v || !a || Math.abs(v - a) / a < 0.05 ? 0 : ((v > a) === higherBetter ? 1 : -1);
-  const stats = [sg.sleep_h ? readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0) : '',
-    sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '') : '',
-    sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '') : ''].filter(Boolean).join('');
+  const stats = [sg.sleep_h ? readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", sg.sleep_h >= 7.5) : '',
+    sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA) : '',
+    sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA) : ''].filter(Boolean).join('');
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
     '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone, r.level) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p></div></div>' +
     (stats ? '<div class="dthree">' + stats + '</div>' : '<p class="dp dsub" style="padding-top:0">Waiting for last night\'s watch numbers.</p>') +
@@ -3735,7 +3747,7 @@ function effortBar(s){
   if (!s || !["easy", "long", "workout"].includes(s.type) || !Array.isArray(s.steps)) return '';
   const st = s.steps.filter(x => Array.isArray(x) && x[1] > 0 && x[2] && EFFORT_H[x[2]]);
   if (!st.length) return '';
-  const wu = st.filter(x => /^warm/i.test(x[0])), cd = st.filter(x => /^cool/i.test(x[0])), main = st.filter(x => wu.indexOf(x) < 0 && cd.indexOf(x) < 0);
+  const wu = st.filter(x => /^warm/i.test(x[0])), cd = st.filter(x => /^(cool|easy to finish|finish easy)/i.test(x[0])), main = st.filter(x => wu.indexOf(x) < 0 && cd.indexOf(x) < 0);
   if (!main.length) return '';
   const sum = a => a.reduce((t, x) => t + x[1], 0), blk = (w, h, cls) => '<i class="' + cls + '" style="flex:' + w.toFixed(3) + ';height:' + Math.round(h * 100) + '%"></i>';
   const restMi = (txt, hard) => { const t = String(txt || ""), seg = t.split(",")[1] || t.split(" / ")[1] || ""; let m;
