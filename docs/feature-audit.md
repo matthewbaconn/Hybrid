@@ -12,6 +12,7 @@ scan read this file and the scout-have block at the bottom, and never pitch what
 first workout (below).
 
 ## 1. Sign-up and setup
+- First run split (Dec 4): signed-out visitors get a variant once (`hp-fr` in localStorage, 50/50, `FR_SPLIT` in index.html; `?fr=week` or `?fr=current` to force). `week` opens on "Plan your first week": tap the days you can train (3 to 6), pick a goal (a race: 5K, 10K, half or marathon plus a race date, or lifting: build muscle, get stronger, lose fat and keep muscle) and the start day (Today, Tomorrow, Next Monday, Jan 1; `?start=jan1` pre-picks it). The next screen shows the 7 days from the start day built by plan.js with one plain line under each hard day (why it sits there), a change-long-run-day row, then Save my plan and the normal sign-up (no new fields). Profiles carry `fr: "week"`, which makes plan.js space hard days apart and keep heavy legs off the day before the long run (only for those profiles). Food, meal prep, grocery list and the HYROX calculator are not in the first run (they are in More: Food log and calorie targets, Meal prep and grocery list, HYROX calculator). `current` is the welcome page and questions below. PostHog first-run events by variant: docs/growth-tools.md.
 - Welcome screen with the pitch, Founding 100 spots left, See my Day 1 first, Build my free plan, Create account, Log in, Look around with a sample runner.
 - Day 1 preview before sign-up (Dec 3): a visitor taps a goal (plus a race date for a race), lifting days and a long-run day, sees tomorrow's workout and their first week built by plan.js, then "Save my plan, free for life" (plain "Save my plan" once the live Founding count is 0) opens the normal sign-up with the plan and the ?src= tag carried. Visitors only. Site visitors (Dec 3): a plan button on milesetapp.com (?go=plan, ?src=home..., a site referrer, or ?goal=5k/10k/half/marathon/fitness without a goal time) opens this Day 1 screen with the goal already tapped; "Skip, answer the full plan questions" goes to question 1 with the goal kept. Lose weight/maintain/build muscle, trail, HYROX, tri, swim, bike and calculator results with a goal time still open on question 1.
 - Sample runner mode: a demo plan with sample workouts and watch data, nothing saved.
@@ -32,6 +33,7 @@ first workout (below).
 - Strength and body step: lifting days and experience, height, age, weight, goal weight (with healthy guardrails), sex, daily activity.
 - Lay out your week: a 7-day grid of Run and Lift chips, double days, long-run day, tips.
 - Where do you usually train (city or location) for weather and heat-adjusted paces.
+- The start day is also asked on the first screen of the new first run (above).
 - Pick your start day on the last step: Today, Tomorrow, Next Monday or Jan 1 (Jan 1 shows from mid-November). Days before it stay empty, Today shows "Your plan starts <date>" with what's first, and morning, bedtime and weekly pushes wait until then. `?start=jan1` or `?src=start-jan` pre-picks Jan 1. Change it in Settings > Race, training days and lifting.
 - Building your plan screen, then "Your plan is saved. Day 1 is on Today."
 - First-plan reminder sheet ("Day 1 is today" with Start Day 1 now, or "Want a reminder?"), with the iPhone Add to Home Screen guide.
@@ -105,6 +107,7 @@ first workout (below).
 - AI food read from a description or a photo.
 - Manual entry and barcode scan (Open Food Facts).
 - Meal prep and grocery list: 2 AI preps a week sized to your targets, for your eating style.
+- More menu shortcuts (Dec 4): Food log and calorie targets (the Fuel screen), Meal prep and grocery list, and the HYROX calculator (opens milesetapp.com/hyrox-pace-calculator in a new tab). None of them is part of the first run.
 - Race fueling and hydration plan (carbs, fluid and sodium per hour, gels and bottles).
 - Sweat test.
 - Weigh-ins with a 7-day average, body weight chart, calories over the last 7 days, 14-day calorie check.
@@ -185,5 +188,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week
 <!-- scout-have:end -->

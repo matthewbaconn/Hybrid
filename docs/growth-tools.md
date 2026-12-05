@@ -26,10 +26,26 @@ milesetapp@gmail.com (made Dec 1). Keys never go in this repo, a PR, a log or a 
 - `npx` pins Unlighthouse itself, not everything it pulls in; the first run needs the internet.
 
 ### PostHog, what it receives
-Two events, sent by the Worker: `signed_up` (with the `?src=` tag) and `workout_logged` (hand-logged workouts only,
-the workout type only). The person is a one-way hash of the member id. Never an email, name, IP, workout numbers,
-or any Strava or Garmin data. Workers will read it through PostHog's hosted MCP once a read-only personal API key
-exists; making that key is an account-security step, so it waits for Matthew.
+Events, all sent by the Worker (nothing runs in the browser but one small POST of our own to `/api/first-run`; no script, no cookie):
+- `signed_up`: the `?src=` tag and `variant` (`week` or `current`, the first run the member saw, when known).
+- `workout_logged`: hand-logged workouts only, the workout type only.
+- `first_workout` (Dec 4): the first workout a member checks off in the app (the `done` table, never a synced Strava or Garmin run),
+  with `variant` only (`none` if they never saw the first run). No type, miles or date.
+- `first_run_step` (Dec 4): one per step a signed-out visitor reaches, props `step`, `variant`, `src` (the link group: home, calc, ig... never a
+  handle or free text). Steps for `week` (the new first run, days and goal then your week): `fr_days` (days question shown), `fr_goal` (a race
+  distance or lift focus picked), `fr_week_seen` (the week shown), `fr_save` (Save my plan tapped), `fr_signed_up` (account created). Steps for
+  `current` (the welcome page and questions): `door`, `q1` to `q4`, `d1_ask`, `d1_show`, `form`, `made`. The funnel to compare is
+  `fr_days` to `fr_signed_up` against `door` to `made`, then `signed_up` to `first_workout` by `variant`.
+- `$identify` (Dec 4): sent once at sign-up. It ties the visitor's anonymous id to the member's id and sets the person property
+  `first_run_variant`.
+The person is a one-way hash of the member id. The anonymous visitor is a random 32-character code the browser keeps in
+localStorage (`hp-fid`); the Worker hashes it (SHA-256 with a fixed prefix, like member ids) before it goes to PostHog. Never an email, name,
+IP, the days, goal or race date a visitor picked, workout numbers, or any Strava or Garmin data. The split: the app gives each new
+signed-out visitor `week` or `current` once (`FR_SPLIT = 0.5` in `index.html`, set it to 1 to give everyone `week`; `?fr=week` or
+`?fr=current` picks one for testing; automated browsers always get `current` and send nothing). `/api/first-run` is rate limited like
+`/api/guest-step` and drops unknown steps, variants and ids. `tests/growth_tools.mjs` checks all of it. Workers will read it through PostHog's
+hosted MCP once a read-only personal API key exists; making that key is an account-security step, so it waits for Matthew.
+A `first_workout` can repeat if a member un-checks their only check-off and checks one again; count people, not events.
 
 ## Strava: workers stay off Strava data
 Checked Strava's own pages on Dec 1, 2026 (API Agreement and API Policy, both effective June 1, 2026):
