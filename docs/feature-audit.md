@@ -148,6 +148,7 @@ first workout (below).
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
 - Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
+- Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
 - Install to the Home Screen (Android one tap, iPhone guide); opens a saved copy when the network is slow; updates itself; refreshes on a new day.
 
 ## Not member-facing (for reference)
