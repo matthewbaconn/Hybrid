@@ -1155,6 +1155,7 @@ body:has(.view > .hello) .tabbar,body:has(.view > .hello) .askbar{max-width:560p
 .view:has(> .hello) .hub-hero .hh{font-size:13px;font-weight:400;color:var(--muted)}
 .view:has(> .hello) .hub-hero .hh .chip{background:none;border:0;padding:0;font-size:13px;font-weight:400;color:var(--muted)}
 .view:has(> .hello) .hub-hero .hh .chip::before{display:none}
+.view:has(> .hello) .hub-hero:first-of-type > .hh{display:none} /* date + type already said by the header and headline */
 .view:has(> .hello) .hub-hero h3{font:600 38px/1.06 var(--f-body);letter-spacing:-.035em}
 .view:has(> .hello) .hub-hero + .hub-hero h3{font-size:26px}
 .view:has(> .hello) .hub-hero .hsub{margin:-4px 0 6px;font-size:15px;line-height:1.45;color:var(--muted)}
