@@ -580,8 +580,6 @@ input::placeholder{color:var(--muted);opacity:.8}
 .err{color:var(--crit);font-size:13.5px;min-height:1em}
 .nav{display:flex;gap:10px}
 .nav .btn{flex:1}
-.welcome h1{font:800 34px/1.05 var(--f-display);letter-spacing:-.04em}
-.welcome .lead{font-size:16px;color:var(--muted);max-width:44ch}
 .feat{display:grid;gap:12px;margin:0;padding:0;list-style:none}
 .feat li{display:flex;gap:12px;align-items:flex-start}
 .feat li i{flex:none;width:34px;height:34px;border-radius:5px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
@@ -873,14 +871,36 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .cws{display:block;background:none;border-radius:0;padding:0;margin:0}.cws img{height:13px;width:auto;display:block}.cwsline{margin:0}.cwsline img{height:13px;width:auto;display:block;margin:0 auto}
 .soonl{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
 .srcln{margin:2px 0 6px;font-size:12.5px;color:var(--muted)}
-/* Welcome screen (Dec 5): one red action, one outline, text links; icons share one muted colour; fits a 390x844 phone. */
-.welcome{gap:14px}.welcome h1{font-size:30px}.welcome .lead{font-size:15px;line-height:1.45}
-.welcome .feat{gap:12px}.welcome .feat li{gap:14px}.welcome .feat li i{width:22px;height:auto;background:none;color:var(--muted);display:block;padding-top:2px}.welcome .feat li i .ic{width:20px;height:20px}
-.welcome .feat li b{font-size:15px}.welcome .feat li span{font-size:13px;line-height:1.4}
-.welcome .ww{margin:4px 0 2px;column-gap:18px}
-.welcome .nav{gap:8px;margin-top:2px}.welcome .btn.go{background:#BE383E;min-height:52px;font-size:16px}.welcome .btn.ghost{color:var(--ink);background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}
-.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 24px;padding-top:6px}.welcome .linkbtn{min-height:36px;display:inline-flex;align-items:center}
-.welcome .wel-sample{align-self:center;color:var(--muted);font-weight:600;font-size:16px;min-height:44px;padding-inline:12px}
+/* Welcome screen (Dec 5): one red action, one outline, text links; fits a 390x844 phone.
+   Quick start intro (Dec 5, approved mockup "3 Quick start"): headline, one line, "I'm here for" chips, then the same buttons.
+   The entrance plays once per browser (hp-intro-seen). Each piece has its own start (--d); --el is how far into the entrance
+   this render is, so a re-render mid-way (the Founding 100 count arriving) carries on instead of starting over. */
+.welcome{gap:0}
+.welcome h1{font:600 clamp(34px,10.3vw,40px)/1.1 var(--f-body);letter-spacing:-.03em;margin-top:30px}
+.welcome .lead{font-size:16px;line-height:1.45;color:var(--muted);max-width:none;margin:14px 0 0;letter-spacing:-.005em}
+.wi-pick{margin-top:30px}
+.wi-pre{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+.wi-chips{display:flex;flex-wrap:wrap;gap:10px}
+.wi-chip{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);color:var(--ink);font:500 16px/1 var(--f-body);cursor:pointer;transition:background .25s,color .25s,box-shadow .25s,transform .15s}
+.wi-chip:active{transform:scale(.96)}
+.wi-chip[aria-pressed="true"]{background:var(--ink);color:#0A0A0B;box-shadow:none}
+.wi-chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wi-hint{margin:12px 0 0;min-height:22px;font-size:15px;line-height:22px;color:var(--muted)}.wi-hint b{color:var(--ink);font-weight:500}
+@media (max-width:370px){.wi-chips{gap:8px}.wi-chip{padding:0 14px}}
+.welcome .nav{gap:10px;margin-top:22px}.welcome .btn.go{background:#BE383E;min-height:52px;font-size:16px}.welcome .btn.ghost{min-height:52px;color:var(--ink);background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}
+.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}.welcome .linkbtn{min-height:44px;display:inline-flex;align-items:center;font-size:15px;font-weight:500;color:var(--muted)}
+.welcome .wel-sample{align-self:center;color:var(--muted);font-weight:600;font-size:16px;min-height:44px;padding-inline:12px;margin-top:-8px}
+.wi-foot{margin-top:18px}.wi-foot .fbanner{margin:0 0 14px}
+.welcome .ww{margin:0;justify-content:center;gap:6px 14px;font-size:12px}.welcome .ww>*{opacity:.65}.welcome .ww>span{flex-basis:100%;text-align:center}.welcome .ww img{height:11px}.welcome .ww .ww-s{height:11px}.welcome .ww .ww-w{height:11px}.welcome .ww .ww-g{height:33px;margin:-11px}.welcome .ww b{font-size:13px}
+@media (max-width:370px){.welcome .ww{column-gap:10px}.welcome .ww .ww-s,.welcome .ww img.ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
+.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
+.wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
+.wi-run .wi.rise{animation-name:wi-rise}
+.top:has(+ .wi-run) .mark path{stroke-dasharray:400;animation:wi-bolt .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}
+@keyframes wi-in{from{opacity:0;transform:translateY(12px)}}
+@keyframes wi-rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes wi-bolt{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.wi-run .wi,.top:has(+ .wi-run) .mark path{animation:none}.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:1}.wi-chip{transition:none}}
 @media (hover:hover) and (pointer:fine){.welcome .btn.go:hover:not(:disabled){background:#A52F35}}
 /* Works with: one muted line, bare white logos at one height. mix-blend-mode: screen drops Garmin's own black field on the dark page. */
 .setup>.ww{margin:6px 0 14px}
@@ -3961,21 +3981,71 @@ function keepMiField(p){
 }
 function blankProfile(){ return {name:"", goal:"half", raceDate: addDays(TODAY, 84), goalSec:null, weekly:15, longest:6, prDist:"none", prSec:null, easyPace:null, weight:null, goalWeight:null, lifts:2, liftExp:"Some", days:[0,2,4,6], longDay:6}; }
 function optList(name, items, cur, type){ return '<div class="opts' + (name === "days" || name === "liftDays" || name === "cardioDays" ? ' days' : '') + '" role="group">' + items.map(([v, l]) => '<label class="opt"><input type="' + (type || "radio") + '" name="' + name + '" value="' + v + '"' + ((type === "checkbox" ? cur.includes(+v) : String(cur) === String(v)) ? ' checked' : '') + '><span>' + l + '</span></label>').join("") + '</div>'; }
+/* Quick start intro (Dec 5). The "I'm here for" chips: [value, label, the words in "Day 1 is shaped for ..."]. Nothing is picked
+   until the visitor taps one; tapping it again clears it. */
+const INTENTS = [["fitter", "Get fitter", "get fitter"], ["strength", "Build strength", "build strength"], ["run", "Run", "run"], ["hyrox", "HYROX", "HYROX"], ["lose", "Lose weight", "lose weight"]];
+/* The chip pre-selects only an exact match on the step it opens, never advances, and never overwrites an answer the visitor
+   picked themselves (it changes a field only while it is still empty or still holds what an earlier chip put there). The first-run
+   split, its step names and its counts are untouched. */
+function intentApply(st){
+  const it = st.intent || null, was = st.intentSet || (st.intentSet = {});
+  // "current" variant, Day 1 screen (D1_GOALS): Get fitter and Lose weight mean "Run fitter, no race"; the others leave it unset
+  const g = it === "fitter" || it === "lose" ? "fitness" : null;
+  if (!st.fr){ if (!st.d1) st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)};
+    if (st.d1.goal == null || st.d1.goal === was.d1){ st.d1.goal = g; was.d1 = g; } }
+  // "week" variant, first-week screen: Build strength is Lifting; Run and HYROX are A race (and HYROX's own distance, if it has one)
+  if (st.fr){ const f = st.fr, k = it === "strength" ? "lift" : it === "run" || it === "hyrox" ? "race" : null;
+    if (f.kind == null || f.kind === was.fr){
+      if (f.kind !== k){ f.kind = k; f.body = null; f.dist = null; }
+      if (it === "hyrox" && k === "race" && !f.dist && FR_DIST.some(x => x[0] === "hyrox")) f.dist = "hyrox";
+      was.fr = k; } }
+  // full plan questions (goal): HYROX, Lose weight and Get fitter ("Maintain and get fitter") have their own answer there
+  const pg = it === "hyrox" ? {goal: "hyrox"} : it === "lose" ? {goal: "everyday", bodyGoal: "lose"} : it === "fitter" ? {goal: "everyday", bodyGoal: "maintain"} : null;
+  const cur = {goal: st.p.goal, bodyGoal: st.p.goal === "everyday" ? st.p.bodyGoal || "maintain" : null}, same = (x, y) => x && y && x.goal === y.goal && (x.bodyGoal || null) === (y.bodyGoal || null);
+  if (!was.p0) was.p0 = cur;
+  if (same(cur, was.p || was.p0)){ const nv = pg || was.p0; st.p.goal = nv.goal; if (nv.bodyGoal) st.p.bodyGoal = nv.bodyGoal; was.p = pg; }
+}
+/* The entrance: once per browser (hp-intro-seen), after the splash has gone, about 1.6s; a tap or key skips to the end; reduced motion
+   shows the end at once. Returns "wait" (splash still up), the ms into the entrance, or "" (show the end state). */
+let introT0 = null, introOff = false, introFallback = false;
+function introSeen(){ try { return localStorage.getItem("hp-intro-seen") === "1"; } catch(e){ return false; } }
+function introMode(){
+  if (introOff) return "";
+  if (introT0 == null){
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || introSeen()){ introOff = true; return ""; }
+    const sp = document.getElementById("splash");
+    if (sp && !sp.classList.contains("out")){ if (!introFallback){ introFallback = true; setTimeout(introKick, 5000); } return "wait"; }
+    introT0 = performance.now(); try { localStorage.setItem("hp-intro-seen", "1"); } catch(e){}
+  }
+  const ms = performance.now() - introT0; if (ms > 3000){ introOff = true; return ""; }
+  return ms;
+}
+function introKick(){
+  const s = document.querySelector(".welcome.wi-wait"); if (!s) return;
+  const m = introMode(), top = s.previousElementSibling; s.classList.remove("wi-wait");
+  if (typeof m === "number"){ s.style.setProperty("--el", Math.round(m) + "ms"); if (top) top.style.setProperty("--el", Math.round(m) + "ms"); s.classList.add("wi-run"); }
+}
+function introSkip(){ if (introT0 == null && !document.querySelector(".welcome.wi-wait")) return; introOff = true; document.querySelectorAll(".welcome.wi-run, .welcome.wi-wait").forEach(s => s.classList.remove("wi-run", "wi-wait")); }
+document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest(".welcome.wi-run")) introSkip(); }, true);
+document.addEventListener("keydown", () => { if (document.querySelector(".welcome.wi-run")) introSkip(); }, true);
 function renderSetup(){
   const st = setup, p = st.p;
   if (st.step === -1){
-    const wk = API && mode === "none" && frVariant() === "week";   // the "current" control keeps today's welcome copy word for word
-    return header() + '<section class="setup view welcome"><h1>Your training plan, built around your life.</h1><p class="lead">Racing or just getting fitter, answer a few questions and get a week-by-week plan with strength days ' + (wk ? 'built in.' : 'and food targets.') + '</p>' +
-      /* Dec 5 (Matthew: "make that look better"): one red primary, one quiet outline, account links as plain text, one muted icon colour,
-      brands named once (the Works-with line). Every data-act and button label is unchanged. */
-      '<ul class="feat"><li><i>' + ic("cal") + '</i><div><b>Any goal</b><span>Lose, maintain or gain weight, or train for a race: 5K to marathon, HYROX, triathlon, swims and rides.</span></div></li>' +
-      (wk ? '' : '<li><i>' + ic("scale") + '</i><div><b>Food targets from your body</b><span>Calories from your height, weight, age and activity, adjusted as your weight changes.</span></div></li>') +
-      '<li><i>' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
-      '<li><i>' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Eases off when you\'re run down.</span></div></li></ul>' + worksWith() +
-      (mode !== "account" ? foundBanner() : '') + '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
-        ? '<button class="btn primary block go" type="button" data-act="d1">See my Day 1 first</button><button class="btn block ghost" type="button" data-act="next">Build my free plan</button><div class="wel-links"><button class="linkbtn" type="button" data-act="authsignup">Create a free account</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
-        : '<button class="btn primary block go" type="button" data-act="next">Build my plan</button>') +
-      '<button class="linkbtn wel-sample" type="button" data-act="sample">Look around with a sample runner</button></div></section>';
+    /* Quick start intro (Dec 5, approved mockup "3 Quick start"). Every data-act and button label below is unchanged; the chips are
+       optional and only pre-select an exact match on the next step (intentApply). Entrance: introMode(). */
+    const im = introMode(), run = typeof im === "number", el = run ? ' style="--el:' + Math.round(im) + 'ms"' : '', d = ms => ' style="--d:' + ms + 'ms"';
+    const it = INTENTS.find(x => x[0] === st.intent), hd = header();
+    return (run ? hd.replace('<header class="top"', '<header class="top"' + el) : hd) + '<section class="setup view welcome' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '>' +
+      '<h1 class="wi"' + d(100) + '>Your coach for getting fitter.</h1>' +
+      '<p class="lead wi"' + d(200) + '>Strength, cardio, running or your next race. A plan that adapts to how you recover.</p>' +
+      '<div class="wi-pick"><span class="wi-pre wi" id="wi-pre"' + d(300) + '>I\'m here for</span><div class="wi-chips" role="group" aria-labelledby="wi-pre">' +
+      INTENTS.map(([v, l], i) => '<button type="button" class="wi-chip wi" data-act="intent" data-v="' + v + '" aria-pressed="' + (st.intent === v ? "true" : "false") + '"' + d(360 + i * 60) + '>' + l + '</button>').join("") + '</div>' +
+      '<p class="wi-hint" aria-live="polite">' + (it ? 'Day 1 is shaped for <b>' + esc(it[2]) + '</b>.' : '') + '</p></div>' +
+      '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
+        ? '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(800) + '>See my Day 1 first</button><button class="btn block ghost wi rise" type="button" data-act="next"' + d(870) + '>Build my free plan</button><div class="wel-links wi rise"' + d(940) + '><button class="linkbtn" type="button" data-act="authsignup">Create a free account</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
+        : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button>') +
+      '<button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(1010) + '>Look around with a sample runner</button></div>' +
+      '<div class="wi-foot"><div class="wi"' + d(1150) + '>' + (mode !== "account" ? foundBanner() : '') + '</div>' + worksWith() + '</div></section>';
   }
   if (st.step === -2) return st.fr ? renderFrDays(st) : renderD1Ask(st);
   if (st.step === -3) return st.fr ? renderFrWeek(st) : renderD1Show(st);
@@ -4717,7 +4787,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "167";
+const APP_VERSION = "168";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -5341,7 +5411,9 @@ document.addEventListener("click", ev => {
   if (ev.target.classList && ev.target.classList.contains("back")){ closeMenu(); return; }
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
-  if (act === "d1"){ setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
+  if (act === "intent" && setup){ const v = a.dataset.v; setup.intent = setup.intent === v ? null : v; introOff = true; render();
+    const c = document.querySelector('.welcome [data-act="intent"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
+  if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
   if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
     const k = a.dataset.k, v = a.dataset.v; d[k] = k === "goal" ? v : +v; setup.err = ""; render(); return; }
   if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
@@ -5379,6 +5451,7 @@ document.addEventListener("click", ev => {
       const typed = Array.from(document.querySelectorAll(".setup input[id], .setup select[id]")).filter(f => !/^(radio|checkbox)$/.test(f.type)).map(f => [f.id, f.value]);
       render(); typed.forEach(([id, val]) => { const f = document.getElementById(id); if (f && !/^(radio|checkbox)$/.test(f.type)) f.value = val; });
       const el = $("#s-err"); if (el) el.scrollIntoView({block:"center"}); return; } }
+    if (setup.step === -1) intentApply(setup);   // Quick start chip: pre-select an exact goal on question 1, nothing else
     setup.err = ""; setup.resumed = false; setup.step++;
     // funnel question 4 (Nov 17): remember the furthest setup step a member reached, so we can see where people stop
     if (mode === "account" && !plan && setup.step >= 1) api("POST", "/api/account/setup-step", {step: setup.step}).catch(() => {});
@@ -6031,7 +6104,7 @@ let splashReady = !token;
 function hideSplash(){
   const el = document.getElementById("splash"); document.documentElement.style.background = ""; if (!el || el.classList.contains("out")) return;
   const wait = Math.max(0, 1450 - (performance.now() - (window.__splashAt || 0)));
-  setTimeout(() => { el.classList.add("out"); el.addEventListener("animationend", () => el.remove(), {once: true}); setTimeout(() => el.remove(), 700); }, wait);
+  setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", () => el.remove(), {once: true}); setTimeout(() => el.remove(), 700); }, wait);
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
