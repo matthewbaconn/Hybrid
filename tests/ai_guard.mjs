@@ -99,7 +99,8 @@ try {
   A.sql("INSERT INTO ai_usage (user_id, day, count) VALUES ('" + q.id + "', '" + day + "', 30)");
   r = await tried(() => food(q.token));
   ok(r.status === 429 && r.calls === 0, "the 31st food read of the day is refused with no AI call (" + r.status + ", " + r.calls + ")");
-  A.sql("INSERT INTO ai_usage (user_id, day, count) SELECT '" + q.id + "', 'ask:' || '" + day + "', 40");
+  // the coach's daily count is keyed by the member's local date (default America/New_York), not the UTC date
+  A.sql("INSERT INTO ai_usage (user_id, day, count) SELECT '" + q.id + "', 'ask:' || '" + new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date()) + "', 40");
   r = await tried(() => ask(q.token));
   ok(r.status === 429 && r.calls === 0, "the 41st coach question is refused with no AI call (" + r.status + ", " + r.calls + ")");
 
