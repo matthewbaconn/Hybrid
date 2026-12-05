@@ -140,6 +140,12 @@ what the change is, and then when I say yes, it should go right away ... I want 
   at most 200 changed lines there, touching no `NEW_ID`/`NEWS`/`PREVIEW` line and not NEEDS MATTHEW, merges at the
   next hourly run after the gate's independent test, like an undo. Only add that line when he actually asked for the
   fix in his own words. Anything else public (features, website, emails, `api/`, migrations) still waits for his yes.
+- Builds he asked for in chat and already saw there skip his yes too (Matthew, Dec 3, 2026: "any changes I explicitly ask
+  for get approved without me having to approve again"; vesper-relay tools/ship_gate.py `asked_build`, once #420 is
+  installed): a `claude/asked-<name>` branch whose body has `Matthew asked: "<his words>"` (in quotes) and
+  `Seen in chat: <what he was shown>`, merges at the next hourly run after the gate's independent test, app and `api/`
+  included. Still held for his yes: NEEDS MATTHEW, migrations, `.github/`, `home/`, `mail/`, `brand/`, secrets files,
+  and more than 800 changed lines. Only use it when he really asked and really saw it in chat.
 
 **Going live: tell Matthew, and let him undo it (Matthew, Nov 18, 2026: "I should be notified when things go live
 and what they are and I should be allowed to say something like 'I don't like that' or take that back or undo that")**
