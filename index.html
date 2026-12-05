@@ -902,9 +902,11 @@ button:active,.opt input:active + span{transform:scale(.96)}
 @keyframes wi-bolt{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.wi-run .wi,.top:has(+ .wi-run) .mark path{animation:none}.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:1}.wi-chip{transition:none}}
 @media (hover:hover) and (pointer:fine){.welcome .btn.go:hover:not(:disabled){background:#A52F35}}
-/* Works with: one muted line, bare white logos at one height. mix-blend-mode: screen drops Garmin's own black field on the dark page. */
+/* Connects to: a muted label, then the bare white logos at one height on their own centred row (they wrap as whole logos, centred, at 360px).
+   mix-blend-mode: screen drops Garmin's own black field on the dark page. */
 .setup>.ww{margin:6px 0 14px}
-.ww{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:20px 0 20px;font-size:13px;color:var(--muted)}
+.ww{display:grid;justify-items:center;gap:10px;margin:20px 0 20px;font-size:13px;color:var(--muted);text-align:center}
+.ww-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px;max-width:100%}
 .ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
@@ -990,6 +992,8 @@ a.scard{text-decoration:none;color:var(--ink)}
 .view > .sec-t{padding-top:10px;font-size:28px;letter-spacing:-.03em}
 /* Dec 5: the full-width submit button on the sign-up, log-in and reset forms ran edge to edge, because the 20px side padding above is padding, not margin, and a button paints its background under its padding. Margin keeps it level with the inputs. */
 #authform > .btn.block{width:auto;margin-inline:20px}
+/* The Founding 100 banner on the welcome and sign-up screens ran edge to edge for the same reason; margin insets it to the buttons' edges. */
+.view > .fbanner{margin-inline:20px}
 /* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
 #authform > .btn.primary{background:#BE383E}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
@@ -4852,14 +4856,16 @@ const APPS = [
    Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
 const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg"};
 const SOON = ["polar", "suunto", "wahoo"];
-/* "Works with" line: bare white logos inline, one height. Garmin's tag only ships on its own black field, so it is shown with
-   mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
+/* "Connects to" line: a short label, then the bare white logos at one height on their own centred row, so a 360px phone wraps
+   them as whole logos under the label rather than mid-line. The label isn't "Works with", so it never reads "Works with ... Compatible
+   with Strava"; Strava's "Compatible with Strava" logo is its required wording and stays as it is. Garmin's tag only ships on its own
+   black field, so it is shown with mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
 function worksWith(){
-  return '<p class="ww"><span>Works with</span>' +
+  return '<p class="ww"><span class="ww-l">Connects to</span><span class="ww-row">' +
     '<img class="ww-s" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
-    '<b>Oura</b></p>';
+    '<b>Oura</b></span></p>';
 }
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
@@ -4874,7 +4880,7 @@ function healthHtml(){
   const ah = healthLink && healthLink.on;
   const direct = st +
     (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
-      : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
+      : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
     card(A("apple-health"), ah ? "Linked · sleep, resting heart rate and HRV from your iPhone" : "Sleep, resting heart rate and HRV from your iPhone", SHORTCUT_URL ? (ah ? pill("Linked", "on") : '') : pill("Coming soon", "soon"),
       SHORTCUT_URL && !ah ? '<button class="abtn" type="button" data-act="hlsetup" aria-label="Set up Apple Health">Set up</button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
@@ -4891,7 +4897,6 @@ function healthHtml(){
     (mine.length ? '<p class="sub" style="margin-top:6px">Workouts, sleep and recovery from these feed your readiness score and workout checks. The AI coach doesn\'t read them for now.</p>' : '') +
     (vs ? '<h3>Works through Strava</h3>' + vs : '') +
     (vh ? '<h3>Works through Apple Health</h3>' + vh : '') +
-    (garmin.available && !garmin.connected && mode === "account" ? '<p class="sub" style="margin-top:6px">After you connect Garmin, you choose whether the AI coach may read its data.</p>' : '') +
     '<p class="sub" style="margin-top:6px">Linking a watch to Strava: in the Strava app, open Settings → Applications, Services, and Devices.</p></div>';
 }
 function healthSteps(){
