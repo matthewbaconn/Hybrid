@@ -3,7 +3,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
-import { track, reportError } from "./growth_tools.mjs";
+import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, accountKey } from "./security.mjs";
@@ -451,10 +451,13 @@ function garminCallback(env, raw, type){
     const u = new URL(String(raw || "")), base = new URL(env.GARMIN_API || GARMIN_API);
     if (u.origin !== base.origin || u.pathname !== "/wellness-api/rest/" + type) return null;
     const a = +u.searchParams.get("uploadStartTimeInSeconds"), b = +u.searchParams.get("uploadEndTimeInSeconds");
-    if (!(a > 0 && b > a && b - a <= 86400) || b < Date.now() / 1000 - 7200) return null;   // a window that ended over 2 hours ago is old news: the default window is used instead
     // Dec 4 (incident fail-garmin_push): Garmin's ping callbackURL carries a one-time pull "token"; Garmin refuses a pull
     // for that window without it, so it is the one extra parameter kept (plain characters only, re-encoded)
     const t = u.searchParams.get("token"), tok = t && /^[A-Za-z0-9._~-]{1,256}$/.test(t) ? "&token=" + encodeURIComponent(t) : "";
+    // a window without a token that ended over 2 hours ago is old news: the default window is used instead. Dec 5 (incident
+    // fail-garmin_push, follow-up): a window WITH Garmin's token is kept for up to 7 days, because dropping it (a ping Garmin
+    // delivered late or retried) sent a token-less default-window pull that Garmin refuses, so that data never arrived
+    if (!(a > 0 && b > a && b - a <= 86400) || b < Date.now() / 1000 - (tok ? 7 * 86400 : 7200)) return null;
     return base.origin + u.pathname + "?uploadStartTimeInSeconds=" + Math.floor(a) + "&uploadEndTimeInSeconds=" + Math.floor(b) + tok;
   } catch(e){ return null; }
 }
@@ -462,7 +465,11 @@ async function garminPull(env, link, type, cb){
   const end = Math.floor(Date.now() / 1000), url = cb || (env.GARMIN_API || GARMIN_API) + "/wellness-api/rest/" + type + "?uploadStartTimeInSeconds=" + (end - 86000) + "&uploadEndTimeInSeconds=" + end;
   const tok = await garminToken(env, link);
   const r = await fetch(url, {headers: {Authorization: "Bearer " + tok}, redirect: "manual", signal: AbortSignal.timeout(15000)});
-  if (!r.ok){ await logEvent(env, "garmin_push", r.status === 403 || r.status === 412 || r.status === 409, "pull " + type + " " + r.status); return []; }
+  // Dec 5 (incident fail-garmin_push, follow-up): Garmin answers 400 to a pull that carries no one-time pull token (a ping
+  // with no usable callbackURL, or a forged one). Nothing is lost (Garmin would not hand that data over either way), so it is
+  // noted as "missing token", not counted as a failed push; a refused pull that DID carry Garmin's token still counts.
+  const pulled = /[?&]token=/.test(url);
+  if (!r.ok){ await logEvent(env, "garmin_push", r.status === 403 || r.status === 412 || r.status === 409 || (!pulled && r.status === 400), "pull " + type + " " + r.status + (pulled ? "" : " missing token")); return []; }
   const txt = await r.text(); if (txt.length > GARMIN_PUSH_MAX) return [];
   let arr = null; try { arr = JSON.parse(txt); } catch(e){}
   return Array.isArray(arr) ? arr.filter(x => x && typeof x === "object").slice(0, 300).map(x => ({...x, userId: link.garmin_user_id})) : [];
@@ -1504,6 +1511,12 @@ async function mailSig(env, uid){ return (await sha256("unsub:" + uid + ":" + (e
 const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev";
 async function sendUpdate(env, owner, subject, message, test){
   const list = test ? [owner] : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results;
+  // Matthew always gets his own copy of every member email, exactly as members get it (Dec 4, 2026: "always send me
+  // one too, just so i can see it"), even if his own account is unsubscribed. Never twice.
+  if (!test){
+    const own = await ownerId(env);
+    if (own && !list.some(u => u.id === own)){ const o = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first(); if (o) list.push(o); }
+  }
   const esc2 = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const linkify = t => t.replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" style="color:#800000">' + u + '</a>');
   const addr = env.MAIL_ADDRESS || "";
@@ -1548,13 +1561,18 @@ async function outbox(env){
 }
 /* ---------- weekly member email, written and sent by the Worker (Matthew, Nov 23, 2026: "Can we start sending these
    from the cloud? From one of the workers" -> option 1, AI-written with a 2-hour hold).
-   Mondays from 10:00 ET: build this week's email from the What's new list (NEWS in index.html: member-facing features
+   Fridays from 10:00 ET (moved from Mondays on Dec 4, 2026, Matthew: "Move it to Fridays"; the first Friday is Dec 11):
+   build this week's email from the What's new list (NEWS in index.html: member-facing features
    that actually shipped, last 7 days, no sex-filtered entries). One Haiku call writes it (no member data goes to the AI,
    only that list and last week's email); a strict check rejects anything off-script, and the fixed template is used
    if the AI is off or fails twice. Matthew gets a [Test] copy with a cancel link and a push; it goes to every member
-   2 hours later unless he cancels. Same id as mail/outbox.json ("<date>-weekly") and the same mail_sent claim, so a
+   2 hours later unless he cancels, and he gets the members' copy too (sendUpdate). Same id as mail/outbox.json ("<date>-weekly") and the same mail_sent claim, so a
    week can never be sent twice. WEEKLY_AUTO="0" switches it off. WEEKLY_NOW and NEWS_URL are for tests only. */
 const IG_URL = "https://www.instagram.com/hybrdrunning/", WEEKLY_HOLD = 2 * 3600e3;
+const WEEKLY_DAY = "Fri", WEEKLY_FIRST = "2026-12-11";
+// Oura and WHOOP were announced to every member in their own email on Dec 4, 2026, so the first Friday email
+// doesn't repeat them even if a What's new entry about them lands that week.
+const WEEKLY_ALREADY_SENT = {re: /\b(oura|whoop)\b/i, through: "2026-12-11"};
 const etParts = t => {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short"})
     .formatToParts(new Date(t)).map(x => [x.type, x.value]));
@@ -1574,18 +1592,24 @@ async function weeklyNews(env, today){
     let e; try { e = JSON.parse(line.trim().replace(/,$/, "")); } catch(x){ continue; }
     if (!Array.isArray(e) || typeof e[1] !== "string" || typeof e[2] !== "string" || e[4] || typeof e[5] !== "string") continue;
     const d = e[5].slice(0, 10);
+    if (d <= WEEKLY_ALREADY_SENT.through && WEEKLY_ALREADY_SENT.re.test(e[1] + " " + e[2])) continue;
     if (d > from && d <= today) out.push({title: e[1].slice(0, 80), how: e[2].slice(0, 400)});
   }
   return out.slice(0, 6);
 }
+// Friday email (Matthew, Dec 4, 2026: "combine the previous monday emails ... with what i just suggested, don't [make]
+// it too long"): what's new in the app first, then the Monday email's thanks, Founding 100 and Instagram in a few lines.
+// Reads in under a minute: WEEKLY_WORDS at most, and the Instagram link is the only link in the text.
+const WEEKLY_WORDS = 140;
 function weeklyTemplate(news, founding){
   for (let n = Math.min(3, news.length); n >= 0; n--){
-    const pick = news.slice(0, n), parts = ["Hey {name},", "Thanks for being part of Mileset and for your support. Big things are coming soon."];
-    if (pick.length) parts.push("New in the app this week:\n\n" + pick.map(x => x.title + ": " + x.how).join("\n\n"));
-    if (founding) parts.push("As a founding member, Mileset is free for you for life. If a friend runs, lifts or races, share Mileset with them before the Founding 100 spots run out.");
-    parts.push("We're on Instagram at " + IG_URL + " for training tips and updates.", "Got an idea or something you'd change? Just reply. I read every one.", "Matthew\nMileset");
+    const pick = news.slice(0, n), parts = ["Hey {name},"];
+    if (pick.length) parts.push("New in Mileset this week:\n\n" + pick.map(x => x.title + ": " + x.how).join("\n\n"));
+    parts.push("Thanks for training with Mileset and for your support. Big things are coming soon.");
+    if (founding) parts.push("Founding members get Mileset free for life. Know someone who trains? Share it before the Founding 100 fills up.");
+    parts.push("Training tips on Instagram: " + IG_URL + "\nGot an idea? Just reply. I read every one.", "Matthew\nMileset");
     const message = parts.join("\n\n");
-    if (wordCount(message) <= 170 || n === 0) return {subject: pick.length ? "New this week: " + pick[0].title : "A quick hello from Mileset", message};
+    if (wordCount(message) <= WEEKLY_WORDS || n === 0) return {subject: pick.length ? "New in Mileset: " + pick[0].title : "A quick hello from Mileset", message};
   }
 }
 // The AI's draft must follow every rule, or it isn't used.
@@ -1594,7 +1618,8 @@ function weeklyCheck(d, news, founding){
   const s = d.subject.trim(), m = d.message.trim().replace(/\r/g, "");
   if (s.length < 3 || s.length > 90 || /[\n*#]/.test(s)) return "subject";
   if (!m.startsWith("Hey {name},") || !m.endsWith("\nMatthew\nMileset")) return "frame";
-  if (wordCount(m) > 170 || wordCount(m) < 50) return "length";
+  if (wordCount(m) > WEEKLY_WORDS || wordCount(m) < 40) return "length";
+  if (news.length && !/^New in Mileset this week:/m.test(m)) return "new";
   if (!m.includes(IG_URL)) return "instagram";
   const bare = (s + "\n" + m).split(IG_URL).join(" ");
   if (/\bMatt\b|hybrd|\*\*|^\s*#|```|\{(?!name\})|https?:\/\//im.test(bare)) return "words";
@@ -1608,12 +1633,13 @@ async function weeklyWrite(env, news, last, founding){
   if (!env.ANTHROPIC_API_KEY || env.WEEKLY_AI === "0") return null;
   const system = "You write Mileset's weekly email to its members, from Matthew, the founder. Mileset is a training app for runners, triathletes, HYROX and hybrid athletes. " +
     "Voice: an experienced endurance coach, warm, practical, direct. Short sentences. No hype words, no fake urgency, no health or medical claims. Plain text only, no markdown, no bullet symbols, no emojis. " +
-    "Rules: start exactly with \"Hey {name},\" (keep {name} as written, once). Thank members for being part of Mileset and for the support. Say big things are coming soon, with no specific promises or dates. " +
-    "Mention 1 to 3 of the new features listed, in plain words, saying where to find them, using ONLY what the list says (no other features, numbers or claims). If the list is empty, mention no features. " +
+    "Rules: start exactly with \"Hey {name},\" (keep {name} as written, once). " +
+    "If the list of new features isn't empty, put them first, right after the greeting: a line that says exactly \"New in Mileset this week:\", then 1 to 3 of them, one short paragraph each saying what it does and where to find it, in plain words, using ONLY what the list says (no other features, numbers or claims). If the list is empty, mention no features. " +
+    "Then, in one or two short sentences, thank members for being part of Mileset and for the support, and say big things are coming soon, with no specific promises or dates. " +
     (founding ? "Mention briefly that founding members get Mileset free for life (the Founding 100) and ask them to share Mileset with a friend before spots run out; never say how many spots are left. "
               : "Do not mention the Founding 100, founding members or anything being free. ") +
     "Include this Instagram link exactly once, as is: " + IG_URL + " . Ask them to reply with any recommendations or ideas. Never write any other link. Never write HYBRD or Matt. " +
-    "End with exactly \"Matthew\" then a line \"Mileset\". 90 to 160 words. Use a different subject, opening and angle from last week's email. " +
+    "End with exactly \"Matthew\" then a line \"Mileset\". 60 to " + WEEKLY_WORDS + " words in all, so it reads in under a minute. Use a different subject and angle from last week's email. " +
     "Reply with only a JSON object: {\"subject\": \"...\", \"message\": \"...\"} using \\n for line breaks and a blank line between paragraphs.";
   const user = JSON.stringify({new_features: news, last_week: last || null});
   for (let i = 0; i < 2; i++){
@@ -1631,8 +1657,8 @@ async function weeklyWrite(env, news, last, founding){
 async function weeklyAuto(env){
   if (env.WEEKLY_AUTO === "0" || !env.RESEND_API_KEY) return;
   const t = weeklyNow(env), et = etParts(t), iso = new Date(t).toISOString();
-  // 1. Monday from 10:00 ET: write this week's draft, once
-  if (et.weekday === "Mon" && et.hm >= "10:00"){
+  // 1. Friday from 10:00 ET (from Dec 11, 2026): write this week's draft, once
+  if (et.weekday === WEEKLY_DAY && et.date >= WEEKLY_FIRST && et.hm >= "10:00"){
     const id = et.date + "-weekly";
     const have = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM weekly_drafts WHERE id = ?1) + (SELECT COUNT(*) FROM mail_sent WHERE id = ?1) AS n").bind(id).first();
     if (!have.n){
@@ -1767,7 +1793,10 @@ async function route(req, env, path, ctx){
     if (ctx && !/@example\.com$/.test(email)){
       ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
       ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
-      ctx.waitUntil(track(env, "signed_up", id, {src}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
+      // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
+      const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
+      ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
+      if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }
@@ -2159,6 +2188,15 @@ async function route(req, env, path, ctx){
       .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
     return {ok: true};
   }
+  if (M === "POST" && path === "/api/first-run"){
+    // First run steps (Dec 4): a signed-out visitor reached one step of the first run. Goes to PostHog (off until POSTHOG_KEY) under a
+    // hashed random id the browser made; nothing is stored here. Same rate limit as guest steps. Unknown steps, variants or ids are dropped quietly.
+    await limit(env, "frstep:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req).catch(() => ({})), v = String(b.variant || ""), st = String(b.step || "");
+    if (!FR_VARIANTS.includes(v) || !FR_STEP_NAMES[v].includes(st) || !/^[a-f0-9]{32}$/.test(String(b.id || ""))) return {ok: true};
+    if (ctx) ctx.waitUntil(trackFirstRun(env, b.id, st, v, guestSrc(b.src)));
+    return {ok: true};
+  }
   if (M === "POST" && path === "/api/report"){
     // works signed in or not (sample runner too)
     await limit(env, "report:" + (req.headers.get("CF-Connecting-IP") || "x"));
@@ -2321,7 +2359,12 @@ async function route(req, env, path, ctx){
   if (M === "PUT" && path === "/api/done"){
     const b = await body(req), key = String(b.key || "");
     if (!/^\d{4}-\d{2}-\d{2}-\d{1,2}$/.test(key)) throw new HttpError(400, "Bad session.");
-    if (b.done) await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(user.id, key).run();
+    if (b.done){
+      // first workout checked off in the app (Dec 4): one PostHog event with the first-run variant, nothing else (api/growth_tools.mjs)
+      const first = ctx && !/@example\.com$/.test(user.email || "") ? !(await env.DB.prepare("SELECT 1 AS n FROM done WHERE user_id = ? LIMIT 1").bind(user.id).first()) : false;
+      await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(user.id, key).run();
+      if (first) ctx.waitUntil(track(env, "first_workout", user.id, {variant: b.variant}));
+    }
     else await env.DB.prepare("DELETE FROM done WHERE user_id = ? AND key = ?").bind(user.id, key).run();
     return {ok: true};
   }
