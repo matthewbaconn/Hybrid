@@ -3793,14 +3793,21 @@ function greeting(p, w){
 const D_CHEV = '<svg class="dc" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1 1 6 6-6 6"/></svg>';
 /* The effort bar is drawn only from the session's real steps ([text, miles, pace key]): a warm-up, the main part and a
    cool-down, each as wide as its miles. "6 × 800 m at threshold, 90 s rest" becomes six hard blocks with five easy gaps.
-   Heights say effort, colours are the step's zone (--z1 to --z5). No steps with miles (strength, swim, bike, walk-run, race): no bar, nothing is made up. */
-const EFFORT_H = {E: .7, L: .8, M: .85, H: .9, T: .92, I: 1, G: 1}, EFFORT_Z = {E: 1, L: 2, M: 3, H: 3, T: 4, G: 4, I: 5}, EFFORT_NAME = {E: "Easy", L: "Long, easy", M: "Marathon pace", H: "Half pace", T: "Threshold", I: "Fast", G: "Goal pace"};
+   Heights say effort, colours are the step's zone (--z1 to --z5). Short reps given only in time ("8 × 15 s hill sprints",
+   "6 × 20 s strides") are drawn from their time, at a nominal 10 min a mile. No steps with miles (strength, swim, bike,
+   walk-run, race), or a step with zero or negative miles: no bar, nothing is made up. The main part is named after its
+   hardest pace ("Easy to threshold"). tests/effort_bar.mjs walks every session plan.js builds. */
+const EFFORT_H = {E: .7, L: .8, M: .85, H: .9, T: .92, I: 1, R: 1, G: 1}, EFFORT_Z = {E: 1, L: 2, M: 3, H: 3, T: 4, G: 4, I: 5, R: 5},
+  EFFORT_NAME = {E: "Easy", L: "Long, easy", M: "Marathon pace", H: "Half pace", T: "Threshold", I: "Fast", R: "Fast", G: "Goal pace"};
 function effortBar(s){
   if (!s || !["easy", "long", "workout"].includes(s.type) || !Array.isArray(s.steps)) return '';
+  if (s.steps.some(x => Array.isArray(x) && typeof x[1] === "number" && !(x[1] > 0))) return '';
   const st = s.steps.filter(x => Array.isArray(x) && x[1] > 0 && x[2] && EFFORT_H[x[2]]);
   if (!st.length) return '';
   const wu = st.filter(x => /^warm/i.test(x[0])), cd = st.filter(x => /^(cool|easy to finish|finish easy)/i.test(x[0])), main = st.filter(x => wu.indexOf(x) < 0 && cd.indexOf(x) < 0);
   if (!main.length) return '';
+  /* reps in seconds with no miles: hill sprints and strides, drawn from their time */
+  const quick = s.steps.map(x => Array.isArray(x) && !(x[1] > 0) ? /^(?:Finish with )?(\d+) × (\d+) s (hill sprints|strides)/i.exec(x[0]) : null).filter(Boolean)[0];
   const sum = a => a.reduce((t, x) => t + x[1], 0), blk = (w, h, cls) => '<i class="' + cls + '" style="flex:' + w.toFixed(3) + ';height:' + Math.round(h * 100) + '%"></i>';
   const restMi = (txt, hard) => { const t = String(txt || ""), seg = t.split(",")[1] || t.split(" / ")[1] || ""; let m;
     if ((m = /(\d+(?:\.\d+)?)\s*m\b(?!i)/.exec(seg))) return Math.max(.04, +m[1] / 1609);
@@ -3816,17 +3823,23 @@ function effortBar(s){
       let out = ""; for (let k = 0; k < n; k++){ out += blk(each, EFFORT_H[x[2]], ec(x[2])); if (k < n - 1) out += blk(gap, .35, "rec z1"); }
       return {mi: x[1] + gap * (n - 1), html: out};
     }
-    if (!label) label = EFFORT_NAME[x[2]] || "Main";
-    const calm = main.length === 1 && !wu.length && !cd.length && EFFORT_Z[x[2]] <= 2;   // a steady easy or long run: low effort the whole way
+    const calm = main.every(y => EFFORT_Z[y[2]] <= 2) && !wu.length && !cd.length;   // a steady easy or long run: low effort the whole way
     return {mi: x[1], html: blk(x[1], calm ? .4 : EFFORT_H[x[2]], ec(x[2]))};
   });
-  const ks = main.map(x => x[2]).filter((k, j, a) => a.indexOf(k) === j);   // a run that builds (easy, then steady) names both parts
-  if (main.length > 1 && ks.length > 1 && !/ × /.test(label)) label = (EFFORT_NAME[ks[0]] || "Main") + " to " + (EFFORT_NAME[ks[ks.length - 1]] || "").toLowerCase();
-  const grp = (mi, html, name) => '<div class="eg" style="flex:' + mi.toFixed(3) + '"><div class="eb">' + html + '</div><span><b>' + name + '</b></span></div>';
+  if (!label){   /* named by the hardest pace; a run that builds (easy, then steady) says both: "Easy to threshold" */
+    const hard = main.reduce((a, x) => EFFORT_H[x[2]] > EFFORT_H[a[2]] ? x : a, main[0]), first = main[0];
+    label = EFFORT_Z[hard[2]] > EFFORT_Z[first[2]] ? (EFFORT_Z[first[2]] <= 2 ? "Easy" : EFFORT_NAME[first[2]]) + " to " + EFFORT_NAME[hard[2]].toLowerCase() : EFFORT_NAME[hard[2]];
+  }
+  const grp = (mi, html, name, edge) => '<div class="eg"' + (edge ? ' data-edge="1"' : '') + ' style="flex:' + mi.toFixed(3) + '"><div class="eb">' + html + '</div><span><b>' + name + '</b></span></div>';
   let out = '';
-  if (wu.length) out += grp(sum(wu), blk(1, .4, "wc z" + EFFORT_Z[wu[0][2]]), "Warm-up");
+  if (wu.length) out += grp(sum(wu), blk(1, .4, "wc z" + EFFORT_Z[wu[0][2]]), "Warm-up", 1);
   out += grp(mainBars.reduce((t, b) => t + b.mi, 0), mainBars.map(b => b.html).join(""), esc(label));
-  if (cd.length) out += grp(sum(cd), blk(1, .4, "wc z" + EFFORT_Z[cd[0][2]]), "Cool-down");
+  if (quick){
+    const n = Math.min(12, +quick[1]), each = +quick[2] / 600, gap = /hill/i.test(quick[3]) ? 75 / 600 : 45 / 600;
+    let h = ""; for (let k = 0; k < n; k++){ h += blk(each, EFFORT_H.R, "z5"); if (k < n - 1) h += blk(gap, .35, "rec z1"); }
+    out += grp(n * each + (n - 1) * gap, h, /hill/i.test(quick[3]) ? "Hill sprints" : "Strides", 1);
+  }
+  if (cd.length) out += grp(sum(cd), blk(1, .4, "wc z" + EFFORT_Z[cd[0][2]]), "Cool-down", 1);
   return '<div class="effort" aria-hidden="true">' + out + '</div>';
 }
 function heroTitle(t){ const m = /^(.*?) · ([^·]+)$/.exec(t); return m ? esc(m[1]) + '<span>' + esc(m[2]) + '</span>' : esc(t); }
@@ -4988,14 +5001,15 @@ function render(){
   countUp(); fitEffort();
 }
 /* Effort bar labels: the first sits flush left, the last flush right, the rest centred under their block. Where two would
-   touch (narrow phones, short warm-ups), the one under the smaller block is dropped. */
+   touch (narrow phones, short warm-ups), the one under the smaller block is dropped; a warm-up, cool-down or sprints label
+   under a block narrower than 56 px is dropped too, so it never spills past its segment. */
 function fitEffort(){
   app.querySelectorAll(".tdy .effort").forEach(ef => {
     const g = [...ef.querySelectorAll(".eg")]; g.forEach(e => e.querySelector("span").classList.remove("ehide"));
     const w = e => parseFloat(e.style.flex) || 0, r = e => e.querySelector("span b").getBoundingClientRect();
     const bx = ef.getBoundingClientRect();
     for (let k = 0; k < g.length; k++){ const sp = g[k].querySelector("span"); if (sp.classList.contains("ehide")) continue;
-      const a = r(g[k]); if (a.left < bx.left - .5 || a.right > bx.right + .5){ sp.classList.add("ehide"); continue; }
+      const a = r(g[k]); if (a.left < bx.left - .5 || a.right > bx.right + .5 || (g[k].dataset.edge && g[k].getBoundingClientRect().width < 56)){ sp.classList.add("ehide"); continue; }
       for (let j = k + 1; j < g.length; j++){ const sj = g[j].querySelector("span"); if (sj.classList.contains("ehide")) continue;
         if (r(g[j]).left < a.right + 8){ (w(g[j]) < w(g[k]) ? sj : sp).classList.add("ehide"); if (sp.classList.contains("ehide")) break; }
         else break; } }
