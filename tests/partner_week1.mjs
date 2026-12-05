@@ -46,7 +46,8 @@ try {
   t(/Training with someone\?/.test(txt) && /3 workouts done/.test(txt), "3rd workout: Training with someone? card (" + txt.replace(/\s+/g, " ").slice(0, 90) + ")");
   t(/83 Founding 100 spots left/.test(txt) && /free for life/.test(txt) && /Matthew reviews yours/.test(txt), "it says the real spots left and the plan-review reward");
   t((await p.$$(".invc")).length === 1, "only one invite card on Today (the general one steps aside)");
-  const order = await p.evaluate(() => { const a = document.querySelector(".pmc"), t = document.querySelector(".tgrid"); return !!(a && t && (a.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+  // the Dec 5 Today has no tile grid any more: the ask comes after today's workout card
+  const order = await p.evaluate(() => { const a = document.querySelector(".pmc"), w = document.querySelector(".tdy .hero, .tdy .hero2, .hero"); return !!(a && w && (w.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)); });
   t(order, "the ask sits above the tiles, right after today's workout");
   await shot(p, "partner-card.png");
   await p.click(".pmc [data-act=pmsend]"); await p.waitForTimeout(600);
