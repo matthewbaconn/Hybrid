@@ -6032,12 +6032,13 @@ function healthHtml(){
 function healthSteps(){
   /* Dec 5, Phase 1 (Matthew: "start phase 1, im keeping it a web app for now"). Apple Health only opens to an app on the phone, so a Shortcut
      carries it. Health data is locked while the phone is locked, so the daily run is set for when it's usually unlocked. */
-  const daily = '<li>Make it daily. In the Shortcuts app tap <b>Automation</b>, then <b>+</b>. Pick <b>Alarm</b> and <b>Is Stopped</b>, or <b>Time of Day</b> at about 9:30 AM. Choose <b>Run Immediately</b>, then add <b>Run Shortcut</b> and pick ' + esc(SHORTCUT_NAME) + '.</li>';
+  const daily = '<li>Make it daily. In the Shortcuts app tap <b>Automation</b>, then <b>+</b>. Pick <b>Alarm</b> and <b>Is Stopped</b>, or <b>Time of Day</b> at about 9:30 AM. Choose <b>Run Immediately</b>.</li>' +
+    '<li>Add a <b>Text</b> action and paste your code into it. Then add <b>Run Shortcut</b> and pick ' + esc(SHORTCUT_NAME) + '.<button class="btn block" style="margin-top:10px" type="button" data-act="hkcopy">Copy my code</button></li>';
   const why = '<p class="sub">Your iPhone keeps Health locked until you unlock it, so a 6 AM run would find nothing. When your alarm stops, or mid-morning, works every day.</p>';
-  if (SHORTCUT_URL) return '<p class="sub">Sleep, resting heart rate, HRV, weight and steps come in via an iPhone Shortcut. Nothing to type.</p>' +
+  if (SHORTCUT_URL) return '<p class="sub">Sleep, resting heart rate, HRV, weight and steps come in via an iPhone Shortcut. Set it up once, in about two minutes.</p>' +
     '<ol class="steps-plain"><li>Add the Apple Health shortcut. It\'s one tap.<a class="btn primary block" style="margin-top:10px" href="' + esc(SHORTCUT_URL) + '" target="_blank" rel="noopener">Get the shortcut</a></li>' +
     '<li>Come back and tap Sync. The first time, allow Health access.<button class="btn block" style="margin-top:10px" type="button" data-act="hsync">Sync from Apple Health</button></li>' + daily + '</ol>' + why +
-    '<p class="sub">Garmin watch? Turn on Apple Health in Garmin Connect under Connected Apps.</p>';
+    '<p class="sub">Keep your code to yourself. It only sends your numbers to Mileset. Garmin watch? Turn on Apple Health in Garmin Connect under Connected Apps.</p>';
   if (!healthKey) return '<p class="sub">This is on. To see the steps again, make a new link (your old one stops working).</p><button class="btn primary block" type="button" data-act="hlmake">New link</button><button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn it off</button>';
   return '<ol class="steps-plain">' +
     '<li>Copy your link.<input id="hl-url" readonly value="' + esc(API + "/api/import?key=" + healthKey) + '" aria-label="Your link"><button class="btn primary block" type="button" data-act="hlcopy">Copy link</button></li>' +
@@ -6886,6 +6887,8 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "hsync"){ healthSync().catch(e => toast(e.message)); return; }
+  if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
+    try { await navigator.clipboard.writeText(k); toast("Code copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Sync from Apple Health first, then try again."); } })().catch(e => toast(e.message)); return; }
   if (act === "hlsetup"){ go("set-health"); return; }
   if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
