@@ -27,7 +27,7 @@ async function page(share){
     if (u.pathname === "/api/me") return r.fulfill({json: me});
     if (u.pathname === "/api/founding") return r.fulfill({json: {left}});
     if (u.pathname === "/api/settings" && r.request().method() === "PUT"){ const j = JSON.parse(r.request().postData() || "{}"); if (j.pm) pmPut.push(j.pm); return r.fulfill({json: {settings: {pm: j.pm}}}); }
-    if (u.pathname === "/api/invites") return r.fulfill({json: {joined: have, plan: have, reward: {have, need: 2, earned: have >= 2, requested: null}}});
+    if (u.pathname === "/api/invites") return r.fulfill({json: {joined: have, plan: have, week: 0, weeks: [], reward: {have, need: 2, earned: have >= 2, requested: null}}});
     return r.fulfill({json: {ok: true}});
   });
   await ctx.addInitScript(sh => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){}
@@ -57,6 +57,16 @@ try {
   t(/^sent /.test(await p.evaluate(() => localStorage.getItem("hy-pm"))), "sent is remembered");
   t(pmPut.join(",") === "shown,sent", "the server is told: shown once, then sent (" + pmPut.join(",") + ")");
   await shot(p, "partner-after-send.png");
+  // Task #29 (Dec 5): every invite link carries ?src=invite-<surface> beside ?ref=
+  await p.click(".invc [data-act=invite]"); await p.waitForTimeout(400);
+  let sh = await p.evaluate(() => window.__shared.slice(-1)[0] || "");
+  t(/\?ref=abcdef12&src=invite-today$/.test(sh), "Today invite card shares ?ref=&src=invite-today (" + sh.slice(-40) + ")");
+  await p.click(".invc [data-scr=invites]"); await p.waitForSelector(".invurl"); await p.waitForTimeout(300);
+  const shown = await p.$eval(".invurl", e => e.innerText);
+  t(/\?ref=abcdef12&src=invite-copy$/.test(shown), "Your invite link shows ?ref=&src=invite-copy (" + shown.slice(-40) + ")");
+  await p.click("[data-act=invite][data-from=page]"); await p.waitForTimeout(400);
+  sh = await p.evaluate(() => window.__shared.slice(-1)[0] || "");
+  t(/\?ref=abcdef12&src=invite-page$/.test(sh), "Your invite link > Share sends src=invite-page (" + sh.slice(-40) + ")");
   await open(p, base({done: days(5)}));
   t(!(await p.$(".pmc")), "reopened with more workouts: never asked twice");
   await ctx.close();

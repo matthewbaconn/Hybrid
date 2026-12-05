@@ -5725,7 +5725,7 @@ function settingsScreen(k){
     (plan ? row("", "Pause my plan", HP.pauseOn(plan, TODAY) ? 'Paused until ' + fmtD(HP.pauseOn(plan, TODAY).to) : 'Sick, hurt or away: rest days, then an easy week back', "moon", "pauseopen") : '') +
     row("set-hr", "Heart rate zones", hrSummary(), "heart") + row("set-run", "Running", (plan ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + 'Usual run time ' + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
   const card = (to, title, sub, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<div><b>' + title + '</b><span>' + sub + '</span></div><i>' + (icon ? ic(icon) : '›') + '</i></button>';
-  const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"') : '';
+  const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"').replace('data-act="invite"', 'data-act="invite" data-from="settings"') : '';
   const helpCard = card("set-help", "Help and support", "Report a problem, how Mileset works, health and safety, terms and privacy");
   const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · run time' : 'Goal, heart rate zones and run time');
   if (k === "settings"){
@@ -6332,7 +6332,7 @@ function renderMore(){
   a += '<a class="scard" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="mi">' + ic("bolt") + '</i><div><b>HYROX calculator</b><span>Run and station splits for your goal time</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
   if (mode === "account") c += card("go", "Crews", "Train with friends. They only see your nickname and weekly total", "user", "crews");
   if (mode === "account" && isOwner) c += card("go", "Members", "Only you see this · who signed up and what they've linked", "user", "members", "hi");
-  if (API) c += card("invite", "Invite a friend", "Send them Mileset. It's free to try", "share");
+  if (API) c += card("invite", "Invite a friend", "Send them Mileset. It's free to try", "share").replace('data-act="invite"', 'data-act="invite" data-from="more"');
   if (API && mode === "account") c += card("go", "Your invite link", "See how many people joined through your link", "bars", "invites");
   c += '<a class="scard" href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener"><i class="mi">' + ic("camera") + '</i><div><b>Follow @hybrdrunning</b><span>Tips, new features and early access news on Instagram</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
   if (plan && mode !== "sample") d += card("wnopen", "What's new", "The latest features and how to use them", "star");
@@ -6365,7 +6365,7 @@ function inviteCard(){
   return '<section class="card invc" style="--tone:var(--accent-2)"><div class="card-h">' + ic("share") + '<span class="lbl">' + (feat.refreward ? 'Bring 2 training partners' : 'Bring a training partner') + '</span><button class="linkbtn r" type="button" data-act="invskip">Not now</button></div>' +
     '<p class="sub">' + fspots + ' Founding 100 spot' + (fspots === 1 ? '' : 's') + ' left. Anyone who joins before Jan 1 gets Mileset free for life, like you.</p>' +
     (rw ? rewardHtml(rw) : '') +
-    '<button class="btn primary block" type="button" data-act="invite">' + ic("share") + 'Send an invite</button>' +
+    '<button class="btn primary block" type="button" data-act="invite" data-from="today">' + ic("share") + 'Send an invite</button>' +
     '<button class="linkbtn" type="button" data-act="go" data-scr="invites" style="justify-self:center">See who joined through your link</button></section>';
 }
 /* Bring a partner after your first week (growth move 12, Nov 23): 0 sign-ups have come through invite links, while about
@@ -6449,13 +6449,17 @@ function rewardHtml(r){
   return '<div class="rw form">' + bar + '<label>Anything you want him to look at? (optional)<textarea id="rv-note" maxlength="300" rows="3" placeholder="Your race, a goal, a week that feels off"></textarea></label>' +
     '<button class="btn primary block" type="button" data-act="revsend">Send to Matthew</button></div>';
 }
-function inviteUrl(){ return location.origin + location.pathname + (me && me.id ? "?ref=" + me.id.slice(0, 8) : ""); }
+/* Every invite link carries ?src=invite-<where it was sent from> (Dec 5, task #29) beside ?ref=, so each sign-up through a
+   member's link has a known source by surface: invite-today (Today card), invite-more, invite-settings, invite-page (Your
+   invite link > Share), invite-copy (the link shown and copied there), invite-crew (crew invite). ref-week1 stays on the
+   partner ask. The API still files a bare ?ref= (older links) as src=invite. */
+function inviteUrl(tag){ return location.origin + location.pathname + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=" + (tag || "invite-copy"); }
 function invitesHtml(){
   if (!inv || inv.stale){ if (!inv || !inv.busy){ inv = {busy: true, d: inv && inv.d}; api("GET", "/api/invites").then(j => { inv = {d: j}; if (scr === "invites") render(); }).catch(e => { inv = {err: e.message}; if (scr === "invites") render(); }); } }
   const d = inv && inv.d;
   let h = '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("share") + '<span class="lbl">Your link</span></div>' +
-    '<p class="sub">Anyone who signs up from this link counts as joined through you.</p><div class="code invurl">' + esc(inviteUrl()) + '</div>' +
-    '<div class="row2"><button class="btn primary" type="button" data-act="invite">' + ic("share") + 'Share</button><button class="btn" type="button" data-act="invcopy">Copy link</button></div></section>';
+    '<p class="sub">Anyone who signs up from this link counts as joined through you.</p><div class="code invurl">' + esc(inviteUrl("invite-copy")) + '</div>' +
+    '<div class="row2"><button class="btn primary" type="button" data-act="invite" data-from="page">' + ic("share") + 'Share</button><button class="btn" type="button" data-act="invcopy">Copy link</button></div></section>';
   if (inv && inv.err && !d) return h + '<section class="card"><p class="sub">Couldn\'t load your stats: ' + esc(inv.err) + '</p></section>';
   if (!d) return h + '<section class="card">' + skBox("Loading your stats", 3) + '</section>';
   if (d.reward) h += '<section class="card" style="--tone:var(--accent-2)"><div class="card-h"><span class="lbl">Your plan review</span></div>' + rewardHtml(d.reward) + '</section>';
@@ -6685,7 +6689,7 @@ document.addEventListener("click", ev => {
       .catch(e => { feelBusy = null; render(); toast(e.message); });
     return;
   }
-  if (act === "invcopy"){ const u = inviteUrl(); if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied."), () => toast(u)); else toast(u); return; }
+  if (act === "invcopy"){ const u = inviteUrl("invite-copy"); if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied."), () => toast(u)); else toast(u); return; }
   if (act === "q7pick"){ const v = a.dataset.v, k = a.dataset.k === "start" ? "start" : "quit"; q7Now = v; q7Rep = true;
     try { localStorage.setItem("hy-q7", v + " " + k + (me && me.id ? " " + me.id.slice(0, 8) : "")); } catch(e){}
     api("PUT", "/api/settings", {q7: v, q7k: k}).then(j => { uset = j.settings || uset; }).catch(() => {}); render(); return; }
@@ -6708,7 +6712,7 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "invite"){
-    const url = location.origin + location.pathname + (me && me.id ? "?ref=" + me.id.slice(0, 8) : ""), msg = "I've been training with Mileset. It builds a plan for your race, sets your food targets and adjusts when you're tired. Try it free: " + url;
+    const url = inviteUrl("invite-" + (/^(today|more|settings|page)$/.test(a.dataset.from || "") ? a.dataset.from : "link")), msg = "I've been training with Mileset. It builds a plan for your race, sets your food targets and adjusts when you're tired. Try it free: " + url;
     if (navigator.share) navigator.share({title: "Mileset", text: msg}).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Invite copied. Paste it in a text."), () => toast(url));
     else toast(url);
@@ -6785,7 +6789,7 @@ document.addEventListener("click", ev => {
   }
   if (act === "crewshare"){
     const c = crews.find(x => x.id === a.dataset.id); if (!c) return;
-    const msg = "Join my crew \"" + c.name + "\" on Mileset. Open " + location.origin + location.pathname + " and enter code " + c.code + " under Activities, Crews. Crews only see nicknames and weekly totals.";
+    const msg = "Join my crew \"" + c.name + "\" on Mileset. Open " + inviteUrl("invite-crew") + " and enter code " + c.code + " under Activities, Crews. Crews only see nicknames and weekly totals.";
     if (navigator.share) navigator.share({text: msg}).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Invite copied."), () => toast("Code: " + c.code));
     else toast("Code: " + c.code);

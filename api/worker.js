@@ -244,7 +244,7 @@ async function site(req, host, env, ctx){
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
-const GUEST_SRC = ["home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref"];
+const GUEST_SRC = ["home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite"];   // invite-<surface> (Dec 5): member invite links
 function guestSrc(v){
   const t = String(v || "").toLowerCase(); if (!t) return "none";
   const g = (t.match(/^[a-z0-9]+/) || [""])[0];
