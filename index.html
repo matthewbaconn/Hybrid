@@ -950,6 +950,9 @@ a.scard{text-decoration:none;color:var(--ink)}
 .view > .sec-t{padding-top:10px;font-size:28px;letter-spacing:-.03em}
 /* Dec 5: the full-width submit button on the sign-up, log-in and reset forms ran edge to edge, because the 20px side padding above is padding, not margin, and a button paints its background under its padding. Margin keeps it level with the inputs. */
 #authform > .btn.block{width:auto;margin-inline:20px}
+/* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
+#authform > .btn.primary{background:#BE383E}
+@media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
 .view > .hello{padding-top:6px;padding-bottom:0}
 .view > .hello > .wxs,.view > .hello > .racecd{width:calc(100% + 40px);max-width:none;margin-inline:-20px;border-radius:0;border-left:0;border-right:0;padding-inline:20px}
 .view > .hello > .wxs{border-top:1px solid var(--line);border-bottom:0;margin-top:16px;background:transparent}
