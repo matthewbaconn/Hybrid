@@ -1,8 +1,7 @@
 // Offline support (keeps the app shell so it opens instantly) and push notifications.
 const CACHE = "hybrid-v169";
-const FILES = ["./", "./index.html", "./plan.js", "./vendor/leaflet.js", "./vendor/leaflet.css", "./manifest.webmanifest", "./splash/launch-1179x2556.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./brand/compatible-strava-orange.svg", "./brand/geist-mono.woff2"];
-// Precache only files that exist here AND after claude/brand-logos ships (it deletes strava-connect.svg and the garmin-*.png
-// logos): one missing file fails cache.addAll and the whole install. Other logos still cache on first use.
+const FILES = ["./", "./index.html", "./plan.js", "./vendor/leaflet.js", "./vendor/leaflet.css", "./manifest.webmanifest", "./splash/launch-1179x2556.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./brand/compatible-strava-white.svg", "./brand/garmin-tag-on-black.png", "./brand/garmin-connect-tile.png", "./brand/whoop-wordmark-white.svg", "./brand/whoop-puck-white.svg", "./brand/geist-mono.woff2"];
+// Every file listed must exist: one missing file fails cache.addAll and the whole install.
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {

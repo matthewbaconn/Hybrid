@@ -192,7 +192,8 @@ try {
   await ctx.close();
   ({ctx, p, steps} = await open("/index.html?fr=current"));
   const wt = await p.innerText(".welcome");
-  t(/Food targets from your body/.test(wt) && /strength days and food targets/.test(wt), "the current flow's welcome page is unchanged, so the comparison is fair");
+  // Dec 5: the welcome page became the Quick start intro (same buttons, optional "I'm here for" chips); both variants share the same copy
+  t(/Your coach for getting fitter/.test(wt) && /I'm here for/.test(wt) && await p.locator('.welcome .wi-chip[aria-pressed="true"]').count() === 0, "the current flow's welcome page is the Quick start intro with nothing pre-picked");
   t(await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="next"]').count() === 1 && await p.locator('.welcome [data-act="authsignup"]').count() === 1, "the welcome page still has Day 1, Build my free plan, Create account and Log in");
   await p.waitForTimeout(300);
   t(steps.length === 1 && steps[0].step === "door" && steps[0].variant === "current", "current variant sends its own step name (door)");
@@ -210,16 +211,16 @@ try {
   const variantAt = async rnd => { const o = await open("/index.html", {webdriver: false, random: rnd}); const v = await o.p.evaluate(() => localStorage.getItem("hp-fr")), h = await o.p.locator("h2.sec-t, .welcome h1").first().innerText(); await o.ctx.close(); return [v, h]; };
   const [vw, hw] = await variantAt(0.2), [vc, hc] = await variantAt(0.8);
   t(vw === "week" && /first week/.test(hw), "a new visitor with a low draw (0.2 < FR_SPLIT 0.5) gets the new first run");
-  t(vc === "current" && /training plan/.test(hc), "a high draw (0.8) gets the current welcome page");
+  t(vc === "current" && /coach for getting fitter/.test(hc), "a high draw (0.8) gets the current welcome page");
   ({ctx, p} = await open("/index.html", {webdriver: false, random: 0.2})); await p.evaluate(() => { Math.random = () => 0.9; }); await p.reload(); await p.waitForSelector(".setup");
   t(await p.evaluate(() => localStorage.getItem("hp-fr")) === "week" && /first week/.test(await p.locator("h2.sec-t").innerText()), "the variant is assigned once: a reload with a different draw keeps it");
   const fid = await p.evaluate(() => localStorage.getItem("hp-fid")); t(/^[a-f0-9]{32}$/.test(fid), "a random 32-character anonymous id is kept in localStorage, no cookie (" + (await ctx.cookies()).length + " cookies)");
   await ctx.close();
   ({ctx, p, steps} = await open("/index.html", {webdriver: true, random: 0.2}));
-  t(await p.evaluate(() => localStorage.getItem("hp-fr")) === null && /training plan/.test(await p.locator(".welcome h1").innerText()) && steps.length === 0, "automated browsers are never put in the split: current flow, nothing stored, nothing sent");
+  t(await p.evaluate(() => localStorage.getItem("hp-fr")) === null && /coach for getting fitter/.test(await p.locator(".welcome h1").innerText()) && steps.length === 0, "automated browsers are never put in the split: current flow, nothing stored, nothing sent");
   await ctx.close();
   ({ctx, p} = await open("/index.html?fr=current", {webdriver: false, random: 0.2}));
-  t(await p.evaluate(() => localStorage.getItem("hp-fr")) === "current" && /training plan/.test(await p.locator(".welcome h1").innerText()), "?fr=current overrides the draw");
+  t(await p.evaluate(() => localStorage.getItem("hp-fr")) === "current" && /coach for getting fitter/.test(await p.locator(".welcome h1").innerText()), "?fr=current overrides the draw");
   await ctx.close();
   t(/const FR_SPLIT = 0\.5;/.test(fs.readFileSync(path.join(root, "index.html"), "utf8")), "the split is one constant, FR_SPLIT = 0.5 (set it to 1 to give everyone the new flow)");
 

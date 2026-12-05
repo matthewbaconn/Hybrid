@@ -580,8 +580,6 @@ input::placeholder{color:var(--muted);opacity:.8}
 .err{color:var(--crit);font-size:13.5px;min-height:1em}
 .nav{display:flex;gap:10px}
 .nav .btn{flex:1}
-.welcome h1{font:800 34px/1.05 var(--f-display);letter-spacing:-.04em}
-.welcome .lead{font-size:16px;color:var(--muted);max-width:44ch}
 .feat{display:grid;gap:12px;margin:0;padding:0;list-style:none}
 .feat li{display:flex;gap:12px;align-items:flex-start}
 .feat li i{flex:none;width:34px;height:34px;border-radius:5px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
@@ -839,8 +837,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .crewc{cursor:pointer}
 .code{font:700 34px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-align:center;padding:14px;border-radius:8px;background:var(--sunk);user-select:all}
 .code.invurl{font-size:15px;letter-spacing:0;overflow-wrap:anywhere;margin:10px 0}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.invbig{font:800 44px/1.1 var(--f-display);margin:4px 0 12px}.rw{display:grid;gap:8px;margin:10px 0 4px}.rwbar{display:flex;gap:6px}.rwbar i{flex:1;height:8px;border-radius:4px;background:var(--line,#333)}.pm-t{margin:6px 0 4px;font-size:16px;line-height:1.35}.rwbar i.on{background:var(--accent-2,#BE383E)}.invbig+.wkstats{grid-template-columns:repeat(2,minmax(0,1fr))}
-.stbtn{border:0;padding:0;background:none;display:block;justify-self:center;line-height:0;border-radius:6px;transition:transform .08s ease,opacity .12s}.stbtn img{display:block;height:48px;width:auto}.stbtn:active{transform:scale(.97);opacity:.9}.stwrap{padding:0 0 16px;display:grid;border-bottom:1px solid var(--line)}.stbtn:disabled{opacity:.6}
-.cws{display:flex;width:fit-content;align-items:center;background:#fff;border-radius:4px;padding:5px 8px;margin-top:8px;font-style:normal;line-height:0}.cws img{height:10px;width:auto;display:block}
+.stwrap{padding:0 0 16px;display:grid;border-bottom:1px solid var(--line)}
 
 /* settings cards + integrations (Endorphins-style) */
 .scards{display:grid;gap:12px}
@@ -850,25 +847,72 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .scard.hi{border:1.5px solid color-mix(in srgb,var(--accent-2) 70%,transparent);background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 34%,var(--surface)) 0%,color-mix(in srgb,var(--accent) 10%,var(--surface)) 100%)}
 .scard:active{transform:scale(.985)}
 .apps{display:grid;gap:12px}
-.apps h3{font:600 13px var(--f-body);color:var(--muted);margin:14px 4px 0;text-transform:uppercase;letter-spacing:.05em}
 .icard{display:grid;gap:12px;padding:16px 18px;border-radius:12px;background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 8%,var(--surface)) 0%,var(--surface) 70%);border:1px solid rgba(255,255,255,.08)}
 .icard[role=button]{cursor:pointer}.icard[role=button]:active{transform:scale(.985)}
 .icard-r{display:flex;align-items:center;gap:16px}.icard-r>div{flex:1;min-width:0}
 .icard-r b{display:block;font:700 18px/1.2 var(--f-display)}.icard-r>div span{display:block;font-size:13.5px;line-height:1.4;color:var(--muted);margin-top:3px}.icard .atile{display:flex;align-items:center;justify-content:center;margin:0}.icard .atile .ic{display:block;margin:0;flex:none}
 .icard .atile{width:54px;height:54px;border-radius:12px;border:0}.icard .atile .ic{width:26px;height:26px}
-.icard .stbtn{justify-self:stretch}.icard .stbtn img{margin:0 auto}.icard .cws{margin:0 0 0 70px}
 .pill2{flex:none;font-style:normal;font-weight:600;font-size:13.5px;padding:7px 15px;border-radius:999px;border:1.5px solid rgba(255,255,255,.18);color:var(--muted);background:none;white-space:nowrap}
 .pill2.on{border-color:color-mix(in srgb,var(--long) 70%,transparent);color:var(--long);background:color-mix(in srgb,var(--long) 12%,transparent)}
 .pill2.soon{border-color:color-mix(in srgb,var(--work) 55%,transparent);color:var(--work)}
 .pill2.act{border-color:rgba(255,255,255,.3);color:var(--ink)}
 .sub-t{font:700 17px var(--f-display);margin:8px 0 -2px}.hgt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hgt .unit{display:flex;align-items:center;gap:6px;color:var(--muted)}.hgt input{min-width:0;width:100%}
 :root{--walk:#5EEAD4;--cardio:#F472B6}.t-walk{--tc:var(--walk)} .t-cardio{--tc:var(--cardio)}
-.gbadge img{height:11px}.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.gmbtn{display:flex;align-items:center;justify-content:center;gap:9px;width:237px;height:48px;justify-self:center;border:0;border-radius:6px;background:#000;color:#fff;font:600 13px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;transition:transform .08s ease,opacity .12s}
-.gmbtn img{height:15px;width:auto;display:block;margin-top:1px}.gmbtn:active{transform:scale(.97);opacity:.9}.gmbtn:disabled{opacity:.6}
-.icard .gmbtn{justify-self:center}.icard .stbtn img{height:48px}
-.gsrc{height:9px;width:auto;display:block}.src.src-garmin{display:flex;align-items:center;padding:6px 8px}
-.ahbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:237px;height:48px;justify-self:center;border:0;border-radius:6px;background:#fff;color:#111;font:600 13px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;transition:transform .08s ease,opacity .12s}.ahbtn .ic{width:20px;height:20px;color:#FF2D55}.ahbtn:active{transform:scale(.97);opacity:.9}
+/* Devices and apps (Dec 5): compact cards, one quiet button style, logos as footnotes. Tile | text | action; the action sits under the text on a phone and at the right of the row on a wide screen. */
+.icard{grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;padding:14px 16px;border-radius:12px}
+.icard-r{display:contents}.icard-r>.atile{grid-column:1;grid-row:1}.icard-r>div{grid-column:2;grid-row:1}.icard-r>.pill2{grid-column:3;grid-row:1}
+.icard .atile{width:36px;height:36px;border-radius:9px}.icard .atile .ic{width:20px;height:20px}.atile img.brt{padding:0;background:#000}
+.icard-r b{font-size:16px}.icard-r>div span{font-size:13px;margin-top:2px}
+.icx{grid-column:2 / -1;grid-row:2;justify-self:start;display:flex;align-items:center}
+@media (min-width:720px){.icard:not(:has(.pill2)) .icx{grid-column:3;grid-row:1;justify-self:end}}
+.abtn{justify-self:start;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 18px;border-radius:8px;border:1.5px solid #BE383E;background:none;color:var(--ink);font:600 14px/1 var(--f-body);white-space:nowrap;transition:transform .08s ease,background .12s}.abtn:active{transform:scale(.97);background:rgba(190,56,62,.14)}.abtn:disabled{opacity:.6}
+.pill2{padding:4px 12px;font-size:12.5px;border-width:1px}.pill2.on{border-color:rgba(255,255,255,.28);color:var(--ink);background:none}
+.apps h3{font:600 13px var(--f-body);color:var(--muted);margin:14px 4px 0}
+.cws{display:block;background:none;border-radius:0;padding:0;margin:0}.cws img{height:13px;width:auto;display:block}.cwsline{margin:0}.cwsline img{height:13px;width:auto;display:block;margin:0 auto}
+.soonl{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.srcln{margin:2px 0 6px;font-size:12.5px;color:var(--muted)}
+/* Welcome screen (Dec 5): one red action, one outline, text links; fits a 390x844 phone.
+   Quick start intro (Dec 5, approved mockup "3 Quick start"): headline, one line, "I'm here for" chips, then the same buttons.
+   The entrance plays once per browser (hp-intro-seen). Each piece has its own start (--d); --el is how far into the entrance
+   this render is, so a re-render mid-way (the Founding 100 count arriving) carries on instead of starting over. */
+.welcome{gap:0}
+.welcome h1{font:600 clamp(34px,10.3vw,40px)/1.1 var(--f-body);letter-spacing:-.03em;margin-top:30px}
+.welcome .lead{font-size:16px;line-height:1.45;color:var(--muted);max-width:none;margin:14px 0 0;letter-spacing:-.005em}
+.wi-pick{margin-top:30px}
+.wi-pre{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+.wi-chips{display:flex;flex-wrap:wrap;gap:10px}
+.wi-chip{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--surface);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);color:var(--ink);font:500 16px/1 var(--f-body);cursor:pointer;transition:background .25s,color .25s,box-shadow .25s,transform .15s}
+.wi-chip:active{transform:scale(.96)}
+.wi-chip[aria-pressed="true"]{background:var(--ink);color:#0A0A0B;box-shadow:none}
+.wi-chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wi-hint{margin:12px 0 0;min-height:22px;font-size:15px;line-height:22px;color:var(--muted)}.wi-hint b{color:var(--ink);font-weight:500}
+@media (max-width:370px){.wi-chips{gap:8px}.wi-chip{padding:0 14px}}
+.welcome .nav{gap:10px;margin-top:22px}.welcome .btn.go{background:#BE383E;min-height:52px;font-size:16px}.welcome .btn.ghost{min-height:52px;color:var(--ink);background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}
+.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}.welcome .linkbtn{min-height:44px;display:inline-flex;align-items:center;font-size:15px;font-weight:500;color:var(--muted)}
+.welcome .wel-sample{align-self:center;color:var(--muted);font-weight:600;font-size:16px;min-height:44px;padding-inline:12px;margin-top:-8px}
+.wi-foot{margin-top:18px}.wi-foot .fbanner{margin:0 0 14px}
+/* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
+   are white at .8 (about 12:1) so they stay quieter than the buttons. The opacity is on each logo, not the row: on the row it would
+   isolate the group and Garmin's mix-blend-mode would show its black field. */
+.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww img{height:11px}.welcome .ww .ww-s{height:11px}.welcome .ww .ww-w{height:11px}.welcome .ww .ww-g{height:33px;margin:-11px}.welcome .ww b{font-size:13px}
+@media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s,.welcome .ww img.ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
+.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
+.wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
+.wi-run .wi.rise{animation-name:wi-rise}
+.top:has(+ .wi-run) .mark path{stroke-dasharray:400;animation:wi-bolt .55s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(0ms - var(--el,0ms))}
+@keyframes wi-in{from{opacity:0;transform:translateY(12px)}}
+@keyframes wi-rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes wi-bolt{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.wi-run .wi,.top:has(+ .wi-run) .mark path{animation:none}.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:1}.wi-chip{transition:none}}
+@media (hover:hover) and (pointer:fine){.welcome .btn.go:hover:not(:disabled){background:#A52F35}}
+/* Connects to: a muted label, then the bare white logos at one height on their own centred row (they wrap as whole logos, centred, at 360px).
+   mix-blend-mode: screen drops Garmin's own black field on the dark page. */
+.setup>.ww{margin:6px 0 14px}
+.ww{display:grid;justify-items:center;gap:10px;margin:20px 0 20px;font-size:13px;color:var(--muted);text-align:center}
+.ww-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px;max-width:100%}
+.ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}
+.ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
+@media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
 
 /* tab bar: Today in the middle, bigger */
 .tabbar{align-items:end}
@@ -951,6 +995,10 @@ a.scard{text-decoration:none;color:var(--ink)}
 .view > .sec-t{padding-top:10px;font-size:28px;letter-spacing:-.03em}
 /* Dec 5: the full-width submit button on the sign-up, log-in and reset forms ran edge to edge, because the 20px side padding above is padding, not margin, and a button paints its background under its padding. Margin keeps it level with the inputs. */
 #authform > .btn.block{width:auto;margin-inline:20px}
+/* The Founding 100 banner sits in its own wrapper (.fbwrap), so a ".view > ..." side-padding rule (20px here; a padding-inline:0 reset
+   on a restyle) only ever sets the wrapper's inset and never the banner's own 14px 16px. The wrapper takes the screen's 20px, level
+   with the buttons; on the welcome screen it is inside .wi-foot. */
+.fbwrap{display:grid}
 /* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
 #authform > .btn.primary{background:#BE383E}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
@@ -1883,6 +1931,12 @@ let acts = S.acts || [];                    // [{id, source, date, type, name, m
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
+/* Where a synced workout came from is plain text in the muted meta line, same size and colour as the date. Garmin API Brand Guidelines
+   (https://developer.garmin.com/downloads/brand/Garmin-Developer-API-Brand-Guidelines.pdf), "Title-level or primary displays" and
+   "Secondary screens": the attribution "can include the Garmin tag logo ... or simply be listed in appropriately sized text: 'Garmin [device model]'.
+   If the device model is not provided or unknown via the API, list Garmin as the data source." We store no device model, so it says "Garmin".
+   Strava: "Strava" here and the "View on Strava" link on the workout (Strava guidelines section 3). */
+const srcName = (s, none) => s === "strava" ? "Strava" : s === "garmin" ? "Garmin" : s === "sample" ? "Sample" : DEV_NAME[s] || none;
 const DEV_SCORE = {oura: "Oura readiness", whoop: "WHOOP recovery", polar: "Nightly Recharge"};
 let ci = null, wf = null, aw = {open: false, err: "", busy: false};
 let reviews = {}, notes = [], uset = {tz: "America/New_York", morning: "07:00", bedtime: "21:30", n_morning: true, n_run: true, n_weekly: true, n_bed: true, n_stress: true}, pushInfo = {key: null, devices: 0}, coachOn = false;
@@ -2053,7 +2107,7 @@ function workoutCard(){
   const matchedIds = new Set(Object.values(dayMatches(TODAY)).map(a => a.id));
   const extraReviews = list.map(a => reviewFor(a) ? reviewHtml(reviewFor(a), a) + (a.type !== "run" ? summaryHtml(a) : '') : summaryHtml(a)).join("");
   h += list.length ? '<ul class="fl">' + list.map(a => '<li class="act t-' + (a.type === "run" ? "easy" : a.type === "lift" ? "lift" : "long") + '"><div class="fi"><b>' + esc(a.name) + '</b><span>' + actLine(a) + '</span></div>' +
-      '<span class="src src-' + a.source + '">' + (a.source === "strava" ? 'Strava' : a.source === "garmin" ? '<img class="gsrc" src="brand/garmin-white.png" alt="Garmin" width="463" height="72">' : DEV_NAME[a.source] || 'Logged') + '</span>' +
+      '<span class="src src-' + a.source + '">' + srcName(a.source, 'Logged') + '</span>' +
       (a.source === "manual" ? '<button class="x" type="button" data-act="adel" data-id="' + esc(a.id) + '" aria-label="Remove ' + esc(a.name) + '">✕</button>' : '') + '</li>').join("") + '</ul>' + extraReviews
     : '<p class="sub">Nothing logged yet today. Finished workouts add calories to today\'s target and check off your plan.</p>';
   if (aw.open){
@@ -2067,7 +2121,7 @@ function workoutCard(){
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
   if (mode === "account" && strava.available && !strava.connected)
-    h += '<div class="stv"><button class="stbtn" type="button" data-act="stconnect" aria-label="Connect with Strava"><img src="brand/strava-connect.svg" alt="Connect with Strava" width="237" height="48"></button><p class="sub">Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
+    h += '<div class="stv"><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
   else if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync">Sync Strava now</button>';
   else if (mode !== "account") h += '<p class="fnote">' + (mode === "sample" ? 'Create an account to connect Strava.' : 'Log workouts by hand here.') + '</p>';
   return h + '</section>';
@@ -2152,7 +2206,7 @@ function actChips(a){
 function weekPlanMi(ws){ if (!plan) return 0; let t = 0; for (let i = 0; i < 7; i++){ const d = HP.dayOf(plan, addDays(ws, i)); if (d) d.sessions.forEach(x => { if (["easy", "long", "workout", "race"].includes(x.type)) t += x.mi || 0; }); } return Math.round(t * 10) / 10; }
 const weekLabel = ws => ws === mondayOf(TODAY) ? "This week" : ws === addDays(mondayOf(TODAY), -7) ? "Last week" : fmtD(ws) + " – " + fmtD(addDays(ws, 6));
 function actCard(a){
-  const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = a.source === "strava" ? "Strava" : a.source === "garmin" ? "Garmin" : a.source === "sample" ? "Sample" : DEV_NAME[a.source] || "Logged";
+  const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = srcName(a.source, "Logged");
   return '<article class="card actc" style="--tc:var(--' + tone + ')" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
     '<div class="ah"><span class="aic">' + ic(ACT_IC[a.type] || "watch") + '</span><div><b>' + esc((me && me.name) || (plan && plan.profile.name) || "You") + '</b><span><i class="tw">' + (TYPE_N[a.type] || 'Activity') + '</i> · ' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
     '<h3>' + esc(a.name) + '</h3>' + (a.descr ? '<p class="acd">' + esc(a.descr) + '</p>' : '') + (plan && a.type !== "run" && a.type !== "lift" ? '<span class="asub">' + esc(HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()).headline) + '</span>' : '') + '<div class="ast">' + actStats(a).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + actChips(a) +
@@ -2179,13 +2233,13 @@ function renderActivities(){
   const list = all.filter(a => inF(a, actFilter));
   const EMPTY = {run: "No runs here yet. They come in from Strava or Garmin, or log one on the Today tab.", lift: "No strength sessions yet. Log one on the Today tab after you lift.", other: "Rides, swims, walks and other sports show up here."};
   if (!list.length) h += '<section class="card"><p class="sub">' + (all.length ? EMPTY[actFilter] || 'Nothing here for this filter.' :
-    mode === "account" && strava.available && !strava.connected ? 'Connect Strava and your runs show up here with a map of your route. Garmin, COROS and Apple Watch work through Strava too.</p><button class="stbtn" type="button" data-act="stconnect" aria-label="Connect with Strava"><img src="brand/strava-connect.svg" alt="Connect with Strava" width="237" height="48"></button><p class="sub">You can also log workouts by hand on the Today tab.' :
+    mode === "account" && strava.available && !strava.connected ? 'Connect Strava and your runs show up here with a map of your route. Garmin, COROS and Apple Watch work through Strava too.</p><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">You can also log workouts by hand on the Today tab.' :
     'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
   else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
       h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? r2(rm) + ' mi' : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
   if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync" style="justify-self:center">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
   if (mode === "account" || acts.some(a => a.source !== "sample")) h += '<button class="linkbtn" type="button" data-act="actcsv" style="justify-self:center"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
-  if (strava.connected || garmin.connected) h += '<div class="badges">' + (strava.connected ? '<i class="cws"><img src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37"></i>' : '') + (garmin.connected ? '<i class="cws gbadge"><img src="brand/garmin-black.png" alt="Garmin" width="463" height="72"></i>' : '') + '</div>';
+  if (strava.connected) h += '<p class="sub cwsline"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></p>';
   h += crewCardHtml();
   return h;
 }
@@ -2219,7 +2273,7 @@ function actDetail(a){
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
       '<div class="an-row"><button class="btn primary" type="submit"' + (actName.busy ? ' disabled aria-busy="true"' : '') + '>' + (actName.busy ? 'Saving…' : 'Save') + '</button><button class="btn" type="button" data-act="ancancel">Cancel</button>' +
       (a.src_name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
-    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + (a.source === "strava" ? 'Strava' : a.source === "garmin" ? 'Garmin' : a.source === "sample" ? 'Sample' : DEV_NAME[a.source] || 'Logged by hand') + '</span></div>' +
+    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + srcName(a.source, 'Logged by hand') + '</span></div>' +
     (canRename(a) && !(actName && actName.id === a.id) ? '<button class="an-edit" type="button" data-act="anedit" aria-label="Rename this workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></button>' : '') + '</div>';
   if (pts && pts.length > 1) h += '<div class="amap big" data-map="' + esc(a.id) + '" data-big="1">' + routeSvg(pts) + '</div>';
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
@@ -2927,7 +2981,7 @@ function watchRows(t, sig, skipSleep){
   if (t.sleep_score != null) h += recRow("Sleep score", t.sleep_score, '', t.sleep_score >= 80 ? 'Good' : t.sleep_score >= 60 ? 'Fair' : 'Poor', t.sleep_score >= 80 ? 1 : t.sleep_score < 60 ? -1 : 0);
   if (t.hrv){ const a = sig && sig.hrvA, pc = a ? (t.hrv - a) / a : 0; h += recRow("HRV", Math.round(t.hrv), 'ms', vsNormal(t.hrv, a, ' ms'), pc <= -.12 ? -1 : pc >= .08 ? 1 : 0); }
   if (t.rhr){ const a = sig && sig.rhrA, df = a ? t.rhr - a : 0; h += recRow("Resting heart rate", Math.round(t.rhr), 'bpm', vsNormal(t.rhr, a, ' bpm'), df >= 5 ? -1 : df <= -3 ? 1 : 0); }
-  if (t.recovery != null) h += recRow(DEV_SCORE[t.source] || "Recovery", t.recovery, '', t.recovery >= 67 ? 'Ready to go' : t.recovery >= 34 ? 'Middling' : 'Low, go easy', t.recovery >= 67 ? 1 : t.recovery < 34 ? -1 : 0);
+  if (t.recovery != null) h += recRow(DEV_SCORE[t.source] || "Recovery", t.recovery, '', t.recovery >= 67 ? 'Ready to go' : t.recovery >= 34 ? 'Middling' : 'Low, go easy', t.recovery >= 67 ? 1 : t.recovery < 34 ? -1 : 0) + (t.recovery != null && (t.source === "whoop" || t.source === "oura") ? '<p class="srcln">From ' + DEV_NAME[t.source] + '</p>' : '');
   if (t.bb != null) h += recRow("Body Battery", t.bb, '', 'When you woke up', 0);
   if (t.stress != null) h += recRow("Stress", t.stress, '', 'Average for the day', 0);
   if (t.steps != null) h += recRow("Steps", comma(t.steps), '', t.active_cal != null ? comma(t.active_cal) + ' active calories' : '', 0);
@@ -4626,19 +4680,90 @@ function keepMiField(p){
 }
 function blankProfile(){ return {name:"", goal:"half", raceDate: addDays(TODAY, 84), goalSec:null, weekly:15, longest:6, prDist:"none", prSec:null, easyPace:null, weight:null, goalWeight:null, lifts:2, liftExp:"Some", days:[0,2,4,6], longDay:6}; }
 function optList(name, items, cur, type){ return '<div class="opts' + (name === "days" || name === "liftDays" || name === "cardioDays" ? ' days' : '') + '" role="group">' + items.map(([v, l]) => '<label class="opt"><input type="' + (type || "radio") + '" name="' + name + '" value="' + v + '"' + ((type === "checkbox" ? cur.includes(+v) : String(cur) === String(v)) ? ' checked' : '') + '><span>' + l + '</span></label>').join("") + '</div>'; }
+/* Quick start intro (Dec 5). The "I'm here for" chips: [value, label]. Nothing is picked until the visitor taps one; tapping it
+   again clears it. */
+const INTENTS = [["fitter", "Get fitter"], ["strength", "Build strength"], ["run", "Run"], ["hyrox", "HYROX"], ["lose", "Lose weight"]];
+/* The chip pre-selects only an exact match on the step it opens, never advances, and never overwrites an answer the visitor
+   picked themselves (it changes a field only while it is still empty or still holds what an earlier chip put there). The first-run
+   split, its step names and its counts are untouched. */
+function intentApply(st){
+  const it = st.intent || null, was = st.intentSet || (st.intentSet = {});
+  // "current" variant, Day 1 screen (D1_GOALS): Get fitter and Lose weight mean "Run fitter, no race"; the others leave it unset
+  const g = it === "fitter" || it === "lose" ? "fitness" : null;
+  if (!st.fr){ if (!st.d1) st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)};
+    if (st.d1.goal == null || st.d1.goal === was.d1){ st.d1.goal = g; was.d1 = g; } }
+  // "week" variant, first-week screen: Build strength is Lifting; Run and HYROX are A race (and HYROX's own distance, if it has one)
+  if (st.fr){ const f = st.fr, k = it === "strength" ? "lift" : it === "run" || it === "hyrox" ? "race" : null;
+    if (f.kind == null || f.kind === was.fr){
+      if (f.kind !== k){ f.kind = k; f.body = null; f.dist = null; }
+      if (it === "hyrox" && k === "race" && !f.dist && FR_DIST.some(x => x[0] === "hyrox")) f.dist = "hyrox";
+      was.fr = k; } }
+  // full plan questions (goal): HYROX, Lose weight and Get fitter ("Maintain and get fitter") have their own answer there
+  const pg = it === "hyrox" ? {goal: "hyrox"} : it === "lose" ? {goal: "everyday", bodyGoal: "lose"} : it === "fitter" ? {goal: "everyday", bodyGoal: "maintain"} : null;
+  const cur = {goal: st.p.goal, bodyGoal: st.p.goal === "everyday" ? st.p.bodyGoal || "maintain" : null}, same = (x, y) => x && y && x.goal === y.goal && (x.bodyGoal || null) === (y.bodyGoal || null);
+  if (!was.p0) was.p0 = cur;
+  if (same(cur, was.p || was.p0)){ const nv = pg || was.p0; st.p.goal = nv.goal; if (nv.bodyGoal) st.p.bodyGoal = nv.bodyGoal; was.p = pg; }
+}
+/* The hint under the chips names only what the next screen really has pre-selected for this chip, worked out by running
+   intentApply on a copy, so it can't drift from it. Next screen = the one the main button opens: the Day 1 screen (or the first-week
+   screen in the "week" variant) when "See my Day 1 first" is there, else question 1. Nothing pre-selected there: no hint. It never
+   says Day 1 is shaped by the chip; the chip only pre-picks an answer the visitor can change. */
+const P_GOAL_LABEL = {"fit-lose": "Lose weight", "fit-maintain": "Maintain and get fitter", "fit-gain": "Gain weight and muscle", hyrox: "HYROX"};
+function intentHint(st){
+  if (!st || !st.intent) return "";
+  const run = it => { const c = JSON.parse(JSON.stringify(st)); c.intent = it; intentApply(c); return c; };
+  const on = run(st.intent), off = run(null);
+  if (API && mode !== "account"){
+    if (on.fr){ const k = on.fr.kind, ds = on.fr.dist;
+      if (!k || (k === (off.fr && off.fr.kind) && ds === (off.fr && off.fr.dist))) return "";
+      return k === "lift" ? "Lifting" : "A race" + (ds ? ", " + ((FR_DIST.find(x => x[0] === ds) || ["", ds])[1]) : ""); }
+    const g = on.d1 && on.d1.goal;
+    return g && g !== (off.d1 && off.d1.goal) ? (D1_GOALS.find(x => x[0] === g) || ["", ""])[1] : "";
+  }
+  const key = p => p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal;
+  return key(on.p) !== key(off.p) ? P_GOAL_LABEL[key(on.p)] || "" : "";
+}
+/* The entrance: once per browser (hp-intro-seen), after the splash has gone, about 1.6s; a tap or key skips to the end; reduced motion
+   shows the end at once. Returns "wait" (splash still up), the ms into the entrance, or "" (show the end state). */
+let introT0 = null, introOff = false, introFallback = false;
+function introSeen(){ try { return localStorage.getItem("hp-intro-seen") === "1"; } catch(e){ return false; } }
+function introMode(){
+  if (introOff) return "";
+  if (introT0 == null){
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || introSeen()){ introOff = true; return ""; }
+    const sp = document.getElementById("splash");
+    if (sp && !sp.classList.contains("out")){ if (!introFallback){ introFallback = true; setTimeout(introKick, 5000); } return "wait"; }
+    introT0 = performance.now(); try { localStorage.setItem("hp-intro-seen", "1"); } catch(e){}
+  }
+  const ms = performance.now() - introT0; if (ms > 3000){ introOff = true; return ""; }
+  return ms;
+}
+function introKick(){
+  const s = document.querySelector(".welcome.wi-wait"); if (!s) return;
+  const m = introMode(), top = s.previousElementSibling; s.classList.remove("wi-wait");
+  if (typeof m === "number"){ s.style.setProperty("--el", Math.round(m) + "ms"); if (top) top.style.setProperty("--el", Math.round(m) + "ms"); s.classList.add("wi-run"); }
+}
+function introSkip(){ if (introT0 == null && !document.querySelector(".welcome.wi-wait")) return; introOff = true; document.querySelectorAll(".welcome.wi-run, .welcome.wi-wait").forEach(s => s.classList.remove("wi-run", "wi-wait")); }
+document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest(".welcome.wi-run")) introSkip(); }, true);
+document.addEventListener("keydown", () => { if (document.querySelector(".welcome.wi-run")) introSkip(); }, true);
 function renderSetup(){
   const st = setup, p = st.p;
   if (st.step === -1){
-    const wk = API && mode === "none" && frVariant() === "week";   // the "current" control keeps today's welcome copy word for word
-    return header() + '<section class="setup view welcome"><h1>Your training plan, built around your life.</h1><p class="lead">Racing or just getting fitter, answer a few questions and get a week-by-week plan with strength days ' + (wk ? 'built in.' : 'and food targets.') + '</p>' +
-      '<ul class="feat"><li><i style="--c:var(--easy)">' + ic("cal") + '</i><div><b>Any goal</b><span>Lose, maintain or gain weight, or train for a race: 5K to marathon, HYROX, triathlon, swims and rides.</span></div></li>' +
-      (wk ? '' : '<li><i style="--c:var(--work)">' + ic("scale") + '</i><div><b>Food targets from your body</b><span>Calories from your height, weight, age and activity, adjusted as your weight changes.</span></div></li>') +
-      '<li><i style="--c:var(--lift)">' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
-      '<li><i style="--c:var(--long)">' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Connect Garmin or Strava in the full app.</span></div></li></ul>' +
-      (mode !== "account" ? foundBanner() : '') + '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
-        ? '<button class="btn primary block" type="button" data-act="d1">See my Day 1 first</button><button class="btn block" type="button" data-act="next">Build my free plan</button><button class="btn block" type="button" data-act="authsignup">Create a free account</button><button class="btn block" type="button" data-act="authlogin">Log in</button>'
-        : '<button class="btn primary block" type="button" data-act="next">Build my plan</button>') +
-      '<button class="btn block" type="button" data-act="sample" style="background:transparent">Look around with a sample runner</button></div></section>';
+    /* Quick start intro (Dec 5, approved mockup "3 Quick start"). Every data-act and button label below is unchanged; the chips are
+       optional and only pre-select an exact match on the next step (intentApply). Entrance: introMode(). */
+    const im = introMode(), run = typeof im === "number", el = run ? ' style="--el:' + Math.round(im) + 'ms"' : '', d = ms => ' style="--d:' + ms + 'ms"';
+    const hint = intentHint(st), hd = header();
+    return (run ? hd.replace('<header class="top"', '<header class="top"' + el) : hd) + '<section class="setup view welcome' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '>' +
+      '<h1 class="wi"' + d(100) + '>Your coach for getting fitter.</h1>' +
+      '<p class="lead wi"' + d(200) + '>Strength, cardio, running or your next race. A plan that adapts to how you recover.</p>' +
+      '<div class="wi-pick"><span class="wi-pre wi" id="wi-pre"' + d(300) + '>I\'m here for</span><div class="wi-chips" role="group" aria-labelledby="wi-pre">' +
+      INTENTS.map(([v, l], i) => '<button type="button" class="wi-chip wi" data-act="intent" data-v="' + v + '" aria-pressed="' + (st.intent === v ? "true" : "false") + '"' + d(360 + i * 60) + '>' + l + '</button>').join("") + '</div>' +
+      '<p class="wi-hint" aria-live="polite">' + (hint ? 'We\'ll start you on <b>' + esc(hint) + '</b>.' : '') + '</p></div>' +
+      '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
+        ? '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(800) + '>See my Day 1 first</button><button class="btn block ghost wi rise" type="button" data-act="next"' + d(870) + '>Build my free plan</button><div class="wel-links wi rise"' + d(940) + '><button class="linkbtn" type="button" data-act="authsignup">Create a free account</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
+        : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button>') +
+      '<button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(1010) + '>Look around with a sample runner</button></div>' +
+      '<div class="wi-foot"><div class="wi"' + d(1150) + '>' + (mode !== "account" ? foundBanner() : '') + '</div>' + worksWith() + '</div></section>';
   }
   if (st.step === -2) return st.fr ? renderFrDays(st) : renderD1Ask(st);
   if (st.step === -3) return st.fr ? renderFrWeek(st) : renderD1Show(st);
@@ -4969,7 +5094,7 @@ function renderAuth(){
     '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" type="password" autocomplete="new-password" minlength="8"></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button>' +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Cancel</button></form>';
-  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' +
+  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + (up ? worksWith() : '') +
     (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' + (up ? previewWeek(pendingProf) : '') : '') +
     (up ? foundBanner() : '') + (up ? '<div class="q"><label for="a-name">First name</label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || "") + '"></div>' : '') +
     '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
@@ -5455,8 +5580,10 @@ async function healthSync(){
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && healthPending && Date.now() - healthPending < 10 * 60e3){ healthPending = 0; [1200, 5000].forEach(ms => setTimeout(refreshMe, ms)); } });
 /* Connected apps. Logos: drop the official files from each brand's press/brand kit into brand/<id>.png
-   (Strava's API terms ask for its official "Connect with Strava" / "Powered by Strava" artwork) and add the id to
-   BRAND_LOGOS; until then each app gets a plain initial tile. */
+   and add the id to BRAND_LOGOS; until then each app gets a plain initial tile. Strava: the "Connect with Strava" artwork is optional.
+   Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025) says "All apps that choose to use the Connect with
+   Strava button for OAuth must link to https://www.strava.com/oauth/authorize", so Mileset uses its own compact Connect button
+   (data-act="stconnect") and keeps only the "Compatible with Strava" logo in the Works-with rows. */
 const APPS = [
   {id: "strava", name: "Strava", group: "direct"},
   {id: "garmin", name: "Garmin", group: "direct"},
@@ -5465,32 +5592,50 @@ const APPS = [
   {id: "wahoo", name: "Wahoo", group: "strava"}, {id: "zwift", name: "Zwift", group: "strava"},
   {id: "whoop", name: "WHOOP", group: "health"}, {id: "oura", name: "Oura", group: "health"}
 ];
-const BRAND_LOGOS = [];   // ids that have an official logo file in brand/ (e.g. "strava")
+/* Official logos (Dec 5): footnotes, not features. Every file's source and guideline is in brand/README.txt.
+   BRAND_LOGOS: the card tile. Garmin: the Garmin Connect tile (Garmin API Brand Guidelines, "Authenticating applications": the full
+   name "Garmin Connect" with the tile). WHOOP: its Puck, the icon WHOOP provides for small scale. Strava has no square mark and its
+   guidelines bar using a Strava logo as an icon, so it keeps the plain tile. Oura: no downloadable official file (its logo is only
+   in Oura's brand portal), so it stays text. Apple Health: licensed to HealthKit apps only and Mileset uses a Shortcut, so no Apple logo.
+   Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
+const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg"};
+const SOON = ["polar", "suunto", "wahoo"];
+/* "Connects to" line: a short label, then the bare white logos at one height on their own centred row, so a 360px phone wraps
+   them as whole logos under the label rather than mid-line. The label isn't "Works with", so it never reads "Works with ... Compatible
+   with Strava"; Strava's "Compatible with Strava" logo is its required wording and stays as it is. Garmin's tag only ships on its own
+   black field, so it is shown with mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
+function worksWith(){
+  return '<p class="ww"><span class="ww-l">Connects to</span><span class="ww-row">' +
+    '<img class="ww-s" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
+    '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
+    '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
+    '<b>Oura</b></span></p>';
+}
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
-function appTile(x){ const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
+function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36"></span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
 function healthHtml(){
   const pill = (t, cls) => '<em class="pill2 ' + (cls || '') + '">' + t + '</em>';
   const A = id => APPS.find(x => x.id === id);
-  const card = (x, sub, right, extra, act) => '<div class="icard"' + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><div class="icard-r">' + appTile(x) + '<div><b>' + esc(x.name) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + right + '</div>' + (extra || '') + '</div>';
+  const card = (x, sub, right, extra, act) => '<div class="icard"' + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><div class="icard-r">' + appTile(x) + '<div><b>' + esc(x.id === "garmin" ? "Garmin Connect" : x.name) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + right + '</div>' + (extra ? '<div class="icx">' + extra + '</div>' : '') + '</div>';
   const st = strava.connected
-    ? card(A("strava"), strava.name ? "Linked as " + esc(strava.name) : "Workouts, routes and heart rate sync on their own", pill("Linked", "on"), '<i class="cws"><img src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37"></i>')
-    : card(A("strava"), "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available ? '<button class="stbtn" type="button" data-act="stconnect" aria-label="Connect with Strava"><img src="brand/strava-connect.svg" alt="Connect with Strava" width="237" height="48"></button>' : '');
+    ? card(A("strava"), strava.name ? "Linked as " + esc(strava.name) : "Workouts, routes and heart rate sync on their own", pill("Linked", "on"), '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>')
+    : card(A("strava"), "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available ? '<button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button>' : '');
   const ah = healthLink && healthLink.on;
   const direct = st +
-    (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"), '<i class="cws gbadge"><img src="brand/garmin-black.png" alt="Garmin" width="463" height="72"></i>')
-      : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="gmbtn" type="button" data-act="gmconnect" aria-label="Connect with Garmin"><span>Connect with</span><img src="brand/garmin-white.png" alt="Garmin" width="463" height="72"></button>')
+    (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
+      : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
     card(A("apple-health"), ah ? "Linked · sleep, resting heart rate and HRV from your iPhone" : "Sleep, resting heart rate and HRV from your iPhone", SHORTCUT_URL ? (ah ? pill("Linked", "on") : '') : pill("Coming soon", "soon"),
-      SHORTCUT_URL && !ah ? '<button class="ahbtn" type="button" data-act="hlsetup">' + ic("heart") + '<span>Set up Apple Health</span></button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
+      SHORTCUT_URL && !ah ? '<button class="abtn" type="button" data-act="hlsetup" aria-label="Set up Apple Health">Set up</button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
   // Dec 3: a device with its own link (api/devices.mjs) shows here once it's set up, or once it's linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
   const devCard = d => { const x = A(d.id) || {id: d.id, name: d.name};
     return d.connected ? card(x, d.reconnect ? "Sign in again to keep it syncing" : d.last_sync ? "Linked · last sync " + agoText(d.last_sync) : "Linked · your first sync is on the way", d.reconnect ? pill("Reconnect", "soon") : pill("Linked", "on"),
-        d.reconnect ? '<button class="btn primary block devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '">Reconnect ' + esc(d.name) + '</button>' : '')
-      : card(x, esc(d.brings), '', '<button class="btn primary block devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '">Connect ' + esc(d.name) + '</button>'); };
+        d.reconnect ? '<button class="abtn devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '" aria-label="Reconnect ' + esc(d.name) + '">Reconnect</button>' : '')
+      : card(x, esc(d.brings), '', '<button class="abtn devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '" aria-label="Connect ' + esc(d.name) + '">Connect</button>'); };
   const mine = devices.filter(d => own(d.id));
-  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => card(x, note, pill(grp === "strava" ? "Via Strava" : "Via Apple Health"))).join("");
+  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => card(x, note + (SOON.includes(x.id) ? ' <em class="soonl">· Coming soon</em>' : ''), pill(grp === "strava" ? "Via Strava" : "Via Apple Health"))).join("");
   const vs = via("strava", "Link it to Strava once"), vh = via("health", "Sleep comes in with Apple Health");
   return '<div class="apps">' + direct + mine.map(devCard).join("") +
     (mine.length ? '<p class="sub" style="margin-top:6px">Workouts, sleep and recovery from these feed your readiness score and workout checks. The AI coach doesn\'t read them for now.</p>' : '') +
@@ -5544,6 +5689,7 @@ async function pushOn(){
 const NEW_ID = "2026-12-05.2";
 const NEWS = [
   ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and colour only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05.2"],
+  ["watch", "See what connects", "Settings > Devices and apps is tidier: one small Connect button for Strava, Garmin, Oura and WHOOP. A workout shows where it came from, like Thursday · Garmin.", "settings", null, "2026-12-05"],
   ["fork", "Food log and HYROX calculator in More", "Open More to log food and see today's calorie target, or work out HYROX run and station splits for your goal time. Both sit next to meal prep and your grocery list.", "fuel", null, "2026-12-04"],
   ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
@@ -5821,7 +5967,7 @@ function foundBanner(){
   if (!API || fspots === 0) return '';
   if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; render(); }).catch(() => { fspots = 0; }); return ''; }
   if (fspots < 0) return '';
-  return '<div class="fbanner"><b>Founding 100</b><span>The first 100 members get Mileset free for life, including anything paid we add later. <strong>' + fspots + ' spot' + (fspots === 1 ? '' : 's') + ' left</strong> · ends Jan 1, 2027</span></div>';
+  return '<div class="fbwrap"><div class="fbanner"><b>Founding 100</b><span>The first 100 members get Mileset free for life, including anything paid we add later. <strong>' + fspots + ' spot' + (fspots === 1 ? '' : 's') + ' left</strong> · ends Jan 1, 2027</span></div></div>';
 }
 /* Members: invite a training partner while Founding 100 spots are open (hidden for 7 days after "Not now") */
 function inviteCard(){
@@ -5975,7 +6121,7 @@ const FAQ = [
   ["How do I find my race?", "More → Find a race. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website."],
   ["How are my calories worked out?", "Your resting burn (BMR) comes from your height, weight, age and sex. Mileset adds how active your day is and the workouts you log, then adjusts for your goal: a deficit to lose, a small surplus to gain. It never goes below safe minimums."],
   ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days the workout gets shorter or easier."],
-  ["Which watches work?", "Garmin and Strava connect directly. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava. Apple Watch, WHOOP and Oura come in through Apple Health."],
+  ["Which watches work?", "Garmin, Strava, Oura and WHOOP connect directly. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava. Apple Watch comes in through Apple Health."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
   ["Who can see my data?", "Only you. Crews see just your nickname and one weekly total. Mileset never sells your data or shows ads."],
@@ -6017,7 +6163,9 @@ document.addEventListener("click", ev => {
   if (ev.target.classList && ev.target.classList.contains("back")){ closeMenu(); return; }
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
-  if (act === "d1"){ setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
+  if (act === "intent" && setup){ const v = a.dataset.v; setup.intent = setup.intent === v ? null : v; introOff = true; render();
+    const c = document.querySelector('.welcome [data-act="intent"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
+  if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
   if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
     const k = a.dataset.k, v = a.dataset.v; d[k] = k === "goal" ? v : +v; setup.err = ""; render(); return; }
   if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
@@ -6055,6 +6203,7 @@ document.addEventListener("click", ev => {
       const typed = Array.from(document.querySelectorAll(".setup input[id], .setup select[id]")).filter(f => !/^(radio|checkbox)$/.test(f.type)).map(f => [f.id, f.value]);
       render(); typed.forEach(([id, val]) => { const f = document.getElementById(id); if (f && !/^(radio|checkbox)$/.test(f.type)) f.value = val; });
       const el = $("#s-err"); if (el) el.scrollIntoView({block:"center"}); return; } }
+    if (setup.step === -1) intentApply(setup);   // Quick start chip: pre-select an exact goal on question 1, nothing else
     setup.err = ""; setup.resumed = false; setup.step++;
     // funnel question 4 (Nov 17): remember the furthest setup step a member reached, so we can see where people stop
     if (mode === "account" && !plan && setup.step >= 1) api("POST", "/api/account/setup-step", {step: setup.step}).catch(() => {});
@@ -6711,7 +6860,7 @@ let splashReady = !token;
 function hideSplash(){
   const el = document.getElementById("splash"); document.documentElement.style.background = ""; if (!el || el.classList.contains("out")) return;
   const wait = Math.max(0, 1450 - (performance.now() - (window.__splashAt || 0)));
-  setTimeout(() => { el.classList.add("out"); el.addEventListener("animationend", () => el.remove(), {once: true}); setTimeout(() => el.remove(), 700); }, wait);
+  setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", () => el.remove(), {once: true}); setTimeout(() => el.remove(), 700); }, wait);
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
