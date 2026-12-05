@@ -451,10 +451,13 @@ function garminCallback(env, raw, type){
     const u = new URL(String(raw || "")), base = new URL(env.GARMIN_API || GARMIN_API);
     if (u.origin !== base.origin || u.pathname !== "/wellness-api/rest/" + type) return null;
     const a = +u.searchParams.get("uploadStartTimeInSeconds"), b = +u.searchParams.get("uploadEndTimeInSeconds");
-    if (!(a > 0 && b > a && b - a <= 86400) || b < Date.now() / 1000 - 7200) return null;   // a window that ended over 2 hours ago is old news: the default window is used instead
     // Dec 4 (incident fail-garmin_push): Garmin's ping callbackURL carries a one-time pull "token"; Garmin refuses a pull
     // for that window without it, so it is the one extra parameter kept (plain characters only, re-encoded)
     const t = u.searchParams.get("token"), tok = t && /^[A-Za-z0-9._~-]{1,256}$/.test(t) ? "&token=" + encodeURIComponent(t) : "";
+    // a window without a token that ended over 2 hours ago is old news: the default window is used instead. Dec 5 (incident
+    // fail-garmin_push, follow-up): a window WITH Garmin's token is kept for up to 7 days, because dropping it (a ping Garmin
+    // delivered late or retried) sent a token-less default-window pull that Garmin refuses, so that data never arrived
+    if (!(a > 0 && b > a && b - a <= 86400) || b < Date.now() / 1000 - (tok ? 7 * 86400 : 7200)) return null;
     return base.origin + u.pathname + "?uploadStartTimeInSeconds=" + Math.floor(a) + "&uploadEndTimeInSeconds=" + Math.floor(b) + tok;
   } catch(e){ return null; }
 }
@@ -462,7 +465,11 @@ async function garminPull(env, link, type, cb){
   const end = Math.floor(Date.now() / 1000), url = cb || (env.GARMIN_API || GARMIN_API) + "/wellness-api/rest/" + type + "?uploadStartTimeInSeconds=" + (end - 86000) + "&uploadEndTimeInSeconds=" + end;
   const tok = await garminToken(env, link);
   const r = await fetch(url, {headers: {Authorization: "Bearer " + tok}, redirect: "manual", signal: AbortSignal.timeout(15000)});
-  if (!r.ok){ await logEvent(env, "garmin_push", r.status === 403 || r.status === 412 || r.status === 409, "pull " + type + " " + r.status); return []; }
+  // Dec 5 (incident fail-garmin_push, follow-up): Garmin answers 400 to a pull that carries no one-time pull token (a ping
+  // with no usable callbackURL, or a forged one). Nothing is lost (Garmin would not hand that data over either way), so it is
+  // noted as "missing token", not counted as a failed push; a refused pull that DID carry Garmin's token still counts.
+  const pulled = /[?&]token=/.test(url);
+  if (!r.ok){ await logEvent(env, "garmin_push", r.status === 403 || r.status === 412 || r.status === 409 || (!pulled && r.status === 400), "pull " + type + " " + r.status + (pulled ? "" : " missing token")); return []; }
   const txt = await r.text(); if (txt.length > GARMIN_PUSH_MAX) return [];
   let arr = null; try { arr = JSON.parse(txt); } catch(e){}
   return Array.isArray(arr) ? arr.filter(x => x && typeof x === "object").slice(0, 300).map(x => ({...x, userId: link.garmin_user_id})) : [];
