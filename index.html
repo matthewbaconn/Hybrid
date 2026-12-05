@@ -1165,6 +1165,12 @@ a.scard{text-decoration:none;color:var(--ink)}
 .wnew .kick{display:none}   /* "New in Mileset" above a heading that says the same thing */
 .syncline .ok{color:var(--good)}
 @media (min-width:900px){.wrap{border-inline:1px solid var(--line);padding-inline:20px}}   /* a quiet edge for the phone-width column on a big screen */
+/* tab bar and coach bar: one dock, same width */
+.askbar{max-width:520px} @media (min-width:700px){.askbar{max-width:616px}}
+.tabbar button{font-size:12px}
+.tabbar button[aria-current="page"]{position:relative}
+.tabbar button[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;width:16px;height:2px;margin-left:-8px;border-radius:2px;background:currentColor}
+.tabbar .tb-today[aria-current="page"]::before{display:none}
 </style>
 </head>
 <body>
