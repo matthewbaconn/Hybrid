@@ -22,6 +22,8 @@ jobs:
         run: node --check api/worker.js && node --check plan.js && node --check sw.js
       - name: Plan logic tests
         run: node tests/plan_features.mjs
+      - name: Design guard (no text icons, stray fonts, red selected states, "Loading…" text or new confirm pop-ups)
+        run: node tests/design_guard.mjs
       - name: Install tools
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null

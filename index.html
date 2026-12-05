@@ -200,11 +200,11 @@ button{cursor:pointer}
 .preds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .preds div{background:var(--sunk);border-radius:6px;padding:12px 14px;display:grid;gap:2px}
 .preds span{font-size:12.5px;color:var(--muted)} .preds b{font:800 22px/1.2 var(--f-display);letter-spacing:-.02em}
-.preds .goal{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.preds .goal{background:#1F2229;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 .paces{display:grid;gap:8px}
-.autop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line, rgba(255,255,255,.08))}
+.autop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line, rgba(255,255,255,.08))}
 .autop .sub{margin:0}
-.autop .linkbtn{white-space:nowrap}
+.autop .linkbtn{white-space:nowrap;margin-top:-2px}
 .pz{display:flex;align-items:center;gap:12px;background:var(--sunk);border-radius:6px;padding:12px 14px;border-left:4px solid var(--tc)}
 .pz div{min-width:0;flex:1} .pz b{display:block;font-weight:600} .pz span{font-size:12.5px;color:var(--muted)}
 .pz em{font-style:normal;font:700 16px/1.2 var(--f-display);color:var(--tc);white-space:nowrap}
@@ -266,7 +266,7 @@ button{cursor:pointer}
 .apl-g button[aria-pressed="true"]{background:#800000;border-color:#BE383E;color:#fff}
 .apl-feel{display:grid;gap:8px} .apl-feel > span{font:600 14px var(--f-body);color:var(--muted)} .apl-feel b{color:var(--ink)}
 .apl-feel div{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px} .apl-feel button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:700 14px var(--f-body);padding:0}
-.apl-feel button[aria-pressed="true"]{background:#BE383E;border-color:#BE383E;color:#fff}
+.apl-feel button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0A0B0F}
 .apl-note{position:relative;display:block} .apl-note svg{position:absolute;left:12px;top:14px;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2} .apl-note textarea{padding-left:38px}
 .apl-shoe{display:grid;grid-template-columns:1fr 110px auto;gap:6px} .apl-add{justify-self:start} .apl-priv{margin:0;font-size:12.5px;color:var(--muted)}
 .adescr{margin:0;font-size:15.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere} .adet-chips{padding:0;margin:0}
@@ -807,7 +807,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .fl{display:grid;gap:6px} .fl span{font-size:13px;color:var(--muted)} .fl input{min-height:46px}
 .mywe{display:grid;gap:8px} .mywe-h,.mywe-r{display:grid;grid-template-columns:1fr 54px 58px 34px;gap:8px;align-items:center} .mywe-h span{font-size:12px;color:var(--muted)}
 .mywe-r input{min-height:44px;min-width:0;padding:0 10px} .mywe-r input + input,.mywe-r input:nth-child(3){text-align:center}
-.mywe-x{width:34px;height:34px;border-radius:50%;border:0;background:#20232C;color:var(--muted);font-size:18px;cursor:pointer}
+.mywe-x{width:34px;height:34px;border-radius:50%;border:0;background:#20232C;color:var(--muted);font-size:18px;cursor:pointer;display:grid;place-items:center} .mywe-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .prs .pr .spk{width:60px;height:20px;flex:none} .prs .pr em.up{color:var(--good,#4CAF7A);font-size:15px} .prs .pr em.dn{color:var(--warn,#E8A33D);font-size:15px} .prs .pr em.sx{color:var(--muted);font-size:14px}
 .steps li.exl{display:flex;align-items:center;gap:10px} .steps li.exl > span{flex:1;min-width:0}
 .exwas{display:block;font-style:normal;font-size:12.5px;color:var(--muted);margin-top:2px}
@@ -940,8 +940,8 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .scard .mi .ic{width:21px;height:21px}
 .faq details{border-top:1px solid var(--line);padding:2px 0}.faq details:first-child{border-top:0}
 .faq summary{cursor:pointer;list-style:none;padding:14px 26px 14px 0;font-weight:600;font-size:15.5px;position:relative}
-.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";position:absolute;right:2px;top:12px;color:var(--muted);font-size:20px;font-weight:400}
-.faq details[open] summary::after{content:"−"}.faq p{margin:0 0 14px;color:var(--muted);line-height:1.5;font-size:14.5px}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"";position:absolute;right:2px;top:17px;width:16px;height:16px;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s ease}
+.faq details[open] summary::after{transform:rotate(45deg)}.faq p{margin:0 0 14px;color:var(--muted);line-height:1.5;font-size:14.5px}
 .feelq{margin:10px 0 8px!important;font-weight:600;color:var(--ink)!important}.feel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.feel button{border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:7px;padding:10px 2px;font:600 12.5px/1.1 var(--f-body)}.feel button:active{transform:scale(.96)}.feel button:disabled{opacity:.5}.feelnote{margin-top:8px;width:100%;min-height:40px;font-size:14px}
 
 /* plainer finish: flat tints instead of diagonal gradients and glows */
@@ -1569,7 +1569,8 @@ body{font-variant-numeric:tabular-nums}
 /* sheets, toasts: one surface, radius 20 on top, grabber */
 .sheet,.sheet.asks,.sheet.asks-out,.sheet.myws{background:var(--d-surf);border:0;border-radius:20px 20px 0 0;box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
 .sheet::before,.sheet.asks:before,.sheet.asks-out:before,.sheet.myws:before{background:rgba(255,255,255,.25)}
-.toast{background:#2C2C2E;border:0;border-radius:12px;box-shadow:none;color:#fff}
+.toast{background:#2C2C2E;border:0;border-radius:12px;box-shadow:none;color:#fff;width:max-content;line-height:1.35}
+.toast.has-undo{display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;width:max-content} .toast-undo{flex:none;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:600 14px var(--f-body);padding:9px 14px;min-height:38px;cursor:pointer} .toast-undo:active{background:rgba(255,255,255,.18)}
 .mvd{background:var(--d-surf2);border-radius:10px}.mvd i{background:#5A5A5F}.mvd.src{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);background:var(--d-surf2)}
 .mvd.now:not(.src) small{color:var(--ink)}.mvd[aria-pressed="true"]{background:var(--d-red)}
 .ask-chips button,.ask-chips > *{background:var(--d-surf2)}
@@ -1780,6 +1781,16 @@ body :not(#_){font-family:var(--f-body)}
 .skl{display:grid;gap:14px;padding:20px 16px 0}
 .sk{background:var(--d-surf);border-radius:14px;animation:sk-pulse 1.5s ease-in-out infinite}
 .sk-t{height:44px;width:55%}.sk-h{height:260px}.sk-r{height:76px}
+/* Dec 5: placeholder shapes instead of "Loading…" text, so a slow screen never looks empty */
+/* Dec 5: a chosen option is white everywhere; red is only for actions (tests/design_guard.mjs keeps it that way) */
+.mvd[aria-pressed="true"]{background:var(--ink);color:#0A0B0F} .mvd[aria-pressed="true"] small{color:rgba(10,11,15,.7)} .mvd[aria-pressed="true"] i{background:#0A0B0F}
+.cio button.on,.tdy .ds > .card .cio button.on{background:var(--ink);color:#0A0B0F}
+.chgtabs button[aria-pressed="true"]{background:var(--ink);color:#0A0B0F}
+.rpe button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0A0B0F}
+.sd.on b{background:var(--ink);color:#0A0B0F}
+body.has-ob #app{padding-top:34px;transition:padding-top .2s ease}
+#obpill{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:#2C2C2E;color:#D1D1D6;font:500 12.5px/1 var(--f-body);padding:8px 12px;border-radius:999px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.skc{display:grid;gap:10px;padding:2px 0} .skc .sk{border-radius:6px;height:14px} .skc .sk.w60{width:60%} .skc .sk.w85{width:85%} .skc .sk.blk{height:96px;border-radius:10px} .sk.sk-in{display:block;height:11px;width:120px;border-radius:4px;margin-top:4px}
 @keyframes sk-pulse{50%{opacity:.5}}
 @keyframes tab-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 html[data-nav="fade"]::view-transition-old(root){animation:none}
@@ -1860,6 +1871,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 @media (prefers-reduced-motion:reduce){.apl-badge.play,.apl-badge.play path{animation:none;stroke-dashoffset:0}.apls .apl-scale button,.apl-more summary svg{transition:none}}
 /* Back and step arrows (Dec 5): a drawn chevron instead of the "‹" character, which is hairline-thin in Instrument Sans */
 .chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;vertical-align:middle}
 .rchev{display:grid;place-items:center;font-style:normal} .rchev svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 </style>
 </head>
@@ -2018,13 +2030,79 @@ const done = S.done || {};
 const food = S.food || {};      // date -> [{id, meal, name, cal, protein, carbs, fat}]
 const save = () => { if (mode === "local") store.set({profile: plan ? plan.profile : null, done, food, checkins, weights, acts, lifts: liftLog}); };
 const clearObj = o => { for (const k in o) delete o[k]; };
+/* ---------- no signal (Dec 5): saves wait on the phone and send themselves later ----------
+   Only writes that are safe to send twice wait (setting a value, never adding one): marking a workout done, the morning
+   check-in, a weigh-in, logged lifts, plan changes and a workout's name or details. They wait in an outbox in this browser and go,
+   oldest first, when the signal is back. Before anything is read back from the server the outbox is sent first, so a reload
+   never overwrites what was changed offline. The last /api/me answer is kept too, so the app opens on it with no signal
+   instead of the sign-in screen. Signing out clears both. Food, new workouts and anything else still say to try again. */
+const OUTBOX = "hy-outbox", MECACHE = "hy-me";
+const canWait = (m, p) => m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p));
+const obGet = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch(e){ return []; } };
+const obSet = L => { try { if (L.length) localStorage.setItem(OUTBOX, JSON.stringify(L)); else localStorage.removeItem(OUTBOX); } catch(e){} obPill(L.length); };
+/* a small pill at the top while changes wait for signal */
+function obPill(n){
+  let el = document.getElementById("obpill");
+  document.body && document.body.classList.toggle("has-ob", !!n);
+  if (!n){ if (el) el.remove(); return; }
+  if (!el){ el = document.createElement("div"); el.id = "obpill"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = "Waiting for signal · " + n + (n === 1 ? " change" : " changes") + " saved on your phone";
+}
+function obAdd(m, p, d){
+  const L = obGet(), k = m + " " + p + " " + (p === "/api/lifts" ? Date.now() + Math.random() : (d && (d.key || d.date)) || ""), i = L.findIndex(x => x.k === k);
+  if (i >= 0){ const old = L.splice(i, 1)[0]; if (/\/details$/.test(p)) d = {...old.d, ...d}; }
+  L.push({k, m, p, d}); obSet(L);
+  if (!obSaid){ obSaid = true; toast("No signal. It's saved on your phone and will sync when you're back online."); }
+}
+let obBusy = null, obSaid = false;
+function obFlush(){
+  if (obBusy) return obBusy; if (!token || !obGet().length) return Promise.resolve(true);
+  obBusy = (async () => {
+    let sent = 0, bad = "";
+    for (;;){
+      const L0 = obGet(), x = L0[0]; if (!x) break; let r;
+      try { r = await fetch(API + x.p, {method: x.m, headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: JSON.stringify(x.d), signal: AbortSignal.timeout(20000)}); } catch(e){ break; }
+      if (r.status === 401 || r.status >= 500) break;
+      if (!r.ok){ const j = await r.json().catch(() => ({})); bad = j.error || "One change couldn't be saved."; }
+      else sent++;
+      const L = obGet(), i = L.findIndex(y => y.k === x.k && JSON.stringify(y.d) === JSON.stringify(x.d)); if (i >= 0){ L.splice(i, 1); obSet(L); }
+    }
+    const left = obGet().length; if (!left) obSaid = false;
+    if (bad) toast(bad); else if (sent && !left) toast("Back online. Your changes are saved.");
+    return !left;
+  })().finally(() => { obBusy = null; });
+  return obBusy;
+}
+/* what's waiting, put back on top of the last saved copy when the app opens with no signal */
+function obApply(){
+  obGet().forEach(({p, d}) => { try {
+    if (p === "/api/done"){ if (d.done) done[d.key] = 1; else delete done[d.key]; }
+    else if (p === "/api/checkin") checkins[d.date] = d;
+    else if (p === "/api/weight") weights[d.date] = Math.round(d.lb * 10) / 10;
+    else if (p === "/api/profile" && d.profile) plan = buildPlan(d.profile);
+    else if (p === "/api/lifts") (d.sets || []).forEach(x => { liftLog = liftLog.filter(y => !(y.date === d.date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date: d.date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); });
+    else { const m = /^\/api\/activity\/([^/]+)\/(name|details)$/.exec(p), a = m && acts.find(y => y.id === decodeURIComponent(m[1])); if (a){ if (m[2] === "name") a.name = d.name; else Object.assign(a, d); } }
+  } catch(e){} });
+}
+function meCacheSet(j){
+  try { let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
+  catch(e){ try { localStorage.removeItem(MECACHE); } catch(e2){} }
+}
+const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
+let offlineBoot = false;
+addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && obGet().length) obFlush(); });
+setInterval(() => { if (obGet().length && navigator.onLine !== false) obFlush(); }, 30000);
+setTimeout(() => obPill(obGet().length), 0);
 async function api(method, path, data){
-  let r;
-  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data)}); }
-  catch(e){ throw new Error("Couldn't reach the server. Check your signal and try again."); }
+  let r; const wait = token && canWait(method, path);
+  if (token && obGet().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
+  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(20000)} : {})}); }
+  catch(e){ if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token){ signedOut(); toast(j.error || "Please log in again."); }
   if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+  if (method === "GET" && path === "/api/me") meCacheSet(j);
   return j;
 }
 function loadAccount(j){
@@ -2044,7 +2122,7 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; devices = []; render(); }
+function signedOut(){ obSet([]); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -2283,7 +2361,7 @@ async function saveActName(id, v){
   const a = acts.find(x => x.id === id); if (!a || !actName || actName.busy) return;
   const name = cleanName(v); if (name === a.name){ actName = null; render(); return; }
   actName = {id, v: name, err: "", busy: true}; render();
-  try { const j = await api("PUT", "/api/activity/" + id + "/name", {name}); a.name = j.name; a.src_name = j.src_name || null; save(); actName = null; render(); toast(j.src_name ? "Renamed." : "Back to the original name."); }
+  try { const j = await api("PUT", "/api/activity/" + id + "/name", {name}); a.name = j.name || name; if (!j.queued) a.src_name = j.src_name || null; save(); actName = null; render(); toast(j.src_name ? "Renamed." : "Back to the original name."); }
   catch(e){ actName = {id, v: name, err: e.message || "That didn't save. Try again.", busy: false}; render(); }
 }
 const polyCache = new Map();
@@ -2789,8 +2867,8 @@ function aplChanges(a, f){
   return {ch, name, rename: !!name && name !== a.name, any: (!!name && name !== a.name) || Object.keys(ch).length > 0};
 }
 async function aplPut(a, c){
-  if (c.rename){ const j = await api("PUT", "/api/activity/" + a.id + "/name", {name: c.name}); a.name = j.name; a.src_name = j.src_name || null; }
-  if (Object.keys(c.ch).length){ const j = await api("PUT", "/api/activity/" + a.id + "/details", c.ch); Object.assign(a, j.activity || {}); if (j.gear) gear = j.gear; }
+  if (c.rename){ const j = await api("PUT", "/api/activity/" + a.id + "/name", {name: c.name}); a.name = j.name || c.name; if (!j.queued) a.src_name = j.src_name || null; }
+  if (Object.keys(c.ch).length){ const j = await api("PUT", "/api/activity/" + a.id + "/details", c.ch); Object.assign(a, j.activity || (j.queued ? c.ch : {})); if (j.gear) gear = j.gear; }
 }
 async function aplSave(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || apl.busy) return;
@@ -2806,20 +2884,22 @@ function aplFlush(){
   if (!apl || apl.busy) return;
   aplKeep(); const a = acts.find(x => x.id === apl.id), f = apl.f; apl = null; if (!a) return;
   const c = aplChanges(a, f); if (!c.any) return;
-  aplPut(a, c).then(() => { save(); render(); toast("Saved."); }, () => toast("That didn't save. Open the workout in Activities to try again."));
+  aplPut(a, c).then(() => { save(); render(); if (!obGet().length) toast("Saved."); }, () => toast("That didn't save. Open the workout in Activities to try again."));
 }
-/* pull the card down to close it: it follows your finger, and a long or quick pull closes it */
+/* pull any card down to close it (Dec 5: every sheet, like Strava and Oura): it follows your finger, and a long or quick pull closes it.
+   A tap outside already closes every sheet, so a pull never closes one that could not be closed before. */
 { let y0 = null, x0 = 0, dy = 0, t0 = 0, sh = null, on = false;
-  const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable]");
+  const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable],.nodrag");
+  const scrolled = (t, top) => { for (let n = t; n && n !== top.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
   document.addEventListener("touchstart", e => {
-    sh = e.target.closest && e.target.closest(".sheet.apls");
-    if (!sh || e.touches.length !== 1 || skip(e.target) || sh.scrollTop > 0){ y0 = null; return; }
+    sh = e.target.closest && e.target.closest(".back > .sheet");
+    if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh)){ y0 = null; return; }
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = performance.now(); on = false;
   }, {passive: true});
   document.addEventListener("touchmove", e => {
     if (y0 == null || !sh) return;
     const y = e.touches[0].clientY - y0, x = Math.abs(e.touches[0].clientX - x0);
-    if (!on){ if (y > 8 && y > x && sh.scrollTop <= 0){ on = true; y0 = e.touches[0].clientY; sh.style.transition = "none"; } else { if (y < -4 || x > 10) y0 = null; return; } }
+    if (!on){ if (y > 8 && y > x && !scrolled(e.target, sh)){ on = true; y0 = e.touches[0].clientY; sh.style.transition = "none"; } else { if (y < -4 || x > 10) y0 = null; return; } }
     dy = Math.max(0, e.touches[0].clientY - y0); e.preventDefault();
     sh.style.transform = "translateY(" + dy + "px)";
     const b = sh.closest(".back"); if (b) b.style.backgroundColor = "rgba(0,0,0," + (.66 * Math.max(0, 1 - dy / 400)).toFixed(3) + ")";
@@ -3345,7 +3425,7 @@ function weatherCard(){
   if (!L || wxState === "pick") return h + '<p class="sub">See the best time to run, and get workout paces adjusted for heat like your watch would.</p>' +
     '<div class="wform"><input id="wx-city" placeholder="City, e.g. Vero Beach" aria-label="City"><button class="btn primary" type="button" data-act="wxcity">Set</button></div>' +
     '<button class="btn block" type="button" data-act="wxgeo">' + ic("pin") + 'Use my location</button><p class="err" role="alert">' + esc(wxErr) + '</p></section>';
-  if (wxState !== "ok" || !wx){ if (wxState === "idle") setTimeout(() => loadWeather(), 0); return h + '<p class="sub">' + (wxState === "error" ? esc(wxErr) + ' <button class="linkbtn" type="button" data-act="wxretry">Try again</button>' : 'Loading the forecast…') + '</p></section>'; }
+  if (wxState !== "ok" || !wx){ if (wxState === "idle") setTimeout(() => loadWeather(), 0); return h + (wxState === "error" ? '<p class="sub">' + esc(wxErr) + ' <button class="linkbtn" type="button" data-act="wxretry">Try again</button></p>' : skBox("Loading the forecast", 2, true)) + '</section>'; }
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1)), ht = heatToday();
   h += '<div class="wx-top"><div class="wx-t">' + n.temp_f + '°</div><div class="wx-c"><b>' + esc(n.cond) + '</b><span>' + esc(wx.place) + '</span></div></div>' +
     '<div class="wx-bits"><span>Feels ' + n.feels_f + '°</span><span>Dew ' + n.dew_f + '°</span>' + (n.precip_pct != null ? '<span>Rain ' + n.precip_pct + '%</span>' : '') + '<span>H ' + wx.today.hi_f + '° L ' + wx.today.lo_f + '°</span></div>';
@@ -3354,13 +3434,15 @@ function weatherCard(){
   if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + ht.temp + '°F with a ' + ht.dew + '° dew point, so today\'s outdoor workout paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
   return h + '</section>';
 }
+/* placeholder lines while something loads; the label is read out to screen readers */
+const skBox = (label, n, blk) => '<div class="skc" role="status" aria-busy="true"><span class="sr">' + esc(label) + '…</span>' + Array.from({length: n}, (_, i) => '<div class="sk ' + (i % 2 ? 'w60' : 'w85') + '"></div>').join("") + (blk ? '<div class="sk blk"></div>' : '') + '</div>';
 /* Today: one slim line under the greeting with the weather now and the best 3 hours to run (today or tomorrow). Opens the Weather screen. */
 function wxStrip(){
   const L = wxLoc(), open = (label, big, top, sub) => '<button class="wxs" type="button" data-act="go" data-scr="weather" aria-label="' + esc(label) + '">' + ic("sun") + (big ? '<span class="wxs-t">' + big + '</span>' : '') +
     '<span class="wxs-c"><b>' + top + '</b><span>' + sub + '</span></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   if (!L) return open("Add your city for the weather", "", "Weather and best time to run", "Add your city");
   if (wxState === "error") return open("Weather didn't load. Open to try again", "", "Weather didn't load", "Tap to try again");
-  if (wxState !== "ok" || !wx) return open("Weather is loading", "", "Weather", "Loading the forecast…");
+  if (wxState !== "ok" || !wx) return open("Weather is loading", "", "Weather", '<i class="sk sk-in" aria-hidden="true"></i>');
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1));
   const now = esc(n.cond) + (n.feels_f != null && Math.abs(n.feels_f - n.temp_f) >= 3 ? ' · feels ' + n.feels_f + '°' : '');
   const span = (a, z) => (a < 12) === (z < 12) ? (a % 12 || 12) + '–' + hr12(z) : hr12(a) + '–' + hr12(z);   // 6–9 AM, 11 AM–2 PM
@@ -3633,9 +3715,9 @@ function mywMonthsHtml(e, hs){
   });
   return h;
 }
-function mywSave(list, msg){
+function mywSave(list, msg, canUndo){
   const prof = {...plan.profile}; if (list.length) prof.myWorkouts = list; else delete prof.myWorkouts;
-  const prev = plan; plan = {...plan, profile: prof}; save(); render(); if (msg) toast(msg);
+  const prev = plan; plan = {...plan, profile: prof}; save(); render(); if (msg) toast(msg, canUndo ? () => undoPlan(prev, "Workout back.") : null);
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; save(); render(); toast(e.message); });
 }
 function mywListHtml(){
@@ -3672,10 +3754,21 @@ function mywDoHtml(){
   h += rows.join("") + '<p class="fine" style="margin:4px 0 0">The change is from your first time to your latest; a lighter weight for more reps doesn\'t count as going down. Earlier months are folded up: tap one to see it. ✓ means you hit all your reps, so Mileset suggests adding weight next time.</p></section>';
   return h;
 }
+/* a workout being built is kept as a draft when its card closes without saving (pulled down, X, a tap outside, Back) */
+const MYW_DRAFT = "hy-mywdraft";
+function mywDraftGet(id){ try { const d = JSON.parse(localStorage.getItem(MYW_DRAFT) || "null"); return d && (d.id || null) === (id || null) ? d : null; } catch(e){ return null; } }
+function mywDraftKeep(){
+  if (!mywEd || !$(".back:not(.out) .sheet.myws")) return; mywEdRead();
+  const w = mywEd.id ? mywGet(mywEd.id) : null, blank = !mywEd.name.trim() && !mywEd.ex.some(e => (e.n || "").trim());
+  const same = w && w.name === mywEd.name && JSON.stringify(w.ex) === JSON.stringify(mywEd.ex);
+  try { if (blank || same) localStorage.removeItem(MYW_DRAFT); else localStorage.setItem(MYW_DRAFT, JSON.stringify({id: mywEd.id, name: mywEd.name, ex: mywEd.ex})); } catch(e){}
+  mywEd = null;
+}
+function mywDraftDrop(){ try { localStorage.removeItem(MYW_DRAFT); } catch(e){} }
 function mywEditOpen(id){
-  const w = id ? mywGet(id) : null;
-  mywEd = {id: w ? w.id : null, name: w ? w.name : "", ex: w ? w.ex.map(e => ({...e})) : [{n: "", s: 3, r: 10}, {n: "", s: 3, r: 10}, {n: "", s: 3, r: 10}], err: ""};
-  closeMenu();
+  const w = id ? mywGet(id) : null, dr = mywDraftGet(id);
+  mywEd = dr ? {id: dr.id, name: dr.name || "", ex: dr.ex && dr.ex.length ? dr.ex : [{n: "", s: 3, r: 10}], err: ""} : {id: w ? w.id : null, name: w ? w.name : "", ex: w ? w.ex.map(e => ({...e})) : [{n: "", s: 3, r: 10}, {n: "", s: 3, r: 10}, {n: "", s: 3, r: 10}], err: ""};
+  closeMenu(); if (dr) setTimeout(() => toast("Picked up where you left off."), 250);
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet myws" role="dialog" aria-modal="true" aria-label="' + (w ? 'Edit workout' : 'New workout') + '"></div>';
   document.body.appendChild(b); mywEdRender(true);
@@ -3694,10 +3787,10 @@ function mywEdRender(focus){
     '<div class="mywe"><div class="mywe-h"><span>Exercise</span><span>Sets</span><span>Reps</span><span></span></div>' + mywEd.ex.map((e, i) =>
       '<div class="mywe-r"><input id="myw-n-' + i + '" list="myw-names" maxlength="60" placeholder="' + (["Overhead press", "Lateral raise", "Face pull", "Rear-delt fly"][i] || "Exercise") + '" value="' + esc(e.n || "") + '" aria-label="Exercise ' + (i + 1) + '" autocomplete="off">' +
       '<input id="myw-s-' + i + '" inputmode="numeric" maxlength="2" value="' + (e.s || "") + '" aria-label="Sets for exercise ' + (i + 1) + '"><input id="myw-r-' + i + '" inputmode="numeric" maxlength="3" value="' + (e.r || "") + '" aria-label="Reps for exercise ' + (i + 1) + '">' +
-      '<button class="mywe-x" type="button" data-act="mywrm" data-i="' + i + '" aria-label="Remove exercise ' + (i + 1) + '">×</button></div>').join("") + '</div>' +
+      '<button class="mywe-x" type="button" data-act="mywrm" data-i="' + i + '" aria-label="Remove exercise ' + (i + 1) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>').join("") + '</div>' +
     (mywEd.ex.length < MYW_EX_MAX ? '<button class="linkbtn" type="button" data-act="mywadd">' + ic("plus") + ' Add exercise</button>' : '') +
     (mywEd.err ? '<p class="err" role="alert">' + esc(mywEd.err) + '</p>' : '') +
-    '<div class="fbtns">' + (mywEd.id ? '<button class="btn" type="button" data-act="mywdel" style="color:var(--crit)">' + (mywEd.delArm ? 'Tap again to delete' : 'Delete') + '</button>' : '<span></span>') + '<button class="btn primary" type="button" data-act="mywsave">Save workout</button></div>';
+    '<div class="fbtns">' + (mywEd.id ? '<button class="btn" type="button" data-act="mywdel" style="color:var(--crit)">' + 'Delete' + '</button>' : '<span></span>') + '<button class="btn primary" type="button" data-act="mywsave">Save workout</button></div>';
   fitSheets();
   if (focus && !mywEd.id){ const i = $("#myw-name"); if (i) i.focus({preventScroll: true}); }
 }
@@ -3705,7 +3798,7 @@ function mywAct(act, a){
   if (act === "mywnew"){ if (mywList().length >= MYW_MAX){ toast("You have " + MYW_MAX + " workouts. Delete one to add another."); return true; } mywEditOpen(null); return true; }
   if (act === "mywedit"){ mywEditOpen(a.dataset.id); return true; }
   if (act === "mywopen"){ mywSel = a.dataset.id; go("mywdo"); return true; }
-  if (act === "mywcancel"){ mywEd = null; closeMenu(); return true; }
+  if (act === "mywcancel"){ closeMenu(); return true; }
   if (act === "mywadd"){ mywEdRead(); if (mywEd.ex.length < MYW_EX_MAX) mywEd.ex.push({n: "", s: 3, r: 10}); mywEdRender(); const i = $("#myw-n-" + (mywEd.ex.length - 1)); if (i) i.focus(); return true; }
   if (act === "mywrm"){ mywEdRead(); mywEd.ex.splice(+a.dataset.i, 1); if (!mywEd.ex.length) mywEd.ex.push({n: "", s: 3, r: 10}); mywEdRender(); return true; }
   if (act === "mywmonth"){ const k = String(a.dataset.k || ""); mywOpen[k] = !mywOpen[k]; render(); return true; }
@@ -3717,16 +3810,15 @@ function mywAct(act, a){
     if (!ex.length){ mywEd.err = "Add at least one exercise."; mywEdRender(); return true; }
     const L = mywList().slice(), id = mywEd.id || ("w" + Date.now().toString(36)), w = {id, name, ex}, k = L.findIndex(x => x.id === id);
     if (k >= 0) L[k] = w; else L.unshift(w);
-    const isNew = k < 0; mywEd = null; closeMenu();
+    const isNew = k < 0; mywEd = null; mywDraftDrop(); closeMenu();
     if (isNew){ mywSel = id; scr = "mywdo"; }
     mywSave(L, isNew ? "Saved. Log it whenever you do it." : "Workout updated.");
     return true;
   }
   if (act === "mywdel"){
     if (!mywEd || !mywEd.id) return true;
-    if (!mywEd.delArm){ mywEdRead(); mywEd.delArm = true; mywEd.err = ""; mywEdRender(); return true; }   // second tap deletes
-    const L = mywList().filter(x => x.id !== mywEd.id); mywEd = null; closeMenu(); if (scr === "mywdo"){ scr = "myw"; mywSel = null; }
-    mywSave(L, "Workout deleted. Your logged lifts stay in Strength progress.");
+    const L = mywList().filter(x => x.id !== mywEd.id); mywEd = null; mywDraftDrop(); closeMenu(); if (scr === "mywdo"){ scr = "myw"; mywSel = null; }
+    mywSave(L, "Workout deleted. Your logged lifts stay.", true);
     return true;
   }
   if (act === "mywlog"){
@@ -3824,7 +3916,7 @@ function barcodeHtml(){
   if (bc.name){
     const q = bc.qty, r = x => Math.round(x * q);
     return h + '<div class="bcres"><b>' + esc(bc.name) + '</b><span>' + comma(r(bc.kcal)) + ' cal · P ' + r(bc.p) + ' · C ' + r(bc.c) + ' · F ' + r(bc.f) + ' · ' + (q === 1 ? '' : q + ' × ') + esc(bc.basis) + '</span>' +
-      '<div class="fbtns"><button class="btn" type="button" data-act="bcq" data-d="-0.5" aria-label="Less">−</button><b class="bcq">' + q + '</b><button class="btn" type="button" data-act="bcq" data-d="0.5" aria-label="More">+</button><button class="btn primary" type="button" data-act="bcadd">Add</button><button class="linkbtn" type="button" data-act="bcclear">Cancel</button></div>' +
+      '<div class="fbtns"><button class="btn" type="button" data-act="bcq" data-d="-0.5" aria-label="Less"><svg class="stp" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><b class="bcq">' + q + '</b><button class="btn" type="button" data-act="bcq" data-d="0.5" aria-label="More"><svg class="stp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn primary" type="button" data-act="bcadd">Add</button><button class="linkbtn" type="button" data-act="bcclear">Cancel</button></div>' +
       '<p class="fine">From Open Food Facts, a public database. Numbers can be off; check the label.</p></div>';
   }
   return h + (bc.err ? '<p class="err" role="alert">' + esc(bc.err) + '</p>' : '') +
@@ -4455,7 +4547,7 @@ function setCustom(sess, msg){
   if (Object.keys(cu).length > 80){ chg.err = "Too many changed workouts on this plan. Rebuild it in Settings to start fresh."; chgRender(); return; }
   if (Object.keys(cu).length) prof.custom = cu; else delete prof.custom;
   const prev = plan; plan = buildPlan(prof); fbCache = null; chg = null; closeMenu(); save(); render();
-  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""));
+  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Workout put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 
@@ -4582,7 +4674,7 @@ function doMove(A, B, msg){
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""));
+  toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""), undoing ? null : () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* the move sheet: a small calendar. Tap a day, see what your days look like after, confirm. */
@@ -4609,7 +4701,7 @@ function savePause(list, msg){
   const prof = {...plan.profile}, keep = HP.cleanPauses(list).filter(x => x.to >= addDays(TODAY, -60));
   if (keep.length) prof.pauses = keep; else delete prof.pauses;
   const prev = plan; plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render(); window.scrollTo(0, 0);
-  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""));
+  toast(msg + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Plan put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 function setPause(n){
@@ -4814,7 +4906,7 @@ function focusState(all){
   const ft = fm[0] + fm[1] + fm[2], easyPct = ft ? Math.round(fm[0] / ft * 100) : 0, FN = [["Aerobic", "easy"], ["Threshold", "comfortably hard"], ["Speed", "hard"]], FC = ["var(--long)", "var(--swim)", "var(--work)"];
   const eK = !ft ? '' : easyPct >= 75 ? 'g' : easyPct >= 60 ? 'o' : 'w';   // the easy share is judged: 75%+ good, 60-74 ok, under 60 warn
   return {ft, rows: FN.map((nm, i) => mrow(nm[0], nm[1], (i === 0 && eK ? '<span class="sv-' + eK + '">' : '') + (ft ? Math.round(fm[i] / ft * 100) : 0) + '%' + (i === 0 && eK ? '</span>' : ''), hmin(fm[i]), ft ? fm[i] / ft : 0, FC[i])).join(""),
-    say: !ft ? 'No runs in the last 30 days.' : easyPct >= 75 ? 'About ' + easyPct + '% easy: right where most coaches want it (around 80%).' : 'Only ' + easyPct + '% easy. Most runners improve faster with around 80% easy and the rest hard. Slow the easy days down.'};
+    say: !ft ? 'No runs in the last 30 days.' : easyPct >= 75 ? 'About ' + easyPct + '% easy: right where most coaches want it (around 80%).' : easyPct + '% of your running was easy. Most runners improve faster with about 80% easy and the rest hard, so keep easy days truly easy.'};
 }
 // grey, blue, green, yellow, red: the order watches use, and blue next to green reads apart where cyan next to green did not
 const ZC = ["var(--rest)", "var(--swim)", "var(--long)", "var(--work)", "var(--race)"];
@@ -5610,9 +5702,17 @@ function cycAct(act, a){
   if (act === "cycsym"){ const k = a.dataset.k; cyc.log = cyc.log || {}; const t = new Set(cyc.log[TODAY] || []); t.has(k) ? t.delete(k) : t.add(k); cyc.log[TODAY] = [...t]; Object.keys(cyc.log).forEach(d => { if (d < addDays(TODAY, -120)) delete cyc.log[d]; }); cycSave(); render(); return true; }
   return false;
 }
-function toast(msg){
+/* toast(msg, undo): with undo, the toast carries an Undo button for 6 seconds (Dec 5: undo instead of "Are you sure?") */
+function toast(msg, undo){
   let t = $(".toast"); if (!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
-  t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3200);
+  t.textContent = ""; const m = document.createElement("span"); m.textContent = msg; t.appendChild(m); t.classList.toggle("has-undo", !!undo);
+  if (undo){ const b = document.createElement("button"); b.type = "button"; b.className = "toast-undo"; b.textContent = "Undo"; b.addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(toastT); t.remove(); undo(); }); t.appendChild(b); }
+  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), undo ? 6000 : 3200);
+}
+/* put the plan back as it was before a change, here and on the server (and so on a linked watch's calendar) */
+function undoPlan(prev, msg){
+  if (!prev) return; plan = prev; fbCache = null; save(); render(); toast(msg || "Undone.");
+  if (mode === "account") api("PUT", "/api/profile", {profile: prev.profile}).catch(e => toast(e.message));
 }
 function openMenu(){ go("settings"); }
 function settingsScreen(k){
@@ -5967,8 +6067,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-05.4";
+const NEW_ID = "2026-12-05.5";
 const NEWS = [
+  ["swap", "Smoother everywhere", "Pull any card down to close it. Moved a workout by mistake? Tap Undo. No signal on a trail or in the gym? Your changes wait on your phone and sync on their own.", null, null, "2026-12-05.5"],
   ["check", "A smoother finish to every workout", "The card after a workout now leads with your numbers and the effort scale. Description, tags, notes and shoes sit under Add details. Pull it down or close it and your changes save on their own.", null, null, "2026-12-05.4"],
   ["moon", "Pick your sleep tracker", "Wear more than one, like a Garmin and an Oura ring? Choose which one Mileset uses for sleep and recovery. A night it misses comes from the others.", "set-watch", null, "2026-12-05.3"],
   ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and colour only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05.2"],
@@ -6121,7 +6222,7 @@ function firstRemind(){
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // a brand-new member has no "What's new" to catch up on
   setTimeout(() => { if (pushOK()) checkPush().then(() => askNotif(true)); else askNotif(true); }, 1200);
 }
-function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); const b = $(".back:not(.out)");
+function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   if (b && b.classList.contains("askback") && !reduceMotion){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
@@ -6356,7 +6457,7 @@ function invitesHtml(){
     '<p class="sub">Anyone who signs up from this link counts as joined through you.</p><div class="code invurl">' + esc(inviteUrl()) + '</div>' +
     '<div class="row2"><button class="btn primary" type="button" data-act="invite">' + ic("share") + 'Share</button><button class="btn" type="button" data-act="invcopy">Copy link</button></div></section>';
   if (inv && inv.err && !d) return h + '<section class="card"><p class="sub">Couldn\'t load your stats: ' + esc(inv.err) + '</p></section>';
-  if (!d) return h + '<section class="card"><p class="sub">Loading…</p></section>';
+  if (!d) return h + '<section class="card">' + skBox("Loading your stats", 3) + '</section>';
   if (d.reward) h += '<section class="card" style="--tone:var(--accent-2)"><div class="card-h"><span class="lbl">Your plan review</span></div>' + rewardHtml(d.reward) + '</section>';
   h += '<section class="card"><div class="card-h"><span class="lbl">Joined through your link</span></div><div class="invbig" data-n="' + d.joined + '">' + d.joined + '</div>' +
     '<div class="wkstats"><div><span>Last 7 days</span><b>' + d.week + '</b></div><div><span>Built a plan</span><b>' + d.plan + '</b></div></div>' +
@@ -6378,7 +6479,7 @@ function membersHtml(){
   if (!isOwner) return '<section class="card"><p class="sub">Not available.</p></section>';
   if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null)]).then(([j, fj]) => { mem = {list: j.members, funnel: fj && fj.funnel}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
   if (mem.err) return '<section class="card"><p class="err">' + esc(mem.err) + '</p></section>';
-  if (!mem.list) return '<section class="card"><p class="sub">Loading…</p></section>';
+  if (!mem.list) return '<section class="card">' + skBox("Loading members", 4) + '</section>';
   const L = mem.list, wk = addDays(TODAY, -7), n = k => L.filter(k).length;
   const seen = m => lastActiveDay(m, TODAY), joined = m => localDay(m.created);   // local days, not UTC (Nov 17 fix)
   const ago = d => { if (!d) return "never"; const x = daysBetween(d, TODAY); return x <= 0 ? "today" : x === 1 ? "yesterday" : x + " days ago"; };
@@ -7156,7 +7257,9 @@ if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
 if (pendingMove) setTimeout(moveFlow, 300);
 if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
-  .catch(e => { loading = false; if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
+  .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
+    if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
+    if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 })();
 </script>
 <script>setTimeout(() => document.documentElement.classList.add("mo-done"), 2600);</script>
