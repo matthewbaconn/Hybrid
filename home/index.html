@@ -187,11 +187,10 @@ section{border-top:1px solid var(--line)}
 .gbn img{height:14px;width:auto}.gbn em{font-style:normal;color:#fff;font-weight:600;font-size:13px}
 .cws{display:inline-flex;align-items:center;background:#fff;border-radius:5px;padding:0 11px;height:34px}
 .cws img{height:13px;width:auto}
-.wk{display:grid;gap:10px;justify-items:start;margin:28px 0 0}.wk-l{font-weight:600;font-size:12px;line-height:1;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.wk-r{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.wkc{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 16px;border-radius:8px;background:#000;border:1px solid rgba(255,255,255,.16);overflow:hidden;color:#fff;font-weight:600;font-size:16px}
-.wkc img{display:block;width:auto}.wkc .wk-s{height:36px}.wkc .wk-w{height:16px}.wkc.wk-g{padding:0;border-color:transparent}.wkc .wk-gi{height:46px}
-.wk-r{gap:8px}@media (max-width:520px){.wkc{height:40px;padding:0 12px}.wkc .wk-s{height:30px}.wkc .wk-gi{height:40px}}
+/* Works with: one muted line, bare white logos at one height. Official files from app.milesetapp.com/brand (see brand/README.txt). mix-blend-mode: screen drops the Garmin tag's own black field. */
+.ww{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:26px 0 0;font-size:14px;color:var(--muted)}
+.ww img{display:block;width:auto;height:14px}.ww .ww-s{height:15px}.ww .ww-w{height:16px}.ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
+@media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
 .also-sync{margin-top:16px;color:var(--muted);font-size:15px}
 @media (max-width:860px){.sync{grid-template-columns:1fr;gap:24px}}
 
@@ -268,7 +267,7 @@ footer a:hover{color:var(--ink)}
   <a class="btn go" id="herogo" href="https://app.milesetapp.com/?src=home&amp;go=plan">Build my free plan</a>
   <a class="btn quiet" href="#how">See how it works</a>
  </div>
- <div class="wk" role="group" aria-label="Works with"><span class="wk-l">Works with</span><div class="wk-r"><span class="wkc"><img class="wk-s" src="https://app.milesetapp.com/brand/compatible-strava-white-stack.svg" alt="Compatible with Strava" width="176" height="60" loading="lazy"></span><span class="wkc wk-g"><img class="wk-gi" src="https://app.milesetapp.com/brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290" loading="lazy"></span><span class="wkc"><img class="wk-w" src="https://app.milesetapp.com/brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32" loading="lazy"></span><span class="wkc">Oura</span></div></div>
+ <p class="ww"><span>Works with</span><img class="ww-s" src="https://app.milesetapp.com/brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37" loading="lazy"><img class="ww-g" src="https://app.milesetapp.com/brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290" loading="lazy"><img class="ww-w" src="https://app.milesetapp.com/brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32" loading="lazy"><b>Oura</b></p>
  <p class="spots" id="founding">Free for life for the first 100 members, including anything paid we add later. <strong id="fspots">Spots are limited.</strong> Ends Jan 1, 2027.</p>
  </div>
  <figure class="week" aria-labelledby="week-cap">

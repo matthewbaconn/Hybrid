@@ -99,5 +99,17 @@ t(!/polar|suunto|wahoo|coros|zwift|apple/i.test(logoFiles.join(" ")), "no logo f
 t(/const SOON = \["polar", "suunto", "wahoo"\]/.test(appJs) && !/"coros"|"whoop"/.test((appJs.match(/const SOON = [^;]*;/) || [""])[0]), "Polar, Suunto and Wahoo get a Coming soon label; WHOOP (live) and COROS do not");
 t(!/brand\/garmin-(white|black)\.png/.test(appJs + read("home/index.html") + read("sw.js")), "the old unsourced Garmin pictures are gone");
 t(/const FILES = [^;]*garmin-tag-on-black\.png/.test(read("sw.js")), "the service worker caches the logo files");
+const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
+for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
+// Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.
+const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
+t(wf.includes("mix-blend-mode") === false && /<p class="ww">/.test(wf) && !/class="wwc|<span class="wk-l"/.test(wf), "worksWith() is one bare inline row (no chips)");
+t(/<span>Works with<\/span>/.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the Works-with label is sentence case");
+t(/mix-blend-mode:screen/.test(appJs) && /mix-blend-mode:screen/.test(read("home/index.html")), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app and homepage)");
+t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|png)[^\n]*(?:a\.source|t\.source)/.test(appJs), "workout sources are plain text, with no logo image next to an activity");
+t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");
+t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");
+t(/class="abtn"[^>]*gmconnect|gmconnect[^>]*class="abtn"|class="abtn" type="button" data-act="gmconnect"/.test(appJs), "Garmin uses the one compact Connect button");
+t(/stbtn[^>]*><img src="brand\/strava-connect\.svg"/.test(appJs), "the Strava button is still the official file");
 
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
