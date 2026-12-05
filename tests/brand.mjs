@@ -114,4 +114,9 @@ t(!/strava-connect/.test(appJs + read("sw.js") + read("home/index.html")) && !ex
 t(/class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava"/.test(appJs) && !/class="stbtn"/.test(appJs), "Strava uses the same compact Connect button as the others");
 t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use the Connect with Strava button/.test(README), "the code comment and README quote Strava guideline 1.1 correctly");
 
+// Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.
+const wel = (appJs.match(/if \(st\.step === -1\)\{[\s\S]*?<\/section>';/) || [""])[0];
+t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0 && wel.includes("worksWith()"), "the welcome screen names the brands only through the Works-with line");
+t(["d1", "next", "authsignup", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps every action, with Day 1 as the one primary");
+t(!/style="--c:/.test(wel), "the welcome feature icons share one colour (no per-row tints)");
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

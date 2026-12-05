@@ -872,6 +872,15 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .cws{display:block;background:none;border-radius:0;padding:0;margin:0}.cws img{height:13px;width:auto;display:block}.cwsline{margin:0}.cwsline img{height:13px;width:auto;display:block;margin:0 auto}
 .soonl{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
 .srcln{margin:2px 0 6px;font-size:12.5px;color:var(--muted)}
+/* Welcome screen (Dec 5): one red action, one outline, text links; icons share one muted colour; fits a 390x844 phone. */
+.welcome{gap:14px}.welcome h1{font-size:30px}.welcome .lead{font-size:15px;line-height:1.45}
+.welcome .feat{gap:12px}.welcome .feat li{gap:14px}.welcome .feat li i{width:22px;height:auto;background:none;color:var(--muted);display:block;padding-top:2px}.welcome .feat li i .ic{width:20px;height:20px}
+.welcome .feat li b{font-size:15px}.welcome .feat li span{font-size:13px;line-height:1.4}
+.welcome .ww{margin:4px 0 2px;column-gap:18px}
+.welcome .nav{gap:8px;margin-top:2px}.welcome .btn.go{background:#BE383E;min-height:52px;font-size:16px}.welcome .btn.ghost{color:var(--ink);background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}
+.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 24px;padding-top:6px}.welcome .linkbtn{min-height:36px;display:inline-flex;align-items:center}
+.welcome .wel-sample{align-self:center;color:var(--muted);font-weight:500;font-size:13.5px}
+@media (hover:hover) and (pointer:fine){.welcome .btn.go:hover:not(:disabled){background:#A52F35}}
 /* Works with: one muted line, bare white logos at one height. mix-blend-mode: screen drops Garmin's own black field on the dark page. */
 .setup>.ww{margin:6px 0 14px}
 .ww{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:20px 0 20px;font-size:13px;color:var(--muted)}
@@ -3921,14 +3930,16 @@ function renderSetup(){
   const st = setup, p = st.p;
   if (st.step === -1){
     return header() + '<section class="setup view welcome"><h1>Your training plan, built around your life.</h1><p class="lead">Racing or just getting fitter, answer a few questions and get a week-by-week plan with strength days and food targets.</p>' +
-      '<ul class="feat"><li><i style="--c:var(--easy)">' + ic("cal") + '</i><div><b>Any goal</b><span>Lose, maintain or gain weight, or train for a race: 5K to marathon, HYROX, triathlon, swims and rides.</span></div></li>' +
-      '<li><i style="--c:var(--work)">' + ic("scale") + '</i><div><b>Food targets from your body</b><span>Calories from your height, weight, age and activity, adjusted as your weight changes.</span></div></li>' +
-      '<li><i style="--c:var(--lift)">' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
-      '<li><i style="--c:#BE383E">' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Connect Garmin, Strava, Oura or WHOOP in the full app.</span></div></li></ul>' + worksWith() +
+      /* Dec 5 (Matthew: "make that look better"): one red primary, one quiet outline, account links as plain text, one muted icon colour,
+      brands named once (the Works-with line). Every data-act and button label is unchanged. */
+      '<ul class="feat"><li><i>' + ic("cal") + '</i><div><b>Any goal</b><span>Lose, maintain or gain weight, or train for a race: 5K to marathon, HYROX, triathlon, swims and rides.</span></div></li>' +
+      '<li><i>' + ic("scale") + '</i><div><b>Food targets from your body</b><span>Calories from your height, weight, age and activity, adjusted as your weight changes.</span></div></li>' +
+      '<li><i>' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
+      '<li><i>' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Eases off when you\'re run down.</span></div></li></ul>' + worksWith() +
       (mode !== "account" ? foundBanner() : '') + '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
-        ? '<button class="btn primary block" type="button" data-act="d1">See my Day 1 first</button><button class="btn block" type="button" data-act="next">Build my free plan</button><button class="btn block" type="button" data-act="authsignup">Create a free account</button><button class="btn block" type="button" data-act="authlogin">Log in</button>'
-        : '<button class="btn primary block" type="button" data-act="next">Build my plan</button>') +
-      '<button class="btn block" type="button" data-act="sample" style="background:transparent">Look around with a sample runner</button></div></section>';
+        ? '<button class="btn primary block go" type="button" data-act="d1">See my Day 1 first</button><button class="btn block ghost" type="button" data-act="next">Build my free plan</button><div class="wel-links"><button class="linkbtn" type="button" data-act="authsignup">Create a free account</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
+        : '<button class="btn primary block go" type="button" data-act="next">Build my plan</button>') +
+      '<button class="linkbtn wel-sample" type="button" data-act="sample">Look around with a sample runner</button></div></section>';
   }
   if (st.step === -2) return renderD1Ask(st);
   if (st.step === -3) return renderD1Show(st);
