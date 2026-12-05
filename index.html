@@ -32,8 +32,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the font file no longer holds up the first paint (Nov 18: white screen on open with a slow connection) -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Geist:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Geist:wght@400;500;600;700&display=swap"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap"></noscript>
 <style>
 /* Layout idea: a phone-first training app on a dark canvas. Raised cards, one colour per workout type,
    a floating four-tab bar (Today · Plan · Recovery · Training), and a setup flow that builds the plan. */
@@ -44,8 +44,8 @@
   --good:#34D399; --warn:#FACC15; --crit:#FF5C6C;
   --raise:linear-gradient(180deg,#1A1D26 0%,#13151B 100%);
   --sh:0 1px 0 rgba(255,255,255,.05) inset,0 12px 28px rgba(0,0,0,.38);
-  --f-display:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif; --f-num:"Geist Digits","Geist",system-ui,sans-serif; --f-brand:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-display:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --f-num:"Archivo",system-ui,sans-serif; --f-brand:"Archivo","Arial Narrow",system-ui,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -1294,7 +1294,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .ci-done{background:var(--d-surf)!important;border:0!important;box-shadow:inset 0 0 0 1px var(--d-hi)!important;border-radius:14px!important}
 .tdy .ci-done .ci-row > b,.tdy .ci-done .ci-row strong{color:var(--ink)}.tdy .ci-done .ci-row div span{color:var(--d-t2);font-size:13px;line-height:18px}
 .tdy .hgo .hbtn{flex:1 1 0;padding:0 12px}
-.tdy .syncline{margin:-2px 0 8px;padding:0 16px;font-size:13px;line-height:18px;color:var(--d-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdy .syncline .ok{color:inherit}
+.tdy .syncline{margin:-2px 0 8px;padding:0 16px;font-size:13px;line-height:18px;color:var(--d-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tdy .syncline .ok{color:inherit}.tdy .syncline.stale{color:var(--st-warn)}
 .tdy .hfirst{margin:16px 0 0;font-size:14px;line-height:20px;color:rgba(255,255,255,.7);background:none;border:0;border-radius:0;padding:0}
 .tdy .hfirst b{color:#fff;font-weight:600}
 .tdy .hfirst .hsee{display:inline;min-height:0;background:none;border:0;padding:0;color:#fff;font:inherit;text-decoration:underline;cursor:pointer}
@@ -1442,7 +1442,6 @@ a.scard{text-decoration:none;color:var(--ink)}
 }
 @media (prefers-reduced-motion:reduce){.tdy .dr,.tdy .dqt,.tdy .dtile,.tdy .dcd,.tdy .hbtn,.tdy .dfuel,.tabbar button,.askbar{transition:none}}
 /*ALLCSS*/
-@font-face{font-family:"Geist Digits";src:url(brand/geist-mono.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0030-0039}
 /* ===== whole-app inset-grouped look (shared with Today) ===== */
 :root{--bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--line:rgba(255,255,255,.09);--muted:#8E8E93;--accent:#BE383E;--accent-2:#E8545A;--accent-soft:#2A1213;
  --z1:#7F93B2;--z2:#A596C9;--z3:#C9A45C;--z4:#C97B5A;--z5:#C4584C;--slate:#8F9BAD;--st-good:#93BC9D;--st-ok:#D0C29F;--st-warn:#D2A35F;--st-bad:#DA8C7E;--st-good-m:#6F8877;--st-ok-m:#948C78;--st-warn-m:#957952;--st-bad-m:#9A6B64;
@@ -1764,7 +1763,7 @@ body{font-variant-numeric:tabular-nums}
 .actc .achips span.good{color:var(--st-good)}.actc .achips span.warn{color:var(--st-warn)}
 .matched .ic{color:var(--st-good)}
 .sd.dn i{background:var(--st-good)!important}
-/* ===== look: Modern minimal (Geist; digits in Geist Mono) ===== */
+/* ===== look: Modern minimal (Instrument Sans; figures in Archivo, the wordmark's face) ===== */
 body,button,input,textarea,select{font-family:var(--f-body)}
 body :not(#_){font-family:var(--f-body)}
 .brand .word{font-family:var(--f-brand)!important;font-weight:800;letter-spacing:.14em}
@@ -1800,6 +1799,11 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 @media (hover:none){button:hover,[role="button"]:hover,.card[data-act]:hover,.actc:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}.view.nav-fade,.sheet,.back{animation:none}button,[role="button"],.card[data-act],.actc,.dr,.dqt,.dtile,.dcd,.scard,.srow,.tl,.pc[data-act],.hub-hero,.sd,.tabbar button{transition:none}button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:active,.dqt:active,.dtile:active,.dcd:active,.scard:active,.srow:active,.tl:active,.pc[data-act]:active,.hub-hero:active,.sd:active,.tabbar button:active{transform:none}}
 /*ENDALLCSS*/
+/* Type (Dec 5): titles and big figures (20px and up) use the condensed cut, like a race bib; body text stays at normal width.
+   Instrument Sans for words, Archivo (the MILESET wordmark's face) for figures. The font shorthand resets width, so it is set here. */
+#splash .lg-tag text,#splash .lg-word text,.actc h3,.adet-h .arrow,.adet-h h1,.agrid b,.apls h2,.arrow,.ast b,.astats .agrid > div:nth-child(-n+3) b,.avatar,.building .sec-t,.card .figs b,.card.rtoday .verdict b,.ci-row > b,.code,.day-b .sess-t,.day-b .stats b,.deep i,.faq summary::after,.figs b,.hello h1,.hero-h .d,.hub-hero .hs b,.hub-hero h3,.invbig,.keepmi label b,.left .big b,.me-card .avatar,.me-card > i,.mvo > i,.mvs h2,.mywc i,.nask h2,.pc .figs b,.pc .pv,.pl-big,.pl-now h2,.preds b,.prog-h h1,.prog-h h2,.ptitle .arrow,.rc-h,.rc-n b,.rc-nums b,.ready > b,.rnum,.rscore b,.scard>i,.scrbar .iconbtn,.scrbar h1,.sec-t,.sess-t,.setup .sec-t,.setup > .sec-t,.sheet .sec-t,.sheet.rings .rgv b,.shs h2,.srow > i,.stats b,.tc-v,.tc.hero .tc-v,.tdy .dbig,.tdy .dhead .ttl,.tdy .dstat .v,.tdy .dtile .v,.tdy .dwx .wxs > i,.tdy .dwx .wxs-t,.tdy .feelq,.tdy .hero h3,.tdy .hero2 h3,.tdy .hs b,.tdy .rscore b,.tdy .rtxt strong,.tile b,.tl b,.tl b .tl-add,.view > .sec-t,.welcome h1,.wkstats b,.wm-now b,.wrow > b,.wsum b,.wx-t,.wxs-t{font-stretch:78%;letter-spacing:-.01em}
+/* units and labels inside a big figure ("cal left", "mi", "/mi") stay at normal width */
+:is(small,sub,sup,.u,.unit){font-stretch:100%;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -2397,7 +2401,7 @@ function shareStats(a){
 async function drawCard(a){
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
-  try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('600 32px Geist'); await document.fonts.load('700 26px Geist'); } catch(e){}
+  try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('600 32px Instrument Sans'); await document.fonts.load('700 26px Instrument Sans'); } catch(e){}
   const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#1A080C"); bg.addColorStop(.55, "#0E0F14"); bg.addColorStop(1, "#0A0B0F");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   const pts = ptsOf(a);
@@ -2417,22 +2421,22 @@ async function drawCard(a){
   g.fillStyle = "#FFFFFF"; g.fillText(fit(a.name || "Workout", "800 66px Archivo, system-ui, sans-serif", W - 160), 80, 140);
   const day = a.date ? new Date(a.date + "T12:00:00").toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", year: "numeric"}) : "";
   const tm = a.start_local && a.start_local.length >= 16 ? new Date(a.start_local.slice(0, 16) + ":00").toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit"}) : "";
-  g.fillStyle = "#A7ACB8"; g.font = "600 32px Geist, system-ui, sans-serif"; g.fillText(fit([day, tm].filter(Boolean).join(" · ") || whenTxt(a), g.font, W - 160), 82, 192);   // a real date: the picture outlives "yesterday"
+  g.fillStyle = "#A7ACB8"; g.font = "600 32px Instrument Sans, system-ui, sans-serif"; g.fillText(fit([day, tm].filter(Boolean).join(" · ") || whenTxt(a), g.font, W - 160), 82, 192);   // a real date: the picture outlives "yesterday"
   const st = shareStats(a), cw = (W - 160) / Math.max(1, st.length);
   st.forEach(([k, v], i) => {
     const x = 80 + i * cw;
-    g.fillStyle = "#8A90A0"; g.font = "700 26px Geist, system-ui, sans-serif"; g.fillText(k.toUpperCase(), x, 1010);
+    g.fillStyle = "#8A90A0"; g.font = "700 26px Instrument Sans, system-ui, sans-serif"; g.fillText(k.toUpperCase(), x, 1010);
     g.fillStyle = "#FFFFFF"; g.fillText(fit(v, "800 " + (st.length > 2 ? 62 : 72) + "px Archivo, system-ui, sans-serif", cw - 24), x, 1085);
   });
   g.fillStyle = "#BE383E"; g.fillRect(80, 1170, W - 160, 4);
   g.fillStyle = "#FFFFFF"; g.font = "800 44px Archivo, system-ui, sans-serif"; g.fillText("MILESET", 80, 1250);
-  g.fillStyle = "#A7ACB8"; g.font = "600 28px Geist, system-ui, sans-serif"; g.textAlign = "right";
+  g.fillStyle = "#A7ACB8"; g.font = "600 28px Instrument Sans, system-ui, sans-serif"; g.textAlign = "right";
   g.fillText((a.source === "strava" ? "Data via Strava · " : a.source === "garmin" ? "Data via Garmin · " : DEV_NAME[a.source] ? "Data via " + DEV_NAME[a.source] + " · " : "") + "Train for anything", W - 80, 1248);
   g.textAlign = "left";
   return c;
 }
 const MARK_P = ["M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300", "M30 95 L8 140 M18 205 L4 236"];
-const STF = (w, px) => w + " " + px + "px Archivo, system-ui, sans-serif", STI = (w, px) => w + " " + px + "px Geist, system-ui, sans-serif";
+const STF = (w, px) => w + " " + px + "px Archivo, system-ui, sans-serif", STI = (w, px) => w + " " + px + "px Instrument Sans, system-ui, sans-serif";
 function stShadow(g, on){ g.shadowColor = on ? "rgba(0,0,0,.55)" : "transparent"; g.shadowBlur = on ? 18 : 0; g.shadowOffsetY = on ? 2 : 0; }
 // the Mileset mark (the bolt) and wordmark, `px` tall, centred on x (or from x when align is "left")
 function stLogo(g, x, y, px, align){
@@ -2465,7 +2469,7 @@ function stickers(a){
   return L;
 }
 async function drawSticker(a, k){
-  try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('700 32px Geist'); await document.fonts.load('600 28px Geist'); } catch(e){}
+  try { await document.fonts.load('800 64px Archivo'); await document.fonts.load('700 32px Instrument Sans'); await document.fonts.load('600 28px Instrument Sans'); } catch(e){}
   if (k === "card") return drawCard(a);
   const st = shareStats(a), W = 1080, H = {stats: 520, stack: 1080, route: 1180, splits: 1080, hr: 560}[k] || 1080;
   const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");   // never filled: see-through
@@ -3295,10 +3299,10 @@ function watchWorkoutsHtml(){
 }
 function syncLine(short){   // short (Today): the first linked source and notifications, one line
   if (mode !== "account") return '';
-  if (short){
-    const d = devices.find(x => x.connected), src = garmin.connected ? 'Garmin linked' + (garmin.last_push ? ' · last data ' + agoText(garmin.last_push) : '')
-      : strava.connected ? 'Strava linked · synced ' + agoText(strava.last_sync) : d ? esc(d.name) + ' linked' + (d.last_sync ? ' · synced ' + agoText(d.last_sync) : '') : 'No watch linked';
-    return '<p class="syncline">' + src + (pushState.checked ? ' · Notifications ' + (pushState.on ? 'on' : 'off') : '') + '</p>';
+  if (short){   // Dec 5: only how fresh the numbers are; which watch sits at the right of the header, notifications live in Settings
+    const d = devices.find(x => x.connected), t = garmin.connected ? garmin.last_push : strava.connected ? strava.last_sync : d ? d.last_sync : null;
+    if (!garmin.connected && !strava.connected && !d) return '<p class="syncline">No watch linked</p>';
+    return t ? '<p class="syncline' + (Date.now() - new Date(t) > 36 * 36e5 ? ' stale' : '') + '">Updated ' + agoText(t) + '</p>' : '';
   }
   const parts = [garmin.connected ? '<span class="ok">Garmin linked' + (garmin.last_push ? ' · last data ' + agoText(garmin.last_push) : '') + '</span>' : '', strava.connected ? '<span class="ok">Strava · synced ' + agoText(strava.last_sync) + '</span>' : '',
     ...devices.filter(d => d.connected).map(d => '<span class="ok">' + esc(d.name) + ' linked' + (d.last_sync ? ' · synced ' + agoText(d.last_sync) : '') + '</span>'),
@@ -3929,7 +3933,7 @@ function sessHtml(s, key, big){
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
     (big ? '<p class="why">' + esc(s.why) + '</p>' : '') +
     (!match && (big || date >= TODAY) ? fuelTipHtml(s) : '') +
-    (match ? '<p class="matched">' + ic("check") + '<span>Done · ' + esc(match.name) + (actLine(match) ? ' · ' + actLine(match) : '') + '</span></p>' +
+    (match ? '<p class="matched">' + ic("check") + '<span>Done' + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
         (as && s.type !== "lift" ? '<div class="assess v-' + VERDICT[as.verdict][1] + '"><b>' + VERDICT[as.verdict][0] + '</b><span>' + esc(as.why) + '</span></div>' : '') +
         (rv ? reviewHtml(rv, match) : '')
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
@@ -4199,7 +4203,7 @@ function renderToday(){
   if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
   const day = dayOf(TODAY), f = fuelFor(p, day, TODAY), e = eaten(TODAY), left = f.cal - e.cal;
   const sessUp = day.sessions.length && !day.paused;
-  const hero = '<section class="ds dhero">' + (sessUp ? '<div class="dh"><span>Today\'s session</span></div>' : '') + heroSummary(day, sessUp ? g.sub : '') + '</section>';
+  const hero = '<section class="ds dhero">' + (sessUp ? '<h2 class="vh">Today\'s session</h2>' : '') + heroSummary(day, sessUp ? g.sub : '') + '</section>';
   // readiness: header carries where the numbers come from
   const attr = readySrcName(), rc = checkinCard();
   let readyS = '';
@@ -5672,7 +5676,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "170";
+const APP_VERSION = "171";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
