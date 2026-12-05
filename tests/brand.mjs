@@ -110,6 +110,8 @@ t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|
 t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");
 t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");
 t(/class="abtn"[^>]*gmconnect|gmconnect[^>]*class="abtn"|class="abtn" type="button" data-act="gmconnect"/.test(appJs), "Garmin uses the one compact Connect button");
-t(/stbtn[^>]*><img src="brand\/strava-connect\.svg"/.test(appJs), "the Strava button is still the official file");
+t(!/strava-connect/.test(appJs + read("sw.js") + read("home/index.html")) && !existsSync(join(ROOT, "brand/strava-connect.svg")), "the Connect with Strava artwork is gone (the button is optional under guideline 1.1)");
+t(/class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava"/.test(appJs) && !/class="stbtn"/.test(appJs), "Strava uses the same compact Connect button as the others");
+t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use the Connect with Strava button/.test(README), "the code comment and README quote Strava guideline 1.1 correctly");
 
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

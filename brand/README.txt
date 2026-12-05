@@ -1,12 +1,12 @@
 Official partner logos shown in the app and on the website (Dec 5, 2026). Only integrations that are LIVE get a logo (Strava, Garmin, WHOOP; Oura is live but text-only).
 Logos are footnotes: the Works-with row, the 36px card tile, the Strava Connect button. Workout sources are plain text ("Thursday · Garmin"),
 which Garmin accepts ("Garmin [device model]", or just "Garmin"): https://developer.garmin.com/downloads/brand/Garmin-Developer-API-Brand-Guidelines.pdf, "Title-level or primary displays" and "Secondary screens".
+Strava: Mileset does not use the "Connect with Strava" button artwork. Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025)
+reads "All apps that choose to use the Connect with Strava button for OAuth must link to https://www.strava.com/oauth/authorize ...", so the
+button is optional; the app uses its own compact Connect button (data-act="stconnect"). Only "Compatible with Strava" is shown.
 Every file below is the company's own file, unmodified (the Garmin tile is only scaled down). Never redraw, recolor or trace one.
 index.html: BRAND_LOGOS (card tiles) and worksWith() use these; tests/brand.mjs checks them.
 
-strava-connect.svg                 "Connect with Strava" button, orange, 1x (48px high)
-  https://developers.strava.com/downloads/1.1-Connect-with-Strava-Buttons.zip  (btn_strava_connect_with_orange.svg)
-  Guideline: https://developers.strava.com/guidelines/ 1.1 (links to strava.com/oauth/authorize; 48px at 1x, never altered)
 compatible-strava-white.svg        "Compatible with Strava", horizontal, white (Works-with row; Linked card; ~13-17px high, never larger than the Mileset name)
   https://developers.strava.com/downloads/1.2-Strava-API-Logos.zip  (api_logo_cptblWith_strava_horiz_white.svg)
   Guideline: https://developers.strava.com/guidelines/ 1.2 and 2 (near, separate from and not bigger than the Mileset name)
