@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" style="background:#BE383E">
+<html lang="en" style="background:#07080B">
 <head>
 <meta charset="utf-8">
+<style>html,body{background:#07080B}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#800000">
+<meta name="theme-color" content="#07080B">
 <meta name="color-scheme" content="dark">
 <title>Mileset</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -412,23 +413,31 @@ button{cursor:pointer}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
 #app.swiping{will-change:transform;box-shadow:-18px 0 30px rgba(0,0,0,.45)} #app.swipe-settle{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
 
-/* opening animation: red screen, a lightning bolt strikes, the screen flashes and Mileset lands (transform/opacity only, so it stays smooth) */
-#splash{position:fixed;inset:0;z-index:100;background:radial-gradient(120% 80% at 50% 42%,#D2434A 0%,#BE383E 45%,#8F1F25 100%);display:grid;place-content:center;justify-items:center;overflow:hidden;will-change:opacity,transform}
-#splash .sp-bolt{position:absolute;left:50%;top:0;width:90px;height:52vh;transform:translateX(-38%);overflow:visible;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px rgba(255,255,255,.7))}
-#splash .sp-bolt path{fill:none;stroke:#fff;stroke-width:3.2;stroke-linejoin:miter;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:sp-strike .2s cubic-bezier(.5,0,.9,.5) .15s forwards,sp-gone .35s ease-out .55s forwards}
-#splash .sp-bolt path+path{stroke-width:1.6;animation-delay:.24s,.55s}
-#splash .sp-flash{position:absolute;inset:0;background:#fff;opacity:0;animation:sp-flash .5s linear .33s forwards}
-#splash .sp-word{position:relative;font:800 64px/1 Archivo,-apple-system,system-ui,sans-serif;letter-spacing:-.02em;color:#fff;opacity:0;transform:scale(1.18);will-change:transform,opacity;animation:sp-land .5s cubic-bezier(.2,.9,.25,1.1) .34s forwards,sp-jolt .22s steps(2) .36s}
-#splash .sp-sub{position:relative;margin-top:10px;font:700 13px/1 Archivo,-apple-system,system-ui,sans-serif;letter-spacing:.42em;padding-left:.42em;color:rgba(255,255,255,.85);opacity:0;animation:sp-up .45s ease-out .75s forwards}
-#splash.out{animation:sp-out .38s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
-@keyframes sp-strike{to{stroke-dashoffset:0}}
-@keyframes sp-gone{to{opacity:0}}
-@keyframes sp-flash{0%{opacity:0}8%{opacity:.9}22%{opacity:.1}34%{opacity:.6}100%{opacity:0}}
-@keyframes sp-land{0%{opacity:0;transform:scale(1.18)}30%{opacity:1}100%{opacity:1;transform:none;text-shadow:0 0 0 transparent}}
-@keyframes sp-jolt{0%{translate:-3px 1px}50%{translate:3px -1px}100%{translate:0 0}}
-@keyframes sp-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes sp-out{to{opacity:0;transform:scale(1.04)}}
-@media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+/* opening animation, "hand-off to header" (Dec 5, option 5): the dark app canvas, the Mileset logo (cream line mark, MILESET,
+   "Train for anything.") rises in, then the mark and the wordmark glide into the header's own logo while the tagline and the
+   dark fall away. The moving copies use the header's exact markup and type, scaled up, so they land on it pixel for pixel; a
+   white copy fades in over the cream one on the way (opacity only), and at the end the real header logo takes over.
+   Only transform and opacity move. Reduced motion: the still logo, then a plain fade. Script: hideSplash() near the end. */
+#splash{position:fixed;inset:0;z-index:100;overflow:hidden;contain:strict}
+#splash.out,#splash.go{pointer-events:none}
+#splash .sp-bg{position:absolute;inset:0;background:var(--bg);will-change:opacity}
+#splash .sp-logo{position:absolute;left:50%;top:50%;width:0;height:0}
+#splash .sp-in{position:absolute;left:0;top:0;animation:sp-in .6s cubic-bezier(.2,.8,.2,1) both}
+#splash .sp-in.m{animation-delay:.08s} #splash .sp-in.w{animation-delay:.2s} #splash .sp-in.t{animation-delay:.32s}
+#splash .sp-m,#splash .sp-w{position:absolute;transform-origin:0 0;will-change:transform}
+#splash .sp-m{left:-29px;top:-122px;width:12px;height:30px;transform:scale(4.62)}
+#splash .sp-m svg{position:absolute;inset:0;width:12px;height:30px;color:#F4EDCF;overflow:visible}
+#splash .sp-m svg.hd{color:#fff;opacity:0;will-change:opacity}
+#splash .sp-w{left:0;top:26px;width:0;height:19px;display:flex;justify-content:center;transform:scale(2.4)}
+#splash .sp-w b{position:absolute;top:0;font:800 19px/1 var(--f-display);font-weight:900;letter-spacing:.08em;white-space:nowrap;color:#F4EDCF;margin-left:-1.52px}
+#splash .sp-w b.hd{color:var(--ink);opacity:0;will-change:opacity}
+#splash .sp-t{position:absolute;left:0;top:80px;width:0;display:flex;justify-content:center}
+#splash .sp-t span{font:500 17px/1 var(--f-display);color:#F4EDCF;white-space:nowrap;will-change:opacity}
+#splash.out{animation:sp-fade .3s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes sp-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes sp-fade{to{opacity:0}}
+html.sp-on #app .brand{opacity:0}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* today overview + screens */
 .hub-hero{display:grid;gap:18px;margin-inline:-14px;padding:26px 20px 24px;cursor:pointer;color:#fff;
@@ -1104,8 +1113,8 @@ a.scard{text-decoration:none;color:var(--ink)}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><svg class="sp-bolt" viewBox="0 0 90 300" preserveAspectRatio="none"><path pathLength="1" d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path pathLength="1" d="M30 95 L8 140 M18 205 L4 236"/></svg><div class="sp-flash"></div><b class="sp-word">MILESET</b><span class="sp-sub"></span></div>
-<script>window.__splashAt = performance.now();</script>
+<div id="splash" aria-hidden="true"><div class="sp-bg"></div><div class="sp-logo"><div class="sp-in m"><div class="sp-m"><svg class="mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="8.86" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg><svg class="mark hd" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg></div></div><div class="sp-in w"><div class="sp-w"><b>MILESET</b><b class="hd">MILESET</b></div></div><div class="sp-in t"><div class="sp-t"><span>Train for anything.</span></div></div></div></div>
+<script>window.__splashAt = performance.now(); document.documentElement.classList.add("sp-on");</script>
 <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
 <div class="wrap" id="app" aria-live="polite"></div>
 <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
@@ -4690,7 +4699,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "166";
+const APP_VERSION = "167";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -5944,7 +5953,7 @@ tab = ["today","plan","activities","recovery","training","more"].includes(locati
 render();
 let upd = null; try { upd = JSON.parse(sessionStorage.getItem("hy-upd") || "null"); sessionStorage.removeItem("hy-upd"); } catch(e){}
 if (upd && Date.now() - upd.at < 30e3){
-  const sp = document.getElementById("splash"); if (sp) sp.remove(); document.documentElement.style.background = "";
+  const sp = document.getElementById("splash"); if (sp) sp.remove(); document.documentElement.classList.remove("sp-on");
   if (upd.tab) tab = upd.tab; if (upd.scr && SCR_T[upd.scr]) scr = upd.scr;
   render(); setTimeout(() => window.scrollTo(0, upd.y || 0), 60);
 }
@@ -5981,10 +5990,36 @@ async function moveFlow(){
   } catch(e){ if (!token) toast(e.message); }
 }
 let splashReady = !token;
+/* Opening animation hand-off (Dec 5, option 5). The logo shows for at least 1.3s, waits for the account the same way as before,
+   and never holds the app back past 4s. Then the mark and wordmark glide onto the header's logo (measured once here, so nothing
+   lays out while they move), the copies turn into the header's white, and the real header logo takes over. No header on screen
+   yet: wait for it until the 4s mark, then a plain fade. Reduced motion: a plain fade. */
 function hideSplash(){
-  const el = document.getElementById("splash"); document.documentElement.style.background = ""; if (!el || el.classList.contains("out")) return;
-  const wait = Math.max(0, 1450 - (performance.now() - (window.__splashAt || 0)));
-  setTimeout(() => { el.classList.add("out"); el.addEventListener("animationend", () => el.remove(), {once: true}); setTimeout(() => el.remove(), 700); }, wait);
+  const el = document.getElementById("splash"); if (!el || el.dataset.go) return; el.dataset.go = "1";
+  const since = () => performance.now() - (window.__splashAt || 0), H = document.documentElement;
+  const done = () => { H.classList.remove("sp-on"); el.remove(); };
+  const fade = () => { H.classList.remove("sp-on"); el.classList.add("out"); el.addEventListener("animationend", done, {once: true}); setTimeout(done, 500); };
+  const target = () => { const m = $("#app .brand .logo.hdr svg"), w = $("#app .brand b.word"); if (!m || !w) return null;
+    const a = m.getBoundingClientRect(), b = w.getBoundingClientRect(); return a.width && b.width && a.bottom > 0 && b.top < innerHeight ? {m: a, w: b} : null; };
+  const go = () => {
+    if (reduceMotion || !el.animate) return fade();
+    const t = target(); if (!t) return since() < 4000 ? setTimeout(go, 60) : fade();
+    const ease = "cubic-bezier(.2,.8,.2,1)", D = 600, opt = (d, delay) => ({duration: d, delay: delay || 0, easing: ease, fill: "forwards"});
+    const fly = (g, inner, b) => {   // move group g (scaled about its top-left corner) so that its child lands exactly on box b at scale 1
+      const a = g.getBoundingClientRect(), i = inner.getBoundingClientRect(), k = a.height / g.offsetHeight;
+      const tx = b.left - a.left - (i.left - a.left) / k, ty = b.top - a.top - (i.top - a.top) / k;
+      return g.animate([{transform: "translate(0px,0px) scale(" + k + ")"}, {transform: "translate(" + tx + "px," + ty + "px) scale(1)"}], opt(D));
+    };
+    el.classList.add("go");   // taps reach the app from here on, as with the old fade
+    const mg = el.querySelector(".sp-m"), wg = el.querySelector(".sp-w");
+    const mv = fly(mg, mg.querySelector("svg"), t.m); fly(wg, wg.querySelector("b"), t.w);
+    el.querySelectorAll(".hd").forEach(x => x.animate([{opacity: 0}, {opacity: 1}], opt(D * .8, D * .1)));
+    el.querySelector(".sp-t span").animate([{opacity: 1}, {opacity: 0}], opt(180));
+    el.querySelector(".sp-bg").animate([{opacity: 1}, {opacity: 0}], opt(380, 120));
+    mv.finished.then(() => { H.classList.remove("sp-on"); el.animate([{opacity: 1}, {opacity: 0}], {duration: 150, fill: "forwards"}).finished.then(done, done); }, done);
+    setTimeout(done, D + 600);
+  };
+  setTimeout(go, Math.max(0, 1300 - since()));
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
