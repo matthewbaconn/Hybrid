@@ -1577,6 +1577,7 @@ body{font-variant-numeric:tabular-nums}
 .ask-chips button,.ask-chips > *{background:var(--d-surf2)}
 .deep{width:auto}
 .view a:not(.scard),.view .fine a{color:var(--d-t2);text-decoration:underline}
+.view a.btn{text-decoration:none;color:var(--ink)} .view a.btn.primary{color:#fff}
 @media (min-width:1024px){.wrap:not(:has(.tdy)){max-width:720px}}
 .iconbtn,.arrow{min-width:44px;min-height:44px;width:44px;height:44px}
 .strip{gap:2px}.sd{min-height:58px}
@@ -5892,7 +5893,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "171";
+const APP_VERSION = "172";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6011,7 +6012,7 @@ function healthHtml(){
     (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
       : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
-    card(A("apple-health"), ah ? "Linked · sleep, resting heart rate and HRV from your iPhone" : "Sleep, resting heart rate and HRV from your iPhone", SHORTCUT_URL ? (ah ? pill("Linked", "on") : '') : pill("Coming soon", "soon"),
+    card(A("apple-health"), ah ? "Linked via iPhone Shortcut" + (healthLink.last_used ? " · last sync " + agoText(healthLink.last_used) : "") : "Sleep, heart rate, HRV, weight and steps via iPhone Shortcut", SHORTCUT_URL ? (ah ? pill("Linked", "on") : '') : pill("Coming soon", "soon"),
       SHORTCUT_URL && !ah ? '<button class="abtn" type="button" data-act="hlsetup" aria-label="Set up Apple Health">Set up</button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
   // Dec 3: a device with its own link (api/devices.mjs) shows here once it's set up, or once it's linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
@@ -6029,18 +6030,23 @@ function healthHtml(){
     '<p class="sub" style="margin-top:6px">Linking a watch to Strava: in the Strava app, open Settings → Applications, Services, and Devices.</p></div>';
 }
 function healthSteps(){
-  if (SHORTCUT_URL) return '<ol class="steps-plain"><li>Add the Apple Health shortcut. It\'s one tap.<a class="btn primary block" style="margin-top:10px" href="' + esc(SHORTCUT_URL) + '" target="_blank" rel="noopener">Get the shortcut</a></li>' +
-    '<li>Come back and tap Sync. The first time, allow Health access.<button class="btn block" style="margin-top:10px" type="button" data-act="hsync">Sync from Apple Health</button></li></ol>' +
-    '<p class="sub">After that, the morning check-in has a Sync button. Garmin watch? Turn on Apple Health in Garmin Connect under Connected Apps.</p>';
+  /* Dec 5, Phase 1 (Matthew: "start phase 1, im keeping it a web app for now"). Apple Health only opens to an app on the phone, so a Shortcut
+     carries it. Health data is locked while the phone is locked, so the daily run is set for when it's usually unlocked. */
+  const daily = '<li>Make it daily. In the Shortcuts app tap <b>Automation</b>, then <b>+</b>. Pick <b>Alarm</b> and <b>Is Stopped</b>, or <b>Time of Day</b> at about 9:30 AM. Choose <b>Run Immediately</b>, then add <b>Run Shortcut</b> and pick ' + esc(SHORTCUT_NAME) + '.</li>';
+  const why = '<p class="sub">Your iPhone keeps Health locked until you unlock it, so a 6 AM run would find nothing. When your alarm stops, or mid-morning, works every day.</p>';
+  if (SHORTCUT_URL) return '<p class="sub">Sleep, resting heart rate, HRV, weight and steps come in via an iPhone Shortcut. Nothing to type.</p>' +
+    '<ol class="steps-plain"><li>Add the Apple Health shortcut. It\'s one tap.<a class="btn primary block" style="margin-top:10px" href="' + esc(SHORTCUT_URL) + '" target="_blank" rel="noopener">Get the shortcut</a></li>' +
+    '<li>Come back and tap Sync. The first time, allow Health access.<button class="btn block" style="margin-top:10px" type="button" data-act="hsync">Sync from Apple Health</button></li>' + daily + '</ol>' + why +
+    '<p class="sub">Garmin watch? Turn on Apple Health in Garmin Connect under Connected Apps.</p>';
   if (!healthKey) return '<p class="sub">This is on. To see the steps again, make a new link (your old one stops working).</p><button class="btn primary block" type="button" data-act="hlmake">New link</button><button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn it off</button>';
   return '<ol class="steps-plain">' +
     '<li>Copy your link.<input id="hl-url" readonly value="' + esc(API + "/api/import?key=" + healthKey) + '" aria-label="Your link"><button class="btn primary block" type="button" data-act="hlcopy">Copy link</button></li>' +
-    '<li>Open the Shortcuts app. Tap Automation, then +, then Time of Day. Pick 8:00 AM, Daily, Run Immediately.</li>' +
-    '<li>Add <b>Find Health Samples</b> three times: Sleep Analysis, Resting Heart Rate, and Heart Rate Variability. Set each to the last 1 day. Right after the sleep one, add <b>Get Details of Health Samples</b> and pick Duration.</li>' +
-    '<li>Add <b>Get Contents of URL</b>. Paste your link. After it, type &amp;sleep= then pick the sleep result. Do the same with &amp;rhr= and &amp;hrv=.</li>' +
+    '<li>Open the Shortcuts app. Tap Automation, then +. Pick Alarm and Is Stopped, or Time of Day at about 9:30 AM. Choose Run Immediately.</li>' +
+    '<li>Add <b>Find Health Samples</b> five times: Sleep Analysis, Resting Heart Rate, Heart Rate Variability and Step Count for the last 1 day, and Weight with Limit 1, sorted newest first. Right after the sleep one, add <b>Get Details of Health Samples</b> and pick Duration.</li>' +
+    '<li>Add <b>Get Contents of URL</b>. Paste your link. After it, type &amp;sleep= then pick the sleep result. Do the same with &amp;rhr=, &amp;hrv=, &amp;steps= and &amp;weight=.</li>' +
     '<li>Tap play to test it. Your numbers show up on the Recovery tab.</li></ol>' +
     '<p class="sub">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps first.</p>' +
-    '<p class="sub">Keep the link to yourself. You only see it once.</p>';
+    why + '<p class="sub">Keep the link to yourself. You only see it once.</p>';
 }
 /* ---------- notifications (web push) ---------- */
 const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -6071,8 +6077,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-05.5";
+const NEW_ID = "2026-12-05.6";
 const NEWS = [
+  ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
   ["swap", "Smoother everywhere", "Pull any card down to close it. Moved a workout by mistake? Tap Undo. No signal on a trail or in the gym? Your changes wait on your phone and sync on their own.", null, null, "2026-12-05.5"],
   ["check", "A smoother finish to every workout", "The card after a workout now leads with your numbers and the effort scale. Description, tags, notes and shoes sit under Add details. Pull it down or close it and your changes save on their own.", null, null, "2026-12-05.4"],
   ["moon", "Pick your sleep tracker", "Wear more than one, like a Garmin and an Oura ring? Choose which one Mileset uses for sleep and recovery. A night it misses comes from the others.", "set-watch", null, "2026-12-05.3"],
@@ -6231,7 +6238,7 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   if (b && b.classList.contains("askback") && !reduceMotion){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
-  settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Sleep and heart rate", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
+  settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
   "set-hr": "Heart rate zones", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password",  "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
 let navDir = null;
