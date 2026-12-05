@@ -1546,10 +1546,11 @@ body{font-variant-numeric:tabular-nums}
 .hero-b{padding:12px 20px 20px!important}
 .hero .stats{border-color:rgba(255,255,255,.12)}
 /* titles leave the card: grey sentence-case header above the surface */
-.card:has(> .card-h:first-child),.pc:has(> .ph:first-child){background:none!important;box-shadow:none!important;border-radius:0!important;padding:0 0 14px!important;gap:14px;position:relative}
+.card:has(> .card-h:first-child),.pc:has(> .ph:first-child){background:none!important;box-shadow:none!important;border-radius:0!important;padding:0 16px 14px!important;gap:14px;position:relative}
 .card:has(> .card-h:first-child)::before,.pc:has(> .ph:first-child)::before{content:"";position:absolute;left:0;right:0;top:30px;bottom:0;background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);z-index:0}
 .card:has(> .card-h:first-child) > *,.pc:has(> .ph:first-child) > *{position:relative;z-index:1}
-.card:has(> .card-h:first-child) > :not(.card-h),.pc:has(> .ph:first-child) > :not(.ph){margin-inline:16px}
+/* the card pads its content 16px each side (so full-width buttons and rows fit), and the header sits on the grey band above */
+.card:has(> .card-h:first-child) > .card-h,.pc:has(> .ph:first-child) > .ph{margin-inline:-16px}
 .card-h,.pc .ph{height:30px;padding:0 16px 8px!important;box-sizing:border-box;align-items:center}
 .card-h .lbl,.pc .ph > span{font:400 13px/18px var(--f-body)!important;letter-spacing:0!important;color:var(--d-t2)!important;white-space:nowrap}
 .pc .ph .ic{display:none}.pc .ph i,.card-h .r,.card-h .linkbtn.r{color:var(--d-t2);font-size:13px;margin-left:auto}
