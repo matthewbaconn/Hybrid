@@ -413,31 +413,26 @@ button{cursor:pointer}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
 #app.swiping{will-change:transform;box-shadow:-18px 0 30px rgba(0,0,0,.45)} #app.swipe-settle{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
 
-/* opening animation, "hand-off to header" (Dec 5, option 5): the dark app canvas, the Mileset logo (cream line mark, MILESET,
-   "Train for anything.") rises in, then the mark and the wordmark glide into the header's own logo while the tagline and the
-   dark falls away as they settle (the dark holds for the first 70% of the glide, so the logo never crosses page text). The moving copies use the header's exact markup and type, scaled up, so they land on it pixel for pixel; a
-   white copy fades in over the cream one on the way (opacity only), and at the end the real header logo takes over.
-   Only transform and opacity move. Reduced motion: the still logo, then a plain fade. Script: hideSplash() near the end. */
-#splash{position:fixed;inset:0;z-index:100;overflow:hidden;contain:strict}
-#splash.out,#splash.go{pointer-events:none}
-#splash .sp-bg{position:absolute;inset:0;background:var(--bg);will-change:opacity}
-#splash .sp-logo{position:absolute;left:50%;top:50%;width:0;height:0}
-#splash .sp-in{position:absolute;left:0;top:0;animation:sp-in .6s cubic-bezier(.2,.8,.2,1) both}
-#splash .sp-in.m{animation-delay:.08s} #splash .sp-in.w{animation-delay:.2s} #splash .sp-in.t{animation-delay:.32s}
-#splash .sp-m,#splash .sp-w{position:absolute;transform-origin:0 0;will-change:transform}
-#splash .sp-m{left:-29px;top:-122px;width:12px;height:30px;transform:scale(4.62)}
-#splash .sp-m svg{position:absolute;inset:0;width:12px;height:30px;color:#F4EDCF;overflow:visible}
-#splash .sp-m svg.hd{color:#fff;opacity:0;will-change:opacity}
-#splash .sp-w{left:0;top:26px;width:0;height:19px;display:flex;justify-content:center;transform:scale(2.4)}
-#splash .sp-w b{position:absolute;top:0;font:800 19px/1 var(--f-display);font-weight:900;letter-spacing:.08em;white-space:nowrap;color:#F4EDCF;margin-left:-1.52px}
-#splash .sp-w b.hd{color:var(--ink);opacity:0;will-change:opacity}
-#splash .sp-t{position:absolute;left:0;top:80px;width:0;display:flex;justify-content:center}
-#splash .sp-t span{font:500 17px/1 var(--f-display);color:#F4EDCF;white-space:nowrap;will-change:opacity}
-#splash.out{animation:sp-fade .3s cubic-bezier(.4,0,.2,1) forwards}
-@keyframes sp-in{from{opacity:0;transform:translateY(10px)}}
-@keyframes sp-fade{to{opacity:0}}
-html.sp-on #app .brand{opacity:0}
-@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+/* opening animation, "wordmark reveal" (Dec 5, option 3, Matthew: "This is the one I wanted"): on the dark app canvas the
+   MILESET letters rise one by one out of a mask, the cream line mark is revealed top to bottom, the tagline fades in, the logo
+   holds, then the splash fades out in 0.3s onto the app (the logo first, in 0.15s, so it never shows over page text). Taps are blocked until it leaves.
+   Reduced motion: the still logo, then the same fade. Script: hideSplash() near the end. */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;overflow:hidden}
+#splash .logo{position:relative;width:232.79px;height:217.33px;margin-bottom:24px;background:none;border-radius:0;display:block}
+#splash .logo svg{position:absolute;overflow:visible}
+#splash .lg-mark path{fill:none;stroke:#F4EDCF;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+#splash .lg-word text{font:800 171.01px Archivo,system-ui,sans-serif;fill:#F4EDCF}
+#splash .lg-tag text{font:500 57.97px Archivo,system-ui,sans-serif;fill:#F4EDCF}
+#splash .lg-word .l{animation:sp-rise .7s cubic-bezier(.22,1,.36,1) calc(.1s + var(--i) * .05s) both}
+#splash .lg-mark{animation:sp-mark .5s cubic-bezier(.65,0,.35,1) .66s both}
+#splash .lg-tag{animation:sp-tag .55s cubic-bezier(.2,.8,.2,1) .78s both}
+#splash.out{animation:sp-out .26s cubic-bezier(.4,0,.2,1) .08s forwards;pointer-events:none}
+#splash.out .logo{animation:sp-out .15s linear forwards}   /* the logo is gone before the dark has thinned, so it never sits over page text */
+@keyframes sp-rise{from{transform:translateY(150px)}}
+@keyframes sp-mark{from{clip-path:inset(0 -20% 100% -20%)}to{clip-path:inset(-5% -20% -5% -20%)}}
+@keyframes sp-tag{from{opacity:0}}
+@keyframes sp-out{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important;transition:none!important}}
 
 /* today overview + screens */
 .hub-hero{display:grid;gap:18px;margin-inline:-14px;padding:26px 20px 24px;cursor:pointer;color:#fff;
@@ -1113,8 +1108,8 @@ a.scard{text-decoration:none;color:var(--ink)}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp-bg"></div><div class="sp-logo"><div class="sp-in m"><div class="sp-m"><svg class="mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="8.86" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg><svg class="mark hd" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg></div></div><div class="sp-in w"><div class="sp-w"><b>MILESET</b><b class="hd">MILESET</b></div></div><div class="sp-in t"><div class="sp-t"><span>Train for anything.</span></div></div></div></div>
-<script>window.__splashAt = performance.now(); document.documentElement.classList.add("sp-on");</script>
+<div id="splash" aria-hidden="true"><div class="logo" role="img" aria-label="Mileset. Train for anything."><svg class="lg-mark" viewBox="462 145 103 446" style="left:100.19px;top:0.00px;width:30.62px;height:132.60px" aria-hidden="true"><g class="mk"><path class="sp" pathLength="1" d="M550.09 158.45 L512.15 300.73 L541.96 310.21 L495.89 449.77 L531.12 459.26 L506.73 578.50"/><path class="b1" pathLength="1" d="M512.15 300.73 L482.34 361.70"/><path class="b2" pathLength="1" d="M495.89 449.77 L476.92 491.78"/></g></svg><svg class="lg-word" viewBox="125 625 783 150" style="left:0.00px;top:142.70px;width:232.79px;height:44.59px" aria-hidden="true"><clipPath id="wclip"><rect x="0" y="625" width="1100" height="150"/></clipPath><g clip-path="url(#wclip)"><text class="l" style="--i:0" x="121" y="761">M</text><text class="l" style="--i:1" x="276" y="761">I</text><text class="l" style="--i:2" x="331" y="761">L</text><text class="l" style="--i:3" x="436" y="761">E</text><text class="l" style="--i:4" x="554" y="761">S</text><text class="l" style="--i:5" x="672" y="761">E</text><text class="l" style="--i:6" x="790" y="761">T</text></g></svg><svg class="lg-tag" viewBox="265 805 490 72" style="left:41.62px;top:196.22px;width:145.68px;height:21.41px" aria-hidden="true"><text y="859"><tspan x="274">T</tspan><tspan x="306">r</tspan><tspan x="327">a</tspan><tspan x="359">i</tspan><tspan x="373">n</tspan><tspan x="419">f</tspan><tspan x="436">o</tspan><tspan x="471">r</tspan><tspan x="503">a</tspan><tspan x="535">n</tspan><tspan x="569">y</tspan><tspan x="599">t</tspan><tspan x="617">h</tspan><tspan x="651">i</tspan><tspan x="666">n</tspan><tspan x="699">g</tspan><tspan x="733">.</tspan></text></svg></div></div>
+<script>window.__splashAt = performance.now();</script>
 <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
 <div class="wrap" id="app" aria-live="polite"></div>
 <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
@@ -5953,7 +5948,7 @@ tab = ["today","plan","activities","recovery","training","more"].includes(locati
 render();
 let upd = null; try { upd = JSON.parse(sessionStorage.getItem("hy-upd") || "null"); sessionStorage.removeItem("hy-upd"); } catch(e){}
 if (upd && Date.now() - upd.at < 30e3){
-  const sp = document.getElementById("splash"); if (sp) sp.remove(); document.documentElement.classList.remove("sp-on");
+  const sp = document.getElementById("splash"); if (sp) sp.remove();
   if (upd.tab) tab = upd.tab; if (upd.scr && SCR_T[upd.scr]) scr = upd.scr;
   render(); setTimeout(() => window.scrollTo(0, upd.y || 0), 60);
 }
@@ -5990,36 +5985,12 @@ async function moveFlow(){
   } catch(e){ if (!token) toast(e.message); }
 }
 let splashReady = !token;
-/* Opening animation hand-off (Dec 5, option 5). The logo shows for at least 1.3s, waits for the account the same way as before,
-   and never holds the app back past 4s. Then the mark and wordmark glide onto the header's logo (measured once here, so nothing
-   lays out while they move), the copies turn into the header's white, and the real header logo takes over. No header on screen
-   yet: wait for it until the 4s mark, then a plain fade. Reduced motion: a plain fade. */
+/* Opening animation (Dec 5, option 3). The logo shows for at least 1.5s (its reveal ends at about 1.3s), waits for the account
+   the same way as before and never holds the app back past 4s, then the whole splash fades out in 0.3s. */
 function hideSplash(){
   const el = document.getElementById("splash"); if (!el || el.dataset.go) return; el.dataset.go = "1";
-  const since = () => performance.now() - (window.__splashAt || 0), H = document.documentElement;
-  const done = () => { H.classList.remove("sp-on"); el.remove(); };
-  const fade = () => { H.classList.remove("sp-on"); el.classList.add("out"); el.addEventListener("animationend", done, {once: true}); setTimeout(done, 500); };
-  const target = () => { const m = $("#app .brand .logo.hdr svg"), w = $("#app .brand b.word"); if (!m || !w) return null;
-    const a = m.getBoundingClientRect(), b = w.getBoundingClientRect(); return a.width && b.width && a.bottom > 0 && b.top < innerHeight ? {m: a, w: b} : null; };
-  const go = () => {
-    if (reduceMotion || !el.animate) return fade();
-    const t = target(); if (!t) return since() < 4000 ? setTimeout(go, 60) : fade();
-    const ease = "cubic-bezier(.2,.8,.2,1)", D = 600, opt = (d, delay) => ({duration: d, delay: delay || 0, easing: ease, fill: "forwards"});
-    const fly = (g, inner, b) => {   // move group g (scaled about its top-left corner) so that its child lands exactly on box b at scale 1
-      const a = g.getBoundingClientRect(), i = inner.getBoundingClientRect(), k = a.height / g.offsetHeight;
-      const tx = b.left - a.left - (i.left - a.left) / k, ty = b.top - a.top - (i.top - a.top) / k;
-      return g.animate([{transform: "translate(0px,0px) scale(" + k + ")"}, {transform: "translate(" + tx + "px," + ty + "px) scale(1)"}], opt(D));
-    };
-    el.classList.add("go");   // taps reach the app from here on, as with the old fade
-    const mg = el.querySelector(".sp-m"), wg = el.querySelector(".sp-w");
-    const mv = fly(mg, mg.querySelector("svg"), t.m); fly(wg, wg.querySelector("b"), t.w);
-    el.querySelectorAll(".hd").forEach(x => x.animate([{opacity: 0}, {opacity: 1}], opt(D * .8, D * .1)));
-    el.querySelector(".sp-t span").animate([{opacity: 1}, {opacity: 0}], opt(180));
-    el.querySelector(".sp-bg").animate([{opacity: 1}, {opacity: 0}], {duration: 180, delay: D * .72, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards"});   // stays dark until the logo has nearly landed, so it never crosses page text
-    mv.finished.then(() => { H.classList.remove("sp-on"); el.animate([{opacity: 1}, {opacity: 0}], {duration: 150, fill: "forwards"}).finished.then(done, done); }, done);
-    setTimeout(done, D + 600);
-  };
-  setTimeout(go, Math.max(0, 1300 - since()));
+  const wait = Math.max(0, 1500 - (performance.now() - (window.__splashAt || 0)));
+  setTimeout(() => { el.classList.add("out"); el.addEventListener("animationend", e => { if (e.target === el) el.remove(); }); setTimeout(() => el.remove(), 600); }, wait);
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
