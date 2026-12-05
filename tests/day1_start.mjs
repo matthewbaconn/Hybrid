@@ -101,7 +101,7 @@ try {
     t(o.fw != null && o.ci != null && o.fw < o.ci, "8am rest day, never trained: 'Your first workout' card is above the check-in (" + JSON.stringify(o) + ")");
     await ctx.close(); }
   { const {p, ctx} = await open(me(runToday, {done: [add(today, -1) + "-0"]}), {morning: true}); const o = await order(p);
-    t(o.ci != null && o.ci < o.hero, "8am, trained before: the check-in stays above today's card, as before (" + JSON.stringify(o) + ")");
+    t(o.ci != null && o.hero < o.ci, "8am, trained before: today's workout leads and the check-in follows it (Today redesign, Dec 5: the workout comes first for everyone) (" + JSON.stringify(o) + ")");
     await ctx.close(); }
   // 5. the first-plan sheet, driven through plan setup like a new member (same steps as tests/first_remind.mjs)
   async function buildFirstPlan(p, withToday){

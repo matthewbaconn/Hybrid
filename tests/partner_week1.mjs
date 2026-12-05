@@ -27,7 +27,7 @@ async function page(share){
     if (u.pathname === "/api/me") return r.fulfill({json: me});
     if (u.pathname === "/api/founding") return r.fulfill({json: {left}});
     if (u.pathname === "/api/settings" && r.request().method() === "PUT"){ const j = JSON.parse(r.request().postData() || "{}"); if (j.pm) pmPut.push(j.pm); return r.fulfill({json: {settings: {pm: j.pm}}}); }
-    if (u.pathname === "/api/invites") return r.fulfill({json: {joined: have, plan: have, reward: {have, need: 2, earned: have >= 2, requested: null}}});
+    if (u.pathname === "/api/invites") return r.fulfill({json: {joined: have, plan: have, week: 0, weeks: [], reward: {have, need: 2, earned: have >= 2, requested: null}}});
     return r.fulfill({json: {ok: true}});
   });
   await ctx.addInitScript(sh => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){}
@@ -46,7 +46,8 @@ try {
   t(/Training with someone\?/.test(txt) && /3 workouts done/.test(txt), "3rd workout: Training with someone? card (" + txt.replace(/\s+/g, " ").slice(0, 90) + ")");
   t(/83 Founding 100 spots left/.test(txt) && /free for life/.test(txt) && /Matthew reviews yours/.test(txt), "it says the real spots left and the plan-review reward");
   t((await p.$$(".invc")).length === 1, "only one invite card on Today (the general one steps aside)");
-  const order = await p.evaluate(() => { const a = document.querySelector(".pmc"), t = document.querySelector(".tgrid"); return !!(a && t && (a.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+  // the Dec 5 Today has no tile grid any more: the ask comes after today's workout card
+  const order = await p.evaluate(() => { const a = document.querySelector(".pmc"), w = document.querySelector(".tdy .hero, .tdy .hero2, .hero"); return !!(a && w && (w.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)); });
   t(order, "the ask sits above the tiles, right after today's workout");
   await shot(p, "partner-card.png");
   await p.click(".pmc [data-act=pmsend]"); await p.waitForTimeout(600);
@@ -57,6 +58,16 @@ try {
   t(/^sent /.test(await p.evaluate(() => localStorage.getItem("hy-pm"))), "sent is remembered");
   t(pmPut.join(",") === "shown,sent", "the server is told: shown once, then sent (" + pmPut.join(",") + ")");
   await shot(p, "partner-after-send.png");
+  // Task #29 (Dec 5): every invite link carries ?src=invite-<surface> beside ?ref=
+  await p.click(".invc [data-act=invite]"); await p.waitForTimeout(400);
+  let sh = await p.evaluate(() => window.__shared.slice(-1)[0] || "");
+  t(/\?ref=abcdef12&src=invite-today$/.test(sh), "Today invite card shares ?ref=&src=invite-today (" + sh.slice(-40) + ")");
+  await p.click(".invc [data-scr=invites]"); await p.waitForSelector(".invurl"); await p.waitForTimeout(300);
+  const shown = await p.$eval(".invurl", e => e.innerText);
+  t(/\?ref=abcdef12&src=invite-copy$/.test(shown), "Your invite link shows ?ref=&src=invite-copy (" + shown.slice(-40) + ")");
+  await p.click("[data-act=invite][data-from=page]"); await p.waitForTimeout(400);
+  sh = await p.evaluate(() => window.__shared.slice(-1)[0] || "");
+  t(/\?ref=abcdef12&src=invite-page$/.test(sh), "Your invite link > Share sends src=invite-page (" + sh.slice(-40) + ")");
   await open(p, base({done: days(5)}));
   t(!(await p.$(".pmc")), "reopened with more workouts: never asked twice");
   await ctx.close();

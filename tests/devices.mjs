@@ -126,6 +126,25 @@ try {
   const ev = sql("SELECT detail FROM events WHERE kind LIKE 'device%'");
   ok(ev.length && ev.every(e => e.detail !== "[removed]"), "device events log plain codes " + JSON.stringify(ev.map(e => e.detail)));
 
+  // sleep source (Dec 5): with two or more sleep trackers the member picks which one Mileset uses
+  sql(`INSERT INTO health_nights (user_id, date, source, sleep_h, rhr, updated) VALUES ('${uid}', '${Y3}', 'garmin', 6, 52, '${new Date().toISOString()}')`);
+  const on3 = sql(`SELECT * FROM health_nights WHERE user_id = '${uid}' AND date = '${Y3}' AND source = 'oura'`)[0] || {};
+  ok(on3.sleep_h === 8 && on3.rhr === 47 && on3.hrv === 72, "Oura's own night is kept on a Garmin day " + JSON.stringify(on3));
+  const PUT = b => fetch(API + "/api/settings", {method: "PUT", headers: H(token), body: JSON.stringify(b)}).then(r => r.json());
+  const day3 = async () => ((await (await fetch(API + "/api/me", {headers: H(token)})).json()).health || []).reduce((m, x) => (m[x.date] = x, m), {});
+  me = await (await fetch(API + "/api/me", {headers: H(token)})).json();
+  ok(me.sleep && me.sleep.pref === null && ["garmin", "oura", "whoop"].every(x => me.sleep.sources.includes(x)), "/api/me lists the sleep trackers and no pick yet " + JSON.stringify(me.sleep));
+  let H3 = await day3();
+  ok(H3[Y3].sleep_h === 6 && !H3[Y3].sleep_src, "with no pick, Garmin's night shows (whichever has the night)");
+  ok(!(await PUT({sleep_src: "strava"})).settings.sleep_src, "a tracker that isn't a sleep source can't be picked");
+  ok((await PUT({sleep_src: "oura"})).settings.sleep_src === "oura", "picking Oura is saved");
+  H3 = await day3();
+  ok(H3[Y3].sleep_h === 8 && H3[Y3].rhr === 47 && H3[Y3].hrv === 72 && H3[Y3].sleep_src === "oura", "with Oura picked, Oura's night shows on the Garmin day " + JSON.stringify(H3[Y3]));
+  ok(H3[Y2].sleep_h === 7.5 && H3[Y2].recovery === 60 && !H3[Y2].sleep_src, "a night Oura missed comes from WHOOP");
+  await PUT({sleep_src: "auto"}); H3 = await day3();
+  ok(H3[Y3].sleep_h === 6 && !H3[Y3].sleep_src, "back to whichever has the night");
+  await PUT({sleep_src: "oura"});
+
   // disconnect: the maker is told and everything from that device goes
   hits.length = 0;
   const dc = await fetch(API + "/api/device/oura/disconnect", {method: "POST", headers: H(token)});
@@ -133,6 +152,9 @@ try {
   ok(!sql(`SELECT 1 FROM device_links WHERE user_id = '${uid}' AND provider = 'oura'`).length && !sql(`SELECT 1 FROM activities WHERE user_id = '${uid}' AND source = 'oura'`).length && !sql(`SELECT 1 FROM health_daily WHERE user_id = '${uid}' AND source = 'oura'`).length,
     "disconnect deletes the Oura link, workouts and days");
   ok(sql(`SELECT 1 FROM health_daily WHERE user_id = '${uid}' AND source = 'whoop'`).length === 1, "WHOOP's data stays");
+  ok(!sql(`SELECT 1 FROM health_nights WHERE user_id = '${uid}' AND source = 'oura'`).length && sql(`SELECT 1 FROM health_nights WHERE user_id = '${uid}' AND source = 'whoop'`).length, "disconnect deletes Oura's own nights too, WHOOP's stay");
+  const H5 = await day3();
+  ok(H5[Y3].sleep_h === 6 && !H5[Y3].sleep_src, "with Oura picked but gone, Garmin's night shows again");
   const k4 = sql(`SELECT * FROM health_daily WHERE user_id = '${uid}' AND date = '${Y4}'`)[0] || {};
   ok(k4.steps === 9000 && k4.source === "apple" && k4.sleep_h === null && k4.hrv === null, "Apple Health's steps on an Oura day stay after disconnect " + JSON.stringify(k4));
   hits.length = 0;

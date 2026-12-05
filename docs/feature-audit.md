@@ -8,7 +8,7 @@ main (app version 149: index.html, plan.js, api/worker.js, home/, hq/). Update i
 ships or goes away. Vesper's daily feature scout (vesper-relay `vesper/featurescout.py`) and the product lead's gap
 scan read this file and the scout-have block at the bottom, and never pitch what's listed.
 
-**In short: 108 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+**In short: 109 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
 ## 1. Sign-up and setup
@@ -90,6 +90,7 @@ first workout (below).
 
 ## 5. Activities, progress and recovery
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
+- Grade-adjusted pace (Dec 5): hilly runs show what the pace is worth on flat ground, on the feed card ("8:43/mi on flat") and the run's page, estimated from total climb; hidden on flat, treadmill, indoor and glitchy runs.
 - Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava.
 - Export workouts as CSV (Activities, bottom): every workout all time plus logged lifts, in miles; share sheet on phones, download elsewhere.
 - Progress chart: 12 weeks of run miles or training time.
@@ -123,8 +124,9 @@ first workout (below).
 ## 8. Watches and apps
 - Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
-- Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight); WHOOP and Oura come through Apple Health.
-- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (none live yet): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
+- Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight); Apple Watch comes through it too.
+- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (Oura and WHOOP are live since Dec 5; Polar, Suunto and Wahoo wait on keys and show "Coming soon"): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
+- Official partner logos (Dec 5, 2026), kept quiet: one muted "Works with" line (white Strava, Garmin and WHOOP logos, Oura as text) on the homepage and sign-up screens, and a 36px Garmin or WHOOP tile on its Devices card. Where a workout came from is plain text ("Thursday · Garmin"); recovery says "From WHOOP". Strava, Garmin, Oura, WHOOP and Apple Health use one small red-outline Connect button; Polar, Suunto and Wahoo say "Coming soon" in muted text. Oura has no logo (its files are only in its brand portal). Files and sources: brand/README.txt; checked by tests/brand.mjs.
 - Weather (Open-Meteo) with city search or your location and your usual run time.
 - Shoes with mileage.
 

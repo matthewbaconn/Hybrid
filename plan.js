@@ -204,11 +204,15 @@ function buildPlan(p, today){
         if (isLight) L = Math.max(3, Math.round(L * .8));
         if (lowWeek) L = Math.max(1.5, fl(Math.min(L, miles * .45)));
         L = half(L); if (!isLight && ph !== "Taper") prevLong = Math.max(prevLong, L);
-        const mpFinish = goal === "marathon" && (ph === "Build" || ph === "Peak") && i % 2 === 1;
-        const halfFinish = goal === "half" && ph === "Peak";
+        // race-pace finish (4 mi marathon, 3 mi half). A long run too short to keep 1 mi easy before it (low weekly
+        // mileage) gets a finish of half the run instead, and under 2 mi it is simply easy (Dec 5: "Easy -1 mi" bug).
+        const finFor = f => L - f >= 1 ? f : fl(L / 2) >= 1 ? fl(L / 2) : 0;
+        const mpFin = goal === "marathon" && (ph === "Build" || ph === "Peak") && i % 2 === 1 ? finFor(4) : 0;
+        const halfFin = goal === "half" && ph === "Peak" ? finFor(3) : 0;
+        const mpFinish = mpFin > 0, halfFinish = halfFin > 0;
         const steps = goal === "50k" && ph !== "Taper" && !isLight ? [["Easy on trails or hills if you can, walk the steep climbs", L, "L"], ["Practise eating every 30–40 min (what you'll use on race day)", null, null]]
-          : mpFinish ? [["Easy " + half(L - 4) + " mi", L - 4, "L"], ["Last 4 mi at marathon pace", 4, "M"]]
-          : halfFinish ? [["Easy " + half(L - 3) + " mi", L - 3, "L"], ["Last 3 mi at half pace", 3, "H"]]
+          : mpFinish ? [["Easy " + half(L - mpFin) + " mi", L - mpFin, "L"], ["Last " + mpFin + " mi at marathon pace", mpFin, "M"]]
+          : halfFinish ? [["Easy " + half(L - halfFin) + " mi", L - halfFin, "L"], ["Last " + halfFin + " mi at half pace", halfFin, "H"]]
           : [["Easy, conversational the whole way", L, "L"]];
         days[longDay].sessions.push({type:"long", title:"Long run · " + L + " mi", mi: L, k:"L", steps,
           why: mpFinish || halfFinish ? "Practising race pace on tired legs is the most race-specific thing you can do." : "Builds the aerobic engine and leg durability. Slow is correct here."});
@@ -1147,6 +1151,23 @@ function runSecs(a){
   let mt = 0, sec = 0; for (const l of laps){ if (!Array.isArray(l)) return m; mt += +l[0] || 0; sec += +l[1] || 0; }
   return sec > 0 && Math.abs(sec - m) <= 60 && Math.abs(mt / 1609.34 - a.mi) <= Math.max(.05, a.mi * .03) ? sec : m;
 }
+/* Grade-adjusted pace (Dec 5, Matthew: "let's do the app upgrade"): what a run's pace would have been on flat ground.
+   Synced runs carry only the total climb (elev_ft), not the grade mile by mile, so this assumes the run finishes about
+   where it started (a loop or out-and-back, most runs): half the distance climbs that much at an even grade, half comes
+   back down. Each half is weighed with Minetti's energy cost of running at a grade (J/kg/m, J Appl Physiol 2002), so the
+   uphill costs more than the downhill gives back. Null when there's no climb to speak of, on a treadmill or indoors, or
+   when the numbers don't hold up; then the app shows plain pace only. */
+const minettiCost = i => 155.4 * i ** 5 - 30.4 * i ** 4 - 43.3 * i ** 3 + 46.3 * i ** 2 + 19.5 * i + 3.6;
+function gradePace(a){
+  if (!a || a.type !== "run" || !(+a.mi >= .5) || !(+a.minutes > 0) || !(+a.elev_ft >= 30)) return null;
+  if (a.venue === "treadmill" || a.tag === "treadmill" || /treadmill|indoor|virtual/i.test((a.name || "") + " " + (a.sport || ""))) return null;
+  const ftPerMi = a.elev_ft / a.mi; if (ftPerMi > 800) return null;                  // a glitchy altimeter, not a run
+  const pace = runSecs(a) / a.mi; if (!(pace >= 180 && pace <= 1800)) return null;
+  const g = Math.min(.3, ftPerMi / 2640);                                             // the climb spread over half the run
+  const f = (minettiCost(g) + minettiCost(-g)) / (2 * minettiCost(0));
+  const gap = pace / f;
+  return pace - gap >= 3 ? {pace: Math.round(gap), actual: Math.round(pace), ftPerMi: Math.round(ftPerMi)} : null;
+}
 const mph = secPerMi => Math.round(3600 / secPerMi * 10) / 10;
 function garminWorkout(plan, s, offs, extra, date){
   if (!s || s.type === "lift" || s.type === "walk" || (s.type === "race" && s.multi)) return null;
@@ -1628,5 +1649,5 @@ function activityCsv(acts, lifts, gear){
   return "﻿" + [CSV_COLS].concat(rows, lrows).map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-root.HP = {frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
