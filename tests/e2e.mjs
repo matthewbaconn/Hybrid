@@ -176,7 +176,8 @@ await check("Change a workout (similar option, saved, back to planned)", async (
   const before = await title();
   await btn.click(); await page.waitForSelector(".sheet.chg"); await noOverflow(); await shot("02e-change-sheet");
   const opt = page.locator('.sheet.chg [data-act="chgpick"]').first(); if (!(await opt.count())) throw new Error("no similar options for " + before);
-  const pick = (await opt.locator("b").innerText()).trim(); await opt.click(); await page.waitForTimeout(800);
+  // Dec 5 look pass: the day card shows the plain title (miles sit in their own column), the picker still lists "Title · 8 mi"
+  const pick = (await opt.locator("b").innerText()).trim().replace(/\s·\s\d+(?:\.\d+)?\s*mi$/, ""); await opt.click(); await page.waitForTimeout(800);
   if (await title() !== pick) throw new Error("title is " + await title() + ", expected " + pick);
   await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await page.waitForTimeout(300); await tab("plan");
   if (await title() !== pick) throw new Error("change wasn't saved to the account");
