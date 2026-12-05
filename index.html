@@ -979,7 +979,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tabbar button[aria-current="page"]{background:none!important}
 .tabbar button:not(.tb-today)[aria-current="page"]::after{content:"";width:18px;height:3px;border-radius:2px;background:var(--tabc);margin-top:-1px}
 .tabbar .tb-today{margin-top:-14px}
-.tabbar .tb-today .ic{padding:13px;border-radius:50%;background:linear-gradient(160deg,#BE383E,#800000);box-shadow:0 6px 16px rgba(128,0,0,.45),0 0 0 4px var(--bg)!important}
+.tabbar .tb-today .ic{padding:13px;border-radius:50%;background:linear-gradient(160deg,#BE383E,#800000);box-shadow:0 6px 16px rgba(128,0,0,.45),0 0 0 4px var(--bg)}
 /* sentence-case labels instead of tracked capitals */
 .hello .kick,.rc-top small,.pc .ph,.mvpv-h,.mealh,.wx-best b,.pl-top,.pl-now small,.wnew .kick,.chgl,.awk,.groc h3,.apps h3,.meal em,.rg > span,.coach small.ai,.fbanner b,.chg .mvo .ty{text-transform:none;letter-spacing:0}
 .hello .kick{font-size:14px;font-weight:600} .rc-top small,.pc .ph,.mealh,.chgl,.awk{font-size:13.5px;font-weight:600}
@@ -1314,11 +1314,12 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tabbar{left:0;right:0;bottom:0;max-width:none;margin:0;border:0;border-top:.5px solid rgba(255,255,255,.09);border-radius:0;box-shadow:none;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(10,10,11,.88);-webkit-backdrop-filter:blur(28px) saturate(1.4);backdrop-filter:blur(28px) saturate(1.4)}
 .tabbar button{color:#8E8E93;background:none!important;border-radius:0;padding:4px 0;min-height:44px;transition:color .2s,opacity .15s}
 .tabbar button .ic{width:24px;height:24px}
-.tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic{color:#E8545A!important}
+.tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic{color:#E8545A}
 .tabbar button:not(.tb-today)[aria-current="page"]::after{display:none}
-.tabbar .tb-today{margin-top:0;padding:4px 0;gap:5px;color:#8E8E93}
-.tabbar .tb-today .ic{width:24px;height:24px;padding:0;box-sizing:content-box;border-radius:0;background:none!important;box-shadow:none!important;color:inherit}
-.tabbar .tb-today[aria-current="page"],.tabbar .tb-today[aria-current="page"] .ic{box-shadow:none;color:#E8545A!important}
+.tabbar .tb-today{margin-top:0;padding:4px 0;gap:4px;color:#8E8E93}
+.tabbar .tb-today .ic{width:22px;height:22px;box-sizing:content-box;padding:7px 15px;border-radius:12px;background:none;box-shadow:inset 0 0 0 1.5px #BE383E;color:#E8545A}
+.tabbar .tb-today[aria-current="page"]{color:#F2F2F2}
+.tabbar .tb-today[aria-current="page"] .ic{background:#BE383E;box-shadow:none;color:#fff}
 .tabbar button:active{transform:none;opacity:.6}
 @media (min-width:700px){body:has(.tdy) .tabbar{max-width:1040px;border-left:0;border-right:0;margin:0 auto}}
 /* desktop: two columns */
@@ -1636,6 +1637,29 @@ body :not(#_){font-family:var(--f-body)}
 .strip{margin-inline:-8px;gap:0;grid-template-columns:repeat(7,minmax(44px,1fr))}
 .view .linkbtn:not(.inl),.pc .linkbtn:not(.inl){min-height:44px!important;display:inline-flex;align-items:center}
 .steps .pc,.steps b.pc,.steps li > *{border:0!important;box-shadow:none!important;outline:0!important}
+/* ===== smoothness ===== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skl{display:grid;gap:14px;padding:20px 16px 0}
+.sk{background:var(--d-surf);border-radius:14px;animation:sk-pulse 1.5s ease-in-out infinite}
+.sk-t{height:44px;width:55%}.sk-h{height:260px}.sk-r{height:76px}
+@keyframes sk-pulse{50%{opacity:.5}}
+@keyframes tab-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html[data-nav="fade"]::view-transition-old(root){animation:none}
+html[data-nav="fade"]::view-transition-new(root){animation:tab-in .18s cubic-bezier(.22,1,.36,1) both}
+.view.nav-fade{animation:tab-in .18s cubic-bezier(.22,1,.36,1) both}
+html.vt-hero .tdy .hero:not(.hero2){view-transition-name:hero}
+::view-transition-group(hero){animation-duration:.32s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+::view-transition-old(hero){animation:none;opacity:1}::view-transition-new(hero){animation:vt-fade-in .32s ease-out both}
+.sheet{animation:ui-up .28s cubic-bezier(.2,.9,.25,1)}
+.back{animation:ask-fade .22s ease both}
+.sheet,.ask-log,.apls{overscroll-behavior:contain}
+*{-webkit-tap-highlight-color:transparent}
+html{scroll-padding:84px 0 200px}
+input,textarea,select{scroll-margin:100px 0 200px}
+button,[role="button"],.card[data-act],.actc,.dr,.dqt,.dtile,.dcd,.scard,.srow,.tl,.pc[data-act],.hub-hero,.sd,.tabbar button{transition:transform .12s ease-out,opacity .12s ease-out,background-color .15s,color .15s}
+button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:active,.dqt:active,.dtile:active,.dcd:active,.scard:active,.srow:active,.tl:active,.pc[data-act]:active,.hub-hero:active,.sd:active,.tabbar button:active{transform:scale(.98);opacity:.85}
+@media (hover:none){button:hover,[role="button"]:hover,.card[data-act]:hover,.actc:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}.view.nav-fade,.sheet,.back{animation:none}button,[role="button"],.card[data-act],.actc,.dr,.dqt,.dtile,.dcd,.scard,.srow,.tl,.pc[data-act],.hub-hero,.sd,.tabbar button{transition:none}button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:active,.dqt:active,.dtile:active,.dcd:active,.scard:active,.srow:active,.tl:active,.pc[data-act]:active,.hub-hero:active,.sd:active,.tabbar button:active{transform:none}}
 /*ENDALLCSS*/
 </style>
 </head>
@@ -4846,7 +4870,7 @@ async function submitAuth(){
   } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } else authv = {view: a.view, email: a.email, err: e.message}; rr(); }
 }
 function render(){
-  if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<section class="building"><div class="spin" aria-hidden="true"></div><p class="sub">Loading your plan…</p></section>'; return; }
+  if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : ""); return; }
@@ -4867,6 +4891,17 @@ function render(){
   { const tp = app.querySelector(".wrap > .top, #app > .top"); if (tp) document.documentElement.style.setProperty("--toph", tp.offsetHeight + "px"); }
   app.querySelectorAll(".amap[data-map]").forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && app.querySelector(".amap[data-map]")) mountMaps();
+  countUp();
+}
+let counted = false;
+function countUp(){   /* big numbers count up once, on the first Today render after load */
+  if (counted || reduceMotion || scr || tab !== "today") return;
+  const els = app.querySelectorAll(".tdy .qring b, .tdy .dbig, .tdy .dtile .v:not(.plain)"); if (!els.length) return; counted = true;
+  els.forEach(el => { const tn = [...el.childNodes].find(n => n.nodeType === 3 && /^\s*[\d,]+(\.\d+)?/.test(n.nodeValue)); if (!tn) return;
+    const m = /^(\s*)([\d,]+)(\.\d+)?(.*)$/s.exec(tn.nodeValue), end = parseFloat(m[2].replace(/,/g, "") + (m[3] || "")), dec = m[3] ? m[3].length - 1 : 0, comma = m[2].indexOf(",") >= 0, t0 = performance.now();
+    const fmt = v => { const x = dec ? v.toFixed(dec) : String(Math.round(v)); return comma ? Number(x).toLocaleString("en-US", {minimumFractionDigits: dec, maximumFractionDigits: dec}) : x; };
+    const tick = t => { const p = Math.min(1, (t - t0) / 400), v = end * (1 - Math.pow(1 - p, 3)); tn.nodeValue = m[1] + fmt(v) + m[4]; if (p < 1) requestAnimationFrame(tick); else tn.nodeValue = m[1] + m[2] + (m[3] || "") + m[4]; };
+    requestAnimationFrame(tick); });
 }
 /* ============ phone coach: run a session with no watch ============
    Steps expand into timed blocks (distances use your target pace), a voice calls each one, the screen
@@ -5863,7 +5898,8 @@ document.addEventListener("click", ev => {
   if (act === "sample"){ if (API){ mode = "sample"; dev = sampleDev(); } plan = buildPlan({...SAMPLE}); setup = null; save(); setTab("today", true); toast("Showing a sample runner. Tap the gear to build your own plan."); return; }
   if (act === "done"){
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
-    if (on) done[k] = 1; else delete done[k]; save(); render();
+    if (on) done[k] = 1; else delete done[k]; save(); const de = document.documentElement; if (on) de.classList.add("vt-hero"); nav("fade", render); setTimeout(() => de.classList.remove("vt-hero"), 700);
+    if (on && !reduceMotion) requestAnimationFrame(() => { const p = app.querySelector(".tdy .hdone .ic path, .tdy .hdone .ic polyline"); if (p) { p.style.strokeDasharray = 30; try { p.animate([{strokeDashoffset: 30}, {strokeDashoffset: 0}], {duration: 380, delay: 120, easing: "ease-out", fill: "backwards"}); } catch(e){} } });
     if (firstEver) toast("First workout checked off. The first one is the hardest. Nice work.");
     if (mode === "account") api("PUT", "/api/done", {key: k, done: on}).catch(e => { if (on) delete done[k]; else done[k] = 1; render(); toast(e.message); });
     return;
