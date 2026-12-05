@@ -225,7 +225,7 @@ try {
 
   /* 2f. members are not in the split, and the shortcuts are in More */
   const acct = await b.newContext({viewport: {width: 390, height: 844}}), ap = await acct.newPage(), aCalls = [];
-  await acct.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "2026-12-04"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
+  await acct.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
   await ap.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await ap.route(/\/api\//, r => { const u = new URL(r.request().url()); aCalls.push(r.request().method() + " " + u.pathname);
     if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z", created: "2026-12-01T10:00:00Z"}, profile: HP.frProfile({kind: "race", goal: "10k", days: [0, 2, 4, 6]}, TODAY), activities: [], done: [], features: {}, strava: {available: false, connected: false}}});
