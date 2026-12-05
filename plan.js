@@ -204,11 +204,15 @@ function buildPlan(p, today){
         if (isLight) L = Math.max(3, Math.round(L * .8));
         if (lowWeek) L = Math.max(1.5, fl(Math.min(L, miles * .45)));
         L = half(L); if (!isLight && ph !== "Taper") prevLong = Math.max(prevLong, L);
-        const mpFinish = goal === "marathon" && (ph === "Build" || ph === "Peak") && i % 2 === 1;
-        const halfFinish = goal === "half" && ph === "Peak";
+        // race-pace finish (4 mi marathon, 3 mi half). A long run too short to keep 1 mi easy before it (low weekly
+        // mileage) gets a finish of half the run instead, and under 2 mi it is simply easy (Dec 5: "Easy -1 mi" bug).
+        const finFor = f => L - f >= 1 ? f : fl(L / 2) >= 1 ? fl(L / 2) : 0;
+        const mpFin = goal === "marathon" && (ph === "Build" || ph === "Peak") && i % 2 === 1 ? finFor(4) : 0;
+        const halfFin = goal === "half" && ph === "Peak" ? finFor(3) : 0;
+        const mpFinish = mpFin > 0, halfFinish = halfFin > 0;
         const steps = goal === "50k" && ph !== "Taper" && !isLight ? [["Easy on trails or hills if you can, walk the steep climbs", L, "L"], ["Practise eating every 30–40 min (what you'll use on race day)", null, null]]
-          : mpFinish ? [["Easy " + half(L - 4) + " mi", L - 4, "L"], ["Last 4 mi at marathon pace", 4, "M"]]
-          : halfFinish ? [["Easy " + half(L - 3) + " mi", L - 3, "L"], ["Last 3 mi at half pace", 3, "H"]]
+          : mpFinish ? [["Easy " + half(L - mpFin) + " mi", L - mpFin, "L"], ["Last " + mpFin + " mi at marathon pace", mpFin, "M"]]
+          : halfFinish ? [["Easy " + half(L - halfFin) + " mi", L - halfFin, "L"], ["Last " + halfFin + " mi at half pace", halfFin, "H"]]
           : [["Easy, conversational the whole way", L, "L"]];
         days[longDay].sessions.push({type:"long", title:"Long run · " + L + " mi", mi: L, k:"L", steps,
           why: mpFinish || halfFinish ? "Practising race pace on tired legs is the most race-specific thing you can do." : "Builds the aerobic engine and leg durability. Slow is correct here."});
