@@ -4350,7 +4350,7 @@ function effortBar(s){
   if (cd.length) out += grp(sum(cd), blk(1, .4, "wc z" + EFFORT_Z[cd[0][2]]), "Cool-down", 1);
   return '<div class="effort" aria-hidden="true">' + out + '</div>';
 }
-function heroTitle(t){ const m = /^(.*?) · ([^·]+)$/.exec(t); return m ? esc(m[1]) + '<span>' + esc(m[2]) + '</span>' : esc(t); }
+function heroTitle(t){ const m = /^(.*?) · ([^·]+)$/.exec(t); return m ? esc(m[1]) + '<i class="sr"> · </i><span>' + esc(m[2]) + '</span>' : esc(t); }   // the hidden " · " keeps the title whole for screen readers and copy (from #301)
 function heroSummary(day, sub){
   const m = dayMatches(TODAY), F = fb(), r = readiness(checkins[TODAY], sigOn(TODAY));
   const pz = HP.pauseOn(plan, TODAY);

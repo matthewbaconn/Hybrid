@@ -174,7 +174,7 @@ await check("Move a day (calendar picker, preview, saved, put back)", async () =
 await check("Change a workout (similar option, saved, back to planned)", async () => {
   await tab("plan"); await page.waitForSelector(".day-h");
   const btn = page.locator('[data-act="chgopen"]').first(); if (!(await btn.count())) throw new Error("no Change workout button");
-  const key = await btn.getAttribute("data-key"), d = key.slice(0, 10), title = async () => (await page.locator("#d-" + d + " .sess-t").nth(+key.slice(11)).innerText()).trim();
+  const key = await btn.getAttribute("data-key"), d = key.slice(0, 10), title = async () => (await page.locator("#d-" + d + " .sess-t").nth(+key.slice(11)).innerText()).replace(/\s*·\s*/g, "").trim();
   const before = await title();
   await btn.click(); await page.waitForSelector(".sheet.chg"); await noOverflow(); await shot("02e-change-sheet");
   const opt = page.locator('.sheet.chg [data-act="chgpick"]').first(); if (!(await opt.count())) throw new Error("no similar options for " + before);
