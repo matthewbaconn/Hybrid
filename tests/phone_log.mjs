@@ -57,7 +57,7 @@ try {
     t(!!post && post.body.type === "run" && post.body.date === today && !!post.body.name && post.body.minutes >= 1, "finished: the run is saved by itself (" + JSON.stringify(post && post.body).slice(0, 120) + ")");
     t(!!dn && dn.body.key === today + "-0" && dn.body.done === true, "finished: today's session is checked off");
     t(/First workout logged and checked off/.test(await toastTxt(p)), "first workout toast shows");
-    t(!!(await p.$(".back.apl .apls")) && /Nice run/.test(await p.$eval(".back.apl .kick", e => e.innerText).catch(() => "")), "the workout sheet opens to rate how it felt");
+    t(!!(await p.$(".back.apl .apls")) && /Run complete/.test(await p.$eval(".back.apl .apl-k", e => e.innerText).catch(() => "")), "the workout sheet opens to rate how it felt");
     t(!(await p.$(".aform")), "no pre-filled form that still needs Save");
     if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/phone-log-sheet.png"});
     await p.click('.back.apl [data-act="close"]').catch(() => {}); await p.waitForTimeout(400);
