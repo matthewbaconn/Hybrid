@@ -114,7 +114,7 @@ button{cursor:pointer}
 .hero-b{padding:20px;display:grid;gap:16px}
 .sess + .sess{border-top:1px solid var(--line);padding-top:18px}
 .sess{display:grid;gap:12px}
-.sess-t{font:700 20px/1.2 var(--f-display);letter-spacing:-.02em}
+.sess-t{font:700 21px/1.2 var(--f-display);letter-spacing:-.02em}
 .stats{display:flex;flex-wrap:wrap;gap:10px 0}
 .stats div{display:flex;flex-direction:column-reverse;gap:2px;padding-right:18px;margin-right:18px;border-right:1px solid var(--line)}
 .stats div:last-child{border-right:0;margin-right:0;padding-right:0}
@@ -185,7 +185,7 @@ button{cursor:pointer}
 .day-h span{font-size:14px;color:var(--muted)}
 .day-h .chip{margin-left:auto}
 .day-b{padding:16px 18px;display:grid;gap:14px}
-.day-b .sess-t{font-size:18px}
+.day-b .sess-t{font-size:17px}
 .day-b .stats b{font-size:18px}
 .okmark{display:inline-flex;align-items:center;gap:5px;color:var(--good);font-size:14px;font-weight:600}
 
@@ -287,7 +287,7 @@ button{cursor:pointer}
 .actc .aic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tc)}
 .actc .aic .ic{width:20px;height:20px}
 .actc .ah b{display:block;font-weight:600;font-size:14px} .actc .ah span{font-size:14px;color:var(--muted)}
-.actc h3{margin:12px 18px 0;font:800 20px/1.2 var(--f-display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.actc h3{margin:12px 18px 0;font:800 21px/1.2 var(--f-display);letter-spacing:-.01em;overflow-wrap:anywhere}
 .ast{display:flex;flex-wrap:wrap;gap:6px 26px;padding:12px 18px 16px}
 .ast span{display:block;font-size:12px;color:var(--muted)} .ast b{font:700 20px/1.25 var(--f-display);white-space:nowrap}
 .amap{height:220px;background:#0F1218;position:relative;z-index:0;isolation:isolate;overflow:hidden;contain:paint;border-top:1px solid rgba(255,255,255,.06)}
@@ -1136,7 +1136,6 @@ a.scard{text-decoration:none;color:var(--ink)}
 .hub-hero:not(:has(.hstart)) .hcheck{background:var(--red);border-color:var(--red);color:#fff}   /* when there is no Start button, "I did it" is the one primary */
 /* Today's workout: a flat card; the distance is the big number */
 .hub-hero:before{display:none}
-.hub-hero h3{font:700 20px/1.25 var(--f-body);letter-spacing:0}
 .hub-hero .hs{gap:8px 24px;align-items:flex-end}
 .hub-hero .hs b{font:800 28px/1.1 var(--f-display);font-stretch:62%;letter-spacing:0}
 .hub-hero .hs > div:first-child b{font-size:56px;line-height:1}
@@ -1146,7 +1145,6 @@ a.scard{text-decoration:none;color:var(--ink)}
 .card-h .lbl{font-family:var(--f-body);font-weight:600;letter-spacing:0}
 /* flat instead of gradients and glows (same hues) */
 .hero-h{background:color-mix(in srgb,var(--tc) 22%,var(--surface))}
-.day-h{background:color-mix(in srgb,var(--tc) 14%,var(--surface))}
 .verdict{background:color-mix(in srgb,var(--good) 12%,var(--surface))}
 .verdict.v1{background:color-mix(in srgb,var(--work) 12%,var(--surface))} .verdict.v2{background:color-mix(in srgb,var(--race) 12%,var(--surface))}
 .steps-bar i.on{background:var(--accent-2)}
@@ -1182,10 +1180,8 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tabbar .tb-today[aria-current="page"]::before{display:none}
 /* Activities and Plan: filter pills, tags, cards */
 .afilt button{min-height:44px;padding:0 16px}
-.actc h3{font:800 20px/1.2 var(--f-display);font-stretch:62%;letter-spacing:0}
 .actc .aic{width:36px;height:36px}
 .day-h b{font-family:var(--f-body);font-weight:600;letter-spacing:0}
-.sess-t,.day-b .sess-t{font-family:var(--f-body);font-weight:600;letter-spacing:0}
 .awk{text-transform:none;letter-spacing:0}
 </style>
 </head>
@@ -1502,6 +1498,8 @@ function actLine(a){
   return [a.mi ? r2(a.mi) + ' mi' : '', a.minutes ? a.minutes + ' min' : '', pace, a.avg_hr ? a.avg_hr + ' bpm' : '', a.cal ? comma(a.cal) + ' cal' : ''].filter(Boolean).join(' · ');
 }
 const r2 = x => Math.round(x * 100) / 100;
+// "Done: 6.5 mi, 60 min, 9:14/mi, 142 bpm" for distance work (the card above already has the title, and a synced name often repeats the miles); "Done: Lower body, 48 min" otherwise
+function doneLine(a){ return 'Done: ' + [a.mi ? '' : a.name, ...actLine(a).split(' · ')].filter(Boolean).join(', '); }
 /* every activity counts: effort 1-10 (no watch needed) and a plain-words summary after each one */
 const RPE_W = ["", "Very easy", "Easy", "Easy", "Steady", "Moderate", "Moderate", "Hard", "Hard", "Very hard", "Max"];
 function effortPicker(id, val){
@@ -3252,7 +3250,7 @@ function sessHtml(s, key, big){
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
     (big ? '<p class="why">' + esc(s.why) + '</p>' : '') +
     (!match && (big || date >= TODAY) ? fuelTipHtml(s) : '') +
-    (match ? '<p class="matched">' + ic("check") + '<span>Done, ' + esc(match.name) + (actLine(match) ? ', ' + actLine(match) : '') + '</span></p>' +
+    (match ? '<p class="matched">' + ic("check") + '<span>' + esc(doneLine(match)) + '</span></p>' +
         (as && s.type !== "lift" ? '<div class="assess v-' + VERDICT[as.verdict][1] + '"><b>' + VERDICT[as.verdict][0] + '</b><span>' + esc(as.why) + '</span></div>' : '') +
         (rv ? reviewHtml(rv, match) : '')
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
