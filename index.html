@@ -2776,23 +2776,65 @@ async function aplShoe(){
   try { const j = await api("POST", "/api/gear", {name, start_mi: +apl.addShoe.mi || 0}); gear = j.gear || gear; apl.f.gear_id = j.id; apl.addShoe = null; apl.err = ""; aplDraw(a); }
   catch(e){ apl.err = e.message; aplDraw(a); }
 }
-async function aplSave(){
-  aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || apl.busy) return;
-  const f = apl.f, ch = {};
+// what the member changed on the card, compared with the saved workout
+function aplChanges(a, f){
+  const ch = {};
   if ((f.descr || "") !== (a.descr || "")) ch.descr = f.descr;
   if ((f.note || "") !== (a.note || "")) ch.note = f.note;
   if ((f.tag || "") !== (a.tag || "")) ch.tag = f.tag || null;
   if (f.type && f.type !== a.type) ch.type = f.type;
   if ((f.rpe || 0) !== (a.rpe || 0)) ch.rpe = f.rpe || null;
   if ((f.gear_id || "") !== (a.gear_id || "")) ch.gear_id = f.gear_id || null;
-  const name = canRename(a) ? cleanName(f.name) : a.name, rename = name && name !== a.name;
-  if (!rename && !Object.keys(ch).length){ apl = null; closeMenu(); return; }
+  const name = canRename(a) ? cleanName(f.name) : a.name;
+  return {ch, name, rename: !!name && name !== a.name, any: (!!name && name !== a.name) || Object.keys(ch).length > 0};
+}
+async function aplPut(a, c){
+  if (c.rename){ const j = await api("PUT", "/api/activity/" + a.id + "/name", {name: c.name}); a.name = j.name; a.src_name = j.src_name || null; }
+  if (Object.keys(c.ch).length){ const j = await api("PUT", "/api/activity/" + a.id + "/details", c.ch); Object.assign(a, j.activity || {}); if (j.gear) gear = j.gear; }
+}
+async function aplSave(){
+  aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || apl.busy) return;
+  const c = aplChanges(a, apl.f);
+  if (!c.any){ apl = null; closeMenu(); return; }
   apl.busy = true; apl.err = ""; aplDraw(a);
-  try {
-    if (rename){ const j = await api("PUT", "/api/activity/" + a.id + "/name", {name}); a.name = j.name; a.src_name = j.src_name || null; }
-    if (Object.keys(ch).length){ const j = await api("PUT", "/api/activity/" + a.id + "/details", ch); Object.assign(a, j.activity || {}); if (j.gear) gear = j.gear; }
-    save(); apl = null; closeMenu(); render(); toast("Saved.");
-  } catch(e){ if (apl){ apl.busy = false; apl.err = e.message || "That didn't save. Try again."; aplDraw(a); } }
+  try { await aplPut(a, c); save(); apl = null; closeMenu(); render(); toast("Saved."); }
+  catch(e){ if (apl){ apl.busy = false; apl.err = e.message || "That didn't save. Try again."; aplDraw(a); } }
+}
+/* Dec 5 (Matthew: "pull the thing down and go on the app and it will automatically save"): however the card closes
+   (pulled down, X, a tap outside, Back, Share), what was changed is saved in the background */
+function aplFlush(){
+  if (!apl || apl.busy) return;
+  aplKeep(); const a = acts.find(x => x.id === apl.id), f = apl.f; apl = null; if (!a) return;
+  const c = aplChanges(a, f); if (!c.any) return;
+  aplPut(a, c).then(() => { save(); render(); toast("Saved."); }, () => toast("That didn't save. Open the workout in Activities to try again."));
+}
+/* pull the card down to close it: it follows your finger, and a long or quick pull closes it */
+{ let y0 = null, x0 = 0, dy = 0, t0 = 0, sh = null, on = false;
+  const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable]");
+  document.addEventListener("touchstart", e => {
+    sh = e.target.closest && e.target.closest(".sheet.apls");
+    if (!sh || e.touches.length !== 1 || skip(e.target) || sh.scrollTop > 0){ y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = performance.now(); on = false;
+  }, {passive: true});
+  document.addEventListener("touchmove", e => {
+    if (y0 == null || !sh) return;
+    const y = e.touches[0].clientY - y0, x = Math.abs(e.touches[0].clientX - x0);
+    if (!on){ if (y > 8 && y > x && sh.scrollTop <= 0){ on = true; y0 = e.touches[0].clientY; sh.style.transition = "none"; } else { if (y < -4 || x > 10) y0 = null; return; } }
+    dy = Math.max(0, e.touches[0].clientY - y0); e.preventDefault();
+    sh.style.transform = "translateY(" + dy + "px)";
+    const b = sh.closest(".back"); if (b) b.style.backgroundColor = "rgba(0,0,0," + (.66 * Math.max(0, 1 - dy / 400)).toFixed(3) + ")";
+  }, {passive: false});
+  const end = () => {
+    if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (!on) return; on = false;
+    const s = sh, b = s.closest(".back"), fast = dy / Math.max(1, performance.now() - t0) > .6;
+    s.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
+    if (dy > Math.min(140, s.offsetHeight * .25) || (fast && dy > 40)){
+      s.style.transform = "translateY(" + (s.offsetHeight + 40) + "px)"; if (b){ b.style.transition = "background-color .22s"; b.style.backgroundColor = "rgba(0,0,0,0)"; }
+      setTimeout(() => { if (s.isConnected) closeMenu(); }, 200);
+    } else { s.style.transform = ""; if (b) b.style.backgroundColor = ""; setTimeout(() => { s.style.transition = ""; }, 240); }
+    dy = 0;
+  };
+  document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true});
 }
 /* maps: the route is drawn right away; dark street tiles load on top when the card scrolls into view */
 let LP = null, mapObs = null;
@@ -5927,7 +5969,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-05.4";
 const NEWS = [
-  ["check", "A smoother finish to every workout", "The card after a workout now leads with your numbers and the effort scale. Description, tags, notes and shoes sit under Add details, so saving takes one tap.", null, null, "2026-12-05.4"],
+  ["check", "A smoother finish to every workout", "The card after a workout now leads with your numbers and the effort scale. Description, tags, notes and shoes sit under Add details. Pull it down or close it and your changes save on their own.", null, null, "2026-12-05.4"],
   ["moon", "Pick your sleep tracker", "Wear more than one, like a Garmin and an Oura ring? Choose which one Mileset uses for sleep and recovery. A night it misses comes from the others.", "set-watch", null, "2026-12-05.3"],
   ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and colour only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05.2"],
   ["watch", "See what connects", "Settings > Devices and apps is tidier: one small Connect button for Strava, Garmin, Oura and WHOOP. A workout shows where it came from, like Thursday · Garmin.", "settings", null, "2026-12-05"],
@@ -6079,7 +6121,7 @@ function firstRemind(){
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // a brand-new member has no "What's new" to catch up on
   setTimeout(() => { if (pushOK()) checkPush().then(() => askNotif(true)); else askNotif(true); }, 1200);
 }
-function closeMenu(){ const b = $(".back:not(.out)");
+function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); const b = $(".back:not(.out)");
   if (b && b.classList.contains("askback") && !reduceMotion){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
@@ -6502,7 +6544,7 @@ document.addEventListener("click", ev => {
   if (act === "aplshoeadd"){ aplShoe(); return; }
   if (act === "aedit"){ const x = acts.find(y => y.id === a.dataset.id); if (x && canEdit(x)) aplOpen(x, false); return; }
   if (act === "aplshare"){ aplKeep(); const x = apl && acts.find(y => y.id === apl.id); if (x){ closeMenu(); shareSheet(x); } return; }
-  if (act === "aplopen"){ const id = apl && apl.id; apl = null; closeMenu(); if (id) nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
+  if (act === "aplopen"){ const id = apl && apl.id; closeMenu(); if (id) nav("fwd", () => { scr = null; tab = "activities"; actSel = id; render(); window.scrollTo(0, 0); }); return; }
   if (act === "recapq"){ const x = feedActs().find(y => y.id === a.dataset.id), q = a.textContent.replace(/↗/g, "").trim(), rv = x && reviewFor(x);
     if (!askOn() || !x) return;   // Strava rows: the coach gets only the planned session's name, never the workout's numbers
     const s = HP.dayMatches && plan ? (() => { const d = dayOf(x.date), m = d ? dayMatches(x.date) : {}, i = Object.keys(m).find(k => m[k].id === x.id); return i != null && d ? d.sessions[+i] : null; })() : null;
