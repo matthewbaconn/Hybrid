@@ -862,6 +862,13 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .pill2.act{border-color:rgba(255,255,255,.3);color:var(--ink)}
 .sub-t{font:700 17px var(--f-display);margin:8px 0 -2px}.hgt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hgt .unit{display:flex;align-items:center;gap:6px;color:var(--muted)}.hgt input{min-width:0;width:100%}
 :root{--walk:#5EEAD4;--cardio:#F472B6}.t-walk{--tc:var(--walk)} .t-cardio{--tc:var(--cardio)}
+/* Sleep source (Dec 5): one choice list, quiet rows; the pick gets a check, not a colour */
+.sleeppick{display:grid;margin-top:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden}
+.spk{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:12px 14px;background:none;border:0;border-top:1px solid rgba(255,255,255,.06);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.spk:first-child{border-top:0}
+.spk>span{display:grid;gap:2px;min-width:0}.spk b{font-weight:600}.spk small{color:var(--muted);font-size:13px}
+.spk svg{width:18px;height:18px;flex:none}.spk.on{background:rgba(255,255,255,.04)}
+.spk:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* Devices and apps (Dec 5): compact cards, one quiet button style, logos as footnotes. Tile | text | action; the action sits under the text on a phone and at the right of the row on a wide screen. */
 .icard{grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;padding:14px 16px;border-radius:12px}
 .icard-r{display:contents}.icard-r>.atile{grid-column:1;grid-row:1}.icard-r>div{grid-column:2;grid-row:1}.icard-r>.pill2{grid-column:3;grid-row:1}
@@ -1966,7 +1973,7 @@ function loadAccount(j){
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = j.strava || strava; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
-  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
+  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
   const dr = plan ? null : setupDraft.get(me.id);
@@ -2786,7 +2793,7 @@ function waitForReview(id){
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
 async function refreshMe(){
-  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.reports) reports = j.reports; strava = j.strava || strava; pushInfo = j.push || pushInfo;
+  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; pushInfo = j.push || pushInfo;
     if (JSON.stringify([acts, reviews]) !== before) safeRender(); } catch(e){}
 }
 async function stravaSync(quiet){
@@ -4229,7 +4236,7 @@ function renderToday(){
   // order: the asks that need an answer first (AI consent, reconnect), the session, weather, readiness; then food, the week, the plan, tomorrow and the one quick question last
   // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
   const wide = matchMedia("(min-width:1024px)").matches;
-  const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(cycleCard(day)) + (wide ? planS + tmS : '');
+  const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
   const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
 }
@@ -5541,7 +5548,7 @@ function settingsScreen(k){
   if (k === "set-password") return acctForm("password");
   if (k === "set-account") return '<section class="card" style="--tone:var(--crit)"><div class="card-h"><span class="lbl">Delete account</span></div><p class="sub">Removes your plan, food, workouts and everything else for good. This can\'t be undone.</p><button class="btn block" type="button" data-act="delacct" style="color:var(--crit)">Delete my account</button></section>';
   if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>' + (plan ? '<section class="card"><div class="card-h">' + ic("cal") + '<span class="lbl">Your calendar</span></div><p class="sub">Put the next 2 weeks of workouts in your phone\'s calendar, each at your usual run time (' + esc(hr12(+String(uset.run_time || "07:00").slice(0, 2))) + ') with an alert 30 minutes before. Change the time in Settings > Coaching and training > Running. After you change your plan, add them again.</p>' + calBtn("block") + '</section>' : '');
-  if (k === "set-watch") return watchWorkoutsHtml() + healthHtml() + (garmin.connected ? '<button class="btn block" type="button" data-act="gmdisc">Disconnect Garmin</button>' : '') +
+  if (k === "set-watch") return watchWorkoutsHtml() + healthHtml() + sleepSrcHtml() + (garmin.connected ? '<button class="btn block" type="button" data-act="gmdisc">Disconnect Garmin</button>' : '') +
     (strava.connected ? '<button class="btn block" type="button" data-act="stdisc">Disconnect Strava' + (strava.name ? ' (' + esc(strava.name) + ')' : '') + '</button>' : '') +
     devices.filter(d => d.connected).map(d => '<button class="btn block" type="button" data-act="devdisc" data-dev="' + esc(d.id) + '">Disconnect ' + esc(d.name) + '</button>').join('');
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
@@ -5665,7 +5672,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "169";
+const APP_VERSION = "170";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -5679,6 +5686,34 @@ function aiCard(){
 function setAi(on){
   return api("PUT", "/api/settings", {ai: !!on}).then(j => { uset = j.settings || uset; aiSt = {...aiSt, ...(j.ai || {on: !!on, asked: true, needs: false})}; coachOn = aiSt.available && aiSt.on; if (!aiSt.on && $(".sheet.asks")) closeMenu();
     render(); toast(aiSt.on ? "AI coach is on." : "AI coach is off. Nothing of yours goes to AI."); }).catch(e => { toast(e.message); render(); });
+}
+/* Sleep source (Dec 5): a member with two or more sleep trackers picks which one Mileset uses for sleep and recovery
+   (sleep hours, sleep score, HRV, resting heart rate, readiness). The server swaps in that tracker's nights (sleepPick in
+   api/worker.js); a night it missed comes from the others. pref null = never asked; "auto" = whichever has the night. */
+let sleepSrc = {pref: null, sources: []};
+const SRC_RANK = id => id === "garmin" ? 0 : id === "apple" ? 2 : 1;   // the "whichever has the night" order (healthUpsert)
+function sleepName(id){ return id === "apple" ? "Apple Health" : srcName(id, id); }
+function sleepChoices(marked){
+  const srcs = sleepSrc.sources, cur = srcs.includes(sleepSrc.pref) ? sleepSrc.pref : "auto";
+  const order = srcs.slice().sort((a, b) => SRC_RANK(a) - SRC_RANK(b)).map(sleepName);
+  const btn = (v, t, sub) => '<button class="spk' + (marked && v === cur ? ' on' : '') + '" type="button" data-act="sleepset" data-v="' + esc(v) + '" aria-pressed="' + (marked && v === cur) + '"><span><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (marked && v === cur ? ic("check") : '') + '</button>';
+  // device numbers never reach the AI coach (api/devices.mjs): say so when the pick is one of those
+  const own = srcs.filter(x => x === "garmin" || x === "apple").map(sleepName);
+  const aiNote = marked && aiSt.available && aiSt.on && cur !== "auto" && SRC_RANK(cur) === 1 ? '<p class="fine">The AI coach never reads ' + esc(sleepName(cur)) + '\'s numbers, so its notes ' + (own.length ? 'go by ' + esc(own.join(" and ")) + '.' : 'won\'t mention your sleep.') + '</p>' : '';
+  return '<div class="sleeppick" role="group" aria-label="Sleep and recovery from">' + srcs.map(v => btn(v, esc(sleepName(v)), '')).join('') +
+    btn("auto", "Whichever has the night", esc(order.join(", then "))) + '</div>' + aiNote;
+}
+function sleepAskCard(){
+  if (mode !== "account" || sleepSrc.pref || sleepSrc.sources.length < 2) return '';
+  return '<section class="card sleepask"><div class="card-h">' + ic("moon") + '<span class="lbl">Your sleep trackers</span></div><p class="sub">Which should Mileset use for your sleep and recovery? A night it misses comes from the others. You can change it in Settings, Devices and apps.</p>' + sleepChoices(false) + '</section>';
+}
+function sleepSrcHtml(){
+  if (mode !== "account" || (sleepSrc.sources.length < 2 && !sleepSrc.sources.includes(sleepSrc.pref))) return '';
+  return '<section class="card"><div class="card-h">' + ic("moon") + '<span class="lbl">Sleep and recovery from</span></div><p class="sub">Sleep, sleep score, HRV, resting heart rate and readiness. Workouts and steps aren\'t affected.</p>' + sleepChoices(true) + '</section>';
+}
+function setSleepSrc(v){
+  return api("PUT", "/api/settings", {sleep_src: v}).then(async j => { uset = j.settings || uset; sleepSrc = {...sleepSrc, pref: v}; await refreshMe(); render();
+    toast(v === "auto" ? "Mileset uses whichever tracker has the night." : "Sleep and recovery now come from " + sleepName(v) + "."); }).catch(e => { toast(e.message); render(); });
 }
 function reportForm(){
   const v = reportView || (reportView = {text: ""});
@@ -5816,8 +5851,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-05.2";
+const NEW_ID = "2026-12-05.3";
 const NEWS = [
+  ["moon", "Pick your sleep tracker", "Wear more than one, like a Garmin and an Oura ring? Choose which one Mileset uses for sleep and recovery. A night it misses comes from the others.", "set-watch", null, "2026-12-05.3"],
   ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and colour only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05.2"],
   ["watch", "See what connects", "Settings > Devices and apps is tidier: one small Connect button for Strava, Garmin, Oura and WHOOP. A workout shows where it came from, like Thursday · Garmin.", "settings", null, "2026-12-05"],
   ["fork", "Food log and HYROX calculator in More", "Open More to log food and see today's calorie target, or work out HYROX run and station splits for your goal time. Both sit next to meal prep and your grocery list.", "fuel", null, "2026-12-04"],
@@ -6851,6 +6887,7 @@ document.addEventListener("click", ev => {
   if (act === "mskip"){ try { localStorage.setItem("hy-mskip-" + a.dataset.date, "1"); } catch(e){} render(); return; }
   if (act === "mvpick"){ doMove(a.dataset.a, a.dataset.b); return; }
   if (act === "aiset"){ a.disabled = true; setAi(a.dataset.v === "1"); return; }
+  if (act === "sleepset"){ a.disabled = true; setSleepSrc(a.dataset.v); return; }
   if (act === "askopen"){ if (askOn()) askOpen(); return; }
   if (act === "heardpick" && authv){   // sign-up question: mark the pick in place so typed fields keep their values
     authv.heard = authv.heard === a.dataset.v ? "" : a.dataset.v;   // optional: tapping the picked answer again clears it

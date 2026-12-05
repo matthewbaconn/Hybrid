@@ -429,7 +429,38 @@ function healthUpsert(env, userId, date, saved, src){
     dk.map(set).concat(clear).join(", ") + ", source = " + srcSet + ", updated = excluded.updated")
     .bind(userId, date, ...DK.map(k => saved[k] ?? null), src, now());
 }
-async function saveHealth(env, userId, date, saved, src){ const q = healthUpsert(env, userId, date, saved, src); if (q) await q.run(); }
+/* Sleep source (Dec 5): each tracker's own night is also kept in health_nights, so a member with more than one sleep tracker
+   can pick which one Mileset shows (settings.sleep_src). health_daily above still holds the merged day ("whichever has the
+   night", the default). */
+const NIGHT_KEYS = ["sleep_h", "rhr", "hrv", "sleep_score", "recovery"];
+function nightUpsert(env, userId, date, saved, src){
+  const nk = NIGHT_KEYS.filter(k => saved[k] != null);
+  if (!nk.length || !isDate(date) || !src) return null;
+  return env.DB.prepare("INSERT INTO health_nights (user_id, date, source, " + NIGHT_KEYS.join(", ") + ", updated) VALUES (?, ?, ?, " + NIGHT_KEYS.map(() => "?").join(", ") + ", ?) ON CONFLICT (user_id, date, source) DO UPDATE SET " +
+    nk.map(k => k + " = excluded." + k).join(", ") + ", updated = excluded.updated").bind(userId, date, src, ...NIGHT_KEYS.map(k => saved[k] ?? null), now());
+}
+// both writes for one day of numbers: the merged day and the tracker's own night
+const healthOps = (env, userId, date, saved, src) => [healthUpsert(env, userId, date, saved, src), nightUpsert(env, userId, date, saved, src)].filter(Boolean);
+async function saveHealth(env, userId, date, saved, src){ const qs = healthOps(env, userId, date, saved, src); if (qs.length) await env.DB.batch(qs); }
+// trackers a member can pick for sleep: Garmin, Apple Health and the directly linked devices
+const sleepSrcOk = v => v === "garmin" || v === "apple" || isDevice(v);
+/* Show the member's pick: on each day their chosen tracker has a night, its numbers replace the merged ones; a night it
+   missed keeps whatever the other trackers brought, so nothing goes blank. forAi: the coach's copy. Device numbers never
+   reach the AI (api/devices.mjs), so there only Garmin and Apple Health can swap with each other, and never on a device day. */
+async function sleepPick(env, userId, rows, pref, since, forAi){
+  if (!sleepSrcOk(pref) || (forAi && isDevice(pref))) return rows;
+  const n = (await env.DB.prepare("SELECT date, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND source = ? AND date >= ? AND sleep_h IS NOT NULL").bind(userId, pref, since).all()).results;
+  const by = {}; n.forEach(x => by[x.date] = x);
+  return rows.map(r => {
+    const x = by[r.date]; if (!x || r.source === pref || (forAi && isDevice(r.source))) return r;
+    const o = {...r, sleep_src: pref}; NIGHT_KEYS.forEach(k => { if (x[k] != null) o[k] = x[k]; }); return o;
+  });
+}
+// which trackers brought a night in the last 30 days (the app asks once when there are two or more)
+async function sleepSources(env, userId){
+  const r = await env.DB.prepare("SELECT source FROM health_nights WHERE user_id = ? AND date >= ? AND sleep_h IS NOT NULL GROUP BY source ORDER BY MAX(date) DESC").bind(userId, new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).all();
+  return r.results.map(x => x.source).filter(sleepSrcOk);
+}
 const gDate = (sec, off) => new Date(((sec || 0) + (off || 0)) * 1000).toISOString();
 /* Dec 3 security fix: nobody can prove a post came from Garmin (Garmin signs nothing), so a push is only a PING.
    Unless the post carries our own secret (GARMIN_PUSH_SECRET, an optional extra, see below), nothing in its body is stored.
@@ -615,7 +646,8 @@ async function garminForget(env, userId, tellGarmin){
   await env.DB.batch([env.DB.prepare("DELETE FROM garmin_links WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM garmin_workouts WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM activities WHERE user_id = ? AND source = 'garmin'").bind(userId),
-    env.DB.prepare("DELETE FROM health_daily WHERE user_id = ? AND source = 'garmin'").bind(userId)]);
+    env.DB.prepare("DELETE FROM health_daily WHERE user_id = ? AND source = 'garmin'").bind(userId),
+    env.DB.prepare("DELETE FROM health_nights WHERE user_id = ? AND source = 'garmin'").bind(userId)]);
 }
 /* ---------- More devices: Oura, WHOOP, COROS, Polar, Suunto, Wahoo (Dec 3, 2026) ----------
    Matthew: "Let's also work on adding some capabilities like where you can connect your oura ring, whoop, coros, etc".
@@ -661,7 +693,7 @@ async function deviceSync(env, userId, provider, ctx, days){
   }
   // days: sleep, resting heart rate, HRV, sleep score, recovery
   const ops = [];
-  for (const x of out.days || []){ const q = healthUpsert(env, userId, x.date, {sleep_h: x.sleep_h, rhr: x.rhr, hrv: x.hrv, sleep_score: x.sleep_score, recovery: x.recovery}, provider); if (q) ops.push(q); }
+  for (const x of out.days || []) ops.push(...healthOps(env, userId, x.date, {sleep_h: x.sleep_h, rhr: x.rhr, hrv: x.hrv, sleep_score: x.sleep_score, recovery: x.recovery}, provider));
   // workouts: a copy already here from Garmin (or another linked device) wins; a Strava copy is replaced (what the member
   // added to it moves over, like garminPush does)
   const rows = (await env.DB.prepare("SELECT id, source, ext_id, date, type, mi, minutes, start_local, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(from, -1)).all()).results;
@@ -701,7 +733,8 @@ async function deviceForget(env, userId, provider, tell){
     env.DB.prepare("DELETE FROM activities WHERE user_id = ? AND source = ?").bind(userId, provider),
     // a day can also hold Apple Health or Garmin numbers (steps, stress) that filled its gaps: those stay
     env.DB.prepare("DELETE FROM health_daily WHERE user_id = ? AND source = ? AND steps IS NULL AND active_cal IS NULL AND bb IS NULL AND stress IS NULL").bind(userId, provider),
-    env.DB.prepare("UPDATE health_daily SET sleep_h = NULL, rhr = NULL, hrv = NULL, sleep_score = NULL, recovery = NULL, source = CASE WHEN bb IS NOT NULL OR stress IS NOT NULL THEN 'garmin' ELSE 'apple' END, updated = ? WHERE user_id = ? AND source = ?").bind(now(), userId, provider)]);
+    env.DB.prepare("UPDATE health_daily SET sleep_h = NULL, rhr = NULL, hrv = NULL, sleep_score = NULL, recovery = NULL, source = CASE WHEN bb IS NOT NULL OR stress IS NOT NULL THEN 'garmin' ELSE 'apple' END, updated = ? WHERE user_id = ? AND source = ?").bind(now(), userId, provider),
+    env.DB.prepare("DELETE FROM health_nights WHERE user_id = ? AND source = ?").bind(userId, provider)]);
   await logEvent(env, "device_disconnect", true, provider);
 }
 
@@ -849,8 +882,11 @@ async function loadUser(env, userId, today){
   const weights = {}; w.results.forEach(x => weights[x.date] = x.lb);
   const checkins = {}; c.results.forEach(x => checkins[x.date] = x);
   const eaten = {}; f.results.forEach(x => eaten[x.date] = (eaten[x.date] || 0) + x.cal);
-  const dev = {}; hd.results.forEach(x => dev[x.date] = x);
-  return {profile, plan, acts: a.results, weights, checkins, eaten, dev, name: (u.results[0] || {}).name || ""};
+  // dev: the member's own pick of sleep tracker (readiness, nudges), as the app shows it; devAi: the coach's copy (noStrava)
+  const dev = {}, devAi = {}, st = await settingsOf(env, userId), since21 = HP.addDays(today, -21);
+  (await sleepPick(env, userId, hd.results, st.sleep_src, since21, false)).forEach(x => dev[x.date] = x);
+  (await sleepPick(env, userId, hd.results, st.sleep_src, since21, true)).forEach(x => devAi[x.date] = x);
+  return {profile, plan, acts: a.results, weights, checkins, eaten, dev, devAi, name: (u.results[0] || {}).name || ""};
 }
 function sessionsText(U, date, fbk){
   const day = HP.dayOf(U.plan, date); if (!day || !day.sessions.length) return "Rest day";
@@ -1010,7 +1046,7 @@ const COACH_STYLE = "You are a friendly, plain-spoken running and strength coach
 // Dec 3: the same holds for the devices in api/devices.mjs until their own terms are checked (NO_AI): their workouts and
 // their days of sleep, heart rate and recovery are left out of every AI prompt.
 const noStrava = (U, today) => { const acts = U.acts.filter(a => !NO_AI.has(a.source));
-  return {...U, acts, dev: Object.fromEntries(Object.entries(U.dev || {}).filter(([, x]) => !(x && NO_AI.has(x.source)))),
+  return {...U, acts, dev: Object.fromEntries(Object.entries(U.devAi || U.dev || {}).filter(([, x]) => !(x && (NO_AI.has(x.source) || NO_AI.has(x.sleep_src))))),
     plan: U.plan && U.plan.P0 ? HP.applyAuto({...U.plan}, acts, today) : U.plan}; };
 async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the member's AI coach is off, so the fixed-rule review only
   const strava = NO_AI.has(act.source), A = noStrava(U, today), P = A.plan;   // "strava": any source the AI may not read; paces from the AI-readable runs only
@@ -1922,7 +1958,7 @@ async function route(req, env, path, ctx){
     for (const [k, col] of [["sleep_score", "sleep_score"], ["bb", "bb"], ["body_battery", "bb"], ["stress", "stress"]]){ const v = get(k); if (v){ const x = mean(nums(v)); if (x >= 0 && x <= 100) saved[col] = Math.round(x); } }
     const ac = get("active"); if (ac){ let v = sum(nums(ac)); if (/kj/i.test(ac)) v /= 4.184; if (v >= 0 && v <= 8000) saved.active_cal = Math.round(v); }
     // Garmin wins, then a linked device; Apple Health only fills what they left empty that day (healthUpsert)
-    const hq = healthUpsert(env, row.user_id, date, saved, src); if (hq) ops.push(hq);
+    ops.push(...healthOps(env, row.user_id, date, saved, src));
     if (!ops.length) throw new HttpError(400, "Nothing to save. Send weight=, sleep=, sleep_score=, rhr=, hrv=, bb=, stress=, steps= or active= with a number.");
     ops.push(src === "garmin" ? env.DB.prepare("UPDATE link_keys SET last_used = ? WHERE key_hash = ?").bind(now(), kh) : env.DB.prepare("UPDATE import_keys SET last_used = ? WHERE user_id = ?").bind(now(), row.user_id));
     await env.DB.batch(ops);
@@ -2286,7 +2322,7 @@ async function route(req, env, path, ctx){
     const prof = p.results[0] ? JSON.parse(p.results[0].data) : null;
     const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
-    const meSet = await settingsOf(env, user.id), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
+    const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null},
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
@@ -2294,7 +2330,7 @@ async function route(req, env, path, ctx){
       devices: deviceList(env, dl.results),
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health: hd.results, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used} : {on: false}};
+      owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
     const b = await body(req), name = String(b.name ?? "").trim().slice(0, 30);
@@ -2512,6 +2548,8 @@ async function route(req, env, path, ctx){
     // the day-7 question (backlog #4): one answer from a fixed list, which question it answered, the day; the first answer stands
     if (Q7_ANSWERS.includes(b.q7) && !cur.q7){ next.q7 = b.q7; next.q7k = b.q7k === "start" ? "start" : "quit"; next.q7_at = now().slice(0, 10); }
     // the member's own yes or no to the AI coach, with when they gave it (see aiState)
+    // which tracker's sleep and recovery to show, or "auto" (whichever has the night); see sleepPick
+    if (b.sleep_src === "auto" || sleepSrcOk(b.sleep_src)) next.sleep_src = b.sleep_src;
     if (typeof b.ai === "boolean" && b.ai !== cur.ai){ next.ai = b.ai; next.ai_at = now(); await logEvent(env, "ai_consent", true, b.ai ? "on" : "off"); }
     await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify(next)).run();
     return {settings: next, ai: await aiState(env, user.id, next)};
@@ -2791,7 +2829,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
