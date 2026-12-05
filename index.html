@@ -710,6 +710,9 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .syncline{margin-top:10px;font-size:12px;color:var(--muted)} .syncline .ok{color:var(--good)}
 /* Fuel: food-log delete button is a full tap target */
 .fl .x{width:44px;height:44px}
+/* Forms and sheets: fields get a hairline so they read as fields, What's new rows tighten */
+input,select,.gbox textarea{border-color:var(--line)}
+.wn b{font-weight:600}
 .wx-top{display:flex;align-items:center;gap:14px} .wx-t{font:800 48px/1 var(--f-display);letter-spacing:-.04em}
 .wx-c{display:grid} .wx-c b{font-size:18px} .wx-c span{font-size:14px;color:var(--muted)}
 .wx-bits{display:flex;flex-wrap:wrap;gap:8px} .wx-bits span{font-size:12px;color:var(--muted);background:var(--sunk);border-radius:var(--r-btn);padding:5px 11px}
@@ -4691,7 +4694,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "165";
+const APP_VERSION = "166";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4841,8 +4844,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-05";
+const NEW_ID = "2026-12-05.2";
 const NEWS = [
+  ["star", "A cleaner look", "Cards, buttons and type are plainer and more consistent, and the tab bar and coach bar line up.", null, null, "2026-12-05.2"],
   ["watch", "See what connects", "Settings > Devices and apps is tidier: one small Connect button for Strava, Garmin, Oura and WHOOP. A workout shows where it came from, like Thursday · Garmin.", "settings", null, "2026-12-05"],
   ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
