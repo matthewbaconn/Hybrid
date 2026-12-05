@@ -172,7 +172,7 @@ await check("Move a day (calendar picker, preview, saved, put back)", async () =
 await check("Change a workout (similar option, saved, back to planned)", async () => {
   await tab("plan"); await page.waitForSelector(".day-h");
   const btn = page.locator('[data-act="chgopen"]').first(); if (!(await btn.count())) throw new Error("no Change workout button");
-  const key = await btn.getAttribute("data-key"), d = key.slice(0, 10), title = async () => (await page.locator("#d-" + d + " .sess-t").nth(+key.slice(11)).innerText()).trim();
+  const key = await btn.getAttribute("data-key"), d = key.slice(0, 10), title = async () => (await page.locator("#d-" + d + " .sess-t").nth(+key.slice(11)).textContent()).replace(/\s+/g, " ").trim();   // textContent: the redesign sets the distance on its own line, with a hidden " · " for screen readers
   const before = await title();
   await btn.click(); await page.waitForSelector(".sheet.chg"); await noOverflow(); await shot("02e-change-sheet");
   const opt = page.locator('.sheet.chg [data-act="chgpick"]').first(); if (!(await opt.count())) throw new Error("no similar options for " + before);
@@ -317,8 +317,12 @@ await check("Accessibility: zoom allowed, no button inside a button on Today, da
   const low = await page.evaluate(() => {
     const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { v = v / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
     const probe = document.createElement("canvas").getContext("2d");
-    const rgb = c => { probe.fillStyle = "#000"; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")"; };
-    return [...document.querySelectorAll(".day-h .mvb, .day-h b")].map(b => { const fg = lum(rgb(getComputedStyle(b).color)), bg = lum(rgb(getComputedStyle(b.closest(".day-h")).backgroundColor)); return Math.round((Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) * 100) / 100; }).filter(x => x < 4.5);
+    const rgb = c => { probe.clearRect(0, 0, 1, 1); probe.fillStyle = "#000"; probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")"; };
+    /* the colour actually behind the header: its own background over every see-through one under it, down to the first solid one
+       (Dec 5 redesign: day headers are transparent and sit on the card) */
+    const under = el => { const cs = []; for (let e = el; e; e = e.parentElement){ const c = getComputedStyle(e).backgroundColor; cs.push(c); probe.clearRect(0, 0, 1, 1); probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); if (probe.getImageData(0, 0, 1, 1).data[3] === 255) break; }
+      probe.clearRect(0, 0, 1, 1); probe.fillStyle = "#000"; probe.fillRect(0, 0, 1, 1); cs.reverse().forEach(c => { probe.fillStyle = c; probe.fillRect(0, 0, 1, 1); }); const d = probe.getImageData(0, 0, 1, 1).data; return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")"; };
+    return [...document.querySelectorAll(".day-h .mvb, .day-h b")].map(b => { const fg = lum(rgb(getComputedStyle(b).color)), bg = lum(under(b.closest(".day-h"))); return Math.round((Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) * 100) / 100; }).filter(x => x < 4.5);
   });
   if (low.length) throw new Error("a day title or Move button is hard to read in " + low.length + " place(s): " + low.join(", ") + ":1");
   await tab("today");
@@ -451,7 +455,7 @@ await check("Readiness card: ring, plain sentence, 3 numbers vs normal, small", 
     await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); await tab("today"); await page.waitForSelector(".rcard");
     const t = (await page.textContent(".rcard")).replace(/\s+/g, " ");
     if (!/Ready to train/.test(t) || !/Train as planned/.test(t) || !/8\.9 h/.test(t) || !/64 ms/.test(t) || !/48/.test(t) || !/Garmin device-sourced/.test(t)) throw new Error("readiness card text: " + t.slice(0, 260));
-    if ((await page.locator(".rcard .rchip.up").count()) !== 3) throw new Error("all three numbers are better than normal here, so all three should show ▲");
+    if ((await page.locator(".rcard .dstat.st-g").count()) !== 3 || (await page.locator(".rcard .dstat svg.up").count()) !== 3) throw new Error("all three numbers are better than normal here, so all three should be green with an arrow");   // Dec 5 redesign: colour says better or worse, the arrow says up or down
     const h = await page.evaluate(() => Math.round(document.querySelector(".rcard").getBoundingClientRect().height));
     if (h > 300) throw new Error("readiness card is " + h + "px tall");
     await noOverflow(); await shot("03d-readiness-v2", true);
@@ -684,12 +688,13 @@ await check("Rename a workout: the pencil shows when the server says so; type, s
   }
 }, {needs: "Log a workout (with rep pace)"});
 await check("Today overview", async () => {
-  await tab("today"); const order = await page.$$eval("#app .view > *", els => els.map(e => e.classList.contains("ci-done") ? "readiness" : e.dataset.scr || e.className));
-  const ci = order.indexOf("readiness"), fu = order.indexOf("fuel"), wo = order.findIndex(x => /\bsession\b/.test(x));
-  if (ci < 0 || fu < 0 || (wo >= 0 && !(ci < wo && wo < fu))) throw new Error(order.join(" > "));   // today's workout comes before food (Nov 15)
-  for (const sc of ["workouts", "weight"]) if (!(await page.locator('.tl[data-scr="' + sc + '"]').count())) throw new Error("missing " + sc + " tile");
-  if (!(await page.locator('.hello .wxs[data-scr="weather"]').count())) throw new Error("the weather line under the greeting is missing");   // Nov 16
-  await noOverflow(); await shot("08-today-overview"); return "greeting + weather → check-in → workout → fuel → tiles";
+  /* Dec 5 redesign: Today is one inset-grouped list (.tdy): the session first, then weather and readiness, then food and the week */
+  await tab("today"); await page.waitForSelector(".tdy .dhero");
+  const pos = await page.evaluate(() => { const all = [...document.querySelectorAll("#app *")], at = s => all.indexOf(document.querySelector("#app " + s));
+    return {session: at(".tdy .dhero"), weather: at('.tdy .wxs[data-scr="weather"]'), readiness: at(".tdy #d-ready, .tdy .rcard, .tdy .ci-done"), fuel: at(".tdy .dfuel")}; });
+  if (Object.values(pos).some(x => x < 0) || !(pos.session < pos.readiness && pos.readiness < pos.fuel)) throw new Error(JSON.stringify(pos));   // today's workout comes before food (Nov 15)
+  for (const sc of ["workouts", "weight"]) if (!(await page.locator('.tdy [data-scr="' + sc + '"]').count())) throw new Error("missing " + sc + " on Today");
+  await noOverflow(); await shot("08-today-overview"); return "workout → weather → readiness → fuel → week";
 });
 await check("Settings: Watch", async () => {
   await settings(); await shot("07-settings"); await open("set-watch"); const t = await page.innerText(".apps");
