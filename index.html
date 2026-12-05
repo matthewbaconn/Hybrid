@@ -313,6 +313,7 @@ button{cursor:pointer}
 .agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
 .agrid span{display:block;font-size:12.5px;color:var(--muted)} .agrid b{font:700 20px/1.25 var(--f-display)}
 /* activity detail (Nov 18): the three numbers that matter big on top, the rest smaller underneath */
+.gapn{margin:12px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
 .astats .agrid{gap:16px 10px} .astats .agrid > div:nth-child(-n+3) b{font:800 24px/1.1 var(--f-display);letter-spacing:-.02em;white-space:nowrap}
 .astats .agrid > div:nth-child(-n+3){padding-bottom:16px;border-bottom:1px solid #22252E} .astats .agrid > div:nth-child(n+4) b{font-size:17px;color:#D7DAE2}
 .splits .sp.best b{color:var(--accent-2)} .splits .sp.best i{background:var(--accent-2)} .splits .sp.best span:first-child:after{content:" ★";font-size:10px;color:var(--accent-2)}
@@ -2391,11 +2392,14 @@ function actStats(a, big){
   if (a.type === "run" && a.mi > 0 && a.minutes > 0) st.push(["Pace", fmtPace(HP.runSecs(a) / a.mi) + '/mi']);
   if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", (Math.round(a.mi / a.minutes * 600) / 10) + ' mph']);
   if (a.minutes) st.push(["Time", durTxt(a.minutes)]);
+  const gp = big && HP.gradePace(a); if (gp) st.push(["Grade-adj. pace", fmtPace(gp.pace) + '/mi']);   // Dec 5: what the hills were worth
   if (big || st.length < 3){ if (a.avg_hr) st.push(["Avg HR", a.avg_hr + ' bpm' + (big && zoneOf(a.avg_hr) ? ' · Z' + zoneOf(a.avg_hr) : '')]); }
   if (big){ if (a.max_hr) st.push(["Max HR", a.max_hr + ' bpm']); if (a.elev_ft) st.push(["Elevation", comma(a.elev_ft) + ' ft']); if (a.cal) st.push(["Calories", comma(a.cal)]); if (a.work_pace) st.push(["Rep pace", fmtPace(a.work_pace) + '/mi']); }
   else if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal)]);
   return big ? st : st.slice(0, 3);
 }
+// one plain line under the stats saying where grade-adjusted pace comes from (only when it's shown)
+function gapNote(a){ const gp = HP.gradePace(a); return gp ? '<p class="gapn">Grade-adjusted pace is about what this effort is worth on flat ground, estimated from the run\'s ' + comma(a.elev_ft) + ' ft of climb (' + gp.ftPerMi + ' ft per mile).</p>' : ''; }
 function routeSvg(pts){
   if (!pts || pts.length < 2) return '';
   let a = 90, b = -90, c = 180, d = -180; pts.forEach(([y, x]) => { a = Math.min(a, y); b = Math.max(b, y); c = Math.min(c, x); d = Math.max(d, x); });
@@ -2421,7 +2425,7 @@ function planVs(a){
 function actChips(a){
   const out = [], z = a.avg_hr ? zoneOf(a.avg_hr) : 0, mx = maxHrNow(), shown = actStats(a).some(([k]) => k === "Avg HR");
   if (a.avg_hr && (z || !shown)) out.push(['<i class="ac-hr">♥</i>' + a.avg_hr + ' bpm' + (z ? ' · Z' + z : ''), '']);
-  if (a.elev_ft >= 30) out.push(['▲ ' + comma(a.elev_ft) + ' ft', '']);
+  if (a.elev_ft >= 30){ const gp = HP.gradePace(a); out.push(['▲ ' + comma(a.elev_ft) + ' ft' + (gp ? ' · ' + fmtPace(gp.pace) + '/mi on flat' : ''), '']); }
   if (a.type !== "lift" && ((a.avg_hr && mx) || a.rpe > 0 || a.feel)){ const e = HP.effortOf(a, mx); out.push([(e <= 4 ? 'Easy' : e <= 6 ? 'Moderate' : e <= 8 ? 'Hard' : 'All-out') + ' effort', '']); }
   const pv = planVs(a); if (pv) out.push([pv.t, pv.tone]);
   return out.length ? '<div class="achips">' + out.map(([t, k]) => '<span' + (k ? ' class="' + k + '"' : '') + '>' + t + '</span>').join("") + '</div>' : '';
@@ -2506,7 +2510,7 @@ function actDetail(a){
   if (a.note) h += '<p class="anote"><b>Private note</b>' + esc(a.note) + '</p>';
   const shareOk = a.mi > 0 || (pts && pts.length > 1);
   if (shareOk || canEdit(a)) h += '<div class="adet-b">' + (canEdit(a) ? '<button class="btn shbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') + (shareOk ? '<button class="btn shbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share image</button>' : '') + '</div>';
-  h += '<section class="card astats" style="--tone:var(--' + tone + ')"><div class="agrid">' + actStats(a, true).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + (rv ? reviewHtml(rv, a) : '') + summaryHtml(a) + '</section>';
+  h += '<section class="card astats" style="--tone:var(--' + tone + ')"><div class="agrid">' + actStats(a, true).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + gapNote(a) + (rv ? reviewHtml(rv, a) : '') + summaryHtml(a) + '</section>';
   let laps = null; try { laps = a.laps ? (typeof a.laps === "string" ? JSON.parse(a.laps) : a.laps) : null; } catch(e){}
   laps = (laps || []).filter(l => l[0] > 50 && l[1] > 0);
   if (a.type === "run" && laps.length > 1){
@@ -6073,6 +6077,7 @@ const NEWS = [
   ["check", "A smoother finish to every workout", "The card after a workout now leads with your numbers and the effort scale. Description, tags, notes and shoes sit under Add details. Pull it down or close it and your changes save on their own.", null, null, "2026-12-05.4"],
   ["moon", "Pick your sleep tracker", "Wear more than one, like a Garmin and an Oura ring? Choose which one Mileset uses for sleep and recovery. A night it misses comes from the others.", "set-watch", null, "2026-12-05.3"],
   ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and colour only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05.2"],
+  ["run", "Grade-adjusted pace on hilly runs", "Open a run with some climbing in Activities: under your pace you'll see grade-adjusted pace, about what that effort is worth on flat ground, so a slow hilly run doesn't look like a bad day. It's estimated from the run's total climb.", "activities", null, "2026-12-05.1"],
   ["watch", "See what connects", "Settings > Devices and apps is tidier: one small Connect button for Strava, Garmin, Oura and WHOOP. A workout shows where it came from, like Thursday · Garmin.", "settings", null, "2026-12-05"],
   ["fork", "Food log and HYROX calculator in More", "Open More to log food and see today's calorie target, or work out HYROX run and station splits for your goal time. Both sit next to meal prep and your grocery list.", "fuel", null, "2026-12-04"],
   ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],

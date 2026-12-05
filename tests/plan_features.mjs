@@ -384,4 +384,19 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(fit.weeks[0].days.filter(d => d.date < j1).every(d => d.pre && !d.sessions.length) && fit.weeks[0].days.some(d => d.date >= j1 && d.sessions.length), "everyday strength plans start on the chosen day too");
   t(!HP.startOnOf({startOn: "soon"}) && !HP.startOnOf(null), "a bad start date is ignored");
 }
+{ // grade-adjusted pace (Dec 5): hills make the flat-ground pace faster, and it stays out of the way when it can't be trusted
+  const run = x => ({type: "run", mi: 6, minutes: 54, ...x});   // 9:00/mi
+  const g = HP.gradePace(run({elev_ft: 800}));
+  t(g && g.actual === 540 && g.pace < 540 && g.pace > 500 && g.ftPerMi === 133, "a hilly 9:00/mi run gets a faster flat-ground pace (" + (g && HP.fmtPace(g.pace)) + ")");
+  const g2 = HP.gradePace(run({elev_ft: 1500}));
+  t(g2 && g2.pace < g.pace, "more climb, bigger adjustment");
+  t(HP.gradePace(run({elev_ft: 20})) === null && HP.gradePace(run({elev_ft: 0})) === null && HP.gradePace(run({})) === null, "flat runs or runs with no elevation show no grade-adjusted pace");
+  t(HP.gradePace(run({elev_ft: 100})) === null, "a tiny change (under 3 s/mi) isn't shown");
+  t(HP.gradePace(run({elev_ft: 800, venue: "treadmill"})) === null && HP.gradePace(run({elev_ft: 800, sport: "VirtualRun"})) === null && HP.gradePace(run({elev_ft: 800, name: "Indoor run"})) === null, "treadmill, virtual and indoor runs are left out");
+  t(HP.gradePace({type: "bike", mi: 20, minutes: 60, elev_ft: 1500}) === null && HP.gradePace(run({elev_ft: 8000})) === null && HP.gradePace(run({mi: .2, elev_ft: 100})) === null && HP.gradePace(run({minutes: 0, elev_ft: 800})) === null, "rides, glitchy altimeters, tiny runs and missing time are left out");
+  const laps = JSON.stringify([[4828, 1500, 150], [4828, 1500, 150]]);   // 6 mi in 50:00 by laps vs 54 min total
+  const gl = HP.gradePace(run({elev_ft: 800, minutes: 50.5, laps}));
+  t(gl && gl.actual === 500, "uses the same moving time as the Pace stat");
+  t(HP.gradePace(null) === null && HP.gradePace(run({elev_ft: 800, mi: "x"})) === null, "bad input gives null, not NaN");
+}
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
