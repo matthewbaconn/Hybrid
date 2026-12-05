@@ -82,4 +82,41 @@ t(/<title>Mileset/.test(read("index.html")), "app title is Mileset");
 t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app")) && !OLD.test(strip("Follow @hybrdrunning at https://app.hybrdrunning.com/")) && !OLD.test(strip("a hybrid athlete plan")),
   "brand check: flags old names, keeps the handle, the domain and 'hybrid athlete'");
 
+// 4. partner logos (Dec 5, 2026): only live integrations, official unmodified files, every file's source written down
+const README = read("brand/README.txt"), appJs = read("index.html"), LIVE = ["strava", "garmin", "oura", "whoop"];
+const logoFiles = [...new Set([...appJs.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png))/g), ...read("home/index.html").matchAll(/brand\/([a-z0-9-]+\.(?:svg|png))/g)].map(m => "brand/" + m[1]))]
+  .filter(f => /strava|garmin|oura|whoop|polar|suunto|wahoo|coros|zwift|apple/i.test(f));
+t(logoFiles.length >= 5, "the app and homepage use partner logo files (" + logoFiles.length + ")");
+for (const f of logoFiles){
+  t(existsSync(join(ROOT, f)), f + " exists");
+  t(README.includes(f.split("/")[1]) && new RegExp(f.split("/")[1].replace(/\./g, "\\.") + "[\\s\\S]{0,400}https://").test(README), f + " has its source URL and guideline in brand/README.txt");
+}
+const bl = (appJs.match(/const BRAND_LOGOS = \{([^}]*)\}/) || [])[1] || "";
+const blIds = [...bl.matchAll(/(["']?)([a-z-]+)\1\s*:/g)].map(m => m[2]);
+t(blIds.length > 0 && blIds.every(i => LIVE.includes(i)), "BRAND_LOGOS only lists live integrations (" + blIds.join(", ") + ")");
+for (const m of bl.matchAll(/"(brand\/[^"]+)"/g)) t(existsSync(join(ROOT, m[1])), "BRAND_LOGOS file exists: " + m[1]);
+t(!/polar|suunto|wahoo|coros|zwift|apple/i.test(logoFiles.join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, Wahoo, COROS, Zwift, Apple)");
+t(/const SOON = \["polar", "suunto", "wahoo"\]/.test(appJs) && !/"coros"|"whoop"/.test((appJs.match(/const SOON = [^;]*;/) || [""])[0]), "Polar, Suunto and Wahoo get a Coming soon label; WHOOP (live) and COROS do not");
+t(!/brand\/garmin-(white|black)\.png/.test(appJs + read("home/index.html") + read("sw.js")), "the old unsourced Garmin pictures are gone");
+t(/const FILES = [^;]*garmin-tag-on-black\.png/.test(read("sw.js")), "the service worker caches the logo files");
+const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
+for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
+// Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.
+const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
+t(wf.includes("mix-blend-mode") === false && /<p class="ww">/.test(wf) && !/class="wwc|<span class="wk-l"/.test(wf), "worksWith() is one bare inline row (no chips)");
+t(/<span>Works with<\/span>/.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the Works-with label is sentence case");
+t(/mix-blend-mode:screen/.test(appJs) && /mix-blend-mode:screen/.test(read("home/index.html")), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app and homepage)");
+t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|png)[^\n]*(?:a\.source|t\.source)/.test(appJs), "workout sources are plain text, with no logo image next to an activity");
+t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded Connect buttons or Garmin badges are left");
+t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");
+t(/class="abtn"[^>]*gmconnect|gmconnect[^>]*class="abtn"|class="abtn" type="button" data-act="gmconnect"/.test(appJs), "Garmin uses the one compact Connect button");
+t(!/strava-connect/.test(appJs + read("sw.js") + read("home/index.html")) && !existsSync(join(ROOT, "brand/strava-connect.svg")), "the Connect with Strava artwork is gone (the button is optional under guideline 1.1)");
+t(/class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava"/.test(appJs) && !/class="stbtn"/.test(appJs), "Strava uses the same compact Connect button as the others");
+t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use the Connect with Strava button/.test(README), "the code comment and README quote Strava guideline 1.1 correctly");
+
+// Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.
+const wel = (appJs.match(/if \(st\.step === -1\)\{[\s\S]*?<\/section>';/) || [""])[0];
+t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0 && wel.includes("worksWith()"), "the welcome screen names the brands only through the Works-with line");
+t(["d1", "next", "authsignup", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps every action, with Day 1 as the one primary");
+t(!/style="--c:/.test(wel), "the welcome feature icons share one colour (no per-row tints)");
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
