@@ -3925,14 +3925,14 @@ function effortBar(s){
     const hard = main.reduce((a, x) => EFFORT_H[x[2]] > EFFORT_H[a[2]] ? x : a, main[0]), first = main[0];
     label = EFFORT_Z[hard[2]] > EFFORT_Z[first[2]] ? (EFFORT_Z[first[2]] <= 2 ? "Easy" : EFFORT_NAME[first[2]]) + " to " + EFFORT_NAME[hard[2]].toLowerCase() : EFFORT_NAME[hard[2]];
   }
-  const grp = (mi, html, name, edge) => '<div class="eg"' + (edge ? ' data-edge="1"' : '') + ' style="flex:' + mi.toFixed(3) + '"><div class="eb">' + html + '</div><span><b>' + name + '</b></span></div>';
+  const grp = (mi, html, name, edge, minPx) => '<div class="eg"' + (edge ? ' data-edge="1"' : '') + ' style="flex:' + mi.toFixed(3) + (minPx ? ';min-width:' + minPx + 'px' : '') + '"><div class="eb">' + html + '</div><span><b>' + name + '</b></span></div>';
   let out = '';
   if (wu.length) out += grp(sum(wu), blk(1, .4, "wc z" + EFFORT_Z[wu[0][2]]), "Warm-up", 1);
   out += grp(mainBars.reduce((t, b) => t + b.mi, 0), mainBars.map(b => b.html).join(""), esc(label));
   if (quick){
     const n = Math.min(12, +quick[1]), each = +quick[2] / 600, gap = /hill/i.test(quick[3]) ? 75 / 600 : 45 / 600;
     let h = ""; for (let k = 0; k < n; k++){ h += blk(each, EFFORT_H.R, "z5"); if (k < n - 1) h += blk(gap, .35, "rec z1"); }
-    out += grp(n * each + (n - 1) * gap, h, /hill/i.test(quick[3]) ? "Hill sprints" : "Strides", 1);
+    out += grp(n * each + (n - 1) * gap, h, /hill/i.test(quick[3]) ? "Hill sprints" : "Strides", 1, (2 * n - 1) * 3 + (2 * n - 2) * 2);   // every 3 px block and 2 px gap fits
   }
   if (cd.length) out += grp(sum(cd), blk(1, .4, "wc z" + EFFORT_Z[cd[0][2]]), "Cool-down", 1);
   return '<div class="effort" aria-hidden="true">' + out + '</div>';
