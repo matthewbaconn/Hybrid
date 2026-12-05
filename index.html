@@ -1331,8 +1331,8 @@ a.scard{text-decoration:none;color:var(--ink)}
 /*ALLCSS*/
 /* ===== whole-app inset-grouped look (shared with Today) ===== */
 :root{--bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--line:rgba(255,255,255,.09);--muted:#8E8E93;--accent:#BE383E;--accent-2:#E8545A;--accent-soft:#2A1213;
- --easy:#8E8E93;--long:#8E8E93;--work:#8E8E93;--race:#E5E5EA;--lift:#8E8E93;--rest:#6E6E73;--swim:#8E8E93;--bike:#8E8E93;--hyrox:#8E8E93;--walk:#8E8E93;--cardio:#8E8E93;
- --good:#E5E5EA;--warn:#B0B0B5;--crit:#8E8E93;--raise:var(--surface);--sh:none;--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-tint:#E8545A}
+ --easy:#6E9BD1;--long:#9A8CD6;--work:#D9A14A;--race:#BE383E;--lift:#C99382;--rest:#8E8E93;--swim:#7FA6C9;--bike:#8FA3B8;--hyrox:#C98A8A;--walk:#8E8E93;--cardio:#8E8E93;
+ --good:#6E9BD1;--warn:#D9A14A;--crit:#E8545A;--raise:var(--surface);--sh:none;--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-tint:#E8545A}
 body{font-variant-numeric:tabular-nums}
 .wrap{padding-left:16px;padding-right:16px;gap:24px}
 /* titles */
@@ -1389,11 +1389,8 @@ body{font-variant-numeric:tabular-nums}
 .achips span{background:var(--d-surf2)}
 .pc .pf b.up,.pc .pf b.down{color:var(--ink)}
 /* charts: grey, red only on the picked / current value */
-.tc-s .m path{fill:#5A5A5F}.tc-s .m.on path{fill:#BE383E}
-.tc-s path[fill="none"]:not(.rf){stroke:#C7C7CC}.tc-s circle.dot{fill:#C7C7CC}.tc-s .dot.on{fill:#BE383E}
+.tc-s .dot.on{fill:#BE383E}
 .tc-s .g{stroke:rgba(255,255,255,.07)}
-.tc-k i{background:#8E8E93!important}
-.rs-bar i,.lg-bar i{background:#5A5A5F!important}.rs-bar i.on,.lg-bar i.on{background:#BE383E!important}
 .steps-bar i.on{background:var(--d-red)}
 /* tabs and bars: the 5th tab icon etc. */
 /* layout: 16px side margins, cards are inset-grouped */
@@ -1448,7 +1445,7 @@ body{font-variant-numeric:tabular-nums}
 /* fuel and food */
 .macs .mac i,.bar i,.wbar i{background:var(--d-red)}
 .bar,.wbar{background:var(--d-surf2)}
-.tc-s .m path{fill:#5A5A5F}
+.tc:not(.sem) .tc-s .m path{fill:#5A5A5F}.tc:not(.sem) .tc-s .m.on path{fill:#BE383E}
 .me-card{width:auto}.avatar{background:var(--d-surf2);color:#fff}
 .scrbar .iconbtn,.adet-h .arrow{color:#fff}
 /* sheets, toasts: one surface, radius 20 on top, grabber */
@@ -1459,7 +1456,7 @@ body{font-variant-numeric:tabular-nums}
 .mvd.now:not(.src) small{color:var(--ink)}.mvd[aria-pressed="true"]{background:var(--d-red)}
 .ask-chips button,.ask-chips > *{background:var(--d-surf2)}
 .deep{width:auto}
-.view a,.view .fine a{color:var(--d-t2);text-decoration:underline}
+.view a:not(.scard),.view .fine a{color:var(--d-t2);text-decoration:underline}
 @media (min-width:1024px){.wrap:not(:has(.tdy)){max-width:720px}}
 .iconbtn,.arrow{min-width:44px;min-height:44px;width:44px;height:44px}
 .strip{gap:2px}.sd{min-height:58px}
@@ -1469,6 +1466,158 @@ body{font-variant-numeric:tabular-nums}
 .segsw button,.prog-h button{min-height:44px}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 .me-card .avatar{color:#fff;font-size:24px}
+/* ===== second pass: structure, not just colour ===== */
+/* large title + grey subtitle on every tab */
+.ttl-b{display:grid;gap:2px;padding-top:6px}.ttl-b .sec-t{padding:0!important}
+.tsub{margin:0;font-size:15px;line-height:20px;color:var(--d-t2)}
+.view > .sec-t{padding-top:6px}
+.ptitle{background:none!important;box-shadow:none!important;padding:0!important;gap:16px!important;border-radius:0!important}
+.ptitle .weekhead{display:flex;align-items:center;gap:8px}
+.ptitle .mid{flex:1;text-align:left;min-width:0;display:grid;gap:2px}
+.ptitle .mid .sec-t{margin:0}
+.ptitle .mid > span{font-size:15px;line-height:20px;color:var(--d-t2)}
+.ptitle .arrow{border-radius:50%;width:44px;height:44px;background:var(--d-surf2);color:#fff;font-size:22px}
+.prog-h{align-items:flex-end;gap:12px}.prog-h > div{display:grid;gap:2px}.prog-h h2{margin:0}
+.setup .sec-t,.sheet .sec-t,.building .sec-t{font:700 24px/1.15 var(--f-display);letter-spacing:-.03em}.setup > .sec-t{font-size:28px}
+/* week strip: plain letters and numbers; today = red circle; done = small white dot */
+.strip{gap:0}
+.sd{background:none!important;border:0!important;border-radius:0;padding:4px 0 2px;min-height:64px;gap:6px;box-shadow:none}
+.sd span{font-size:12px;color:var(--d-t2)}
+.sd b{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font:600 17px/1 var(--f-body)}
+.sd.on{background:none!important}.sd.on b{background:var(--d-red);color:#fff}.sd.on span,.sd.on:not([class*="t-"]) span{color:var(--d-t2)}.sd.on b{color:#fff}
+.sd i{width:5px;height:5px;border-radius:50%;background:transparent!important}.sd.dn i{background:#fff!important}
+.sd.now:not(.on) b{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.wkstats{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);padding:12px 0;gap:0}
+.wkstats div{background:none;padding:0 16px;border-radius:0}.wkstats div + div{border-left:.5px solid var(--d-sep)}
+.wkstats b{font:600 22px/28px var(--f-body);letter-spacing:-.4px}.wkstats span{font-size:13px}
+/* plan days: header row above a quiet surface */
+.days{gap:20px}
+.days > .card.day,.card.day{background:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;gap:8px;overflow:visible}
+.day-h{background:none!important;border:0!important;padding:0 16px!important}
+.day-h b{font:400 13px/18px var(--f-body);color:var(--d-t2)!important;white-space:nowrap}.day-h b:before{display:none!important}
+.day-h b:after{content:","}
+.day-h > div > span{font-size:13px;color:var(--d-t2)}
+.day-h .chip{background:none!important;padding:0;font-size:13px;color:var(--d-t2);min-height:0;margin-left:auto}
+.day-h .mvb{color:var(--d-t2);margin-left:auto;margin-right:0}
+.day-h .mvb + .chip{display:inline-flex;margin-left:12px}
+.day-b{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);padding:16px;gap:12px}
+.day.today .day-b{background:linear-gradient(180deg,#2E1013 0%,#1D0D0F 55%,#150B0C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(190,56,62,.2)}
+.day.today .day-h b{color:#fff!important}
+.day.t-rest .day-b{padding:13px 16px}.day.t-rest .day-b .muted{margin:0;color:var(--d-t2);font-size:15px}
+.day.t-rest .day-h .chip{display:none}
+.day.past .day-b{opacity:1}
+/* session blocks (plan, session detail): hero-like title, stats, row steps */
+.sess{gap:12px}.sess + .sess{border-top:.5px solid var(--d-sep);padding-top:14px}
+.sess-t{font:700 20px/24px var(--f-display);letter-spacing:-.3px}.sess-t span{color:var(--d-t2);font-weight:500}
+.day-b .sess-t{font-size:20px}
+.stats{gap:10px 0;padding:12px 0;border-top:.5px solid var(--d-sep);border-bottom:.5px solid var(--d-sep)}
+.stats div{padding-right:14px;margin-right:14px;border-right:.5px solid var(--d-sep)}
+.stats b{font:600 20px/24px var(--f-body);letter-spacing:-.4px;color:var(--ink)}.day-b .stats b{font-size:20px}
+.stats span{font-size:13px;line-height:16px}
+.steps{gap:0}
+.steps li{display:flex;flex-wrap:wrap;gap:0 8px;padding:11px 0;border-top:.5px solid var(--d-sep);align-items:baseline}
+.steps li:first-child{border-top:0;padding-top:2px}
+.steps li::before{display:none}
+.steps b.pc{background:none;padding:0;color:var(--d-t2);font-weight:500;border-radius:0}
+.steps .talk,.steps li small,.steps li i{color:var(--d-t2);font-size:13px;font-style:normal}
+.steps li > span{flex:1 1 60%}
+/* done row like Today's */
+.matched{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:500;font-size:15px;padding:12px 0 2px;border-top:.5px solid var(--d-sep)}
+.matched .ic{color:var(--ink);width:18px;height:18px;flex:none}
+.matched span{color:var(--d-t2);font-weight:400}
+/* quiet feedback rows; the word "Too hard" may be red, nothing else */
+.assess,.assess.v-good,.assess.v-easy,.assess.v-warn,.assess.v-muted{display:grid;gap:2px;padding:12px 14px;background:var(--d-surf2)!important;border:0!important;border-left:0!important;border-radius:12px;box-shadow:none}
+.assess b{font:600 13px/18px var(--f-body);color:var(--ink)!important;display:flex;align-items:center;gap:6px}
+.assess b:before{content:"";width:14px;height:14px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v6M12 7.5v.01'/%3E%3C/svg%3E") center/contain no-repeat}
+.assess.v-warn b{color:#E8545A!important}
+.assess span{font-size:14px;line-height:20px;color:var(--d-t2)}
+.adj,.fueltip,.fbnote,.why,.mvmark{border:0!important;border-left:0!important}
+.fueltip,.fbnote{background:var(--d-surf2);border-radius:12px;padding:12px 14px}
+.why{color:var(--d-t2);font-size:14px;line-height:20px;background:none;padding:0}
+/* session detail: the matte red hero, only here and on today's plan day */
+.card.hero{background:linear-gradient(180deg,#2E1013 0%,#1D0D0F 55%,#150B0C 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(190,56,62,.2)!important;border-radius:20px!important;padding:0!important;overflow:hidden}
+.hero-h{background:none!important;padding:20px 20px 0!important}
+.hero-h .d{font:700 34px/41px var(--f-display);letter-spacing:-.9px}.hero-h .dd{color:var(--d-t2)}
+.hero-h .chip{background:none!important;color:var(--d-t2);padding:0}
+.hero-b{padding:12px 20px 20px!important}
+.hero .stats{border-color:rgba(255,255,255,.12)}
+/* titles leave the card: grey sentence-case header above the surface */
+.card:has(> .card-h:first-child),.pc:has(> .ph:first-child){background:none!important;box-shadow:none!important;border-radius:0!important;padding:0 0 14px!important;gap:14px;position:relative}
+.card:has(> .card-h:first-child)::before,.pc:has(> .ph:first-child)::before{content:"";position:absolute;left:0;right:0;top:30px;bottom:0;background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);z-index:0}
+.card:has(> .card-h:first-child) > *,.pc:has(> .ph:first-child) > *{position:relative;z-index:1}
+.card:has(> .card-h:first-child) > :not(.card-h),.pc:has(> .ph:first-child) > :not(.ph){margin-inline:16px}
+.card-h,.pc .ph{height:30px;padding:0 16px 8px!important;box-sizing:border-box;align-items:center}
+.card-h .lbl,.pc .ph > span{font:400 13px/18px var(--f-body)!important;letter-spacing:0!important;color:var(--d-t2)!important;white-space:nowrap}
+.pc .ph .ic{display:none}.pc .ph i,.card-h .r,.card-h .linkbtn.r{color:var(--d-t2);font-size:13px;margin-left:auto}
+.pc .ph .linkbtn{color:var(--d-t2);font-size:13px;min-height:0;padding:0}
+.card-h .linkbtn,.card-h button{min-height:30px}
+/* progress cards sit tighter */
+.pc .pv{font:600 34px/38px var(--f-body);letter-spacing:-.9px}.pc .pv small{font:500 15px var(--f-body)}
+/* gauges and scales */
+.lg-bar i{opacity:1!important}.lg-bar i:nth-child(1){background:#48484C}.lg-bar i:nth-child(2){background:#8E8E93}.lg-bar i:nth-child(3){background:#5A5A5F}.lg-bar i:nth-child(4){background:#BE383E}
+.lg-bar u,.rs-bar u{background:#fff;box-shadow:none}
+.rs-bar i{opacity:1!important}.rs-bar .z0{background:#E5E5EA}.rs-bar .z1{background:#8E8E93}.rs-bar .z2{background:#BE383E}
+.rs-bar i:not(.on){opacity:.35!important}
+/* activities: grouped list rows */
+.awk{margin:0 16px -14px;font:400 13px/18px var(--f-body);text-transform:none;letter-spacing:0;color:var(--d-t2)}.awk em{font-style:normal}
+.alist{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);overflow:hidden;margin-inline:16px}
+.alist > .actc{background:none!important;box-shadow:none!important;border-radius:0!important;padding:12px 16px!important;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;position:relative;gap:0}
+.alist > .actc + .actc:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
+.actc .ah{display:contents}.actc .ah .aic,.actc .ah b{display:none}
+.actc h3{grid-column:1;order:1;margin:0;font:500 17px/22px var(--f-body);letter-spacing:-.3px}
+.actc .ah > div{grid-column:1;order:2}.actc .ah > div span{font-size:13px;line-height:18px;color:var(--d-t2)}
+.actc .ast{grid-column:2;grid-row:1 / span 2;order:1;align-self:center;display:block}
+.actc .ast div{display:none}.actc .ast div:first-child{display:block}
+.actc .ast div:first-child span{display:none}.actc .ast div:first-child b{font:600 17px/22px var(--f-body);letter-spacing:-.3px;color:var(--ink)}
+.actc .acd,.actc .asub,.actc .achips,.actc .amap{grid-column:1 / -1;order:3;margin:4px 0 0;padding:0}
+.actc .achips{gap:2px 10px}.actc .achips span{background:none;padding:0;font-size:12px;line-height:16px;color:var(--d-t2)}
+.actc .acd{font-size:13px;color:var(--d-t2)}
+/* activity detail */
+.adet-h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center}
+.adet-h .arrow{grid-column:1;grid-row:1;justify-self:start;background:none;margin:0 0 0 -10px}
+.adet-h .an-edit{grid-column:2;grid-row:1}
+.adet-h > div{grid-column:1 / -1;grid-row:2}
+.adet-h h1{font:700 34px/41px var(--f-display);letter-spacing:-.9px}.adet-h .sub{font-size:15px;color:var(--d-t2)}
+.adet-b .btn{background:var(--d-surf);box-shadow:inset 0 0 0 1px var(--d-hi)}
+/* more: grouped lists with grey headers */
+.mgrp{display:grid;gap:8px}.gh{margin:0 16px;font:400 13px/18px var(--f-body);color:var(--d-t2)}
+.mgrp .scards{margin:0}
+/* fuel and food, weigh-in: header-above cards already; keep rows 44+ */
+/* desktop: single centred column */
+@media (min-width:1024px){.wrap:not(:has(.tdy)){max-width:720px}}
+.ptitle .weekhead{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:0 8px;align-items:center}
+.ptitle .mid{display:contents}.ptitle .mid .sec-t{grid-column:1;grid-row:1}.ptitle .arrow{grid-row:1}.ptitle .mid > span{grid-column:1 / -1;grid-row:2;margin-top:2px}
+.sess-t span{margin-left:.3em}
+.wsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.wsum > div{background:none;padding:0 12px;border-radius:0}.wsum > div:first-child{padding-left:0}.wsum > div + div{border-left:.5px solid var(--d-sep)}
+.wsum b{font:600 22px/28px var(--f-body);letter-spacing:-.4px}
+/* ===== colour, restrained: type accents only ===== */
+.t-race{--tcx:#E8545A}.t-rest{--tc:#8E8E93}
+.t-easy,.t-long,.t-workout,.t-lift,.t-swim,.t-bike,.t-hyrox,.t-walk,.t-cardio,.t-rest,.t-race{--tcx:var(--tc)}.t-race{--tcx:#E8545A}
+.tw{font-style:normal;color:var(--tcx,var(--d-t2));white-space:nowrap}
+.tw:before,.day-h .chip:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tc,#8E8E93);margin-right:6px;vertical-align:1px}
+.day-h .chip{color:var(--tcx,var(--d-t2))!important;font-weight:500}
+.actc .ah > div span{color:var(--d-t2)}.actc .ah > div span .tw{color:var(--tcx,var(--d-t2))}
+.sd.dn i{background:var(--tc,#fff)!important}.sd.dn.on i{background:var(--tc,#fff)!important}
+.tdy .hero2 .hlab .tw{color:var(--tcx)}
+.tdy .dtm .dsub .tw{color:var(--tcx)}
+.actc h3:before{content:none}
+/* effort bar, softer on the red hero */
+.tdy .eb i.wc,.tdy .eb i.rec{background:rgba(160,175,205,.38)}
+.tdy .eb i.easy{background:#8DB4E6;opacity:.92}
+.tdy .eb i.tmp{background:#E8B565;opacity:.95}
+.tdy .eb i.hard{background:#F08A62;opacity:1}
+/* readiness ring */
+.rr-fg.l0{stroke:#6E9BD1!important}.rr-fg.l1{stroke:#D9A14A!important}.rr-fg.l2{stroke:#E8545A!important}
+.tdy .rring .rr-fg.l0,.tdy .qring .rr-fg.l0{stroke:#6E9BD1}.tdy .rring .rr-fg.l1,.tdy .qring .rr-fg.l1{stroke:#D9A14A}.tdy .rring .rr-fg.l2,.tdy .qring .rr-fg.l2{stroke:#E8545A}
+.rs-bar .z0{background:#6E9BD1!important}.rs-bar .z1{background:#D9A14A!important}.rs-bar .z2{background:#BE383E!important}
+/* status notes */
+.assess.v-good b{color:#6E9BD1!important}.assess.v-warn b{color:#D9A14A!important}
+/* charts and gauge */
+.tc:not(.sem) .tc-s .m path{fill:#6E9BD1}.tc:not(.sem) .tc-s .m.on path{fill:#BE383E}
+.lg-bar i:nth-child(1){background:#48484C!important}.lg-bar i:nth-child(2){background:#6E9BD1!important}.lg-bar i:nth-child(3){background:#D9A14A!important}.lg-bar i:nth-child(4){background:#BE383E!important}
+.sess > .chip{background:none!important;padding:0!important;color:var(--tcx,var(--d-t2))!important;font-size:13px;min-height:0;box-shadow:none!important}
+.sess > .chip:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tc,#8E8E93);margin-right:6px;vertical-align:1px}
+.tdy .eb i.easy{opacity:.82}.tdy .eb i.tmp{opacity:.85}.tdy .eb i.hard{opacity:.88}
 /*ENDALLCSS*/
 </style>
 </head>
@@ -1708,9 +1857,9 @@ const feelBtn = () => askOn() ? '<button class="linkbtn" type="button" data-act=
 /* Readiness card, new look (released Nov 17; shown when /api/me says features.ready2: Matthew: "smaller and more next level and easy to understand").
    A score ring, one plain sentence of what it means, and the three numbers it comes from compared with your normal. */
 const READY_SAY = ["You're recovered. Train as planned.", "A bit run down. Keep the hard parts controlled.", "Your body needs a lighter day. Go easy or rest."];
-function readyRing(score, tone){
+function readyRing(score, tone, lv){
   const r = 28, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, score)) / 100;
-  return '<svg class="rring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="rr-bg dtrack"/><circle cx="32" cy="32" r="' + r + '" class="rr-fg dfill" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
+  return '<svg class="rring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="rr-bg dtrack"/><circle cx="32" cy="32" r="' + r + '" class="rr-fg dfill l' + lv + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
 }
 function readyStat(label, val, unit, cmp, norm){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers
   return '<div class="dstat"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
@@ -1722,7 +1871,7 @@ function readyCard2(r, sg, fromGarmin, mn){
     sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '') : '',
     sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '') : ''].filter(Boolean).join('');
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
-    '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p></div></div>' +
+    '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone, r.level) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p></div></div>' +
     (stats ? '<div class="dthree">' + stats + '</div>' : '<p class="dp dsub" style="padding-top:0">Waiting for last night\'s watch numbers.</p>') +
     (mn ? '<details class="rnote"><summary class="dr">' + ic("spark") + '<span class="dgrow">Coach: ' + esc(mn.headline) + '</span>' + D_CHEV + '</summary><p>' + esc((mn.lines || []).join(" ")) + '</p></details>' : '') +
     (askOn() ? '<button class="dr dhair rfeel" type="button" data-act="askfeel"><span class="dgrow">Tell your coach how you feel</span>' + D_CHEV + '</button>' : '') + '</div>';
@@ -1842,7 +1991,7 @@ function decodePoly(str){
   polyCache.set(str, out); return out;
 }
 const ptsOf = a => a.pts || (a.poly ? decodePoly(a.poly) : null);
-const ACT_TONE = {run: "easy", lift: "lift", bike: "work", swim: "accent-2", other: "long"};
+const ACT_TONE = {run: "easy", lift: "lift", bike: "bike", swim: "swim", other: "rest"};
 const ACT_IC = {run: "run", lift: "dumbbell", bike: "bike", swim: "wave", other: "watch"};
 function durTxt(min){ min = Math.round(min || 0); return min >= 60 ? Math.floor(min / 60) + 'h ' + (min % 60) + 'm' : min + 'm'; }
 function whenTxt(a){
@@ -1899,7 +2048,7 @@ const weekLabel = ws => ws === mondayOf(TODAY) ? "This week" : ws === addDays(mo
 function actCard(a){
   const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = a.source === "strava" ? "Strava" : a.source === "garmin" ? "Garmin" : a.source === "sample" ? "Sample" : DEV_NAME[a.source] || "Logged";
   return '<article class="card actc" style="--tc:var(--' + tone + ')" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
-    '<div class="ah"><span class="aic">' + ic(ACT_IC[a.type] || "watch") + '</span><div><b>' + esc((me && me.name) || (plan && plan.profile.name) || "You") + '</b><span>' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
+    '<div class="ah"><span class="aic">' + ic(ACT_IC[a.type] || "watch") + '</span><div><b>' + esc((me && me.name) || (plan && plan.profile.name) || "You") + '</b><span><i class="tw">' + (TYPE_N[a.type] || 'Activity') + '</i> · ' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
     '<h3>' + esc(a.name) + '</h3>' + (a.descr ? '<p class="acd">' + esc(a.descr) + '</p>' : '') + (plan && a.type !== "run" && a.type !== "lift" ? '<span class="asub">' + esc(HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()).headline) + '</span>' : '') + '<div class="ast">' + actStats(a).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + actChips(a) +
     (pts && pts.length > 1 ? '<div class="amap" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') + '</article>';
 }
@@ -1913,7 +2062,7 @@ function renderActivities(){
   if (actSel){ const a = all.find(x => x.id === actSel); if (a) return actDetail(a); actSel = null; }
   const ws = mondayOf(TODAY), wk = all.filter(a => a.date >= ws && a.date <= TODAY);
   const wmi = wk.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), wmin = wk.reduce((t, a) => t + (a.minutes || 0), 0);
-  let h = '<h2 class="sec-t">Activities</h2>';
+  let h = '<div class="ttl-b"><h2 class="sec-t">Activities</h2><p class="tsub">' + wk.length + ' this week' + (wmi > 0 ? ' · ' + r2(wmi) + ' mi' : '') + '</p></div>';
   const pmi = weekPlanMi(ws), pct = pmi > 0 ? Math.min(100, Math.round(wmi / pmi * 100)) : 0;
   h += '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("bars") + '<span class="lbl">This week</span><span class="r">' + wk.length + ' activit' + (wk.length === 1 ? 'y' : 'ies') + '</span></div>' +
     '<div class="wsum"><div><span>Run miles</span><b>' + r2(wmi) + (pmi > 0 ? '<small> / ' + pmi + '</small>' : '') + '</b></div><div><span>Time</span><b>' + durTxt(wmin) + '</b></div><div><span>Activities</span><b>' + wk.length + '</b></div></div>' +
@@ -1926,8 +2075,8 @@ function renderActivities(){
   if (!list.length) h += '<section class="card"><p class="sub">' + (all.length ? EMPTY[actFilter] || 'Nothing here for this filter.' :
     mode === "account" && strava.available && !strava.connected ? 'Connect Strava and your runs show up here with a map of your route. Garmin, COROS and Apple Watch work through Strava too.</p><button class="stbtn" type="button" data-act="stconnect" aria-label="Connect with Strava"><img src="brand/strava-connect.svg" alt="Connect with Strava" width="237" height="48"></button><p class="sub">You can also log workouts by hand on the Today tab.' :
     'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
-  else { let lastW = ""; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
-      h += '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? r2(rm) + ' mi' : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3>'; } h += actCard(a); }); }
+  else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
+      h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? r2(rm) + ' mi' : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
   if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync" style="justify-self:center">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
   if (mode === "account" || acts.some(a => a.source !== "sample")) h += '<button class="linkbtn" type="button" data-act="actcsv" style="justify-self:center"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
   if (strava.connected || garmin.connected) h += '<div class="badges">' + (strava.connected ? '<i class="cws"><img src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37"></i>' : '') + (garmin.connected ? '<i class="cws gbadge"><img src="brand/garmin-black.png" alt="Garmin" width="463" height="72"></i>' : '') + '</div>';
@@ -2628,7 +2777,7 @@ function tChart(o){
     s += '<rect class="hit" x="' + f1(GL + slot * i) + '" y="0" width="' + f1(slot) + '" height="' + H + '" data-act="' + (o.act || 'tcp') + '" data-i="' + i + '" data-x="' + f1(X(i)) + '" data-v="' + esc(R.v) + '" data-u="' + esc(R.u || '') + '" data-d="' + esc(R.d) + '" data-n="' + esc(R.n || '') + '"/>'; });
   const key = (one ? [] : series.map(se => '<span><i class="' + (se.line === false ? 'pt' : 'ln') + '" style="--c:' + se.color + '"></i>' + esc(se.name) + '</span>')).concat(refs.map(r => '<span><i class="dash"></i>' + esc(r.name) + '</span>'), o.keys || []).join('');
   const R = reads[sel];
-  return '<div class="tc' + (o.hero ? ' hero' : '') + '"><div class="tc-r' + (o.rcls ? ' ' + o.rcls : '') + '"><p><b class="tc-v">' + esc(R.v) + '</b><small class="tc-u">' + esc(R.u || '') + '</small></p><div><span class="tc-d">' + esc(R.d) + '</span><span class="tc-n">' + esc(R.n || '') + '</span></div></div>' +
+  return '<div class="tc' + (o.hero ? ' hero' : '') + (typeof o.color === "function" || vals.some(Array.isArray) ? ' sem' : '') + '"><div class="tc-r' + (o.rcls ? ' ' + o.rcls : '') + '"><p><b class="tc-v">' + esc(R.v) + '</b><small class="tc-u">' + esc(R.u || '') + '</small></p><div><span class="tc-d">' + esc(R.d) + '</span><span class="tc-n">' + esc(R.n || '') + '</span></div></div>' +
     s + '</svg>' + (key ? '<div class="legend tc-k">' + key + '</div>' : '') + '</div>';
 }
 function tcPick(el){
@@ -3516,7 +3665,7 @@ function sessHtml(s, key, big){
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       '<div><b>' + (s.type === "race" ? fmtPace(plan.P.G) : s.k === "E" || s.k === "L" ? fmtPace(plan.P[s.k][0]) + '–' + fmtPace(plan.P[s.k][1]) : fmtPace((plan.P[s.k] || plan.P.T) + ((offs && offs[s.k]) || 0))) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + TYPE[s.type] + '</span>' : '') +
-    '<h3 class="sess-t">' + esc(s.title) + '</h3><div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs)).join("") + '</ul>' +
+    '<h3 class="sess-t">' + heroTitle(s.title) + '</h3><div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(F.offs[s.k]) + ' s/mi ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (big && ["easy", "long", "workout"].includes(s.type) && !isDone ? venueHtml(s, key) : '') +
     (big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" ? '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">No watch needed: a voice coach calls every step, the phone keeps time' + (s.venue === "treadmill" ? '' : ' and can track distance by GPS') + ', then it logs itself.</p>' : '') +
@@ -3588,16 +3737,17 @@ function effortBar(s){
     if ((m = /(\d+(?:\.\d+)?)\s*min/.exec(seg))) return Math.max(.04, +m[1] / 10);
     if ((m = /(\d+(?:\.\d+)?)\s*s\b/.exec(seg))) return Math.max(.04, +m[1] / 600);
     return hard * .4; };
+  const ec = k => k === "E" || k === "L" ? "easy" : k === "M" || k === "H" || k === "T" ? "tmp" : "hard";
   let label = "";
   const mainBars = main.map(x => {
     const rp = /^(\d+) × (.+?)(?: at |, | \/ )/.exec(x[0]);
     if (rp && +rp[1] >= 2 && +rp[1] <= 14){
       const n = +rp[1], each = x[1] / n, gap = restMi(x[0], each); if (!label) label = n + " × " + rp[2];
-      let out = ""; for (let k = 0; k < n; k++){ out += blk(each, EFFORT_H[x[2]], "hard"); if (k < n - 1) out += blk(gap, .35, "rec"); }
+      let out = ""; for (let k = 0; k < n; k++){ out += blk(each, EFFORT_H[x[2]], ec(x[2])); if (k < n - 1) out += blk(gap, .35, "rec"); }
       return {mi: x[1] + gap * (n - 1), html: out};
     }
     if (!label) label = EFFORT_NAME[x[2]] || "Main";
-    return {mi: x[1], html: blk(x[1], EFFORT_H[x[2]], x[2] === "E" || x[2] === "L" ? "easy" : "hard")};
+    return {mi: x[1], html: blk(x[1], EFFORT_H[x[2]], ec(x[2]))};
   });
   const grp = (mi, html, name) => '<div class="eg" style="flex:' + mi.toFixed(3) + '"><div class="eb">' + html + '</div><span>' + name + '</span></div>';
   let out = '';
@@ -3623,7 +3773,7 @@ function heroSummary(day, sub){
     const d1 = inner && !i ? dayOne() : null;   // never trained: one tap starts Day 1 (Day-1 nudge, Nov 24)
     const unit = v => String(v).replace(/ (mi|min|yd)$/, '<small>$1</small>').replace(/\/mi$/, '<small>/mi</small>');
     return '<article class="hub-hero hero t-' + s.type + (i ? ' hero2' : '') + (isDone ? ' hdn' : '') + '" data-act="go" data-scr="session"' + (inner ? '' : ' role="button" tabindex="0" aria-label="Open today\'s session"') + '>' +
-      (i ? '<div class="hlab">Also today</div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
+      (i ? '<div class="hlab">Also today <i class="tw">' + TYPE[s.type] + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
       (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (i ? '' : effortBar(s)) +
@@ -3724,7 +3874,7 @@ function renderToday(){
   const rdy = readiness(checkins[TODAY], sigOn(TODAY)), linked = watchLinked();
   let rt;
   if (rdy){ const c = 2 * Math.PI * 17, f = Math.max(0, Math.min(100, rdy.score)) / 100;
-    rt = '<button class="dqt" type="button" data-act="rdyjump" aria-label="Readiness ' + rdy.score + ', ' + esc(rdy.word) + '. Show details"><span class="qring"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17" class="dtrack" stroke-width="4"/><circle cx="20" cy="20" r="17" class="dfill rr-fg" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 20 20)"/></svg><b>' + rdy.score + '</b></span><span class="lab">' + (["Ready", "Easy day", "Recover"][rdy.level] || "Ready") + '</span></button>'; }
+    rt = '<button class="dqt" type="button" data-act="rdyjump" aria-label="Readiness ' + rdy.score + ', ' + esc(rdy.word) + '. Show details"><span class="qring"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17" class="dtrack" stroke-width="4"/><circle cx="20" cy="20" r="17" class="dfill rr-fg l' + rdy.level + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 20 20)"/></svg><b>' + rdy.score + '</b></span><span class="lab">' + (["Ready", "Easy day", "Recover"][rdy.level] || "Ready") + '</span></button>'; }
   else if (!linked && mode !== "sample") rt = '<button class="dqt" type="button" data-act="go" data-scr="set-watch" aria-label="Connect a watch for readiness"><span class="qcirc">' + ic("watch") + '</span><span class="lab">Connect</span></button>';
   else rt = '<button class="dqt" type="button" data-act="rdyjump" aria-label="Readiness, waiting for your watch"><span class="qring"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17" class="dtrack" stroke-width="4"/></svg><b>–</b></span><span class="lab">Waiting</span></button>';
   const st = '<label class="dqt dscan" aria-label="Scan food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Scan food</span><input type="file" id="today-scan" class="vh" accept="image/*" capture="environment" aria-label="Scan a food barcode with your camera"></label>';
@@ -3759,7 +3909,7 @@ function renderToday(){
   const planS = rowsH ? '<section class="ds"><div class="dh"><span>Plan</span></div><div class="dg">' + rowsH + '</div></section>' : '';
   const pmHtml = partnerCard();   // growth move 12: one ask right after the 3rd workout, in place of the general invite card
   const tm = dayOf(addDays(TODAY, 1)), fw = !day.sessions.length && firstWorkout();   // fw: the first-workout card already shows tomorrow
-  const tmS = tm && !(fw && fw.date === addDays(TODAY, 1)) ? '<section class="ds"><div class="dh"><span>Tomorrow</span></div><div class="dg"><div class="dr dtm"><span class="dgrow">' + esc(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</span><span class="dsub">' + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>' : '';
+  const tmS = tm && !(fw && fw.date === addDays(TODAY, 1)) ? '<section class="ds"><div class="dh"><span>Tomorrow</span></div><div class="dg"><div class="dr dtm t-' + (tm.sessions.length ? tm.sessions[0].type : 'rest') + '"><span class="dgrow">' + esc(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</span><span class="dsub"><i class="tw">' + (tm.sessions.length ? TYPE[tm.sessions[0].type] : 'Rest') + '</i> · ' + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>' : '';
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   // order: the asks that need an answer first (AI consent, reconnect), the session, weather, readiness; then food, the week, the plan, tomorrow and the one quick question last
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(cycleCard(day));
@@ -3792,8 +3942,8 @@ function startsCard(first){
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
-  let h = '<section class="card weekhead-card"><div class="weekhead"><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '>‹</button><div class="mid"><b>Week ' + w.n + ' · ' + esc(w.phase) + '</b><span>' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '>›</button></div>' +
-    '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>' +
+  let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '>‹</button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '>›</button></div>' +
+    '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>' +
     (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>' : '<div><span>Run miles</span><b>' + w.miles + '</b></div>') + '</div></section><div class="days">'
       : '<div class="wkstats"><div><span>Miles</span><b>' + w.miles + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
   w.days.forEach((d, k) => {
@@ -4283,7 +4433,7 @@ function progressHtml(){
   const wkRead = i => { const x = weeks[i], last = i === N - 1, w = x.n + (x.n === 1 ? ' workout' : ' workouts');
     return {v: isMi ? String(r1(x.mi)) : hmin(x.all), u: isMi ? 'mi' : '', d: 'Week of ' + shortD(x.ws) + (last ? ' · this week' : ''),
       n: (isMi ? (x.min ? hmin(x.min) + ' running · ' : '') : (x.mi ? r1(x.mi) + ' mi run · ' : '')) + w + (last ? planTxt : '')}; };
-  let h = '<div class="prog-h"><h2>Your progress</h2><button type="button" data-act="go" data-scr="t-miles">View plan</button></div>' +
+  let h = '<div class="prog-h"><div><h2>Progress</h2><p class="tsub">Training and recovery, in one place</p></div><button type="button" data-act="go" data-scr="t-miles">View plan</button></div>' +
     '<div class="pseg"><div class="mseg" role="group" aria-label="What the chart shows">' + [["mi", "Run miles"], ["time", "Training time"]].map(([k, l]) => '<button type="button" data-act="progm" data-k="' + k + '" aria-pressed="' + ((k === "mi") === isMi) + '">' + l + '</button>').join('') + '</div></div>' +
     (weeks.some(x => x.n) ? '' : '<p class="sub">Log or sync a workout and your weeks build up here.</p>') +
     tChart({n: N, kind: "bar", vals, color: "var(--accent-2)", sel, hero: true, rcls: "prog-top", act: "pwk", short: v => v ? String(v) : '', labels: "all", refs: avg ? [{v: avg, name: 'Average of the weeks before: ' + avg + (isMi ? ' mi' : ' h')}] : [],
@@ -5410,23 +5560,25 @@ function progSwitch(cur){
 }
 function renderMore(){
   const card = (act, title, sub, icon, scrTo, cls) => '<button class="scard' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + act + '"' + (scrTo ? ' data-scr="' + scrTo + '"' : '') + '><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div><i>›</i></button>';
-  let h = '<h2 class="sec-t">More</h2>' + (founding ? '<div class="fcard"><i>' + ic("bolt") + '</i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '') + '<div class="scards">';
-  if (mode === "account") h += card("racefind", "Find a race", "Search races anywhere in the world and build a plan for it", "flag", "", "hi");
-  if (plan && mode !== "sample") h += card("wnopen", "What's new", "The latest features and how to use them", "star");
-  if (plan) h += card("go", "My workouts", mywList().length ? mywList().length + (mywList().length === 1 ? " workout" : " workouts") + " · log them and watch every lift go up" : "Build your own, like a shoulder day, and track every lift week to week", "dumbbell", "myw");
-  h += card("edit", "Change goal or start a new plan", plan ? "Now: " + esc(HP.raceName(plan.profile)) + (plan.raceDate ? " · " + fmtD(plan.raceDate) : "") : "Pick a goal and your training days", "cal");
-  if (plan && plan.raceDate) h += card("go", "Race fueling and hydration", "Carbs, fluid and sodium per hour, and a sweat test", "bolt", "fuelplan");
-  h += card("go", "Meal prep and grocery list", "Two preps a week, sized to your targets", "fork", "meals");
-  if (mode === "account") h += card("go", "Crews", "Train with friends. They only see your nickname and weekly total", "user", "crews");
-  if (mode === "account" && isOwner) h += card("go", "Members", "Only you see this · who signed up and what they've linked", "user", "members", "hi");
-  h += card("go", "FAQ", "How plans, calories, recovery and syncing work", "help", "faq");
-  if (API) h += card("invite", "Invite a friend", "Send them Mileset. It's free to try", "share");
-  if (API && mode === "account") h += card("go", "Your invite link", "See how many people joined through your link", "bars", "invites");
-  h += '<a class="scard" href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener"><i class="mi">' + ic("camera") + '</i><div><b>Follow @hybrdrunning</b><span>Tips, new features and early access news on Instagram</span></div><i>›</i></a>';
-  h += card("go", "Settings", "Account, devices and apps, notifications", "gear", "settings");
-  h += card("go", "Help and support", "Report a problem, health and safety, terms and privacy", "heart", "set-help");
-  h += mailCard();
-  return h + '</div>';
+  const grp = (t, rows) => rows ? '<section class="mgrp"><h3 class="gh">' + t + '</h3><div class="scards">' + rows + '</div></section>' : '';
+  let h = '<div class="ttl-b"><h2 class="sec-t">More</h2><p class="tsub">Plans, people and the rest</p></div>' + (founding ? '<div class="fcard"><i>' + ic("bolt") + '</i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '');
+  let a = '', c = '', d = '';
+  if (mode === "account") a += card("racefind", "Find a race", "Search races anywhere in the world and build a plan for it", "flag", "", "hi");
+  if (plan) a += card("go", "My workouts", mywList().length ? mywList().length + (mywList().length === 1 ? " workout" : " workouts") + " · log them and watch every lift go up" : "Build your own, like a shoulder day, and track every lift week to week", "dumbbell", "myw");
+  a += card("edit", "Change goal or start a new plan", plan ? "Now: " + esc(HP.raceName(plan.profile)) + (plan.raceDate ? " · " + fmtD(plan.raceDate) : "") : "Pick a goal and your training days", "cal");
+  if (plan && plan.raceDate) a += card("go", "Race fueling and hydration", "Carbs, fluid and sodium per hour, and a sweat test", "bolt", "fuelplan");
+  a += card("go", "Meal prep and grocery list", "Two preps a week, sized to your targets", "fork", "meals");
+  if (mode === "account") c += card("go", "Crews", "Train with friends. They only see your nickname and weekly total", "user", "crews");
+  if (mode === "account" && isOwner) c += card("go", "Members", "Only you see this · who signed up and what they've linked", "user", "members", "hi");
+  if (API) c += card("invite", "Invite a friend", "Send them Mileset. It's free to try", "share");
+  if (API && mode === "account") c += card("go", "Your invite link", "See how many people joined through your link", "bars", "invites");
+  c += '<a class="scard" href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener"><i class="mi">' + ic("camera") + '</i><div><b>Follow @hybrdrunning</b><span>Tips, new features and early access news on Instagram</span></div><i>›</i></a>';
+  if (plan && mode !== "sample") d += card("wnopen", "What's new", "The latest features and how to use them", "star");
+  d += card("go", "FAQ", "How plans, calories, recovery and syncing work", "help", "faq");
+  d += card("go", "Settings", "Account, devices and apps, notifications", "gear", "settings");
+  d += card("go", "Help and support", "Report a problem, health and safety, terms and privacy", "heart", "set-help");
+  d += mailCard();
+  return h + grp("Training", a) + grp("Community", c) + grp("App", d);
 }
 const CONTACT = "milesetapp@gmail.com";
 const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' + encodeURIComponent("Mileset question") + '"><i class="mi">' + ic("mail") + '</i><div><b>Email us</b><span>' + CONTACT + ' · questions, ideas, anything</span></div><i>›</i></a>';
