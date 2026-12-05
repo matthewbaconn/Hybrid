@@ -120,8 +120,9 @@ first workout (below).
 ## 8. Watches and apps
 - Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
-- Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight); WHOOP and Oura come through Apple Health.
-- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (none live yet): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
+- Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight); Apple Watch comes through it too.
+- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (Oura and WHOOP are live since Dec 5; Polar, Suunto and Wahoo wait on keys and show "Coming soon"): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
+- Official partner logos (Dec 5, 2026): the Strava and Garmin logos on their Connect buttons, a "Works with" row (Strava, Garmin, WHOOP, Oura) on the homepage and the sign-up screens, and a small Strava, Garmin or WHOOP mark next to a synced workout and Garmin/WHOOP-based readiness. Oura stays text-only (no downloadable official file); no Apple logo (Apple Health is a Shortcut, not HealthKit). Files and sources in brand/README.txt.
 - Weather (Open-Meteo) with city search or your location and your usual run time.
 - Shoes with mileage.
 

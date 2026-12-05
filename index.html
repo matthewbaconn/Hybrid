@@ -862,11 +862,22 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .pill2.act{border-color:rgba(255,255,255,.3);color:var(--ink)}
 .sub-t{font:700 17px var(--f-display);margin:8px 0 -2px}.hgt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hgt .unit{display:flex;align-items:center;gap:6px;color:var(--muted)}.hgt input{min-width:0;width:100%}
 :root{--walk:#5EEAD4;--cardio:#F472B6}.t-walk{--tc:var(--walk)} .t-cardio{--tc:var(--cardio)}
-.gbadge img{height:11px}.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.gmbtn{display:flex;align-items:center;justify-content:center;gap:9px;width:237px;height:48px;justify-self:center;border:0;border-radius:6px;background:#000;color:#fff;font:600 13px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;transition:transform .08s ease,opacity .12s}
-.gmbtn img{height:15px;width:auto;display:block;margin-top:1px}.gmbtn:active{transform:scale(.97);opacity:.9}.gmbtn:disabled{opacity:.6}
+.cws.gbadge{padding:0 4px;overflow:hidden}.gbadge img{height:34px}.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.gmbtn{overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;width:237px;height:48px;justify-self:center;border:0;border-radius:6px;background:#000;color:#fff;font:600 13px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;transition:transform .08s ease,opacity .12s}
+.gmbtn img{height:42px;width:auto;display:block;margin:0 -12px 0 -7px}.gmbtn:active{transform:scale(.97);opacity:.9}.gmbtn:disabled{opacity:.6}
 .icard .gmbtn{justify-self:center}.icard .stbtn img{height:48px}
-.gsrc{height:9px;width:auto;display:block}.src.src-garmin{display:flex;align-items:center;padding:6px 8px}
+.src.src-garmin{display:flex;align-items:center;padding:0;background:#000;overflow:hidden}
+/* partner marks (brand/README.txt): the logo files are the companies' own, shown unaltered. Garmin's tag ships on its own black. */
+.sm{display:inline-block;width:auto;vertical-align:middle}.sm-whoop{height:16px}.sm-strava{height:14px}.sm-garmin{height:28px;border-radius:5px;margin:-6px 0}
+.src .sm-garmin{height:26px;margin:0;border-radius:0}.src.src-strava{display:flex;align-items:center;padding:4px 8px}.src .sm-strava{height:13px}
+.gattr-m{display:flex;align-items:center;gap:8px}.gattr .sm-garmin{flex:none;height:26px;margin:-4px 0}
+.ww{display:grid;gap:8px;justify-items:center;margin:10px 0 6px}.ww-l{font:600 11.5px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ww-r{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.wwc{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 14px;border-radius:8px;background:#000;border:1px solid rgba(255,255,255,.14);overflow:hidden;color:#fff;font:600 15px/1 var(--f-body);letter-spacing:.01em}
+.wwc img{display:block;width:auto}.wwc .wwc-s{height:34px}.wwc .wwc-w{height:16px}.wwc.wwc-g{padding:0;border-color:transparent}.wwc .wwc-gi{height:44px}
+.atile img.brt{padding:0;background:#000}
+.srcln{display:flex;align-items:center;gap:8px;margin:2px 0 6px}.devbtn .sm-whoop{margin-left:6px;vertical-align:-3px}
+.soonl{display:block;width:fit-content;max-width:100%;margin-top:6px;font:600 11.5px/1.2 var(--f-body);font-style:normal;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
 .ahbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:237px;height:48px;justify-self:center;border:0;border-radius:6px;background:#fff;color:#111;font:600 13px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;transition:transform .08s ease,opacity .12s}.ahbtn .ic{width:20px;height:20px;color:#FF2D55}.ahbtn:active{transform:scale(.97);opacity:.9}
 
 /* tab bar: Today in the middle, bigger */
@@ -1266,7 +1277,7 @@ const VCLS = {ok: "good", easy: "easy", hard: "warn", unknown: "muted", extra: "
 /* Garmin attribution (Garmin API brand guidelines, Nov 17): anything worked out with Garmin device data as an input says
    so right under its heading, in Garmin's own sample wording. Shown only where Garmin data really was an input. */
 const GARMIN_ATTR = 'Insights derived in part from Garmin device-sourced data.';
-const gAttr = on => on ? '<small class="gattr">' + GARMIN_ATTR + '</small>' : '';
+const gAttr = on => on ? '<small class="gattr gattr-m">' + GARMIN_TAG + '<span>' + GARMIN_ATTR + '</span></small>' : '';
 function reviewHtml(rv, a, garminIn){
   const gm = gAttr(garminIn || (a && a.source === "garmin"));
   if (rv.askFeel){
@@ -1423,7 +1434,7 @@ function workoutCard(){
   const matchedIds = new Set(Object.values(dayMatches(TODAY)).map(a => a.id));
   const extraReviews = list.map(a => reviewFor(a) ? reviewHtml(reviewFor(a), a) + (a.type !== "run" ? summaryHtml(a) : '') : summaryHtml(a)).join("");
   h += list.length ? '<ul class="fl">' + list.map(a => '<li class="act t-' + (a.type === "run" ? "easy" : a.type === "lift" ? "lift" : "long") + '"><div class="fi"><b>' + esc(a.name) + '</b><span>' + actLine(a) + '</span></div>' +
-      '<span class="src src-' + a.source + '">' + (a.source === "strava" ? 'Strava' : a.source === "garmin" ? '<img class="gsrc" src="brand/garmin-white.png" alt="Garmin" width="463" height="72">' : DEV_NAME[a.source] || 'Logged') + '</span>' +
+      '<span class="src src-' + a.source + '">' + (srcMark(a.source) || DEV_NAME[a.source] || 'Logged') + '</span>' +
       (a.source === "manual" ? '<button class="x" type="button" data-act="adel" data-id="' + esc(a.id) + '" aria-label="Remove ' + esc(a.name) + '">✕</button>' : '') + '</li>').join("") + '</ul>' + extraReviews
     : '<p class="sub">Nothing logged yet today. Finished workouts add calories to today\'s target and check off your plan.</p>';
   if (aw.open){
@@ -1522,7 +1533,7 @@ function actChips(a){
 function weekPlanMi(ws){ if (!plan) return 0; let t = 0; for (let i = 0; i < 7; i++){ const d = HP.dayOf(plan, addDays(ws, i)); if (d) d.sessions.forEach(x => { if (["easy", "long", "workout", "race"].includes(x.type)) t += x.mi || 0; }); } return Math.round(t * 10) / 10; }
 const weekLabel = ws => ws === mondayOf(TODAY) ? "This week" : ws === addDays(mondayOf(TODAY), -7) ? "Last week" : fmtD(ws) + " – " + fmtD(addDays(ws, 6));
 function actCard(a){
-  const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = a.source === "strava" ? "Strava" : a.source === "garmin" ? "Garmin" : a.source === "sample" ? "Sample" : DEV_NAME[a.source] || "Logged";
+  const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = srcMark(a.source) || (a.source === "sample" ? "Sample" : DEV_NAME[a.source] || "Logged");
   return '<article class="card actc" style="--tc:var(--' + tone + ')" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
     '<div class="ah"><span class="aic">' + ic(ACT_IC[a.type] || "watch") + '</span><div><b>' + esc((me && me.name) || (plan && plan.profile.name) || "You") + '</b><span>' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
     '<h3>' + esc(a.name) + '</h3>' + (a.descr ? '<p class="acd">' + esc(a.descr) + '</p>' : '') + (plan && a.type !== "run" && a.type !== "lift" ? '<span class="asub">' + esc(HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()).headline) + '</span>' : '') + '<div class="ast">' + actStats(a).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + actChips(a) +
@@ -1555,7 +1566,7 @@ function renderActivities(){
       h += '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? r2(rm) + ' mi' : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3>'; } h += actCard(a); }); }
   if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync" style="justify-self:center">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
   if (mode === "account" || acts.some(a => a.source !== "sample")) h += '<button class="linkbtn" type="button" data-act="actcsv" style="justify-self:center"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
-  if (strava.connected || garmin.connected) h += '<div class="badges">' + (strava.connected ? '<i class="cws"><img src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37"></i>' : '') + (garmin.connected ? '<i class="cws gbadge"><img src="brand/garmin-black.png" alt="Garmin" width="463" height="72"></i>' : '') + '</div>';
+  if (strava.connected || garmin.connected) h += '<div class="badges">' + (strava.connected ? '<i class="cws"><img src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37"></i>' : '') + (garmin.connected ? '<i class="cws gbadge"><img src="brand/garmin-tag-on-white.png" alt="Garmin" width="842" height="290"></i>' : '') + '</div>';
   h += crewCardHtml();
   return h;
 }
@@ -1589,7 +1600,7 @@ function actDetail(a){
     ? '<form class="an-form" id="an-form"><input id="an-q" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name" value="' + esc(actName.v) + '">' +
       '<div class="an-row"><button class="btn primary" type="submit"' + (actName.busy ? ' disabled aria-busy="true"' : '') + '>' + (actName.busy ? 'Saving…' : 'Save') + '</button><button class="btn" type="button" data-act="ancancel">Cancel</button>' +
       (a.src_name ? '<button class="linkbtn" type="button" data-act="anreset">Use the original name</button>' : '') + '</div>' + (actName.err ? '<p class="err" role="alert">' + esc(actName.err) + '</p>' : '') + '</form>'
-    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + (a.source === "strava" ? 'Strava' : a.source === "garmin" ? 'Garmin' : a.source === "sample" ? 'Sample' : DEV_NAME[a.source] || 'Logged by hand') + '</span></div>' +
+    : '<h1>' + esc(a.name) + '</h1>') + '<span class="sub">' + whenTxt(a) + ' · ' + (srcMark(a.source) || (a.source === "sample" ? 'Sample' : DEV_NAME[a.source] || 'Logged by hand')) + '</span></div>' +
     (canRename(a) && !(actName && actName.id === a.id) ? '<button class="an-edit" type="button" data-act="anedit" aria-label="Rename this workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></button>' : '') + '</div>';
   if (pts && pts.length > 1) h += '<div class="amap big" data-map="' + esc(a.id) + '" data-big="1">' + routeSvg(pts) + '</div>';
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
@@ -2297,7 +2308,7 @@ function watchRows(t, sig, skipSleep){
   if (t.sleep_score != null) h += recRow("Sleep score", t.sleep_score, '', t.sleep_score >= 80 ? 'Good' : t.sleep_score >= 60 ? 'Fair' : 'Poor', t.sleep_score >= 80 ? 1 : t.sleep_score < 60 ? -1 : 0);
   if (t.hrv){ const a = sig && sig.hrvA, pc = a ? (t.hrv - a) / a : 0; h += recRow("HRV", Math.round(t.hrv), 'ms', vsNormal(t.hrv, a, ' ms'), pc <= -.12 ? -1 : pc >= .08 ? 1 : 0); }
   if (t.rhr){ const a = sig && sig.rhrA, df = a ? t.rhr - a : 0; h += recRow("Resting heart rate", Math.round(t.rhr), 'bpm', vsNormal(t.rhr, a, ' bpm'), df >= 5 ? -1 : df <= -3 ? 1 : 0); }
-  if (t.recovery != null) h += recRow(DEV_SCORE[t.source] || "Recovery", t.recovery, '', t.recovery >= 67 ? 'Ready to go' : t.recovery >= 34 ? 'Middling' : 'Low, go easy', t.recovery >= 67 ? 1 : t.recovery < 34 ? -1 : 0);
+  if (t.recovery != null) h += recRow(DEV_SCORE[t.source] || "Recovery", t.recovery, '', t.recovery >= 67 ? 'Ready to go' : t.recovery >= 34 ? 'Middling' : 'Low, go easy', t.recovery >= 67 ? 1 : t.recovery < 34 ? -1 : 0) + (t.source === "whoop" ? '<p class="rgrp srcln">Data by ' + BRAND_MARK.whoop + '</p>' : '');
   if (t.bb != null) h += recRow("Body Battery", t.bb, '', 'When you woke up', 0);
   if (t.stress != null) h += recRow("Stress", t.stress, '', 'Average for the day', 0);
   if (t.steps != null) h += recRow("Steps", comma(t.steps), '', t.active_cal != null ? comma(t.active_cal) + ' active calories' : '', 0);
@@ -3908,7 +3919,7 @@ function renderSetup(){
       '<ul class="feat"><li><i style="--c:var(--easy)">' + ic("cal") + '</i><div><b>Any goal</b><span>Lose, maintain or gain weight, or train for a race: 5K to marathon, HYROX, triathlon, swims and rides.</span></div></li>' +
       '<li><i style="--c:var(--work)">' + ic("scale") + '</i><div><b>Food targets from your body</b><span>Calories from your height, weight, age and activity, adjusted as your weight changes.</span></div></li>' +
       '<li><i style="--c:var(--lift)">' + ic("dumbbell") + '</i><div><b>Strength built in</b><span>Lifting days that don\'t wreck your runs.</span></div></li>' +
-      '<li><i style="--c:var(--long)">' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Connect Garmin or Strava in the full app.</span></div></li></ul>' +
+      '<li><i style="--c:#BE383E">' + ic("heart") + '</i><div><b>Adapts to recovery</b><span>Connect Garmin, Strava, Oura or WHOOP in the full app.</span></div></li></ul>' + worksWith() +
       (mode !== "account" ? foundBanner() : '') + '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
         ? '<button class="btn primary block" type="button" data-act="d1">See my Day 1 first</button><button class="btn block" type="button" data-act="next">Build my free plan</button><button class="btn block" type="button" data-act="authsignup">Create a free account</button><button class="btn block" type="button" data-act="authlogin">Log in</button>'
         : '<button class="btn primary block" type="button" data-act="next">Build my plan</button>') +
@@ -4187,7 +4198,7 @@ function renderAuth(){
     '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" type="password" autocomplete="new-password" minlength="8"></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button>' +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Cancel</button></form>';
-  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' +
+  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + (up ? worksWith() : '') +
     (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' + (up ? previewWeek(pendingProf) : '') : '') +
     (up ? foundBanner() : '') + (up ? '<div class="q"><label for="a-name">First name</label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || "") + '"></div>' : '') +
     '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
@@ -4592,7 +4603,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "164";
+const APP_VERSION = "165";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -4647,21 +4658,40 @@ const APPS = [
   {id: "wahoo", name: "Wahoo", group: "strava"}, {id: "zwift", name: "Zwift", group: "strava"},
   {id: "whoop", name: "WHOOP", group: "health"}, {id: "oura", name: "Oura", group: "health"}
 ];
-const BRAND_LOGOS = [];   // ids that have an official logo file in brand/ (e.g. "strava")
+/* Official logos (Dec 5). Only LIVE integrations get one; every file's source and guideline is in brand/README.txt.
+   BRAND_LOGOS: card tile pictures. Garmin: the Garmin Connect tile (Garmin API Brand Guidelines, "Authenticating applications").
+   Strava has no square mark to use, so it keeps the plain tile (its guidelines also bar using a Strava logo as an icon).
+   Oura: no downloadable official file (Oura's logo is only in its brand portal), so it stays text-only. Apple Health: licensed to
+   HealthKit apps only and Mileset uses a Shortcut, so no Apple logo. Polar/Suunto/Wahoo: not live yet, no logo. WHOOP: live, its Puck (tile) and wordmark from developer.whoop.com. */
+const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg"};
+const SOON = ["polar", "suunto", "wahoo"];   // built, waiting on keys: a "Coming soon" label, no logo
+const GARMIN_TAG = '<img class="sm sm-garmin" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">';
+/* small "where this came from" mark next to a synced workout (Strava: "Powered by Strava", white for dark; Garmin: the Garmin tag) */
+const BRAND_MARK = {strava: '<img class="sm sm-strava" src="brand/powered-by-strava-white.svg" alt="Powered by Strava" width="365" height="37">', garmin: GARMIN_TAG};
+BRAND_MARK.whoop = '<img class="sm sm-whoop" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">';
+const srcMark = id => BRAND_MARK[id] || null;
+/* "Works with" row: live integrations only. Oura is a plain name until Oura's own logo file is added (brand/README.txt). */
+function worksWith(){
+  return '<div class="ww" role="group" aria-label="Works with"><span class="ww-l">Works with</span><div class="ww-r">' +
+    '<span class="wwc"><img class="wwc-s" src="brand/compatible-strava-white-stack.svg" alt="Compatible with Strava" width="176" height="60"></span>' +
+    '<span class="wwc wwc-g"><img class="wwc-gi" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290"></span>' +
+    '<span class="wwc"><img class="wwc-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32"></span>' +
+    '<span class="wwc">Oura</span></div></div>';
+}
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
-function appTile(x){ const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
+function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt" src="' + BRAND_LOGOS[x.id] + '" alt="" width="176" height="176"></span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
 function healthHtml(){
   const pill = (t, cls) => '<em class="pill2 ' + (cls || '') + '">' + t + '</em>';
   const A = id => APPS.find(x => x.id === id);
-  const card = (x, sub, right, extra, act) => '<div class="icard"' + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><div class="icard-r">' + appTile(x) + '<div><b>' + esc(x.name) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + right + '</div>' + (extra || '') + '</div>';
+  const card = (x, sub, right, extra, act) => '<div class="icard"' + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><div class="icard-r">' + appTile(x) + '<div><b>' + esc(x.id === "garmin" ? "Garmin Connect" : x.name) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + right + '</div>' + (extra || '') + '</div>';
   const st = strava.connected
     ? card(A("strava"), strava.name ? "Linked as " + esc(strava.name) : "Workouts, routes and heart rate sync on their own", pill("Linked", "on"), '<i class="cws"><img src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37"></i>')
     : card(A("strava"), "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available ? '<button class="stbtn" type="button" data-act="stconnect" aria-label="Connect with Strava"><img src="brand/strava-connect.svg" alt="Connect with Strava" width="237" height="48"></button>' : '');
   const ah = healthLink && healthLink.on;
   const direct = st +
-    (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"), '<i class="cws gbadge"><img src="brand/garmin-black.png" alt="Garmin" width="463" height="72"></i>')
-      : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="gmbtn" type="button" data-act="gmconnect" aria-label="Connect with Garmin"><span>Connect with</span><img src="brand/garmin-white.png" alt="Garmin" width="463" height="72"></button>')
+    (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"), '<i class="cws gbadge"><img src="brand/garmin-tag-on-white.png" alt="Garmin" width="842" height="290"></i>')
+      : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="gmbtn" type="button" data-act="gmconnect" aria-label="Connect with Garmin"><span>Connect with</span>' + GARMIN_TAG + '</button>')
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
     card(A("apple-health"), ah ? "Linked · sleep, resting heart rate and HRV from your iPhone" : "Sleep, resting heart rate and HRV from your iPhone", SHORTCUT_URL ? (ah ? pill("Linked", "on") : '') : pill("Coming soon", "soon"),
       SHORTCUT_URL && !ah ? '<button class="ahbtn" type="button" data-act="hlsetup">' + ic("heart") + '<span>Set up Apple Health</span></button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
@@ -4670,9 +4700,9 @@ function healthHtml(){
   const devCard = d => { const x = A(d.id) || {id: d.id, name: d.name};
     return d.connected ? card(x, d.reconnect ? "Sign in again to keep it syncing" : d.last_sync ? "Linked · last sync " + agoText(d.last_sync) : "Linked · your first sync is on the way", d.reconnect ? pill("Reconnect", "soon") : pill("Linked", "on"),
         d.reconnect ? '<button class="btn primary block devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '">Reconnect ' + esc(d.name) + '</button>' : '')
-      : card(x, esc(d.brings), '', '<button class="btn primary block devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '">Connect ' + esc(d.name) + '</button>'); };
+      : card(x, esc(d.brings), '', '<button class="btn primary block devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '" aria-label="Connect ' + esc(d.name) + '">Connect ' + (d.id === "whoop" ? BRAND_MARK.whoop : esc(d.name)) + '</button>'); };
   const mine = devices.filter(d => own(d.id));
-  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => card(x, note, pill(grp === "strava" ? "Via Strava" : "Via Apple Health"))).join("");
+  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => card(x, note + (SOON.includes(x.id) ? ' <em class="soonl">Coming soon</em>' : ''), pill(grp === "strava" ? "Via Strava" : "Via Apple Health"))).join("");
   const vs = via("strava", "Link it to Strava once"), vh = via("health", "Sleep comes in with Apple Health");
   return '<div class="apps">' + direct + mine.map(devCard).join("") +
     (mine.length ? '<p class="sub" style="margin-top:6px">Workouts, sleep and recovery from these feed your readiness score and workout checks. The AI coach doesn\'t read them for now.</p>' : '') +
@@ -4723,8 +4753,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-03.2";
+const NEW_ID = "2026-12-05";
 const NEWS = [
+  ["watch", "See what connects", "Settings > Devices and apps now shows the official Strava, Garmin and WHOOP logos, and a workout that came from Strava, Garmin or WHOOP shows its logo next to it.", "settings", null, "2026-12-05"],
   ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
   ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
   ["gauge", "Paces that keep up with you", "Your training paces now update from your runs. Every Monday, faster workouts at the same effort or quicker easy runs at the same heart rate tighten them, and slower or harder ones ease them off. A race or time trial counts right away. See what changed, or turn it off, on Training paces.", "t-paces", null, "2026-12-02.3"],
@@ -5151,7 +5182,7 @@ const FAQ = [
   ["How do I find my race?", "More → Find a race. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website."],
   ["How are my calories worked out?", "Your resting burn (BMR) comes from your height, weight, age and sex. Mileset adds how active your day is and the workouts you log, then adjusts for your goal: a deficit to lose, a small surplus to gain. It never goes below safe minimums."],
   ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days the workout gets shorter or easier."],
-  ["Which watches work?", "Garmin and Strava connect directly. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava. Apple Watch, WHOOP and Oura come in through Apple Health."],
+  ["Which watches work?", "Garmin, Strava, Oura and WHOOP connect directly. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava. Apple Watch comes in through Apple Health."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
   ["Who can see my data?", "Only you. Crews see just your nickname and one weekly total. Mileset never sells your data or shows ads."],
