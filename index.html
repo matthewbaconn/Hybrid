@@ -2041,7 +2041,10 @@ const clearObj = o => { for (const k in o) delete o[k]; };
 const OUTBOX = "hy-outbox", MECACHE = "hy-me";
 const canWait = (m, p) => m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p));
 const obGet = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch(e){ return []; } };
-const obSet = L => { try { if (L.length) localStorage.setItem(OUTBOX, JSON.stringify(L)); else localStorage.removeItem(OUTBOX); } catch(e){} obPill(L.length); };
+const obSet = L => { try { if (L.length) localStorage.setItem(OUTBOX, JSON.stringify(L)); else localStorage.removeItem(OUTBOX); } catch(e){} obPill(obMine().length); };
+/* changes wait for the member who made them: kept through a sign-out or an expired session and sent when they sign back in,
+   never sent or shown for someone else signing in on the same phone (that clears them) */
+const obMine = () => me ? obGet().filter(x => !x.u || x.u === me.id) : [];
 /* a small pill at the top while changes wait for signal */
 function obPill(n){
   let el = document.getElementById("obpill");
@@ -2051,25 +2054,29 @@ function obPill(n){
   el.textContent = "Waiting for signal · " + n + (n === 1 ? " change" : " changes") + " saved on your phone";
 }
 function obAdd(m, p, d){
-  const L = obGet(), k = m + " " + p + " " + (p === "/api/lifts" ? Date.now() + Math.random() : (d && (d.key || d.date)) || ""), i = L.findIndex(x => x.k === k);
+  /* a plan restart (resetFrom) is never merged with another plan change: it deletes done marks on the server, so it has to go
+     in the order it was made, after the marks made before it and before the ones made after it */
+  const once = p === "/api/lifts" || (p === "/api/profile" && d && d.resetFrom);
+  const L = obGet(), k = m + " " + p + " " + (once ? Date.now() + Math.random() : (d && (d.key || d.date)) || ""), i = L.findIndex(x => x.k === k);
   if (i >= 0){ const old = L.splice(i, 1)[0]; if (/\/details$/.test(p)) d = {...old.d, ...d}; }
-  L.push({k, m, p, d}); obSet(L);
+  L.push({k, m, p, d, u: me && me.id}); obSet(L);
   if (!obSaid){ obSaid = true; toast("No signal. It's saved on your phone and will sync when you're back online."); }
 }
 let obBusy = null, obSaid = false;
+const obWait = p => p === "/api/checkin" ? 90000 : 20000;
 function obFlush(){
-  if (obBusy) return obBusy; if (!token || !obGet().length) return Promise.resolve(true);
+  if (obBusy) return obBusy; if (!token || !me || !obMine().length) return Promise.resolve(!obMine().length);
   obBusy = (async () => {
     let sent = 0, bad = "";
     for (;;){
-      const L0 = obGet(), x = L0[0]; if (!x) break; let r;
-      try { r = await fetch(API + x.p, {method: x.m, headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: JSON.stringify(x.d), signal: AbortSignal.timeout(20000)}); } catch(e){ break; }
-      if (r.status === 401 || r.status >= 500) break;
+      const x = obMine()[0]; if (!x) break; let r;
+      try { r = await fetch(API + x.p, {method: x.m, headers: {"Content-Type": "application/json", Authorization: "Bearer " + token}, body: JSON.stringify(x.d), signal: AbortSignal.timeout(obWait(x.p))}); } catch(e){ break; }
+      if (r.status === 401 || r.status === 429 || r.status >= 500) break;   // try again later: nothing is thrown away
       if (!r.ok){ const j = await r.json().catch(() => ({})); bad = j.error || "One change couldn't be saved."; }
       else sent++;
       const L = obGet(), i = L.findIndex(y => y.k === x.k && JSON.stringify(y.d) === JSON.stringify(x.d)); if (i >= 0){ L.splice(i, 1); obSet(L); }
     }
-    const left = obGet().length; if (!left) obSaid = false;
+    const left = obMine().length; if (!left) obSaid = false;
     if (bad) toast(bad); else if (sent && !left) toast("Back online. Your changes are saved.");
     return !left;
   })().finally(() => { obBusy = null; });
@@ -2077,7 +2084,7 @@ function obFlush(){
 }
 /* what's waiting, put back on top of the last saved copy when the app opens with no signal */
 function obApply(){
-  obGet().forEach(({p, d}) => { try {
+  obMine().forEach(({p, d}) => { try {
     if (p === "/api/done"){ if (d.done) done[d.key] = 1; else delete done[d.key]; }
     else if (p === "/api/checkin") checkins[d.date] = d;
     else if (p === "/api/weight") weights[d.date] = Math.round(d.lb * 10) / 10;
@@ -2087,19 +2094,19 @@ function obApply(){
   } catch(e){} });
 }
 function meCacheSet(j){
-  try { let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
+  try { j = {...j, reports: undefined}; let t = JSON.stringify(j); if (t.length > 2.5e6) t = JSON.stringify({...j, activities: (j.activities || []).map((a, i) => i < 20 ? a : {...a, poly: undefined, laps: undefined})}); localStorage.setItem(MECACHE, t); }
   catch(e){ try { localStorage.removeItem(MECACHE); } catch(e2){} }
 }
 const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
 let offlineBoot = false;
 addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && obGet().length) obFlush(); });
-setInterval(() => { if (obGet().length && navigator.onLine !== false) obFlush(); }, 30000);
-setTimeout(() => obPill(obGet().length), 0);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && obMine().length) obFlush(); });
+setInterval(() => { if (obMine().length && navigator.onLine !== false) obFlush(); }, 30000);
+setTimeout(() => obPill(obMine().length), 0);
 async function api(method, path, data){
   let r; const wait = token && canWait(method, path);
-  if (token && obGet().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
-  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(20000)} : {})}); }
+  if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
+  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : {})}); }
   catch(e){ if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token){ signedOut(); toast(j.error || "Please log in again."); }
@@ -2117,6 +2124,7 @@ function loadAccount(j){
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
+  { const L = obGet(), mine = L.filter(x => !x.u || x.u === me.id); if (mine.length !== L.length) obSet(mine); if (mine.length){ obApply(); obPill(mine.length); setTimeout(obFlush, 0); } }
   const dr = plan ? null : setupDraft.get(me.id);
   if (plan) setupDraft.clear();
   setup = plan ? null : dr ? {step: Math.min(3, Math.max(0, Math.floor(+dr.step) || 0)), p: {...blankProfile(), ...dr.p}, resumed: true} : {step: 0, p: {...blankProfile(), name: (me.name || "").split(" ")[0]}};
@@ -2124,7 +2132,7 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ obSet([]); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; devices = []; render(); }
+function signedOut(){ obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -2994,7 +3002,7 @@ function waitForReview(id){
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
 async function refreshMe(){
-  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; pushInfo = j.push || pushInfo;
+  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; pushInfo = j.push || pushInfo;
     if (JSON.stringify([acts, reviews]) !== before) safeRender(); } catch(e){}
 }
 async function stravaSync(quiet){
@@ -3002,7 +3010,7 @@ async function stravaSync(quiet){
   syncing = true;
   try {
     const j = await api("POST", "/api/strava/sync"), me2 = await api("GET", "/api/me");
-    const before = JSON.stringify([acts, reviews]); acts = me2.activities || []; strava = me2.strava || strava; reviews = me2.reviews || reviews; notes = me2.notes || notes;
+    const before = JSON.stringify([acts, reviews]); acts = me2.activities || []; if (obMine().length) obApply(); strava = me2.strava || strava; reviews = me2.reviews || reviews; notes = me2.notes || notes;
     if (JSON.stringify([acts, reviews]) !== before || !quiet) safeRender();
     if (j.fresh) setTimeout(actPop, 400);   // a workout that just synced gets its after-workout sheet
     if (j.fresh && coachOn) waitForReview(null);

@@ -15,14 +15,14 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const mon = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return day(Math.round((d - Date.now()) / 864e5)); })();
 const profile = {name: "T", goal: "half", start: mon, raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
-const puts = []; let offline = false, meDown = false;
+const puts = []; let offline = false, meDown = false, busy = false, who = "u1";
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}, hasTouch: true}), p = await ctx.newPage();
 const errs = []; p.on("pageerror", e => errs.push(e.message));
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   const u = new URL(r.request().url()), m = r.request().method();
-  if (u.pathname === "/api/me"){ if (meDown) return r.abort("internetdisconnected"); return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], done: [], features: {}, strava: {available: true, connected: false}}}); }
-  if (m === "PUT" || m === "POST"){ if (offline) return r.abort("internetdisconnected"); puts.push({path: u.pathname, body: JSON.parse(r.request().postData() || "{}")}); return r.fulfill({json: {ok: true}}); }
+  if (u.pathname === "/api/me"){ if (meDown) return r.abort("internetdisconnected"); return r.fulfill({json: {user: {id: who, name: who === "u1" ? "Tess" : "Sam", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], done: [], features: {}, strava: {available: true, connected: false}}}); }
+  if (m === "PUT" || m === "POST"){ if (offline) return r.abort("internetdisconnected"); if (busy && u.pathname !== "/api/logout") return r.fulfill({status: 429, json: {error: "Slow down."}}); puts.push({path: u.pathname, body: JSON.parse(r.request().postData() || "{}")}); return r.fulfill({json: {ok: true}}); }
   return r.fulfill({json: {}});
 });
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); } catch(e){} });
@@ -101,9 +101,38 @@ meDown = false; offline = false; puts.length = 0; await p.evaluate(() => dispatc
 const sent = puts.find(x => x.path === "/api/profile");
 t(sent && (sent.body.profile.swaps || []).length === 1, "back online it sends the move");
 
-// 6. signing out clears what's kept on the phone
+// 6. too many requests (429) keeps the change and tries later
+await TAB("today"); await p.waitForTimeout(400);
+offline = true; const key2 = await p.evaluate(() => { const b = document.querySelector('[data-act="done"]'); if (!b) return null; b.click(); return b.dataset.key; }); await p.waitForTimeout(500);
+offline = false; busy = true; await p.evaluate(() => dispatchEvent(new Event("online"))); await p.waitForTimeout(900);
+t(!!key2 && (await outbox()).some(x => x.d.key === key2), "a 429 (too many requests) keeps the change waiting instead of dropping it");
+t((await outbox()).every(x => x.u === "u1"), "each waiting change belongs to the member who made it");
+
+// 7. signing out keeps your own waiting changes (hidden), clears the saved copy and the workout draft
+busy = false; offline = true;
+await GO("myw"); await p.waitForTimeout(300); await p.click('[data-act="mywnew"]'); await p.waitForSelector(".sheet.myws"); await p.fill("#myw-name", "Private draft"); await pull(".sheet.myws"); await p.waitForTimeout(500);
 await GO("settings"); await p.waitForTimeout(400);
 const lo = await p.$('[data-act="logout"]'); if (lo){ await lo.click(); await p.waitForTimeout(800); }
-t(!!lo && await p.evaluate(() => !localStorage.getItem("hy-outbox") && !localStorage.getItem("hy-me")), "logging out clears the saved copy and anything waiting");
+t(!!lo && await p.evaluate(() => !localStorage.getItem("hy-me")), "logging out clears the saved copy");
+t((await outbox()).length === 1 && !(await p.$("#obpill")), "logging out with no signal keeps your waiting change, out of sight");
+t(await p.evaluate(() => !localStorage.getItem("hy-mywdraft")), "logging out clears the workout draft");
+
+// 8. the same member signs back in: their waiting change goes
+offline = false; puts.length = 0;
+await p.evaluate(() => localStorage.setItem("hp-token", "test")); await p.reload(); await p.waitForTimeout(2500);
+t(puts.some(x => x.path === "/api/done" && x.body.key === key2), "signing back in sends the change that was waiting");
+t(!(await outbox()).length, "and nothing is left waiting");
+
+// 9. someone else signs in on the same phone: a waiting change is cleared, never sent with their account
+await TAB("today"); await p.waitForTimeout(400);
+offline = true; await p.click('[data-act="mvopen"]'); await p.waitForSelector(".sheet.mvs");
+await p.click(".sheet.mvs [data-act=\"mvsel\"]:not([disabled])"); await p.waitForTimeout(200); await p.click('.sheet.mvs [data-act="mvpick"]'); await p.waitForTimeout(600);
+await GO("settings"); await p.waitForTimeout(400); await p.click('[data-act="logout"]'); await p.waitForTimeout(800);
+const ob9 = await outbox();
+t(ob9.length === 1, "a second change is waiting after sign-out");
+offline = false; who = "u2"; puts.length = 0;
+await p.evaluate(() => localStorage.setItem("hp-token", "test2")); await p.reload(); await p.waitForTimeout(2500);
+t(!puts.some(x => x.path === "/api/profile"), "another member signing in never sends the first member's change");
+t(!(await outbox()).length && !(await p.$("#obpill")), "and it's cleared from the phone");
 t(!errs.length, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
 await b.close(); srv.close(); process.exit(bad ? 1 : 0);
