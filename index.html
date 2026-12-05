@@ -1331,8 +1331,9 @@ a.scard{text-decoration:none;color:var(--ink)}
 /*ALLCSS*/
 /* ===== whole-app inset-grouped look (shared with Today) ===== */
 :root{--bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--line:rgba(255,255,255,.09);--muted:#8E8E93;--accent:#BE383E;--accent-2:#E8545A;--accent-soft:#2A1213;
- --easy:#6E9BD1;--long:#9A8CD6;--work:#D9A14A;--race:#BE383E;--lift:#C99382;--rest:#8E8E93;--swim:#7FA6C9;--bike:#8FA3B8;--hyrox:#C98A8A;--walk:#8E8E93;--cardio:#8E8E93;
- --good:#6E9BD1;--warn:#D9A14A;--crit:#E8545A;--raise:var(--surface);--sh:none;--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-tint:#E8545A}
+ --z1:#6E9BD1;--z2:#9A8CD6;--z3:#D9A14A;--z4:#E58A5A;--z5:#D2474D;--slate:#8F9BAD;--st-good:#7FB3D5;--st-ok:#C9B58A;--st-warn:#D9A14A;--st-bad:#EE7A68;
+ --easy:var(--z1);--long:var(--z2);--work:var(--z3);--race:var(--z5);--lift:var(--slate);--rest:#8E8E93;--swim:#B2BAC6;--bike:#6F7A8B;--hyrox:var(--slate);--walk:#8E8E93;--cardio:var(--slate);
+ --good:var(--st-good);--warn:var(--st-warn);--crit:var(--st-bad);--raise:var(--surface);--sh:none;--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-tint:#E8545A}
 body{font-variant-numeric:tabular-nums}
 .wrap{padding-left:16px;padding-right:16px;gap:24px}
 /* titles */
@@ -1591,8 +1592,8 @@ body{font-variant-numeric:tabular-nums}
 .wsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.wsum > div{background:none;padding:0 12px;border-radius:0}.wsum > div:first-child{padding-left:0}.wsum > div + div{border-left:.5px solid var(--d-sep)}
 .wsum b{font:600 22px/28px var(--f-body);letter-spacing:-.4px}
 /* ===== colour, restrained: type accents only ===== */
-.t-race{--tcx:#E8545A}.t-rest{--tc:#8E8E93}
-.t-easy,.t-long,.t-workout,.t-lift,.t-swim,.t-bike,.t-hyrox,.t-walk,.t-cardio,.t-rest,.t-race{--tcx:var(--tc)}.t-race{--tcx:#E8545A}
+.t-race{--tcx:var(--z5)}.t-rest{--tc:#8E8E93}
+.t-easy,.t-long,.t-workout,.t-lift,.t-swim,.t-bike,.t-hyrox,.t-walk,.t-cardio,.t-rest,.t-race{--tcx:var(--tc)}.t-race{--tcx:var(--z5)}
 .tw{font-style:normal;color:var(--tcx,var(--d-t2));white-space:nowrap}
 .tw:before,.day-h .chip:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tc,#8E8E93);margin-right:6px;vertical-align:1px}
 .day-h .chip{color:var(--tcx,var(--d-t2))!important;font-weight:500}
@@ -1603,21 +1604,26 @@ body{font-variant-numeric:tabular-nums}
 .actc h3:before{content:none}
 /* effort bar, softer on the red hero */
 .tdy .eb i.wc,.tdy .eb i.rec{background:rgba(160,175,205,.38)}
-.tdy .eb i.easy{background:#8DB4E6;opacity:.92}
-.tdy .eb i.tmp{background:#E8B565;opacity:.95}
-.tdy .eb i.hard{background:#F08A62;opacity:1}
+.tdy .eb i.easy{background:var(--z1);opacity:.92}
+.tdy .eb i.tmp{background:var(--z3);opacity:.95}
+.tdy .eb i.hard{background:var(--z4);opacity:1}
 /* readiness ring */
-.rr-fg.l0{stroke:#6E9BD1!important}.rr-fg.l1{stroke:#D9A14A!important}.rr-fg.l2{stroke:#E8545A!important}
-.tdy .rring .rr-fg.l0,.tdy .qring .rr-fg.l0{stroke:#6E9BD1}.tdy .rring .rr-fg.l1,.tdy .qring .rr-fg.l1{stroke:#D9A14A}.tdy .rring .rr-fg.l2,.tdy .qring .rr-fg.l2{stroke:#E8545A}
-.rs-bar .z0{background:#6E9BD1!important}.rs-bar .z1{background:#D9A14A!important}.rs-bar .z2{background:#BE383E!important}
+.rr-fg.l0{stroke:var(--st-good)!important}.rr-fg.l1{stroke:var(--st-warn)!important}.rr-fg.l2{stroke:var(--st-bad)!important}
+
+.rs-bar .z0{background:var(--st-good)!important}.rs-bar .z1{background:var(--st-warn)!important}.rs-bar .z2{background:var(--st-bad)!important}
 /* status notes */
-.assess.v-good b{color:#6E9BD1!important}.assess.v-warn b{color:#D9A14A!important}
+.assess.v-good b{color:var(--st-good)!important}.assess.v-warn b{color:var(--st-warn)!important}
 /* charts and gauge */
-.tc:not(.sem) .tc-s .m path{fill:#6E9BD1}.tc:not(.sem) .tc-s .m.on path{fill:#BE383E}
-.lg-bar i:nth-child(1){background:#48484C!important}.lg-bar i:nth-child(2){background:#6E9BD1!important}.lg-bar i:nth-child(3){background:#D9A14A!important}.lg-bar i:nth-child(4){background:#BE383E!important}
+.tc:not(.sem) .tc-s .m path{fill:var(--z1)}.tc:not(.sem) .tc-s .m.on path{fill:#BE383E}
+.lg-bar i:nth-child(1){background:#48484C!important}.lg-bar i:nth-child(2){background:var(--st-good)!important}.lg-bar i:nth-child(3){background:var(--st-warn)!important}.lg-bar i:nth-child(4){background:var(--st-bad)!important}
 .sess > .chip{background:none!important;padding:0!important;color:var(--tcx,var(--d-t2))!important;font-size:13px;min-height:0;box-shadow:none!important}
 .sess > .chip:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tc,#8E8E93);margin-right:6px;vertical-align:1px}
 .tdy .eb i.easy{opacity:.82}.tdy .eb i.tmp{opacity:.85}.tdy .eb i.hard{opacity:.88}
+.t-workout{--tc:var(--z3)}.t-race{--tc:var(--z5)}.t-long{--tc:var(--z2)}.t-easy{--tc:var(--z1)}
+.dstat.st-g .v,.dstat.st-g .up{color:var(--st-good)}.dstat.st-w .v,.dstat.st-w .up{color:var(--st-warn)}
+.tdy .dbar4 i.st-g{background:var(--st-good)}.tdy .dbar4 i.st-o{background:var(--st-ok)}.tdy .dbar4 i.st-w{background:var(--st-warn)}
+.tdy .dtile .v.st-g{color:var(--st-good)}.tdy .dtile .v.st-o{color:var(--st-ok)}.tdy .dtile .v.st-w{color:var(--st-warn)}.tdy .dtile .v small{color:var(--d-t2)}
+.tdy .qring:has(.l0) b,.tdy .rscore:has(.l0) b{color:var(--st-good)}.tdy .qring:has(.l1) b,.tdy .rscore:has(.l1) b{color:var(--st-warn)}.tdy .qring:has(.l2) b,.tdy .rscore:has(.l2) b{color:var(--st-bad)}
 /*ENDALLCSS*/
 </style>
 </head>
@@ -1862,7 +1868,7 @@ function readyRing(score, tone, lv){
   return '<svg class="rring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="rr-bg dtrack"/><circle cx="32" cy="32" r="' + r + '" class="rr-fg dfill l' + lv + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
 }
 function readyStat(label, val, unit, cmp, norm){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers
-  return '<div class="dstat"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
+  return '<div class="dstat ' + (cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
     (cmp ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + (cmp > 0 ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
 }
 function readyCard2(r, sg, fromGarmin, mn){
@@ -3895,14 +3901,14 @@ function renderToday(){
   const list = actsOn(TODAY), wt = weights[TODAY], aw7 = avgWeight(TODAY);
   let wskip = null; try { wskip = localStorage.getItem("hy-wskip"); } catch(e){}
   const fuelS = '<section class="ds"><div class="dh"><span>Fuel</span></div><div class="dg"><div class="dp dfuel" data-act="go" data-scr="fuel" role="button" tabindex="0" aria-label="Fuel: ' + comma(Math.abs(left)) + (left < 0 ? ' calories over' : ' calories left') + ', open the food log"><div class="dbig">' + comma(Math.abs(left)) + '<small>' + (left < 0 ? 'cal over' : 'cal left') + '</small></div>' +
-    '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
+    '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i class="' + (f.cal ? (e.cal / f.cal > 1.05 ? 'st-w' : e.cal / f.cal >= .85 ? 'st-g' : e.cal / f.cal > 0 ? 'st-o' : '') : '') + '" style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
     '<button class="dr dhair" type="button" data-act="go" data-scr="fuel"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log food</span></button></div></section>';
   const weighS = !wt && wskip !== TODAY && wAsk() ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? aw7.toFixed(1) : "Weight") + '" aria-label="Weight in pounds"><span>lb</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>'
     : wt ? '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + wt + ' lb</span><span class="dsub">Weighed in today</span></span>' + D_CHEV + '</button></div></section>' : '';
   let wdone = 0;
   if (w) w.days.forEach(d => { const m = dayMatches(d.date); d.sessions.forEach((s, i) => { if (sessDone(d.date, i, m)) wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; }); });
   const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (list.length ? '' : ' plain') + '">' + (list.length ? list.length + ' <small>today</small>' : '+ Log') + '</div><div class="n">' + (list.length ? esc(list[list.length - 1].name) : 'Log one, or sync Strava') + '</div></div>' +
-    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : 'Miles') + '</div><div class="v">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : half(wdone) + ' <small>of ' + w.miles + ' mi</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
+    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : 'Miles') + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / (w.miles * (dow(TODAY) + 1) / 7))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : half(wdone) + ' <small>of ' + w.miles + ' mi</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
   const mvT = day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length && !day.sessions.some((s, i) => sessDone(TODAY, i, dayMatches(TODAY)));
   const rowsH = (mvT ? '<button class="dr dico hmove" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
     (day.paused ? '' : '<button class="dr dico hmove" type="button" data-act="pauseopen"><span class="di">' + ic("moon") + '</span><span class="dgrow">Sick, hurt or away? Pause your plan</span>' + D_CHEV + '</button>');
@@ -4255,7 +4261,7 @@ function renderTraining(part){
     keys.map(k => '<div' + (k === p.goal ? ' class="goal"' : '') + '><span>' + RACES[k].name + '</span><b>' + fmtTime(plan.pred[k]) + '</b></div>').join("") + '</div>' +
     (runGoal && p.goalSec ? '<p class="sub">Goal: ' + RACES[p.goal].name + ' in <b style="color:var(--ink)">' + fmtTime(p.goalSec) + '</b> (' + fmtPace(p.goalSec / RACES[p.goal].mi) + '/mi). ' +
       (p.goalSec < plan.pred[p.goal] * .95 ? 'That is ambitious from where you are now; the plan builds toward it.' : p.goalSec > plan.pred[p.goal] * 1.03 ? 'You are already on track for this. Consider aiming a little faster.' : 'Right in line with your current fitness.') + '</p>' : '') + '</section>');
-  const Z = [["Easy and long runs","Most of your running. Conversational.","E","easy"],["Marathon pace","Long steady efforts.","M","long"],["Threshold","Comfortably hard, about an hour's race effort.","T","work"],["Interval","Hard reps, 3–5 min.","I","race"],["Fast","Short reps and strides.","R","lift"]];
+  const Z = [["Easy and long runs","Most of your running. Conversational.","E","z1"],["Marathon pace","Long steady efforts.","M","z2"],["Threshold","Comfortably hard, about an hour's race effort.","T","z3"],["Interval","Hard reps, 3–5 min.","I","z4"],["Fast","Short reps and strides.","R","z5"]];
   S.paces = '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your training paces</span><span class="r">per mile</span></div><div class="paces">' +
     Z.map(z => '<div class="pz" style="--tc:var(--' + z[3] + ')"><div><b>' + z[0] + '</b><span>' + z[1] + '</span></div><em>' + pace(P, z[2]) + '</em></div>').join("") + '</div>' + autoPaceHtml() + '</section>';
   // mileage chart (Matthew, Nov 18: "refine this"): planned volume as a faded bar, what you've actually done as the
@@ -4337,7 +4343,7 @@ function fitnessSeries(days, list){
 }
 const hmin = m => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; };
 /* ---------- Progress, opened up: every card on the Progress tab taps into one of these ---------- */
-const TYPE_C = {run: "var(--easy)", lift: "var(--lift)", bike: "var(--work)", swim: "var(--swim)", other: "var(--long)"}, TYPE_N = {run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Other sports"};
+const TYPE_C = {run: "var(--easy)", lift: "var(--lift)", bike: "var(--bike)", swim: "var(--swim)", other: "var(--rest)"}, TYPE_N = {run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Other sports"};
 /* One reading of "how big was this week" for the Progress card and the Training load screen (Nov 21: the card compared the
    week with your fitness and said "Very high" while the screen compared it with your last 4 weeks and said "In the sweet
    spot"). Both now use the screen's measure: the last 7 days against your 4-week average. */
