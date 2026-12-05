@@ -9,6 +9,7 @@
 //   - bad JSON is 400 and an oversize post is 413; only a forger ever sees those
 //   - made-up user ids that are JavaScript property names (__proto__, constructor, prototype) change nothing for anyone
 //   - a record with the member's own userAccessToken is stored as before; old callback windows and forged deregistrations are limited
+//   - a token-less pull Garmin refuses is not a failed push; a late ping's window is kept with Garmin's token for up to 7 days
 //   cd api && node ../tests/garmin_ping.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
@@ -23,11 +24,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const seen = [];      // every request our fake Garmin got: {method, path, auth}
 const evil = [];      // every request the attacker's own server got
+let refuse = "";      // section 10 only: "notoken" or "all"
 const nowS = Math.floor(Date.now() / 1000);
 const REAL = {summaryId: "real-1", activityType: "RUNNING", activityName: "Real Garmin run", startTimeInSeconds: nowS - 3600, startTimeOffsetInSeconds: 0, durationInSeconds: 1800, distanceInMeters: 5000};
 const mock = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x"); seen.push({method: req.method, path: u.pathname, q: u.search, auth: req.headers.authorization || ""});
   res.setHeader("Content-Type", "application/json");
+  // section 10: like real Garmin, refuse (400) a pull without a one-time pull token; "all" refuses every pull
+  if (refuse && u.pathname.startsWith("/wellness-api/rest/") && u.pathname !== "/wellness-api/rest/user/id" && (refuse === "all" || !u.searchParams.get("token"))){ res.statusCode = 400; return res.end("{}"); }
   if (u.pathname === "/wellness-api/rest/activities") return res.end(JSON.stringify([REAL]));
   if (u.pathname.startsWith("/wellness-api/rest/")) return res.end("[]");
   res.statusCode = 404; res.end("{}");
@@ -61,8 +65,8 @@ try {
     sql(`INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) VALUES ('${id}', 'g-real${n}', 'tok-real${n}', 'r', ${far}, '${today}')`);
     return "g-real" + n;
   };
-  const g6 = await linkFresh(6), g7 = await linkFresh(7), g9 = await linkFresh(9);
-  ok(sql("SELECT COUNT(*) AS n FROM garmin_links WHERE garmin_user_id IN ('" + [g6, g7, g9].join("','") + "')")[0].n === 3, "three more throwaway members linked Garmin");
+  const g6 = await linkFresh(6), g7 = await linkFresh(7), g9 = await linkFresh(9), g10 = await linkFresh(10);
+  ok(sql("SELECT COUNT(*) AS n FROM garmin_links WHERE garmin_user_id IN ('" + [g6, g7, g9, g10].join("','") + "')")[0].n === 4, "four more throwaway members linked Garmin");
 
   // 1. a forged push naming a real linked member: its own data is never stored; the data Garmin itself returns is
   const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, userAccessToken: "made-up"}],
@@ -143,6 +147,28 @@ try {
   for (let i = 0; i < 30; i++) c9.push((await post({deregistrations: [{userId: g9}]})).status);
   await sleep(3000);
   ok(c9.every(c => c === 200) && seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9 <= 12, "30 forged deregistrations all answer 200 and cost Garmin at most " + (seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9) + " checks");
+
+  // 10. Dec 5 (incident fail-garmin_push, follow-up): Garmin refuses a pull without its one-time token. That refusal is
+  // noted as "missing token" and is not a failed push; a refused pull that carried the token still is; and a late
+  // ping's window is followed with its token for up to 7 days instead of falling back to a token-less default window
+  const fails = () => sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0")[0].n;
+  const ev = d => sql("SELECT ok FROM events WHERE kind = 'garmin_push' AND detail = '" + d + "' ORDER BY ts DESC LIMIT 1")[0];
+  refuse = "notoken"; const f10 = fails();
+  await post({hrv: [{userId: g10}]}); await sleep(2500);
+  ok(ev("pull hrv 400 missing token") && ev("pull hrv 400 missing token").ok === 1 && fails() === f10, "a token-less pull Garmin refuses is noted as missing token, not a failed push");
+  const t10 = Math.floor(Date.now() / 1000) - 3000;
+  refuse = "all";
+  await post({sleeps: [{userId: g10, callbackURL: W + "sleeps?uploadStartTimeInSeconds=" + t10 + "&uploadEndTimeInSeconds=" + (t10 + 600) + "&token=T10"}]}); await sleep(2500);
+  ok(ev("pull sleeps 400") && ev("pull sleeps 400").ok === 0 && fails() === f10 + 1, "a refused pull that carried Garmin's token still counts as a failed push");
+  refuse = "notoken";
+  const old10 = Math.floor(Date.now() / 1000) - 3 * 86400, b10 = seen.length;
+  await post({dailies: [{userId: g10, callbackURL: W + "dailies?uploadStartTimeInSeconds=" + old10 + "&uploadEndTimeInSeconds=" + (old10 + 600) + "&token=T10old"}]}); await sleep(2500);
+  const d10 = seen.slice(b10).find(s => s.path === "/wellness-api/rest/dailies");
+  ok(!!d10 && d10.q === "?uploadStartTimeInSeconds=" + old10 + "&uploadEndTimeInSeconds=" + (old10 + 600) + "&token=T10old" && fails() === f10 + 1, "a 3-day-old window that carries Garmin's token is followed with it (" + (d10 ? d10.q : "none") + ")");
+  const old10b = Math.floor(Date.now() / 1000) - 8 * 86400, b10b = seen.length;
+  await post({activities: [{userId: g10, callbackURL: W + "activities?uploadStartTimeInSeconds=" + old10b + "&uploadEndTimeInSeconds=" + (old10b + 600) + "&token=T10week"}]}); await sleep(2500);
+  ok(!seen.slice(b10b).some(s => s.q.includes("uploadStartTimeInSeconds=" + old10b)), "a window over 7 days old is not followed, even with a token");
+  refuse = "";
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }
 console.log(failed ? failed + " garmin ping check(s) failed" : "garmin ping: all checks pass");
