@@ -1192,6 +1192,44 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .qring b{font-size:12px}
 .tdy .qring svg{width:100%;height:100%}
 .tdy .qcirc .ic,.tdy .qcirc svg{width:16px;height:16px}
+/* Today's rings tile and sheet (style 1, monochrome stack): grey arcs washed ~30% toward their status colour */
+.rgd{display:block;flex:none;overflow:visible}
+.rgd .ga{stroke:var(--rb);stroke:color-mix(in oklab,var(--rs) 30%,var(--rb))}
+.tdy .drings{gap:5px}
+.tdy .drings .rgd{margin-top:1px}
+.tdy .drings .rgl{display:flex;align-items:center;gap:3px;color:var(--d-t2)}
+.tdy .drings .rgl b{font-family:var(--f-num)!important;font-weight:500;color:#F2F2F2;letter-spacing:-.02em}
+.tdy .drings .rgl .ic{width:12px;height:12px;color:var(--d-t2)}
+.tdy .drings .rgl .ink{color:#F2F2F2;font-weight:600}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes rg-fill{from{stroke-dasharray:0 100}} @keyframes rg-dot{from{opacity:0}}
+  .rgd.anim .ga{animation:rg-fill .7s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 50ms + var(--t,0ms))}
+  .rgd.anim .gd{animation:rg-dot .25s ease-out both;animation-delay:calc(620ms + var(--t,0ms))}
+}
+.sheet.rings{gap:0;padding-top:8px;outline:0}
+.sheet.rings .rghd{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.sheet.rings h2{margin:0;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.2px;color:var(--ink)}
+.sheet.rings .rgx{display:grid;place-items:center;width:44px;height:44px;margin-right:-12px;padding:0;background:none;border:0;color:var(--d-t2);cursor:pointer}
+.sheet.rings .rgx svg{width:30px;height:30px;padding:8px;border-radius:50%;background:var(--d-surf2);box-sizing:border-box}
+.sheet.rings .rgb{display:grid;grid-template-columns:112px minmax(0,1fr);gap:20px;align-items:center;padding:8px 0 14px}
+.sheet.rings .rglg{display:grid;min-width:0}
+.sheet.rings .rgr{display:grid;grid-template-columns:8px minmax(0,1fr) auto;column-gap:10px;align-items:center;min-height:48px;width:100%;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left}
+.sheet.rings .rgo{cursor:pointer}
+.sheet.rings .rgr + .rgr{box-shadow:inset 0 1px 0 var(--d-sep)}
+.sheet.rings .rgdot{display:block;width:8px;height:8px;border-radius:50%}
+.sheet.rings .rgt{display:grid;min-width:0}
+.sheet.rings .rgt .l{font-size:13px;line-height:16px;font-weight:500;color:var(--d-t2)}
+.sheet.rings .rgt .s{font-size:13px;line-height:16px;font-weight:500;color:#C7C7CC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet.rings .rgt .s.ink{color:#F2F2F2;font-weight:600}
+.sheet.rings .rgv{display:flex;align-items:center;gap:3px;color:var(--d-t2)}
+.sheet.rings .rgv b{font-family:var(--f-num)!important;font-size:22px;line-height:26px;font-weight:500;letter-spacing:-.03em;color:#F2F2F2;white-space:nowrap}
+.sheet.rings .rgv small{font-family:var(--f-body)!important;font-size:.62em;font-weight:500;letter-spacing:0;color:var(--d-t2);margin-left:2px}
+.sheet.rings .rgv .dc{margin-left:6px}
+.sheet.rings .rgmore{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0;background:none;border:0;box-shadow:inset 0 1px 0 var(--d-sep);color:#F2F2F2;font-size:15px;font-weight:600;cursor:pointer}
+.sheet.rings .rgmore .dc{color:var(--d-t2)}
+/* status words: a muted wash of the status colour, the same meaning as the ring */
+.st-g{--stc:var(--st-good)}.st-o{--stc:var(--st-ok)}.st-w{--stc:var(--st-warn)}.st-b{--stc:var(--st-bad)}
+.sheet.rings .rgt .s[class*="st-"]{color:color-mix(in oklab,var(--stc) 70%,#F2F2F2)}
 /* sections and groups */
 .tdy .ds{margin:0 16px 24px}
 .tdy .ds + .ds.dwx,.tdy .dhero + .ds.dwx{margin-top:0}
@@ -1396,7 +1434,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 @font-face{font-family:"Geist Digits";src:url(brand/geist-mono.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0030-0039}
 /* ===== whole-app inset-grouped look (shared with Today) ===== */
 :root{--bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--line:rgba(255,255,255,.09);--muted:#8E8E93;--accent:#BE383E;--accent-2:#E8545A;--accent-soft:#2A1213;
- --z1:#7F93B2;--z2:#A596C9;--z3:#C9A45C;--z4:#C97B5A;--z5:#C4584C;--slate:#8F9BAD;--st-good:#8FBF9A;--st-ok:#D3C29A;--st-warn:#D9A14A;--st-bad:#E0806E;
+ --z1:#7F93B2;--z2:#A596C9;--z3:#C9A45C;--z4:#C97B5A;--z5:#C4584C;--slate:#8F9BAD;--st-good:#93BC9D;--st-ok:#D0C29F;--st-warn:#D2A35F;--st-bad:#DA8C7E;--st-good-m:#6F8877;--st-ok-m:#948C78;--st-warn-m:#957952;--st-bad-m:#9A6B64;
  --easy:var(--z1);--long:var(--z2);--work:var(--z3);--race:var(--z5);--lift:var(--slate);--rest:#8E8E93;--swim:#B2BAC6;--bike:#6F7A8B;--hyrox:var(--slate);--walk:#8E8E93;--cardio:var(--slate);
  --good:var(--st-good);--warn:var(--st-warn);--crit:var(--st-bad);--raise:var(--surface);--sh:none;--d-surf:#1A1A1C;--d-surf2:#242427;--d-sep:rgba(255,255,255,.09);--d-hi:rgba(255,255,255,.05);--d-t2:#8E8E93;--d-red:#BE383E;--d-tint:#E8545A}
 body{font-variant-numeric:tabular-nums}
@@ -1696,13 +1734,25 @@ body{font-variant-numeric:tabular-nums}
 .assess.v-good b{color:var(--st-good)!important}.assess.v-warn b{color:var(--st-warn)!important}
 /* charts and gauge */
 .tc:not(.sem) .tc-s .m path{fill:var(--z1)}.tc:not(.sem) .tc-s .m.on path{fill:#BE383E}
-.lg-bar i:nth-child(1){background:#48484C!important}.lg-bar i:nth-child(2){background:var(--st-good)!important}.lg-bar i:nth-child(3){background:var(--st-warn)!important}.lg-bar i:nth-child(4){background:var(--st-bad)!important}
+/* load gauge: the zones stay quiet; only the one you're in takes its status colour */
+.lg-bar i{background:#3A3A3E!important}.lg-bar i.on:nth-child(1){background:#8E8E93!important}.lg-bar i.on:nth-child(2){background:var(--st-good)!important}.lg-bar i.on:nth-child(3){background:var(--st-warn)!important}.lg-bar i.on:nth-child(4){background:var(--st-bad)!important}
 .sess > .chip{background:none!important;padding:0!important;color:var(--tcx,var(--d-t2))!important;font-size:13px;min-height:0;box-shadow:none!important}
 .sess > .chip:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tc,#8E8E93);margin-right:6px;vertical-align:1px}
 .t-workout{--tc:var(--z3)}.t-race{--tc:var(--z5)}.t-long{--tc:var(--z2)}.t-easy{--tc:var(--z1)}
 .dstat.st-g .v,.dstat.st-g .up{color:var(--st-good)}.dstat.st-w .v,.dstat.st-w .up{color:var(--st-warn)}
 .tdy .dbar4 i.st-g{background:var(--st-good)}.tdy .dbar4 i.st-o{background:var(--st-ok)}.tdy .dbar4 i.st-w{background:var(--st-warn)}
 .tdy .dtile .v.st-g{color:var(--st-good)}.tdy .dtile .v.st-o{color:var(--st-ok)}.tdy .dtile .v.st-w{color:var(--st-warn)}.tdy .dtile .v small{color:var(--d-t2)}
+/* status, one meaning on every screen (Dec 5): good / ok / warn / bad as a muted colour on a value (sv-), a thin bar (sb-) or a
+   small mark. No status, no colour: comparisons and categories stay grey; brand red is for actions, the active tab and today. */
+.dstat.st-o .v,.dstat.st-o .up{color:var(--st-ok)}.dstat.st-b .v,.dstat.st-b .up{color:var(--st-bad)}
+.tdy .dbar4 i.st-b{background:var(--st-bad)}
+.sv-g,.pc .pf b.sv-g{color:var(--st-good)!important}.sv-o{color:var(--st-ok)!important}.sv-w{color:var(--st-warn)!important}.sv-b{color:var(--st-bad)!important}
+.bar i,.wbar i,.macs .mac i{background:#A8A8AE}
+.bar i.sb-g,.wbar i.sb-g{background:var(--st-good)}.bar i.sb-o,.wbar i.sb-o{background:var(--st-ok)}.bar i.sb-w,.wbar i.sb-w{background:var(--st-warn)}.bar i.sb-b,.wbar i.sb-b{background:var(--st-bad)}
+.mac b{color:var(--ink)}
+.actc .achips span.good{color:var(--st-good)}.actc .achips span.warn{color:var(--st-warn)}
+.matched .ic{color:var(--st-good)}
+.sd.dn i{background:var(--st-good)!important}
 /* ===== look: Modern minimal (Geist; digits in Geist Mono) ===== */
 body,button,input,textarea,select{font-family:var(--f-body)}
 body :not(#_){font-family:var(--f-body)}
@@ -2016,18 +2066,42 @@ function readyRing(score, tone, lv){
   const r = 28, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, score)) / 100;
   return '<svg class="rring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="rr-bg dtrack"/><circle cx="32" cy="32" r="' + r + '" class="rr-fg dfill l' + lv + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
 }
-function readyStat(label, val, unit, cmp, norm, up){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers
-  return '<div class="dstat ' + (cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
+function readyStat(label, val, unit, cmp, norm, up, st){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers; st: a status (g/o/w/b) that overrides the colour
+  return '<div class="dstat ' + (st ? 'st-' + st : cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
     (cmp && up !== "none" ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
+}
+/* Status colour, one meaning everywhere (Dec 5, Matthew: "add slight color throughout the app so it can signify if it's
+   good or not"): g good, o ok, w warn, b bad, drawn from --st-good / --st-ok / --st-warn / --st-bad. Colour is the judgement;
+   arrows only show direction. It sits on a value or a small mark (a number, a dot, a thin bar), never a filled area. */
+const ST_C = {g: "var(--st-good)", o: "var(--st-ok)", w: "var(--st-warn)", b: "var(--st-bad)"};
+const rdySt = r => r ? ["g", "w", "b"][r.level] || "" : "";   // the readiness bands: 70+ good, 50-69 go easier, under 50 (or under 5 h sleep) recover
+/* your normal sleep: the last 14 nights from the watch, at least 3 of them (0 when there aren't enough yet) */
+function sleepNormal(){
+  const sl = Object.keys(dev || {}).filter(k => k < TODAY && k >= addDays(TODAY, -14) && dev[k] && dev[k].sleep_h > 0).map(k => dev[k].sleep_h);
+  return sl.length >= 3 ? sl.reduce((a, b) => a + b, 0) / sl.length : 0;
+}
+/* last night against your normal (or, without one yet, against 7 h): under 5 h is always bad, as in the readiness score */
+function sleepSt(h, norm){
+  if (!(h > 0)) return {k: "", w: ""};
+  if (h < 5) return {k: "b", w: "Very short"};
+  const r = norm ? h / norm : 0;
+  if (norm ? r >= .95 || h >= SLEEP_GOAL : h >= 7) return {k: "g", w: "Rested"};   // at or near your normal, or past the 7.5 h goal
+  if (norm ? r >= .85 : h >= 6) return {k: "o", w: "A bit short"};
+  return {k: "w", w: "Short"};
+}
+/* calories eaten against today's target: the same cut-offs as the Fuel bar */
+function fuelSt(eat, tgt){
+  if (!(tgt > 0)) return {k: "", w: ""};
+  const r = eat / tgt;
+  return r > 1.05 ? {k: "w", w: "Over"} : r >= .85 ? {k: "g", w: "On track"} : r > 0 ? {k: "o", w: "Below target"} : {k: "", w: "Nothing logged"};
 }
 function readyCard2(r, sg, fromGarmin, mn){
   const n1 = x => Math.round(x * 10) / 10, vs = (v, a, higherBetter) => !v || !a || Math.abs(v - a) / a < 0.05 ? 0 : ((v > a) === higherBetter ? 1 : -1);
   /* sleep: against your own normal (the last 14 nights, at least 3 of them), colour and arrow from the same comparison;
      without a normal yet, plain hours (7+ good, under 6 short) and no arrow */
-  const sl = Object.keys(dev || {}).filter(k => k < TODAY && k >= addDays(TODAY, -14) && dev[k] && dev[k].sleep_h > 0).map(k => dev[k].sleep_h);
-  const slA = sl.length >= 3 ? sl.reduce((a, b) => a + b, 0) / sl.length : 0;
-  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA)
-      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none")) : '',
+  const slA = sleepNormal(), slS = sleepSt(sg.sleep_h, slA).k;   // colour: the same sleep judgement as the rings on Today
+  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA, slS)
+      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none", slS)) : '',
     sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA) : '',
     sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA) : ''].filter(Boolean).join('');
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
@@ -2190,7 +2264,7 @@ function planVs(a){
   const short = ss.type === "easy" ? "Easy run" : ss.type === "long" ? "Long run" : ss.type === "lift" ? "Strength" : ss.type === "workout" ? "Workout" : ss.type === "race" ? "Race" : ss.title.split(" · ")[0];
   if (m[idx].sub) return {t: "Counted as " + short.toLowerCase(), tone: "ok"};
   let tone = "ok", word = "done";
-  if (["easy", "long", "workout"].includes(ss.type)){ const v = HP.assess(plan, ss, a); if (v.verdict === "ok") word = "on target"; else if (v.verdict === "hard") { word = ss.type === "workout" ? "slower than target" : "faster than easy"; tone = "warn"; } else if (v.verdict === "easy") { word = "faster than target"; tone = "warn"; } }
+  if (["easy", "long", "workout"].includes(ss.type)){ const v = HP.assess(plan, ss, a); if (v.verdict === "ok"){ word = "on target"; tone = "good"; } else if (v.verdict === "hard") { word = ss.type === "workout" ? "slower than target" : "faster than easy"; tone = "warn"; } else if (v.verdict === "easy") { word = "faster than target"; tone = "warn"; } }
   if (ss.mi > 0 && a.mi > 0 && a.mi < ss.mi * .8){ word = r2(a.mi) + " of " + ss.mi + " mi"; tone = "warn"; }
   return {t: short + " · " + word, tone};
 }
@@ -2226,7 +2300,7 @@ function renderActivities(){
   const pmi = weekPlanMi(ws), pct = pmi > 0 ? Math.min(100, Math.round(wmi / pmi * 100)) : 0;
   h += '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("bars") + '<span class="lbl">This week</span><span class="r">' + wk.length + ' activit' + (wk.length === 1 ? 'y' : 'ies') + '</span></div>' +
     '<div class="wsum"><div><span>Run miles</span><b>' + r2(wmi) + (pmi > 0 ? '<small> / ' + pmi + '</small>' : '') + '</b></div><div><span>Time</span><b>' + durTxt(wmin) + '</b></div><div><span>Activities</span><b>' + wk.length + '</b></div></div>' +
-    (pmi > 0 ? '<div class="wbar" role="img" aria-label="' + r2(wmi) + ' of ' + pmi + ' planned run miles"><i style="width:' + pct + '%"></i></div><p class="wnote">' + (wmi >= pmi ? 'Planned miles done this week.' : r2(Math.max(0, pmi - wmi)) + ' mi left on the plan this week.') + '</p>' : '') + '</section>';
+    (pmi > 0 ? '<div class="wbar" role="img" aria-label="' + r2(wmi) + ' of ' + pmi + ' planned run miles"><i' + (wmi > pmi * 1.15 ? ' class="sb-w"' : wmi >= pmi ? ' class="sb-g"' : '') + ' style="width:' + pct + '%"></i></div><p class="wnote">' + (wmi >= pmi ? 'Planned miles done this week.' : r2(Math.max(0, pmi - wmi)) + ' mi left on the plan this week.') + '</p>' : '') + '</section>';
   const F = [["all", "All"], ["run", "Runs"], ["lift", "Strength"], ["other", "Other"]];
   const inF = (a, k) => k === "all" || (k === "other" ? !["run", "lift"].includes(a.type) : a.type === k);
   h += '<div class="afilt" role="group" aria-label="Filter activities">' + F.map(([k, l]) => { const n = all.filter(a => inF(a, k)).length; return '<button type="button" data-act="afilt" data-k="' + k + '" aria-pressed="' + (actFilter === k) + '">' + l + (all.length ? ' <em>' + n + '</em>' : '') + '</button>'; }).join("") + '</div>';
@@ -2966,8 +3040,9 @@ const REC_SAY = ["Train as planned.", "Today's session is trimmed. See the note 
 const hm = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm'; };
 const hmShort = h => { const m = Math.round(h * 60); return m < 60 ? m + ' min' : hm(h); };
 const SLEEP_GOAL = 7.5;
-function recRow(label, val, unit, sub, cmp){   // cmp: 1 a good sign, -1 worth a look, 0 neither
-  const dot = cmp ? '<i style="--c:var(--' + (cmp > 0 ? 'good' : 'warn') + ')" title="' + (cmp > 0 ? 'A good sign' : 'Worth a look') + '"></i>' : '';
+function recRow(label, val, unit, sub, cmp){   // cmp: 1 a good sign, -1 worth a look, 0 neither; or a status letter g / o / w / b
+  if (typeof cmp === "string") cmp = {g: 1, o: .5, w: -1, b: -2}[cmp] || 0;
+  const dot = cmp ? '<i style="--c:var(--st-' + (cmp >= 1 ? 'good' : cmp > 0 ? 'ok' : cmp > -2 ? 'warn' : 'bad') + ')" title="' + (cmp > 0 ? 'A good sign' : 'Worth a look') + '"></i>' : '';
   return '<div class="rrow"><div><b>' + label + '</b>' + (sub ? '<span>' + dot + esc(sub) + '</span>' : '') + '</div><em>' + (sub ? '' : dot) + esc(val) + (unit ? '<small>' + unit + '</small>' : '') + '</em></div>';
 }
 function vsNormal(v, a, unit){
@@ -2977,7 +3052,7 @@ function vsNormal(v, a, unit){
 }
 function watchRows(t, sig, skipSleep){
   let h = '';
-  if (t.sleep_h && !skipSleep){ const gap = SLEEP_GOAL - t.sleep_h; h += recRow("Sleep", hm(t.sleep_h), '', gap <= 0 ? 'Met your ' + SLEEP_GOAL + ' h goal' : hmShort(gap) + ' short of your ' + SLEEP_GOAL + ' h goal', t.sleep_h >= 7 ? 1 : t.sleep_h < 6 ? -1 : 0); }
+  if (t.sleep_h && !skipSleep){ const gap = SLEEP_GOAL - t.sleep_h; h += recRow("Sleep", hm(t.sleep_h), '', gap <= 0 ? 'Met your ' + SLEEP_GOAL + ' h goal' : hmShort(gap) + ' short of your ' + SLEEP_GOAL + ' h goal', sleepSt(t.sleep_h, t === dev[TODAY] ? sleepNormal() : 0).k); }   // the same sleep judgement as Today
   if (t.sleep_score != null) h += recRow("Sleep score", t.sleep_score, '', t.sleep_score >= 80 ? 'Good' : t.sleep_score >= 60 ? 'Fair' : 'Poor', t.sleep_score >= 80 ? 1 : t.sleep_score < 60 ? -1 : 0);
   if (t.hrv){ const a = sig && sig.hrvA, pc = a ? (t.hrv - a) / a : 0; h += recRow("HRV", Math.round(t.hrv), 'ms', vsNormal(t.hrv, a, ' ms'), pc <= -.12 ? -1 : pc >= .08 ? 1 : 0); }
   if (t.rhr){ const a = sig && sig.rhrA, df = a ? t.rhr - a : 0; h += recRow("Resting heart rate", Math.round(t.rhr), 'bpm', vsNormal(t.rhr, a, ' bpm'), df >= 5 ? -1 : df <= -3 ? 1 : 0); }
@@ -3033,10 +3108,10 @@ function recTrends(){
   const sigs = days.map(d => dev[d] ? sigOn(d) : null), lastSig = sigs.filter(Boolean).slice(-1)[0], nrm = lastSig ? (k === "hrv" ? lastSig.hrvA : k === "rhr" ? lastSig.rhrA : null) : null;
   const nrmRef = (unit) => nrm ? [{v: Math.round(nrm), name: 'Your normal now: ' + Math.round(nrm) + unit + ' (the 14 days before)'}] : [];
   const slTxt = i => fromWatch[i] ? hm(vals[i]) : vals[i] >= 9 ? '9+ h' : vals[i] < 5 ? 'Under 5 h' : vals[i] + ' h';
-  const C = {
-    ready: {kind: "bar", color: (v, i) => 'var(--' + ["good", "warn", "crit"][rd[i].level] + ')', ymax: 100, ticks: [0, 50, 70, 100], short: v => String(v),
+  const C = {   // readiness bars use the muted status tones (--st-*-m), so a column of bars isn't a wall of colour
+    ready: {kind: "bar", color: (v, i) => 'var(--st-' + ["good", "warn", "bad"][rd[i].level] + '-m)', ymax: 100, ticks: [0, 50, 70, 100], short: v => String(v),
       read: i => ({v: String(vals[i]), n: rd[i].word}), fig: v => String(Math.round(v)), lo: "Lowest", hi: "Highest",
-      keys: [["good", "Ready (70+)"], ["warn", "Go easier (50–69)"], ["crit", "Recovery day"]].map(([c, l]) => '<span><i style="--c:var(--' + c + ')"></i>' + l + '</span>'),
+      keys: [["good", "Ready (70+)"], ["warn", "Go easier (50–69)"], ["bad", "Recovery day"]].map(([c, l]) => '<span><i style="--c:var(--st-' + c + '-m)"></i>' + l + '</span>'),
       aria: "Readiness score for each of the last " + N + " days"},
     sleep: {kind: "bar", color: 'var(--swim)', dim: i => n1(vals[i]) < 7, refs: [{v: SLEEP_GOAL, name: 'Your ' + SLEEP_GOAL + ' h goal'}], short: v => String(n1(v)),
       read: i => ({v: slTxt(i), n: vals[i] >= SLEEP_GOAL ? 'Met your goal' : hmShort(SLEEP_GOAL - vals[i]) + ' short of your goal'}), fig: v => hm(v), lo: "Shortest", hi: "Longest",
@@ -3086,7 +3161,7 @@ function bodyCards(){
   const tg = d7.map(d => fuelFor(p, dayOf(d), d).cal), logged = eatenV.filter(v => v != null);
   const ae = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : null, at = tg.reduce((a, b) => a + b, 0) / 7;
   h += '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Calories · last 7 days</span><span class="r">' + logged.length + ' of 7 days logged</span></div>' +
-    tChart({n: 7, kind: "bar", vals: eatenV, color: (v, i) => v > tg[i] + 150 ? "var(--crit)" : v < tg[i] - 400 ? "var(--warn)" : "var(--good)", refs: [{v: Math.round(at), name: 'Your average target: ' + comma(at) + ' cal'}],
+    tChart({n: 7, kind: "bar", vals: eatenV, color: (v, i) => v > tg[i] + 150 ? "var(--st-bad-m)" : v < tg[i] - 400 ? "var(--st-warn-m)" : "var(--st-good-m)", refs: [{v: Math.round(at), name: 'Your average target: ' + comma(at) + ' cal'}],
       short: v => comma(v), labels: "all", yfmt: v => v >= 1000 ? (Math.round(v / 100) / 10) + 'k' : String(v), xl: d7.map(d => d === TODAY ? 'Today' : DAYS[dow(d)]),
       read: i => eatenV[i] == null ? {v: '–', d: d7[i] === TODAY ? 'Today' : DAYF[dow(d7[i])] + ', ' + fmtD(d7[i]), n: 'Nothing logged'}
         : {v: comma(eatenV[i]), u: 'cal', d: d7[i] === TODAY ? 'Today' : DAYF[dow(d7[i])] + ', ' + fmtD(d7[i]), n: (Math.abs(eatenV[i] - tg[i]) < 50 ? 'Right on' : comma(Math.abs(eatenV[i] - tg[i])) + (eatenV[i] > tg[i] ? ' over' : ' under')) + ' that day\'s target of ' + comma(tg[i])},
@@ -3268,7 +3343,7 @@ function fuelCard(f, extra){
   const mac = (k, a, b, c) => '<div class="mac" style="--mc:var(--' + c + ')"><span>' + k + '</span><b>' + a + '<small> / ' + b + ' g</small></b><div class="bar"><i style="width:' + pc(a, b) + '%"></i></div></div>';
   return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Fuel today</span><span class="r">' + (f.brk ? 'Diet break' : f.cut ? f.deficit + ' cal deficit' : f.gain ? '+' + f.surplus + ' cal to build' : 'Maintenance') + '</span></div>' +
     '<div class="left"><div class="big"><b class="' + (left < 0 ? 'over' : '') + '">' + comma(Math.abs(left)) + '</b><span>' + (left < 0 ? 'calories over' : 'calories left') + '</span></div>' +
-    '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i style="width:' + pc(e.cal, f.cal) + '%' + (left < 0 ? ';background:var(--crit)' : '') + '"></i></div></div>' +
+    '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
     '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' +
     '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + esc(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + esc(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + esc(f.why) : '') : f.why ? ' ' + esc(f.why) : '') + '</p>' +
@@ -4032,6 +4107,59 @@ function readySrcName(){
   const keys = Object.keys(dev || {}).sort(), d = dev && (dev[TODAY] || dev[keys[keys.length - 1]]), s = d && d.source;
   return s === "garmin" ? "Garmin" : DEV_NAME[s] || (s === "sample" ? "Sample" : s === "apple" || s === "health" ? "Apple Health" : garmin.connected ? "Garmin" : "");
 }
+/* Today's rings (Dec 5, Matthew picked style 1, "Monochrome stack", for the corner tile: "I like the design 1 but you can add
+   slight color throughout the app so it can signify if it's good or not"). Three stacked rings: readiness score / 100
+   (outer), last night's sleep / the 7.5 h sleep goal (middle), calories eaten / today's target (inner). Grey rings, each arc washed ~30%
+   toward its status colour, and a small dot in the full readiness colour. Real numbers only: a missing one is "–". */
+const SLEEP_NEED = SLEEP_GOAL;   // the app's sleep goal (7.5 h, as on Recovery)
+function ringsData(){
+  const c = checkins[TODAY], sig = sigOn(TODAY), r = readiness(c, sig), norm = sleepNormal();
+  const wh = sig && sig.sleep_h > 0 ? sig.sleep_h : 0, h = wh || (c && c.sleep_h > 0 ? c.sleep_h : 0);   // no watch night: the check-in's hours
+  const sl = h ? {h, ...sleepSt(h, norm), ci: !wh, dir: wh && norm && Math.abs(h - norm) / norm >= .05 ? (h > norm ? 1 : -1) : 0} : null;
+  let fu = null;
+  try { const day = plan && dayOf(TODAY); if (day){ const f = fuelFor(plan.profile, day, TODAY), e = eaten(TODAY); if (f && f.cal > 0) fu = {eat: e.cal || 0, tgt: f.cal, ...fuelSt(e.cal || 0, f.cal)}; } } catch(e){}
+  return {r, rs: rdySt(r), sl, fu, linked: watchLinked()};
+}
+let ringT0 = null;   // the rings fill once per page load; a re-render mid-fill carries on from where it was
+const RING_G = ["#F2F2F2", "#A8A8AE", "#5E5E66"];
+function ringsDial(S, d, anim){
+  const k = S / 44, o = S / 2, hl = Math.max(1, .75 * k), sw = 3 * k, step = 6 * k, r0 = o - 2 * k, rs = [r0, r0 - step, r0 - 2 * step];
+  const cl = f => Math.max(0, Math.min(.985, f || 0));
+  const fs = [d.r ? d.r.score / 100 : 0, d.sl ? d.sl.h / SLEEP_NEED : 0, d.fu ? d.fu.eat / d.fu.tgt : 0], st = [d.rs, d.sl && d.sl.k, d.fu && d.fu.k];
+  const P = (r, a) => { const t = (a - 90) * Math.PI / 180; return [(o + r * Math.cos(t)).toFixed(2), (o + r * Math.sin(t)).toFixed(2)]; };
+  let g = rs.map(r => '<circle cx="' + o + '" cy="' + o + '" r="' + r.toFixed(2) + '" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="' + hl.toFixed(2) + '"/>').join("");
+  rs.forEach((r, i) => { const f = cl(fs[i]); if (!f) return;
+    g += '<circle class="ga" style="--i:' + i + ';--rb:' + RING_G[i] + ';--rs:' + (st[i] ? ST_C[st[i]] : RING_G[i]) + '" cx="' + o + '" cy="' + o + '" r="' + r.toFixed(2) + '" fill="none" stroke="' + RING_G[i] + '" stroke-width="' + sw.toFixed(2) + '" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (f * 100).toFixed(2) + ' 100" transform="rotate(-90 ' + o + ' ' + o + ')"/>'; });
+  if (d.r && d.rs){ const dr = 1.15 * k, a = 360 * cl(fs[0]) + (sw / 2 + 1.5 * k + dr) / r0 * 180 / Math.PI, pp = P(r0, a);   // the status dot, just past the readiness arc's end, on its track
+    g += '<circle class="gd" cx="' + pp[0] + '" cy="' + pp[1] + '" r="' + dr.toFixed(2) + '" fill="' + ST_C[d.rs] + '"/>'; }
+  return '<svg class="rgd' + (anim ? ' anim' : '') + '" width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '" aria-hidden="true"' + (anim ? ' style="--t:' + anim + 'ms"' : '') + '>' + g + '</svg>';
+}
+const RDY_SHORT = ["Ready", "Easy day", "Recover"];
+function ringsTile(){
+  const d = ringsData(), now = performance.now(); if (ringT0 == null) ringT0 = now;
+  const el = now - ringT0, anim = el < 800 ? -Math.round(el) || -0.001 : 0;   // negative delay: a re-render joins the fill where it was
+  const say = (d.r ? 'Readiness ' + d.r.score + ', ' + d.r.word + '. ' : '') + (d.sl ? 'Sleep ' + (Math.round(d.sl.h * 10) / 10) + ' hours. ' : '') + (d.fu ? 'Fuel ' + Math.round(d.fu.eat / d.fu.tgt * 100) + ' percent. ' : '');
+  if (!d.r && !d.linked && mode !== "sample")
+    return '<button class="dqt drings" type="button" data-act="go" data-scr="set-watch" aria-label="' + esc(say) + 'Connect a watch for readiness">' + ringsDial(44, d, anim) + '<span class="lab rgl">' + ic("watch") + '<span class="ink">Connect</span></span></button>';
+  const lab = d.r ? '<span class="lab rgl">' + (RDY_SHORT[d.r.level] || "Ready") + ' <b>' + d.r.score + '</b></span>' : '<span class="lab rgl">Waiting</span>';
+  return '<button class="dqt drings" type="button" data-act="ringsopen" aria-haspopup="dialog" aria-label="' + esc(say || 'Readiness, waiting for your watch. ') + 'Show today\'s rings">' + ringsDial(44, d, anim) + lab + '</button>';
+}
+function openRings(){
+  closeMenu();
+  const d = ringsData(), n1 = x => Math.round(x * 10) / 10;
+  const row = (i, lab, k, word, val, unit, extra) => '<div class="rgr"><i class="rgdot" style="background:' + RING_G[i] + '"></i><span class="rgt"><span class="l">' + lab + '</span><span class="s' + (k ? ' st-' + k : '') + '">' + word + '</span></span><span class="rgv"><b>' + val + (unit ? '<small>' + unit + '</small>' : '') + '</b>' + (extra || '') + '</span></div>';
+  const go = (i, lab, word, act, scr) => '<button class="rgr rgo" type="button" data-act="' + act + '"' + (scr ? ' data-scr="' + scr + '"' : '') + '><i class="rgdot" style="background:' + RING_G[i] + '"></i><span class="rgt"><span class="l">' + lab + '</span><span class="s ink">' + word + '</span></span><span class="rgv"><b>–</b>' + D_CHEV + '</span></button>';
+  const arw = dir => dir ? '<svg class="rgar" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-label="' + (dir > 0 ? 'more than your normal' : 'less than your normal') + '" role="img">' + (dir > 0 ? '<path d="M6 10V2.5M2.8 5.5 6 2.3l3.2 3.2"/>' : '<path d="M6 2v7.5M2.8 6.5 6 9.7l3.2-3.2"/>') + '</svg>' : '';
+  const fuLeft = d.fu ? d.fu.tgt - d.fu.eat : 0;
+  const rows = (d.r ? row(0, "Readiness", d.rs, esc(d.r.word), d.r.score) : !d.linked && mode !== "sample" ? go(0, "Readiness", "Connect a watch", "ringsgo", "set-watch") : row(0, "Readiness", "", "Waiting for your watch", "–")) +
+    (d.sl ? row(1, "Sleep", d.sl.k, d.sl.ci ? d.sl.w + ' · check-in' : d.sl.w, n1(d.sl.h), "h", arw(d.sl.dir)) : !watchFeeding() && mode === "account" ? go(1, "Sleep", "Add it in a check-in", "ringsci") : row(1, "Sleep", "", "No sleep data yet", "–")) +
+    (d.fu ? row(2, "Fuel", d.fu.k, d.fu.w + '<span class="sr"> · ' + comma(Math.abs(fuLeft)) + (fuLeft < 0 ? ' calories over' : ' calories left') + '</span>', Math.round(d.fu.eat / d.fu.tgt * 100), "%") : row(2, "Fuel", "", "No target today", "–"));
+  const more = document.getElementById("d-ready") ? '<button class="dr rgmore" type="button" data-act="ringsjump"><span class="dgrow">Readiness details</span>' + D_CHEV + '</button>' : '';
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet rings" role="dialog" aria-modal="true" aria-labelledby="rg-h"><div class="rghd"><h2 id="rg-h">Today\'s rings</h2><button class="rgx" type="button" data-act="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12"/></svg></button></div>' +
+    '<div class="rgb">' + ringsDial(112, d, 0) + '<div class="rglg">' + rows + '</div></div>' + more + '</div>';
+  document.body.appendChild(b); const sh = b.querySelector(".sheet"); sh.tabIndex = -1; sh.focus({preventScroll: true});
+}
 /* Today, Dec 5 redesign (Matthew approved the iOS inset-grouped mockup): a big title with the countdown and two quick tiles,
    the session as a deep red hero, then grouped sections. Every action keeps its data-act. */
 function renderToday(){
@@ -4051,13 +4179,8 @@ function renderToday(){
     } else { pct = Math.max(2, Math.min(100, Math.round(w.n / NW * 100))); txt = '<b>Week ' + w.n + '</b> of ' + NW; aria = 'Week ' + w.n + ' of ' + NW + '. Open your plan'; }
     cd = '<button class="dcd" type="button" data-act="gotab" data-tab="plan" aria-label="' + esc(aria) + '"><span>' + txt + D_CHEV + '</span><span class="dbar" aria-hidden="true"><i style="width:' + pct + '%"></i></span></button>';
   }
-  // quick tiles: readiness (jumps to its section) and scan food (camera, then the food log)
-  const rdy = readiness(checkins[TODAY], sigOn(TODAY)), linked = watchLinked();
-  let rt;
-  if (rdy){ const c = 2 * Math.PI * 17, f = Math.max(0, Math.min(100, rdy.score)) / 100;
-    rt = '<button class="dqt" type="button" data-act="rdyjump" aria-label="Readiness ' + rdy.score + ', ' + esc(rdy.word) + '. Show details"><span class="qring"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17" class="dtrack" stroke-width="4"/><circle cx="20" cy="20" r="17" class="dfill rr-fg l' + rdy.level + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 20 20)"/></svg><b>' + rdy.score + '</b></span><span class="lab">' + (["Ready", "Easy day", "Recover"][rdy.level] || "Ready") + '</span></button>'; }
-  else if (!linked && mode !== "sample") rt = '<button class="dqt" type="button" data-act="go" data-scr="set-watch" aria-label="Connect a watch for readiness"><span class="qcirc">' + ic("watch") + '</span><span class="lab">Connect</span></button>';
-  else rt = '<button class="dqt" type="button" data-act="rdyjump" aria-label="Readiness, waiting for your watch"><span class="qring"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="20" cy="20" r="17" class="dtrack" stroke-width="4"/></svg><b>–</b></span><span class="lab">Waiting</span></button>';
+  // quick tiles: today's rings (opens a sheet) and scan food (camera, then the food log)
+  const linked = watchLinked(), rt = ringsTile();   // the rings tile (readiness, sleep, fuel); tap opens Today's rings
   const st = '<label class="dqt dscan" aria-label="Scan food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Scan food</span><input type="file" id="today-scan" class="vh" accept="image/*" capture="environment" aria-label="Scan a food barcode with your camera"></label>';
   const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div><div class="dquick">' + rt + st + '</div></section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
@@ -4076,7 +4199,7 @@ function renderToday(){
   const wt = weights[TODAY], aw7 = avgWeight(TODAY);
   let wskip = null; try { wskip = localStorage.getItem("hy-wskip"); } catch(e){}
   const fuelS = '<section class="ds"><div class="dh"><span>Fuel</span></div><div class="dg"><div class="dp dfuel" data-act="go" data-scr="fuel" role="button" tabindex="0" aria-label="Fuel: ' + comma(Math.abs(left)) + (left < 0 ? ' calories over' : ' calories left') + ', open the food log"><div class="dbig">' + comma(Math.abs(left)) + '<small>' + (left < 0 ? 'cal over' : 'cal left') + '</small></div>' +
-    '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i class="' + (f.cal ? (e.cal / f.cal > 1.05 ? 'st-w' : e.cal / f.cal >= .85 ? 'st-g' : e.cal / f.cal > 0 ? 'st-o' : '') : '') + '" style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
+    '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i class="' + (fuelSt(e.cal, f.cal).k ? 'st-' + fuelSt(e.cal, f.cal).k : '') + '" style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
     '<button class="dr dhair" type="button" data-act="go" data-scr="fuel"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log food</span></button></div></section>';
   const weighS = !wt && wskip !== TODAY && wAsk() ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? aw7.toFixed(1) : "Weight") + '" aria-label="Weight in pounds"><span>lb</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>'
     : wt ? '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + wt + ' lb</span><span class="dsub">Weighed in today</span></span>' + D_CHEV + '</button></div></section>' : '';
@@ -4562,7 +4685,8 @@ const mrow = (name, sub, val, note, frac, color) => '<div class="mrow"><div><spa
 function focusState(all){
   const fm = [0, 0, 0]; all.filter(a => a.date > addDays(TODAY, -30) && a.type === "run").forEach(a => fm[runClass(a)] += a.minutes || 0);
   const ft = fm[0] + fm[1] + fm[2], easyPct = ft ? Math.round(fm[0] / ft * 100) : 0, FN = [["Aerobic", "easy"], ["Threshold", "comfortably hard"], ["Speed", "hard"]], FC = ["var(--long)", "var(--swim)", "var(--work)"];
-  return {ft, rows: FN.map((nm, i) => mrow(nm[0], nm[1], (ft ? Math.round(fm[i] / ft * 100) : 0) + '%', hmin(fm[i]), ft ? fm[i] / ft : 0, FC[i])).join(""),
+  const eK = !ft ? '' : easyPct >= 75 ? 'g' : easyPct >= 60 ? 'o' : 'w';   // the easy share is judged: 75%+ good, 60-74 ok, under 60 warn
+  return {ft, rows: FN.map((nm, i) => mrow(nm[0], nm[1], (i === 0 && eK ? '<span class="sv-' + eK + '">' : '') + (ft ? Math.round(fm[i] / ft * 100) : 0) + '%' + (i === 0 && eK ? '</span>' : ''), hmin(fm[i]), ft ? fm[i] / ft : 0, FC[i])).join(""),
     say: !ft ? 'No runs in the last 30 days.' : easyPct >= 75 ? 'About ' + easyPct + '% easy: right where most coaches want it (around 80%).' : 'Only ' + easyPct + '% easy. Most runners improve faster with around 80% easy and the rest hard. Slow the easy days down.'};
 }
 // grey, blue, green, yellow, red: the order watches use, and blue next to green reads apart where cyan next to green did not
@@ -4632,24 +4756,26 @@ function progressHtml(){
   const runG = ["5k","10k","half","marathon"].includes(p.goal), gk = runG ? p.goal : "half", pred = plan.pred[gk];
   if (!runG && plan.raceDate) h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race day</span><i>›</i></div><div class="pv">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + '<small>days to go</small></div><div class="pf"><span>' + esc(HP.raceName(p)) + '</span><b>' + fmtD(plan.raceDate) + '</b></div></div>';
   else h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race prediction</span><i>›</i></div><div class="pv">' + fmtTime(pred) + '<small>' + RACES[gk].name + '</small></div>' +
-    (p.goalSec && runG ? '<div class="pf"><span>Goal ' + fmtTime(p.goalSec) + '</span><b class="' + (pred <= p.goalSec ? 'up' : 'down') + '">' + (pred <= p.goalSec ? 'On track' : fmtTime(pred - p.goalSec) + ' to go') + '</b></div>' : '<div class="pf"><span>From your recent race and training</span></div>') + '</div>';
+    (p.goalSec && runG ? '<div class="pf"><span>Goal ' + fmtTime(p.goalSec) + '</span><b class="' + (pred <= p.goalSec ? 'up sv-g' : 'down') + '">' + (pred <= p.goalSec ? 'On track' : fmtTime(pred - p.goalSec) + ' to go') + '</b></div>' : '<div class="pf"><span>From your recent race and training</span></div>') + '</div>';
   const pc = (to, icon, title, body, isTab) => '<div class="pc wide" data-act="' + (isTab ? 'tab" data-tab2="' : 'go" data-scr="') + to + '" role="button" tabindex="0"><div class="ph">' + ic(icon) + '<span>' + title + '</span><i>›</i></div>' + body + '</div>';
   // load and fitness
   const st = loadState(acts), fs_ = fitnessSeries(90, acts), F = fitState(fs_);
   h += '<h3 class="pgh">Load and fitness</h3>' +
-    pc("p-load", "dumbbell", "Training load", '<div class="pv">' + st.load7 + '<small>load in the last 7 days</small></div><p class="pk"><b>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
+    pc("p-load", "dumbbell", "Training load", '<div class="pv">' + st.load7 + '<small>load in the last 7 days</small></div><p class="pk"><b' + (st.young || !st.load7 ? '' : ' class="sv-' + (st.ratio > 1.5 ? 'b' : st.ratio > 1.3 ? 'w' : st.ratio >= .8 ? 'g' : 'o') + '"') + '>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
       '<div class="pf"><span>' + st.n7 + (st.n7 === 1 ? ' workout' : ' workouts') + ' · this week vs your last 4</span><b>' + (st.ratio && !st.young ? st.ratio.toFixed(2) + '×' : '–') + '</b></div>') +
-    pc("p-fit", "heart", "Fitness and form", F.figs + '<p class="pk"><b>' + F.say[0] + '.</b> ' + F.say[1] + ' Fitness is ' + (F.trend >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(F.trend)) + ' in 4 weeks.</p>');
+    pc("p-fit", "heart", "Fitness and form", F.figs + '<p class="pk"><b' + ({Fresh: ' class="sv-g"', Tired: ' class="sv-o"', "Very tired": ' class="sv-w"'}[F.say[0]] || '') + '>' + F.say[0] + '.</b> ' + F.say[1] + ' Fitness is ' + (F.trend >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(F.trend)) + ' in 4 weeks.</p>');
   // recovery
   const dk = Object.keys(dev).sort().slice(-1)[0], dv = dk ? dev[dk] : null, sig = dk ? sigOn(dk) : null;
   if (dv){ const nrm = (v, a) => a && v ? 'normal ' + Math.round(a) : '';
-    h += pc("recovery", "heart", "Recovery", '<div class="figs"><div><span>Sleep</span><b>' + (dv.sleep_h ? hm(dv.sleep_h) : '–') + '</b><small>' + (dv.sleep_score != null ? 'score ' + dv.sleep_score : '') + '</small></div><div><span>HRV</span><b>' + (dv.hrv ? Math.round(dv.hrv) + ' ms' : '–') + '</b><small>' + nrm(dv.hrv, sig && sig.hrvA) + '</small></div><div><span>Resting HR</span><b>' + (dv.rhr ? Math.round(dv.rhr) : '–') + '</b><small>' + nrm(dv.rhr, sig && sig.rhrA) + '</small></div></div>' +
+    // status on the value: against your normal, the same 5% band as Today's readiness numbers (HRV higher is better, resting HR lower)
+    const vsN = (v, a, hi) => !v || !a || Math.abs(v - a) / a < .05 ? '' : ((v > a) === hi ? ' class="sv-g"' : ' class="sv-w"'), slK = sleepSt(dv.sleep_h, dk === TODAY ? sleepNormal() : 0).k;
+    h += pc("recovery", "heart", "Recovery", '<div class="figs"><div><span>Sleep</span><b' + (slK ? ' class="sv-' + slK + '"' : '') + '>' + (dv.sleep_h ? hm(dv.sleep_h) : '–') + '</b><small>' + (dv.sleep_score != null ? 'score ' + dv.sleep_score : '') + '</small></div><div><span>HRV</span><b' + vsN(dv.hrv, sig && sig.hrvA, true) + '>' + (dv.hrv ? Math.round(dv.hrv) + ' ms' : '–') + '</b><small>' + nrm(dv.hrv, sig && sig.hrvA) + '</small></div><div><span>Resting HR</span><b' + vsN(dv.rhr, sig && sig.rhrA, false) + '>' + (dv.rhr ? Math.round(dv.rhr) : '–') + '</b><small>' + nrm(dv.rhr, sig && sig.rhrA) + '</small></div></div>' +
       '<div class="pf"><span>From your watch</span><b>' + (dk === TODAY ? 'Today' : shortD(dk)) + '</b></div>', true); }
   // where the time went
   const sumMin = (a, b) => acts.filter(x => x.date > addDays(TODAY, -a) && x.date <= addDays(TODAY, -b)).reduce((t, x) => t + (x.minutes || 0), 0);
   const m30 = sumMin(30, 0), mPrev = sumMin(60, 30), diff = m30 - mPrev, mx = Math.max(1, m30, mPrev), FO = focusState(acts), Z = zoneState(acts);
   h += '<h3 class="pgh">Where your time went · 30 days</h3>' +
-    pc("p-load", "bars", "Training time", '<div class="pv">' + (diff >= 0 ? '+' : '−') + hmin(Math.abs(diff)) + '<small>vs the 30 days before</small></div><div class="mrows">' + mrow("Last 30 days", '', hmin(m30), '', m30 / mx, "var(--accent-2)") + mrow("The 30 days before", '', hmin(mPrev), '', mPrev / mx, "#5B6170") + '</div>') +
+    pc("p-load", "bars", "Training time", '<div class="pv">' + (diff >= 0 ? '+' : '−') + hmin(Math.abs(diff)) + '<small>vs the 30 days before</small></div><div class="mrows">' + mrow("Last 30 days", '', hmin(m30), '', m30 / mx, "#A8A8AE") + mrow("The 30 days before", '', hmin(mPrev), '', mPrev / mx, "#5B6170") + '</div>') +
     pc("p-focus", "gauge", "Running focus", '<div class="mrows">' + FO.rows + '</div><p class="pk">' + FO.say + '</p>') +
     pc("set-hr", "heart", "Heart rate zones", !Z.z ? '<div class="pf"><span>Set your max or threshold heart rate to see time in each zone.</span><b>Set up</b></div>'
       : !Z.zs ? '<div class="pf"><span>No heart rate in your workouts from the last 30 days.</span></div>'
@@ -6455,6 +6581,10 @@ document.addEventListener("click", ev => {
   if (act === "progm"){ progM = a.dataset.k; render(); return; }
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
   if (act === "gotab"){ setTab(a.dataset.tab, true); return; }
+  if (act === "ringsopen"){ openRings(); return; }
+  if (act === "ringsgo"){ closeMenu(); go(a.dataset.scr); return; }
+  if (act === "ringsci"){ closeMenu(); ciForce = !watchFeeding(); render(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
+  if (act === "ringsjump"){ closeMenu(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
   if (act === "rdyjump"){ const el = document.getElementById("d-ready"); if (el){ el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); } return; }
   if (act === "go"){ if (a.dataset.scr === "set-report" && reportView && reportView.sent) reportView = null; go(a.dataset.scr); return; }
   if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = SCR_UP[scr] || null; if (scr === "set-report") reportView = null; go(up); return; }
