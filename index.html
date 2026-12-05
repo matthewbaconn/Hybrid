@@ -415,7 +415,7 @@ button{cursor:pointer}
 
 /* opening animation, "hand-off to header" (Dec 5, option 5): the dark app canvas, the Mileset logo (cream line mark, MILESET,
    "Train for anything.") rises in, then the mark and the wordmark glide into the header's own logo while the tagline and the
-   dark fall away. The moving copies use the header's exact markup and type, scaled up, so they land on it pixel for pixel; a
+   dark falls away as they settle (the dark holds for the first 70% of the glide, so the logo never crosses page text). The moving copies use the header's exact markup and type, scaled up, so they land on it pixel for pixel; a
    white copy fades in over the cream one on the way (opacity only), and at the end the real header logo takes over.
    Only transform and opacity move. Reduced motion: the still logo, then a plain fade. Script: hideSplash() near the end. */
 #splash{position:fixed;inset:0;z-index:100;overflow:hidden;contain:strict}
@@ -6015,7 +6015,7 @@ function hideSplash(){
     const mv = fly(mg, mg.querySelector("svg"), t.m); fly(wg, wg.querySelector("b"), t.w);
     el.querySelectorAll(".hd").forEach(x => x.animate([{opacity: 0}, {opacity: 1}], opt(D * .8, D * .1)));
     el.querySelector(".sp-t span").animate([{opacity: 1}, {opacity: 0}], opt(180));
-    el.querySelector(".sp-bg").animate([{opacity: 1}, {opacity: 0}], opt(380, 120));
+    el.querySelector(".sp-bg").animate([{opacity: 1}, {opacity: 0}], {duration: 180, delay: D * .72, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards"});   // stays dark until the logo has nearly landed, so it never crosses page text
     mv.finished.then(() => { H.classList.remove("sp-on"); el.animate([{opacity: 1}, {opacity: 0}], {duration: 150, fill: "forwards"}).finished.then(done, done); }, done);
     setTimeout(done, D + 600);
   };
