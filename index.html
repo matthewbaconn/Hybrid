@@ -1178,9 +1178,6 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .eg{min-width:0;display:flex;flex-direction:column;gap:8px}
 .tdy .eb{height:28px;display:flex;gap:2px;align-items:flex-end}
 .tdy .eb i{display:block;border-radius:4px;min-width:3px}
-.tdy .eb i.wc,.tdy .eb i.rec{background:rgba(255,255,255,.16)}
-.tdy .eb i.easy{background:rgba(255,255,255,.62)}
-.tdy .eb i.hard{background:rgba(255,255,255,.9)}
 .tdy .eg span{font-size:13px;line-height:16px;color:rgba(255,255,255,.55);text-align:center;white-space:nowrap}
 .tdy .hs{display:grid;margin-top:20px;padding:16px 0;border-top:.5px solid rgba(255,255,255,.12);border-bottom:.5px solid rgba(255,255,255,.12)}
 .tdy .hs3{grid-template-columns:.8fr .8fr 1.7fr}.tdy .hs2{grid-template-columns:1fr 1fr}.tdy .hs1{grid-template-columns:1fr}
@@ -1605,10 +1602,9 @@ body{font-variant-numeric:tabular-nums}
 .tdy .dtm .dsub .tw{color:var(--tcx)}
 .actc h3:before{content:none}
 /* effort bar, softer on the red hero */
-.tdy .eb i.wc,.tdy .eb i.rec{background:rgba(160,175,205,.38)}
-.tdy .eb i.easy{background:var(--z1);opacity:.92}
-.tdy .eb i.tmp{background:var(--z3);opacity:.95}
-.tdy .eb i.hard{background:var(--z4);opacity:1}
+/* each block takes its step's zone (E z1, L z2, M/H z3, T/G z4, I z5); warm-up, cool-down and recoveries sit lower and quieter */
+.tdy .eb i.z1{background:var(--z1)}.tdy .eb i.z2{background:var(--z2)}.tdy .eb i.z3{background:var(--z3)}.tdy .eb i.z4{background:var(--z4)}.tdy .eb i.z5{background:var(--z5)}
+.tdy .eb i.wc,.tdy .eb i.rec{opacity:.5}
 /* readiness ring */
 .rr-fg.l0{stroke:var(--st-good)!important}.rr-fg.l1{stroke:var(--st-warn)!important}.rr-fg.l2{stroke:var(--st-bad)!important}
 
@@ -1620,7 +1616,6 @@ body{font-variant-numeric:tabular-nums}
 .lg-bar i:nth-child(1){background:#48484C!important}.lg-bar i:nth-child(2){background:var(--st-good)!important}.lg-bar i:nth-child(3){background:var(--st-warn)!important}.lg-bar i:nth-child(4){background:var(--st-bad)!important}
 .sess > .chip{background:none!important;padding:0!important;color:var(--tcx,var(--d-t2))!important;font-size:13px;min-height:0;box-shadow:none!important}
 .sess > .chip:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tc,#8E8E93);margin-right:6px;vertical-align:1px}
-.tdy .eb i.easy{opacity:.82}.tdy .eb i.tmp{opacity:.85}.tdy .eb i.hard{opacity:.88}
 .t-workout{--tc:var(--z3)}.t-race{--tc:var(--z5)}.t-long{--tc:var(--z2)}.t-easy{--tc:var(--z1)}
 .dstat.st-g .v,.dstat.st-g .up{color:var(--st-good)}.dstat.st-w .v,.dstat.st-w .up{color:var(--st-warn)}
 .tdy .dbar4 i.st-g{background:var(--st-good)}.tdy .dbar4 i.st-o{background:var(--st-ok)}.tdy .dbar4 i.st-w{background:var(--st-warn)}
@@ -3765,8 +3760,8 @@ function greeting(p, w){
 const D_CHEV = '<svg class="dc" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1 1 6 6-6 6"/></svg>';
 /* The effort bar is drawn only from the session's real steps ([text, miles, pace key]): a warm-up, the main part and a
    cool-down, each as wide as its miles. "6 × 800 m at threshold, 90 s rest" becomes six hard blocks with five easy gaps.
-   Heights say effort. No steps with miles (strength, swim, bike, walk-run, race): no bar, nothing is made up. */
-const EFFORT_H = {E: .7, L: .8, M: .85, H: .9, T: .92, I: 1, G: 1}, EFFORT_NAME = {E: "Easy", L: "Easy", M: "Marathon pace", H: "Half pace", T: "Threshold", I: "Fast", G: "Goal pace"};
+   Heights say effort, colours are the step's zone (--z1 to --z5). No steps with miles (strength, swim, bike, walk-run, race): no bar, nothing is made up. */
+const EFFORT_H = {E: .7, L: .8, M: .85, H: .9, T: .92, I: 1, G: 1}, EFFORT_Z = {E: 1, L: 2, M: 3, H: 3, T: 4, G: 4, I: 5}, EFFORT_NAME = {E: "Easy", L: "Easy", M: "Marathon pace", H: "Half pace", T: "Threshold", I: "Fast", G: "Goal pace"};
 function effortBar(s){
   if (!s || !["easy", "long", "workout"].includes(s.type) || !Array.isArray(s.steps)) return '';
   const st = s.steps.filter(x => Array.isArray(x) && x[1] > 0 && x[2] && EFFORT_H[x[2]]);
@@ -3779,23 +3774,25 @@ function effortBar(s){
     if ((m = /(\d+(?:\.\d+)?)\s*min/.exec(seg))) return Math.max(.04, +m[1] / 10);
     if ((m = /(\d+(?:\.\d+)?)\s*s\b/.exec(seg))) return Math.max(.04, +m[1] / 600);
     return hard * .4; };
-  const ec = k => k === "E" || k === "L" ? "easy" : k === "M" || k === "H" || k === "T" ? "tmp" : "hard";
+  const ec = k => "z" + EFFORT_Z[k];
   let label = "";
   const mainBars = main.map(x => {
     const rp = /^(\d+) × (.+?)(?: at |, | \/ )/.exec(x[0]);
     if (rp && +rp[1] >= 2 && +rp[1] <= 14){
       const n = +rp[1], each = x[1] / n, gap = restMi(x[0], each); if (!label) label = n + " × " + rp[2];
-      let out = ""; for (let k = 0; k < n; k++){ out += blk(each, EFFORT_H[x[2]], ec(x[2])); if (k < n - 1) out += blk(gap, .35, "rec"); }
+      let out = ""; for (let k = 0; k < n; k++){ out += blk(each, EFFORT_H[x[2]], ec(x[2])); if (k < n - 1) out += blk(gap, .35, "rec z1"); }
       return {mi: x[1] + gap * (n - 1), html: out};
     }
     if (!label) label = EFFORT_NAME[x[2]] || "Main";
     return {mi: x[1], html: blk(x[1], EFFORT_H[x[2]], ec(x[2]))};
   });
+  const ks = main.map(x => x[2]).filter((k, j, a) => a.indexOf(k) === j);   // a run that builds (easy, then steady) names both parts
+  if (main.length > 1 && ks.length > 1 && !/ × /.test(label)) label = (EFFORT_NAME[ks[0]] || "Main") + " to " + (EFFORT_NAME[ks[ks.length - 1]] || "").toLowerCase();
   const grp = (mi, html, name) => '<div class="eg" style="flex:' + mi.toFixed(3) + '"><div class="eb">' + html + '</div><span>' + name + '</span></div>';
   let out = '';
-  if (wu.length) out += grp(sum(wu), blk(1, .4, "wc"), "Warm-up");
+  if (wu.length) out += grp(sum(wu), blk(1, .4, "wc z" + EFFORT_Z[wu[0][2]]), "Warm-up");
   out += grp(mainBars.reduce((t, b) => t + b.mi, 0), mainBars.map(b => b.html).join(""), esc(label));
-  if (cd.length) out += grp(sum(cd), blk(1, .4, "wc"), "Cool-down");
+  if (cd.length) out += grp(sum(cd), blk(1, .4, "wc z" + EFFORT_Z[cd[0][2]]), "Cool-down");
   return '<div class="effort" aria-hidden="true">' + out + '</div>';
 }
 function heroTitle(t){ const m = /^(.*?) · ([^·]+)$/.exec(t); return m ? esc(m[1]) + '<span>' + esc(m[2]) + '</span>' : esc(t); }
