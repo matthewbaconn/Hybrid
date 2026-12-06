@@ -5,13 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mileset: AI Coach for Every Endurance Sport + Food Tracking</title>
 <meta name="description" content="Mileset is AI coaching for every endurance sport, from running and triathlon to HYROX, swimming and cycling, plus food tracking and nutrition in one app.">
-<meta name="theme-color" content="#140A0B">
+<meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
 <meta name="facebook-domain-verification" content="vkqqxqwv2vnkh8l40ship1vhwniomr" />
 <meta property="og:title" content="Mileset: AI coaching for every endurance sport, plus food tracking">
 <meta property="og:site_name" content="Mileset">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:description" content="AI coaching for running, triathlon, HYROX, swimming and cycling, plus food tracking and nutrition, in one app.">
-<meta property="og:image" content="https://milesetapp.com/today.jpg">
+<meta property="og:image" content="https://milesetapp.com/og-home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://milesetapp.com/og-home.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="icon.png">
 <link rel="canonical" href="https://milesetapp.com/">
@@ -19,55 +24,58 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
 {"@type":"Organization","@id":"https://milesetapp.com/#organization","name":"Mileset","url":"https://milesetapp.com/","logo":{"@type":"ImageObject","url":"https://milesetapp.com/icon.png"},"sameAs":["https://www.instagram.com/hybrdrunning/"]},
 {"@type":"WebSite","@id":"https://milesetapp.com/#website","name":"Mileset","alternateName":["Mileset app","milesetapp.com"],"url":"https://milesetapp.com/","inLanguage":"en","publisher":{"@id":"https://milesetapp.com/#organization"}},
-{"@type":"WebPage","@id":"https://milesetapp.com/#webpage","url":"https://milesetapp.com/","name":"Mileset: AI Coach for Every Endurance Sport + Food Tracking","isPartOf":{"@id":"https://milesetapp.com/#website"},"about":{"@id":"https://milesetapp.com/#organization"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://milesetapp.com/today.jpg"},"inLanguage":"en"},
+{"@type":"WebPage","@id":"https://milesetapp.com/#webpage","url":"https://milesetapp.com/","name":"Mileset: AI Coach for Every Endurance Sport + Food Tracking","isPartOf":{"@id":"https://milesetapp.com/#website"},"about":{"@id":"https://milesetapp.com/#organization"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://milesetapp.com/og-home.jpg"},"inLanguage":"en"},
 {"@type":"SoftwareApplication","@id":"https://milesetapp.com/#app","name":"Mileset","url":"https://app.milesetapp.com/","description":"AI coaching for every endurance sport (running, triathlon, HYROX, swimming and cycling) plus food tracking and nutrition.","applicationCategory":"HealthApplication","operatingSystem":"Web","publisher":{"@id":"https://milesetapp.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Dec 3, 2026 full-screen pass (Matthew: "Look at Strava site and notice how it takes up the whole screen on a computer,
-edit mine so it is like that too and is interactive"). Edge to edge, a two-panel first screen, a sample week that changes
-with the goal you pick, sticky How it works. One family: Archivo (self-hosted subset). The app's session colors on a
-warm near-black with Mileset maroon and red. No green, no orange with purple. Copy and SEO text from the Dec 2 redesign. */
+/* Dec 6, 2026: the site takes the app's new look (Dec 5 redesign and light mode). Dark #0A0B0F by default, light on a light phone
+or laptop (prefers-color-scheme). Instrument Sans for text and titles, Archivo for numbers, both self-hosted subsets. Cards sit
+on #1A1A1C with a faint inner edge, the workout colours are the app's muted ones, and red is only for actions. No green, no
+orange. Layout from Dec 3: edge to edge, a two-panel first screen, a sample week that changes with the goal you pick. */
+@font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{--bg:#140A0B;--raise:#1E1314;--line:#3A2626;--ink:#F7EFEE;--muted:#BCA9A7;--maroon:#800000;--red:#BE383E;--hot:#FF6B6F;--pink:#FBE3E2;
---easy:#22D3EE;--work:#FACC15;--lift:#FF6FB5;--other:#60A5FA;--long:#FF9A9D;
---g:clamp(20px,3.6vw,64px);--navh:68px;--sans:"Archivo","Helvetica Neue",Arial,sans-serif}
+:root{color-scheme:dark light;--bg:#0A0B0F;--panel:#101116;--raise:#1A1A1C;--raise2:#242427;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.2);--ink:#F5F6FA;--muted:#8E8E93;
+--maroon:#800000;--red:#BE383E;--tint:#E8545A;--soft:#2A1213;--glow:rgba(190,56,62,.2);--ring:inset 0 0 0 1px rgba(255,255,255,.05);--navbg:rgba(10,11,15,.88);
+--easy:#7F93B2;--work:#C9A45C;--lift:#8F9BAD;--other:#B2BAC6;--long:#A596C9;
+--g:clamp(20px,3.6vw,64px);--navh:68px;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--num:"Archivo",system-ui,sans-serif}
+@media (prefers-color-scheme:light){:root{--bg:#F3F3F5;--panel:#E9E9ED;--raise:#FFFFFF;--raise2:#F3F3F5;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--ink:#1B1B1F;--muted:#5E5E63;
+--soft:#FBEAEA;--tint:#B02A30;--glow:rgba(190,56,62,.12);--ring:0 0 0 1px rgba(0,0,0,.06);--navbg:rgba(243,243,245,.9)}}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--navh) + 12px);scrollbar-color:var(--line) var(--bg);color-scheme:dark}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--navh) + 12px)}
 ::selection{background:var(--red);color:#fff}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--sans);font-stretch:100%;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
-input,textarea,select{caret-color:var(--hot)}
+input,textarea,select{caret-color:var(--tint)}
 img{max-width:100%;display:block}
 .wrap{padding-inline:var(--g)}
-:focus-visible{outline:2px solid var(--hot);outline-offset:3px;border-radius:4px}
+:focus-visible{outline:2px solid var(--tint);outline-offset:3px;border-radius:4px}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-h1,h2,h3{font-stretch:62%;font-weight:900;letter-spacing:-.005em;word-spacing:.12em;margin:0;text-wrap:balance}
-h2{font-size:clamp(44px,6.4vw,112px);line-height:.9}
-h3{font-size:clamp(24px,1.9vw,30px);line-height:1.05}
+h1,h2,h3{font-weight:700;letter-spacing:-.04em;margin:0;text-wrap:balance}
+h2{font-size:clamp(36px,5vw,76px);line-height:1}
+h3{font-size:clamp(22px,1.8vw,28px);line-height:1.1;letter-spacing:-.03em}
 p{margin:0;text-wrap:pretty}
-.dot::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:10px;vertical-align:.18em}
+.dot::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:10px;vertical-align:.14em}
 section{border-top:1px solid var(--line)}
+.num,.day .bar span,.spots strong{font-family:var(--num);font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:999px;border:0;font:700 16px/1 var(--sans);font-stretch:100%;text-decoration:none;cursor:pointer;transition:background .15s,box-shadow .15s,transform .08s}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:999px;border:0;font:600 16px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,box-shadow .15s,transform .08s}
 .btn:active{transform:scale(.97)}
-.btn.go{background:var(--red);color:#fff}
-.btn.go:hover{background:#d2444a}
-.btn.quiet{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.go{background:linear-gradient(160deg,#BE383E,#800000);color:#fff;box-shadow:0 10px 24px -12px rgba(128,0,0,.8)}
+.btn.go:hover{background:linear-gradient(160deg,#CB4046,#8E0A0A)}
+.btn.quiet{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line2)}
 .btn.quiet:hover{box-shadow:inset 0 0 0 1.5px var(--muted)}
-.btn.light{background:var(--ink);color:var(--maroon)}
-.btn.light:hover{background:#fff}
 .btn.sm{min-height:42px;padding:0 18px;font-size:15px}
 
-.nav{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid transparent;transition:border-color .2s}
+.nav{position:sticky;top:0;z-index:30;background:var(--navbg);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
 .nav.scrolled{border-bottom-color:var(--line)}
 .nav .wrap{display:flex;align-items:center;gap:28px;height:var(--navh)}
-.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-stretch:125%;font-size:19px;letter-spacing:.08em}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 18px/1 var(--num);font-stretch:125%;letter-spacing:.08em}
 .mark img{width:32px;height:32px;border-radius:8px}
 .links{display:flex;gap:4px;margin-right:auto}
-.links a{padding:10px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:600;font-size:15px}
+.links a{padding:10px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500;font-size:15px}
 .links a:hover{color:var(--ink)}
-.menubtn{display:none;width:44px;height:44px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer;place-items:center;padding:0}
+.menubtn{display:none;width:44px;height:44px;border-radius:999px;border:1.5px solid var(--line2);background:none;color:var(--ink);cursor:pointer;place-items:center;padding:0}
 .menubtn svg,.ap-x svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .menubtn .x,.menubtn[aria-expanded="true"] .bars{display:none}
 .menubtn[aria-expanded="true"] .x{display:block}
@@ -81,33 +89,33 @@ section{border-top:1px solid var(--line)}
 .links a:last-child{border-bottom:0}
 }
 .btn .short{display:none}
-@media (max-width:520px){.mark{font-size:16px;letter-spacing:.05em}.mark img{width:30px;height:30px}.btn .long{display:none}.btn .short{display:inline}.nav .btn.sm{padding:0 16px}.hero .ctas .btn{flex:1 1 100%}}
+@media (max-width:520px){.mark{font-size:15px;letter-spacing:.05em}.mark img{width:30px;height:30px}.btn .long{display:none}.btn .short{display:inline}.nav .btn.sm{padding:0 16px}.hero .ctas .btn{flex:1 1 100%}}
 @media (max-width:350px){.mark span{display:none}}
 
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:calc(100svh - var(--navh));border:0}
 .hero .copy{display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vh,96px) var(--g)}
-.hero h1{font-size:clamp(46px,7.6vw,168px);line-height:.86;letter-spacing:-.01em;margin-bottom:clamp(24px,4vh,40px)}
+.hero h1{font-size:clamp(44px,6.6vw,128px);line-height:.96;letter-spacing:-.045em;margin-bottom:clamp(24px,4vh,40px)}
 .hero h1 span{display:block}
 .hero .lead{font-size:clamp(18px,1.45vw,22px);line-height:1.5;color:var(--muted);max-width:31em;margin:0 0 32px}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .spots{margin-top:24px;font-size:15px;color:var(--muted);max-width:32em}
-.spots strong{color:var(--ink);font-weight:700}
-.week{margin:0;background:var(--maroon);color:#fff;display:flex;flex-direction:column;padding:clamp(28px,5vh,56px) var(--g) clamp(24px,4vh,44px)}
+.spots strong{color:var(--ink);font-weight:500}
+.week{margin:0;background:radial-gradient(90% 55% at 85% 110%,var(--glow),transparent 70%),var(--panel);display:flex;flex-direction:column;padding:clamp(28px,5vh,56px) var(--g) clamp(24px,4vh,44px)}
 .pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:clamp(20px,4vh,40px)}
-.pick span{font-size:15px;color:var(--pink);margin-right:4px;white-space:nowrap;flex:none}
-.pick button{font:600 15px/1 var(--sans);font-stretch:100%;color:#fff;background:none;border:1.5px solid rgba(255,255,255,.34);border-radius:999px;padding:10px 15px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
-.pick button:hover{border-color:#fff}
-.pick button[aria-pressed="true"]{background:#fff;color:var(--maroon);border-color:#fff}
+.pick span{font-size:15px;color:var(--muted);margin-right:4px;white-space:nowrap;flex:none}
+.pick button{font:500 15px/1 var(--sans);color:var(--ink);background:none;border:1.5px solid var(--line2);border-radius:999px;padding:10px 15px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.pick button:hover{border-color:var(--muted)}
+.pick button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .days{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;flex:1;min-height:340px;align-items:end}
 .day{display:grid;grid-template-rows:1fr auto;height:100%;gap:12px}
-.day .bar{align-self:end;height:calc(var(--m) / 60 * 100%);min-height:6px;border-radius:14px 14px 4px 4px;background:var(--c);transform-origin:bottom;padding:14px 7px;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--bg);overflow:hidden}
-.day .bar b{font-weight:800;font-stretch:62%;font-size:clamp(15px,1.25vw,20px);line-height:1.05;letter-spacing:-.01em;word-spacing:.12em}
-.day .bar span{font-size:13px;font-weight:600;margin-top:4px;opacity:.8}
-.day.rest .bar{background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.34);color:var(--pink);height:22%}
-.day .dn{position:relative;font-weight:700;font-size:14px;color:var(--pink);text-align:center}
-.day.today .dn{color:#fff}
-.day.today .dn::after{content:"";position:absolute;left:50%;top:100%;width:6px;height:6px;border-radius:50%;background:#fff;margin:4px 0 0 -3px}
-.week figcaption{margin-top:28px;font-size:14.5px;color:var(--pink);min-height:3em}
+.day .bar{align-self:end;height:calc(var(--m) / 60 * 100%);min-height:6px;border-radius:12px;background:var(--c);transform-origin:bottom;padding:14px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#0A0B0F;overflow:hidden}
+.day .bar b{font-weight:700;font-size:clamp(15px,1.2vw,19px);line-height:1.1;letter-spacing:-.02em}
+.day .bar span{font-size:13px;margin-top:4px;opacity:.78}
+.day.rest .bar{background:none;box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--muted);height:22%}
+.day .dn{position:relative;font-weight:600;font-size:14px;color:var(--muted);text-align:center}
+.day.today .dn{color:var(--ink)}
+.day.today .dn::after{content:"";position:absolute;left:50%;top:100%;width:6px;height:6px;border-radius:50%;background:var(--ink);margin:4px 0 0 -3px}
+.week figcaption{margin-top:28px;font-size:14.5px;color:var(--muted);min-height:3em}
 @media (prefers-reduced-motion:no-preference){
 .days.go .bar{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 60ms + 80ms)}
 @keyframes rise{from{transform:scaleY(0)}to{transform:none}}
@@ -120,7 +128,7 @@ section{border-top:1px solid var(--line)}
 .day{grid-template-rows:none;grid-template-columns:44px 1fr;align-items:center;gap:12px}
 .day .dn{order:-1;text-align:left}
 .day.today .dn::after{position:static;display:inline-block;margin:0 0 2px 6px;vertical-align:middle}
-.day .bar{height:auto;width:calc(var(--m) / 60 * 100%);min-width:150px;border-radius:4px 14px 14px 4px;padding:11px 14px;flex-direction:row;align-items:baseline;text-align:left;gap:8px;transform-origin:left}
+.day .bar{height:auto;width:calc(var(--m) / 60 * 100%);min-width:150px;border-radius:6px 14px 14px 6px;padding:11px 14px;flex-direction:row;align-items:baseline;text-align:left;gap:8px;transform-origin:left}
 .day .bar b{font-size:17px;white-space:nowrap}
 .day .bar span{margin:0}
 .day.rest .bar{width:150px;height:auto}
@@ -134,53 +142,63 @@ section{border-top:1px solid var(--line)}
 .goals .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 48px;margin-bottom:clamp(36px,6vh,64px)}
 .goals .sub{color:var(--muted);max-width:30em;font-size:18px}
 .groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px clamp(24px,3vw,56px)}
-.group h3{font-size:16px;font-stretch:100%;font-weight:700;color:var(--muted);margin-bottom:10px;letter-spacing:0}
+.group h3{font-size:16px;font-weight:600;color:var(--muted);margin-bottom:10px;letter-spacing:0}
 .group ul{list-style:none;margin:0;padding:0}
-.group a{display:block;padding:8px 0;text-decoration:none;font-weight:900;font-stretch:62%;word-spacing:.12em;font-size:clamp(28px,2.6vw,46px);line-height:1.02;border-bottom:1px solid var(--line);transition:color .15s,padding .2s}
-.group a:hover{color:var(--c);padding-left:10px}
+.group a{display:block;padding:9px 0;text-decoration:none;font-weight:700;letter-spacing:-.035em;font-size:clamp(26px,2.3vw,38px);line-height:1.05;border-bottom:1px solid var(--line);transition:color .15s,padding .2s}
+.group a:hover{color:var(--muted);padding-left:10px}
 .compare{margin-top:clamp(36px,6vh,56px);font-size:15px;color:var(--muted);max-width:60em}
 .compare a{color:var(--ink);text-underline-offset:3px}
 @media (max-width:1000px){.groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:520px){.groups{grid-template-columns:1fr;gap:30px}.group a{font-size:30px}}
+@media (max-width:520px){.groups{grid-template-columns:1fr;gap:30px}.group a{font-size:28px}}
 
 .how{position:relative}
 .tabs{position:sticky;top:var(--navh);z-index:10;display:flex;gap:clamp(4px,2vw,32px);padding:0 var(--g);background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs a{flex:none;display:flex;align-items:center;height:58px;padding:0 6px;text-decoration:none;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
-.tabs a.on{color:var(--ink);border-bottom-color:var(--c)}
+.tabs a{flex:none;display:flex;align-items:center;height:58px;padding:0 6px;text-decoration:none;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
+.tabs a.on{color:var(--ink);border-bottom-color:var(--ink)}
 .tabs a:hover{color:var(--ink)}
 .feat{display:grid;grid-template-columns:1fr;gap:36px;padding:52px var(--g)}
 .feat + .feat{border-top:1px solid var(--line)}
 .feat .copy p{color:var(--muted);margin:20px 0 22px;max-width:31em;font-size:18px}
-.feat h2{font-size:clamp(40px,5.2vw,92px)}
+.feat h2{font-size:clamp(34px,4.4vw,68px)}
 .ticks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .ticks li{padding-left:26px;position:relative}
 .ticks li::before{content:"";position:absolute;left:3px;top:.42em;width:5px;height:10px;border:solid var(--c);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-.screen{position:relative;justify-self:center;width:min(290px,74vw);border-radius:50px;padding:8px;background:#0b0708;box-shadow:inset 0 0 0 1.5px #6b5455,inset 0 0 0 4px #0b0708,0 60px 90px -40px #000,0 24px 60px -30px rgba(190,56,62,.45)}
-.screen::before,.screen::after{content:"";position:absolute;width:3px;border-radius:3px;background:#4a3839}.screen::before{left:-2px;top:20%;height:58px}.screen::after{right:-2px;top:26%;height:88px}
+.screen{position:relative;justify-self:center;width:min(290px,74vw);border-radius:50px;padding:8px;background:#0b0c0f;box-shadow:inset 0 0 0 1.5px #4a4b50,inset 0 0 0 4px #0b0c0f,0 60px 90px -40px rgba(0,0,0,.7),0 24px 60px -30px rgba(190,56,62,.5)}
+.screen::before,.screen::after{content:"";position:absolute;width:3px;border-radius:3px;background:#3a3b40}.screen::before{left:-2px;top:20%;height:58px}.screen::after{right:-2px;top:26%;height:88px}
 .screen img{border-radius:42px;width:100%;height:auto;aspect-ratio:640/1385;background:var(--raise)}
 @media (min-width:1001px){
 .how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .tabs{grid-column:1/-1}
-.how::after{content:"";grid-column:2;grid-row:2/span 4;background:var(--maroon)}
+.how::after{content:"";grid-column:2;grid-row:2/span 4;background:radial-gradient(70% 45% at 50% 62%,var(--glow),transparent 72%),var(--panel)}
 .feat{display:contents}
 .feat + .feat .copy{border-top:1px solid var(--line)}
 .feat .copy{grid-column:1;min-height:calc(100svh - var(--navh) - 58px);display:flex;flex-direction:column;justify-content:center;padding:64px var(--g)}
-.feat .screen{grid-column:2;grid-row:2/span 4;align-self:start;position:sticky;top:calc(var(--navh) + 58px + (100svh - var(--navh) - 58px - min(320px,(100svh - 220px) / 2.18) * 2.18) / 2);z-index:1;width:min(320px,calc((100svh - 220px) / 2.18));opacity:0;transform:scale(.97);transition:opacity .45s,transform .45s}
+.feat .screen{grid-column:2;grid-row:2/span 4;align-self:start;position:sticky;top:calc(var(--navh) + 58px + (100svh - var(--navh) - 58px - min(320px,(100svh - 220px) / 2.18) * 2.18) / 2);z-index:1;width:min(320px,calc((100svh - 220px) / 2.18));opacity:0;transform:translateY(24px) scale(.985);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
 .feat .screen.on{opacity:1;transform:none}
 }
 @media (min-width:1001px) and (prefers-reduced-motion:reduce){.feat .screen{transition:none;transform:none}}
+
+.new{padding:clamp(64px,10vh,120px) var(--g)}
+.new h2{max-width:11em;margin-bottom:clamp(32px,5vh,56px)}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cards li{background:var(--raise);border-radius:14px;box-shadow:var(--ring);overflow:hidden;display:flex;flex-direction:column}
+.cards img{width:100%;height:auto;aspect-ratio:5/4;background:var(--panel)}
+.cards div{padding:22px 24px 28px}
+.cards h3{margin-bottom:8px}
+.cards p{color:var(--muted);font-size:16.5px}
+@media (max-width:900px){.cards{grid-template-columns:1fr;max-width:520px}}
 
 .skip{padding:clamp(64px,10vh,120px) 0 clamp(40px,6vh,72px)}
 .skip h2{max-width:10em;margin-bottom:clamp(32px,5vh,56px)}
 .skip ul{list-style:none;margin:0;padding:0}
 .skip li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 56px;padding:28px 0;border-top:1px solid var(--line);align-items:baseline}
-.skip li h3{font-size:clamp(28px,3vw,52px)}
+.skip li h3{font-size:clamp(26px,2.8vw,44px)}
 .skip li p{color:var(--muted);max-width:34em;font-size:18px}
 @media (max-width:760px){.skip li{grid-template-columns:1fr}}
 
-.sync{padding:clamp(56px,8vh,96px) var(--g);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
-.sync h2{font-size:clamp(38px,4.6vw,80px);margin-bottom:18px}
+.sync{padding:clamp(56px,8vh,96px) var(--g);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+.sync h2{font-size:clamp(34px,4.2vw,64px);margin-bottom:18px}
 .sync p{color:var(--muted);max-width:32em;font-size:18px}
 .badges{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .gbn{display:inline-flex;align-items:center;gap:7px;background:#000;border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:0 12px;height:34px}
@@ -190,22 +208,30 @@ section{border-top:1px solid var(--line)}
 .ww{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:26px 0 0;font-size:14px;color:var(--muted)}
 .ww img{display:block;width:auto;height:14px}.ww .ww-s{height:15px}.ww .ww-w{height:16px}.ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
-.also-sync{margin-top:16px;color:var(--muted);font-size:15px}
+@media (prefers-color-scheme:light){.ww{color:#8E8E93;background:#0A0B0F;border-radius:12px;padding:12px 18px;width:fit-content;max-width:100%}}
+.logos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:26px;padding:14px 20px;width:fit-content;max-width:100%;background:#0A0B0F;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+.logos img{display:block;width:auto;height:15px}.logos img.lg{height:40px;margin:-12px -10px;mix-blend-mode:screen}.logos img:last-child{height:16px}
+.clist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.clist li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 18px;padding:15px 0;border-bottom:1px solid var(--line)}
+.clist b{font-weight:700;letter-spacing:-.02em}.clist span{color:var(--muted);font-size:16.5px}
+.soon{margin-top:14px;color:var(--muted);font-size:15px}
+.connart{grid-column:1/-1;width:100%;height:auto;border-radius:14px;box-shadow:var(--ring);aspect-ratio:1200/630}
+@media (max-width:520px){.clist li{grid-template-columns:1fr}}
 @media (max-width:860px){.sync{grid-template-columns:1fr;gap:24px}}
 
-.amb{background:var(--maroon);color:#fff;padding:clamp(64px,10vh,120px) var(--g);border:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,96px)}
+.amb{background:radial-gradient(60% 80% at 0% 0%,var(--glow),transparent 70%),var(--panel);padding:clamp(64px,10vh,120px) var(--g);border:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,96px)}
 .amb h2{margin-bottom:22px}
-.amb .intro{font-size:clamp(18px,1.45vw,22px);line-height:1.5;color:var(--pink);max-width:28em}
+.amb .intro{font-size:clamp(18px,1.45vw,22px);line-height:1.5;color:var(--muted);max-width:28em}
 .amb .terms{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:36px 0}
-.amb h3{font-size:24px;margin-bottom:10px}
-.amb .terms ul{margin:0;padding-left:18px;color:var(--pink);font-size:16px}
+.amb h3{font-size:22px;margin-bottom:10px}
+.amb .terms ul{margin:0;padding-left:18px;color:var(--muted);font-size:16px}
 .amb .terms li{margin-bottom:6px}
 .wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:center}
-.slot{aspect-ratio:4/5;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.14);display:flex;align-items:flex-end;padding:16px;font-weight:700;font-size:14px;color:rgba(255,255,255,.72)}
+.slot{aspect-ratio:4/5;border-radius:14px;background:var(--raise);box-shadow:var(--ring);display:flex;align-items:flex-end;padding:16px;font-weight:600;font-size:14px;color:var(--muted)}
 .slot:not(.taken){align-items:center;justify-content:center}
-.slot.taken{border:0;background:#5e0000;color:#fff;font-size:20px;font-stretch:75%;font-weight:800}
-.slot.taken small{display:block;font-size:13px;font-weight:500;font-stretch:100%;color:var(--pink);margin-top:2px}
-.wall-note{grid-column:1/-1;margin-top:6px;color:var(--pink);font-size:15px}
+.slot.taken{background:var(--raise2);color:var(--ink);font-size:20px;letter-spacing:-.02em;flex-direction:column;align-items:flex-start;justify-content:flex-end}
+.slot.taken small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:2px;letter-spacing:0}
+.wall-note{grid-column:1/-1;margin-top:6px;color:var(--muted);font-size:15px}
 @media (max-width:860px){.amb{grid-template-columns:1fr}}
 @media (max-width:480px){.amb .terms{grid-template-columns:1fr}.wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -214,7 +240,7 @@ section{border-top:1px solid var(--line)}
 .partners .intro{color:var(--muted);font-size:18px;max-width:30em;margin-bottom:28px}
 .plist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .plist li{padding:20px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;color:var(--muted);font-size:18px}
-.plist li b{color:var(--ink);font-weight:700}
+.plist li b{color:var(--ink);font-weight:600}
 .plist a{text-decoration:none}
 @media (max-width:860px){.partners{grid-template-columns:1fr;gap:28px}}
 
@@ -223,14 +249,15 @@ section{border-top:1px solid var(--line)}
 .why p{color:var(--muted);font-size:19px;max-width:34em}
 .why p + p{margin-top:16px}
 .why a{color:var(--ink)}
-.promises{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;max-width:44em}
-.promises b{display:block;font-weight:800;font-stretch:75%;font-size:22px;color:var(--ink);margin-bottom:4px}
+.promises{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:36px;max-width:44em}
+.promises div{background:var(--raise);border-radius:14px;box-shadow:var(--ring);padding:20px 22px}
+.promises b{display:block;font-weight:700;letter-spacing:-.02em;font-size:20px;color:var(--ink);margin-bottom:4px}
 .promises span{font-size:15.5px;color:var(--muted)}
 @media (max-width:860px){.why{grid-template-columns:1fr;gap:20px}.why h2{position:static}}
 @media (max-width:480px){.promises{grid-template-columns:1fr}}
 
-.final{min-height:min(100svh,880px);display:flex;flex-direction:column;justify-content:center;padding:96px var(--g)}
-.final h2{font-size:clamp(60px,11vw,232px);line-height:.84;margin-bottom:32px;max-width:9em}
+.final{min-height:min(100svh,880px);display:flex;flex-direction:column;justify-content:center;padding:96px var(--g);background:radial-gradient(70% 60% at 85% 100%,var(--glow),transparent 70%)}
+.final h2{font-size:clamp(52px,9.4vw,176px);line-height:.92;letter-spacing:-.05em;margin-bottom:32px;max-width:9em}
 .final p{color:var(--muted);margin-bottom:30px;font-size:19px}
 .final .ctas{display:flex;flex-wrap:wrap;gap:12px}
 @media (max-width:520px){.final{min-height:0}.final .ctas{flex-direction:column}.final .ctas .btn{width:100%}}
@@ -238,6 +265,7 @@ section{border-top:1px solid var(--line)}
 footer{padding:44px var(--g) calc(44px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--muted);font-size:14px;display:grid;grid-template-columns:auto 1fr;gap:28px}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 22px}
 footer a{text-decoration:none}
+footer nav a{display:inline-block;padding:4px 0}
 footer a:hover{color:var(--ink)}
 @media (max-width:640px){footer{grid-template-columns:1fr}}
 </style>
@@ -266,7 +294,7 @@ footer a:hover{color:var(--ink)}
   <a class="btn go" id="herogo" href="https://app.milesetapp.com/?src=home&amp;go=plan">Build my free plan</a>
   <a class="btn quiet" href="#how">See how it works</a>
  </div>
- <p class="ww"><span>Works with</span><img class="ww-s" src="https://app.milesetapp.com/brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37" loading="lazy"><img class="ww-g" src="https://app.milesetapp.com/brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290" loading="lazy"><img class="ww-w" src="https://app.milesetapp.com/brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32" loading="lazy"><b>Oura</b></p>
+ <p class="ww"><span>Works with</span><img class="ww-s" src="https://app.milesetapp.com/brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37" loading="lazy"><img class="ww-g" src="https://app.milesetapp.com/brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290" loading="lazy"><img class="ww-w" src="https://app.milesetapp.com/brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32" loading="lazy"><b>Oura</b><b>Apple Health</b></p>
  <p class="spots" id="founding">Free for life for the first 100 members, including anything paid we add later. <strong id="fspots">Spots are limited.</strong> Ends Jan 1, 2027.</p>
  </div>
  <figure class="week" aria-labelledby="week-cap">
@@ -276,7 +304,7 @@ footer a:hover{color:var(--ink)}
  <ol class="days go" id="days" aria-live="polite">
   <li class="day today" style="--i:0;--m:31;--c:var(--easy)"><div class="bar"><b>Easy run</b><span>3 mi</span></div><span class="dn">Mon</span></li>
   <li class="day" style="--i:1;--m:45;--c:var(--lift)"><div class="bar"><b>Lower body</b><span>45 min</span></div><span class="dn">Tue</span></li>
-  <li class="day" style="--i:2;--m:40;--c:var(--work)"><div class="bar"><b>6×400 m</b><span>40 min</span></div><span class="dn">Wed</span></li>
+  <li class="day" style="--i:2;--m:40;--c:var(--work)"><div class="bar"><b>6×400&nbsp;m</b><span>40 min</span></div><span class="dn">Wed</span></li>
   <li class="day" style="--i:3;--m:60;--c:var(--other)"><div class="bar"><b>Pickleball</b><span>counts</span></div><span class="dn">Thu</span></li>
   <li class="day rest" style="--i:4;--m:10"><div class="bar"><b>Rest</b></div><span class="dn">Fri</span></li>
   <li class="day" style="--i:5;--m:58;--c:var(--long)"><div class="bar"><b>Long run</b><span>5 mi</span></div><span class="dn">Sat</span></li>
@@ -307,7 +335,7 @@ footer a:hover{color:var(--ink)}
   </ul></div>
   <div class="group" style="--c:var(--work)"><h3 class="dot">HYROX and triathlon</h3><ul>
   <li><a href="https://app.milesetapp.com/?src=home-goal&amp;goal=hyrox&amp;go=plan">HYROX</a></li>
-  <li><a href="https://app.milesetapp.com/?src=home-goal&amp;goal=tri_sprint&amp;go=plan">Sprint and Olympic tri</a></li>
+  <li><a href="https://app.milesetapp.com/?src=home-goal&amp;goal=tri_sprint&amp;go=plan">Sprint and Olympic&nbsp;tri</a></li>
   <li><a href="https://app.milesetapp.com/?src=home-goal&amp;goal=tri_half&amp;go=plan">70.3 and 140.6</a></li>
   </ul></div>
   <div class="group" style="--c:var(--other)"><h3 class="dot">Swim and bike</h3><ul>
@@ -333,7 +361,7 @@ footer a:hover{color:var(--ink)}
   <li>Paces and targets from your own fitness</li>
   </ul>
  </div>
- <div class="screen on"><img src="today.webp" alt="The Mileset Today tab: 84 days to a half marathon and today's 3-mile easy run with its pace" width="640" height="1385" loading="lazy" decoding="async"></div>
+ <div class="screen on"><picture><source media="(prefers-color-scheme: light)" srcset="today-light.webp" type="image/webp"><img src="today.webp" alt="The Mileset Today tab: 84 days to a half marathon and today's 3-mile easy run with its pace" width="640" height="1385" loading="lazy" decoding="async"></picture></div>
  </article>
  <article class="feat" style="--c:var(--other)">
  <div class="copy" id="recovery">
@@ -342,20 +370,21 @@ footer a:hover{color:var(--ink)}
   <ul class="ticks">
   <li>Readiness, sleep and soreness at a glance</li>
   <li>Hard sessions move when you need a lighter day</li>
+  <li>Wear two trackers? Pick which one sets your sleep and recovery</li>
   </ul>
  </div>
- <div class="screen"><img src="recovery.webp" alt="The Recovery screen with readiness, sleep and legs" width="640" height="1385" loading="lazy" decoding="async"></div>
+ <div class="screen"><picture><source media="(prefers-color-scheme: light)" srcset="recovery-light.webp" type="image/webp"><img src="recovery.webp" alt="The Recovery screen with readiness, sleep and legs" width="640" height="1385" loading="lazy" decoding="async"></picture></div>
  </article>
  <article class="feat" style="--c:var(--work)">
  <div class="copy" id="nutrition">
   <h2>Food targets that move with your training.</h2>
-  <p>Your calories start from your height, weight, age and how active your day is, then add what you burn in workouts. Snap a photo or scan a barcode to log a meal.</p>
+  <p>Your calories start from your height, weight, age and how active your day is, then add what you burn in workouts. Snap a photo or scan a barcode to log a meal, and the Food tab shows what you've eaten and what's left.</p>
   <ul class="ticks">
   <li>Lose, maintain or gain, at a safe pace</li>
   <li>Race fueling plans and meal prep with a grocery list</li>
   </ul>
  </div>
- <div class="screen"><img src="fuel.webp" alt="The Fuel screen with calories and macros left today" width="640" height="1385" loading="lazy" decoding="async"></div>
+ <div class="screen"><picture><source media="(prefers-color-scheme: light)" srcset="fuel-light.webp" type="image/webp"><img src="fuel.webp" alt="The Food tab with calories and macros left today, the last 7 days and an Add food button" width="640" height="1385" loading="lazy" decoding="async"></picture></div>
  </article>
  <article class="feat" style="--c:var(--lift)">
  <div class="copy" id="plan">
@@ -366,8 +395,18 @@ footer a:hover{color:var(--ink)}
   <li>Treadmill or outside, picked per run</li>
   </ul>
  </div>
- <div class="screen"><img src="plan.webp" alt="The Plan tab: week 1 of a half marathon plan with 15 miles, 4 runs and 2 lifts, and today's easy run" width="640" height="1385" loading="lazy" decoding="async"></div>
+ <div class="screen"><picture><source media="(prefers-color-scheme: light)" srcset="plan-light.webp" type="image/webp"><img src="plan.webp" alt="The Plan tab: week 1 of a half marathon plan with 15 miles, 4 runs and 2 lifts, and today's easy run" width="640" height="1385" loading="lazy" decoding="async"></picture></div>
  </article>
+</section>
+
+<section class="new" id="new" aria-labelledby="new-h">
+ <h2 id="new-h">New in Mileset.</h2>
+ <ul class="cards">
+  <li><img src="new-food.webp" alt="The Food tab: calories left today in a ring, protein, carbs and fat, the last 7 days and an Add food button" width="800" height="640" loading="lazy" decoding="async"><div><h3>A Food tab</h3><p>See what you've eaten, the calories and macros you have left, and your last 7 days. Add food by photo, a few words, a barcode, a recent food or the numbers. It shows what today's training adds.</p></div></li>
+  <li><img src="new-sleep.webp" alt="Settings, Devices and apps: Sleep and recovery from, with Garmin chosen and Oura and Whichever has the night as the other choices" width="800" height="640" loading="lazy" decoding="async"><div><h3>Pick your sleep tracker</h3><p>Wear a Garmin and an Oura? Choose which one Mileset uses for your sleep and recovery. A night it misses comes from the others.</p></div></li>
+  <li><img src="new-apple.webp" alt="Settings, Devices and apps with Apple Health linked through an iPhone Shortcut" width="800" height="640" loading="lazy" decoding="async"><div><h3>Apple Health, every morning</h3><p>Sleep, resting heart rate, HRV, weight and steps come in through an iPhone Shortcut that runs when your alarm stops.</p></div></li>
+  <li><img src="new-theme.webp" alt="The Today screen in the light look next to the dark look" width="800" height="640" loading="lazy" decoding="async"><div><h3>Light, dark or system</h3><p>Pick Dark or Light in Settings, or let Mileset follow your phone.</p></div></li>
+ </ul>
 </section>
 
 <section class="skip" id="more" aria-labelledby="skip-h">
@@ -382,14 +421,23 @@ footer a:hover{color:var(--ink)}
  </div>
 </section>
 
-<section class="sync" aria-labelledby="sync-h">
+<section class="sync" id="connects" aria-labelledby="sync-h">
  <div>
  <h2 id="sync-h">Your workouts come in on their own.</h2>
- <p>Link Garmin or Strava once. Runs, rides, lifts, routes, sleep and heart rate sync automatically. Oura and WHOOP link directly. Apple Watch comes in through Apple Health. No watch? Your phone is enough.</p>
+ <p>Link Garmin or Strava once. Oura and WHOOP link directly, and on iPhone an Apple Health Shortcut runs when your alarm stops. No watch? Your phone is enough. If you wear two trackers, you pick which one sets your sleep and recovery.</p>
+ <div class="logos" aria-label="Official logos"><img src="https://app.milesetapp.com/brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37" loading="lazy"><img class="lg" src="https://app.milesetapp.com/brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290" loading="lazy"><img src="https://app.milesetapp.com/brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32" loading="lazy"></div>
  </div>
  <div>
- <p class="also-sync">COROS, Polar, Suunto, Wahoo and Zwift come in through Strava.</p>
+ <ul class="clist">
+<li><b>Garmin</b><span>Workouts, sleep, HRV, resting heart rate and stress come in. Your next 7 days of workouts go to your watch.</span></li>
+<li><b>Strava</b><span>Runs, rides, lifts and routes come in on their own. COROS and Zwift can come in through it.</span></li>
+<li><b>Apple Health</b><span>Sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut. Apple Watch comes in this way too.</span></li>
+<li><b>Oura</b><span>Sleep, readiness, resting heart rate, HRV and workouts.</span></li>
+<li><b>WHOOP</b><span>Recovery, sleep, resting heart rate, HRV and workouts.</span></li>
+</ul>
+<p class="soon">Polar, Suunto and Wahoo are coming soon.</p>
  </div>
+ <img class="connart" src="connects.webp" alt="Settings, Devices and apps: Apple Health, Oura and WHOOP linked, and the choice of which tracker sets your sleep and recovery" width="1200" height="630" loading="lazy" decoding="async">
 </section>
 
 <section class="amb" id="ambassadors" aria-labelledby="amb-h">
@@ -400,7 +448,7 @@ footer a:hover{color:var(--ink)}
   <div><h3>You get</h3><ul><li>Mileset free for life</li><li>Your name and story on this site</li><li>Early access to new features</li><li>Your own invite link</li></ul></div>
   <div><h3>We ask</h3><ul><li>Use your plan for at least 4 weeks</li><li>Post 2-3 times a week, or share one story a week, to keep your spot</li></ul></div>
  </div>
- <a class="btn light" id="applybtn" href="/ambassadors#apply">Apply to be an ambassador</a>
+ <a class="btn go" id="applybtn" href="/ambassadors#apply">Apply to be an ambassador</a>
  </div>
  <div class="wall" id="ambwall" aria-live="polite">
  <div class="slot">Open spot</div><div class="slot">Open spot</div><div class="slot">Open spot</div>
@@ -509,7 +557,7 @@ fetch("/founding/partners.json").then(function(r){ return r.ok ? r.json() : null
 /* Hero: the sample week follows the goal picked; the main button opens a plan for it. */
 (function(){
   var W = {
-    half: ["A sample week from a half marathon plan with two lifts and pickleball on Thursday.", [["Easy run","3 mi",31,"easy"],["Lower body","45 min",45,"lift"],["6×400 m","40 min",40,"work"],["Pickleball","counts",60,"other"],0,["Long run","5 mi",58,"long"],["Upper body","35 min",35,"lift"]]],
+    half: ["A sample week from a half marathon plan with two lifts and pickleball on Thursday.", [["Easy run","3 mi",31,"easy"],["Lower body","45 min",45,"lift"],["6×400\u00a0m","40 min",40,"work"],["Pickleball","counts",60,"other"],0,["Long run","5 mi",58,"long"],["Upper body","35 min",35,"lift"]]],
     "5k": ["A sample week from a first 5K plan with one lift and yoga on Sunday.", [["Easy run","2 mi",25,"easy"],["Full body","40 min",40,"lift"],["8×200 m","30 min",30,"work"],0,["Easy run","2 mi",25,"easy"],["Long run","4 mi",45,"long"],["Yoga","counts",50,"other"]]],
     marathon: ["A sample week from the middle of a marathon plan with one leg day.", [0,["5×1 mi","60 min",55,"work"],["Easy run","5 mi",48,"easy"],["Lower body","40 min",40,"lift"],["Easy run","4 mi",40,"easy"],["Long run","14 mi",60,"long"],["Recovery run","3 mi",30,"easy"]]],
     hyrox: ["A sample HYROX week: running, stations and two lifts.", [["Run + sleds","50 min",50,"work"],["Lower body","45 min",45,"lift"],["Easy run","4 mi",40,"easy"],["Rows + wall balls","40 min",40,"other"],0,["HYROX sim","60 min",60,"long"],["Upper body","35 min",35,"lift"]]],

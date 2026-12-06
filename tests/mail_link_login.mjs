@@ -103,7 +103,7 @@ t(r.token === NEW_T && !r.sheet && !r.calls.includes("/api/move/finish"), "a lin
 r = await run({newToken: NEW_T, url: NEWA + "/#move=" + NEW_T});
 t(r.token === NEW_T && !r.calls.includes("/api/move/finish"), "the old link format (a session token) signs nobody in");
 
-// Worker: every member email's app link carries ?m=1 (brandLinks turns the address into app.milesetapp.com)
+// Worker: every member email's app link carries ?m=1 (links are written as app.milesetapp.com)
 const w = fs.readFileSync(path.join(root, "api/worker.js"), "utf8");
 // Nov 28 (#173): the first-workout nudge links straight to app.milesetapp.com with its own ?src= tag, so count both addresses
 const links = [...w.matchAll(/https:\/\/app\.(?:hybrdrunning|milesetapp)\.com\/[^"'\s\\]*/g)].map(m => m[0].replace(/&amp;/g, "&"))

@@ -31,7 +31,16 @@ t(!/<img[^>]+\.(jpg|webp)"[^>]*>/.test(H.replace(/<img[^>]+loading="lazy"[^>]*>/
 const font = fs.statSync(path.join(root, "fonts/archivo.woff2")).size;
 t(font < 60 * 1024 && /url\(\/fonts\/archivo\.woff2\)/.test(H) && fs.existsSync(path.join(root, "fonts/archivo-OFL.txt")), "self-hosted Archivo subset (" + Math.round(font / 1024) + " KB) with its license");
 t(!/fonts\.googleapis|fonts\.gstatic/.test(H), "no Google Fonts request on the homepage");
-t(H.length < 45000, "homepage HTML stays under 45 KB (" + H.length + ")");
+// Dec 6: 45 KB -> 52 KB. The page now carries the light-mode colours and the "New in Mileset" cards inline, so its first view still
+// needs no extra stylesheet request; the page is still one small file (about 12 KB over the wire).
+t(H.length < 52000, "homepage HTML stays under 52 KB (" + H.length + ")");
+const isans = fs.statSync(path.join(root, "fonts/instrument-sans.woff2")).size;
+t(isans < 60 * 1024 && /url\(\/fonts\/instrument-sans\.woff2\)/.test(H) && fs.existsSync(path.join(root, "fonts/instrument-sans-OFL.txt")), "self-hosted Instrument Sans subset (" + Math.round(isans / 1024) + " KB) with its license, preloaded");
+t(/rel="preload" href="\/fonts\/instrument-sans\.woff2"/.test(H), "the text font is preloaded, the number font loads when used");
+t(/prefers-color-scheme:\s*light/.test(H) && /color-scheme:dark light/.test(H), "the homepage has a light set (prefers-color-scheme) with dark as the default");
+t(/--bg:#0A0B0F/.test(H) && /--red:#BE383E/.test(H) && !/#140A0B/.test(H), "the new palette: page #0A0B0F, Mileset red #BE383E, no old maroon-tinted page");
+t(!/--easy:#22D3EE|#FACC15|#FF6FB5/i.test(H), "the old cyan, yellow and pink workout colours are gone");
+t(!/(#C97B5A|--z4)/i.test(H) , "no orange from the app's palette (it never sits next to the purple long run)");
 for (const f of ["ambassadors.json", "founding/partners.json"]){
   const j = JSON.parse(fs.readFileSync(path.join(root, f), "utf8")); const list = j.ambassadors || j.partners;
   t(Array.isArray(list), f + " is a list the page can read");
