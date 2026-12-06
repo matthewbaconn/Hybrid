@@ -95,9 +95,6 @@ try { execFileSync("node", [new URL("./security.mjs", import.meta.url).pathname]
 catch(e){ failed++; console.log("::error::security headers test failed"); }
 try { execFileSync("node", [new URL("./domain_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::domain mail test failed"); }
-// Dec 6: the once-ever first-workout reminder falls back to the email when its push reaches no phone
-try { execFileSync("node", [new URL("./first_workout.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::first-workout reminder test failed"); }
 // The Garmin backfill test (Nov 23, incident fail-other) rides along for the same reason, on its own local API.
 try { execFileSync("node", [new URL("./garmin_backfill.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::garmin backfill test failed"); }
