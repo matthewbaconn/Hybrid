@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>HYROX pace calculator by Mileset</title>
+<link rel="canonical" href="https://milesetapp.com/hyrox-pace-calculator">
+<style>
+:root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--maroon:#800000;--red:#BE383E;--red-2:#E0464C;
+  --f:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.4 var(--f);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{padding:10px 12px 12px;min-width:0}
+.wrap{max-width:640px;margin:0 auto}
+label,.lab{display:block;font-weight:600;font-size:12.5px;margin:0 0 4px}
+.lab small{color:var(--muted);font-weight:400}
+input{width:100%;min-width:0;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:500 16px var(--f);padding:0 6px;text-align:center}
+input:focus{outline:2px solid var(--red-2);outline-offset:1px;border-color:var(--red-2)}
+.hms{display:flex;gap:6px}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
+.res{position:sticky;top:0;z-index:2;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--maroon);border-radius:12px;padding:10px 12px;margin:0 0 10px;box-shadow:0 6px 10px -6px #000}
+.out{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
+.stat span{display:block;color:var(--muted);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.stat b{display:block;font:800 22px/1.15 var(--f);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b small{font-size:12px;color:var(--muted);font-weight:600}
+.stat:first-child b{color:var(--red-2)}
+.bad{color:var(--red-2)}.good{color:var(--ink)}
+.note{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.note:empty{display:none}
+h2{font:700 13px/1.2 var(--f);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.sts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));column-gap:16px}
+.st{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.st span{font-weight:600;font-size:13.5px;min-width:0}
+.st span small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.ms{display:flex;gap:5px;flex:0 0 112px}
+details{margin:10px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13px;color:var(--ink)}
+summary:focus-visible{outline:2px solid var(--red-2);border-radius:10px}
+table{width:calc(100% - 24px);margin:0 12px 10px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:4px 3px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+tr.s td{color:var(--muted)}
+.pow{margin:12px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+.pow a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--red)}
+.pow a:hover{color:var(--red-2)}
+@media(max-width:360px){.stat b{font-size:19px}.out{gap:6px}.ms{flex-basis:104px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="res" aria-live="polite">
+  <div class="out">
+    <div class="stat"><span>Projected finish</span><b id="ofin">–</b></div>
+    <div class="stat"><span>Vs goal</span><b id="ogap">–</b></div>
+    <div class="stat"><span>Run pace needed</span><b id="oneed">–</b></div>
+  </div>
+  <p class="note" id="mix"></p>
+  <p class="note" id="need"></p>
+</div>
+
+<div class="top">
+  <div><span class="lab">Goal finish<small> h : m : s</small></span>
+    <div class="hms"><input id="gh" type="number" inputmode="numeric" min="0" max="9" value="1" aria-label="Goal hours"><input id="gm" type="number" inputmode="numeric" min="0" max="59" value="30" aria-label="Goal minutes"><input id="gs" type="number" inputmode="numeric" min="0" max="59" value="0" aria-label="Goal seconds"></div></div>
+  <div><span class="lab">1 km run pace<small> m : s</small></span>
+    <div class="hms"><input id="rm" type="number" inputmode="numeric" min="2" max="20" value="5" aria-label="Run minutes"><input id="rs" type="number" inputmode="numeric" min="0" max="59" value="30" aria-label="Run seconds"></div></div>
+</div>
+
+<h2>Station times <small style="text-transform:none;letter-spacing:0;font-weight:400">(min : sec, example values)</small></h2>
+<div class="sts" id="stations"></div>
+<div class="sts"><div class="st"><span>Roxzone total<small>All transitions</small></span><div class="ms"><input id="zm" type="number" inputmode="numeric" min="0" max="59" value="5" aria-label="Roxzone minutes"><input id="zs" type="number" inputmode="numeric" min="0" max="59" value="0" aria-label="Roxzone seconds"></div></div></div>
+
+<details>
+  <summary>Race-day checkpoint card</summary>
+  <table><thead><tr><th>#</th><th>Segment</th><th>Target</th><th>Clock</th></tr></thead><tbody id="card"></tbody></table>
+</details>
+
+<p class="pow"><a id="pow" href="https://milesetapp.com/hyrox-pace-calculator?src=embed" target="_blank" rel="noopener">Powered by Mileset</a></p>
+</div>
+<script src="/hyrox-math.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const HM = window.HyroxMath, ST = HM.ST, fmt = HM.fmt;
+  const wrap = $("stations");
+  ST.forEach((s, i) => {
+    const d = document.createElement("div"); d.className = "st";
+    const sp = document.createElement("span"); sp.textContent = (i + 1) + ". " + s[0];
+    const sm = document.createElement("small"); sm.textContent = s[1]; sp.appendChild(sm);
+    const ms = document.createElement("div"); ms.className = "ms";
+    [["sm", s[2], " minutes"], ["ss", s[3], " seconds"]].forEach(f => {
+      const inp = document.createElement("input"); inp.id = f[0] + i; inp.type = "number"; inp.inputMode = "numeric"; inp.min = "0"; inp.max = "59";
+      inp.value = String(f[1]); inp.setAttribute("aria-label", s[0] + f[2]); ms.appendChild(inp); });
+    d.appendChild(sp); d.appendChild(ms); wrap.appendChild(d);
+  });
+  const v = id => Math.max(0, +$(id).value || 0);
+  function calc(){
+    const R = HM.compute({run: v("rm") * 60 + v("rs"), st: ST.map((_, i) => v("sm" + i) * 60 + v("ss" + i)), zone: v("zm") * 60 + v("zs"), goal: v("gh") * 3600 + v("gm") * 60 + v("gs")});
+    $("ofin").textContent = R.total > 0 ? fmt(R.total) : "–";
+    $("mix").textContent = R.mix;
+    const g = $("ogap"), n = $("oneed");
+    if (R.gap !== null){
+      g.textContent = (R.gap > 0 ? "+" : "") + fmt(R.gap); g.className = R.gap > 0 ? "bad" : "good";
+      n.textContent = R.need !== null ? fmt(R.need) : "–";
+      if (R.need !== null){ const u = document.createElement("small"); u.textContent = " /km"; n.appendChild(u); }
+      $("need").textContent = R.needText;
+    } else { g.textContent = "–"; g.className = ""; n.textContent = "–"; $("need").textContent = ""; }
+    const tb = $("card"); tb.textContent = "";
+    R.checkpoints.forEach(c => {
+      const tr = document.createElement("tr"); if (c.station) tr.className = "s";
+      [String(c.n), c.name, fmt(c.target), fmt(c.clock)].forEach(x => { const td = document.createElement("td"); td.textContent = x; tr.appendChild(td); });
+      tb.appendChild(tr); });
+  }
+  document.querySelector(".wrap").addEventListener("input", calc);
+  /*backlink-start*/
+  function backlink(ref){
+    const u = new URL("https://milesetapp.com/hyrox-pace-calculator"); u.searchParams.set("src", "embed");
+    try {
+      const host = ref ? new URL(ref).hostname.toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 60) : "";
+      if (host) u.searchParams.set("site", host);
+    } catch (e) {}
+    return u.toString();
+  }
+  /*backlink-end*/
+  try { $("pow").href = backlink(document.referrer); } catch (e) {}
+  calc();
+})();
+</script>
+</body>
+</html>
