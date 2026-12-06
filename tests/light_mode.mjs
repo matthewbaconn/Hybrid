@@ -44,12 +44,27 @@ const lowText = p => p.evaluate(() => {
   }
   return out;
 });
+// More's outer cards (Tinted, Dec 6): the card edge must stay soft. A dark outline came back when the light twin of a border shorthand was
+// lost or re-emitted as a colour alone; judge every drawn side as it looks over white, and fail when it is darker than rgb(200,180,180).
+const cardEdges = p => p.evaluate(() => {
+  const out = [], n = document.querySelectorAll("#app .scards").length;
+  for (const el of document.querySelectorAll("#app .scards")){
+    const cs = getComputedStyle(el);
+    for (const s of ["Top", "Right", "Bottom", "Left"]){
+      if (!(parseFloat(cs["border" + s + "Width"]) > 0) || cs["border" + s + "Style"] === "none") continue;
+      const c = (cs["border" + s + "Color"].match(/[\d.]+/g) || []).map(Number), a = c.length > 3 ? c[3] : 1, v = c.slice(0, 3).map(x => Math.round(x * a + 255 * (1 - a)));
+      if (v[0] < 200 || v[1] < 180 || v[2] < 180) out.push(s.toLowerCase() + " rgb(" + v.join(",") + ")");
+    }
+  }
+  return {n, out};
+});
 const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] > 220 && c[1] > 220 && c[2] > 220; }), "the page is light");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.getElementById("tabbar")).backgroundColor.match(/[\d.]+/g).map(Number); return c[0] > 200; }), "the tab bar is light");
 for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => TAB(p, "more")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
+  if (name === "More"){ const ce = await cardEdges(L.p); t(ce.n > 0 && !ce.out.length, "Light, More: the outer card edge is soft, not dark (" + ce.n + " cards)", ce.out.slice(0, 4).join(" | ")); }
   for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | ")); }
 }
 await GO(L.p, "settings"); await L.p.waitForTimeout(500);

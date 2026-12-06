@@ -1982,17 +1982,19 @@ html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img{content:
 html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:12px 18px}
 html[data-theme="light"] .ww-row b{color:#fff}
 html[data-theme="light"] .tc.hero{background:none}
-/* tinted light (Matthew, Dec 6, option D): a warm pink-grey page with white cards, a faint maroon card edge, and maroon-grey section labels */
-html[data-theme="light"]{--bg:#F6F2F2;--d-surf:#FFFFFF;--surface:#FFFFFF;--d-hi:rgba(128,0,0,.09);--d-sep:#EEE3E3;--line:#EEE3E3;--d-t2:#6A6063;--muted:#6A6063}
-html[data-theme="light"] body{background:#F6F2F2}
+/* tinted light (Matthew, Dec 6, T2): a pink-grey page with white cards, a faint maroon card edge, and maroon-grey section labels */
+html[data-theme="light"]{--bg:#F0E4E4;--d-surf:#FFFFFF;--surface:#FFFFFF;--d-hi:rgba(128,0,0,.13);--d-sep:#E6D3D3;--line:#E6D3D3;--d-t2:#6A6063;--muted:#6A6063}
+html[data-theme="light"] body{background:#F0E4E4}
 html[data-theme="light"] :is(.gh,.dh,.ph,.pgh){color:#874349;font-weight:600}
 html[data-theme="light"] .scards > .scard{border:0;border-radius:0}
-html[data-theme="light"] :is(.scards,.view > .scards) > .scard + .scard{border-top:1px solid #EEE3E3}
-html[data-theme="light"] :is(.tdy .dr + .dr,.tdy .dhair,.fd-r + .fd-r):before{height:1px;background:#EEE3E3}
-html[data-theme="light"] .fd-tl{border-top:1px solid #EEE3E3}
-html[data-theme="light"] .tabbar{background:rgba(255,252,252,.95);border:0;border-top:1px solid #EEE3E3;box-shadow:none}
+html[data-theme="light"] :is(.scards,.view > .scards) > .scard + .scard{border-top:1px solid #E6D3D3}
+html[data-theme="light"] :is(.tdy .dr + .dr,.tdy .dhair,.fd-r + .fd-r):before{height:1px;background:#E6D3D3}
+html[data-theme="light"] .fd-tl{border-top:1px solid #E6D3D3}
+html[data-theme="light"] .tabbar{background:rgba(251,246,246,.95);border:0;border-top:1px solid #E6D3D3;box-shadow:none}
 html[data-theme="light"] .tabbar button{border:0}
-html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,#F6F2F2 90%,transparent)}
+html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,#F0E4E4 90%,transparent)}
+/* More draws its card edge twice (a 1px border and the inset line above); keep only the soft tinted one, whichever way the light twin re-emits the border */
+html[data-theme="light"] .scards{border-width:0}
 </style>
 </head>
 <body>
