@@ -2070,6 +2070,17 @@ html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;p
 html[data-theme="light"] .tc.hero{background:none}
 /* "I did it" as the main button (Dec 6): the old .hub-hero .hcheck tint came back as a pale lavender over the solid red; red with a white label, as in Dark */
 html[data-theme="light"] .tdy .hbtn.pri.hcheck:not(.hstart ~ .hcheck):not(.hero2 .hcheck){background:var(--d-red);color:#fff}
+/* tinted light (Matthew, Dec 6, option D): a warm pink-grey page with white cards, a faint maroon card edge, and maroon-grey section labels */
+html[data-theme="light"]{--bg:#F6F2F2;--d-surf:#FFFFFF;--surface:#FFFFFF;--d-hi:rgba(128,0,0,.09);--d-sep:#EEE3E3;--line:#EEE3E3;--d-t2:#6A6063;--muted:#6A6063}
+html[data-theme="light"] body{background:#F6F2F2}
+html[data-theme="light"] :is(.gh,.dh,.ph,.pgh){color:#874349;font-weight:600}
+html[data-theme="light"] .scards > .scard{border:0;border-radius:0}
+html[data-theme="light"] :is(.scards,.view > .scards) > .scard + .scard{border-top:1px solid #EEE3E3}
+html[data-theme="light"] :is(.tdy .dr + .dr,.tdy .dhair,.fd-r + .fd-r):before{height:1px;background:#EEE3E3}
+html[data-theme="light"] .fd-tl{border-top:1px solid #EEE3E3}
+html[data-theme="light"] .tabbar{background:rgba(255,252,252,.95);border:0;border-top:1px solid #EEE3E3;box-shadow:none}
+html[data-theme="light"] .tabbar button{border:0}
+html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,#F6F2F2 90%,transparent)}
 </style>
 </head>
 <body>
@@ -6402,8 +6413,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-06.2";
+const NEW_ID = "2026-12-06.3";
 const NEWS = [
+  ["moon", "Warmer light mode", "Light mode now separates cards and sections more clearly, with a softer tinted page behind white cards.", "today", null, "2026-12-06.3"],
   ["fork", "Food has its own tab", "Tap Food in the bar (More is now the ••• at the top, next to settings) to see what you ate, how many calories and macros are left, and each day of the last week. Add a meal with a photo, a few words or a barcode, and open meal prep and your grocery list from there.", "food", null, "2026-12-06.2"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
   ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
