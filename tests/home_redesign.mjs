@@ -37,7 +37,9 @@ t(H.length < 52000, "homepage HTML stays under 52 KB (" + H.length + ")");
 const isans = fs.statSync(path.join(root, "fonts/instrument-sans.woff2")).size;
 t(isans < 60 * 1024 && /url\(\/fonts\/instrument-sans\.woff2\)/.test(H) && fs.existsSync(path.join(root, "fonts/instrument-sans-OFL.txt")), "self-hosted Instrument Sans subset (" + Math.round(isans / 1024) + " KB) with its license, preloaded");
 t(/rel="preload" href="\/fonts\/instrument-sans\.woff2"/.test(H), "the text font is preloaded, the number font loads when used");
-t(/prefers-color-scheme:\s*light/.test(H) && /color-scheme:dark light/.test(H), "the homepage has a light set (prefers-color-scheme) with dark as the default");
+// Dec 6: the light set is keyed on html[data-theme] (set in <head> from the device or the Light/Dark/System switch, theme.js)
+t(/\[data-theme=light\]\{color-scheme:light;--bg:/.test(H) && /:root\{color-scheme:dark;--bg:#0A0B0F/.test(H) && /localStorage\.getItem\("hy-theme"\)[^<]*prefers-color-scheme: light/.test(H.slice(0, 900)),
+  "the homepage has a light set (html[data-theme], chosen before the first paint) with dark as the default");
 t(/--bg:#0A0B0F/.test(H) && /--red:#BE383E/.test(H) && !/#140A0B/.test(H), "the new palette: page #0A0B0F, Mileset red #BE383E, no old maroon-tinted page");
 t(!/--easy:#22D3EE|#FACC15|#FF6FB5/i.test(H), "the old cyan, yellow and pink workout colours are gone");
 t(!/(#C97B5A|--z4)/i.test(H) , "no orange from the app's palette (it never sits next to the purple long run)");

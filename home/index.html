@@ -2,18 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mileset: AI Coach for Every Endurance Sport + Food Tracking</title>
 <meta name="description" content="Mileset is AI coaching for every endurance sport, from running and triathlon to HYROX, swimming and cycling, plus food tracking and nutrition in one app.">
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
-<!-- Light, dark or system look (Matthew, Dec 6: "a switch next to the tabs at the top for light/dark/system mode"). Read before
-     the first paint so the page never flashes the other look. System (the default) follows the phone or laptop; the choice lives
-     on this device under "hy-theme", the same key the app uses. MOCKUP: ?opt=a|b|c picks which of the three switch designs shows. -->
-<script>(function(){var d=document.documentElement,t="system",q=/[?&]opt=([abc])\b/.exec(location.search);d.setAttribute("data-opt",q?q[1]:"a");
-try{t=localStorage.getItem("hy-theme")||"system"}catch(e){}if(t!=="light"&&t!=="dark")t="system";
-var l=t==="light"||t==="system"&&!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);
-d.setAttribute("data-theme",l?"light":"dark");d.setAttribute("data-pref",t)})()</script>
+<script src="/theme.js" defer></script>
 <meta name="facebook-domain-verification" content="vkqqxqwv2vnkh8l40ship1vhwniomr" />
 <meta property="og:title" content="Mileset: AI coaching for every endurance sport, plus food tracking">
 <meta property="og:site_name" content="Mileset">
@@ -36,18 +31,16 @@ d.setAttribute("data-theme",l?"light":"dark");d.setAttribute("data-pref",t)})()<
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Dec 6, 2026: the site takes the app's new look (Dec 5 redesign and light mode). Dark #0A0B0F by default, light on a light phone
-or laptop (prefers-color-scheme). Instrument Sans for text and titles, Archivo for numbers, both self-hosted subsets. Cards sit
-on #1A1A1C with a faint inner edge, the workout colours are the app's muted ones, and red is only for actions. No green, no
-orange. Layout from Dec 3: edge to edge, a two-panel first screen, a sample week that changes with the goal you pick. */
+/* Dec 6, 2026: the app's new look. Dark #0A0B0F, or light (html[data-theme], set in <head>; switch: theme.js). Instrument Sans
+text, Archivo numbers, both self-hosted subsets. Cards on #1A1A1C with a faint inner edge, the app's muted workout colours,
+red only for actions. No green, no orange. Layout from Dec 3: edge to edge, a two-panel first screen, a goal-led sample week. */
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:dark light;--bg:#0A0B0F;--panel:#101116;--raise:#1A1A1C;--raise2:#242427;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.2);--ink:#F5F6FA;--muted:#8E8E93;
+:root{color-scheme:dark;--bg:#0A0B0F;--panel:#101116;--raise:#1A1A1C;--raise2:#242427;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.2);--ink:#F5F6FA;--muted:#8E8E93;
 --maroon:#800000;--red:#BE383E;--tint:#E8545A;--soft:#2A1213;--glow:rgba(190,56,62,.2);--ring:inset 0 0 0 1px rgba(255,255,255,.05);--navbg:rgba(10,11,15,.88);
 --easy:#7F93B2;--work:#C9A45C;--lift:#8F9BAD;--other:#B2BAC6;--long:#A596C9;
 --g:clamp(20px,3.6vw,64px);--navh:68px;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--num:"Archivo",system-ui,sans-serif}
-:root[data-theme="dark"]{color-scheme:dark}
-:root[data-theme="light"]{color-scheme:light;--bg:#F3F3F5;--panel:#E9E9ED;--raise:#FFFFFF;--raise2:#F3F3F5;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--ink:#1B1B1F;--muted:#5E5E63;
+[data-theme=light]{color-scheme:light;--bg:#F3F3F5;--panel:#E9E9ED;--raise:#FFFFFF;--raise2:#F3F3F5;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--ink:#1B1B1F;--muted:#5E5E63;
 --soft:#FBEAEA;--tint:#B02A30;--glow:rgba(190,56,62,.12);--ring:0 0 0 1px rgba(0,0,0,.06);--navbg:rgba(243,243,245,.9)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--navh) + 12px)}
@@ -80,7 +73,7 @@ section{border-top:1px solid var(--line)}
 .nav .wrap{display:flex;align-items:center;gap:28px;height:var(--navh)}
 .mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 18px/1 var(--num);font-stretch:125%;letter-spacing:.08em}
 .mark img{width:32px;height:32px;border-radius:8px}
-.links{display:flex;align-items:center;gap:4px;margin-right:auto}
+.links{display:flex;gap:4px;margin-right:auto}
 .links a{padding:10px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500;font-size:15px}
 .links a:hover{color:var(--ink)}
 .menubtn{display:none;width:44px;height:44px;border-radius:999px;border:1.5px solid var(--line2);background:none;color:var(--ink);cursor:pointer;place-items:center;padding:0}
@@ -94,70 +87,11 @@ section{border-top:1px solid var(--line)}
 .links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;padding:6px var(--g) 14px;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav.open .links{display:flex}
 .links a{padding:15px 0;font-size:18px;border-bottom:1px solid var(--line);border-radius:0}
-.links a:last-of-type{border-bottom:0}
+.links a:last-child{border-bottom:0}
 }
 .btn .short{display:none}
 @media (max-width:520px){.mark{font-size:15px;letter-spacing:.05em}.mark img{width:30px;height:30px}.btn .long{display:none}.btn .short{display:inline}.nav .btn.sm{padding:0 16px}.hero .ctas .btn{flex:1 1 100%}}
 @media (max-width:350px){.mark span{display:none}}
-
-/* Theme switch (Dec 6 mockup). Sits right after the section tabs on a laptop; on a phone the tabs fold into the menu and the
-   switch is the last row of that menu, 44px+ to tap. Three designs, one shown per ?opt. */
-.tsw{display:none;position:relative;margin-left:14px;font:500 15px/1 var(--sans)}
-.tsw::before{content:"";position:absolute;left:-10px;top:50%;width:1px;height:22px;margin-top:-11px;background:var(--line2)}
-[data-opt="a"] .tsw-a,[data-opt="b"] .tsw-b,[data-opt="c"] .tsw-c{display:flex}
-.tsw svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.tsw button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;margin:0;-webkit-tap-highlight-color:transparent}
-.tsw-h{display:none}
-.tsw-a .seg3 button:focus-visible,.tsw-b .cyc:focus-visible{border-radius:999px}
-/* A: three-way pill */
-.tsw-a .seg3{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--raise);box-shadow:var(--ring),inset 0 0 0 1px var(--line)}
-.tsw-a .seg3 button{display:grid;place-items:center;width:34px;height:30px;border-radius:999px;color:var(--muted);transition:background .15s,color .15s}
-.tsw-a .seg3 button:hover{color:var(--ink)}
-.tsw-a .seg3 button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
-.tsw-a .seg3 span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* B: one round button that steps System > Light > Dark */
-.tsw-b .cyc{display:inline-flex;align-items:center;gap:8px;height:40px;min-width:40px;justify-content:center;border-radius:999px;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line2);transition:color .15s,box-shadow .15s}
-.tsw-b .cyc:hover,.tsw-b .cyc:focus-visible{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--muted)}
-.tsw-b .cyc .lbl{display:none}
-.tsw-b .tip{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:8px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font:500 13px/1.2 var(--sans);pointer-events:none;opacity:0;transition:opacity .15s;z-index:5}
-.tsw-b .tip::before{content:"";position:absolute;bottom:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-bottom-color:var(--ink)}
-.tsw-b .tip b{font-weight:700}
-.tsw-b:hover .tip,.tsw-b .cyc:focus-visible+.tip,.tsw-b.flash .tip{opacity:1}
-.tsw-b .ic{display:none}
-[data-pref="system"] .tsw-b .ic-s,[data-pref="light"] .tsw-b .ic-l,[data-pref="dark"] .tsw-b .ic-d{display:block}
-/* C: "Theme" menu */
-.tsw-c .dd{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 10px 0 12px;border-radius:8px;color:var(--muted)}
-.tsw-c .dd:hover,.tsw-c .dd[aria-expanded="true"]{color:var(--ink);background:var(--raise)}
-.tsw-c .dd .chev{width:14px;height:14px;transition:transform .15s}
-.tsw-c .dd[aria-expanded="true"] .chev{transform:rotate(180deg)}
-.tsw-c .dd .cur{display:none}
-.tsw-c .ic{display:none}
-[data-pref="system"] .tsw-c .dd .ic-s,[data-pref="light"] .tsw-c .dd .ic-l,[data-pref="dark"] .tsw-c .dd .ic-d{display:block}
-.tsw-c .menu{position:absolute;top:calc(100% + 8px);left:-4px;min-width:260px;padding:6px;border-radius:14px;background:var(--raise);box-shadow:var(--ring),0 18px 40px -16px rgba(0,0,0,.55);z-index:5}
-.tsw-c .menu[hidden]{display:none}
-.tsw-c .menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:9px;text-align:left;color:var(--ink)}
-.tsw-c .menu button:hover,.tsw-c .menu button:focus-visible{background:var(--raise2);outline:0}
-.tsw-c .menu button small{color:var(--muted);font-size:13px;margin-left:auto;white-space:nowrap}
-.tsw-c .menu button .ok{visibility:hidden;width:16px;height:16px;stroke-width:2.4;margin-left:auto}
-.tsw-c .menu button small+.ok{margin-left:2px}
-.tsw-c .menu button[aria-checked="true"] .ok{visibility:visible}
-@media (max-width:860px){
-.links{align-items:stretch}
-.tsw{margin:12px 0 0;align-items:center;justify-content:space-between;gap:12px;font-size:17px}
-.tsw::before{display:none}
-.tsw-h{display:block;color:var(--muted);font-size:16px}
-.tsw-a .seg3{flex:none}
-.tsw-a .seg3 button{width:auto;height:44px;padding:0 14px;gap:7px;display:flex;align-items:center}
-.tsw-a .seg3 span{position:static;width:auto;height:auto;clip:auto;font-size:15px}
-.tsw-b .cyc{height:44px;padding:0 16px 0 14px;color:var(--ink)}
-.tsw-b .cyc .lbl{display:inline;font-size:15px}
-.tsw-b .tip{display:none}
-.tsw-c{flex-wrap:wrap}
-.tsw-c .dd{height:44px;padding:0 14px;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line2);border-radius:999px}
-.tsw-c .dd .cur{display:inline;font-size:15px}.tsw-c .dd .word{display:none}
-.tsw-c .menu{position:static;flex-basis:100%;min-width:0;margin-top:4px;padding:4px;box-shadow:var(--ring)}
-.tsw-c .menu button{min-height:48px;font-size:16px}
-}
 
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:calc(100svh - var(--navh));border:0}
 .hero .copy{display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vh,96px) var(--g)}
@@ -275,7 +209,7 @@ section{border-top:1px solid var(--line)}
 .ww{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:26px 0 0;font-size:14px;color:var(--muted)}
 .ww img{display:block;width:auto;height:14px}.ww .ww-s{height:15px}.ww .ww-w{height:16px}.ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
-[data-theme="light"] .ww{color:#8E8E93;background:#0A0B0F;border-radius:12px;padding:12px 18px;width:fit-content;max-width:100%}
+[data-theme=light] .ww{color:#8E8E93;background:#0A0B0F;border-radius:12px;padding:12px 18px;width:fit-content;max-width:100%}
 .logos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:26px;padding:14px 20px;width:fit-content;max-width:100%;background:#0A0B0F;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
 .logos img{display:block;width:auto;height:15px}.logos img.lg{height:40px;margin:-12px -10px;mix-blend-mode:screen}.logos img:last-child{height:16px}
 .clist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
@@ -346,24 +280,7 @@ footer a:hover{color:var(--ink)}
       <a href="#goals">Goals</a>
       <a href="#ambassadors">Ambassadors</a>
       <a href="#partners">Partners</a>
-      <div class="tsw tsw-a"><span class="tsw-h" id="tswa-h">Theme</span><div class="seg3" role="radiogroup" aria-labelledby="tswa-h">
-        <button type="button" role="radio" data-t="light" title="Light" aria-checked="false"><svg class="ic-l" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><span>Light</span></button>
-        <button type="button" role="radio" data-t="dark" title="Dark" aria-checked="false"><svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Dark</span></button>
-        <button type="button" role="radio" data-t="system" title="System: follows your device" aria-checked="true"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor" stroke="none"/></svg><span>System</span></button>
-      </div></div>
-      <div class="tsw tsw-b"><span class="tsw-h" aria-hidden="true">Theme</span>
-        <button type="button" class="cyc" aria-label="Theme: System. Switch to Light"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor" stroke="none"/></svg><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="ic ic-d" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="lbl" aria-hidden="true">System</span></button>
-        <span class="tip" aria-hidden="true"><b>System</b> theme · click for Light</span>
-        <span class="vh" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></span>
-      </div>
-      <div class="tsw tsw-c"><span class="tsw-h" aria-hidden="true">Theme</span>
-        <button type="button" class="dd" aria-haspopup="menu" aria-expanded="false" aria-controls="tswc-m"><svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor" stroke="none"/></svg><svg class="ic ic-l" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><svg class="ic ic-d" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="word">Theme</span><span class="cur">System</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-        <div class="menu" id="tswc-m" role="menu" aria-label="Theme" hidden>
-          <button type="button" role="menuitemradio" data-t="light" aria-checked="false" tabindex="-1"><svg class="ic-l" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>Light<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-          <button type="button" role="menuitemradio" data-t="dark" aria-checked="false" tabindex="-1"><svg class="ic-d" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Dark<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-          <button type="button" role="menuitemradio" data-t="system" aria-checked="true" tabindex="-1"><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor" stroke="none"/></svg>System<small>Follows your device</small><svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-        </div>
-      </div>
+      <div class="tsw" data-tsw></div>
     </nav>
     <a class="btn go sm" href="https://app.milesetapp.com/?src=home-nav&amp;go=plan"><span class="long">Build my free plan</span><span class="short">Build my plan</span></a>
     <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -702,72 +619,6 @@ fetch("/founding/partners.json").then(function(r){ return r.ok ? r.json() : null
     if (r) u.searchParams.set("ref", r); a[i].href = u.toString();
   }
 } catch(e){} })();</script>
-<script>
-/* Theme switch (Dec 6 mockup): System follows the device live, Light and Dark override it, the choice stays on this device
-   ("hy-theme", like the app). The app screenshots' light twins (<source media="(prefers-color-scheme: light)">) follow the
-   choice too: forced, their media becomes "all" or "not all"; on System it goes back to the original query. */
-(function(){
-  var K = "hy-theme", d = document.documentElement, mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
-  var NAMES = {system: "System", light: "Light", dark: "Dark"}, NEXT = {system: "light", light: "dark", dark: "system"};
-  var srcs = [].slice.call(document.querySelectorAll('source[media*="prefers-color-scheme"], meta[name="theme-color"][media]'));
-  srcs.forEach(function(el){ el.setAttribute("data-media", el.getAttribute("media")); });
-  function pref(){ try { var t = localStorage.getItem(K); return t === "light" || t === "dark" ? t : "system"; } catch(e){ return "system"; } }
-  function apply(){
-    var t = pref(), light = t === "light" || (t === "system" && !!(mq && mq.matches));
-    d.setAttribute("data-theme", light ? "light" : "dark"); d.setAttribute("data-pref", t);
-    srcs.forEach(function(el){
-      var m = el.getAttribute("data-media"), wantsLight = /light/.test(m);
-      el.setAttribute("media", t === "system" ? m : (wantsLight === light ? "all" : "not all"));
-    });
-    // A: radios
-    document.querySelectorAll('.tsw-a [role="radio"]').forEach(function(b){ var on = b.getAttribute("data-t") === t; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
-    // B: cycle button
-    var cyc = document.querySelector(".tsw-b .cyc");
-    if (cyc){ cyc.setAttribute("aria-label", "Theme: " + NAMES[t] + ". Switch to " + NAMES[NEXT[t]]);
-      cyc.querySelector(".lbl").textContent = NAMES[t];
-      document.querySelector(".tsw-b .tip").innerHTML = "<b>" + NAMES[t] + "</b> theme · click for " + NAMES[NEXT[t]]; }
-    // C: menu
-    document.querySelectorAll('.tsw-c [role="menuitemradio"]').forEach(function(b){ b.setAttribute("aria-checked", b.getAttribute("data-t") === t); });
-    var cur = document.querySelector(".tsw-c .cur"); if (cur) cur.textContent = NAMES[t];
-  }
-  function set(t){ try { t === "system" ? localStorage.removeItem(K) : localStorage.setItem(K, t); } catch(e){} apply(); }
-  if (mq){ try { mq.addEventListener("change", apply); } catch(e){ try { mq.addListener(apply); } catch(e2){} } }
-  addEventListener("storage", function(e){ if (e.key === K || e.key === null) apply(); });
-
-  // A: a radiogroup; arrows move and choose, Tab enters on the chosen one
-  var radios = [].slice.call(document.querySelectorAll('.tsw-a [role="radio"]'));
-  radios.forEach(function(b, i){
-    b.addEventListener("click", function(){ set(b.getAttribute("data-t")); });
-    b.addEventListener("keydown", function(e){
-      var k = e.key, j = k === "ArrowRight" || k === "ArrowDown" ? i + 1 : k === "ArrowLeft" || k === "ArrowUp" ? i - 1 : null;
-      if (j === null) return; e.preventDefault(); var n = radios[(j + radios.length) % radios.length]; set(n.getAttribute("data-t")); n.focus();
-    });
-  });
-  // B: each press steps System > Light > Dark and says the new one out loud
-  var cyc = document.querySelector(".tsw-b .cyc"), live = document.querySelector(".tsw-b [aria-live]"), wrapB = document.querySelector(".tsw-b"), ft;
-  if (cyc) cyc.addEventListener("click", function(){ var n = NEXT[pref()]; set(n); live.textContent = NAMES[n] + " theme";
-    wrapB.classList.add("flash"); clearTimeout(ft); ft = setTimeout(function(){ wrapB.classList.remove("flash"); }, 1400); });
-  // C: a menu button; Enter, Space or Down opens it on the chosen item, arrows move, Escape or Tab closes it
-  var dd = document.querySelector(".tsw-c .dd"), menu = document.getElementById("tswc-m"), items = [].slice.call(menu ? menu.querySelectorAll("button") : []);
-  function open(o, focusIt){ if (!menu) return; menu.hidden = !o; dd.setAttribute("aria-expanded", o);
-    if (o && focusIt){ var c = items.filter(function(b){ return b.getAttribute("aria-checked") === "true"; })[0] || items[0]; c.focus(); } }
-  if (dd){
-    dd.addEventListener("click", function(e){ open(menu.hidden, e.detail === 0); });
-    dd.addEventListener("keydown", function(e){ if (e.key === "ArrowDown"){ e.preventDefault(); open(true, true); } });
-    items.forEach(function(b, i){
-      b.addEventListener("click", function(){ set(b.getAttribute("data-t")); open(false); dd.focus(); });
-      b.addEventListener("keydown", function(e){
-        if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }
-        else if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); open(false); dd.focus(); }
-        else if (e.key === "Tab"){ open(false); }
-        else if (e.key === "Home" || e.key === "End"){ e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
-      });
-    });
-    document.addEventListener("click", function(e){ if (!menu.hidden && !e.target.closest(".tsw-c")) open(false); });
-  }
-  apply();
-})();
-</script>
 <script src="/jan.js"></script><!-- Starting in January? line until Jan 1 (Dec 3) -->
 </body>
 </html>
