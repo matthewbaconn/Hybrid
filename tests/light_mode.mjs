@@ -48,7 +48,7 @@ const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] > 220 && c[1] > 220 && c[2] > 220; }), "the page is light");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.getElementById("tabbar")).backgroundColor.match(/[\d.]+/g).map(Number); return c[0] > 200; }), "the tab bar is light");
-for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => TAB(p, "more")], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
+for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => p.click('.hdr-act [data-tab="more"]')], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
   for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | ")); }
 }

@@ -8,14 +8,14 @@
 //   5. a tap target on a phone is smaller than 24 px tall
 //   6. the tab bar: every label on one line inside its slot, icons centred over their labels, equal slots, Today dead centre when the bar has 5
 // Run: node tests/layout_check.mjs  (serves this folder itself; the design checks run it after the light mode test)
-// TAB_LAYOUT=five node tests/layout_check.mjs runs it with the other tab bar layout (see TAB_LAYOUT in index.html)
+// HDR_STYLE=bare node tests/layout_check.mjs runs it with the other header button look (see HDR_STYLE in index.html)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const T = {".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
-const PORT = 8136;
+const PORT = +process.env.PORT || 8136;
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
-  fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(process.env.TAB_LAYOUT && p === "/index.html" ? b.toString().replace('const TAB_LAYOUT = "six"', 'const TAB_LAYOUT = "' + process.env.TAB_LAYOUT + '"') : b); }); }).listen(PORT);
+  fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(process.env.HDR_STYLE && p === "/index.html" ? b.toString().replace('const HDR_STYLE = "capsule"', 'const HDR_STYLE = "' + process.env.HDR_STYLE + '"') : b); }); }).listen(PORT);
 let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || !extra ? "" : "\n     " + extra)); if (!ok) bad++; };
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const profile = {name: "T", goal: "half", start: day(-9), raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
@@ -40,7 +40,7 @@ async function open(view, theme){
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};
 }
-const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
+const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button, .hdr-act button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 const TAB2 = (p, x) => p.evaluate(x => { const b = document.querySelector('[data-tab2="' + x + '"]'); if (b) b.click(); }, x);
 const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Activities", p => TAB(p, "activities")], ["Progress", p => TAB(p, "training")],

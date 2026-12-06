@@ -13,7 +13,7 @@ const scenes = (process.env.SCENES || "today,setup,calendar").split(",").map(x =
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const PORT = 8091;
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
-  fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(process.env.TAB_LAYOUT && p === "/index.html" ? b.toString().replace('const TAB_LAYOUT = "six"', 'const TAB_LAYOUT = "' + process.env.TAB_LAYOUT + '"') : b); }); }).listen(PORT);
+  fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(process.env.HDR_STYLE && p === "/index.html" ? b.toString().replace('const HDR_STYLE = "capsule"', 'const HDR_STYLE = "' + process.env.HDR_STYLE + '"') : b); }); }).listen(PORT);
 const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
 const today = iso(new Date()), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
 const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7, monday = add(today, -dw(today));
@@ -209,11 +209,11 @@ const SCENES = {
     const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now()), "hy-theme": "light"});
     await wizard(n.p, true); await show(n.p, 'label[for="s-ft"]'); await shot(n.p, "theme-setup-" + view); await n.ctx.close();
   },
-  // The Food tab (Dec 6): a member with three days of logged meals, targets and a plan with a long run today. TAB_LAYOUT=six|five
-  // picks the tab bar (the same switch as TAB_LAYOUT in index.html). Phone and desktop of the tab, a past day, the add sheet, light
+  // The Food tab (Dec 6): a member with three days of logged meals, targets and a plan with a long run today. HDR_STYLE=capsule|bare
+  // picks the header buttons (the same switch as HDR_STYLE in index.html). Phone and desktop of the tab, a past day, the add sheet, light
   // mode, then close-ups of the tab bar at 320 and 390 and Today.
   async food(view){
-    const L = process.env.TAB_LAYOUT || "six", mon = add(today, -dw(today)), fid = n => "f" + n;
+    const L = process.env.HDR_STYLE || "capsule", mon = add(today, -dw(today)), fid = n => "f" + n;
     const prof = {name: "Casey", goal: "half", raceDate: add(today, 70), weekly: 25, longest: 9, prDist: "10k", prSec: 3000, days: [0, 1, 2, 3, 4, 5, 6], longDay: dw(today), lifts: 1, liftExp: "Some", weight: 160, start: add(mon, -14), built: add(today, -14), pv: 2, age: 30, height: 70};
     const meal = (date, meal, name, cal, protein, carbs, fat) => ({id: fid(date + name), date, meal, name, cal, protein, carbs, fat});
     const foodRows = [meal(today, "Breakfast", "3 eggs and 2 slices of toast", 420, 27, 32, 20), meal(today, "Breakfast", "Greek yogurt with honey", 210, 17, 24, 5), meal(today, "Lunch", "Chicken burrito bowl", 640, 42, 68, 19), meal(today, "Snack", "Banana and peanut butter", 280, 8, 36, 12),
@@ -244,6 +244,34 @@ const SCENES = {
       await t.p.evaluate(() => window.scrollTo(0, 0)); await shot(t.p, "food-" + w + "-" + L);
       await t.ctx.close();
     }
+  },
+  // The header buttons (Dec 6): HDR_STYLE=capsule|bare. Header close-ups on Today and Food in dark and light, full phone screens, More with More active, 320 wide.
+  async hdr(view){
+    if (view !== "phone") return;
+    const L = process.env.HDR_STYLE || "capsule", mon = add(today, -dw(today));
+    const prof = {name: "Casey", goal: "half", raceDate: add(today, 70), weekly: 25, longest: 9, prDist: "10k", prSec: 3000, days: [0, 1, 2, 3, 4, 5, 6], longDay: dw(today), lifts: 1, liftExp: "Some", weight: 160, start: add(mon, -14), built: add(today, -14), pv: 2, age: 30, height: 70};
+    const foodRows = [["Breakfast", "3 eggs and toast", 420, 27, 32, 20], ["Lunch", "Chicken burrito bowl", 640, 42, 68, 19]].map(([m, n, c, p, cb, f], i) => ({id: "f" + i, date: today, meal: m, name: n, cal: c, protein: p, carbs: cb, fat: f}));
+    const j = {...me(prof), food: foodRows, user: {...USER, created: add(today, -14)}, ai: {on: true, asked: true, needs: false, available: true}, coach: true,
+      activities: [{id: "a1", date: add(today, -1), type: "run", name: "Easy run", mi: 5, minutes: 48, source: "garmin", avg_hr: 143}]};
+    const init = {"hy-nask": String(Date.now()), "hy-nonew": "1", "hy-ftour": "1", "hy-actpop": JSON.stringify(["a1"])};
+    for (const th of ["dark", "light"]){
+      const {p, ctx} = await page("phone", j, {...init, ...(th === "light" ? {"hy-theme": "light"} : {})}), clipTop = {clip: {x: 0, y: 0, width: 390, height: 140}};
+      await shot(p, L + "-today-" + th, clipTop); await p.screenshot({path: path.join(out, L + "-today-full-" + th + ".png")});
+      await click(p, '#tabbar [data-tab="food"]'); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
+      await shot(p, L + "-food-" + th, clipTop); await shot(p, L + "-food-full-" + th);
+      await click(p, '.hdr-act [data-tab="more"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
+      await shot(p, L + "-more-" + th); await shot(p, L + "-more-header-" + th, clipTop);
+      await ctx.close();
+    }
+    for (const [w, h, mob] of [[320, 700, true], [390, 844, true], [430, 900, true], [1280, 860, false]]){   // header buttons: 44px targets, centred on the wordmark
+      const q = await page(mob ? {viewport: {width: w, height: h}, deviceScaleFactor: 1, isMobile: true, hasTouch: true} : {viewport: {width: w, height: h}}, j, init);
+      const r = await q.p.evaluate(() => { const c = e => { const r = e.getBoundingClientRect(); return {w: r.width, h: r.height, cy: r.top + r.height / 2, r: r.right}; }, wd = c(document.querySelector(".top .brand .word")), bs = [...document.querySelectorAll(".hdr-act button")].map(c), g = c(document.querySelector(".hdr-act"));
+        return {minW: Math.min(...bs.map(b => b.w)), minH: Math.min(...bs.map(b => b.h)), dy: Math.max(...bs.map(b => Math.abs(b.cy - wd.cy)), Math.abs(g.cy - wd.cy)), over: g.r > innerWidth, gap: Math.round(innerWidth - g.r)}; });
+      console.log(L, w, JSON.stringify(r)); if (r.minW < 44 || r.minH < 44 || r.dy > 1.5 || r.over) bad++;
+      await q.ctx.close();
+    }
+    const n = await page({viewport: {width: 320, height: 700}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, j, init);
+    await shot(n.p, L + "-today-320-dark", {clip: {x: 0, y: 0, width: 320, height: 140}}); await n.ctx.close();
   },
 };
 for (const s of scenes) for (const v of Object.keys(VIEWS)){ try { await SCENES[s](v); } catch(e){ console.log("scene " + s + " (" + v + ") failed: " + e.message); bad++; } }

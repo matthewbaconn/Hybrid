@@ -953,8 +953,6 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .tabbar .tb-today .ic{width:26px;height:26px;padding:15px;box-sizing:content-box;border-radius:16px;background:var(--accent);color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.35),0 0 0 4px var(--bg)}
 .tabbar .tb-today[aria-current="page"] .ic{box-shadow:0 3px 8px rgba(0,0,0,.35),0 0 0 4px var(--bg)}
 .tabbar .tb-today[aria-current="page"]{color:var(--ink)!important}
-.tabbar [data-tab="more"]{--tabc:var(--muted)}
-.tabbar [data-tab="more"][aria-current="page"]{background:var(--surface-2,#2A2D36);color:var(--ink)}
 .segsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:var(--surface);border:1px solid rgba(255,255,255,.06)}
 .segsw button{border:0;background:none;color:var(--muted);font:600 14px/1 var(--f-body);padding:11px 0;border-radius:7px;transition:background .15s,color .15s}
 .segsw button[aria-selected="true"]{background:var(--sunk);color:var(--ink)}
@@ -1842,13 +1840,30 @@ button,[role="button"],.card[data-act],.actc,.dr,.dqt,.dtile,.dcd,.scard,.srow,.
 button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:active,.dqt:active,.dtile:active,.dcd:active,.scard:active,.srow:active,.tl:active,.pc[data-act]:active,.hub-hero:active,.sd:active,.tabbar button:active{transform:scale(.98);opacity:.85}
 @media (hover:none){button:hover,[role="button"]:hover,.card[data-act]:hover,.actc:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}.view.nav-fade,.sheet,.back{animation:none}button,[role="button"],.card[data-act],.actc,.dr,.dqt,.dtile,.dcd,.scard,.srow,.tl,.pc[data-act],.hub-hero,.sd,.tabbar button{transition:none}button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:active,.dqt:active,.dtile:active,.dcd:active,.scard:active,.srow:active,.tl:active,.pc[data-act]:active,.hub-hero:active,.sd:active,.tabbar button:active{transform:none}}
-/* ===== Food tab and the six-slot tab bar (Dec 6) ===== */
-.tabbar[data-n="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+/* ===== Food tab (Dec 6) ===== */
 .tabbar [hidden]{display:none!important}
 .tabbar [data-tab="food"]{--tabc:var(--easy)}
 .tabbar button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}
-@media (max-width:359px){.tabbar[data-n="6"] button{font-size:10px;letter-spacing:-.02em}.tabbar[data-n="6"] .tb-today .ic{padding:7px 11px}}
-.top .hmore{margin-left:auto}.top .hmore + .iconbtn{margin-left:0}.top .hmore .ic{width:20px;height:20px}.top .hmore[aria-current="page"]{color:var(--ink)}
+/* header buttons, More and Settings (Matthew, Dec 6: make them look like header chrome, not like the cards). HDR_STYLE picks one. */
+.hdr-act{margin-left:auto;display:flex;align-items:center;flex:none;position:relative}
+.getapp + .hdr-act{margin-left:12px}
+.hdr-act button{position:relative;border:0;background:none;color:var(--d-t2,#8E8E93);display:grid;place-items:center;min-width:44px;height:44px;padding:0;-webkit-tap-highlight-color:transparent;transition:background-color .18s ease,color .18s ease}
+.hdr-act .ic{width:20px;height:20px;stroke-width:1.8}
+.hdr-act button:active{transform:none;opacity:1;background:rgba(255,255,255,.1)}
+.hdr-act button[aria-current="page"]{color:var(--ink)}
+.hdr-act button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.hdr-capsule{height:44px;border-radius:999px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.11);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);padding:0 3px}
+.hdr-capsule button{min-width:46px;border-radius:999px}
+.hdr-capsule button + button::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:1px;background:rgba(255,255,255,.14)}
+.hdr-capsule button:active{background:none}
+.hdr-capsule button::after{content:"";position:absolute;inset:4px 2px;border-radius:999px;background:transparent;transition:background-color .18s ease;pointer-events:none}
+.hdr-capsule button:active::after{background:rgba(255,255,255,.1)}
+.hdr-capsule .hdr-more[aria-current="page"]{color:var(--d-tint,#E8545A)}
+.hdr-capsule .hdr-more[aria-current="page"]::after{background:rgba(190,56,62,.16)}
+.hdr-bare{margin-right:-8px}
+.hdr-bare button{border-radius:50%;width:44px}
+.hdr-bare .ic{width:22px;height:22px;stroke-width:1.7}
+.hdr-bare .hdr-more[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
 .fd-s{display:grid;gap:8px}
 .fd-s > .gh,.mgrp > .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .fd-box{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);overflow:hidden}
@@ -2049,11 +2064,10 @@ html[data-theme="light"] .tc.hero{background:none}
 <div class="wrap" id="app" aria-live="polite"></div>
 <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
   <button type="button" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
-  <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
-  <button type="button" data-tab="today" class="tb-today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Today</span></button>
   <button type="button" data-tab="food"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>Food</span></button>
+  <button type="button" data-tab="today" class="tb-today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Today</span></button>
   <button type="button" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>
-  <button type="button" data-tab="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
+  <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
 </nav>
 <button type="button" class="askbar" id="askbar" data-act="askopen" hidden><span class="cav" aria-hidden="true"></span><span class="t">Message your coach</span><i class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i></button>
 
@@ -2204,10 +2218,9 @@ if (resetCode && API){ token = null; loading = false; authv = {view: "reset", co
 addEventListener("hashchange", () => { if (/^#reset=[a-f0-9]{64}$/.test(location.hash)) location.reload(); });
 let S = API ? {} : (store.get() || {});
 let plan = S.profile ? buildPlan(S.profile) : null;
-/* Tab bar layout (Dec 6, Matthew: "show me how a 6th tab would look"): ONE switch.
-   "six"  = Plan, Activities, Today, Food, Progress, More
-   "five" = Plan, Food, Today, Progress, Activities in the bar, Today dead centre; More is the button beside the gear in the header */
-const TAB_LAYOUT = "six";
+/* Tab bar (Dec 6, Matthew picked five tabs): Plan, Food, Today dead centre, Progress, Activities. More sits in the header beside the gear.
+   HDR_STYLE is temporary, for choosing the look of those two header buttons: "capsule" (one slim glass pill) or "bare" (two plain icons). */
+const HDR_STYLE = "capsule";
 let tab = "today", wkSel = null, setup = null, toastT = null, scr = null;
 const done = S.done || {};
 let foodReady = false;      // the account's food log has arrived (the Food tab shows placeholder shapes until then)
@@ -4329,11 +4342,6 @@ const dayType = day => { const t = day.sessions.map(s => s.type); return t.inclu
 
 /* ============ rendering ============ */
 const app = $("#app"), bar = $("#tabbar");
-(function(){   // lay the tab bar out the way TAB_LAYOUT says: the order, and whether More has a slot
-  const by = k => bar.querySelector('[data-tab="' + k + '"]'), five = TAB_LAYOUT === "five";
-  (five ? ["plan", "food", "today", "training", "activities"] : ["plan", "activities", "today", "food", "training", "more"]).forEach(k => bar.appendChild(by(k)));
-  by("more").hidden = five; bar.dataset.n = five ? "5" : "6";
-})();
 /* ---------- install to home screen ----------
    Android/Chrome: a real one-tap install (beforeinstallprompt). iPhone: Safari can't be prompted by a
    website, so the card walks people through Share → Add to Home Screen. Hidden once installed, on
@@ -4364,8 +4372,7 @@ function openInstall(){
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' + (mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp">' + ic("download") + '<span>Get app</span></button>' : '') +
-    (plan && TAB_LAYOUT === "five" ? '<button class="iconbtn hmore" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>' : '') +
-    (plan ? '<button class="iconbtn" type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button>' : '') + '</header>';
+    (plan ? '<div class="hdr-act hdr-' + HDR_STYLE + '"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>';
 }
 function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= addDays(w.start, 6)); }
 function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks[wi].days[dow(date)]; }
