@@ -1,7 +1,7 @@
 // Food-read retry test (Nov 17, 2026: 6 failed AI food reads in 3 days). Own local API + a stand-in AI that answers
 // from a script. Checks: a busy/overloaded API or a reply without JSON gets exactly one more try; a bad request does
 // not; a read that fails on our side gives the member's daily read back (an unreadable photo still counts);
-// a good read counts once.
+// a good read counts once. Dec 6: a normal food save and delete still work through the export-busy retry.
 // Runs in PR checks from tests/webhooks.mjs (pr-checks.yml is a protected file).  cd api && node ../tests/food_retry.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
@@ -70,6 +70,18 @@ try {
   const fails = ev.filter(e => !e.ok).map(e => e.detail), wins = ev.filter(e => e.ok).length;
   ok(wins === 3 && fails.length === 3, "one event per read, not per try (" + wins + " ok, " + fails.length + " failed)");
   ok(fails.includes("400 invalid_request_error") && fails.includes("529 overloaded_error") && fails.some(d => /^unreadable reply \d+ chars$/.test(d)), "failures keep their safe codes: " + JSON.stringify(fails));
+
+  // Dec 6: the food save and delete run through the busy retry with a fresh copy of the request each try (api/d1_busy.mjs);
+  // a normal save still reads its body, saves once and deletes once
+  const day = new Date().toISOString().slice(0, 10);
+  const sv = await call(token, "POST", "/api/food", {date: day, meal: "Lunch", items: [{name: "Toast", cal: 80, protein: 3, carbs: 14, fat: 1}, {name: "2 eggs", cal: 140, protein: 12, carbs: 1, fat: 10}]});
+  const saved = await sv.json().catch(() => ({}));
+  ok(sv.status === 200 && Array.isArray(saved.items) && saved.items.length === 2, "a food save through the retry path works (" + sv.status + ")");
+  ok(sql("SELECT COUNT(*) AS n FROM food")[0].n === 2, "the save wrote each item exactly once");
+  const del = await call(token, "DELETE", "/api/food/" + saved.items[0].id);
+  ok(del.status === 200 && sql("SELECT COUNT(*) AS n FROM food")[0].n === 1, "a food delete through the retry path works (" + del.status + ")");
+  const bad = await call(token, "POST", "/api/food", {date: "nope", items: []});
+  ok(bad.status === 400, "a bad food entry is still a 400, not retried into a 500 (" + bad.status + ")");
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }
 console.log(failed ? failed + " food retry check(s) failed" : "food retry: all checks pass");
