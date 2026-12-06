@@ -342,6 +342,10 @@ const liftPins = p => { const l = Array.isArray(p.liftDays) ? [...new Set(p.lift
    distance asked to keep their mileage). Only with Running as the cardio. 0 = off, so every plan without it builds exactly as before. */
 const KEEP_MI = [6, 50];
 const keepMiOf = p => p && p.goal === "everyday" && p.cardio === "run" && +p.keepMi > 0 ? Math.max(KEEP_MI[0], Math.min(KEEP_MI[1], Math.round(+p.keepMi))) : 0;
+/* Your own sport (Dec 6, 2026; Matthew: "add a 'other' box and then you can type in what you do whether its crossfit, orange theory,
+   pilates, etc"): an everyday plan whose cardio is p.cardio "own" schedules the member's own sport, by the name they typed
+   (p.otherSport, plain text, 30 characters), on the cardio days, with lifting and rest planned around it. */
+const ownSport = p => p && p.goal === "everyday" && p.cardio === "own" ? String(p.otherSport || "").replace(/[<>"`\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 30) : "";
 const cardioPins = p => Array.isArray(p.cardioDays) ? [...new Set(p.cardioDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b) : [];
 function buildMulti(p, today){
   const goal = p.goal, R = RACES[goal], kind = R.kind, fit = fitnessFrom(p), P = {...fit.pace};
@@ -454,8 +458,9 @@ function buildMulti(p, today){
       // picked cardio days: one cardio session on each of them, no more, no fewer (the weekly cardio minutes stay the same)
       const cPick = cardioPins(p).filter(d => days.includes(d)).length;
       const nC = own ? cPick : cPick || Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
-      const mods = cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
-      const circuit = bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
+      const mine = ownSport(p) || (cardio === "own" ? "Your sport" : "");
+      const mods = mine ? ["own"] : cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
+      const circuit = !mine && bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
       // keep my running mileage: the cardio is runs that add up to the miles picked (80% in a lighter week), one longer run
       // on the long day and the rest easy, with strides on one. More runs than cardio days share a lifting day, so none gets too long.
       const keepMi = own && !cPick ? 0 : keepMiOf(p);
@@ -475,7 +480,10 @@ function buildMulti(p, today){
         let m = Math.round(cMins / nC * (isLong && nC > 1 ? 1.35 : nC > 1 ? .85 : 1));
         m = Math.max(20, Math.min(isLong ? 120 : 60, m));
         let ss;
-        if (mode === "walk") ss = S("walk", (isLong ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [isLong ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
+        if (mode === "own"){ const om = Math.max(45, Math.min(75, m));
+          ss = S("cardio", mine + " · " + hm(om), om, ["Your " + mine + " session counts here, whatever the class or workout is", "Go by feel. Keep at least one of these a little easier each week", light ? "Lighter week: an easier class or a shorter session" : "Drink and eat something with carbs within an hour after"],
+            "Doing what you enjoy keeps you consistent. Your lifting and rest days are planned around it."); }
+        else if (mode === "walk") ss = S("walk", (isLong ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [isLong ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
         else if (mode === "bike") ss = S("bike", (isLong ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", isLong ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
         else if (lvl === "regular"){ const mi = half(Math.max(2, Math.min(isLong ? 8 : 5, m * 60 / easyPace))); ss = {...runEasy(mi, isLong ? "Long easy run" : "Easy run", "Easy running builds your engine. Keep it conversational."), ...(isLong ? {long: true} : {})}; }
         else { const wk_ = Math.min(8, 1 + Math.floor(i / 2)), run = Math.min(5, Math.max(1, Math.round(wk_ * .6))), walk = Math.max(1, 3 - Math.floor(wk_ / 3)), rounds = Math.max(4, Math.round((m - 10) / (run + walk)));
@@ -1656,5 +1664,61 @@ function activityCsv(acts, lifts, gear){
   return "﻿" + [CSV_COLS].concat(rows, lrows).map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-root.HP = {frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+/* Calendar file of a member's planned workouts (RFC 5545), shared by the app's one-time download (Dec 1) and the
+   Worker's live calendar link /api/cal/<token>.ics (Dec 6, Matthew: "every member's planned workouts show in Apple
+   Calendar, Google Calendar and Outlook and keep updating when the plan changes"). Only the member's own plan goes in:
+   titles, steps, paces and the why. Never a synced workout, a Strava field or anything about another member.
+   o: {from, days, stamp (ms), time "HH:MM" or null (all-day events), tz (IANA: times in UTC for that zone; none: floating
+   local time, for the phone's own file), skip(key) -> true to leave a session out, uid (prefix for the event ids),
+   name (calendar name), refresh (true: ask calendar apps to check every 6 hours), alarm (minutes before, or 0), url} */
+const icsEsc = t => String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n").replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+// fold a content line at 75 octets (UTF-8), never inside a character; each continuation starts with one space
+function icsFold(line){
+  const enc = s => unescape(encodeURIComponent(s)).length;   // UTF-8 byte length without TextEncoder (old Safari)
+  if (enc(line) <= 75) return line;
+  const out = []; let cur = "", n = 0, lim = 75;
+  for (const ch of line){ const b = enc(ch); if (n + b > lim){ out.push(cur); cur = " "; n = 1; lim = 75; } cur += ch; n += b; }
+  out.push(cur); return out.join("\r\n");
+}
+// UTC "YYYYMMDDTHHMMSSZ" for a wall-clock time in an IANA zone (two passes, so a DST change day lands right)
+function zonedUtc(date, minutes, tz){
+  const y = +date.slice(0, 4), mo = +date.slice(5, 7) - 1, d = +date.slice(8, 10), want = Date.UTC(y, mo, d, 0, minutes);
+  const off = t => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"}).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - t; };
+  let t = want - off(want); t = want - off(t);
+  return new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+}
+function calIcs(plan, o){
+  o = o || {};
+  const from = o.from, days = o.days || 14, url = o.url || "https://app.milesetapp.com/#today";
+  const tm = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(o.time || ""), base = tm ? +tm[1] * 60 + +tm[2] : null;
+  const stamp = new Date(o.stamp || Date.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const local = (date, m) => { const x = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), 0, m)); return x.toISOString().slice(0, 16).replace(/[-:]/g, "") + "00"; };
+  const at = (date, m) => o.tz ? zonedUtc(date, m, o.tz) : local(date, m);
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mileset//Workouts//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsEsc(o.name || "Mileset workouts")];
+  if (o.refresh) lines.push("X-WR-CALDESC:" + icsEsc("Your Mileset training plan. Updates on its own when your plan changes."), "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H");
+  if (o.tz && base != null) lines.push("X-WR-TIMEZONE:" + icsEsc(o.tz));
+  let n = 0;
+  for (let k = 0; k < days; k++){
+    const d = addDays(from, k), day = dayOf(plan, d); if (!day || day.paused) continue;
+    (day.sessions || []).forEach((s, i) => {
+      if (o.skip && o.skip(d + "-" + i)) return;
+      const min = Math.max(20, Math.round(sessionMinutes(plan, s) / 5) * 5 || 45), short = String(s.title || "Workout").split(" ·")[0];
+      const steps = (s.steps || []).filter(st => Array.isArray(st) && st[0]).map(st => {
+        const k2 = st[2], P = plan.P || {}, pc = k2 && P[k2] != null ? (k2 === "E" || k2 === "L" ? pace(P, k2) : fmtPace(P[k2] + (st[3] || 0))) + "/mi" : "";
+        return "- " + st[0] + (pc ? " (" + pc + ")" : ""); });
+      const desc = (steps.length ? steps.join("\n") + "\n\n" : "") + (s.why ? s.why + "\n\n" : "") + "Open Mileset for the full workout: " + url;
+      lines.push("BEGIN:VEVENT", "UID:" + (o.uid || "") + d + "-" + i + "@milesetapp.com", "DTSTAMP:" + stamp);
+      if (base == null){ const nx = addDays(d, 1); lines.push("DTSTART;VALUE=DATE:" + d.replace(/-/g, ""), "DTEND;VALUE=DATE:" + nx.replace(/-/g, ""), "TRANSP:TRANSPARENT"); }
+      else { const st0 = base + i * (min + 15); lines.push("DTSTART:" + at(d, st0), "DTEND:" + at(d, st0 + min)); }
+      lines.push("SUMMARY:" + icsEsc(short + " (Mileset)"), "DESCRIPTION:" + icsEsc(desc), "URL:" + url);
+      if (o.alarm && base != null) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(short), "TRIGGER:-PT" + o.alarm + "M", "END:VALARM");
+      lines.push("END:VEVENT"); n++;
+    });
+  }
+  lines.push("END:VCALENDAR");
+  return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
+}
+
+root.HP = {calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);

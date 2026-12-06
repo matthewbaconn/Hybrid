@@ -164,12 +164,12 @@ function vBrief(){ const g = M.gate.length, urgent = M.alerts.filter(a => a.h ==
   const runBad = runs.filter(r => r[2] === false || r[2] === 0).length;
   const parts = [];
   parts.push(urgent ? urgent + " urgent issue" + (urgent > 1 ? "s" : "") + " below." : "Everything that reports to HQ is running.");
-  parts.push(g ? g + " thing" + (g > 1 ? "s need" : " needs") + " your OK in the Ship Gate." : "Nothing needs your OK.");
+  parts.push(g ? g + " thing" + (g > 1 ? "s need" : " needs") + " your OK in " + (apvLive() ? "Approvals." : "the Ship Gate.") : "Nothing needs your OK.");
   if (M.sp.known) parts.push("Spend today is " + money(M.sp.today) + " of " + money(M.spCap) + ".");
   const lines = M.h2.brief && Array.isArray(M.h2.brief.lines) ? M.h2.brief.lines : [];
   return `<section class="card" id="brief"><p class="say">${esc(parts.join(" "))}</p><div class="tiles">
     <div class="tile"><span>Overnight</span><b class="num">${shipped + runs.length}</b><em>${esc(shipped + " change" + (shipped === 1 ? "" : "s") + " went live, " + runs.length + " background run" + (runs.length === 1 ? "" : "s") + (runBad ? " (" + runBad + " failed)" : ""))}</em></div>
-    <div class="tile" data-h="${g ? "warn" : "ok"}"><span>Waiting for your OK</span><b class="num">${g}</b><em>${g ? "in the Ship Gate below" : "all clear"}</em></div>
+    <div class="tile" data-h="${g ? "warn" : "ok"}"><span>Waiting for your OK</span><b class="num">${g}</b><em>${g ? (apvLive() ? "in Approvals" : "in the Ship Gate below") : "all clear"}</em></div>
     <div class="tile" data-h="${M.spPct == null ? "off" : hOf(M.spPct)}"><span>Spend today</span><b class="num">${M.sp.known ? esc(money(M.sp.today)) : "–"}</b><em>${M.sp.known ? "of the " + esc(money(M.spCap)) + " cap (" + M.spPct + "%)" : "arrives with Vesper's heartbeat"}</em></div>
     <div class="tile" data-h="${urgent ? "bad" : "ok"}"><span>Urgent issues</span><b class="num">${urgent}</b><em>${urgent ? "see the red notes above" : "none"}</em></div>
   </div>${lines.length ? `<p class="mut sm" style="margin:12px 0 0">${esc(lines.slice(0, 2).map(plain).join(" "))}</p>` : ""}</section>`; }
@@ -372,9 +372,11 @@ function vOffice(){ const K = officeDesks().sort((a, b) => (RANK[a.st] - RANK[b.
     ${room("front", "Front office", "")}${room("team", "Workers", "Vesper's scheduled workers. Paused ones are turned off on purpose.")}${room("devices", "Computers", "")}</section>`; }
 
 // Dec 1 redesign: the home page (hq/home.js) leads, and everything the overview showed before stays below it as "The details"
-function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvN: S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, gate: M.gate || [],
+function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, gate: M.gate || [],
   social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
-function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
+// Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
+// list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
+function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${apvLive() ? "" : vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;

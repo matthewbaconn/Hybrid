@@ -68,7 +68,7 @@ const faceCheck = async (page, cs, pw) => { const need = await page.evaluate(cs 
     reads: fr.filter(c => "pw" in c || "pc" in c || c.pk).length, ...seen}; };
 
 async function run(name, ctxOpt, phone){
-  const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", telBreaker = false, noSignal = false;
+  const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", dropN = 0, telBreaker = false, noSignal = false;
   // a stand-in for Vesper's server: Tier 1 reads answer at once; anything else waits for a (simulated) Telegram Approve
   const say = (c, st, extra) => { const seq = (c._seq = (c._seq || 0) + 1); box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + seq, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")}); };
   const t1 = c => c.t === "read" || c.t === "defer" || (c.t === "text" && /^(status|spend|health|queue)$/i.test(c.text || ""));
@@ -113,7 +113,7 @@ async function run(name, ctxOpt, phone){
     if (/\/api\/hq\/box\//.test(u)){ if (!boxOn) return json(route, {error: "Not found"}, 404);
       if (q.method() === "OPTIONS") return route.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}});
       if (q.method() === "POST"){ const b = JSON.parse(q.postData()), c = open(b, "mileset-hq-cmd-v1");
-        if (dropNext && c.t === dropNext){ dropNext = ""; return route.abort(); }
+        if (dropNext && c.t === dropNext){ if (--dropN <= 0) dropNext = ""; return route.abort(); }
         if (noSignal) return route.abort("internetdisconnected");                       // a network failure on the first try
         if (seenCid.has(b.cid)) return json(route, {id: seenCid.get(b.cid), dup: true});            // same command again: stored once
         cmds.push({...c, _cid: b.cid}); seenCid.set(b.cid, cmds.length); vesper(c); return json(route, {id: cmds.length}, 201); }
@@ -243,14 +243,16 @@ async function run(name, ctxOpt, phone){
   check(cmds.some(c => c.t === "capture" && /scrubs/.test(c.text)) && /pick up scrubs/.test(await page.innerText("#views")), T("quick capture goes to Vesper and shows in the list"));
   await page.waitForFunction(() => /Completed/i.test(document.querySelector("#views").textContent), null, {timeout: 9000}).catch(() => {});
   check(/Completed/i.test(await page.innerText("#views")), T("quick capture shows its status badge (completed after approval)"));
-  // a network failure on the first try: an approval that needs the passcode is sealed once, never queued or resent, and says so
-  // (Dec 6: only approving or declining on the Approvals list carries the passcode now, so a decline stands in for it)
-  dropNext = "decline"; const c0 = cmds.length, q0 = reqs.length; await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4"));
-  await page.waitForFunction(() => /didn't reach Vesper/.test((document.querySelector("#toasts") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
-  await page.waitForTimeout(1500);
+  // a network failure on every try: an approval that needs the passcode is sealed once, sent again with the same id at
+  // most three times in all (Dec 6, #327), never queued, and says so (only approving or declining carries the passcode,
+  // so a decline stands in for it)
+  dropNext = "decline"; dropN = 3; const c0 = cmds.length, q0 = reqs.length; await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4"));
+  await page.waitForFunction(() => /didn't reach Vesper/.test((document.querySelector("#toasts") || {}).textContent || ""), null, {timeout: 20000}).catch(() => {});
+  await page.waitForTimeout(1500); dropNext = ""; dropN = 0;
   const tries = reqs.slice(q0).filter(r => r.body && /"d":"in"/.test(r.body)).map(r => JSON.parse(r.body));
-  check(cmds.length === c0 && tries.length === 1 && /didn't reach Vesper/.test(await page.innerText("#toasts")),
-        T("after a dropped send, a passcode change says it didn't reach Vesper and is not queued or resent (" + tries.length + " try)"));
+  check(cmds.length === c0 && tries.length === 3 && new Set(tries.map(t => t.cid)).size === 1 && /didn't reach Vesper/.test(await page.innerText("#toasts")) &&
+        !(await page.evaluate(() => HQ.S.out.some(r => r.cmd && r.cmd.t === "decline"))),
+        T("after dropped sends, a passcode change is resent with the same id (3 tries in all), then says it didn't reach Vesper, never queued (" + tries.length + " tries)"));
   { const s0 = cmds.length; await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:5"]}, "Decline 5")); await page.waitForTimeout(1500);
     const sh = cmds.slice(s0).find(c => c.t === "ship"), dc = cmds.slice(s0).find(c => c.t === "decline");
     check(sh && !("pc" in sh) && !("pw" in sh) && dc && "pc" in dc, T("Dec 6: SHIP IT from the floor asks for no passcode (Vesper lists it on Approvals); declining there carries it")); }

@@ -169,8 +169,8 @@ async function post(rec){
     if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; }   // the passcode answer is gone from this page the moment it is sealed
     const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...rec.env})});
     if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); }
-    else if (!r.ok) throw new Error("http " + r.status); else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
-  catch(e){ rec.st = "offline"; }
+    else if (!r.ok){ rec.code = r.status; throw new Error("http " + r.status); } else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
+  catch(e){ rec.st = "offline"; if (!rec.code) rec.code = 0; }
   finally { if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; } } }
 /** Send Vesper a command. The screen updates at once (optimistic); Vesper's confirmation follows. */
 async function send(cmd, label){
@@ -289,10 +289,18 @@ async function sendSigned(cmd, label){
   rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd};
   if (pw !== null){ const pc = await pcAnswer(pw, rec.cmd); pw = null; if (!pc){ toast(PC_WAIT, "warn"); return null; } rec.cmd.pc = pc; }
   S.sig.unshift(rec); S.sig = S.sig.slice(0, 20); emit();
-  await post(rec);
+  // Dec 6 (Matthew: "i tried to approve 447 and it said That didn't reach Vesper"): one dropped request (a phone switching
+  // networks, the mailbox busy for a moment) no longer loses his tap. The same sealed command, with the same id, is sent
+  // again twice (the mailbox stores an id once and Vesper runs it once), before HQ says it didn't get through.
+  for (const wait of [1500, 5000]){ await post(rec); if (rec.st !== "offline" || rec.code === 400 || rec.code === 413) break;
+    await new Promise(r => setTimeout(r, rec.code === 429 ? wait * 4 : wait)); rec.code = undefined; }
+  if (rec.st === "offline" && rec.code !== 400 && rec.code !== 413) await post(rec);
   if (rec.cmd.value != null) rec.cmd = {...rec.cmd, value: undefined};          // a key's value never stays on this device
   rec.env = undefined;
-  if (rec.st === "offline" || rec.st === "manual" || rec.st === "locked"){ rec.st = "failed"; toast("That didn't reach Vesper. Nothing was approved; try again.", "warn"); }
+  if (rec.st === "offline" || rec.st === "manual" || rec.st === "locked"){ rec.st = "failed";
+    toast(rec.code === 429 ? "Vesper's mailbox is busy right now. Nothing was approved; try again in a minute."
+      : rec.code ? "Vesper's mailbox refused it (error " + rec.code + "). Nothing was approved; try again."
+      : "That didn't reach Vesper (no connection). Nothing was approved; try again.", "warn"); }
   emit(); tick(); return rec; }
 
 // ---------- sync engine: fast while you're looking, silent when you're not ----------
