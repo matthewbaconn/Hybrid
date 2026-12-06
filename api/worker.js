@@ -1,12 +1,12 @@
 import "../plan.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
-import { visitKind, isSitePage, isRealKind } from "./visits.mjs";
+import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
-import { pageHeaders, accountKey } from "./security.mjs";
+import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW } from "./domains.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch } from "./devices.mjs";
@@ -210,8 +210,9 @@ async function site(req, host, env, ctx){
   if (go.hop) return new Response(hqHop(), {headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
     "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}});
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", {status: 405});
-  const cnt = u.searchParams.get("count");
+  const cnt = u.searchParams.get("count"), me = u.searchParams.get("me");
   if (cnt === "off" || cnt === "on") return ownSwitch(host, u, cnt === "off");
+  if (me === "1" || me === "0") return ownSwitch(host, u, me === "1");   // Dec 6: the "this is me" link milesetapp.com/?me=1 (?me=0 undoes it)
   if (/^\/(\.claude|\.github|CLAUDE(\.local)?\.md|api\/|tests\/|mail\/)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   const shared = /^\/(brand\/|privacy\.html$|icon-|apple-touch-icon)/.test(u.pathname);
   const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
@@ -224,10 +225,13 @@ async function site(req, host, env, ctx){
   // Nov 16: no other website may show Mileset inside a frame (a hidden frame could trick a signed-in member into tapping
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
   // Dec 1: plus HTTPS-only (HSTS), no plug-ins or <base> re-pointing, mic/payments/USB off (api/security.mjs).
-  pageHeaders(h);
-  if (env && ctx) countView(env, ctx, req, host, u, r);
+  // Dec 6: /embed/<page> on the public website (not the app, not hq) may be framed by any site, gets no cookie, no Clarity
+  // and is not a visit to ours (api/security.mjs isEmbedPath). Every other page keeps the headers above.
+  const embed = siteKind(host) === "site" && isEmbedPath(u.pathname);
+  pageHeaders(h, {embed});
+  if (!embed && env && ctx){ const seen = countView(env, ctx, req, host, u, r); if (seen) h.append("Set-Cookie", seen); }
   // Dec 1: Microsoft Clarity on the public website only, off while CLARITY_ID is empty, never for our own browsers (api/clarity.mjs)
-  const tag = clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)});
+  const tag = embed ? "" : clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)});
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
 }
@@ -244,7 +248,7 @@ async function site(req, host, env, ctx){
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
-const GUEST_SRC = ["home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite"];   // invite-<surface> (Dec 5): member invite links
+const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite"];   // invite-<surface> (Dec 5): member invite links
 function guestSrc(v){
   const t = String(v || "").toLowerCase(); if (!t) return "none";
   const g = (t.match(/^[a-z0-9]+/) || [""])[0];
@@ -253,7 +257,7 @@ function guestSrc(v){
 const OWN_COOKIE = "ms_own";
 function isOwn(req){ return new RegExp("(?:^|;\\s*)" + OWN_COOKIE + "=1(?:;|$)").test(req.headers.get("Cookie") || ""); }
 function ownSwitch(host, u, off){   // Location is always one path on our own host: never "//other.site" (open redirect, gate review Nov 29)
-  const clean = new URL(u.toString()); clean.searchParams.delete("count");
+  const clean = new URL(u.toString()); clean.searchParams.delete("count"); clean.searchParams.delete("me");
   const dom = (host === "milesetapp.com" || host.endsWith(".milesetapp.com")) ? "; Domain=milesetapp.com" : "";
   const cookie = OWN_COOKIE + "=" + (off ? "1; Max-Age=63072000" : "; Max-Age=0") + "; Path=/; Secure; HttpOnly; SameSite=Lax" + dom;
   return new Response(null, {status: 302, headers: {"Location": "/" + clean.pathname.replace(/^[\/\\]+/, "") + clean.search + clean.hash, "Set-Cookie": cookie,
@@ -276,13 +280,21 @@ function countView(env, ctx, req, host, u, r){
     if (!page) p = "(scan)";                  // a page the site doesn't have: one bucket, never the probed path itself
     const day = new Date().toISOString().slice(0, 10);
     // only the network number and its name are read (never the address), and only to sort the load into one label
-    const kind = visitKind(ua, purpose, own, {asn: cf.asn, org: cf.asOrganization, page});
+    const kind = visitKind(ua, purpose, own, {asn: cf.asn, org: cf.asOrganization, page, auto: isAutomation(req.headers)});
     // Nov 17 diagnostic: every page load (robots and tests too) as one broad label; only the label is stored (api/visits.mjs)
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_view_kinds (day, path, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, path, kind) DO UPDATE SET n = n + 1")
       .bind(day, p, kind).run().catch(() => {}));
     if (own || !ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose) || !isRealKind(kind)) return;
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_views (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1")
       .bind(day, p).run().catch(() => {}));
+    // Dec 6 (Matthew: "Count unique visitors per day, not page loads"): the first real load of the day from a browser
+    // is one visitor, filed under one fixed source label (api/visits.mjs visitSource). The date-only cookie returned
+    // (ms_seen) makes the rest of that day's loads page views only. Website and app front door are counted apart.
+    if (seenToday(req.headers.get("Cookie"), day)) return;
+    const src = visitSource(u.searchParams, req.headers.get("Referer"), ua);
+    ctx.waitUntil(env.DB.prepare("INSERT INTO site_visitors (day, site, src, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, site, src) DO UPDATE SET n = n + 1")
+      .bind(day, p.startsWith("app:") ? "app" : "site", src).run().catch(() => {}));
+    return seenCookie(day);
   } catch(e){}
 }
 async function stravaToken(env, link){
@@ -499,10 +511,11 @@ async function garminPull(env, link, type, cb){
   const tok = await garminToken(env, link);
   const r = await fetch(url, {headers: {Authorization: "Bearer " + tok}, redirect: "manual", signal: AbortSignal.timeout(15000)});
   // Dec 5 (incident fail-garmin_push, follow-up): Garmin answers 400 to a pull that carries no one-time pull token (a ping
-  // with no usable callbackURL, or a forged one). Nothing is lost (Garmin would not hand that data over either way), so it is
-  // noted as "missing token", not counted as a failed push; a refused pull that DID carry Garmin's token still counts.
+  // with no usable callbackURL, or a forged one); the detail says "missing token" so the cause shows.
+  // Dec 6: EVERY refused pull (400, 403, 409, 412, anything not ok) is a failure (ok = 0). The 400/403/409/412 refusals
+  // used to be logged as ok, so the Garmin alert cleared itself while members' Garmin data was still not arriving.
   const pulled = /[?&]token=/.test(url);
-  if (!r.ok){ await logEvent(env, "garmin_push", r.status === 403 || r.status === 412 || r.status === 409 || (!pulled && r.status === 400), "pull " + type + " " + r.status + (pulled ? "" : " missing token")); return []; }
+  if (!r.ok){ await logEvent(env, "garmin_push", false, "pull " + type + " " + r.status + (pulled ? "" : " missing token")); return []; }
   const txt = await r.text(); if (txt.length > GARMIN_PUSH_MAX) return [];
   let arr = null; try { arr = JSON.parse(txt); } catch(e){}
   return Array.isArray(arr) ? arr.filter(x => x && typeof x === "object").slice(0, 300).map(x => ({...x, userId: link.garmin_user_id})) : [];
@@ -550,17 +563,20 @@ async function garminPing(env, data){
     }
     if (!want.get(id).get(k)) want.get(id).set(k, garminCallback(env, x.callbackURL, k) || "");
   }
+  // Dec 6: what the per-member limit turns away is counted and logged once per post as a failure (counts only), so dropped
+  // Garmin data shows in the event log instead of vanishing. The limit itself stays 10 a minute per member and type.
+  let dropped = 0;
   for (const [id, types] of inl){
     const l = byId.get(id); if (!l) continue;
     for (const [type, list] of types){
-      try { await limit(env, "ginline:" + l.user_id + ":" + type); } catch(e){ continue; }
+      try { await limit(env, "ginline:" + l.user_id + ":" + type); } catch(e){ dropped += Math.min(list.length, 50); continue; }
       for (const x of list.slice(0, 50)) keep(type, x);
     }
   }
   for (const [id, types] of want){
     const l = byId.get(id); if (!l) continue;
     for (const [type, cb] of types){
-      try { await limit(env, "gpull:" + l.user_id + ":" + type); } catch(e){ continue; }   // 10 a minute per member and type, deregistrations too
+      try { await limit(env, "gpull:" + l.user_id + ":" + type); } catch(e){ dropped++; continue; }   // 10 a minute per member and type, deregistrations too
       if (type === "deregistrations"){ keep(type, {userId: l.garmin_user_id}); continue; }   // garminPush asks Garmin before it believes it
       try {
         if (type === "userPermissionsChange") await garminPerms(env, l, await garminToken(env, l));
@@ -568,6 +584,7 @@ async function garminPing(env, data){
       } catch(e){ await logEvent(env, "garmin_push", false, "pull " + type + " " + errName(e)); }
     }
   }
+  if (dropped) await logEvent(env, "garmin_push", false, "rate limited, dropped " + dropped);
   return out;
 }
 // the push secret counts only at 16+ characters; a shorter one is treated as not set (ping mode) and noted once an hour, never its value
@@ -825,7 +842,8 @@ async function aiState(env, userId, st){
    stored with a hash of what was sent; when the plan or its feedback changes the workout is replaced. */
 async function garminPerms(env, link, tok){
   const r = await fetch((env.GARMIN_API || GARMIN_API) + "/wellness-api/rest/user/permissions", {headers: {Authorization: "Bearer " + tok}}).catch(() => null);
-  if (!r || !r.ok) return null;
+  // Dec 6: a refused permissions call used to return null with no trace; it is a failure now (Garmin's status code only)
+  if (!r || !r.ok){ await logEvent(env, "garmin_perms", false, "permissions " + (r ? "HTTP " + r.status : "net")); return null; }
   const perms = await r.json().catch(() => null);
   if (Array.isArray(perms)) await env.DB.prepare("UPDATE garmin_links SET permissions = ? WHERE user_id = ?").bind(JSON.stringify(perms).slice(0, 500), link.user_id).run();
   return perms;
@@ -1353,8 +1371,10 @@ async function cron(env, ctx){
   // the same way, so a six-hour-old row has long been handled.
   await env.DB.prepare("DELETE FROM hq_box WHERE d NOT IN ('state', 'tel') AND created < ?").bind(new Date(Date.now() - HQ_BOX_KEEP_MS).toISOString()).run().catch(() => {});
   await env.DB.prepare("DELETE FROM hq_ok WHERE created < ?").bind(new Date(Date.now() - 2 * 864e5).toISOString()).run().catch(() => {});   // approve links: two days
-  // once a day (after 4 am local) refresh the next 7 days of workouts on each athlete's Garmin
-  for (const {user_id} of (await env.DB.prepare("SELECT user_id FROM garmin_links WHERE permissions LIKE '%WORKOUT_IMPORT%'").all()).results){
+  // once a day (after 4 am local) refresh the next 7 days of workouts on each athlete's Garmin.
+  // Dec 6: links whose permissions were never fetched (NULL) are included too; garminWorkouts asks Garmin for them and
+  // stores the answer, so a link that turns out not to allow WORKOUT_IMPORT is skipped quietly from the next day on.
+  for (const {user_id} of (await env.DB.prepare("SELECT user_id FROM garmin_links WHERE permissions IS NULL OR permissions LIKE '%WORKOUT_IMPORT%'").all()).results){
     try { const L = localNow((await settingsOf(env, user_id)).tz); if (L.hm >= "04:00" && await once(env, user_id, "gwork", L.date)) await garminWorkouts(env, user_id); }
     catch(e){ await logEvent(env, "garmin_workout", false, "cron " + errName(e)); }
   }
