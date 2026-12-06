@@ -2085,10 +2085,7 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 <style id="lightfix">
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
-/* design polish (Dec 6): tracks and the avatar were white on white cards, so an empty day showed a bare number with no ring */
-html[data-theme="light"] .fd-ring .tr{stroke:#ECE5E6}
-html[data-theme="light"] :is(.fd-box .bar,.fd-d:not([aria-pressed="true"]) .t,.tdy .dbar4,.tdy .dbar){background:#ECE5E6}
-html[data-theme="light"] .me-card .avatar{background:#ECE5E6;color:#1C1C1E}
+/* design polish (Dec 6): the empty readiness rings are drawn with an inline white stroke, which vanished on a light page */
 html[data-theme="light"] .drings svg circle[stroke="#fff"]{stroke:#1C1C1E}
 /* partner logos (Dec 6): the white Strava mark vanished on a light page, so Light uses Strava's own orange version; the
    "Connects to" row keeps the dark-field logos (Garmin's tag, WHOOP's wordmark) on a small dark strip, untouched */
@@ -2110,6 +2107,15 @@ html[data-theme="light"] .fd-tl{border-top:1px solid #EEE3E3}
 html[data-theme="light"] .tabbar{background:rgba(255,252,252,.95);border:0;border-top:1px solid #EEE3E3;box-shadow:none}
 html[data-theme="light"] .tabbar button{border:0}
 html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,#F6F2F2 90%,transparent)}
+/* brand marks (Dec 6): the cream splash logo came out mustard, and the coach's mark and send button came out grey/white; Mileset red, as the brand is */
+html[data-theme="light"] #splash .lg-mark path{stroke:#BE383E}
+html[data-theme="light"] #splash .lg-word text,html[data-theme="light"] #splash .lg-tag text{fill:#BE383E}
+html[data-theme="light"] .cav{color:#BE383E}
+html[data-theme="light"] .askbar .go{background:#BE383E;color:#fff}
+/* the step up from a card to the tiles and buttons on it (a grey one, as in Dark); More's icon tiles are grey squares as in Dark, the first no longer pink */
+html[data-theme="light"],html[data-theme="light"] .tdy{--d-surf2:#EEEEF1}
+html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
+html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
 </style>
 </head>
 <body>
