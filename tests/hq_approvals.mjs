@@ -238,16 +238,18 @@ async function run(){
     const c = cmds.slice(s0).find(x => x.t === "text");
     check(c && !("pc" in c) && !("pw" in c) && await promptGone(), "a plain typed request goes out with no passcode prompt"); }
 
-  // 8. the Ship Gate's Approve goes through the passcode
+  // 8. a NEEDS MATTHEW change is approved from Approvals with the passcode. Dec 6 (Matthew: "why is there another ship gate box
+  // in the home section on hq?"): with the Approvals tab on, Home no longer repeats the old Ship Gate card.
   items["ship:192"] = {...freshItems()["ship:192"]}; await page.waitForTimeout(1500); await page.evaluate(() => HQ.v2.refreshApprovals());
   await wait(() => (HQ.v2.approvals() || {items: []}).items.some(i => i.id === "ship:192" && i.st === "waiting"));
-  await page.click("#tabs [data-tab=overview]"); await wait(() => /TEST gate change/.test(document.querySelector("#gate").textContent));
-  await page.waitForTimeout(500);
-  const g0 = cmds.length, yes = '#gate .item:has-text("TEST gate change") [data-dec=yes]';
+  await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(500);
+  check(!(await page.locator("#gate").count()), "Home has no second Ship Gate box once the Approvals tab is on (Approvals is the one list)");
+  await page.click("#tabs [data-tab=approvals]"); await page.waitForSelector("[data-apyes='ship:192']:not([disabled])");
+  const g0 = cmds.length, yes = "[data-apyes='ship:192']";
   noList = true;              // Dec 2, 10:23 PM: the list asked for after his tap is slow (here it never comes), so the one on screen is from before it
-  await page.click(yes); await page.waitForTimeout(100); await page.click(yes); await answer(PASS); await page.waitForTimeout(1200);
+  await page.click(yes); await answer(PASS); await page.waitForTimeout(1200);
   const ga = cmds.slice(g0).find(c => c.t === "approve" || c.t === "ship");
-  check(ga && ga.t === "approve" && ga.ids[0] === "ship:192" && hasPc(ga) && items["ship:192"].st === "approved", "Ship Gate Approve on a NEEDS MATTHEW change goes through the passcode, not a bare SHIP IT");
+  check(ga && ga.t === "approve" && ga.ids[0] === "ship:192" && hasPc(ga) && items["ship:192"].st === "approved", "Approve on a NEEDS MATTHEW change goes through the passcode, not a bare SHIP IT");
   await settle(() => !HQ.S.sig.some(r => r.op === "approve" && !HQ.FINAL.includes(r.st)));
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);
   { const L = await page.evaluate(() => HQ.v2.approvals()), it = L && L.items.find(i => i.id === "ship:192");
