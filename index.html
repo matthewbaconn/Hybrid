@@ -2334,10 +2334,6 @@ function devMap(list){ if (!list) return null; const m = {}; list.forEach(x => m
 const sigOn = d => HP.devSignals(dev, d);
 const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig);
 const dayMatches = date => plan ? HP.dayMatches(plan, acts, date) : {};
-/* Does this member's plan have running in it? (Dec 6 journey sweep) Everyday walk, bike or own-sport plans and swim or cycling
-   events have none, so they never see race predictions, run paces or "best time to run". */
-const planRuns = () => !!plan && plan.weeks.some(w => w.days.some(d => d.sessions.some(s => s.mi > 0 && s.type !== "bike")));
-const runWord = () => planRuns() ? "run" : "train";
 const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
 const fuelFor = (p, day, date) => HP.fuel(plan, weights, acts, date || TODAY);
 let fbCache = null, fbKey = "";
@@ -3590,6 +3586,10 @@ function setWxLoc(lat, lon, place){
   if (mode === "account"){ uset = {...uset, ...L}; api("PUT", "/api/settings", L).then(j => { uset = j.settings || uset; }).catch(() => {}); }
   wx = null; wxState = "idle"; wxErr = ""; render(); loadWeather(true);
 }
+/* Does this member's plan have running in it? (Dec 6 journey sweep) Everyday walk, bike or own-sport plans and swim or cycling
+   events have none, so they never see race predictions, run paces or "best time to run". */
+const planRuns = () => !!plan && plan.weeks.some(w => w.days.some(d => d.sessions.some(s => s.mi > 0 && s.type !== "bike")));
+const runWord = () => planRuns() ? "run" : "train";
 function weatherCard(){
   const L = wxLoc();
   let h = '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("sun") + '<span class="lbl">Weather</span>' + (L ? '<button class="linkbtn r" type="button" data-act="wxchange">Change</button>' : '') + '</div>';
