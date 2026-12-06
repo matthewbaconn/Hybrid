@@ -66,6 +66,8 @@ const outlined = p => p.evaluate(() => {
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if (!r.width || !r.height) continue;
     for (const s of ["Top", "Right", "Bottom", "Left"]){
       if (!(parseFloat(cs["border" + s + "Width"]) > 0) || cs["border" + s + "Style"] === "none") continue;
+      // a faint divider between two rows of one list is what Dark draws too (More), not a box
+      if (s === "Top" && el.matches(".scard + .scard") && (cs.borderTopColor.match(/[\d.]+/g) || []).slice(0, 3).map(Number).every(v => v >= 200)) continue;
       const c = (cs["border" + s + "Color"].match(/[\d.]+/g) || []).map(Number); if ((c.length > 3 ? c[3] : 1) > 0.06){ out.push(String(el.className).slice(0, 28) + " " + s.toLowerCase()); break; }
     }
   }
