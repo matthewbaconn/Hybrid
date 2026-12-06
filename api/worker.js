@@ -1438,31 +1438,23 @@ async function foundingLeft(env){
 }
 /* email header: the Mileset profile picture + name (hosted with the app; alt text shows if images are off) */
 /* ---------- sending email (Resend) ----------
-   Nov 21 (milesetapp.com): mail goes out from hello@milesetapp.com. Until Resend has verified that domain it refuses
-   the sender (403/422), so the same email is sent once more from the verified hybrdrunning.com address, and this
-   copy of the Worker skips the new sender for an hour instead of failing every email. Once the MILESET_DOMAIN switch is
-   on, app links inside the email point at app.milesetapp.com. Returns Resend's response, or null on a network error. */
-const MAIL_NEW = "Mileset <hello@milesetapp.com>", MAIL_OLD = "Mileset <no-reply@hybrdrunning.com>";
-let mailNewSkipUntil = 0;
-function brandLinks(env, x){ return isLive(env) && typeof x === "string" ? x.split("https://app.hybrdrunning.com/").join("https://" + NEW.app + "/") : x; }
+   Dec 6 (Matthew: "I want everything Mileset sends to come from the new domain, milesetapp.com, so nothing lands in spam"):
+   every email goes out from hello@milesetapp.com and nothing else. There is no second sender: if Resend refuses it, the
+   response is returned (callers already handle a failure) and one line is logged, rather than sending the same email
+   again from another domain. Email links and images point straight at app.milesetapp.com (no redirects).
+   Returns Resend's response, or null on a network error. */
+const MAIL_NEW = "Mileset <hello@milesetapp.com>";
 async function sendMail(env, payload, batch = false){
   const url = (env.RESEND_URL || "https://api.resend.com/emails").replace(/\/emails$/, batch ? "/emails/batch" : "/emails");
-  const fix = m => ({...m, html: brandLinks(env, m.html), text: brandLinks(env, m.text)});
-  const send = from => fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
-    body: JSON.stringify(batch ? payload.map(m => ({from, ...fix(m)})) : {from, ...fix(payload)})}).catch(() => null);
-  const primary = env.MAIL_FROM_NEW || MAIL_NEW, fallback = env.MAIL_FROM || MAIL_OLD;
-  if (primary !== fallback && Date.now() >= mailNewSkipUntil){
-    const r = await send(primary);
-    if (r && r.ok) return r;
-    if (r && r.status !== 403 && r.status !== 422) return r;              // a real failure, not the sender: don't send twice
-    mailNewSkipUntil = Date.now() + 3600e3;
-    console.log("mail: new sender refused (" + (r ? r.status : "net") + "), using the verified one");
-  }
-  return send(fallback);
+  const from = env.MAIL_FROM_NEW || MAIL_NEW;
+  const r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
+    body: JSON.stringify(batch ? payload.map(m => ({from, ...m})) : {from, ...payload})}).catch(() => null);
+  if (!r || !r.ok) console.log("mail: send from " + from + " failed (" + (r ? r.status : "net") + "), not retrying from another sender");
+  return r;
 }
 /* every member email opens with the current Mileset mark (stroked bolt, Nov 14 brand) and the MILESET wordmark, like the app header.
    Nov 30: it still showed the old solid-bolt picture from before the rename; tests/brand.mjs now fails on any retired logo. */
-const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px"><tr><td style="padding-right:12px"><img src="https://app.hybrdrunning.com/brand/mileset-mark-192.png" width="52" height="52" alt="Mileset" style="display:block;border-radius:12px;border:0"></td>' +
+const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px"><tr><td style="padding-right:12px"><img src="https://app.milesetapp.com/brand/mileset-mark-192.png" width="52" height="52" alt="Mileset" style="display:block;border-radius:12px;border:0"></td>' +
   '<td style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-weight:900;font-size:20px;letter-spacing:.08em;color:#111">MILESET</td></tr></table>';
 /* welcome email to each new member, signed by Matthew */
 async function welcomeMail(env, id, name, email){
@@ -1476,10 +1468,10 @@ async function welcomeMail(env, id, name, email){
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") + '<ul style="margin:0 0 16px;padding-left:20px">' + steps.map(t => '<li style="margin:0 0 6px">' + esc2(t) + '</li>').join("") + '</ul>' +
     '<p style="margin:0 0 14px">Follow along on Instagram <a href="https://www.instagram.com/hybrdrunning/" style="color:#800000">@hybrdrunning</a> for tips and early looks at what\'s coming.</p><p style="margin:0 0 14px">' + esc2(end[1]) + '</p>' +
-    '<p style="margin:22px 0"><a href="https://app.hybrdrunning.com/?m=1" style="display:inline-block;background:#800000;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
+    '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#800000;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
     '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this because you just made a Mileset account.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
-  const text = paras.join("\n\n") + "\n\n" + steps.map(t => "- " + t).join("\n") + "\n\n" + end.join("\n\n") + "\n\nOpen Mileset: https://app.hybrdrunning.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
+  const text = paras.join("\n\n") + "\n\n" + steps.map(t => "- " + t).join("\n") + "\n\n" + end.join("\n\n") + "\n\nOpen Mileset: https://app.milesetapp.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Welcome to Mileset, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   await logEvent(env, "welcome_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net");
 }
@@ -1571,10 +1563,10 @@ async function nudgeMail(env, id, name, email){
     "What are you training for right now? If something was confusing or didn't work, reply and tell me. I read every reply."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") +
-    '<p style="margin:22px 0"><a href="https://app.hybrdrunning.com/?m=1" style="display:inline-block;background:#800000;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Build my plan</a></p>' +
+    '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#800000;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Build my plan</a></p>' +
     '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this once, because you made a Mileset account a week ago.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
-  const text = paras.join("\n\n") + "\n\nBuild my plan: https://app.hybrdrunning.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
+  const text = paras.join("\n\n") + "\n\nBuild my plan: https://app.milesetapp.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Quick question, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   await logEvent(env, "nudge_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net");
   return !!(r && r.ok);
@@ -1582,11 +1574,17 @@ async function nudgeMail(env, id, name, email){
 /* ---------- owner: email updates to every member (Resend batch API), each with its own unsubscribe link ---------- */
 async function mailSig(env, uid){ return (await sha256("unsub:" + uid + ":" + (env.RESEND_API_KEY || ""))).slice(0, 24); }
 const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev";
-async function sendUpdate(env, owner, subject, message, test){
-  const list = test ? [owner] : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results;
+// audience "garmin" (Dec 6, 2026, Matthew: "let's send an email out to members with Garmin connected"): only members
+// with a Garmin link get it, and Matthew is left off (he's a Garmin member himself and already knows). Any other
+// value, or none, is every member as before.
+async function sendUpdate(env, owner, subject, message, test, audience){
+  const garmin = audience === "garmin", own0 = garmin && !test ? await ownerId(env) : null;
+  const list = test ? [owner] : garmin
+    ? (await env.DB.prepare("SELECT u.id, u.email, u.name FROM users u JOIN garmin_links g ON g.user_id = u.id WHERE u.email NOT LIKE '%@example.com' AND u.no_mail = 0 ORDER BY u.created").all()).results.filter(u => u.id !== own0)
+    : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results;
   // Matthew always gets his own copy of every member email, exactly as members get it (Dec 4, 2026: "always send me
-  // one too, just so i can see it"), even if his own account is unsubscribed. Never twice.
-  if (!test){
+  // one too, just so i can see it"), even if his own account is unsubscribed. Never twice. Not for the Garmin-only send.
+  if (!test && !garmin){
     const own = await ownerId(env);
     if (own && !list.some(u => u.id === own)){ const o = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first(); if (o) list.push(o); }
   }
@@ -1602,10 +1600,10 @@ async function sendUpdate(env, owner, subject, message, test){
       const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' +
         MAIL_HEAD +
         body.split(/\n{2,}/).map(par => '<p style="margin:0 0 14px">' + linkify(esc2(par)).replace(/\n/g, "<br>") + '</p>').join("") +
-        '<p style="margin:22px 0"><a href="https://app.hybrdrunning.com/?m=1" style="display:inline-block;background:#800000;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
+        '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#800000;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
         '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this because you have a Mileset account.' + (addr ? ' ' + esc2(addr) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe</a></p></div>';
       batch.push({to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + subject,
-        html, text: body + "\n\nOpen Mileset: https://app.hybrdrunning.com/?m=1\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub,
+        html, text: body + "\n\nOpen Mileset: https://app.milesetapp.com/?m=1\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub,
         headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
     }
     const r = await sendMail(env, batch, true);
@@ -1627,7 +1625,7 @@ async function outbox(env){
   if (/-weekly$/.test(id) && env.WEEKLY_AUTO !== "0") return;
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO mail_sent (id, sent_at) VALUES (?, ?)").bind(id, now()).run();
   if (!claim.meta.changes) return;   // already sent
-  const res = await sendUpdate(env, null, subject, message, false);
+  const res = await sendUpdate(env, null, subject, message, false, m.audience === "garmin" ? "garmin" : null);
   await env.DB.prepare("UPDATE mail_sent SET sent = ? WHERE id = ?").bind(res.sent, id).run();
   const own = await ownerId(env);
   if (own) await pushTo(env, own, {title: "Member update sent", body: "\"" + subject + "\" went to " + res.sent + " member" + (res.sent === 1 ? "" : "s") + (res.failed ? " (" + res.failed + " failed)" : "") + ".", tag: "mail-" + id}).catch(() => {});
