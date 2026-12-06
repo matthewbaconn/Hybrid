@@ -466,8 +466,10 @@ const gDate = (sec, off) => new Date(((sec || 0) + (off || 0)) * 1000).toISOStri
    Unless the post carries our own secret (GARMIN_PUSH_SECRET, an optional extra, see below), nothing in its body is stored.
    We take only the Garmin user ids out of it, keep the ones that belong to a member who linked Garmin, and ask Garmin's
    own API for that member's recent data with the token we hold for them (the callbackURL Garmin sends is used only when
-   it points at Garmin's API host and a summary path). A forged post can therefore write nothing into an account; at worst
-   it makes one throttled call to Garmin for a real member. Every outcome answers 200 so Garmin never retries a post we
+   it points at Garmin's API host and a summary path). Dec 6: our Garmin app is set to push full data, not pings, so a
+   summary record with no callbackURL that names a linked member's opaque Garmin user id is stored as sent (see
+   garminPing); a forger would need that id, which never leaves our database. Deregistrations and permission changes
+   are still confirmed with Garmin before anything changes. Every outcome answers 200 so Garmin never retries a post we
    chose to ignore (bad JSON 400 and oversize 413 only ever come from a forger).
    Optional hardening, no code change needed: set the Worker secret GARMIN_PUSH_SECRET (16+ characters) and add
    "?k=<that secret>" to each endpoint URL in the Garmin developer portal. Posts that carry it are trusted as before
@@ -505,6 +507,15 @@ async function garminPull(env, link, type, cb){
   let arr = null; try { arr = JSON.parse(txt); } catch(e){}
   return Array.isArray(arr) ? arr.filter(x => x && typeof x === "object").slice(0, 300).map(x => ({...x, userId: link.garmin_user_id})) : [];
 }
+// a pushed record is stored only when it looks like Garmin's and is dated within the last 30 days (a huge or missing time
+// would also make gDate throw and drop the rest of the post)
+function garminInlineOk(type, x){
+  const nowS = Date.now() / 1000, recent = t => Number.isFinite(t) && t > nowS - 30 * 86400 && t < nowS + 86400;
+  if (type === "activities" || type === "manuallyUpdatedActivities") return !!x.summaryId && recent(+x.startTimeInSeconds) && Math.abs(+x.startTimeOffsetInSeconds || 0) <= 86400;
+  if (type === "activityDetails") return !!x.summaryId && !!x.summary && typeof x.summary === "object" && recent(+x.summary.startTimeInSeconds) && Math.abs(+x.summary.startTimeOffsetInSeconds || 0) <= 86400;
+  if (type === "sleeps" || type === "dailies" || type === "hrv"){ const d = x.calendarDate; return isDate(d) && recent(Date.parse(d + "T12:00:00Z") / 1000); }
+  return false;
+}
 async function garminPing(env, data){
   // all keyed by Map or null-prototype objects: a made-up user id can never be a JavaScript property name that does something
   const want = new Map(), recs = [];   // garmin user id -> Map(type -> callbackURL or "")
@@ -516,14 +527,35 @@ async function garminPing(env, data){
   const out = Object.create(null); if (!want.size) return out;
   const ids = [...want.keys()];
   const links = (await env.DB.prepare("SELECT * FROM garmin_links WHERE garmin_user_id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).all()).results, byId = new Map(links.map(l => [l.garmin_user_id, l]));
-  const keep = (type, x) => (out[type] = out[type] || []).push(x);
+  const keep = (type, x) => (out[type] = out[type] || []).push(x), inl = new Map();   // garmin user id -> Map(type -> inline records)
   for (const [k, id, x] of recs){
     const l = byId.get(id); if (!l) continue;
     if (k === "deregistrations" || k === "userPermissionsChange"){ want.get(id).set(k, ""); continue; }
     // before GARMIN_PUSH_SECRET is set: a record that carries this member's own Garmin access token (only Garmin and we know it)
     // is a real push and is stored as it always was; anything else only asks us to look
     if (typeof x.userAccessToken === "string" && x.userAccessToken && safeEqual(x.userAccessToken, String(l.access_token || ""))){ keep(k, x); continue; }
+    // Dec 6 (Garmin data stopped for every member on Dec 3): our Garmin app is set to PUSH, so Garmin's posts carry the
+    // data itself and no callbackURL, and the token-less pull we sent instead is always refused (400 "missing token").
+    // A record with no callbackURL that names a linked member's Garmin user id (an opaque id that only Garmin and we
+    // hold; it is never shown to anyone or sent anywhere) is stored as Garmin pushed it, as before Dec 3. Deregistrations
+    // and permission changes are still confirmed with Garmin, a record for an id nobody linked is ignored, and setting
+    // GARMIN_PUSH_SECRET (see above) turns this off: then only a post carrying ?k=<secret> is stored.
+    // Kept tight because a leaked id is enough to post: only records that look like Garmin's (an activity with a summaryId
+    // and a start time, a day summary with a real date), dated within the last 30 days, at most 50 per member and type per
+    // post, and the same 10-a-minute limit per member and type as a pull (applied below)
+    if (x.callbackURL == null){
+      if (!garminInlineOk(k, x)) continue;
+      if (!inl.has(id)) inl.set(id, new Map());
+      const t = inl.get(id); if (!t.has(k)) t.set(k, []); t.get(k).push(x); continue;
+    }
     if (!want.get(id).get(k)) want.get(id).set(k, garminCallback(env, x.callbackURL, k) || "");
+  }
+  for (const [id, types] of inl){
+    const l = byId.get(id); if (!l) continue;
+    for (const [type, list] of types){
+      try { await limit(env, "ginline:" + l.user_id + ":" + type); } catch(e){ continue; }
+      for (const x of list.slice(0, 50)) keep(type, x);
+    }
   }
   for (const [id, types] of want){
     const l = byId.get(id); if (!l) continue;
@@ -1354,8 +1386,13 @@ async function cron(env, ctx){
       const U = () => loadUser(env, id, L.date);
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
         const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date);
-          const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);      // a watch sends the numbers: no survey to fill in
-          await pushTo(env, id, watch ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
+          // Dec 6 (Matthew: "I got a notification this morning that my readiness and sleep were in, but nothing is synced"):
+          // "are in" only when last night's sleep or HRV is really saved for today, from any tracker. Any data in the last
+          // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
+          const landed = HP.sleepLanded(u.dev, L.date);
+          const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);
+          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
+            : watch ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date}
             : {title: "Morning check-in · 20 seconds", body: "Today: " + sessionsText(u, L.date, fbk) + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date}); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
@@ -1401,31 +1438,23 @@ async function foundingLeft(env){
 }
 /* email header: the Mileset profile picture + name (hosted with the app; alt text shows if images are off) */
 /* ---------- sending email (Resend) ----------
-   Nov 21 (milesetapp.com): mail goes out from hello@milesetapp.com. Until Resend has verified that domain it refuses
-   the sender (403/422), so the same email is sent once more from the verified hybrdrunning.com address, and this
-   copy of the Worker skips the new sender for an hour instead of failing every email. Once the MILESET_DOMAIN switch is
-   on, app links inside the email point at app.milesetapp.com. Returns Resend's response, or null on a network error. */
-const MAIL_NEW = "Mileset <hello@milesetapp.com>", MAIL_OLD = "Mileset <no-reply@hybrdrunning.com>";
-let mailNewSkipUntil = 0;
-function brandLinks(env, x){ return isLive(env) && typeof x === "string" ? x.split("https://app.hybrdrunning.com/").join("https://" + NEW.app + "/") : x; }
+   Dec 6 (Matthew: "I want everything Mileset sends to come from the new domain, milesetapp.com, so nothing lands in spam"):
+   every email goes out from hello@milesetapp.com and nothing else. There is no second sender: if Resend refuses it, the
+   response is returned (callers already handle a failure) and one line is logged, rather than sending the same email
+   again from another domain. Email links and images point straight at app.milesetapp.com (no redirects).
+   Returns Resend's response, or null on a network error. */
+const MAIL_NEW = "Mileset <hello@milesetapp.com>";
 async function sendMail(env, payload, batch = false){
   const url = (env.RESEND_URL || "https://api.resend.com/emails").replace(/\/emails$/, batch ? "/emails/batch" : "/emails");
-  const fix = m => ({...m, html: brandLinks(env, m.html), text: brandLinks(env, m.text)});
-  const send = from => fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
-    body: JSON.stringify(batch ? payload.map(m => ({from, ...fix(m)})) : {from, ...fix(payload)})}).catch(() => null);
-  const primary = env.MAIL_FROM_NEW || MAIL_NEW, fallback = env.MAIL_FROM || MAIL_OLD;
-  if (primary !== fallback && Date.now() >= mailNewSkipUntil){
-    const r = await send(primary);
-    if (r && r.ok) return r;
-    if (r && r.status !== 403 && r.status !== 422) return r;              // a real failure, not the sender: don't send twice
-    mailNewSkipUntil = Date.now() + 3600e3;
-    console.log("mail: new sender refused (" + (r ? r.status : "net") + "), using the verified one");
-  }
-  return send(fallback);
+  const from = env.MAIL_FROM_NEW || MAIL_NEW;
+  const r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
+    body: JSON.stringify(batch ? payload.map(m => ({from, ...m})) : {from, ...payload})}).catch(() => null);
+  if (!r || !r.ok) console.log("mail: send from " + from + " failed (" + (r ? r.status : "net") + "), not retrying from another sender");
+  return r;
 }
 /* every member email opens with the current Mileset mark (stroked bolt, Nov 14 brand) and the MILESET wordmark, like the app header.
    Nov 30: it still showed the old solid-bolt picture from before the rename; tests/brand.mjs now fails on any retired logo. */
-const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px"><tr><td style="padding-right:12px"><img src="https://app.hybrdrunning.com/brand/mileset-mark-192.png" width="52" height="52" alt="Mileset" style="display:block;border-radius:12px;border:0"></td>' +
+const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px"><tr><td style="padding-right:12px"><img src="https://app.milesetapp.com/brand/mileset-mark-192.png" width="52" height="52" alt="Mileset" style="display:block;border-radius:12px;border:0"></td>' +
   '<td style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-weight:900;font-size:20px;letter-spacing:.08em;color:#111">MILESET</td></tr></table>';
 /* welcome email to each new member, signed by Matthew */
 async function welcomeMail(env, id, name, email){
@@ -1439,10 +1468,10 @@ async function welcomeMail(env, id, name, email){
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") + '<ul style="margin:0 0 16px;padding-left:20px">' + steps.map(t => '<li style="margin:0 0 6px">' + esc2(t) + '</li>').join("") + '</ul>' +
     '<p style="margin:0 0 14px">Follow along on Instagram <a href="https://www.instagram.com/hybrdrunning/" style="color:#B02A30">@hybrdrunning</a> for tips and early looks at what\'s coming.</p><p style="margin:0 0 14px">' + esc2(end[1]) + '</p>' +
-    '<p style="margin:22px 0"><a href="https://app.hybrdrunning.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
+    '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
     '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this because you just made a Mileset account.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
-  const text = paras.join("\n\n") + "\n\n" + steps.map(t => "- " + t).join("\n") + "\n\n" + end.join("\n\n") + "\n\nOpen Mileset: https://app.hybrdrunning.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
+  const text = paras.join("\n\n") + "\n\n" + steps.map(t => "- " + t).join("\n") + "\n\n" + end.join("\n\n") + "\n\nOpen Mileset: https://app.milesetapp.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Welcome to Mileset, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   await logEvent(env, "welcome_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net");
 }
@@ -1534,10 +1563,10 @@ async function nudgeMail(env, id, name, email){
     "What are you training for right now? If something was confusing or didn't work, reply and tell me. I read every reply."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") +
-    '<p style="margin:22px 0"><a href="https://app.hybrdrunning.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Build my plan</a></p>' +
+    '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Build my plan</a></p>' +
     '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this once, because you made a Mileset account a week ago.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
-  const text = paras.join("\n\n") + "\n\nBuild my plan: https://app.hybrdrunning.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
+  const text = paras.join("\n\n") + "\n\nBuild my plan: https://app.milesetapp.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Quick question, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   await logEvent(env, "nudge_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net");
   return !!(r && r.ok);
@@ -1565,10 +1594,10 @@ async function sendUpdate(env, owner, subject, message, test){
       const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' +
         MAIL_HEAD +
         body.split(/\n{2,}/).map(par => '<p style="margin:0 0 14px">' + linkify(esc2(par)).replace(/\n/g, "<br>") + '</p>').join("") +
-        '<p style="margin:22px 0"><a href="https://app.hybrdrunning.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
+        '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
         '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this because you have a Mileset account.' + (addr ? ' ' + esc2(addr) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe</a></p></div>';
       batch.push({to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + subject,
-        html, text: body + "\n\nOpen Mileset: https://app.hybrdrunning.com/?m=1\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub,
+        html, text: body + "\n\nOpen Mileset: https://app.milesetapp.com/?m=1\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub,
         headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
     }
     const r = await sendMail(env, batch, true);
