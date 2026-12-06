@@ -1540,7 +1540,7 @@ body{font-variant-numeric:tabular-nums}
 .wrap{padding-inline:0;padding-top:8px;gap:6px}
 .wrap > .view{gap:24px}
 .view > :not(.tdy):not(.scrbar):not(.adet-h){margin-inline:16px}
-.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.me-card){padding-inline:0!important}
+.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.me-card):not(.fcard){padding-inline:0!important}
 .view > .btn.block,.view > .block{width:auto}
 .view > .scrbar,.view > .adet-h{position:static;margin-inline:16px;padding:0 0 4px!important;background:none;margin-top:0;border:0}
 /* Dec 5: Back stays in reach while a long screen scrolls (FAQ, a workout): the header pins to the top on a blurred band of the page colour */
@@ -1980,6 +1980,30 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
 svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;vertical-align:middle}
 .rchev{display:grid;place-items:center;font-style:normal} .rchev svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+/* Design polish (Dec 6, Matthew: "smooth and clear and not cheesy but aesthetic and appealing"). Shared fixes, last so they win. */
+/* a chosen option is white with dark text, as everywhere else (Food days, Activities filters); red stays for actions */
+.opt input:checked + span{background:var(--ink);border-color:var(--ink);color:#0A0B0F}
+/* the Founding Member note is a thank-you, not an action: a plain card, a quiet tinted icon, and its own inside padding back */
+.fcard{background:var(--d-surf,var(--surface));border:0;padding:16px}
+.fcard i{width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--d-red,#BE383E) 18%,transparent);color:var(--d-tint,#E8545A)}
+.fcard i svg{width:20px;height:20px}
+.fcard b{font-size:16px;font-weight:600;letter-spacing:-.2px}
+.fcard span{display:block;margin-top:2px;color:var(--d-t2,var(--muted))}
+/* meal names wrap onto a second line instead of being cut off with "..." */
+.fd-n b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:16px;line-height:21px}
+/* Today: an unfinished day's fuel bar and the week's miles read as plain progress (white), like the Food tab; colour is kept
+   for a status (on target, over) */
+.tdy .dbar4 i.st-o{background:var(--ink)}
+.tdy .dtile .v.st-o{color:var(--ink)}
+/* sign-up: the helper line under a question is a quiet note, not body text */
+.setup > .hint{font-size:13px;line-height:18px;color:var(--d-t2,var(--muted));margin-top:8px}
+.wnew h2{margin:0 0 4px}
+/* drawn close icon in small remove buttons (was the "✕" character) */
+.fl .x .ic,.fd-x .ic,.thumb button .ic{width:16px;height:16px}
+/* a ticked box is a chosen option too: white, not red */
+.agree input,.tgl input,.lh input,.gi input{accent-color:var(--ink)}
+/* plain progress bars (Fuel, the week's miles) match Today and Food: white while in progress */
+.bar i.sb-o,.wbar i.sb-o{background:var(--ink)}
 </style>
 <script>/* Light look (Matthew, Dec 5: "fix ... light mode"). The app is drawn dark; light is worked out from it here, once, before the first
    paint: every colour in the app's own styles gets a light twin under html[data-theme="light"], so a screen added later is light too
@@ -2061,6 +2085,11 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 <style id="lightfix">
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
+/* design polish (Dec 6): tracks and the avatar were white on white cards, so an empty day showed a bare number with no ring */
+html[data-theme="light"] .fd-ring .tr{stroke:#ECE5E6}
+html[data-theme="light"] :is(.fd-box .bar,.fd-d:not([aria-pressed="true"]) .t,.tdy .dbar4,.tdy .dbar){background:#ECE5E6}
+html[data-theme="light"] .me-card .avatar{background:#ECE5E6;color:#1C1C1E}
+html[data-theme="light"] .drings svg circle[stroke="#fff"]{stroke:#1C1C1E}
 /* partner logos (Dec 6): the white Strava mark vanished on a light page, so Light uses Strava's own orange version; the
    "Connects to" row keeps the dark-field logos (Garmin's tag, WHOOP's wordmark) on a small dark strip, untouched */
 html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img{content:url(brand/compatible-strava-orange.svg)}
@@ -2562,7 +2591,7 @@ function workoutCard(){
   const extraReviews = list.map(a => reviewFor(a) ? reviewHtml(reviewFor(a), a) + (a.type !== "run" ? summaryHtml(a) : '') : summaryHtml(a)).join("");
   h += list.length ? '<ul class="fl">' + list.map(a => '<li class="act t-' + (a.type === "run" ? "easy" : a.type === "lift" ? "lift" : "long") + '"><div class="fi"><b>' + esc(a.name) + '</b><span>' + actLine(a) + '</span></div>' +
       '<span class="src src-' + a.source + '">' + srcName(a.source, 'Logged') + '</span>' +
-      (a.source === "manual" ? '<button class="x" type="button" data-act="adel" data-id="' + esc(a.id) + '" aria-label="Remove ' + esc(a.name) + '">✕</button>' : '') + '</li>').join("") + '</ul>' + extraReviews
+      (a.source === "manual" ? '<button class="x" type="button" data-act="adel" data-id="' + esc(a.id) + '" aria-label="Remove ' + esc(a.name) + '">' + ic("x") + '</button>' : '') + '</li>').join("") + '</ul>' + extraReviews
     : '<p class="sub">Nothing logged yet today. Finished workouts add calories to today\'s target and check off your plan.</p>';
   if (aw.open){
     h += '<div class="aform"><div class="two"><label>Type<select id="a-type">' + [["run","Run"],["lift","Strength"],["bike","Bike"],["swim","Swim"],["other","Other"]].map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join("") + '</select></label>' +
@@ -2679,7 +2708,7 @@ function renderActivities(){
   if (actSel){ const a = all.find(x => x.id === actSel); if (a) return actDetail(a); actSel = null; }
   const ws = mondayOf(TODAY), wk = all.filter(a => a.date >= ws && a.date <= TODAY);
   const wmi = wk.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), wmin = wk.reduce((t, a) => t + (a.minutes || 0), 0);
-  let h = '<div class="ttl-b"><h2 class="sec-t">Activities</h2><p class="tsub">' + wk.length + ' this week' + (wmi > 0 ? ' · ' + r2(wmi) + ' mi' : '') + '</p></div>';
+  let h = '<div class="ttl-b"><h2 class="sec-t">Activities</h2><p class="tsub">Every workout you log or sync</p></div>';
   const pmi = weekPlanMi(ws), pct = pmi > 0 ? Math.min(100, Math.round(wmi / pmi * 100)) : 0;
   h += '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("bars") + '<span class="lbl">This week</span><span class="r">' + wk.length + ' activit' + (wk.length === 1 ? 'y' : 'ies') + '</span></div>' +
     '<div class="wsum"><div><span>Run miles</span><b>' + r2(wmi) + (pmi > 0 ? '<small> / ' + pmi + '</small>' : '') + '</b></div><div><span>Time</span><b>' + durTxt(wmin) + '</b></div><div><span>Activities</span><b>' + wk.length + '</b></div></div>' +
@@ -3803,14 +3832,14 @@ function foodCard(inner){
   const nav = '<div class="fdate"><button class="arrow" type="button" data-act="fday" data-dir="-1" aria-label="Previous day"' + (back >= 30 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><b>' + dayLbl + '</b><span>' + comma(e.cal) + ' of ' + comma(tgt) + ' cal</span></div><button class="arrow" type="button" data-act="fday" data-dir="1" aria-label="Next day"' + (back <= 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
   let rows = '';
   MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
-    rows += '<div class="mealh">' + m + '</div><ul class="fl">' + xs.map(x => '<li><div class="fi"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
+    rows += '<div class="mealh">' + m + '</div><ul class="fl">' + xs.map(x => '<li><div class="fi"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + ic("x") + '</button></li>').join("") + '</ul>'; });
   const manual = '<div class="manual"><label class="nm">Food<input id="m-name" placeholder="Chicken burrito bowl"></label>' +
     ['cal:Calories','protein:Protein g','carbs:Carbs g','fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div>' +
     '<button class="btn" type="button" data-act="fsave">Save food</button>';
   let form = '<div class="fform"><label class="sub" for="food-meal" style="margin-bottom:-4px">Meal</label><select id="food-meal">' + MEALS.map(m => '<option' + (m === meal ? ' selected' : '') + '>' + m + '</option>').join("") + '</select>';
   if (ai){
     form += '<textarea id="food-text" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
-      (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">✕</button></div>' : '') +
+      (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + ic("x") + '</button></div>' : '') +
       '<div class="fbtns"><label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>' +
       '<button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : 'Add food') + '</button></div>' +
       '<p class="err" role="alert">' + esc(fs.err) + '</p>' + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') +
@@ -3881,7 +3910,7 @@ function renderFood(){
   }
   const card = (scrTo, title, sub, icon) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
   const ahead = card("meals", "Meal prep", mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list", "The shopping list for your meal prep", "check") +
-    (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "bolt") : "");
+    (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "drop") : "");
   return '<div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
     '<section class="fd-s"><h3 class="gh"><span>Last 7 days</span></h3>' + strip + '</section>' +
     '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + dayBox + '</section>' +
@@ -4337,6 +4366,8 @@ const IC = {
   link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   check:'<path d="M20 6 9 17l-5-5"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  drop:'<path d="M12 2.7c3.4 3.7 6.2 7.2 6.2 10.6a6.2 6.2 0 0 1-12.4 0c0-3.4 2.8-6.9 6.2-10.6Z"/>',
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   scale:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9a4 4 0 0 1 8 0"/><path d="m12 9 1.5-2"/>',
   watch:'<circle cx="12" cy="12" r="6"/><path d="M12 10v2l1 1"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05M7.88 16.36l.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/>',
@@ -4465,7 +4496,7 @@ function sessHtml(s, key, big){
     (big && ["easy", "long", "workout"].includes(s.type) && !isDone ? venueHtml(s, key) : '') +
     (big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" ? '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">No watch needed: a voice coach calls every step, the phone keeps time' + (s.venue === "treadmill" ? '' : ' and can track distance by GPS') + ', then it logs itself.</p>' : '') +
     (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for heat (' + heat.temp + '°F, dew ' + heat.dew + '° around ' + hr12(heat.hour) + '). Treadmill: subtract that back.</span></p>' : '') +
-    (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling and hydration plan</button>' : '') : '') +
+    (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("drop") + ' Race fueling and hydration plan</button>' : '') : '') +
     (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
     (s.type === "lift" && date <= TODAY ? liftLogHtml(s, key) : '') +
     (!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
@@ -4486,7 +4517,7 @@ function missedCard(){
        told anyone who trained and forgot to tap "didn't get done" and offered only Move/Skip, so the run never counted. */
     const mv = moveTargets(date).length, wd = /^yesterday$/i.test(dayName(date)) ? 'yesterday' : dayName(date);
     return '<section class="card mcard" style="--tone:var(--warn,#E8A33D)"><div class="card-h">' + ic("cal") + '<span class="lbl">Not checked off: ' + wd + '</span></div>' +
-      '<p><b>' + esc(dayLabel(dayOf(date))) + '</b> isn\'t checked off. Did you do it? If not, life happens' + (mv ? ': move it to a day you can do it.' : '.') + '</p><div class="row"><button class="btn primary" type="button" data-act="mdid" data-date="' + date + '">' + ic("check") + 'I did it</button>' + (mv ? '<button class="btn" type="button" data-act="mvopen" data-date="' + date + '">' + ic("swap") + 'Move it</button>' : '') + '<button class="linkbtn" type="button" data-act="mskip" data-date="' + date + '">Skip it</button></div></section>';
+      '<p><b>' + esc(dayLabel(dayOf(date))) + '</b> isn\'t checked off. Did you do it? If not' + (mv ? ', move it to a day you can do it.' : ', skip it.') + '</p><div class="row"><button class="btn primary" type="button" data-act="mdid" data-date="' + date + '">' + ic("check") + 'I did it</button>' + (mv ? '<button class="btn" type="button" data-act="mvopen" data-date="' + date + '">' + ic("swap") + 'Move it</button>' : '') + '<button class="linkbtn" type="button" data-act="mskip" data-date="' + date + '">Skip it</button></div></section>';
   }
   return '';
 }
@@ -4767,7 +4798,7 @@ function renderToday(){
       if (dn){ wn++; wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; if (m[i]) wlast = m[i]; else if (!wlast || wlast.date <= d.date) wlast = {name: s.title.split(" ·")[0], date: d.date}; }
       if (d.date < TODAY || dn) wplan += amt; });
     actsOn(d.date).forEach(a => { if (!used.has(a.id)){ wn++; wlast = a; } }); });
-  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? esc(String(wlast.name || "Workout").replace(/^(Morning|Afternoon|Evening|Night|Lunch)\s+(?=\S)/i, "")) : 'Log one, or sync Strava') + '</div></div>' +
+  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v">' + (wn || 0) + ' <small>done</small>' + '</div><div class="n">' + (wn && wlast ? esc(String(wlast.name || "Workout").replace(/^(Morning|Afternoon|Evening|Night|Lunch)\s+(?=\S)/i, "")) : 'Log one, or sync Strava') + '</div></div>' +
     (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : 'Miles') + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : half(wdone) + ' <small>of ' + w.miles + ' mi</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
   const mvT = day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length && !day.sessions.some((s, i) => sessDone(TODAY, i, dayMatches(TODAY)));
   const rowsH = (mvT ? '<button class="dr dico" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
@@ -6228,7 +6259,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "178";
+const APP_VERSION = "179";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6413,8 +6444,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-06.3";
+const NEW_ID = "2026-12-06.4";
 const NEWS = [
+  ["spark", "A cleaner look across the app", "Calmer colours, chosen options in white, meal names that wrap instead of cutting off, and clearer progress bars in Light.", null, null, "2026-12-06.4"],
   ["moon", "Warmer light mode", "Light mode now separates cards and sections more clearly, with a softer tinted page behind white cards.", "today", null, "2026-12-06.3"],
   ["fork", "Food has its own tab", "Tap Food in the bar (More is now the ••• at the top, next to settings) to see what you ate, how many calories and macros are left, and each day of the last week. Add a meal with a photo, a few words or a barcode, and open meal prep and your grocery list from there.", "food", null, "2026-12-06.2"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
@@ -6495,7 +6527,7 @@ function whatsNew(force){
   if (!list.length) return;
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet wnew" role="dialog" aria-modal="true" aria-labelledby="wn-h"><p class="kick">New in Mileset</p><h2 id="wn-h">Here\'s what changed</h2>' +
+  b.innerHTML = '<div class="sheet wnew" role="dialog" aria-modal="true" aria-labelledby="wn-h"><h2 id="wn-h">What\'s new in Mileset</h2>' +
     list.map(x => '<div class="wn">' + ic(x[0]) + '<div><b>' + x[1] + '</b><p>' + x[2] + '</p>' + (x[3] ? '<button class="linkbtn" type="button" data-act="wngo" data-to="' + x[3] + '">Show me</button>' : '') + '</div></div>').join("") +
     '<button class="btn primary block" type="button" data-act="wndone">Got it</button></div>';
   document.body.appendChild(b);
@@ -6672,7 +6704,7 @@ function progSwitch(cur){
 function renderMore(){
   const card = (act, title, sub, icon, scrTo, cls) => '<button class="scard' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + act + '"' + (scrTo ? ' data-scr="' + scrTo + '"' : '') + '><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   const grp = (t, rows) => rows ? '<section class="mgrp"><h3 class="gh">' + t + '</h3><div class="scards">' + rows + '</div></section>' : '';
-  let h = '<div class="ttl-b"><h2 class="sec-t">More</h2><p class="tsub">Plans, people and the rest</p></div>' + (founding ? '<div class="fcard"><i>' + ic("bolt") + '</i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '');
+  let h = '<div class="ttl-b"><h2 class="sec-t">More</h2><p class="tsub">Plans, people and the rest</p></div>' + (founding ? '<div class="fcard"><i>' + ic("star") + '</i><div><b>Founding Member #' + founding + '</b><span>Mileset is free for you for life, including anything paid we add later. Thanks for being here early.</span></div></div>' : '');
   let a = '', c = '', d = '';
   if (mode === "account") a += card("racefind", "Find a race", "Search races anywhere in the world and build a plan for it", "flag", "", "hi");
   if (plan) a += card("go", "My workouts", mywList().length ? mywList().length + (mywList().length === 1 ? " workout" : " workouts") + " · log them and watch every lift go up" : "Build your own, like a shoulder day, and track every lift week to week", "dumbbell", "myw");
