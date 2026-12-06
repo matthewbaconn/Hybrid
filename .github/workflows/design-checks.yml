@@ -4,6 +4,7 @@ name: Design checks
 # "fix both those light mode and design guard"). Its own file, so it adds to PR checks without touching it: the design guard
 # (no text icons, stray fonts, red chosen options, "Loading…" text, new confirm pop-ups, sheets that aren't dialogs, version in
 # step with the cache) and the light mode test (every bit of text readable in Light, Dark untouched). Fake member, no live data.
+# Dec 6: plus the layout check (boxes centred, no text outside its box, nothing overlapping, on phone and desktop).
 on:
   pull_request:
   workflow_dispatch:
@@ -14,7 +15,7 @@ permissions:
 jobs:
   design:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,3 +27,5 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           node tests/light_mode.mjs
+      - name: Layout check
+        run: node tests/layout_check.mjs
