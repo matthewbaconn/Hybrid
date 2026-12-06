@@ -154,6 +154,8 @@ first workout (below).
 
 ## Not member-facing (for reference)
 - Website: home page, race pace, fueling and HYROX calculators, training load check, plan pages (5K beginners, half for lifters, marathon that adapts to sleep, HYROX, triathlon), comparison pages, train together, ambassadors, links, partner club and gym pages.
+- Embeddable HYROX calculator (Dec 6): other sites can drop the calculator in with one iframe from `/embed/hyrox-pace-calculator` (same math as the main page via `home/hyrox-math.js`; no cookies, storage, Clarity or visit counting). Only `/embed/` pages may be framed (`api/security.mjs`). A "Powered by Mileset" link under it opens `/hyrox-pace-calculator?src=embed&site=<host>` in a new tab; the main calculator page has an "Add this calculator to your site" section with a copy button. `tests/embed_calc.mjs`.
+- Free plan PDFs (Dec 6): "Download the free PDF" on /hyrox-training-plan (8 weeks) and /half-marathon-plan-for-lifters (10 weeks), no email gate; files in `home/plans/`, built by `tools/plan-pdfs.mjs`, each ends with a plan-builder link tagged `?src=pdf_hyrox` or `?src=pdf_half`. `tests/plan_pdfs.mjs`.
 - Website ambassador applications: "Apply to be an ambassador" on the home page and /ambassadors#apply opens a short form (name, email, Instagram or TikTok, sport, training); saved by `/api/apply` (spam checks, one per email per 30 days), Matthew gets a push and an email, owner-only `/api/admin/applications` lists them, HQ state counts new ones.
 - Home page sample week: pick a goal (half, 5K, marathon, HYROX, triathlon, get fitter) and the week changes; the main button opens a plan for that goal.
 - HQ (Matthew only): overview, growth and money, office live board, approvals with his owner passcode, system and logs.
