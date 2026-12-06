@@ -106,6 +106,9 @@ try { execFileSync("node", [new URL("./garmin_ping.mjs", import.meta.url).pathna
 catch(e){ failed++; console.log("::error::Garmin ping test failed"); }
 try { execFileSync("node", [new URL("./garmin_short_secret.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::short Garmin secret test failed"); }
+// Dec 6: the daily watch-workout cron also serves Garmin links whose permissions were never fetched
+try { execFileSync("node", [new URL("./garmin_workouts_cron.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::Garmin workouts cron test failed"); }
 try { execFileSync("node", [new URL("./move_link.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::sign-in link server test failed"); }
 try { execFileSync("node", [new URL("./mail_link_login.mjs", import.meta.url).pathname], {stdio: "inherit"}); }

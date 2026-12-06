@@ -10,7 +10,7 @@
 
 const WORDS = new Set(`
   api net HTTP error unreadable reply chars refresh confirmed ignored says still accepts the link by rate limited
-  seen new already reviewed from create schedule sent removed failed cron connect profile outbox expired subscription
+  seen new already reviewed dropped from create schedule sent removed failed cron connect profile outbox expired subscription
   push mail test signed in not found token user id stopped after permissions fields types other ok
   Strava Garmin apple garmin activity athlete update delete
   dailies sleeps hrv activities activityDetails deregistrations userPermissionsChange epochs stressDetails bodyComps
