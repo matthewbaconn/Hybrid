@@ -342,6 +342,10 @@ const liftPins = p => { const l = Array.isArray(p.liftDays) ? [...new Set(p.lift
    distance asked to keep their mileage). Only with Running as the cardio. 0 = off, so every plan without it builds exactly as before. */
 const KEEP_MI = [6, 50];
 const keepMiOf = p => p && p.goal === "everyday" && p.cardio === "run" && +p.keepMi > 0 ? Math.max(KEEP_MI[0], Math.min(KEEP_MI[1], Math.round(+p.keepMi))) : 0;
+/* Your own sport (Dec 6, 2026; Matthew: "add a 'other' box and then you can type in what you do whether its crossfit, orange theory,
+   pilates, etc"): an everyday plan whose cardio is p.cardio "own" schedules the member's own sport, by the name they typed
+   (p.otherSport, plain text, 30 characters), on the cardio days, with lifting and rest planned around it. */
+const ownSport = p => p && p.goal === "everyday" && p.cardio === "own" ? String(p.otherSport || "").replace(/[<>"`\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 30) : "";
 const cardioPins = p => Array.isArray(p.cardioDays) ? [...new Set(p.cardioDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b) : [];
 function buildMulti(p, today){
   const goal = p.goal, R = RACES[goal], kind = R.kind, fit = fitnessFrom(p), P = {...fit.pace};
@@ -454,8 +458,9 @@ function buildMulti(p, today){
       // picked cardio days: one cardio session on each of them, no more, no fewer (the weekly cardio minutes stay the same)
       const cPick = cardioPins(p).filter(d => days.includes(d)).length;
       const nC = own ? cPick : cPick || Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
-      const mods = cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
-      const circuit = bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
+      const mine = ownSport(p) || (cardio === "own" ? "Your sport" : "");
+      const mods = mine ? ["own"] : cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
+      const circuit = !mine && bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
       // keep my running mileage: the cardio is runs that add up to the miles picked (80% in a lighter week), one longer run
       // on the long day and the rest easy, with strides on one. More runs than cardio days share a lifting day, so none gets too long.
       const keepMi = own && !cPick ? 0 : keepMiOf(p);
@@ -475,7 +480,10 @@ function buildMulti(p, today){
         let m = Math.round(cMins / nC * (isLong && nC > 1 ? 1.35 : nC > 1 ? .85 : 1));
         m = Math.max(20, Math.min(isLong ? 120 : 60, m));
         let ss;
-        if (mode === "walk") ss = S("walk", (isLong ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [isLong ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
+        if (mode === "own"){ const om = Math.max(45, Math.min(75, m));
+          ss = S("cardio", mine + " · " + hm(om), om, ["Your " + mine + " session counts here, whatever the class or workout is", "Go by feel. Keep at least one of these a little easier each week", light ? "Lighter week: an easier class or a shorter session" : "Drink and eat something with carbs within an hour after"],
+            "Doing what you enjoy keeps you consistent. Your lifting and rest days are planned around it."); }
+        else if (mode === "walk") ss = S("walk", (isLong ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [isLong ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
         else if (mode === "bike") ss = S("bike", (isLong ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", isLong ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
         else if (lvl === "regular"){ const mi = half(Math.max(2, Math.min(isLong ? 8 : 5, m * 60 / easyPace))); ss = {...runEasy(mi, isLong ? "Long easy run" : "Easy run", "Easy running builds your engine. Keep it conversational."), ...(isLong ? {long: true} : {})}; }
         else { const wk_ = Math.min(8, 1 + Math.floor(i / 2)), run = Math.min(5, Math.max(1, Math.round(wk_ * .6))), walk = Math.max(1, 3 - Math.floor(wk_ / 3)), rounds = Math.max(4, Math.round((m - 10) / (run + walk)));
@@ -1649,5 +1657,5 @@ function activityCsv(acts, lifts, gear){
   return "﻿" + [CSV_COLS].concat(rows, lrows).map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-root.HP = {frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
