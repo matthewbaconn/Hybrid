@@ -7,7 +7,11 @@
 <meta name="description" content="Free HYROX calculator. Enter station times and run pace to project your finish, or a goal time for the 1 km run pace you need. Plus a checkpoint card.">
 <meta property="og:title" content="HYROX calculator: race time and run pace · Mileset">
 <meta property="og:description" content="Station times + run pace → finish time, or goal time → the run pace you need. Free.">
-<meta property="og:image" content="https://milesetapp.com/plan.jpg">
+<meta property="og:image" content="https://milesetapp.com/og-plan.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://milesetapp.com/og-plan.jpg">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://milesetapp.com/hyrox-pace-calculator">
 <meta property="og:url" content="https://milesetapp.com/hyrox-pace-calculator">
@@ -20,7 +24,7 @@
 <link rel="icon" href="icon.png">
 <style>
 :root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
-  --easy:#22D3EE;--long:#34D399;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;--bike:#A3E635;
+  --easy:#22D3EE;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;
   --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -78,9 +82,13 @@ h3{font:700 18px/1.3 var(--f-display);margin:20px 0 4px}th{color:var(--muted);fo
 .st{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.st:last-child{border-bottom:0}
 .st span{font-weight:600;font-size:15px}.st span small{display:block;color:var(--muted);font-weight:400;font-size:13px}
 .ms{display:flex;gap:6px}.ms input{text-align:center;min-height:42px;padding:0 6px}
-.good{color:#34D399}.bad{color:#ff8a8f}
+.good{color:var(--ink)}.bad{color:var(--accent-2)}
 @media print{.nav,.cta,.go,footer,.seg,.noprint{display:none}body{background:#fff;color:#000}.card{border-color:#ccc;background:#fff}}
 </style>
+<meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
 <header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192">Mileset</a><a class="btn sm" href="https://app.milesetapp.com/?src=hyrox">Open the app</a></div></header>
