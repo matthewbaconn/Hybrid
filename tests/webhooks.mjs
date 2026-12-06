@@ -98,6 +98,9 @@ try { execFileSync("node", [new URL("./security.mjs", import.meta.url).pathname]
 catch(e){ failed++; console.log("::error::security headers test failed"); }
 try { execFileSync("node", [new URL("./domain_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::domain mail test failed"); }
+// The Garmin-only member email (Dec 6): only Garmin members, never Matthew, every member when no audience is set.
+try { execFileSync("node", [new URL("./garmin_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::garmin member email test failed"); }
 // The Garmin backfill test (Nov 23, incident fail-other) rides along for the same reason, on its own local API.
 try { execFileSync("node", [new URL("./garmin_backfill.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::garmin backfill test failed"); }
