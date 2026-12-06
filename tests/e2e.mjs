@@ -851,7 +851,9 @@ await check("Mobile 4: each tab keeps its screen, week and scroll when you switc
   await tab("more"); await settleNav(); await page.click('[data-scr="faq"]'); await page.waitForSelector(".scrbar"); await settleNav();
   await tab("today"); await settleNav(); await tab("more"); await settleNav();
   const h = await page.$eval(".scrbar h1", e => e.textContent).catch(() => ""); if (!h) out.push("More forgot its open screen (FAQ)");
-  await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen");
+  // More lives in the header (•••), which a full screen covers with its own Back bar (Dec 6, Food tab): there, Back is the way to More's top
+  if (await page.isVisible('.hdr-act [data-tab="more"]')){ await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen"); }
+  else { await back(); await settleNav(); if (await page.$(".scrbar") || !(await page.$('[data-scr="faq"]'))) out.push("Back from the kept FAQ did not land on More"); }
   await tab("today"); await settleNav();
   if (out.length) throw new Error(out.join("; ")); return "Plan kept " + w1.slice(0, 22) + " at " + y1 + "px · More kept FAQ · re-tap goes to the top";
 });
@@ -915,7 +917,10 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   const actx = await browser.newContext({viewport: {width: 390, height: 844}, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 Playwright MilesetTest", deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await ctx.storageState()});
   await actx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); } catch(e){} });
   try {
-    const ap = await actx.newPage(), atab = async t => { await ap.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
+    const ap = await actx.newPage(), atab = async t => {
+      // More is the header's ••• (Dec 6, Food tab): an open screen covers it with its own Back bar, so a member goes Back to reach it
+      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('.hdr-act [data-tab="more"]')) && await ap.$('.scrbar [data-act="back"]'); i++){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); }
+      await ap.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});
     await atab("more"); await settle(ap); await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await settle(ap);
     await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
@@ -932,7 +937,10 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
     }
     // a fast tab switch right after closing and reopening screens must never walk the history out of the app
     await atab("today"); await atab("more"); await settle(ap); if (await ap.$('.scrbar [data-act="back"]')){ while (await ap.$('.scrbar [data-act="back"]')){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); } }
-    await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await atab("today"); await atab("more"); await atab("more"); await atab("today"); await ap.waitForTimeout(500);
+    await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await atab("today"); await atab("more");
+    // the kept FAQ covers the header's More (•••) with its own Back bar (Dec 6, Food tab), so the second More tap is that Back
+    if (await ap.isVisible('.hdr-act [data-tab="more"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(400); }
+    await atab("today"); await ap.waitForTimeout(500);
     if (!(await ap.isVisible("#tabbar"))) out.push("quick tab switches with a screen open walked out of the app (" + ap.url() + ")");
   } finally { await actx.close().catch(() => {}); }
   await page.goto(SITE, {waitUntil: "domcontentloaded"}).catch(() => {}); await page.waitForSelector("#tabbar", {state: "visible", timeout: 20000}).catch(() => {});

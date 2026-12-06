@@ -1882,6 +1882,12 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .hdr-act button{border-radius:50%;width:44px}
 .hdr-act .ic{width:22px;height:22px;stroke-width:1.7}
 .hdr-act .hdr-more[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+/* the header never pushes the page wider than the phone, and with the Sample tag, Get app and both buttons it still fits:
+   on a phone, Get app shrinks to its icon and the gaps tighten (Dec 6: the Settings gear was off screen in the sample runner) */
+.wrap > .top{min-width:0}
+@media (max-width:440px){.top:has(.pill.demo):has(.hdr-act){gap:8px}.top:has(.pill.demo) .getapp span{display:none}.top:has(.pill.demo) .getapp{padding:0 11px}.top:has(.pill.demo) .getapp + .hdr-act{margin-left:8px}}
+@media (max-width:370px){.wrap > .top:has(.pill.demo):has(.hdr-act){padding-left:14px;padding-right:14px}.top:has(.pill.demo) .hdr-act button{min-width:38px;width:38px}}
+@media (max-width:340px){.top:has(.pill.demo):has(.hdr-act) .getapp{display:none}}
 .fd-s{display:grid;gap:8px}
 .fd-s > .gh,.mgrp > .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .fd-box{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);overflow:hidden}
@@ -4388,7 +4394,7 @@ function openInstall(){
 }
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' + (mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
-    (showGetApp() ? '<button class="getapp" type="button" data-act="getapp">' + ic("download") + '<span>Get app</span></button>' : '') +
+    (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') +
     (plan ? '<div class="hdr-act"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>';
 }
 function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= addDays(w.start, 6)); }
@@ -6962,7 +6968,7 @@ function setTab_(t, scroll, bar){
 
 document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.getAttribute && ev.target.getAttribute("role") === "button" && ev.target.dataset.act){ ev.preventDefault(); ev.target.click(); } });
 document.addEventListener("click", ev => {
-  const tb = ev.target.closest("[data-tab]"); if (tb && tb.closest("#tabbar")){ setTab(tb.dataset.tab, true, true); return; }
+  const tb = ev.target.closest("[data-tab]"); if (tb && tb.closest("#tabbar, .hdr-act")){ setTab(tb.dataset.tab, true, true); return; }   // the header ••• is the More tab: it keeps its place and a second tap goes back to its top, like the tab bar
   if (ev.target.classList && ev.target.classList.contains("back")){ closeMenu(); return; }
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
