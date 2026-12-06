@@ -46,7 +46,8 @@ const plain = hits(/<p class="sub">Loading|["']Loading(?: the [a-z]+)?…["']\)/
 t(!plain.length, "slow screens show placeholder shapes, not \"Loading…\" text", plain.join("\n     "));
 
 // 5. confirm() only where data is deleted for good
-const ALLOWED = [/^Disconnect /, /^"Disconnect /, /^Leave this crew/, /^Turn this off\? Your Shortcut/, /^"Send \\"/];
+const ALLOWED = [/^Disconnect /, /^"Disconnect /, /^Leave this crew/, /^Turn this off\? Your Shortcut/, /^"Send \\"/,
+  /^Make a new calendar link\?/, /^Turn off your calendar link\?/];   // Dec 6: a reset or turned-off calendar link can't come back
 const conf = [...html.matchAll(/confirm\(\s*("?)([^)]{0,60})/g)].map(m => ({txt: m[2].replace(/^"/, ""), line: lineOf(m.index)})).filter(c => !ALLOWED.some(a => a.test(c.txt) || a.test('"' + c.txt)));
 t(!conf.length, "no new \"Are you sure?\" pop-ups: use toast(msg, undo) instead", conf.map(c => "line " + c.line + ": confirm(" + c.txt).join("\n     "));
 

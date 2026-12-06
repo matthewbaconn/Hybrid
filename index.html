@@ -139,6 +139,7 @@ button{cursor:pointer}
 .btn.primary{background:var(--accent);color:#fff;box-shadow:none}
 .btn.done{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
 .btn.block{width:100%}
+.calbtns{display:grid;gap:8px;margin:12px 0 4px}.calbtns a.btn{text-decoration:none}.calsub .calfine{font-size:13px;margin:8px 0 4px}.calsub .calrow{gap:4px 16px}
 .btn:active{transform:scale(.98)}
 .btn:disabled{opacity:.45;cursor:default}
 @media (hover:hover) and (pointer:fine){.btn:hover:not(:disabled){background:#272B37}.btn.primary:hover:not(:disabled){background:#9A1010}}
@@ -2273,7 +2274,7 @@ async function api(method, path, data){
   return j;
 }
 function loadAccount(j){
-  me = j.user; mode = "account"; clearObj(done); clearObj(food);
+  calSt = null; me = j.user; mode = "account"; clearObj(done); clearObj(food);
   (j.done || []).forEach(k => done[k] = 1);
   (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x));
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
@@ -2290,7 +2291,7 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; devices = []; render(); }
+function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -5978,7 +5979,7 @@ function settingsScreen(k){
   if (k === "set-email") return acctForm("email");
   if (k === "set-password") return acctForm("password");
   if (k === "set-account") return '<section class="card" style="--tone:var(--crit)"><div class="card-h"><span class="lbl">Delete account</span></div><p class="sub">Removes your plan, food, workouts and everything else for good. This can\'t be undone.</p><button class="btn block" type="button" data-act="delacct" style="color:var(--crit)">Delete my account</button></section>';
-  if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>' + (plan ? '<section class="card"><div class="card-h">' + ic("cal") + '<span class="lbl">Your calendar</span></div><p class="sub">Put the next 2 weeks of workouts in your phone\'s calendar, each at your usual run time (' + esc(hr12(+String(uset.run_time || "07:00").slice(0, 2))) + ') with an alert 30 minutes before. Change the time in Settings > Coaching and training > Running. After you change your plan, add them again.</p>' + calBtn("block") + '</section>' : '');
+  if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>' + (plan ? calCardHtml() : '');
   if (k === "set-watch") return watchWorkoutsHtml() + healthHtml() + sleepSrcHtml() + (garmin.connected ? '<button class="btn block" type="button" data-act="gmdisc">Disconnect Garmin</button>' : '') +
     (strava.connected ? '<button class="btn block" type="button" data-act="stdisc">Disconnect Strava' + (strava.name ? ' (' + esc(strava.name) + ')' : '') + '</button>' : '') +
     devices.filter(d => d.connected).map(d => '<button class="btn block" type="button" data-act="devdisc" data-dev="' + esc(d.id) + '">Disconnect ' + esc(d.name) + '</button>').join('');
@@ -6103,7 +6104,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "180";
+const APP_VERSION = "181";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6324,8 +6325,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-06";
+const NEW_ID = "2026-12-06.5";
 const NEWS = [
+  ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
   ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
   ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
@@ -6425,26 +6427,34 @@ function wnPill(on){
    30-minute alert, and hands it to the phone's calendar. Nothing is sent anywhere. One-time copy: after changing the
    plan, add it again (same event ids, so calendars that support it update instead of duplicating). */
 const CAL_DAYS = 14;
-function calIcs(now){
-  const pad = n => String(n).padStart(2, "0"), esc2 = t => String(t).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n");
-  const rt = String(uset.run_time || "07:00"), hh = +rt.slice(0, 2) || 7, mm = +rt.slice(3, 5) || 0;
-  const stamp = new Date(now || Date.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-  const at = (d, m) => { const x = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), hh, mm + m); return x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate()) + "T" + pad(x.getHours()) + pad(x.getMinutes()) + "00"; };
-  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mileset//Workouts//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Mileset workouts"];
-  let n = 0;
-  for (let k = 0; k < CAL_DAYS; k++){
-    const d = addDays(TODAY, k), day = dayOf(d); if (!day || day.paused) continue;
-    day.sessions.forEach((s, i) => {
-      if (done[d + "-" + i]) return;
-      const t = estTime(s), min = s.type === "lift" ? s.min || 50 : t ? Math.max(20, Math.round(t / 300) * 5) : s.min || 45;
-      out.push("BEGIN:VEVENT", "UID:" + d + "-" + i + "@milesetapp.com", "DTSTAMP:" + stamp, "DTSTART:" + at(d, i * (min + 15)), "DTEND:" + at(d, i * (min + 15) + min),
-        "SUMMARY:" + esc2(s.title.split(" ·")[0] + " (Mileset)"), "DESCRIPTION:" + esc2((s.why ? s.why + " " : "") + "Open Mileset for the full workout: https://app.milesetapp.com/#today"),
-        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc2(s.title.split(" ·")[0]), "TRIGGER:-PT30M", "END:VALARM", "END:VEVENT");
-      n++;
-    });
-  }
-  out.push("END:VCALENDAR");
-  return {text: out.join("\r\n") + "\r\n", n};
+function calIcs(now){   // the builder lives in plan.js (HP.calIcs), shared with the live calendar link the API serves
+  return HP.calIcs(plan, {from: TODAY, days: CAL_DAYS, stamp: now, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
+}
+/* Live calendar link (Dec 6, 2026, Matthew: "every member's planned workouts show in Apple Calendar, Google Calendar and
+   Outlook and keep updating when the plan changes"). Link it once: the calendar app checks the member's private link
+   (/api/cal/<token>.ics on the API) every few hours, so a changed plan shows up on its own. Reset makes a new link and the
+   old one stops working; Turn off deletes it. The one-time download stays as a quieter option (guests and sample mode
+   have no account, so it is their only option). */
+var calSt = null;   // null: not asked yet; {on, url}. var: signedOut/loadAccount reset it
+const calWebcal = u => String(u || "").replace(/^https?:\/\//, "webcal://");
+const calGoogle = u => "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(calWebcal(u));
+function calCardHtml(){
+  const head = '<section class="card calsub"><div class="card-h">' + ic("cal") + '<span class="lbl">Your calendar</span></div>';
+  const when = esc(hr12(+String(uset.run_time || "07:00").slice(0, 2)));
+  if (mode !== "account") return head + '<p class="sub">Put the next 2 weeks of workouts in your phone\'s calendar, each at your usual run time (' + when + ') with an alert 30 minutes before. After you change your plan, add them again.</p>' + calBtn("block") + '</section>';
+  if (!calSt){ calSt = {wait: true};   // asked once per visit; if it fails, Sync to calendar still works (it returns the link they have)
+    api("GET", "/api/cal/token").then(j => { calSt = {on: !!j.on, url: j.url || null}; }, () => { calSt = {on: false, url: null}; }).then(() => { if (scr === "set-notif") safeRender(); }); }
+  if (calSt.wait) return head + '<p class="sub">Your plan, always up to date in your calendar.</p>' + skBox("Loading your calendar link", 1) + '</section>';
+  if (!calSt.on) return head + '<p class="sub">Your plan, always up to date in your calendar.</p>' +
+    '<button class="btn primary block" type="button" data-act="calon">' + ic("cal") + 'Sync to calendar</button>' +
+    '<p class="sub calfine">Apple Calendar, Google Calendar or Outlook.</p>' +
+    '<button class="linkbtn" type="button" data-act="calics">Or download the next 2 weeks once</button></section>';
+  return head + '<p class="sub">Your plan, always up to date in your calendar.</p>' +
+    '<div class="calbtns"><a class="btn block" href="' + esc(calWebcal(calSt.url)) + '" data-cal="apple">' + ic("cal") + 'Apple Calendar</a>' +
+    '<a class="btn block" href="' + esc(calGoogle(calSt.url)) + '" target="_blank" rel="noopener" data-cal="google">' + ic("cal") + 'Google Calendar</a>' +
+    '<button class="btn block" type="button" data-act="calcopy">' + ic("link") + 'Copy link (Outlook and others)</button></div>' +
+    '<p class="sub calfine">At your usual run time (' + when + '). Keep the link private.</p>' +
+    '<div class="row calrow"><button class="linkbtn" type="button" data-act="calreset">Reset link</button><button class="linkbtn" type="button" data-act="caloff">Turn off</button><button class="linkbtn" type="button" data-act="calics">Download once</button></div></section>';
 }
 function addToCal(){
   if (!plan) return;
@@ -7289,6 +7299,13 @@ document.addEventListener("click", ev => {
   }
   if (act === "fday"){ captureFood(); fdate = addDays(fdate, +a.dataset.dir); if (fdate > TODAY) fdate = TODAY; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "calics"){ addToCal(); return; }
+  if (act === "calon" || act === "calreset"){
+    if (act === "calreset" && !confirm("Make a new calendar link? The old one stops working, so remove Mileset from your calendar app and link it again.")) return;
+    api("POST", act === "calon" ? "/api/cal/token" : "/api/cal/reset").then(j => { calSt = {on: true, url: j.url}; if (scr === "set-notif") render(); toast(act === "calon" ? "Your calendar link is ready. Pick your calendar app." : "New link made. Link your calendar again with it."); }).catch(e => toast(e.message)); return; }
+  if (act === "caloff"){ if (!confirm("Turn off your calendar link? Your workouts stop updating in your calendar app. You can remove the Mileset calendar there.")) return;
+    api("DELETE", "/api/cal/token").then(() => { calSt = {on: false, url: null}; if (scr === "set-notif") render(); toast("Calendar link turned off."); }).catch(e => toast(e.message)); return; }
+  if (act === "calcopy"){ const u = calSt && calSt.url; if (!u) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied. In Outlook, add a calendar from the web and paste it."), () => toast(u)); else toast(u); return; }
   if (act === "nasknot"){ closeMenu(); return; }
   if (act === "naskapp"){ closeMenu(); openInstall(); return; }
   if (act === "wndone"){ wnSeen(); wnPill(false); return; }
