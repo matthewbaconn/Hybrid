@@ -6,12 +6,13 @@
 //   3. text is cut off by the card it sits in
 //   4. the last thing on a screen can't be scrolled clear of the coach bar and the tab bar
 //   5. a tap target on a phone is smaller than 24 px tall
+//   6. the tab bar: every label on one line inside its slot, icons centred over their labels, equal slots, Today dead centre when the bar has 5
 // Run: node tests/layout_check.mjs  (serves this folder itself; the design checks run it after the light mode test)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const T = {".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
-const PORT = 8136;
+const PORT = +process.env.PORT || 8136;
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(PORT);
 let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || !extra ? "" : "\n     " + extra)); if (!ok) bad++; };
@@ -21,10 +22,13 @@ const health = [1, 2, 3, 4, 5, 0].map(i => ({date: day(-i), sleep_h: 7.6, sleep_
 // a long Garmin-style name, so the This week tile shows how a real one wraps
 const activities = [{id: "a1", date: day(-1), type: "lift", name: "Afternoon Weight Training", minutes: 52, source: "garmin"},
   {id: "a2", date: day(-2), type: "run", name: "Morning Run", mi: 5.1, minutes: 46, source: "garmin", avg_hr: 142}];
-const ME = {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities, done: [], health, weights: [{date: day(-1), lb: 177.6}],
+const meal = (date, m, name, cal, protein, carbs, fat) => ({id: "f" + date + name, date, meal: m, name, cal, protein, carbs, fat});
+const food = [meal(day(0), "Breakfast", "3 eggs and 2 slices of toast with a very long name that has to wrap or cut off nicely", 420, 27, 32, 20), meal(day(0), "Lunch", "Chicken burrito bowl", 640, 42, 68, 19), meal(day(0), "Snack", "Banana", 100, 1, 26, 0),
+  meal(day(-1), "Dinner", "Salmon, rice and broccoli", 780, 46, 74, 30), meal(day(-2), "Lunch", "Pasta with chicken", 820, 48, 96, 22)];
+const ME = {food, user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities, done: [], health, weights: [{date: day(-1), lb: 177.6}],
   features: {ready2: true, refreward: true}, ai: {on: true, asked: true, needs: false, available: true}, coach: true,
   garmin: {available: true, connected: true, last_push: new Date().toISOString()}, strava: {available: true, connected: true, name: "Tess"}};
-const VIEWS = {phone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 1, isMobile: true, hasTouch: true}, desktop: {viewport: {width: 1280, height: 860}, deviceScaleFactor: 1}};
+const VIEWS = {phone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 1, isMobile: true, hasTouch: true}, phone320: {viewport: {width: 320, height: 640}, deviceScaleFactor: 1, isMobile: true, hasTouch: true}, phone430: {viewport: {width: 430, height: 932}, deviceScaleFactor: 1, isMobile: true, hasTouch: true}, desktop: {viewport: {width: 1280, height: 860}, deviceScaleFactor: 1}};
 const b = await chromium.launch();
 async function open(view, theme){
   const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage(), errs = [];
@@ -35,11 +39,13 @@ async function open(view, theme){
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};
 }
-const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
+const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button, .hdr-act button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 const TAB2 = (p, x) => p.evaluate(x => { const b = document.querySelector('[data-tab2="' + x + '"]'); if (b) b.click(); }, x);
 const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Activities", p => TAB(p, "activities")], ["Progress", p => TAB(p, "training")],
-  ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["More", p => TAB(p, "more")],
+  ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["More", p => TAB(p, "more")], ["Food", p => TAB(p, "food")],
+  ["Food, a past day", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector(".fd-d:nth-child(6)"); if (b) b.click(); }); }],
+  ["Food, add sheet", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="faddopen"]'); if (b) b.click(); }); }],
   ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")], ["Workouts", p => GO(p, "workouts")],
   ["Weight", p => GO(p, "weight")], ["Paces", p => GO(p, "t-paces")], ["Miles", p => GO(p, "t-miles")], ["Recap", p => GO(p, "recap")],
   ["Progress, training time", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="progm"][data-k="time"]'); if (b) b.click(); }); }],
@@ -94,7 +100,7 @@ const measure = p => p.evaluate(() => {
   // 6b. the same for pictures, icons and small filled shapes (an avatar, an icon box, a chevron), not only text
   const filled = e => { const bg = getComputedStyle(e).backgroundColor; return bg && bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg); };
   for (const el of all){
-    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, [role=group], [role=radiogroup]")) continue;
+    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, [role=group], [role=radiogroup], .bar, .wbar, .fbars, .dbar, .dbar4, .t")) continue;   // a progress fill sits flush in its track by design
     if (el.closest("svg") && el.tagName.toLowerCase() !== "svg" || (el.parentElement && el.parentElement.closest("svg"))) continue;
     const r = el.getBoundingClientRect();
     for (let e = el.parentElement; e && e.id !== "app" && !e.classList.contains("view"); e = e.parentElement){
@@ -125,23 +131,48 @@ const measure = p => p.evaluate(() => {
   if (bars.length && items.length){ const lastBottom = Math.max(...items.map(e => e.getBoundingClientRect().bottom)); out.room = {lastBottom: Math.round(lastBottom), barTop: Math.round(Math.min(...bars)), atEnd: Math.abs(scrollY + H - document.scrollingElement.scrollHeight) < 4}; }
   return out;
 });
+const tabbar = p => p.evaluate(() => {
+  const bar = document.getElementById("tabbar"), W = innerWidth, out = [], bs = [...bar.querySelectorAll("button")].filter(b => !b.hidden && b.getBoundingClientRect().width > 0);
+  if (!bs.length) return ["the tab bar isn't showing"];
+  const rs = bs.map(b => b.getBoundingClientRect()), ws = rs.map(r => r.width);
+  if (Math.max(...ws) - Math.min(...ws) > 1) out.push("slots are not the same width: " + ws.map(Math.round));
+  bs.forEach((b, i) => { const sp = b.querySelector("span"), ic = b.querySelector(".ic"), sr = sp.getBoundingClientRect(), ir = ic.getBoundingClientRect(), r = rs[i], lh = parseFloat(getComputedStyle(sp).lineHeight) || 12, nm = sp.textContent;
+    if (sr.height > lh * 1.5) out.push(nm + " wraps onto two lines");
+    if (sp.scrollWidth > sp.clientWidth + 1) out.push(nm + " is cut off (" + sp.scrollWidth + " in " + sp.clientWidth + ")");
+    if (sr.left < r.left - .5 || sr.right > r.right + .5) out.push(nm + " sticks out of its slot");
+    if (Math.abs((sr.left + sr.right) / 2 - (ir.left + ir.right) / 2) > 1) out.push(nm + " label is not centred under its icon");
+    if (Math.abs((ir.left + ir.right) / 2 - (r.left + r.right) / 2) > 1) out.push(nm + " icon is not centred in its slot");
+    if (r.height < 44 - .5) out.push(nm + " tap target is " + Math.round(r.height) + " px tall"); if (r.width < 44 - .5 && W > 360) out.push(nm + " tap target is " + Math.round(r.width) + " px wide"); });
+  const labs = bs.map(b => Math.round(b.querySelector("span").getBoundingClientRect().top)), lab = [...new Set(labs)];
+  if (lab.length > 1) out.push("labels are not on one line: " + labs);
+  for (let i = 1; i < rs.length; i++) if (rs[i].left < rs[i - 1].right - .5) out.push("slots overlap");
+  // the Today button's raised outline stays clear of its neighbours' icons
+  const ti = bs.findIndex(b => b.classList.contains("tb-today"));
+  if (ti >= 0){ const tr = bs[ti].querySelector(".ic").getBoundingClientRect(); [ti - 1, ti + 1].filter(k => bs[k]).forEach(k => { const nr = bs[k].querySelector(".ic").getBoundingClientRect(); if (Math.min(tr.right, nr.right) - Math.max(tr.left, nr.left) > 0) out.push("Today overlaps " + bs[k].textContent.trim());
+      const gap = k < ti ? tr.left - nr.right : nr.left - tr.right; if (gap < 6) out.push("Today is only " + Math.round(gap) + " px from " + bs[k].textContent.trim()); });
+    if (bs.length === 5){ const c = (tr.left + tr.right) / 2; if (Math.abs(c - W / 2) > 1.5) out.push("Today is not dead centre (" + Math.round(c) + " of " + W + ")"); } }
+  const first = rs[0], last = rs[rs.length - 1]; if (Math.abs(first.left - (W - last.right)) > 1.5 && getComputedStyle(bar).maxWidth === "none") out.push("the bar's left and right insets differ: " + Math.round(first.left) + " and " + Math.round(W - last.right));
+  return out;
+});
 const uniq = a => [...new Set(a)];
-for (const view of ["phone", "desktop"]) for (const theme of [null, "light"]){
+const NARROW = ["phone320", "phone430"], KEEP = ["Today", "Food", "Food, add sheet", "More"];   // the narrowest and widest phones: the screens that changed
+for (const view of ["phone", "phone320", "phone430", "desktop"]) for (const theme of [null, "light"]){
   const tag = (theme ? "Light" : "Dark") + ", " + view;
   const S = await open(view, theme);
-  for (const [nm, go] of SCREENS){
+  for (const [nm, go] of SCREENS.filter(x => (!NARROW.includes(view) || KEEP.includes(x[0])) && (!process.env.ONLY || process.env.ONLY.split(",").includes(x[0])))){   // ONLY="Today,Food" runs just those screens
     await go(S.p); await S.p.waitForTimeout(700); await S.p.evaluate(() => scrollTo(0, 0)); await S.p.waitForTimeout(150);
     const m = await measure(S.p);
     await S.p.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight)); await S.p.waitForTimeout(250);
     const e = await measure(S.p);
     const side = uniq([...m.side, ...e.side]), over = uniq([...m.overlap, ...e.overlap]), clip = uniq([...m.clip, ...e.clip]), small = uniq([...m.small, ...e.small]), flush = uniq([...m.flush, ...e.flush]), under = uniq(m.under), edge = uniq([...m.edge, ...e.edge]);
     t(m.scrollW <= VIEWS[view].viewport.width + 1 && !side.length, tag + ", " + nm + ": nothing sticks out past the edge", "page " + m.scrollW + " wide; " + side.slice(0, 6).join(" | "));
+    if (nm === "Today" || nm === "Food"){ const tb = await tabbar(S.p); t(!tb.length, tag + ", " + nm + ": the tab bar is laid out cleanly", tb.slice(0, 6).join(" | ")); }
     t(!over.length, tag + ", " + nm + ": no rows or cards on top of each other", over.slice(0, 6).join(" | "));
     t(!clip.length, tag + ", " + nm + ": no text cut off by its card", clip.slice(0, 6).join(" | "));
     t(!flush.length, tag + ", " + nm + ": no text pressed against the edge of its card", flush.slice(0, 6).join(" | "));
     t(!under.length, tag + ", " + nm + ": nothing starts under the header", under.slice(0, 6).join(" | "));
     t(!edge.length, tag + ", " + nm + ": cards line up on both edges", edge.slice(0, 6).join(" | "));
-    if (view === "phone") t(!small.length, tag + ", " + nm + ": tap targets at least 24 px tall", small.slice(0, 6).join(" | "));
+    if (view !== "desktop") t(!small.length, tag + ", " + nm + ": tap targets at least 24 px tall", small.slice(0, 6).join(" | "));
     if (e.room && e.room.atEnd) t(e.room.lastBottom <= e.room.barTop - 4, tag + ", " + nm + ": the end of the screen scrolls clear of the bars", "last content ends at " + e.room.lastBottom + ", bars start at " + e.room.barTop);
   }
   t(!S.errs.length, tag + ": no page errors" + (S.errs.length ? ": " + S.errs.slice(0, 3).join(" | ") : ""));

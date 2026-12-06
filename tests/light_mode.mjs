@@ -18,7 +18,7 @@ async function open(theme){
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url());
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true},
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, food: [{id: "f1", date: day(0), meal: "Lunch", name: "Chicken burrito bowl", cal: 640, protein: 42, carbs: 68, fat: 19}, {id: "f2", date: day(-1), meal: "Dinner", name: "Salmon, rice and broccoli", cal: 780, protein: 46, carbs: 74, fat: 30}], activities: [], done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true},
       ai: {on: true, asked: true, needs: false, available: true}, coach: true, garmin: {available: true, connected: true, last_push: new Date().toISOString()}, strava: {available: true, connected: true, name: "Tess"}}});
     return r.fulfill({json: {}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); if (th) localStorage.setItem("hy-theme", th); }, theme);
@@ -48,7 +48,7 @@ const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] > 220 && c[1] > 220 && c[2] > 220; }), "the page is light");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.getElementById("tabbar")).backgroundColor.match(/[\d.]+/g).map(Number); return c[0] > 200; }), "the tab bar is light");
-for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => TAB(p, "more")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
+for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => p.click('.hdr-act [data-tab="more"]')], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
   for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | ")); }
 }

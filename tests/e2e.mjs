@@ -102,7 +102,7 @@ page.on("console", m => {
   consoleErrors.push("[" + step + "] " + t + (u && /Failed to load resource/.test(t) ? " (" + u.split("?")[0] + ")" : ""));   // name the URL so the next failure is diagnosable
 });
 const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", fullPage: !screen});   // screen = just what the phone shows (for things pinned to the bottom)
-const tab = async t => { await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
+const tab = async t => { await page.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
 const open = async sc => { await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
 const settings = async () => { await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
@@ -870,7 +870,7 @@ await check("Mobile 5: the Mileset logo is whole, white and never covered", asyn
     if (!/calc\(env\(safe-area-inset-top[^)]*\) \+ 1\dpx\)/.test(rule)) out.push("header top padding isn't the safe area plus room (" + rule.slice(0, 120) + ")");
     if (cs.filter !== "none" || +cs.opacity < 1 || cs.color !== "rgb(255, 255, 255)") out.push("bolt is dimmed (" + cs.filter + ", " + cs.opacity + ", " + cs.color + ")");
     if (w.scrollWidth > w.clientWidth + 1) out.push("MILESET is cut off");
-    for (const o of top.querySelectorAll(".pill, .getapp, .iconbtn")){ const r = o.getBoundingClientRect(); if (r.width && r.left < wr.right - 1 && r.right > mr.left) out.push("\"" + o.textContent.trim() + "\" sits on top of the logo"); }
+    for (const o of top.querySelectorAll(".pill, .getapp, .iconbtn, .hdr-act button")){ const r = o.getBoundingClientRect(); if (r.width && r.left < wr.right - 1 && r.right > mr.left) out.push("\"" + o.textContent.trim() + "\" sits on top of the logo"); }
     const at = document.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2); if (!at || !at.closest(".brand")) out.push("something covers the bolt");
     return out; });
   if (r.length) throw new Error(r.join("; ")); return "bolt whole, white, clear of the pill and buttons";
@@ -915,7 +915,7 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   const actx = await browser.newContext({viewport: {width: 390, height: 844}, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 Playwright MilesetTest", deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await ctx.storageState()});
   await actx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); } catch(e){} });
   try {
-    const ap = await actx.newPage(), atab = async t => { await ap.click('#tabbar [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
+    const ap = await actx.newPage(), atab = async t => { await ap.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});
     await atab("more"); await settle(ap); await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await settle(ap);
     await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
