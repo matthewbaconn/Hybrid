@@ -1,8 +1,9 @@
 // Forged Garmin push test, no secret set (Dec 3, 2026 security fix; the secret-set half is tests/garmin_push_auth.mjs). Garmin signs nothing, so /api/garmin/push can't tell Garmin from anyone
-// else. Since this fix a push is only a ping: nothing in its body is stored (unless it carries our own GARMIN_PUSH_SECRET);
-// the Worker asks Garmin's API for the member's data with the token it holds. Runs its own local API against a fake Garmin
-// and a throwaway local database. Checks that
-//   - a forged push naming a linked member writes none of its own data into the account (the real data, fetched from Garmin, is stored)
+// else. Since that fix a record with a callbackURL is only a ping: the Worker asks Garmin's API for the member's data with
+// the token it holds. Dec 6: our Garmin app pushes full data with no callbackURL, so such a record naming a linked member's
+// opaque Garmin user id is stored as sent (Garmin data had stopped for everyone). Runs its own local API against a fake
+// Garmin and a throwaway local database. Checks that
+//   - a push naming a linked member is stored with no call to Garmin; a ping's data is fetched from Garmin with our own token
 //   - a push naming nobody who linked Garmin costs no call to Garmin and writes nothing
 //   - a callbackURL is followed only on Garmin's API host and a summary path (another host never gets a request)
 //   - a flood of forged pings is throttled per member, every one still answers 200 so Garmin is never made to retry
@@ -68,14 +69,25 @@ try {
   const g6 = await linkFresh(6), g7 = await linkFresh(7), g9 = await linkFresh(9), g10 = await linkFresh(10);
   ok(sql("SELECT COUNT(*) AS n FROM garmin_links WHERE garmin_user_id IN ('" + [g6, g7, g9, g10].join("','") + "')")[0].n === 4, "four more throwaway members linked Garmin");
 
-  // 1. a forged push naming a real linked member: its own data is never stored; the data Garmin itself returns is
-  const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, userAccessToken: "made-up"}],
-    dailies: [{userId: "g-real", calendarDate: today, steps: 77777, restingHeartRateInBeatsPerMinute: 99}]};
-  ok((await post(forged)).status === 200, "forged push answers 200 (Garmin never retries it)");
+  // 1. Dec 6: our Garmin app is set to PUSH, so a record with no callbackURL that names a linked member's (opaque) Garmin
+  // user id is stored as sent, with no call to Garmin; a ping (a record with a callbackURL) still pulls with our own token
+  const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, userAccessToken: "made-up"},
+      {userId: "g-real", summaryId: "old-1", activityType: "RUNNING", startTimeInSeconds: nowS - 90 * 86400, durationInSeconds: 600},
+      {userId: "g-real", summaryId: "huge-1", activityType: "RUNNING", startTimeInSeconds: 1e15, durationInSeconds: 600},
+      {userId: "g-real", activityType: "RUNNING", activityName: "NOID", startTimeInSeconds: nowS - 600, durationInSeconds: 600}],
+    dailies: [{userId: "g-real", calendarDate: today, steps: 77777, restingHeartRateInBeatsPerMinute: 99},
+      {userId: "g-real", calendarDate: "2020-01-01", steps: 55555}, {userId: "g-real", calendarDate: "not-a-date", steps: 44444}]};
+  ok((await post(forged)).status === 200, "a push answers 200 (Garmin never retries it)");
   await sleep(3000);
-  ok(!acts().some(a => a.ext_id === "forged-1"), "the forged activity was NOT stored");
-  ok(sql(`SELECT COUNT(*) AS n FROM health_daily WHERE user_id = '${uid}' AND steps = 77777`)[0].n === 0, "the forged daily numbers were NOT stored");
-  ok(acts().some(a => a.ext_id === "real-1" && a.name === "Real Garmin run"), "the member's real activity, fetched from Garmin, WAS stored");
+  ok(acts().some(a => a.ext_id === "forged-1"), "a pushed activity naming a linked member's Garmin id is stored as sent");
+  ok(sql(`SELECT COUNT(*) AS n FROM health_daily WHERE user_id = '${uid}' AND steps = 77777`)[0].n === 1, "…and so are its daily numbers");
+  ok(pulls().length === 0, "…with no call to Garmin");
+  ok(!acts().some(a => ["old-1", "huge-1"].includes(a.ext_id) || a.name === "NOID"), "a pushed activity that's 90 days old, far in the future or has no summaryId is NOT stored");
+  ok(sql(`SELECT COUNT(*) AS n FROM health_daily WHERE user_id = '${uid}' AND steps IN (55555, 44444)`)[0].n === 0, "…nor a day from 2020 or with no real date");
+  const t1 = nowS - 900;
+  await post({activities: [{userId: "g-real", callbackURL: "http://127.0.0.1:" + MOCK + "/wellness-api/rest/activities?uploadStartTimeInSeconds=" + t1 + "&uploadEndTimeInSeconds=" + (t1 + 600) + "&token=T1"}]});
+  await sleep(2500);
+  ok(acts().some(a => a.ext_id === "real-1" && a.name === "Real Garmin run"), "a ping's data, fetched from Garmin, WAS stored");
   ok(pulls().length >= 1 && pulls().every(s => s.auth === "Bearer tok-real"), "Garmin was asked with the member's own stored token");
 
   // 2. a push naming someone who never linked Garmin: no call to Garmin, nothing written
@@ -107,7 +119,7 @@ try {
 
   // 4. a flood is throttled per member and still answers 200 every time
   const b4 = pulls("activities").length, codes = [];
-  for (let i = 0; i < 30; i++) codes.push((await post({activities: [{userId: "g-real", summaryId: "f" + i}]})).status);
+  for (let i = 0; i < 30; i++) codes.push((await post({activities: [{userId: "g-real", summaryId: "f" + i, callbackURL: ""}]})).status);
   await sleep(3000);
   ok(codes.every(c => c === 200), "30 forged pings in a row all answered 200");
   ok(pulls("activities").length - b4 <= 12, "…but cost Garmin at most " + (pulls("activities").length - b4) + " calls (limit 10 a minute per member)");
@@ -124,7 +136,7 @@ try {
   for (const bad of ["__proto__", "constructor", "prototype"]) await post({activities: [{userId: bad, callbackURL: W + "activities" + win}], sleeps: [{userId: bad, callbackURL: W + "sleeps" + win}]});
   await sleep(2500);
   const b6 = pulls("activities").length;
-  await post({activities: [{userId: g6}], sleeps: [{userId: g6}]}); await sleep(3000);
+  await post({activities: [{userId: g6, callbackURL: ""}], sleeps: [{userId: g6, callbackURL: ""}]}); await sleep(3000);
   ok(pulls("activities").length === b6 + 1, "after posts naming __proto__, constructor and prototype, a ping for a real member still pulls normally");
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0")[0].n === evs0, "…and no pull failed (no TypeError in the event log)");
   ok(!seen.some(s => s.q.includes("uploadStartTimeInSeconds=" + t6)), "…and no call was made on the attacker's window");
@@ -134,8 +146,8 @@ try {
   await post({activities: [{userId: g7, callbackURL: W + "activities?uploadStartTimeInSeconds=" + old7 + "&uploadEndTimeInSeconds=" + (old7 + 600)}]}); await sleep(2500);
   ok(seen.slice(b7).some(s => s.path === "/wellness-api/rest/activities" && !s.q.includes("uploadStartTimeInSeconds=" + old7)), "a callbackURL window that ended over 2 hours ago is not followed");
 
-  // 8. before the secret is set: a record carrying the member's own Garmin access token is stored as a real push; a wrong token is only a ping
-  const rec = (id, tok) => ({activities: [{userId: "g-real", userAccessToken: tok, summaryId: id, activityType: "RUNNING", activityName: "Token run", startTimeInSeconds: nowS - 400, startTimeOffsetInSeconds: 0, durationInSeconds: 1200, distanceInMeters: 3000}]});
+  // 8. before the secret is set: a record carrying the member's own Garmin access token is stored as a real push; a ping (it has a callbackURL) with a wrong token is only a ping
+  const rec = (id, tok) => ({activities: [{userId: "g-real", userAccessToken: tok, callbackURL: "", summaryId: id, activityType: "RUNNING", activityName: "Token run", startTimeInSeconds: nowS - 400, startTimeOffsetInSeconds: 0, durationInSeconds: 1200, distanceInMeters: 3000}]});
   await post(rec("tok-wrong", "not-the-token")); await sleep(2500);
   ok(!acts().some(a => a.ext_id === "tok-wrong"), "a record with the wrong userAccessToken is not stored");
   const b8 = seen.length;
@@ -154,7 +166,7 @@ try {
   const fails = () => sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0")[0].n;
   const ev = d => sql("SELECT ok FROM events WHERE kind = 'garmin_push' AND detail = '" + d + "' ORDER BY ts DESC LIMIT 1")[0];
   refuse = "notoken"; const f10 = fails();
-  await post({hrv: [{userId: g10}]}); await sleep(2500);
+  await post({hrv: [{userId: g10, callbackURL: ""}]}); await sleep(2500);
   ok(ev("pull hrv 400 missing token") && ev("pull hrv 400 missing token").ok === 1 && fails() === f10, "a token-less pull Garmin refuses is noted as missing token, not a failed push");
   const t10 = Math.floor(Date.now() / 1000) - 3000;
   refuse = "all";

@@ -466,8 +466,10 @@ const gDate = (sec, off) => new Date(((sec || 0) + (off || 0)) * 1000).toISOStri
    Unless the post carries our own secret (GARMIN_PUSH_SECRET, an optional extra, see below), nothing in its body is stored.
    We take only the Garmin user ids out of it, keep the ones that belong to a member who linked Garmin, and ask Garmin's
    own API for that member's recent data with the token we hold for them (the callbackURL Garmin sends is used only when
-   it points at Garmin's API host and a summary path). A forged post can therefore write nothing into an account; at worst
-   it makes one throttled call to Garmin for a real member. Every outcome answers 200 so Garmin never retries a post we
+   it points at Garmin's API host and a summary path). Dec 6: our Garmin app is set to push full data, not pings, so a
+   summary record with no callbackURL that names a linked member's opaque Garmin user id is stored as sent (see
+   garminPing); a forger would need that id, which never leaves our database. Deregistrations and permission changes
+   are still confirmed with Garmin before anything changes. Every outcome answers 200 so Garmin never retries a post we
    chose to ignore (bad JSON 400 and oversize 413 only ever come from a forger).
    Optional hardening, no code change needed: set the Worker secret GARMIN_PUSH_SECRET (16+ characters) and add
    "?k=<that secret>" to each endpoint URL in the Garmin developer portal. Posts that carry it are trusted as before
@@ -505,6 +507,15 @@ async function garminPull(env, link, type, cb){
   let arr = null; try { arr = JSON.parse(txt); } catch(e){}
   return Array.isArray(arr) ? arr.filter(x => x && typeof x === "object").slice(0, 300).map(x => ({...x, userId: link.garmin_user_id})) : [];
 }
+// a pushed record is stored only when it looks like Garmin's and is dated within the last 30 days (a huge or missing time
+// would also make gDate throw and drop the rest of the post)
+function garminInlineOk(type, x){
+  const nowS = Date.now() / 1000, recent = t => Number.isFinite(t) && t > nowS - 30 * 86400 && t < nowS + 86400;
+  if (type === "activities" || type === "manuallyUpdatedActivities") return !!x.summaryId && recent(+x.startTimeInSeconds) && Math.abs(+x.startTimeOffsetInSeconds || 0) <= 86400;
+  if (type === "activityDetails") return !!x.summaryId && !!x.summary && typeof x.summary === "object" && recent(+x.summary.startTimeInSeconds) && Math.abs(+x.summary.startTimeOffsetInSeconds || 0) <= 86400;
+  if (type === "sleeps" || type === "dailies" || type === "hrv"){ const d = x.calendarDate; return isDate(d) && recent(Date.parse(d + "T12:00:00Z") / 1000); }
+  return false;
+}
 async function garminPing(env, data){
   // all keyed by Map or null-prototype objects: a made-up user id can never be a JavaScript property name that does something
   const want = new Map(), recs = [];   // garmin user id -> Map(type -> callbackURL or "")
@@ -516,14 +527,35 @@ async function garminPing(env, data){
   const out = Object.create(null); if (!want.size) return out;
   const ids = [...want.keys()];
   const links = (await env.DB.prepare("SELECT * FROM garmin_links WHERE garmin_user_id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).all()).results, byId = new Map(links.map(l => [l.garmin_user_id, l]));
-  const keep = (type, x) => (out[type] = out[type] || []).push(x);
+  const keep = (type, x) => (out[type] = out[type] || []).push(x), inl = new Map();   // garmin user id -> Map(type -> inline records)
   for (const [k, id, x] of recs){
     const l = byId.get(id); if (!l) continue;
     if (k === "deregistrations" || k === "userPermissionsChange"){ want.get(id).set(k, ""); continue; }
     // before GARMIN_PUSH_SECRET is set: a record that carries this member's own Garmin access token (only Garmin and we know it)
     // is a real push and is stored as it always was; anything else only asks us to look
     if (typeof x.userAccessToken === "string" && x.userAccessToken && safeEqual(x.userAccessToken, String(l.access_token || ""))){ keep(k, x); continue; }
+    // Dec 6 (Garmin data stopped for every member on Dec 3): our Garmin app is set to PUSH, so Garmin's posts carry the
+    // data itself and no callbackURL, and the token-less pull we sent instead is always refused (400 "missing token").
+    // A record with no callbackURL that names a linked member's Garmin user id (an opaque id that only Garmin and we
+    // hold; it is never shown to anyone or sent anywhere) is stored as Garmin pushed it, as before Dec 3. Deregistrations
+    // and permission changes are still confirmed with Garmin, a record for an id nobody linked is ignored, and setting
+    // GARMIN_PUSH_SECRET (see above) turns this off: then only a post carrying ?k=<secret> is stored.
+    // Kept tight because a leaked id is enough to post: only records that look like Garmin's (an activity with a summaryId
+    // and a start time, a day summary with a real date), dated within the last 30 days, at most 50 per member and type per
+    // post, and the same 10-a-minute limit per member and type as a pull (applied below)
+    if (x.callbackURL == null){
+      if (!garminInlineOk(k, x)) continue;
+      if (!inl.has(id)) inl.set(id, new Map());
+      const t = inl.get(id); if (!t.has(k)) t.set(k, []); t.get(k).push(x); continue;
+    }
     if (!want.get(id).get(k)) want.get(id).set(k, garminCallback(env, x.callbackURL, k) || "");
+  }
+  for (const [id, types] of inl){
+    const l = byId.get(id); if (!l) continue;
+    for (const [type, list] of types){
+      try { await limit(env, "ginline:" + l.user_id + ":" + type); } catch(e){ continue; }
+      for (const x of list.slice(0, 50)) keep(type, x);
+    }
   }
   for (const [id, types] of want){
     const l = byId.get(id); if (!l) continue;
@@ -1354,8 +1386,13 @@ async function cron(env, ctx){
       const U = () => loadUser(env, id, L.date);
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
         const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date);
-          const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);      // a watch sends the numbers: no survey to fill in
-          await pushTo(env, id, watch ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
+          // Dec 6 (Matthew: "I got a notification this morning that my readiness and sleep were in, but nothing is synced"):
+          // "are in" only when last night's sleep or HRV is really saved for today, from any tracker. Any data in the last
+          // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
+          const landed = HP.sleepLanded(u.dev, L.date);
+          const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);
+          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
+            : watch ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date}
             : {title: "Morning check-in · 20 seconds", body: "Today: " + sessionsText(u, L.date, fbk) + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date}); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
