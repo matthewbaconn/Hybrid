@@ -245,7 +245,6 @@ button{cursor:pointer}
 .mvpv em{font-style:normal;font-size:13px;color:var(--warn,#E8A33D)} .mvpv .okm{display:flex;align-items:center;gap:6px;font-style:normal;font-size:13px;color:var(--good,#4CAF7A)} .mvpv .okm .ic{width:15px;height:15px}
 .mvhint{margin:0;text-align:center;font-size:14px;color:var(--muted);padding:6px 0}
 .pzopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0} .pzopts .btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px} .pzopts .btn span{font-size:13px;color:var(--muted);font-weight:400} .pzhero .hgo{gap:10px}
-.hmove{display:inline-flex;align-items:center;gap:6px;justify-self:center;font-size:14px;margin-top:-10px;min-height:36px} .hmove .ic{width:16px;height:16px}
 .btn.ghost{background:none;border-color:transparent;color:var(--muted)}
 /* tab bar */
 .tabbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateZ(0);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;
@@ -340,6 +339,32 @@ button{cursor:pointer}
 .wl em.ok{font-style:normal;font-size:13px;font-weight:600;color:var(--long);flex:none}
 .steps-plain{margin:0;padding-left:20px;display:grid;gap:14px;font-size:14.5px}
 .steps-plain li{padding-left:4px} .steps-plain input{margin:10px 0 8px;font-size:13px}
+.hstat{display:flex;gap:12px;align-items:center;padding:2px 0 16px;border-bottom:1px solid var(--line)}
+.hstat .hdot{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--muted)}
+.hstat.on .hdot{background:var(--ink);color:var(--bg)}
+.hstat .hdot svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hstat div{flex:1;min-width:0} .hstat b{display:block;font-size:16px;font-weight:600} .hstat span{display:block;font-size:13.5px;color:var(--muted);line-height:1.4}
+.hstat .linkbtn{flex:none;margin:0}
+.hnote{font-size:13.5px;color:var(--muted);padding-top:14px}
+.hsteps{list-style:none;margin:0;padding:0;display:grid}
+.hstep{display:grid;grid-template-columns:60px 1fr;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.hstep:last-child{border-bottom:0;padding-bottom:4px}
+.hstep h3{font-size:16px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+.hstep p{font-size:14px;color:var(--muted);line-height:1.5}
+.hstep .btn{margin-top:12px}
+.hill{width:60px;height:60px;display:block;overflow:visible}
+.hill .o{fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hill .a{fill:none;stroke:var(--accent-2);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.hill .f{fill:var(--sunk);stroke:var(--muted);stroke-width:2.4;stroke-linejoin:round}
+.hill .t{fill:var(--accent-soft);stroke:var(--accent-2);stroke-width:2.4;stroke-linejoin:round}
+.hill .n{fill:var(--ink)} .hill .nb{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round} .hill .nf{fill:var(--bg)}
+.hpath{display:flex;flex-wrap:wrap;align-items:center;gap:6px 2px;margin:10px 0 0;padding:0;list-style:none}
+.hpath li{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.hpath li span{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 9px}
+.hpath li svg{width:12px;height:12px;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hmore{border-top:1px solid var(--line)} .hmore summary{cursor:pointer;padding:14px 0 2px;font-size:14px;font-weight:600;color:var(--muted);list-style:none}
+.hmore summary::-webkit-details-marker{display:none}
+.hmore .hsteps{margin-top:2px}
 
 /* progress (Endorphins-style dashboard) */
 .prog-h{display:flex;align-items:baseline;justify-content:space-between}
@@ -901,6 +926,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .abtn{justify-self:start;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 18px;border-radius:8px;border:1.5px solid #BE383E;background:none;color:var(--ink);font:600 14px/1 var(--f-body);white-space:nowrap;transition:transform .08s ease,background .12s}.abtn:active{transform:scale(.97);background:rgba(190,56,62,.14)}.abtn:disabled{opacity:.6}
 .pill2{padding:4px 12px;font-size:12.5px;border-width:1px}.pill2.on{border-color:rgba(255,255,255,.28);color:var(--ink);background:none}
 .apps h3{font:600 13px var(--f-body);color:var(--muted);margin:14px 4px 0}
+.afoot{display:grid;justify-items:center;gap:0}.afoot .cwsline{margin-top:12px}
 .cws{display:block;background:none;border-radius:0;padding:0;margin:0}.cws img{height:13px;width:auto;display:block}.cwsline{margin:0}.cwsline img{height:13px;width:auto;display:block;margin:0 auto}
 .soonl{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
 .srcln{margin:2px 0 6px;font-size:12.5px;color:var(--muted)}
@@ -1404,7 +1430,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .dtile .l{font-size:13px;line-height:16px;color:var(--d-t2)}
 .tdy .dtile .v{font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.4px;margin-top:6px}
 .tdy .dtile .v small{font-size:13px;color:var(--d-t2);font-weight:500;letter-spacing:0}
-.tdy .dtile .n{font-size:13px;line-height:16px;color:var(--d-t2);margin-top:2px;text-wrap:balance}
+.tdy .dtile .n{font-size:13px;line-height:16px;color:var(--d-t2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the asks and cards that already existed, set in the same language */
 .tdy .ds > .card .card-h .lbl{font-size:15px;font-weight:600;color:var(--ink)}
 .tdy .ds > .card .card-h .ic{display:none}
@@ -1451,10 +1477,13 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tabbar .tb-today[aria-current="page"]{color:#F2F2F2}
 .tabbar .tb-today[aria-current="page"] .ic{background:#BE383E;box-shadow:none;color:#fff}
 .tabbar button:active{transform:none;opacity:.6}
+/* phones: a soft fade under the coach bar, so cards scrolling behind it don't peek out in the gap above the tab bar (Dec 6) */
+@media (max-width:1023px){body.has-ask::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(150px + env(safe-area-inset-bottom,0px));z-index:28;pointer-events:none;background:linear-gradient(to top,var(--bg) 60%,transparent)}}
 @media (min-width:700px){body:has(.tdy) .tabbar{max-width:1040px;border-left:0;border-right:0;margin:0 auto}}
 /* desktop: the tab bar and coach bar are one centred, narrower floating bar each, not 1040 px wide */
 @media (min-width:1024px){.tabbar,body:has(.tdy) .tabbar{max-width:480px;margin:0 auto;bottom:16px;border-radius:22px;border:0;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.4);padding:6px 4px}
-  .askbar{max-width:480px;margin:0 auto;bottom:100px}}
+  .askbar{max-width:480px;margin:0 auto;bottom:100px}
+  .wrap{padding-bottom:124px}}   /* screens without the coach bar still end clear of the floating tab bar (Dec 6) */
 /* desktop: two columns */
 @media (min-width:1024px){
   .wrap:has(.tdy){max-width:1040px}
@@ -1537,7 +1566,7 @@ body{font-variant-numeric:tabular-nums}
 .wrap{padding-inline:0;padding-top:8px;gap:6px}
 .wrap > .view{gap:24px}
 .view > :not(.tdy):not(.scrbar):not(.adet-h){margin-inline:16px}
-.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep){padding-inline:0!important}
+.view > :not(.tdy):not(.scrbar):not(.adet-h):not(.card):not(.pc):not(.tl):not(.scards):not(.segsw):not(.deep):not(.me-card){padding-inline:0!important}
 .view > .btn.block,.view > .block{width:auto}
 .view > .scrbar,.view > .adet-h{position:static;margin-inline:16px;padding:0 0 4px!important;background:none;margin-top:0;border:0}
 /* Dec 5: Back stays in reach while a long screen scrolls (FAQ, a workout): the header pins to the top on a blurred band of the page colour */
@@ -1547,6 +1576,8 @@ body{font-variant-numeric:tabular-nums}
 .view > .card.actc,.days > .card.day{padding-inline:0!important}
 .view > .scards{padding:0!important;background:var(--d-surf)}
 .view > .scards > .scard{border:0;padding:12px 16px;background:none;border-radius:0}
+/* the profile card keeps the same inside room and chevron as the list under it (Dec 6, Matthew: "Matthew box is uncentered"); the rule above that strips side padding from the view's children was taking it */
+.view > .me-card{padding:12px 16px!important}.me-card > .rchev{color:#5C5C61;flex:none}
 .view > .segsw{margin-inline:16px;padding:3px!important}
 .view > .sec-t{padding-top:6px;font-size:34px}
 .scards > .scard{border-top:0;box-shadow:none}
@@ -1573,6 +1604,8 @@ body{font-variant-numeric:tabular-nums}
 .stats b{color:var(--ink)}
 /* session detail: hero keeps the matte red tint */
 .hero{background:var(--d-surf)}
+/* the Progress chart shares the .hero class but sits on the page, not on a card (Dec 6, Matthew: "3h 30m looks off centered") */
+.tc.hero{background:none;overflow:visible}
 .hero-h{background:#2A1113;padding:18px 16px}
 .hero-h .chip{background:rgba(255,255,255,.1)}
 .hero-b{padding:16px}
@@ -1969,6 +2002,12 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 <style id="lightfix">
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
+/* partner logos (Dec 6): the white Strava mark vanished on a light page, so Light uses Strava's own orange version; the
+   "Connects to" row keeps the dark-field logos (Garmin's tag, WHOOP's wordmark) on a small dark strip, untouched */
+html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img{content:url(brand/compatible-strava-orange.svg)}
+html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:12px 18px}
+html[data-theme="light"] .ww-row b{color:#fff}
+html[data-theme="light"] .tc.hero{background:none}
 </style>
 </head>
 <body>
@@ -2580,9 +2619,12 @@ function renderActivities(){
     'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
   else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
       h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? r2(rm) + ' mi' : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
-  if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync" style="justify-self:center">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
-  if (mode === "account" || acts.some(a => a.source !== "sample")) h += '<button class="linkbtn" type="button" data-act="actcsv" style="justify-self:center"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
-  if (strava.connected) h += '<p class="sub cwsline"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></p>';
+  // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
+  let ft = '';
+  if (strava.connected) ft += '<button class="linkbtn" type="button" data-act="stsync">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
+  if (mode === "account" || acts.some(a => a.source !== "sample")) ft += '<button class="linkbtn" type="button" data-act="actcsv"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
+  if (strava.connected) ft += '<p class="sub cwsline"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></p>';
+  if (ft) h += '<div class="afoot">' + ft + '</div>';
   h += crewCardHtml();
   return h;
 }
@@ -3109,7 +3151,8 @@ function waitForReview(id){
 }
 async function refreshMe(){
   try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; pushInfo = j.push || pushInfo;
-    if (JSON.stringify([acts, reviews]) !== before) safeRender(); } catch(e){}
+    const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
+    if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender(); } catch(e){}
 }
 async function stravaSync(quiet){
   if (!strava.connected || syncing) return;
@@ -3332,7 +3375,8 @@ function tChart(o){
   });
   labs.forEach((L, i) => { if (L.t !== '') s += '<text' + at('v' + (L.show ? '' : ' h'), i) + ' x="' + f1(Math.min(W - 10, X(i))) + '" y="' + f1(L.y) + '" text-anchor="middle">' + esc(L.t) + '</text>'; });
   (o.xl || []).forEach((l, i) => { if (!l) return; const edge = slot < 20 && (i === 0 || i === n - 1);
-    s += '<text' + at('x', i) + ' x="' + f1(edge ? (i ? W : GL) : X(i)) + '" y="' + (H - 6) + '" text-anchor="' + (edge ? (i ? 'end' : 'start') : 'middle') + '">' + esc(l) + '</text>'; });
+    const hw = String(l).length * 2.9, x = X(i), hi = !edge && x + hw > W, lo = !edge && x - hw < 0;   // a centred label near either end stays inside the chart (Dec 6: the last week's date poked past the edge)
+    s += '<text' + at('x', i) + ' x="' + f1(edge ? (i ? W : GL) : hi ? W : lo ? 0 : x) + '" y="' + (H - 6) + '" text-anchor="' + (edge ? (i ? 'end' : 'start') : hi ? 'end' : lo ? 'start' : 'middle') + '">' + esc(l) + '</text>'; });
   reads.forEach((R, i) => {
     s += '<rect class="hit" x="' + f1(GL + slot * i) + '" y="0" width="' + f1(slot) + '" height="' + H + '" data-act="' + (o.act || 'tcp') + '" data-i="' + i + '" data-x="' + f1(X(i)) + '" data-v="' + esc(R.v) + '" data-u="' + esc(R.u || '') + '" data-d="' + esc(R.d) + '" data-n="' + esc(R.n || '') + '"/>'; });
   const key = (one ? [] : series.map(se => '<span><i class="' + (se.line === false ? 'pt' : 'ln') + '" style="--c:' + se.color + '"></i>' + esc(se.name) + '</span>')).concat(refs.map(r => '<span><i class="dash"></i>' + esc(r.name) + '</span>'), o.keys || []).join('');
@@ -4550,11 +4594,11 @@ function renderToday(){
       if (dn){ wn++; wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; if (m[i]) wlast = m[i]; else if (!wlast || wlast.date <= d.date) wlast = {name: s.title.split(" ·")[0], date: d.date}; }
       if (d.date < TODAY || dn) wplan += amt; });
     actsOn(d.date).forEach(a => { if (!used.has(a.id)){ wn++; wlast = a; } }); });
-  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? esc(wlast.name || "Workout") : 'Log one, or sync Strava') + '</div></div>' +
+  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? esc(String(wlast.name || "Workout").replace(/^(Morning|Afternoon|Evening|Night|Lunch)\s+(?=\S)/i, "")) : 'Log one, or sync Strava') + '</div></div>' +
     (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : 'Miles') + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : half(wdone) + ' <small>of ' + w.miles + ' mi</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
   const mvT = day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length && !day.sessions.some((s, i) => sessDone(TODAY, i, dayMatches(TODAY)));
-  const rowsH = (mvT ? '<button class="dr dico hmove" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
-    (day.paused ? '' : '<button class="dr dico hmove" type="button" data-act="pauseopen"><span class="di">' + ic("moon") + '</span><span class="dgrow">Sick, hurt or away? Pause your plan</span>' + D_CHEV + '</button>');
+  const rowsH = (mvT ? '<button class="dr dico" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
+    (day.paused ? '' : '<button class="dr dico" type="button" data-act="pauseopen"><span class="di">' + ic("moon") + '</span><span class="dgrow">Sick, hurt or away? Pause your plan</span>' + D_CHEV + '</button>');
   const planS = rowsH ? '<section class="ds"><div class="dh"><span>Plan</span></div><div class="dg">' + rowsH + '</div></section>' : '';
   const pmHtml = partnerCard();   // growth move 12: one ask right after the 3rd workout, in place of the general invite card
   const tm = dayOf(addDays(TODAY, 1)), fw = !day.sessions.length && firstWorkout();   // fw: the first-workout card already shows tomorrow
@@ -6045,7 +6089,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "174";
+const APP_VERSION = "178";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6108,7 +6152,7 @@ let healthKey = null, healthLink = {on: false}, healthView = false;
 /* Shared "Hybrid Health" shortcut (iCloud link). Hybrid hands it the person's key each time it runs it,
    so nobody types or pastes anything. Empty = not published yet: only the app owner sees the manual steps. */
 const SHORTCUT_URL = "https://www.icloud.com/shortcuts/65aecedd559b48b3a6a529011c45c3a4", SHORTCUT_NAME = "Hybrid Health";
-const hkStore = {get(){ try { return me ? localStorage.getItem("hybrid-hk-" + me.id) : null; } catch(e){ return null; } }, set(v){ try { if (me) localStorage.setItem("hybrid-hk-" + me.id, v); } catch(e){} }};
+const hkStore = {get(){ try { return me ? localStorage.getItem("hybrid-hk-" + me.id) : null; } catch(e){ return null; } }, set(v){ try { if (me) localStorage.setItem("hybrid-hk-" + me.id, v); } catch(e){} }, del(){ try { if (me){ localStorage.removeItem("hybrid-hk-" + me.id); localStorage.removeItem("hybrid-hk-added-" + me.id); } } catch(e){} }};
 let healthPending = 0;
 async function healthSync(){
   let k = hkStore.get();
@@ -6116,7 +6160,7 @@ async function healthSync(){
   healthPending = Date.now();
   location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT_NAME) + "&input=text&text=" + encodeURIComponent(k);
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && healthPending && Date.now() - healthPending < 10 * 60e3){ healthPending = 0; [1200, 5000].forEach(ms => setTimeout(refreshMe, ms)); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && healthPending && Date.now() - healthPending < 10 * 60e3){ healthPending = 0; [1200, 5000, 12000, 25000].forEach(ms => setTimeout(refreshMe, ms)); } });
 /* Connected apps. Logos: drop the official files from each brand's press/brand kit into brand/<id>.png
    and add the id to BRAND_LOGOS; until then each app gets a plain initial tile. Strava: the "Connect with Strava" artwork is optional.
    Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025) says "All apps that choose to use the Connect with
@@ -6164,7 +6208,7 @@ function healthHtml(){
     (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
       : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
-    card(A("apple-health"), ah ? "Linked via iPhone Shortcut" + (healthLink.last_used ? " · last sync " + agoText(healthLink.last_used) : "") : "Sleep, heart rate, HRV, weight and steps via iPhone Shortcut", SHORTCUT_URL ? (ah ? pill("Linked", "on") : '') : pill("Coming soon", "soon"),
+    card(A("apple-health"), ah ? (healthLink.last_used ? "Connected · last sync " + agoText(healthLink.last_used) : "Waiting for your first sync") : "Sleep, heart rate, HRV, weight and steps via iPhone Shortcut", SHORTCUT_URL ? (ah ? (healthLink.last_used ? pill("Linked", "on") : pill("Waiting")) : '') : pill("Coming soon", "soon"),
       SHORTCUT_URL && !ah ? '<button class="abtn" type="button" data-act="hlsetup" aria-label="Set up Apple Health">Set up</button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
   // Dec 3: a device with its own link (api/devices.mjs) shows here once it's set up, or once it's linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
@@ -6181,25 +6225,61 @@ function healthHtml(){
     (vh ? '<h3>Works through Apple Health</h3>' + vh : '') +
     '<p class="sub" style="margin-top:6px">Linking a watch to Strava: in the Strava app, open Settings → Applications, Services, and Devices.</p></div>';
 }
+/* Apple Health setup (Dec 6, Matthew: "make the apple health connection easier ... it shouldnt be so confusing"). Three steps with a drawing
+   each and a status line on top that says where you are: not set up, waiting for the first sync, or connected with the last sync time.
+   The key is never shown. "Run it now" hands it to the Shortcut itself; "Copy my key" is the one paste, next to the step that needs it. */
+function hlWhen(iso){
+  const d = new Date(iso), n = new Date(), t = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  const dd = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return dd <= 0 ? t : dd === 1 ? "yesterday " + t : d.toLocaleDateString([], {weekday: "short"}) + " " + t;
+}
+const hkAdded = {get(){ try { return me ? localStorage.getItem("hybrid-hk-added-" + me.id) : null; } catch(e){ return null; } }, set(){ try { if (me) localStorage.setItem("hybrid-hk-added-" + me.id, "1"); } catch(e){} }};
+const HILL = {
+  add: '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><rect class="t" x="6" y="12" width="42" height="42" rx="11"/><path class="a" d="M17 28c7-5 11 3 18-1M17 40c7-5 11 3 18-1"/><circle class="n" cx="49" cy="15" r="10"/><path class="nb" d="M49 10v10M44 15h10"/></svg>',
+  run: '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><rect class="f" x="12" y="5" width="34" height="54" rx="9"/><path class="o" d="M25 10.5h8"/><path class="a" d="M17 35h7l3.5-9 5 15 3.5-6h5"/><circle class="n" cx="48" cy="47" r="11"/><path class="nf" d="M45 41.5v11l9-5.5z"/></svg>',
+  auto: '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><circle class="f" cx="29" cy="34" r="20"/><path class="a" d="M29 22v12l8 5"/><path class="o" d="M10 16l8-7M48 16l-8-7M15 53l-4 6M43 53l4 6"/><circle class="n" cx="50" cy="47" r="10.5"/><path class="nb" d="M45.5 47.5l3.2 3.2 5.8-6.2"/></svg>'};
+const HDOT = {off: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', live: '<path d="M20 6 9 17l-5-5"/>'};
 function healthSteps(){
-  /* Dec 5, Phase 1 (Matthew: "start phase 1, im keeping it a web app for now"). Apple Health only opens to an app on the phone, so a Shortcut
-     carries it. Health data is locked while the phone is locked, so the daily run is set for when it's usually unlocked. */
-  const daily = '<li>Make it daily. In the Shortcuts app tap <b>Automation</b>, then <b>+</b>. Pick <b>Alarm</b> and <b>Is Stopped</b>, or <b>Time of Day</b> at about 9:30 AM. Choose <b>Run Immediately</b>.</li>' +
-    '<li>Add a <b>Text</b> action and paste your code into it. Then add <b>Run Shortcut</b> and pick ' + esc(SHORTCUT_NAME) + '.<button class="btn block" style="margin-top:10px" type="button" data-act="hkcopy">Copy my code</button></li>';
   const why = '<p class="sub">Your iPhone keeps Health locked until you unlock it, so a 6 AM run would find nothing. When your alarm stops, or mid-morning, works every day.</p>';
-  if (SHORTCUT_URL) return '<p class="sub">Sleep, resting heart rate, HRV, weight and steps come in via an iPhone Shortcut. Set it up once, in about two minutes.</p>' +
-    '<ol class="steps-plain"><li>Add the Apple Health shortcut. It\'s one tap.<a class="btn primary block" style="margin-top:10px" href="' + esc(SHORTCUT_URL) + '" target="_blank" rel="noopener">Get the shortcut</a></li>' +
-    '<li>Come back and tap Sync. The first time, allow Health access.<button class="btn block" style="margin-top:10px" type="button" data-act="hsync">Sync from Apple Health</button></li>' + daily + '</ol>' + why +
-    '<p class="sub">Keep your code to yourself. It only sends your numbers to Mileset. Garmin watch? Turn on Apple Health in Garmin Connect under Connected Apps.</p>';
-  if (!healthKey) return '<p class="sub">This is on. To see the steps again, make a new link (your old one stops working).</p><button class="btn primary block" type="button" data-act="hlmake">New link</button><button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn it off</button>';
-  return '<ol class="steps-plain">' +
-    '<li>Copy your link.<input id="hl-url" readonly value="' + esc(API + "/api/import?key=" + healthKey) + '" aria-label="Your link"><button class="btn primary block" type="button" data-act="hlcopy">Copy link</button></li>' +
-    '<li>Open the Shortcuts app. Tap Automation, then +. Pick Alarm and Is Stopped, or Time of Day at about 9:30 AM. Choose Run Immediately.</li>' +
-    '<li>Add <b>Find Health Samples</b> five times: Sleep Analysis, Resting Heart Rate, Heart Rate Variability and Step Count for the last 1 day, and Weight with Limit 1, sorted newest first. Right after the sleep one, add <b>Get Details of Health Samples</b> and pick Duration.</li>' +
-    '<li>Add <b>Get Contents of URL</b>. Paste your link. After it, type &amp;sleep= then pick the sleep result. Do the same with &amp;rhr=, &amp;hrv=, &amp;steps= and &amp;weight=.</li>' +
-    '<li>Tap play to test it. Your numbers show up on the Recovery tab.</li></ol>' +
-    '<p class="sub">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps first.</p>' +
-    why + '<p class="sub">Keep the link to yourself. You only see it once.</p>';
+  if (!SHORTCUT_URL){   // Shortcut not published yet: only the app owner could get here, with the manual steps
+    if (!healthKey) return '<p class="sub">This is on. To see the steps again, make a new link (your old one stops working).</p><button class="btn primary block" type="button" data-act="hlmake">New link</button><button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn it off</button>';
+    return '<ol class="steps-plain">' +
+      '<li>Copy your link.<input id="hl-url" readonly value="' + esc(API + "/api/import?key=" + healthKey) + '" aria-label="Your link"><button class="btn primary block" type="button" data-act="hlcopy">Copy link</button></li>' +
+      '<li>Open the Shortcuts app. Tap Automation, then +. Pick Alarm and Is Stopped, or Time of Day at about 9:30 AM. Choose Run Immediately.</li>' +
+      '<li>Add <b>Find Health Samples</b> five times: Sleep Analysis, Resting Heart Rate, Heart Rate Variability and Step Count for the last 1 day, and Weight with Limit 1, sorted newest first. Right after the sleep one, add <b>Get Details of Health Samples</b> and pick Duration.</li>' +
+      '<li>Add <b>Get Contents of URL</b>. Paste your link. After it, type &amp;sleep= then pick the sleep result. Do the same with &amp;rhr=, &amp;hrv=, &amp;steps= and &amp;weight=.</li>' +
+      '<li>Tap play to test it. Your numbers show up on the Recovery tab.</li></ol>' +
+      '<p class="sub">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps first.</p>' + why + '<p class="sub">Keep the link to yourself. You only see it once.</p>';
+  }
+  const st = healthLink && healthLink.on ? (healthLink.last_used ? "live" : "wait") : "off";
+  const stale = st === "live" && Date.now() - Date.parse(healthLink.last_used) > 40 * 3600e3;
+  const head = (cls, dot, title, sub, right) => '<div class="hstat ' + cls + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + HDOT[dot] + '</svg></i><div><b>' + title + '</b><span>' + sub + '</span></div>' + (right || '') + '</div>';
+  const off = '<button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn off Apple Health</button>';
+  if (!isIOS){
+    if (st === "off") return head("", "off", "Apple Health needs an iPhone", "Open Mileset on your iPhone to connect it.");
+    return head(st === "live" ? "on" : "", st, st === "live" ? "Connected" : "Waiting for your first sync", st === "live" ? "Last sync " + hlWhen(healthLink.last_used) : "Run the Shortcut on your iPhone.") +
+      '<p class="hnote">To change the setup, open Mileset on your iPhone.</p>' + off;
+  }
+  const hasKey = !!hkStore.get(), added = !!hkAdded.get();
+  const step = (ill, title, body, extra) => '<li class="hstep">' + HILL[ill] + '<div><h3>' + title + '</h3><p>' + body + '</p>' + extra + '</div></li>';
+  const btn = (primary, act, label) => '<button class="btn' + (primary ? ' primary' : '') + ' block" type="button" data-act="' + act + '">' + label + '</button>';
+  const s1 = step("add", "Add the Shortcut", "It's called Hybrid Health. Tap Add Shortcut when your iPhone asks.",
+    '<a class="btn' + (st === "off" && !added ? ' primary' : '') + ' block" data-act="hkadd" href="' + esc(SHORTCUT_URL) + '" target="_blank" rel="noopener">Add the Shortcut</a>');
+  const s2 = step("run", "Run it once", "Your key goes along on its own, so there is nothing to paste. Allow Health access when your iPhone asks.",
+    btn(st === "wait" || st === "off" && added, "hsync", st === "live" ? "Run it again" : "Run it now"));
+  const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const chips = ["Shortcuts app", "Automation", "+", "Alarm", "Is Stopped", "Run Immediately"].map((x, i) => '<li>' + (i ? chev : '') + '<span>' + x + '</span></li>').join('');
+  const s3 = step("auto", "Make it run every morning", "Do this once. Health stays locked until you unlock your iPhone, and stopping your alarm does that.",
+    '<ul class="hpath" aria-label="Where to tap">' + chips + '</ul><p style="margin-top:10px">Then add two actions: <b style="color:var(--ink)">Text</b> with your key pasted in, and <b style="color:var(--ink)">Run Shortcut</b> set to Hybrid Health.</p>' +
+    btn(false, "hkcopy", hasKey || st === "off" ? "Copy my key" : "Copy a new key") +
+    (!hasKey && st !== "off" ? '<p style="margin-top:8px;font-size:12.5px">A new key replaces the one on your other device, so update that automation too.</p>' : ''));
+  if (st === "live") return head("on", "live", "Connected", stale ? "Last sync " + hlWhen(healthLink.last_used) + ". Nothing since. Check that your automation is on in the Shortcuts app." : "Last sync " + hlWhen(healthLink.last_used) + ".", '<button class="linkbtn" type="button" data-act="hsync">Sync now</button>') +
+    '<ol class="hsteps">' + s3 + '</ol><details class="hmore"><summary>Show the steps from the start</summary><ol class="hsteps">' + s1 + s2 + '</ol></details>' +
+    '<p class="hnote">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps.</p>' + off;
+  return head("", st, st === "wait" ? "Waiting for your first sync" : "Not connected yet", st === "wait" ? "Run the Shortcut, then come back. This updates on its own." : "Three steps, about two minutes, once.",
+      st === "wait" ? '<button class="linkbtn" type="button" data-act="hlcheck">Check again</button>' : '') +
+    '<ol class="hsteps">' + s1 + s2 + s3 + '</ol>' +
+    '<p class="hnote">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps.</p>' + (st === "wait" ? off : '');
 }
 /* ---------- notifications (web push) ---------- */
 const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -6230,8 +6310,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-05.7";
+const NEW_ID = "2026-12-06";
 const NEWS = [
+  ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
   ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
   ["swap", "Smoother everywhere", "Pull any card down to close it. Moved a workout by mistake? Tap Undo. No signal on a trail or in the gym? Your changes wait on your phone and sync on their own.", null, null, "2026-12-05.5"],
@@ -7047,10 +7128,12 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "hsync"){ healthSync().catch(e => toast(e.message)); return; }
+  if (act === "hkadd"){ hkAdded.set(); setTimeout(() => { if (scr === "set-health") render(); }, 600); return; }
+  if (act === "hlcheck"){ refreshMe().then(() => { if (!healthLink.last_used) toast("Nothing yet. Run the Shortcut, then check again."); }); return; }
   if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
-    try { await navigator.clipboard.writeText(k); toast("Code copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Sync from Apple Health first, then try again."); } })().catch(e => toast(e.message)); return; }
+    try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
   if (act === "hlsetup"){ go("set-health"); return; }
-  if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; go("set-watch"); }).catch(e => toast(e.message)); return; }
+  if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)); wkSel = Math.max(0, Math.min(plan.weeks.length - 1, cur + +a.dataset.dir)); render(); return; }
   if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }

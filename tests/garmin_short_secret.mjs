@@ -53,7 +53,8 @@ try {
   const pulls = (type = "activities") => seen.filter(s => s.method === "GET" && s.path === "/wellness-api/rest/" + type);
 
   // a secret shorter than 16 characters counts as not set: posts are still handled as pings (not silently dropped), and it is noted once, never its value
-  const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999}]};
+  const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, callbackURL: ""}]};
+  // (callbackURL "" keeps these on the ping path: since Dec 6 a record with no callbackURL at all is Garmin's push and stored, see garmin_ping.mjs)
   for (let i = 0; i < 3; i++) ok((await post(forged, i === 2 ? "?k=" + SHORT : "")).status === 200, "post " + (i + 1) + " answers 200");
   await sleep(3500);
   ok(acts().some(a => a.ext_id === "real-1"), "with a too-short secret the member's real data still arrives (ping mode)");
