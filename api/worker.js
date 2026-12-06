@@ -1583,11 +1583,17 @@ async function nudgeMail(env, id, name, email){
 /* ---------- owner: email updates to every member (Resend batch API), each with its own unsubscribe link ---------- */
 async function mailSig(env, uid){ return (await sha256("unsub:" + uid + ":" + (env.RESEND_API_KEY || ""))).slice(0, 24); }
 const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev";
-async function sendUpdate(env, owner, subject, message, test){
-  const list = test ? [owner] : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results;
+// audience "garmin" (Dec 6, 2026, Matthew: "let's send an email out to members with Garmin connected"): only members
+// with a Garmin link get it, and Matthew is left off (he's a Garmin member himself and already knows). Any other
+// value, or none, is every member as before.
+async function sendUpdate(env, owner, subject, message, test, audience){
+  const garmin = audience === "garmin", own0 = garmin && !test ? await ownerId(env) : null;
+  const list = test ? [owner] : garmin
+    ? (await env.DB.prepare("SELECT u.id, u.email, u.name FROM users u JOIN garmin_links g ON g.user_id = u.id WHERE u.email NOT LIKE '%@example.com' AND u.no_mail = 0 ORDER BY u.created").all()).results.filter(u => u.id !== own0)
+    : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results;
   // Matthew always gets his own copy of every member email, exactly as members get it (Dec 4, 2026: "always send me
-  // one too, just so i can see it"), even if his own account is unsubscribed. Never twice.
-  if (!test){
+  // one too, just so i can see it"), even if his own account is unsubscribed. Never twice. Not for the Garmin-only send.
+  if (!test && !garmin){
     const own = await ownerId(env);
     if (own && !list.some(u => u.id === own)){ const o = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first(); if (o) list.push(o); }
   }
@@ -1628,7 +1634,7 @@ async function outbox(env){
   if (/-weekly$/.test(id) && env.WEEKLY_AUTO !== "0") return;
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO mail_sent (id, sent_at) VALUES (?, ?)").bind(id, now()).run();
   if (!claim.meta.changes) return;   // already sent
-  const res = await sendUpdate(env, null, subject, message, false);
+  const res = await sendUpdate(env, null, subject, message, false, m.audience === "garmin" ? "garmin" : null);
   await env.DB.prepare("UPDATE mail_sent SET sent = ? WHERE id = ?").bind(res.sent, id).run();
   const own = await ownerId(env);
   if (own) await pushTo(env, own, {title: "Member update sent", body: "\"" + subject + "\" went to " + res.sent + " member" + (res.sent === 1 ? "" : "s") + (res.failed ? " (" + res.failed + " failed)" : "") + ".", tag: "mail-" + id}).catch(() => {});
