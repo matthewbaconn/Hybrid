@@ -44,7 +44,7 @@ const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")],
   ["Weight", p => GO(p, "weight")], ["Paces", p => GO(p, "t-paces")], ["Miles", p => GO(p, "t-miles")], ["Recap", p => GO(p, "recap")]];
 
 // everything the checks look at, measured in the page
-const measure = p => p.evaluate(() => {
+const measure = p => p.evaluate(() => { const process_info = true;
   const W = innerWidth, H = innerHeight, out = {side: [], overlap: [], clip: [], small: [], room: null, scrollW: document.scrollingElement.scrollWidth};
   const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && !el.closest(".vh, .sr-only, [aria-hidden=\"true\"], [hidden], .sheet, .back, .toast"); };
   const name = el => (el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + " \"" + (el.textContent || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 34) + "\"");
@@ -72,7 +72,7 @@ const measure = p => p.evaluate(() => {
       const cs = getComputedStyle(e); if (cs.overflow === "visible" && cs.overflowY === "visible") continue;
       if (/auto|scroll/.test(cs.overflowY + cs.overflowX)) break;
       const q = e.getBoundingClientRect();
-      if (r.bottom > q.bottom + 1.5 || r.top < q.top - 1.5 || ((r.right > q.right + 1.5 || r.left < q.left - 1.5) && getComputedStyle(el).textOverflow !== "ellipsis")) out.clip.push(name(el) + " cut off by " + name(e));
+      if (r.bottom > q.bottom + 1.5 || r.top < q.top - 1.5 || ((r.right > q.right + 1.5 || r.left < q.left - 1.5) && getComputedStyle(el).textOverflow !== "ellipsis")) out.clip.push(name(el) + " cut off by " + name(e) + (process_info ? " [text " + [r.left, r.top, r.right, r.bottom].map(Math.round) + " box " + [q.left, q.top, q.right, q.bottom].map(Math.round) + " " + cs.overflowX + "/" + cs.overflowY + " " + cs.contain + "]" : ""));
       break;
     }
   }
@@ -91,6 +91,12 @@ for (const view of ["phone", "desktop"]) for (const theme of [null, "light"]){
   for (const [nm, go] of SCREENS){
     await go(S.p); await S.p.waitForTimeout(700); await S.p.evaluate(() => scrollTo(0, 0)); await S.p.waitForTimeout(150);
     const m = await measure(S.p);
+    if (process.env.LAYOUT_INFO !== "0" && view === "phone" && !theme) console.log("INFO " + nm + "\n" + await S.p.evaluate(() => { const v = document.querySelector(".view"); if (!v) return "no view"; const lines = []; let prev = null;
+      const nm = e => e.tagName.toLowerCase() + "." + String(e.className || "").trim().split(/\s+/).join(".") + " \"" + (e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40) + "\"";
+      for (const c of v.children){ const r = c.getBoundingClientRect(); if (!r.height) continue; lines.push("  " + (prev ? "gap " + Math.round(r.top - prev.bottom) + " " : "") + "[" + Math.round(r.left) + "," + Math.round(r.top + scrollY) + " " + Math.round(r.width) + "x" + Math.round(r.height) + "] " + nm(c)); prev = r;
+        for (const d of c.children){ const q = d.getBoundingClientRect(); if (!q.height) continue; const cs = getComputedStyle(d); lines.push("      [" + Math.round(q.left - r.left) + "," + Math.round(q.top - r.top) + " " + Math.round(q.width) + "x" + Math.round(q.height) + " pad " + cs.padding + " r" + cs.borderRadius + "] " + nm(d));
+          if (/\b(dg|card|slist|tl|list)\b/.test(d.className)) for (const e of d.children){ const z = e.getBoundingClientRect(); if (!z.height) continue; lines.push("          [" + Math.round(z.left - q.left) + "," + Math.round(z.top - q.top) + " " + Math.round(z.width) + "x" + Math.round(z.height) + " pad " + getComputedStyle(e).padding + " fs " + getComputedStyle(e).fontSize + "] " + nm(e)); } } }
+      return lines.join("\n"); }));
     await S.p.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight)); await S.p.waitForTimeout(250);
     const e = await measure(S.p);
     const side = uniq([...m.side, ...e.side]), over = uniq([...m.overlap, ...e.overlap]), clip = uniq([...m.clip, ...e.clip]), small = uniq([...m.small, ...e.small]);
