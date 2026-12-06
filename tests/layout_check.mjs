@@ -91,6 +91,20 @@ const measure = p => p.evaluate(() => {
       break;
     }
   }
+  // 6b. the same for pictures, icons and small filled shapes (an avatar, an icon box, a chevron), not only text
+  const filled = e => { const bg = getComputedStyle(e).backgroundColor; return bg && bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg); };
+  for (const el of all){
+    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0))) continue;
+    if (el.closest("svg") && el.tagName.toLowerCase() !== "svg" || (el.parentElement && el.parentElement.closest("svg"))) continue;
+    const r = el.getBoundingClientRect();
+    for (let e = el.parentElement; e && e.id !== "app" && !e.classList.contains("view"); e = e.parentElement){
+      if (!filled(e)) continue;
+      const q = e.getBoundingClientRect(); if (q.width < 140 || q.width > W - 8 || r.width > q.width - 12) break;
+      if (r.left - q.left < 4) out.flush.push(name(el) + " touches the left edge of " + name(e) + " (" + Math.round(r.left - q.left) + "px in)");
+      else if (q.right - r.right < 4) out.flush.push(name(el) + " touches the right edge of " + name(e) + " (" + Math.round(q.right - r.right) + "px in)");
+      break;
+    }
+  }
   // 7. at the top of the page, nothing in the view starts underneath the floating header
   const hdr = [...document.querySelectorAll("#app header.top, #app header.scrbar")].find(e => vis(e) && /fixed|sticky/.test(getComputedStyle(e).position));
   if (hdr && scrollY < 2){ const hb = hdr.getBoundingClientRect().bottom; for (const el of all){ if (!el.closest(".view") || el.closest("header") || fixed(el)) continue; if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = el.getBoundingClientRect(); if (r.top < hb - 1 && r.bottom > 0) out.under.push(name(el) + " starts under the header (" + Math.round(r.top) + " < " + Math.round(hb) + ")"); } }
