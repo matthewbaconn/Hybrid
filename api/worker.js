@@ -1509,7 +1509,8 @@ async function day7Nudges(env){
 /* first-workout reminder (B7, Matthew approved Nov 15: "Let's do 1"; member contact policy): once per member ever,
    12+ hours after they signed up (Nov 28, was 3+ days), once their plan has been unchanged for 2 hours (was a day) (Nov 18: 7 of 12 plan holders had changed
    their plan in the last 3 days, and each change used to restart the 3-day wait) and has had sessions since, when they have never checked off a
-   workout and nothing has synced. One push if they turned notifications on, otherwise one email (never to unsubscribed,
+   workout and nothing has synced. One push if they turned notifications on (the email instead if that push reaches no
+   phone, Dec 6), otherwise one email (never to unsubscribed,
    test or owner accounts, never within 48 h of another email). 9 am-7 pm their time. Uses the plan only, never Strava data. */
 async function firstWorkoutNudges(env){
   const t = Date.now(), iso = d => new Date(t - d * 864e5).toISOString();
@@ -1532,17 +1533,19 @@ async function firstWorkoutNudges(env){
     if (!next) continue;
     const when = next.k === 0 ? "Today" : next.k === 1 ? "Tomorrow" : HP.DAYF[HP.dow(next.dt)];
     const push = await env.DB.prepare("SELECT 1 FROM push_subs WHERE user_id = ?").bind(u.id).first();
-    if (!push){
-      if (u.no_mail || bulk || !env.RESEND_API_KEY) continue;
-      const near = await env.DB.prepare("SELECT 1 FROM lifecycle_mail WHERE user_id = ? AND sent_at > ?").bind(u.id, iso(2)).first();
-      if (near) continue;
-    }
+    // the email checks run before the claim below (the claim is itself a lifecycle_mail row inside the 48 hours)
+    let mail = !u.no_mail && !bulk && !!env.RESEND_API_KEY;
+    if (mail && await env.DB.prepare("SELECT 1 FROM lifecycle_mail WHERE user_id = ? AND sent_at > ?").bind(u.id, iso(2)).first()) mail = false;
+    if (!push && !mail) continue;
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO lifecycle_mail (user_id, kind, sent_at) VALUES (?, 'first_workout', ?)").bind(u.id, now()).run();
     if (!claim.meta.changes) continue;   // already sent once
-    const ok = push ? (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout"})) > 0
-      : await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
+    // Dec 6: a push that reached no phone (an expired or refused subscription) falls back to the email, under the same
+    // no_mail and 48-hour rules. It used to be recorded and the once-ever reminder was lost.
+    let ok = !!push && (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout"})) > 0;
+    const via = ok ? "push" : !mail ? "push failed, mail skipped" : push ? "push failed, mail" : "mail";
+    if (!ok && mail) ok = await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
     await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = 'first_workout'").bind(ok ? 1 : 0, u.id).run();
-    await logEvent(env, "first_workout", ok, push ? "push" : "mail");
+    await logEvent(env, "first_workout", ok, via);
   }
 }
 async function firstWorkoutMail(env, id, name, email, when, title){
