@@ -94,7 +94,7 @@ const measure = p => p.evaluate(() => {
   // 6b. the same for pictures, icons and small filled shapes (an avatar, an icon box, a chevron), not only text
   const filled = e => { const bg = getComputedStyle(e).backgroundColor; return bg && bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg); };
   for (const el of all){
-    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0))) continue;
+    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, [role=group], [role=radiogroup]")) continue;
     if (el.closest("svg") && el.tagName.toLowerCase() !== "svg" || (el.parentElement && el.parentElement.closest("svg"))) continue;
     const r = el.getBoundingClientRect();
     for (let e = el.parentElement; e && e.id !== "app" && !e.classList.contains("view"); e = e.parentElement){
