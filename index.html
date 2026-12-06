@@ -2016,8 +2016,11 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
   }
   function conv(p, val){
     var role = roleOf(p, val); if (!role || /url\(/.test(val)) return null; var changed = false;
-    var nv = val.replace(COL, function(c){ var q = parse(c); if (!q) return c; var r = role === "line" && /^(box-)?shadow/.test(p) && q[3] < 1 && hsl(q[0], q[1], q[2])[2] < 0.5 ? "shadow" : role;
-      var m = map(q[0], q[1], q[2], q[3], r); if (m){ changed = true; return m; } return c; });
+    var first = null, nv = val.replace(COL, function(c){ var q = parse(c); if (!q) return c; var r = role === "line" && /^(box-)?shadow/.test(p) && q[3] < 1 && hsl(q[0], q[1], q[2])[2] < 0.5 ? "shadow" : role;
+      var m = map(q[0], q[1], q[2], q[3], r); if (m){ changed = true; if (!first) first = m; return m; } return c; });
+    /* A border shorthand is re-emitted as its colour alone: the twin has more weight than the original, so a later plain "border:0" would
+       lose to a re-emitted "1px solid", and every row would be boxed in black. The colour can't undo a width or style set elsewhere. */
+    if (changed && /^(border|border-(top|right|bottom|left)|outline)$/.test(p) && first) return [p + "-color", first];
     return changed ? nv : null;
   }
   function split(t, ch){ var o = [], depth = 0, q = null, cur = "";   // split on ch outside brackets and quotes
@@ -2037,7 +2040,7 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
     for (var i = 0; i < rules.length; i++){ var r = rules[i];
       if (r.type === 1){ if (/data-theme|\.thm-|\.brt|\.ww-|\.cws/.test(r.selectorText)) continue; var d = [];   /* the Appearance previews and brand logos keep their own colours */
         var dl = decls(r.style.cssText), onRed = dl.some(function(x){ return /^background(-image|-color)?$/.test(x[0]) && redFill(x[1]); });   // a red fill keeps its white label
-        dl.forEach(function(x){ if (onRed && /^(color|fill|stroke)$/.test(x[0])){ d.push(x[0] + ":" + x[1] + (x[2] ? "!important" : "")); return; } var nv = conv(x[0], x[1]); if (nv) d.push(x[0] + ":" + nv + (x[2] ? "!important" : "")); });
+        dl.forEach(function(x){ if (onRed && /^(color|fill|stroke)$/.test(x[0])){ d.push(x[0] + ":" + x[1] + (x[2] ? "!important" : "")); return; } var nv = conv(x[0], x[1]), pn = x[0]; if (nv && typeof nv !== "string"){ pn = nv[0]; nv = nv[1]; } if (nv) d.push(pn + ":" + nv + (x[2] ? "!important" : "")); });
         if (d.length) into.push(scope(r.selectorText) + "{" + d.join(";") + "}"); }
       else if (r.type === 4 || r.type === 12){ var inner = []; walk(r.cssRules, inner); if (inner.length) into.push("@" + (r.type === 4 ? "media " + r.conditionText : "supports " + r.conditionText) + "{" + inner.join("") + "}"); }
     }
@@ -2055,6 +2058,8 @@ html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img{content:
 html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:12px 18px}
 html[data-theme="light"] .ww-row b{color:#fff}
 html[data-theme="light"] .tc.hero{background:none}
+/* "I did it" as the main button (Dec 6): the old .hub-hero .hcheck tint came back as a pale lavender over the solid red; red with a white label, as in Dark */
+html[data-theme="light"] .tdy .hbtn.pri.hcheck:not(.hstart ~ .hcheck):not(.hero2 .hcheck){background:var(--d-red);color:#fff}
 </style>
 </head>
 <body>

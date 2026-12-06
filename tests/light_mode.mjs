@@ -13,12 +13,12 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullY
 const profile = {name: "T", goal: "half", start: day(-9), raceDate: day(70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
 const health = [1, 2, 3, 4, 5, 0].map(i => ({date: day(-i), sleep_h: 7.6, sleep_score: 82, hrv: 58, rhr: 50, source: "garmin"}));
 const b = await chromium.launch();
-async function open(theme){
+async function open(theme, acts = []){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), errs = [];
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url());
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, food: [{id: "f1", date: day(0), meal: "Lunch", name: "Chicken burrito bowl", cal: 640, protein: 42, carbs: 68, fat: 19}, {id: "f2", date: day(-1), meal: "Dinner", name: "Salmon, rice and broccoli", cal: 780, protein: 46, carbs: 74, fat: 30}], activities: [], done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true},
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, food: [{id: "f1", date: day(0), meal: "Lunch", name: "Chicken burrito bowl", cal: 640, protein: 42, carbs: 68, fat: 19}, {id: "f2", date: day(-1), meal: "Dinner", name: "Salmon, rice and broccoli", cal: 780, protein: 46, carbs: 74, fat: 30}], activities: acts, done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true},
       ai: {on: true, asked: true, needs: false, available: true}, coach: true, garmin: {available: true, connected: true, last_push: new Date().toISOString()}, strava: {available: true, connected: true, name: "Tess"}}});
     return r.fulfill({json: {}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); if (th) localStorage.setItem("hy-theme", th); }, theme);
@@ -67,6 +67,26 @@ const redLabels = p => p.evaluate(() => {
   }
   return {n: seen.size, out};
 });
+// visible borders that come out near-black in Light: a faint hairline gone solid black boxes every row in. Narrow on purpose: a side
+// counts only when it really draws (width > 0, style not none, mostly opaque) and every colour channel is under 120.
+const darkBorders = p => p.evaluate(() => {
+  const out = [], rgb = c => (c.match(/[\d.]+/g) || []).map(Number);
+  for (const el of document.querySelectorAll("#app *, #tabbar, #tabbar *")){
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || cs.visibility === "hidden" || el.closest(".thm-sw, .ww-row, [aria-hidden=\"true\"]")) continue;
+    for (const s of ["Top", "Right", "Bottom", "Left"]){
+      if (!(parseFloat(cs["border" + s + "Width"]) > 0) || cs["border" + s + "Style"] === "none") continue;
+      const c = rgb(cs["border" + s + "Color"]); if (c.length > 3 && c[3] < 0.5) continue;
+      if (Math.max(c[0], c[1], c[2]) < 120){ out.push((el.className && String(el.className).slice(0, 24) || el.tagName.toLowerCase()) + " " + s.toLowerCase() + " rgb(" + c.slice(0, 3).join(",") + ")"); break; }
+    }
+  }
+  return out;
+});
+// a member who has already trained gets "I did it" as the main (red) button on Today; it must not come out pale
+const R = await open("light", [{id: "a1", source: "garmin", type: "run", name: "Easy run", date: day(-2), dist_mi: 4, dur_s: 2400, start: day(-2) + "T07:00:00"}]);
+{ const bg = await R.p.evaluate(() => { const e = document.querySelector(".hbtn.hcheck"); return e && getComputedStyle(e).backgroundColor; });
+  t(bg === "rgb(190, 56, 62)", "Light, Today: the main \"I did it\" button is solid red", String(bg)); }
+await R.ctx.close();
 const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] > 220 && c[1] > 220 && c[2] > 220; }), "the page is light");
@@ -74,6 +94,7 @@ t(await L.p.evaluate(() => { const c = getComputedStyle(document.getElementById(
 let redSeen = 0;
 for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => p.click('.hdr-act [data-tab="more"]')], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
+  if (name === "Today" || name === "More"){ const dk = await darkBorders(L.p); t(!dk.length, "Light, " + name + ": no row or bar gets a near-black border", dk.slice(0, 6).join(" | ")); }
   for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | "));
     const red = await redLabels(L.p); redSeen += red.n; t(!red.out.length, "Light, " + name + (y ? " (scrolled)" : "") + ": labels and icons on red fills stay white", red.out.slice(0, 8).join(" | ")); }
 }
