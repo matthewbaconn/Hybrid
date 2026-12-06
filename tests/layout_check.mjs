@@ -47,7 +47,7 @@ const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")],
 
 // everything the checks look at, measured in the page
 const measure = p => p.evaluate(() => {
-  const W = innerWidth, H = innerHeight, out = {side: [], overlap: [], clip: [], small: [], flush: [], under: [], room: null, scrollW: document.scrollingElement.scrollWidth};
+  const W = innerWidth, H = innerHeight, out = {side: [], overlap: [], clip: [], small: [], flush: [], under: [], edge: [], room: null, scrollW: document.scrollingElement.scrollWidth};
   const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && !el.closest(".vh, .sr-only, [aria-hidden=\"true\"], [hidden], .sheet, .back, .toast"); };
   const name = el => (el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + " \"" + (el.textContent || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 34) + "\"");
   const scroller = el => { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement){ const ox = getComputedStyle(e).overflowX; if (ox === "auto" || ox === "scroll") return true; } return false; };
@@ -94,6 +94,15 @@ const measure = p => p.evaluate(() => {
   // 7. at the top of the page, nothing in the view starts underneath the floating header
   const hdr = [...document.querySelectorAll("#app header.top, #app header.scrbar")].find(e => vis(e) && /fixed|sticky/.test(getComputedStyle(e).position));
   if (hdr && scrollY < 2){ const hb = hdr.getBoundingClientRect().bottom; for (const el of all){ if (!el.closest(".view") || el.closest("header") || fixed(el)) continue; if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = el.getBoundingClientRect(); if (r.top < hb - 1 && r.bottom > 0) out.under.push(name(el) + " starts under the header (" + Math.round(r.top) + " < " + Math.round(hb) + ")"); } }
+  // 8. cards in one column share their left and right edges (no card nudged in or out of line with the rest)
+  for (const v of document.querySelectorAll(".view")){
+    const cards = all.filter(e => e.closest(".view") === v && !fixed(e) && e.parentElement && e.parentElement.closest(".view") === v && (() => { const cs = getComputedStyle(e); const bg = cs.backgroundColor; return bg && bg !== "transparent" && !/,\s*0\)$/.test(bg) && parseFloat(cs.borderTopLeftRadius) >= 8 && parseFloat(cs.borderTopLeftRadius) < 40; })() && e.getBoundingClientRect().width > W * .6 && !e.parentElement.closest("[class*=card], .pc, .dg, .alist, .scards, .sheet"));
+    if (cards.length < 2) continue;
+    const L = cards.map(e => Math.round(e.getBoundingClientRect().left)), R = cards.map(e => Math.round(e.getBoundingClientRect().right));
+    const mode = a => { const c = {}; a.forEach(x => c[x] = (c[x] || 0) + 1); return +Object.entries(c).sort((x, y) => y[1] - x[1])[0][0]; };
+    const l0 = mode(L), r0 = mode(R);
+    cards.forEach((e, i) => { if (Math.abs(L[i] - l0) > 1 || Math.abs(R[i] - r0) > 1) out.edge.push(name(e) + " runs " + L[i] + ".." + R[i] + " while the other cards run " + l0 + ".." + r0); });
+  }
   // 5. tap targets on a phone
   if (W < 500) for (const el of all){ if (!el.matches("button, [role=button], a[href], [data-act]") || el.closest("p, .sub, .dsub, .lede")) continue; const r = el.getBoundingClientRect(); if (r.height < 24 && r.width < 200) out.small.push(name(el) + " " + Math.round(r.height) + "px"); }
   // 4. room at the end: the last thing in the view clears the coach bar and the tab bar when scrolled to the bottom
@@ -111,12 +120,13 @@ for (const view of ["phone", "desktop"]) for (const theme of [null, "light"]){
     const m = await measure(S.p);
     await S.p.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight)); await S.p.waitForTimeout(250);
     const e = await measure(S.p);
-    const side = uniq([...m.side, ...e.side]), over = uniq([...m.overlap, ...e.overlap]), clip = uniq([...m.clip, ...e.clip]), small = uniq([...m.small, ...e.small]), flush = uniq([...m.flush, ...e.flush]), under = uniq(m.under);
+    const side = uniq([...m.side, ...e.side]), over = uniq([...m.overlap, ...e.overlap]), clip = uniq([...m.clip, ...e.clip]), small = uniq([...m.small, ...e.small]), flush = uniq([...m.flush, ...e.flush]), under = uniq(m.under), edge = uniq([...m.edge, ...e.edge]);
     t(m.scrollW <= VIEWS[view].viewport.width + 1 && !side.length, tag + ", " + nm + ": nothing sticks out past the edge", "page " + m.scrollW + " wide; " + side.slice(0, 6).join(" | "));
     t(!over.length, tag + ", " + nm + ": no rows or cards on top of each other", over.slice(0, 6).join(" | "));
     t(!clip.length, tag + ", " + nm + ": no text cut off by its card", clip.slice(0, 6).join(" | "));
     t(!flush.length, tag + ", " + nm + ": no text pressed against the edge of its card", flush.slice(0, 6).join(" | "));
     t(!under.length, tag + ", " + nm + ": nothing starts under the header", under.slice(0, 6).join(" | "));
+    t(!edge.length, tag + ", " + nm + ": cards line up on both edges", edge.slice(0, 6).join(" | "));
     if (view === "phone") t(!small.length, tag + ", " + nm + ": tap targets at least 24 px tall", small.slice(0, 6).join(" | "));
     if (e.room && e.room.atEnd) t(e.room.lastBottom <= e.room.barTop - 4, tag + ", " + nm + ": the end of the screen scrolls clear of the bars", "last content ends at " + e.room.lastBottom + ", bars start at " + e.room.barTop);
   }
