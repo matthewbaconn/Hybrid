@@ -78,8 +78,8 @@ const measure = p => p.evaluate(() => {
   }
   // 6. text pressed against the edge of a filled box (a card or panel with its own background and no inside room)
   for (const el of all){
-    if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
-    const r = el.getBoundingClientRect();
+    const tn = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()); if (!tn.length) continue;
+    const rg = document.createRange(); rg.setStartBefore(tn[0]); rg.setEndAfter(tn[tn.length - 1]); const r = rg.getBoundingClientRect();
     for (let e = el.parentElement; e && e.id !== "app" && !e.classList.contains("view"); e = e.parentElement){
       const bg = getComputedStyle(e).backgroundColor; if (!bg || bg === "transparent" || /rgba\(.*,\s*0\)$/.test(bg)) continue;
       const q = e.getBoundingClientRect(); if (q.width < 140 || q.width > W - 8) break;
