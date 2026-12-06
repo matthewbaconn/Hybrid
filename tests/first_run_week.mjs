@@ -105,11 +105,11 @@ try {
   t(await p.locator("h2.sec-t").innerText() === "Plan your first week" && await p.locator('[data-act="frday"]').count() === 7, "?fr=week opens the new first screen: seven day chips, no welcome page first");
   t(await p.locator('[data-act="frshow"]').isDisabled(), "Show my week waits for days and a goal");
   const s1 = await p.innerText(".setup");
-  t(!FOOD.test(s1), "screen 1 never mentions food, meal prep, groceries, calories or HYROX");
+  t(!/food|meal|grocer|calorie|calculator/i.test(s1), "screen 1 never mentions food, meal prep, groceries, calories or the HYROX calculator (HYROX is a sport chip since Dec 6)");
   t(await p.locator('[data-act="authlogin"]').count() === 1 && await p.locator('[data-act="frfull"]').count() === 1, "Log in and 'Skip, answer the full plan questions' are still on screen 1");
   for (const d of [0, 2, 4, 5, 6]) await day(p, d);
   t(await p.locator('[data-act="frshow"]').isDisabled(), "days alone are not enough");
-  await pick(p, "kind", "race");
+  await pick(p, "sport", "run");
   t(await p.locator("#fr-date").count() === 1 && await p.locator('[data-act="frpick"][data-k="dist"]').count() === 4, "a race asks for a distance (5K, 10K, half, marathon) and a race date");
   await pick(p, "dist", "10k");
   t(await p.locator('[data-act="frshow"]').isEnabled(), "days + race distance: Show my week is live (no other required tap)");
@@ -157,7 +157,7 @@ try {
 
   /* 2b. the lift path, with a Jan 1 start */
   ({ctx, p, calls, steps, bodies} = await open("/index.html?fr=week&start=jan1&goal=fit-gain"));
-  t(await p.locator('[data-act="frpick"][data-k="kind"][data-v="lift"][aria-pressed="true"]').count() === 1 && await p.locator('[data-act="frpick"][data-k="body"][data-v="gain"][aria-pressed="true"]').count() === 1, "?goal=fit-gain opens with Lifting and Build muscle picked");
+  t(await p.locator('[data-act="frpick"][data-k="sport"][data-v="lift"][aria-pressed="true"]').count() === 1 && await p.locator('[data-act="frpick"][data-k="body"][data-v="gain"][aria-pressed="true"]').count() === 1, "?goal=fit-gain opens with Lifting and Build muscle picked");
   t(await p.locator('[data-act="frpick"][data-k="startPick"][data-v="jan1"]').getAttribute("aria-pressed") === "true", "?start=jan1 pre-picks Jan 1 on screen 1");
   for (const d of [0, 1, 3, 4, 5]) await day(p, d);
   await shot(p, "screen1-lift-phone");
@@ -177,7 +177,7 @@ try {
 
   /* 2c. skip to the full questions keeps what was picked */
   ({ctx, p} = await open("/index.html?fr=week"));
-  for (const d of [1, 3, 5]) await day(p, d); await pick(p, "kind", "race"); await pick(p, "dist", "half");
+  for (const d of [1, 3, 5]) await day(p, d); await pick(p, "sport", "run"); await pick(p, "dist", "half");
   await p.click('[data-act="frfull"]'); await p.waitForSelector("h2.sec-t");
   t(/goal/i.test(await p.innerText("h2.sec-t")) && await p.locator('input[name="goal"][value="half"]:checked').count() === 1, "Skip goes to question 1 with the half marathon kept");
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
@@ -197,7 +197,7 @@ try {
   t(await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="next"]').count() === 1 && await p.locator('.welcome [data-act="authsignup"]').count() === 1, "the welcome page still has Day 1, Build my free plan, Create account and Log in");
   await p.waitForTimeout(300);
   t(steps.length === 1 && steps[0].step === "door" && steps[0].variant === "current", "current variant sends its own step name (door)");
-  await p.click('[data-act="d1"]'); await p.waitForSelector(".d1"); await p.click('[data-act="d1pick"][data-k="goal"][data-v="10k"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
+  await p.click('[data-act="d1"]'); await p.waitForSelector(".d1"); await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="10k"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
   await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
   await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]'); await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(JSON.stringify(steps.map(s => s.step)) === JSON.stringify(["door", "d1_ask", "d1_show", "form", "made"]) && steps.every(s => s.variant === "current"), "old Day 1 path counted: " + steps.map(s => s.step).join(", "));
