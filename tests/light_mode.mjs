@@ -18,7 +18,7 @@ async function open(theme, acts = []){
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url());
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: acts, done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true},
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: acts, done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true, ask: true},
       ai: {on: true, asked: true, needs: false, available: true}, coach: true, garmin: {available: true, connected: true, last_push: new Date().toISOString()}, strava: {available: true, connected: true, name: "Tess"}}});
     return r.fulfill({json: {}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); if (th) localStorage.setItem("hy-theme", th); }, theme);
@@ -59,17 +59,43 @@ const darkBorders = p => p.evaluate(() => {
   }
   return out;
 });
+// outline strokes on cards: Dark draws its cards as filled surfaces with no visible edge, so Light must not box them in with lines
+const outlined = p => p.evaluate(() => {
+  const out = [];
+  for (const el of document.querySelectorAll("#app .card, #app .scard, #app .scards, #app .slist, #app .day")){
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if (!r.width || !r.height) continue;
+    for (const s of ["Top", "Right", "Bottom", "Left"]){
+      if (!(parseFloat(cs["border" + s + "Width"]) > 0) || cs["border" + s + "Style"] === "none") continue;
+      const c = (cs["border" + s + "Color"].match(/[\d.]+/g) || []).map(Number); if ((c.length > 3 ? c[3] : 1) > 0.06){ out.push(String(el.className).slice(0, 28) + " " + s.toLowerCase()); break; }
+    }
+  }
+  return out;
+});
+// gold is not a Mileset colour: a hue of 35-70 with real saturation is the cream logo run through the light converter
+const isGold = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number).map(v => v / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return false;
+  const l = (M + m) / 2, s = d / (1 - Math.abs(2 * l - 1)); let h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return h >= 35 && h <= 70 && s > 0.4; };
+const isRed = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number); return r > 150 && g < 90 && b < 90; };
 // a member who has already trained gets "I did it" as the main (red) button on Today; it must not come out pale
 const R = await open("light", [{id: "a1", source: "garmin", type: "run", name: "Easy run", date: day(-2), dist_mi: 4, dur_s: 2400, start: day(-2) + "T07:00:00"}]);
 { const bg = await R.p.evaluate(() => { const e = document.querySelector(".hbtn.hcheck"); return e && getComputedStyle(e).backgroundColor; });
   t(bg === "rgb(190, 56, 62)", "Light, Today: the main \"I did it\" button is solid red", String(bg)); }
 await R.ctx.close();
+{ const ctx = await b.newContext({viewport: {width: 390, height: 844}}), sp = await ctx.newPage();
+  await sp.route(/fonts\.|hybrid-api/, r => r.abort()); await ctx.addInitScript(() => localStorage.setItem("hy-theme", "light"));
+  await sp.goto("http://localhost:8134/index.html");
+  const c = await sp.evaluate(() => ["#splash .lg-mark path", "#splash .lg-word text", "#splash .lg-tag text"].map(q => { const e = document.querySelector(q), cs = e && getComputedStyle(e); return e ? (q.includes("path") ? cs.stroke : cs.fill) : ""; }));
+  t(c.every(x => x && !isGold(x)), "Light, splash: the logo, MILESET and the tagline are not gold", c.join(" | "));
+  t(c.every(isRed), "Light, splash: the logo is Mileset red", c.join(" | ")); await ctx.close(); }
 const L = await open("light");
 t(await L.p.evaluate(() => document.documentElement.dataset.theme) === "light", "Light is applied before the app draws");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] > 220 && c[1] > 220 && c[2] > 220; }), "the page is light");
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.getElementById("tabbar")).backgroundColor.match(/[\d.]+/g).map(Number); return c[0] > 200; }), "the tab bar is light");
+{ const c = await L.p.evaluate(() => { const m = document.querySelector("#askbar .cav .mark"), g = document.querySelector("#askbar .go"); return [m ? getComputedStyle(m).color : "", g ? getComputedStyle(g).backgroundColor : ""]; });
+  t(isRed(c[0]) && !isGold(c[0]), "Light, coach bar: the coach's logo is red", c[0]); t(isRed(c[1]), "Light, coach bar: the send button is red", c[1]); }
 for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => TAB(p, "more")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
+  if (name === "Today") await L.p.evaluate(() => scrollTo(0, 0));
+  if (name === "Plan" || name === "More"){ const ol = await outlined(L.p); t(!ol.length, "Light, " + name + ": cards are filled surfaces, not boxed in with outline strokes", ol.slice(0, 6).join(" | ")); }
   if (name === "Today" || name === "More"){ const dk = await darkBorders(L.p); t(!dk.length, "Light, " + name + ": no row or bar gets a near-black border", dk.slice(0, 6).join(" | ")); }
   for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | ")); }
 }
