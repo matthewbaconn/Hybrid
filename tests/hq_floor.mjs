@@ -244,12 +244,16 @@ async function run(name, ctxOpt, phone){
   await page.waitForFunction(() => /Completed/i.test(document.querySelector("#views").textContent), null, {timeout: 9000}).catch(() => {});
   check(/Completed/i.test(await page.innerText("#views")), T("quick capture shows its status badge (completed after approval)"));
   // a network failure on the first try: an approval that needs the passcode is sealed once, never queued or resent, and says so
-  dropNext = "ship"; const c0 = cmds.length, q0 = reqs.length; await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4"));
+  // (Dec 6: only approving or declining on the Approvals list carries the passcode now, so a decline stands in for it)
+  dropNext = "decline"; const c0 = cmds.length, q0 = reqs.length; await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4"));
   await page.waitForFunction(() => /didn't reach Vesper/.test((document.querySelector("#toasts") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
   await page.waitForTimeout(1500);
   const tries = reqs.slice(q0).filter(r => r.body && /"d":"in"/.test(r.body)).map(r => JSON.parse(r.body));
   check(cmds.length === c0 && tries.length === 1 && /didn't reach Vesper/.test(await page.innerText("#toasts")),
         T("after a dropped send, a passcode change says it didn't reach Vesper and is not queued or resent (" + tries.length + " try)"));
+  { const s0 = cmds.length; await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:5"]}, "Decline 5")); await page.waitForTimeout(1500);
+    const sh = cmds.slice(s0).find(c => c.t === "ship"), dc = cmds.slice(s0).find(c => c.t === "decline");
+    check(sh && !("pc" in sh) && !("pw" in sh) && dc && "pc" in dc, T("Dec 6: SHIP IT from the floor asks for no passcode (Vesper lists it on Approvals); declining there carries it")); }
   await shot("7-me");
 
   // HQ tabs, batch 1: keyboard tabs, the Pipeline board and Members (all reads are $0 Tier 1)
@@ -449,10 +453,10 @@ async function run(name, ctxOpt, phone){
   check(reqs.every(r => /^https:\/\/(api\.github\.com|raw\.githubusercontent\.com|hybrid-api\.hybridapp\.workers\.dev)\//.test(r.u)), T("only Vesper's feeds, GitHub and the Mileset API are contacted"));
   check(reqs.filter(r => r.body).every(r => r.u.endsWith("/api/hq/box/" + BOX) && /^\{"d":"in","cid":"[0-9a-f-]{36}","iv":"[\w-]+","ct":"[\w-]+"\}$/.test(r.body)), T("the only writes are sealed envelopes to the HQ mailbox"));
   // fallback when the mailbox isn't deployed yet
-  boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.waitForTimeout(1200);
+  boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4")); await page.waitForTimeout(1200);
   check(/can't go through yet/.test(await page.innerText("#toasts")) && !/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a passcode change says it can't go through (never copied for Telegram)"));
   { const f = await faceCheck(page, cmds, PW);
-    check(f.n >= 1 && f.free >= 5 && f.bad === 0 && f.reads === 0, T(`only approvals from the floor carry an answer made from the owner passcode; capture, agenda, budget, focus, reads and hold send none (${f.n} approvals, ${f.free} others, ${f.bad} wrong)`));
+    check(f.n >= 1 && f.free >= 5 && f.bad === 0 && f.reads === 0, T(`only approvals carry an answer made from the owner passcode; SHIP IT, capture, agenda, budget, focus, reads and hold send none (${f.n} approvals, ${f.free} others, ${f.bad} wrong)`));
     check(f.ok, T("every passcode prompt from the floor is a password field with autocomplete off")); }
   check(cErr.length === 0, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await ctx.close(); }

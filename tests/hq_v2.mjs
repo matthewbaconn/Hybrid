@@ -475,9 +475,13 @@ async function run(name, ctxOpt, phone){
   { const f = await faceCheck(page, cmds, PW);
     check(f.free >= 2 && f.bad === 0 && f.reads === 0, T(`only approvals carry an answer made from the owner passcode; lights, devices, reads and hold send none (${f.n} approvals, ${f.free} others, ${f.bad} wrong)`));
     check(f.ok, T("every passcode prompt from HQ is a password field with autocomplete off"));
-    const a0 = await page.evaluate(() => window.__pwAsks), n1 = cmds.length; await page.evaluate(() => { window.__pwNo = true; });
-    await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.waitForTimeout(400);
-    check(cmds.length === n1 && await page.evaluate(() => window.__pwAsks) === a0 + 1, T("a SHIP IT asks for the passcode, and cancelling the prompt sends nothing"));
+    const a0 = await page.evaluate(() => window.__pwAsks), n1 = cmds.length;
+    await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.waitForTimeout(1200);
+    check(cmds.length === n1 + 1 && !("pc" in cmds[n1]) && await page.evaluate(() => window.__pwAsks) === a0,
+          T("Dec 6: a SHIP IT outside Approvals asks for no passcode (Vesper puts it on the Approvals list, where it's asked)"));
+    await page.evaluate(() => { window.__pwNo = true; }); const n2 = cmds.length;
+    await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4")); await page.waitForTimeout(400);
+    check(cmds.length === n2 && await page.evaluate(() => window.__pwAsks) === a0 + 1, T("declining on Approvals asks for the passcode, and cancelling the prompt sends nothing"));
     const st = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(HQ.S.out) + document.documentElement.outerHTML);
     check(!st.includes("test-only-passcode-Zq81"), T("the passcode is not left in the page or in storage")); }
   await page.click("#rawfeed summary"); await page.fill("#q", "timeout"); await page.waitForTimeout(100);
