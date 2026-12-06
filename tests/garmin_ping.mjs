@@ -71,13 +71,19 @@ try {
 
   // 1. Dec 6: our Garmin app is set to PUSH, so a record with no callbackURL that names a linked member's (opaque) Garmin
   // user id is stored as sent, with no call to Garmin; a ping (a record with a callbackURL) still pulls with our own token
-  const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, userAccessToken: "made-up"}],
-    dailies: [{userId: "g-real", calendarDate: today, steps: 77777, restingHeartRateInBeatsPerMinute: 99}]};
+  const forged = {activities: [{userId: "g-real", summaryId: "forged-1", activityType: "RUNNING", activityName: "FORGED", startTimeInSeconds: nowS - 600, startTimeOffsetInSeconds: 0, durationInSeconds: 3600, distanceInMeters: 99999, userAccessToken: "made-up"},
+      {userId: "g-real", summaryId: "old-1", activityType: "RUNNING", startTimeInSeconds: nowS - 90 * 86400, durationInSeconds: 600},
+      {userId: "g-real", summaryId: "huge-1", activityType: "RUNNING", startTimeInSeconds: 1e15, durationInSeconds: 600},
+      {userId: "g-real", activityType: "RUNNING", activityName: "NOID", startTimeInSeconds: nowS - 600, durationInSeconds: 600}],
+    dailies: [{userId: "g-real", calendarDate: today, steps: 77777, restingHeartRateInBeatsPerMinute: 99},
+      {userId: "g-real", calendarDate: "2020-01-01", steps: 55555}, {userId: "g-real", calendarDate: "not-a-date", steps: 44444}]};
   ok((await post(forged)).status === 200, "a push answers 200 (Garmin never retries it)");
   await sleep(3000);
   ok(acts().some(a => a.ext_id === "forged-1"), "a pushed activity naming a linked member's Garmin id is stored as sent");
   ok(sql(`SELECT COUNT(*) AS n FROM health_daily WHERE user_id = '${uid}' AND steps = 77777`)[0].n === 1, "…and so are its daily numbers");
   ok(pulls().length === 0, "…with no call to Garmin");
+  ok(!acts().some(a => ["old-1", "huge-1"].includes(a.ext_id) || a.name === "NOID"), "a pushed activity that's 90 days old, far in the future or has no summaryId is NOT stored");
+  ok(sql(`SELECT COUNT(*) AS n FROM health_daily WHERE user_id = '${uid}' AND steps IN (55555, 44444)`)[0].n === 0, "…nor a day from 2020 or with no real date");
   const t1 = nowS - 900;
   await post({activities: [{userId: "g-real", callbackURL: "http://127.0.0.1:" + MOCK + "/wellness-api/rest/activities?uploadStartTimeInSeconds=" + t1 + "&uploadEndTimeInSeconds=" + (t1 + 600) + "&token=T1"}]});
   await sleep(2500);

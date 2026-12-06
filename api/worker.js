@@ -507,6 +507,15 @@ async function garminPull(env, link, type, cb){
   let arr = null; try { arr = JSON.parse(txt); } catch(e){}
   return Array.isArray(arr) ? arr.filter(x => x && typeof x === "object").slice(0, 300).map(x => ({...x, userId: link.garmin_user_id})) : [];
 }
+// a pushed record is stored only when it looks like Garmin's and is dated within the last 30 days (a huge or missing time
+// would also make gDate throw and drop the rest of the post)
+function garminInlineOk(type, x){
+  const nowS = Date.now() / 1000, recent = t => Number.isFinite(t) && t > nowS - 30 * 86400 && t < nowS + 86400;
+  if (type === "activities" || type === "manuallyUpdatedActivities") return !!x.summaryId && recent(+x.startTimeInSeconds) && Math.abs(+x.startTimeOffsetInSeconds || 0) <= 86400;
+  if (type === "activityDetails") return !!x.summaryId && !!x.summary && typeof x.summary === "object" && recent(+x.summary.startTimeInSeconds) && Math.abs(+x.summary.startTimeOffsetInSeconds || 0) <= 86400;
+  if (type === "sleeps" || type === "dailies" || type === "hrv"){ const d = x.calendarDate; return isDate(d) && recent(Date.parse(d + "T12:00:00Z") / 1000); }
+  return false;
+}
 async function garminPing(env, data){
   // all keyed by Map or null-prototype objects: a made-up user id can never be a JavaScript property name that does something
   const want = new Map(), recs = [];   // garmin user id -> Map(type -> callbackURL or "")
@@ -518,7 +527,7 @@ async function garminPing(env, data){
   const out = Object.create(null); if (!want.size) return out;
   const ids = [...want.keys()];
   const links = (await env.DB.prepare("SELECT * FROM garmin_links WHERE garmin_user_id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).all()).results, byId = new Map(links.map(l => [l.garmin_user_id, l]));
-  const keep = (type, x) => (out[type] = out[type] || []).push(x);
+  const keep = (type, x) => (out[type] = out[type] || []).push(x), inl = new Map();   // garmin user id -> Map(type -> inline records)
   for (const [k, id, x] of recs){
     const l = byId.get(id); if (!l) continue;
     if (k === "deregistrations" || k === "userPermissionsChange"){ want.get(id).set(k, ""); continue; }
@@ -531,8 +540,22 @@ async function garminPing(env, data){
     // hold; it is never shown to anyone or sent anywhere) is stored as Garmin pushed it, as before Dec 3. Deregistrations
     // and permission changes are still confirmed with Garmin, a record for an id nobody linked is ignored, and setting
     // GARMIN_PUSH_SECRET (see above) turns this off: then only a post carrying ?k=<secret> is stored.
-    if (x.callbackURL == null){ keep(k, x); continue; }
+    // Kept tight because a leaked id is enough to post: only records that look like Garmin's (an activity with a summaryId
+    // and a start time, a day summary with a real date), dated within the last 30 days, at most 50 per member and type per
+    // post, and the same 10-a-minute limit per member and type as a pull (applied below)
+    if (x.callbackURL == null){
+      if (!garminInlineOk(k, x)) continue;
+      if (!inl.has(id)) inl.set(id, new Map());
+      const t = inl.get(id); if (!t.has(k)) t.set(k, []); t.get(k).push(x); continue;
+    }
     if (!want.get(id).get(k)) want.get(id).set(k, garminCallback(env, x.callbackURL, k) || "");
+  }
+  for (const [id, types] of inl){
+    const l = byId.get(id); if (!l) continue;
+    for (const [type, list] of types){
+      try { await limit(env, "ginline:" + l.user_id + ":" + type); } catch(e){ continue; }
+      for (const x of list.slice(0, 50)) keep(type, x);
+    }
   }
   for (const [id, types] of want){
     const l = byId.get(id); if (!l) continue;

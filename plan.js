@@ -590,10 +590,11 @@ function sleepOutlier(dev, date){
    usual average stress (median of earlier days, or null) and today's readiness level (0 good .. 2 low). At most one
    nudge a day is sent by the worker; this only says whether and what. */
 /* Has last night really come in? (Dec 6, Matthew: a morning push said "your readiness and sleep are in" while nothing had
-   synced.) True only when the member's own day row for that date holds a night's sleep or HRV, from any tracker (Garmin,
-   Apple Health, Oura, WHOOP...). Steps or stress alone don't count: they arrive all day and say nothing about last night. */
+   synced.) True only when the member's own day row for that date holds last night's sleep (hours or a sleep score), from any
+   tracker (Garmin, Apple Health, Oura, WHOOP...): the same condition readiness() needs, so the app has a score to show.
+   HRV, steps or stress alone don't count. */
 function sleepLanded(dev, date){
-  const d = dev && dev[date]; return !!d && ((d.sleep_h != null && d.sleep_h > 0) || (d.hrv != null && d.hrv > 0));
+  const d = dev && dev[date]; return !!d && (d.sleep_h > 0 || d.sleep_score != null);
 }
 function stressNudge(t, usualAvg, readinessLevel){
   if (!t) return null;
