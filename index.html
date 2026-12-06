@@ -339,6 +339,32 @@ button{cursor:pointer}
 .wl em.ok{font-style:normal;font-size:13px;font-weight:600;color:var(--long);flex:none}
 .steps-plain{margin:0;padding-left:20px;display:grid;gap:14px;font-size:14.5px}
 .steps-plain li{padding-left:4px} .steps-plain input{margin:10px 0 8px;font-size:13px}
+.hstat{display:flex;gap:12px;align-items:center;padding:2px 0 16px;border-bottom:1px solid var(--line)}
+.hstat .hdot{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--muted)}
+.hstat.on .hdot{background:var(--ink);color:var(--bg)}
+.hstat .hdot svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hstat div{flex:1;min-width:0} .hstat b{display:block;font-size:16px;font-weight:600} .hstat span{display:block;font-size:13.5px;color:var(--muted);line-height:1.4}
+.hstat .linkbtn{flex:none;margin:0}
+.hnote{font-size:13.5px;color:var(--muted);padding-top:14px}
+.hsteps{list-style:none;margin:0;padding:0;display:grid}
+.hstep{display:grid;grid-template-columns:60px 1fr;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.hstep:last-child{border-bottom:0;padding-bottom:4px}
+.hstep h3{font-size:16px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+.hstep p{font-size:14px;color:var(--muted);line-height:1.5}
+.hstep .btn{margin-top:12px}
+.hill{width:60px;height:60px;display:block;overflow:visible}
+.hill .o{fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hill .a{fill:none;stroke:var(--accent-2);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.hill .f{fill:var(--sunk);stroke:var(--muted);stroke-width:2.4;stroke-linejoin:round}
+.hill .t{fill:var(--accent-soft);stroke:var(--accent-2);stroke-width:2.4;stroke-linejoin:round}
+.hill .n{fill:var(--ink)} .hill .nb{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round} .hill .nf{fill:var(--bg)}
+.hpath{display:flex;flex-wrap:wrap;align-items:center;gap:6px 2px;margin:10px 0 0;padding:0;list-style:none}
+.hpath li{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.hpath li span{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 9px}
+.hpath li svg{width:12px;height:12px;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hmore{border-top:1px solid var(--line)} .hmore summary{cursor:pointer;padding:14px 0 2px;font-size:14px;font-weight:600;color:var(--muted);list-style:none}
+.hmore summary::-webkit-details-marker{display:none}
+.hmore .hsteps{margin-top:2px}
 
 /* progress (Endorphins-style dashboard) */
 .prog-h{display:flex;align-items:baseline;justify-content:space-between}
@@ -3138,7 +3164,8 @@ function waitForReview(id){
 }
 async function refreshMe(){
   try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; pushInfo = j.push || pushInfo;
-    if (JSON.stringify([acts, reviews]) !== before) safeRender(); } catch(e){}
+    const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
+    if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender(); } catch(e){}
 }
 async function stravaSync(quiet){
   if (!strava.connected || syncing) return;
@@ -5176,22 +5203,24 @@ function blankProfile(){ return {name:"", goal:"half", raceDate: addDays(TODAY, 
 function optList(name, items, cur, type){ return '<div class="opts' + (name === "days" || name === "liftDays" || name === "cardioDays" ? ' days' : '') + '" role="group">' + items.map(([v, l]) => '<label class="opt"><input type="' + (type || "radio") + '" name="' + name + '" value="' + v + '"' + ((type === "checkbox" ? cur.includes(+v) : String(cur) === String(v)) ? ' checked' : '') + '><span>' + l + '</span></label>').join("") + '</div>'; }
 /* Quick start intro (Dec 5). The "I'm here for" chips: [value, label]. Nothing is picked until the visitor taps one; tapping it
    again clears it. */
-const INTENTS = [["fitter", "Get fitter"], ["strength", "Build strength"], ["run", "Run"], ["hyrox", "HYROX"], ["lose", "Lose weight"]];
+const INTENTS = [["run", "Run"], ["tri", "Triathlon"], ["bike", "Cycling"], ["swim", "Swimming"], ["hyrox", "HYROX"], ["strength", "Build strength"], ["fitter", "Get fitter"], ["lose", "Lose weight"], ["other", "Something else"]];
+const INTENT_SPORT = {run: "run", tri: "tri", bike: "bike", swim: "swim", hyrox: "hyrox", strength: "lift", other: "other"};
 /* The chip pre-selects only an exact match on the step it opens, never advances, and never overwrites an answer the visitor
    picked themselves (it changes a field only while it is still empty or still holds what an earlier chip put there). The first-run
    split, its step names and its counts are untouched. */
 function intentApply(st){
   const it = st.intent || null, was = st.intentSet || (st.intentSet = {});
   // "current" variant, Day 1 screen (D1_GOALS): Get fitter and Lose weight mean "Run fitter, no race"; the others leave it unset
-  const g = it === "fitter" || it === "lose" ? "fitness" : null;
+  // and a sport chip (Run, Triathlon, Cycling, Swimming, HYROX) picks that sport, with HYROX's one distance
+  const g = it === "fitter" || it === "lose" ? "fitness" : it === "hyrox" ? "hyrox" : null, gs = g ? "run" : INTENT_SPORT[it] && it !== "strength" ? INTENT_SPORT[it] : null;
   if (!st.fr){ if (!st.d1) st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)};
-    if (st.d1.goal == null || st.d1.goal === was.d1){ st.d1.goal = g; was.d1 = g; } }
+    const key = st.d1.goal + "|" + (st.d1.sport || null), wk = was.d1 === undefined ? null : was.d1;
+    if ((st.d1.goal == null && st.d1.sport == null) || key === wk){ st.d1.goal = g; st.d1.sport = g === "hyrox" ? "hyrox" : gs; was.d1 = st.d1.goal + "|" + (st.d1.sport || null); } }
   // "week" variant, first-week screen: Build strength is Lifting; Run and HYROX are A race (and HYROX's own distance, if it has one)
-  if (st.fr){ const f = st.fr, k = it === "strength" ? "lift" : it === "run" || it === "hyrox" ? "race" : null;
-    if (f.kind == null || f.kind === was.fr){
-      if (f.kind !== k){ f.kind = k; f.body = null; f.dist = null; }
-      if (it === "hyrox" && k === "race" && !f.dist && FR_DIST.some(x => x[0] === "hyrox")) f.dist = "hyrox";
-      was.fr = k; } }
+  if (st.fr){ const f = st.fr, s = INTENT_SPORT[it] || null;
+    if (f.sport == null || f.sport === was.fr){
+      if (f.sport !== s){ f.sport = s; f.kind = s ? (s === "lift" ? "lift" : s === "other" ? "other" : "race") : null; f.body = null; f.dist = s === "hyrox" ? "hyrox" : null; }
+      was.fr = s; } }
   // full plan questions (goal): HYROX, Lose weight and Get fitter ("Maintain and get fitter") have their own answer there
   const pg = it === "hyrox" ? {goal: "hyrox"} : it === "lose" ? {goal: "everyday", bodyGoal: "lose"} : it === "fitter" ? {goal: "everyday", bodyGoal: "maintain"} : null;
   const cur = {goal: st.p.goal, bodyGoal: st.p.goal === "everyday" ? st.p.bodyGoal || "maintain" : null}, same = (x, y) => x && y && x.goal === y.goal && (x.bodyGoal || null) === (y.bodyGoal || null);
@@ -5208,11 +5237,12 @@ function intentHint(st){
   const run = it => { const c = JSON.parse(JSON.stringify(st)); c.intent = it; intentApply(c); return c; };
   const on = run(st.intent), off = run(null);
   if (API && mode !== "account"){
-    if (on.fr){ const k = on.fr.kind, ds = on.fr.dist;
-      if (!k || (k === (off.fr && off.fr.kind) && ds === (off.fr && off.fr.dist))) return "";
-      return k === "lift" ? "Lifting" : "A race" + (ds ? ", " + ((FR_DIST.find(x => x[0] === ds) || ["", ds])[1]) : ""); }
-    const g = on.d1 && on.d1.goal;
-    return g && g !== (off.d1 && off.d1.goal) ? (D1_GOALS.find(x => x[0] === g) || ["", ""])[1] : "";
+    const lbl = s => (FR_SPORTS.find(x => x[0] === s) || ["", ""])[1];
+    if (on.fr){ const s = on.fr.sport;
+      return s && s !== (off.fr && off.fr.sport) ? lbl(s) : ""; }
+    const g = on.d1 && on.d1.goal, s = on.d1 && on.d1.sport;
+    if (g && g !== (off.d1 && off.d1.goal)) return g === "hyrox" ? "HYROX" : (D1_GOALS.find(x => x[0] === g) || ["", ""])[1];
+    return s && s !== (off.d1 && off.d1.sport) ? lbl(s) : "";
   }
   const key = p => p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal;
   return key(on.p) !== key(off.p) ? P_GOAL_LABEL[key(on.p)] || "" : "";
@@ -5285,7 +5315,8 @@ function renderSetup(){
         (k === "tri" || k === "bike" ? '<div class="q"><label for="s-ride">Longest ride lately (mi)</label><input id="s-ride" inputmode="decimal" placeholder="20" value="' + (p.longRide ?? '') + '"></div>' : '') : '';
     if (k === "fit") body = '<h2 class="sec-t">Where are you starting?</h2>' +
       '<div class="q"><span class="ql">How active are you right now?</span>' + optList("fitLevel", [["new","Not active right now"],["some","1–2 days a week"],["regular","3 or more days a week"]], p.fitLevel || "some") + '</div>' +
-      '<div class="q"><span class="ql">Favorite cardio</span>' + optList("cardio", [["walk","Walking"],["run","Running"],["bike","Cycling"],["mix","A mix"]], p.cardio || "walk") + '</div>' +
+      '<div class="q"><span class="ql">Favorite cardio</span>' + optList("cardio", [["walk","Walking"],["run","Running"],["bike","Cycling"],["mix","A mix"],["own","My own sport"]], p.cardio || "walk") + '</div>' +
+      (p.cardio === "own" ? otherInput("s-other", p.otherSport) : '') +
       (p.cardio === "run" ? keepMiField(p) : '') +
       '<p class="hint">New to exercise? You\'ll start gently and build up every week. Running starts as walk-run intervals.</p>';
     else if (noRun) body = '<h2 class="sec-t">Where is your fitness now?</h2>' + extra;
@@ -5396,7 +5427,7 @@ function readStep(){
       if (!p.raceDate || p.raceDate <= TODAY) return "Pick a race date from tomorrow on."; }
   } else if (st.step === 1){
     const k = (RACES[p.goal] || {}).kind;
-    if (k === "fit"){ p.fitLevel = radio("fitLevel") || p.fitLevel || "some"; p.cardio = radio("cardio") || p.cardio || "walk"; p.hours = null;
+    if (k === "fit"){ p.fitLevel = radio("fitLevel") || p.fitLevel || "some"; p.cardio = radio("cardio") || p.cardio || "walk"; { const o = otherVal("s-other"); if (o != null) p.otherSport = o; } p.hours = null;
       if (p.cardio === "run" && p.fitLevel === "regular"){ p.weekly = p.weekly || 8; p.longest = p.longest || 3; } p.prDist = "none"; p.prSec = null;
       if (p.cardio === "run" && document.getElementById("s-keep")){ const sl = document.getElementById("s-keepmi");
         if (radio("keepRun") === "1") p.keepMi = sl ? Math.max(HP.KEEP_MI[0], Math.min(HP.KEEP_MI[1], Math.round(+sl.value) || keepMiDefault(p))) : keepMiDefault(p); else delete p.keepMi; }
@@ -5464,21 +5495,44 @@ function readStep(){
    day (and a race date for a race goal), and sees tomorrow's workout and their first week, built by the real plan.js, before
    any account. "Save my plan" keeps the same profile as plan first (hp-pending) and opens the normal sign-up, so the ?src= tag
    (hp-src) and everything else go with it exactly as before. Nothing is sent or saved until they sign up; members never see this. */
+const FR_DIST = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"]];
+/* Sports at sign-up (Dec 6, 2026; Matthew: "add options like cycling or swimming, etc for when you are signing up"). Both quick
+   screens (the first-week screen and the Day 1 screen) ask the sport first, then its distance: the same goals question 1 has.
+   A ride or swim distance is "bike:62" / "swim:1500" (the goal and its event); HYROX has one distance; Lifting has its focus. */
+const FR_SPORTS = [["run", "Running"], ["tri", "Triathlon"], ["bike", "Cycling"], ["swim", "Swimming"], ["hyrox", "HYROX"], ["lift", "Lifting"], ["other", "Other"]];
+/* "Other" (Dec 6): the member types their sport (CrossFit, Orangetheory, Pilates…) and gets an everyday plan built around it:
+   p.goal "everyday", p.cardio "own", p.otherSport (HP.ownSport in plan.js). No race date, no distance. */
+const OTHER_HINTS = ["CrossFit", "Orangetheory", "F45", "Pilates", "Barre", "Yoga", "Spin class", "Boxing", "Rowing", "Climbing", "Soccer", "Basketball", "Tennis", "Pickleball", "Martial arts", "Dance"];
+const otherInput = (id, v) => '<div class="q frother"><label for="' + id + '">What do you do?</label><input id="' + id + '" list="' + id + '-l" maxlength="30" autocomplete="off" placeholder="CrossFit, Orangetheory, Pilates…" value="' + esc(v || "") + '">' +
+  '<datalist id="' + id + '-l">' + OTHER_HINTS.map(x => '<option value="' + x + '">').join("") + '</datalist><p class="hint" style="margin-top:0">Your sessions go on your plan by that name, with lifting and rest planned around them.</p></div>';
+const otherVal = id => { const e = document.getElementById(id); return e ? HP.ownSport({goal: "everyday", cardio: "own", otherSport: e.value}) : null; };
+const SPORT_DISTS = {run: FR_DIST, tri: [["tri_sprint", "Sprint"], ["tri_olympic", "Olympic"], ["tri_half", "70.3"], ["tri_full", "140.6"]],
+  bike: [["bike:31", "50K ride"], ["bike:62", "Metric century"], ["bike:100", "Century"]], swim: [["swim:1500", "1500 m"], ["swim:5000", "5K swim"], ["swim:10000", "10K swim"]]};
+const sportOfGoal = g => !g ? null : /^bike/.test(g) ? "bike" : /^swim/.test(g) ? "swim" : /^tri_/.test(g) ? "tri" : g === "hyrox" ? "hyrox" : "run";
+const goalParts = g => { const m = /^(bike|swim):(\d+)$/.exec(g || ""); return m ? {goal: m[1], [m[1] + "Event"]: m[2]} : {goal: g}; };
+const longDayLabel = sp => sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
 const D1_GOALS = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["fitness", "Run fitter, no race"]];
+const D1_SPORTS = FR_SPORTS.filter(x => x[0] !== "lift");   // Other stays: it asks what you do   // the Day 1 screen asks lifting days on its own row
+const d1Dists = sp => sp === "run" ? D1_GOALS : SPORT_DISTS[sp] || null;
 function d1Profile(d){
-  const p = Object.assign(blankProfile(), {goal: d.goal, lifts: d.lifts, longDay: d.longDay});
+  if (d.sport === "other"){ const p = Object.assign(blankProfile(), {goal: "everyday", bodyGoal: "maintain", fitLevel: "some", cardio: "own", otherSport: HP.ownSport({goal: "everyday", cardio: "own", otherSport: d.other}), lifts: d.lifts, longDay: d.longDay, raceDate: null, goalSec: null});
+    p.days = [...new Set(p.days.concat(d.longDay))].sort((a, b) => a - b); return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}); }
+  const p = Object.assign(blankProfile(), goalParts(d.goal), {lifts: d.lifts, longDay: d.longDay});
   p.days = [...new Set(p.days.concat(d.longDay))].sort((a, b) => a - b);
   if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
   return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V});
 }
 function d1Chip(k, v, label, on){ return '<button type="button" class="chipb" data-act="d1pick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; }
 function renderD1Ask(st){
-  const d = st.d1 || (st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)}), race = d.goal && d.goal !== "fitness", ok = d.goal && d.lifts != null && d.longDay != null;
+  const d = st.d1 || (st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)}), race = d.goal && d.goal !== "fitness" && d.sport !== "other", ok = (d.goal || d.sport === "other") && d.lifts != null && d.longDay != null;
+  const sp = d.sport || (d.sport = sportOfGoal(d.goal)), dl = d1Dists(sp), ldl = longDayLabel(sp === "hyrox" ? "run" : sp);
   return header() + '<section class="setup view d1"><h2 class="sec-t">See your Day 1 before you sign up</h2><p class="lead">Three taps. You get tomorrow\'s workout and your first week, built the same way as a member\'s plan.</p>' +
-    '<div class="q"><span class="ql">1. Your goal</span><div class="opts" role="group" aria-label="Your goal">' + D1_GOALS.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' +
+    '<div class="q"><span class="ql">1. Your goal</span><div class="opts" role="group" aria-label="Your goal">' + D1_SPORTS.map(([v, l]) => d1Chip("sport", v, l, sp === v)).join("") + '</div>' +
+    (sp === "other" ? otherInput("d1-other", d.other) : '') +
+    (dl ? '<p class="hint" style="margin:6px 0 -2px">Distance</p><div class="opts" role="group" aria-label="' + (sp === "run" ? "Race distance" : "Event distance") + '">' + dl.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' : '') +
     (race ? '<div class="q d1date"><label for="d1-date">Race date</label><input id="d1-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') + '</div>' +
     '<div class="q"><span class="ql">2. Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>' +
-    '<div class="q"><span class="ql">3. Your long-run day</span><div class="opts days" role="group" aria-label="Your long-run day">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>' +
+    '<div class="q"><span class="ql">3. Your ' + ldl.toLowerCase().replace(/ day$/, "") + ' day</span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>' +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
     '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>Show my Day 1</button></div>' +
     '<button class="linkbtn" type="button" data-act="d1full" style="justify-self:center">Skip, answer the full plan questions</button></section>';
@@ -5524,22 +5578,27 @@ function previewWeek(prof){
    plan.js (HP.frProfile makes the profile; hard days spaced out and no heavy legs before the long run come from plan.js for
    profiles marked fr: "week"), one plain line under each hard day (HP.frReasons), then Save my plan and the normal sign-up. Food,
    meal prep, grocery list and the HYROX calculator are not part of it: they are in More. tests/first_run_week.mjs */
-const FR_DIST = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"]];
 const FR_BODY = [["gain", "Build muscle"], ["maintain", "Get stronger"], ["lose", "Lose fat, keep muscle"]];
-function frNew(pre){ return {days: [], kind: pre && pre.kind || null, dist: pre && pre.dist || null, body: pre && pre.body || null, date: addDays(TODAY, 84), longDay: null, startPick: null}; }
+function frNew(pre){ const kind = pre && pre.kind || null, dist = pre && pre.dist || null;
+  return {days: [], kind, sport: pre && pre.sport || (kind === "lift" ? "lift" : sportOfGoal(dist)), dist, body: pre && pre.body || null, other: "", date: addDays(TODAY, 84), longDay: null, startPick: null}; }
 function frStartPick(f){ const cs = startChoices({}); return [f.startPick, startQ].find(k => k && cs.some(c => c[0] === k)) || "today"; }
 function frStartDate(f){ const c = startChoices({}).find(x => x[0] === frStartPick(f)); return c && c[2] > TODAY ? c[2] : null; }
-function frProf(f){ return HP.frProfile({days: f.days, kind: f.kind, goal: f.dist, date: f.date, body: f.body, longDay: f.longDay, startOn: frStartDate(f)}, TODAY); }
-function frRead(f){ const de = document.getElementById("fr-date"); if (de && de.value) f.date = de.value; }
+function frProf(f){
+  if (f.kind === "other"){ const p = HP.frProfile({days: f.days, kind: "lift", body: "maintain", longDay: f.longDay, startOn: frStartDate(f)}, TODAY);
+    return Object.assign(p, {cardio: "own", otherSport: HP.ownSport({goal: "everyday", cardio: "own", otherSport: f.other}), lifts: Math.min(2, Math.max(1, f.days.length - 2))}); }
+  const g = goalParts(f.dist), p = HP.frProfile({days: f.days, kind: f.kind, goal: g.goal, date: f.date, body: f.body, longDay: f.longDay, startOn: frStartDate(f)}, TODAY);
+  if (f.kind !== "lift"){ if (g.bikeEvent) p.bikeEvent = g.bikeEvent; if (g.swimEvent) p.swimEvent = g.swimEvent; } return p; }
+function frRead(f){ const de = document.getElementById("fr-date"); if (de && de.value) f.date = de.value; const o = otherVal("fr-other"); if (o != null) f.other = o; }
 function frChip(act, k, v, label, on){ return '<button type="button" class="chipb" data-act="' + act + '" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; }
-function frReady(f){ return f.days.length >= 3 && f.days.length <= 6 && ((f.kind === "race" && f.dist) || (f.kind === "lift" && f.body)); }
+function frReady(f){ return f.days.length >= 3 && f.days.length <= 6 && ((f.kind === "race" && f.dist) || (f.kind === "lift" && f.body) || f.kind === "other"); }
 function renderFrDays(st){
   const f = st.fr, ok = frReady(f);
   return header() + '<section class="setup view d1 fr"><h2 class="sec-t">Plan your first week</h2><p class="lead">Pick the days you can train and what you are working toward. You see your week before you sign up.</p>' +
     '<div class="q"><span class="ql">Which days can you train this week?</span><div class="opts days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => frChip("frday", "day", i, x, f.days.includes(i))).join("") + '</div><p class="hint" style="margin-top:0">Pick 3 to 6.</p></div>' +
-    '<div class="q"><span class="ql">What are you training for?</span><div class="opts" role="group" aria-label="Your goal">' + frChip("frpick", "kind", "race", "A race", f.kind === "race") + frChip("frpick", "kind", "lift", "Lifting", f.kind === "lift") + '</div>' +
-    (f.kind === "race" ? '<div class="opts" role="group" aria-label="Race distance">' + FR_DIST.map(([v, l]) => frChip("frpick", "dist", v, l, f.dist === v)).join("") + '</div>' +
+    '<div class="q"><span class="ql">What are you training for?</span><div class="opts" role="group" aria-label="Your goal">' + FR_SPORTS.map(([v, l]) => frChip("frpick", "sport", v, l, f.sport === v)).join("") + '</div>' +
+    (f.kind === "race" ? (SPORT_DISTS[f.sport] ? '<p class="hint" style="margin:6px 0 -2px">Distance</p><div class="opts" role="group" aria-label="' + (f.sport === "run" ? "Race distance" : "Event distance") + '">' + SPORT_DISTS[f.sport].map(([v, l]) => frChip("frpick", "dist", v, l, f.dist === v)).join("") + '</div>' : '') +
       '<div class="frdate"><label for="fr-date">Race date</label><input id="fr-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(f.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') +
+    (f.kind === "other" ? otherInput("fr-other", f.other) : '') +
     (f.kind === "lift" ? '<div class="opts" role="group" aria-label="Lifting focus">' + FR_BODY.map(([v, l]) => frChip("frpick", "body", v, l, f.body === v)).join("") + '</div>' : '') + '</div>' +
     '<div class="q"><span class="ql">When do you start?</span><div class="opts" role="group" aria-label="Start day">' + startChoices({}).map(c => frChip("frpick", "startPick", c[0], c[1], frStartPick(f) === c[0])).join("") + '</div></div>' +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
@@ -5564,10 +5623,10 @@ function renderFrWeek(st){
   const f = st.fr, prof = frProf(f); let body = "";
   try {
     const pl = buildPlan(prof), w = frWeekHtml(pl, prof), race = prof.goal !== "everyday";
-    const goal = race ? HP.raceName(prof) + " · " + fmtD(prof.raceDate) : "Lifting: " + (FR_BODY.find(x => x[0] === prof.bodyGoal) || ["", ""])[1].toLowerCase();
+    const goal = f.kind === "other" ? (prof.otherSport || "Your sport") + " + strength" : race ? HP.raceName(prof) + " · " + fmtD(prof.raceDate) : "Lifting: " + (FR_BODY.find(x => x[0] === prof.bodyGoal) || ["", ""])[1].toLowerCase();
     body = (w.first ? '<p class="lead">Your first workout: <b style="color:var(--ink)">' + DAYF[dow(w.first.dt)] + ', ' + esc(w.first.t) + '</b>.</p>' : '') +
       '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + w.mi + ' mi' : '') + '</p><ol>' + w.rows + '</ol></section>' +
-      '<div class="q frlong"><span class="ql">' + (race ? 'Long run day' : 'Longest session day') + '</span><div class="opts days" role="group" aria-label="' + (race ? 'Long run day' : 'Longest session day') + '">' + f.days.map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div></div>';
+      '<div class="q frlong"><span class="ql">' + (race ? longDayLabel(f.sport) : 'Longest session day') + '</span><div class="opts days" role="group" aria-label="' + (race ? longDayLabel(f.sport) : 'Longest session day') + '">' + f.days.map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div></div>';
   } catch(e){ body = '<p class="lead">Your week is ready. Save it to see it.</p>'; }
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
   return header() + '<section class="setup view d1 fr"><h2 class="sec-t">Here\'s your week</h2>' + body +
@@ -5650,13 +5709,16 @@ function render(){
     // the Day 1 screen with their goal already tapped. Goals the Day 1 screen has no chip for (trail, HYROX, tri, swim,
     // bike), the lose-weight, maintain and build-muscle goals, and a calculator result with a goal time still go straight
     // to question 1 as before.
-    const dg = !cp ? null : cp.goalSec ? undefined : /^(5k|10k|half|marathon|fitness)$/.test(cp.goal) ? cp.goal : undefined;
-    if (go && dg !== undefined){ setup.step = -2; setup.d1 = {goal: dg, lifts: null, longDay: null, date: addDays(TODAY, 84)}; }
+    // Dec 6: HYROX, triathlon, cycling and swim links open them too, with the sport tapped (and the distance, where the link names one).
+    const dg = !cp ? null : cp.goalSec ? undefined : /^(5k|10k|half|marathon|fitness|hyrox|tri_sprint|tri_olympic|tri_half|tri_full)$/.test(cp.goal) ? cp.goal
+      : cp.goal === "bike" || cp.goal === "swim" ? (cp[cp.goal + "Event"] && (SPORT_DISTS[cp.goal] || []).some(x => x[0] === cp.goal + ":" + cp[cp.goal + "Event"]) ? cp.goal + ":" + cp[cp.goal + "Event"] : cp.goal) : undefined;
+    const dSport = dg ? sportOfGoal(dg) : null, dGoal = dg === "bike" || dg === "swim" ? null : dg;
+    if (go && dg !== undefined){ setup.step = -2; setup.d1 = {goal: dGoal, sport: dSport, lifts: null, longDay: null, date: addDays(TODAY, 84)}; }
     // First run split (Dec 4): everyone who lands on the welcome page or the Day 1 screen is in it. Straight-to-question-1 visits
     // (a calculator result with a goal time, HYROX, triathlon) keep the questions and are not in the split.
     const lift = cp && cp.goal === "everyday" && !cp.goalSec;
     if (API && mode === "none" && (!(go && dg === undefined) || lift) && frVariant() === "week"){
-      setup = {step: -2, p: setup.p, fr: frNew(lift ? {kind: "lift", body: cp.bodyGoal} : /^(5k|10k|half|marathon)$/.test(dg || "") ? {kind: "race", dist: dg} : null)}; }
+      setup = {step: -2, p: setup.p, fr: frNew(lift ? {kind: "lift", body: cp.bodyGoal} : dg && dg !== "fitness" ? {kind: "race", sport: dSport, dist: dGoal} : null)}; }
     return render(); }
   paceSync();
   bar.hidden = false; askBarShow(!scr);
@@ -6040,7 +6102,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "177";
+const APP_VERSION = "179";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6103,7 +6165,7 @@ let healthKey = null, healthLink = {on: false}, healthView = false;
 /* Shared "Hybrid Health" shortcut (iCloud link). Hybrid hands it the person's key each time it runs it,
    so nobody types or pastes anything. Empty = not published yet: only the app owner sees the manual steps. */
 const SHORTCUT_URL = "https://www.icloud.com/shortcuts/65aecedd559b48b3a6a529011c45c3a4", SHORTCUT_NAME = "Hybrid Health";
-const hkStore = {get(){ try { return me ? localStorage.getItem("hybrid-hk-" + me.id) : null; } catch(e){ return null; } }, set(v){ try { if (me) localStorage.setItem("hybrid-hk-" + me.id, v); } catch(e){} }};
+const hkStore = {get(){ try { return me ? localStorage.getItem("hybrid-hk-" + me.id) : null; } catch(e){ return null; } }, set(v){ try { if (me) localStorage.setItem("hybrid-hk-" + me.id, v); } catch(e){} }, del(){ try { if (me){ localStorage.removeItem("hybrid-hk-" + me.id); localStorage.removeItem("hybrid-hk-added-" + me.id); } } catch(e){} }};
 let healthPending = 0;
 async function healthSync(){
   let k = hkStore.get();
@@ -6111,7 +6173,7 @@ async function healthSync(){
   healthPending = Date.now();
   location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT_NAME) + "&input=text&text=" + encodeURIComponent(k);
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && healthPending && Date.now() - healthPending < 10 * 60e3){ healthPending = 0; [1200, 5000].forEach(ms => setTimeout(refreshMe, ms)); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && healthPending && Date.now() - healthPending < 10 * 60e3){ healthPending = 0; [1200, 5000, 12000, 25000].forEach(ms => setTimeout(refreshMe, ms)); } });
 /* Connected apps. Logos: drop the official files from each brand's press/brand kit into brand/<id>.png
    and add the id to BRAND_LOGOS; until then each app gets a plain initial tile. Strava: the "Connect with Strava" artwork is optional.
    Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025) says "All apps that choose to use the Connect with
@@ -6159,7 +6221,7 @@ function healthHtml(){
     (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
       : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
-    card(A("apple-health"), ah ? "Linked via iPhone Shortcut" + (healthLink.last_used ? " · last sync " + agoText(healthLink.last_used) : "") : "Sleep, heart rate, HRV, weight and steps via iPhone Shortcut", SHORTCUT_URL ? (ah ? pill("Linked", "on") : '') : pill("Coming soon", "soon"),
+    card(A("apple-health"), ah ? (healthLink.last_used ? "Connected · last sync " + agoText(healthLink.last_used) : "Waiting for your first sync") : "Sleep, heart rate, HRV, weight and steps via iPhone Shortcut", SHORTCUT_URL ? (ah ? (healthLink.last_used ? pill("Linked", "on") : pill("Waiting")) : '') : pill("Coming soon", "soon"),
       SHORTCUT_URL && !ah ? '<button class="abtn" type="button" data-act="hlsetup" aria-label="Set up Apple Health">Set up</button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
   // Dec 3: a device with its own link (api/devices.mjs) shows here once it's set up, or once it's linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
@@ -6176,25 +6238,61 @@ function healthHtml(){
     (vh ? '<h3>Works through Apple Health</h3>' + vh : '') +
     '<p class="sub" style="margin-top:6px">Linking a watch to Strava: in the Strava app, open Settings → Applications, Services, and Devices.</p></div>';
 }
+/* Apple Health setup (Dec 6, Matthew: "make the apple health connection easier ... it shouldnt be so confusing"). Three steps with a drawing
+   each and a status line on top that says where you are: not set up, waiting for the first sync, or connected with the last sync time.
+   The key is never shown. "Run it now" hands it to the Shortcut itself; "Copy my key" is the one paste, next to the step that needs it. */
+function hlWhen(iso){
+  const d = new Date(iso), n = new Date(), t = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  const dd = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return dd <= 0 ? t : dd === 1 ? "yesterday " + t : d.toLocaleDateString([], {weekday: "short"}) + " " + t;
+}
+const hkAdded = {get(){ try { return me ? localStorage.getItem("hybrid-hk-added-" + me.id) : null; } catch(e){ return null; } }, set(){ try { if (me) localStorage.setItem("hybrid-hk-added-" + me.id, "1"); } catch(e){} }};
+const HILL = {
+  add: '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><rect class="t" x="6" y="12" width="42" height="42" rx="11"/><path class="a" d="M17 28c7-5 11 3 18-1M17 40c7-5 11 3 18-1"/><circle class="n" cx="49" cy="15" r="10"/><path class="nb" d="M49 10v10M44 15h10"/></svg>',
+  run: '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><rect class="f" x="12" y="5" width="34" height="54" rx="9"/><path class="o" d="M25 10.5h8"/><path class="a" d="M17 35h7l3.5-9 5 15 3.5-6h5"/><circle class="n" cx="48" cy="47" r="11"/><path class="nf" d="M45 41.5v11l9-5.5z"/></svg>',
+  auto: '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><circle class="f" cx="29" cy="34" r="20"/><path class="a" d="M29 22v12l8 5"/><path class="o" d="M10 16l8-7M48 16l-8-7M15 53l-4 6M43 53l4 6"/><circle class="n" cx="50" cy="47" r="10.5"/><path class="nb" d="M45.5 47.5l3.2 3.2 5.8-6.2"/></svg>'};
+const HDOT = {off: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', live: '<path d="M20 6 9 17l-5-5"/>'};
 function healthSteps(){
-  /* Dec 5, Phase 1 (Matthew: "start phase 1, im keeping it a web app for now"). Apple Health only opens to an app on the phone, so a Shortcut
-     carries it. Health data is locked while the phone is locked, so the daily run is set for when it's usually unlocked. */
-  const daily = '<li>Make it daily. In the Shortcuts app tap <b>Automation</b>, then <b>+</b>. Pick <b>Alarm</b> and <b>Is Stopped</b>, or <b>Time of Day</b> at about 9:30 AM. Choose <b>Run Immediately</b>.</li>' +
-    '<li>Add a <b>Text</b> action and paste your code into it. Then add <b>Run Shortcut</b> and pick ' + esc(SHORTCUT_NAME) + '.<button class="btn block" style="margin-top:10px" type="button" data-act="hkcopy">Copy my code</button></li>';
   const why = '<p class="sub">Your iPhone keeps Health locked until you unlock it, so a 6 AM run would find nothing. When your alarm stops, or mid-morning, works every day.</p>';
-  if (SHORTCUT_URL) return '<p class="sub">Sleep, resting heart rate, HRV, weight and steps come in via an iPhone Shortcut. Set it up once, in about two minutes.</p>' +
-    '<ol class="steps-plain"><li>Add the Apple Health shortcut. It\'s one tap.<a class="btn primary block" style="margin-top:10px" href="' + esc(SHORTCUT_URL) + '" target="_blank" rel="noopener">Get the shortcut</a></li>' +
-    '<li>Come back and tap Sync. The first time, allow Health access.<button class="btn block" style="margin-top:10px" type="button" data-act="hsync">Sync from Apple Health</button></li>' + daily + '</ol>' + why +
-    '<p class="sub">Keep your code to yourself. It only sends your numbers to Mileset. Garmin watch? Turn on Apple Health in Garmin Connect under Connected Apps.</p>';
-  if (!healthKey) return '<p class="sub">This is on. To see the steps again, make a new link (your old one stops working).</p><button class="btn primary block" type="button" data-act="hlmake">New link</button><button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn it off</button>';
-  return '<ol class="steps-plain">' +
-    '<li>Copy your link.<input id="hl-url" readonly value="' + esc(API + "/api/import?key=" + healthKey) + '" aria-label="Your link"><button class="btn primary block" type="button" data-act="hlcopy">Copy link</button></li>' +
-    '<li>Open the Shortcuts app. Tap Automation, then +. Pick Alarm and Is Stopped, or Time of Day at about 9:30 AM. Choose Run Immediately.</li>' +
-    '<li>Add <b>Find Health Samples</b> five times: Sleep Analysis, Resting Heart Rate, Heart Rate Variability and Step Count for the last 1 day, and Weight with Limit 1, sorted newest first. Right after the sleep one, add <b>Get Details of Health Samples</b> and pick Duration.</li>' +
-    '<li>Add <b>Get Contents of URL</b>. Paste your link. After it, type &amp;sleep= then pick the sleep result. Do the same with &amp;rhr=, &amp;hrv=, &amp;steps= and &amp;weight=.</li>' +
-    '<li>Tap play to test it. Your numbers show up on the Recovery tab.</li></ol>' +
-    '<p class="sub">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps first.</p>' +
-    why + '<p class="sub">Keep the link to yourself. You only see it once.</p>';
+  if (!SHORTCUT_URL){   // Shortcut not published yet: only the app owner could get here, with the manual steps
+    if (!healthKey) return '<p class="sub">This is on. To see the steps again, make a new link (your old one stops working).</p><button class="btn primary block" type="button" data-act="hlmake">New link</button><button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn it off</button>';
+    return '<ol class="steps-plain">' +
+      '<li>Copy your link.<input id="hl-url" readonly value="' + esc(API + "/api/import?key=" + healthKey) + '" aria-label="Your link"><button class="btn primary block" type="button" data-act="hlcopy">Copy link</button></li>' +
+      '<li>Open the Shortcuts app. Tap Automation, then +. Pick Alarm and Is Stopped, or Time of Day at about 9:30 AM. Choose Run Immediately.</li>' +
+      '<li>Add <b>Find Health Samples</b> five times: Sleep Analysis, Resting Heart Rate, Heart Rate Variability and Step Count for the last 1 day, and Weight with Limit 1, sorted newest first. Right after the sleep one, add <b>Get Details of Health Samples</b> and pick Duration.</li>' +
+      '<li>Add <b>Get Contents of URL</b>. Paste your link. After it, type &amp;sleep= then pick the sleep result. Do the same with &amp;rhr=, &amp;hrv=, &amp;steps= and &amp;weight=.</li>' +
+      '<li>Tap play to test it. Your numbers show up on the Recovery tab.</li></ol>' +
+      '<p class="sub">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps first.</p>' + why + '<p class="sub">Keep the link to yourself. You only see it once.</p>';
+  }
+  const st = healthLink && healthLink.on ? (healthLink.last_used ? "live" : "wait") : "off";
+  const stale = st === "live" && Date.now() - Date.parse(healthLink.last_used) > 40 * 3600e3;
+  const head = (cls, dot, title, sub, right) => '<div class="hstat ' + cls + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + HDOT[dot] + '</svg></i><div><b>' + title + '</b><span>' + sub + '</span></div>' + (right || '') + '</div>';
+  const off = '<button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn off Apple Health</button>';
+  if (!isIOS){
+    if (st === "off") return head("", "off", "Apple Health needs an iPhone", "Open Mileset on your iPhone to connect it.");
+    return head(st === "live" ? "on" : "", st, st === "live" ? "Connected" : "Waiting for your first sync", st === "live" ? "Last sync " + hlWhen(healthLink.last_used) : "Run the Shortcut on your iPhone.") +
+      '<p class="hnote">To change the setup, open Mileset on your iPhone.</p>' + off;
+  }
+  const hasKey = !!hkStore.get(), added = !!hkAdded.get();
+  const step = (ill, title, body, extra) => '<li class="hstep">' + HILL[ill] + '<div><h3>' + title + '</h3><p>' + body + '</p>' + extra + '</div></li>';
+  const btn = (primary, act, label) => '<button class="btn' + (primary ? ' primary' : '') + ' block" type="button" data-act="' + act + '">' + label + '</button>';
+  const s1 = step("add", "Add the Shortcut", "It's called Hybrid Health. Tap Add Shortcut when your iPhone asks.",
+    '<a class="btn' + (st === "off" && !added ? ' primary' : '') + ' block" data-act="hkadd" href="' + esc(SHORTCUT_URL) + '" target="_blank" rel="noopener">Add the Shortcut</a>');
+  const s2 = step("run", "Run it once", "Your key goes along on its own, so there is nothing to paste. Allow Health access when your iPhone asks.",
+    btn(st === "wait" || st === "off" && added, "hsync", st === "live" ? "Run it again" : "Run it now"));
+  const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const chips = ["Shortcuts app", "Automation", "+", "Alarm", "Is Stopped", "Run Immediately"].map((x, i) => '<li>' + (i ? chev : '') + '<span>' + x + '</span></li>').join('');
+  const s3 = step("auto", "Make it run every morning", "Do this once. Health stays locked until you unlock your iPhone, and stopping your alarm does that.",
+    '<ul class="hpath" aria-label="Where to tap">' + chips + '</ul><p style="margin-top:10px">Then add two actions: <b style="color:var(--ink)">Text</b> with your key pasted in, and <b style="color:var(--ink)">Run Shortcut</b> set to Hybrid Health.</p>' +
+    btn(false, "hkcopy", hasKey || st === "off" ? "Copy my key" : "Copy a new key") +
+    (!hasKey && st !== "off" ? '<p style="margin-top:8px;font-size:12.5px">A new key replaces the one on your other device, so update that automation too.</p>' : ''));
+  if (st === "live") return head("on", "live", "Connected", stale ? "Last sync " + hlWhen(healthLink.last_used) + ". Nothing since. Check that your automation is on in the Shortcuts app." : "Last sync " + hlWhen(healthLink.last_used) + ".", '<button class="linkbtn" type="button" data-act="hsync">Sync now</button>') +
+    '<ol class="hsteps">' + s3 + '</ol><details class="hmore"><summary>Show the steps from the start</summary><ol class="hsteps">' + s1 + s2 + '</ol></details>' +
+    '<p class="hnote">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps.</p>' + off;
+  return head("", st, st === "wait" ? "Waiting for your first sync" : "Not connected yet", st === "wait" ? "Run the Shortcut, then come back. This updates on its own." : "Three steps, about two minutes, once.",
+      st === "wait" ? '<button class="linkbtn" type="button" data-act="hlcheck">Check again</button>' : '') +
+    '<ol class="hsteps">' + s1 + s2 + s3 + '</ol>' +
+    '<p class="hnote">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps.</p>' + (st === "wait" ? off : '');
 }
 /* ---------- notifications (web push) ---------- */
 const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -6228,6 +6326,7 @@ async function pushOn(){
 const NEW_ID = "2026-12-06.3";
 const NEWS = [
   ["moon", "Warmer light mode", "Light mode now separates cards and sections more clearly, with a softer tinted page behind white cards.", "today", null, "2026-12-06.3"],
+  ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
   ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
   ["swap", "Smoother everywhere", "Pull any card down to close it. Moved a workout by mistake? Tap Undo. No signal on a trail or in the gym? Your changes wait on your phone and sync on their own.", null, null, "2026-12-05.5"],
@@ -6717,24 +6816,29 @@ document.addEventListener("click", ev => {
     const c = document.querySelector('.welcome [data-act="intent"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
   if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
   if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
-    const k = a.dataset.k, v = a.dataset.v; d[k] = k === "goal" ? v : +v; setup.err = ""; render(); return; }
-  if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
-    if (!d.goal || d.lifts == null || d.longDay == null) return;
-    if (d.goal !== "fitness" && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
+    const k = a.dataset.k, v = a.dataset.v;
+    const o = otherVal("d1-other"); if (o != null) d.other = o;
+    if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } } else d[k] = k === "goal" ? v : +v;
+    setup.err = ""; render(); return; }
+  if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value; const o = otherVal("d1-other"); if (o != null) d.other = o;
+    if ((!d.goal && d.sport !== "other") || d.lifts == null || d.longDay == null) return;
+    if (d.sport !== "other" && d.goal !== "fitness" && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
     setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
   if (act === "frday" && setup && setup.fr){ const f = setup.fr, v = +a.dataset.v; frRead(f);
     if (f.days.includes(v)) f.days = f.days.filter(x => x !== v); else if (f.days.length >= 6){ setup.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else f.days = f.days.concat(v).sort((x, y) => x - y);
     f.longDay = null; setup.err = ""; render(); return; }
   if (act === "frpick" && setup && setup.fr){ const f = setup.fr, k = a.dataset.k, v = a.dataset.v; frRead(f);
-    if (k === "kind"){ f.kind = v; if (v === "race") f.body = null; else f.dist = null; } else f[k] = v;
-    if (k === "dist" || k === "body") frSend("fr_goal"); setup.err = ""; render(); return; }
+    if (k === "kind"){ f.kind = v; if (v === "race") f.body = null; else f.dist = null; }
+    else if (k === "sport"){ if (f.sport !== v){ f.sport = v; f.kind = v === "lift" ? "lift" : v === "other" ? "other" : "race"; f.body = null; f.dist = v === "hyrox" ? "hyrox" : null; } }
+    else f[k] = v;
+    if (k === "dist" || k === "body" || (k === "sport" && (v === "hyrox" || v === "other"))) frSend("fr_goal"); setup.err = ""; render(); return; }
   if (act === "frshow" && setup && setup.fr){ const f = setup.fr; frRead(f); if (!frReady(f)) return;
     const sd = frStartDate(f) || TODAY; if (f.kind === "race" && !(f.date > sd)){ setup.err = f.date > TODAY ? "Your race is before your start day. Pick a later race date or an earlier start." : "Pick a race date from tomorrow on."; render(); return; }
     setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
   if (act === "frlong" && setup && setup.fr){ setup.fr.longDay = +a.dataset.v; render(); return; }
   if (act === "frback" && setup){ setup.step = -2; render(); window.scrollTo(0, 0); return; }
   if (act === "frfull" && setup && setup.fr){ const f = setup.fr; frRead(f);
-    if (f.kind === "lift" && f.body){ setup.p.goal = "everyday"; setup.p.bodyGoal = f.body; } else if (f.dist) setup.p.goal = f.dist;
+    if (f.kind === "lift" && f.body){ setup.p.goal = "everyday"; setup.p.bodyGoal = f.body; } else if (f.kind === "other") Object.assign(setup.p, {goal: "everyday", bodyGoal: "maintain", cardio: "own", otherSport: f.other || ""}); else if (f.dist) Object.assign(setup.p, goalParts(f.dist));
     if (f.days.length >= 3){ setup.p.days = f.days.slice(); setup.p.longDay = HP.frProfile({days: f.days, kind: "race", goal: "half"}, TODAY).longDay; }
     setup.fr = null; setup.step = 0; render(); window.scrollTo(0, 0); return; }
   if (act === "frsave" && setup && setup.fr && API && mode === "none"){
@@ -6742,7 +6846,8 @@ document.addEventListener("click", ev => {
     try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
     setup = null; authv = {view: "signup", save: true, name: ""}; render(); window.scrollTo(0, 0); return; }
   if (act === "d1back" && setup){ setup.step = -2; render(); window.scrollTo(0, 0); return; }
-  if (act === "d1full" && setup){ if (setup.d1 && setup.d1.goal) setup.p.goal = setup.d1.goal; setup.step = 0; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1full" && setup){ const d = setup.d1, o = otherVal("d1-other"); if (d && o != null) d.other = o;
+    if (d && d.sport === "other") Object.assign(setup.p, {goal: "everyday", bodyGoal: "maintain", cardio: "own", otherSport: d.other || ""}); else if (d && d.goal) Object.assign(setup.p, goalParts(d.goal)); setup.step = 0; render(); window.scrollTo(0, 0); return; }
   if (act === "d1save" && setup && setup.d1 && API && mode === "none"){
     const prof = d1Profile(setup.d1); pendingProf = prof; pendingSetup = {step: -3, p: setup.p, d1: setup.d1};
     try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
@@ -7037,10 +7142,12 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "hsync"){ healthSync().catch(e => toast(e.message)); return; }
+  if (act === "hkadd"){ hkAdded.set(); setTimeout(() => { if (scr === "set-health") render(); }, 600); return; }
+  if (act === "hlcheck"){ refreshMe().then(() => { if (!healthLink.last_used) toast("Nothing yet. Run the Shortcut, then check again."); }); return; }
   if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
-    try { await navigator.clipboard.writeText(k); toast("Code copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Sync from Apple Health first, then try again."); } })().catch(e => toast(e.message)); return; }
+    try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
   if (act === "hlsetup"){ go("set-health"); return; }
-  if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; go("set-watch"); }).catch(e => toast(e.message)); return; }
+  if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)); wkSel = Math.max(0, Math.min(plan.weeks.length - 1, cur + +a.dataset.dir)); render(); return; }
   if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }
