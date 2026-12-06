@@ -1,7 +1,7 @@
 // milesetapp.com move (Nov 21, 2026): the Worker side. Runs its own local API twice on throwaway databases with a fake
 // Resend (no live data, no real mail):
-//   1. switch off, Resend hasn't verified milesetapp.com yet: mail tries hello@milesetapp.com, falls back to the verified
-//      hybrdrunning.com sender, and stops trying the new one for an hour; links still point at app.hybrdrunning.com.
+//   1. switch off, Resend refuses the sender: mail is sent ONCE, from hello@milesetapp.com, and never again from another
+//      domain (Dec 6: everything Mileset sends comes from milesetapp.com so nothing lands in spam).
 //   2. switch on, domain verified: mail goes from hello@milesetapp.com with app.milesetapp.com links; /api/home says live.
 // Also: CORS for both domains, a password reset link on the right address, pushes open in the app they came from.
 //   cd api && node ../tests/domain_mail.mjs
@@ -52,14 +52,15 @@ await withApi({port: 8801, mailPort: 8802, live: false, verified: false}, async 
   await signup(API, "https://app.milesetapp.com", "ana-" + t + "@dm.test", "Ana");
   await sleep(2500);
   const welcome = mails.filter(m => m.list.some(x => /Welcome to Mileset/.test(x.subject || "")));
-  ok(welcome.length === 2 && /hello@milesetapp\.com/.test(welcome[0].from) && /no-reply@hybrdrunning\.com/.test(welcome[1].from),
-     "unverified: welcome tried hello@milesetapp.com, then went out from the verified sender (" + welcome.map(m => m.from).join(" → ") + ")");
-  ok(welcome[1] && /https:\/\/app\.hybrdrunning\.com\//.test(html(welcome[1])) && !/app\.milesetapp\.com/.test(html(welcome[1])), "off: email links still point at app.hybrdrunning.com");
+  ok(welcome.length === 1 && /^Mileset <hello@milesetapp\.com>$/.test(welcome[0].from),
+     "refused: welcome sent once, from hello@milesetapp.com, no second send (" + welcome.map(m => m.from).join(" → ") + ")");
+  ok(!mails.some(m => /hybrdrunning/.test(m.from)), "refused: nothing is ever sent from a hybrdrunning.com address");
+  ok(welcome[0] && /https:\/\/app\.milesetapp\.com\//.test(html(welcome[0])) && !/app\.hybrdrunning\.com/.test(html(welcome[0])), "off: email links and images are on app.milesetapp.com");
   const n = mails.length;
   await fetch(API + "/api/password/forgot", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://app.hybrdrunning.com"}, body: JSON.stringify({email: "ana-" + t + "@dm.test"})});
   await sleep(1500);
   const after = mails.slice(n);
-  ok(after.length >= 1 && after.every(m => /no-reply@hybrdrunning\.com/.test(m.from)), "after one refusal the new sender is skipped for an hour (no double sends)");
+  ok(after.length >= 1 && after.every(m => /^Mileset <hello@milesetapp\.com>$/.test(m.from)), "still only hello@milesetapp.com after a refusal (no fallback domain)");
   const reset = after.find(m => m.list.some(x => /Reset your Mileset password/.test(x.subject || "")));
   ok(!reset || /https:\/\/app\.hybrdrunning\.com\/#reset=[a-f0-9]{64}/.test(html(reset)), "off: password reset link on the current app address");
 });
@@ -87,7 +88,8 @@ await withApi({port: 8803, mailPort: 8804, live: true, verified: true}, async (A
 // pushes open inside whichever app (old or new address) the member installed, never bounce them to another address
 const w = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
 ok(/url: "\.\/#today", \.\.\.msg/.test(w) && /url: "\.\/#members"/.test(w) && !/url: \(env\.APP_URL/.test(w), "push links are relative to the app that received them");
-ok(!/from: env\.MAIL_FROM \|\| "Mileset <no-reply@hybrdrunning\.com>"/.test(w) && (w.match(/sendMail\(env, /g) || []).length >= 6, "every email goes through the one sender with the fallback");
+ok(!/no-reply@hybrdrunning|MAIL_OLD|mailNewSkipUntil|env\.MAIL_FROM\b(?!_)/.test(w) && (w.match(/sendMail\(env, /g) || []).length >= 6, "every email goes through the one sender, no fallback domain");
+ok(!/https:\/\/app\.hybrdrunning\.com/.test(w), "no email body or image points at app.hybrdrunning.com");
 
 console.log(failed ? failed + " failed" : "all domain mail checks pass");
 process.exit(failed ? 1 : 0);

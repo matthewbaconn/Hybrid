@@ -38,7 +38,7 @@ try {
   await shot(p, "after-1-welcome-phone");
   await p.click('[data-act="d1"]');
   t(await p.locator('.d1 [data-act="d1show"]').isDisabled(), "the Show button waits until goal, lifting days and long-run day are all picked");
-  await p.click('[data-act="d1pick"][data-k="goal"][data-v="half"]');
+  await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="half"]');
   t(await p.locator("#d1-date").count() === 1, "a race goal asks for a race date (12 weeks out by default)");
   await p.click('[data-act="d1pick"][data-k="lifts"][data-v="3"]');
   await p.click('[data-act="d1pick"][data-k="longDay"][data-v="5"]');
@@ -74,7 +74,7 @@ try {
   // no-race goal: no date asked; spots all gone: no "free for life" claim
   ({ctx, p, calls} = await open("/index.html", {width: 390, height: 844}, 0));
   await p.click('[data-act="d1"]');
-  await p.click('[data-act="d1pick"][data-k="goal"][data-v="fitness"]');
+  await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="fitness"]');
   t(await p.locator("#d1-date").count() === 0, "'Run fitter, no race' asks for no date");
   await p.click('[data-act="d1pick"][data-k="lifts"][data-v="0"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
   await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(600);
@@ -95,7 +95,7 @@ try {
 
   // desktop picture
   ({ctx, p} = await open("/index.html", {width: 1280, height: 800}));
-  await p.click('[data-act="d1"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="marathon"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
+  await p.click('[data-act="d1"]'); await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="marathon"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
   await shot(p, "after-2-ask-desktop"); await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(500); await shot(p, "after-3-day1-desktop");
   await ctx.close();
 } catch(e){ t(false, "test crashed: " + (e && e.stack || e)); }
