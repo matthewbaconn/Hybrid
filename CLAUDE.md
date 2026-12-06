@@ -105,7 +105,9 @@ Then report what you did in one line.
 - `.github/workflows/ship-gate-guard.yml` turns red on any app commit that reaches `main` another way, and Vesper
   alerts Matthew. A red guard is never "fixed" by changing the guard.
 - No "SHIP IT" for normal work (Matthew, Nov 18, 2026: "1" = drop it). Internal claude/ PRs (HQ, tests, docs,
-  tools) go live once the gate's independent test passes. Public changes go live on his yes in HQ (next section).
+  tools) go live once the gate's independent test passes. So do bug fixes, app or server (Matthew, Dec 6, 2026:
+  "Bugs should ALWAYS be fixed without my approval and out live asap"; see "Bug fixes go live on their own" below).
+  Other public changes go live on his yes in HQ (next section).
   A HOLD item (spends money or adds a paid service, changes existing member data, security/auth/secrets/DNS/
   .github/infrastructure, first contact or a new kind of bulk email, anything irreversible) still starts its body
   with "NEEDS MATTHEW: <why>".
@@ -116,7 +118,8 @@ what the change is, and then when I say yes, it should go right away ... I want 
 - Public = anything members or the public see, or that goes out under his name: the app (`index.html`, `plan.js`,
   `sw.js`), the website (`home/`, `privacy.html`), member emails (`mail/`), the API (`api/`) and brand files. Internal =
   only `hq/`, `tests/`, `docs/`, `tools/`, `vesper-hud/`, `.claude/` or root `*.md` files. One public file makes the
-  whole PR public. Undo and revert PRs (`claude/undo-<n>`, `claude/revert-<n>`) keep the hourly path.
+  whole PR public. Undo and revert PRs (`claude/undo-<n>`, `claude/revert-<n>`) keep the hourly path, and so do bug
+  fixes (below).
 - Every PR body has a section headed exactly `## For Matthew`: 2 to 4 plain sentences, no jargon, saying what changes,
   what members or the public will see, and how to undo it ("say undo <n>" or Rollback in HQ). Name any HOLD reason
   there too (money, member data, emails). Describe only what the diff does; never a member's details. Example:
@@ -140,12 +143,26 @@ what the change is, and then when I say yes, it should go right away ... I want 
   rollback at once and tells him in HQ.
 - A new commit after the pre-check takes it off his list until the gate tests it again. Never write a "Ship gate:"
   comment yourself.
-- Fixes he asked for skip his yes (Matthew, Dec 2, 2026: "I shouldn't have to approve things I just asked for";
-  vesper-relay tools/ship_gate.py `asked_fix`): a small bug fix on a `claude/fix-` branch, titled "Fix: ...", whose body
-  has a line `Matthew asked: "<his words>"`, that edits only `index.html`, `plan.js` and `sw.js` (plus internal files),
-  at most 200 changed lines there, touching no `NEW_ID`/`NEWS`/`PREVIEW` line and not NEEDS MATTHEW, merges at the
-  next hourly run after the gate's independent test, like an undo. Only add that line when he actually asked for the
-  fix in his own words. Anything else public (features, website, emails, `api/`, migrations) still waits for his yes.
+- Bug fixes go live on their own (Matthew, Dec 2, 2026: "I shouldn't have to approve things I just asked for";
+  Dec 6, 2026: "Bugs should ALWAYS be fixed without my approval and out live asap"; vesper-relay tools/ship_gate.py
+  `asked_fix` and `server_fix_problem`). A fix merges at the next hourly run once its checks are green and the gate's
+  independent test, review and live check pass, like an undo, with no HQ yes. It must:
+  - be on a `claude/fix-` branch, titled "Fix: ...", and not say NEEDS MATTHEW;
+  - carry either `Matthew asked: "<his words>"` (only when he really asked, in his own words) or, for a bug a worker
+    found, `Broken behavior: <what was broken and how it was confirmed>` (reproduced, a failing test, a member report,
+    an error log; at least a full sentence, and no feature or design words such as "new layout", "redesign", "feature");
+  - edit only the app (`index.html`, `plan.js`, `sw.js`) and/or the server (`api/worker.js`, `api/*.mjs`; a new helper
+    module is fine), plus internal files such as tests. Beside a server fix, a new add-only migration and a narrow
+    workflow edit are fine too;
+  - stay small: at most 200 changed lines for an app-only fix, 400 when it touches the server;
+  - touch no `NEW_ID`/`NEWS`/`PREVIEW` line and add no new API endpoint (those are features).
+- Still waits for his yes in HQ, even as a "Fix:": a changed server line (comments aside) touching sign-in, sessions,
+  passwords, keys, secrets, a token check, CORS, admin or owner checks, permissions, 401/403, prices or payments, paid
+  AI calls, email sending, or `DELETE FROM` / `DROP TABLE`; any change to `api/security.mjs`, `api/ai_guard.mjs` or
+  `api/domains.mjs`; a migration that isn't a new add-only file; `.github/` beyond a narrow workflow edit; the
+  website, member emails, brand or pricing copy; and new features he didn't ask for. If a fix truly needs one of
+  those (a security trade-off, a data repair), say so: "NEEDS MATTHEW: <why>" and a `## For Matthew` description.
+- Write every fix's `## For Matthew` section anyway: it is what "What went live today" and his undo use.
 
 **Going live: tell Matthew, and let him undo it (Matthew, Nov 18, 2026: "I should be notified when things go live
 and what they are and I should be allowed to say something like 'I don't like that' or take that back or undo that")**
@@ -172,7 +189,8 @@ have to do this constantly ... only ask me when you need to spend money or you'r
      of an existing workflow (a backup, a check, a schedule). Never "NEEDS MATTHEW". The gate worker is the second
      worker that reviews and tests it, and it goes live at the next run; "undo <n>" takes it back.
   2. Public: anything members or the public see, or that goes out under his name (app, website, SEO pages, member
-     emails, brand files). One plain description and previews, then his yes (Matthew, Dec 1).
+     emails, brand files). One plain description and previews, then his yes (Matthew, Dec 1). A bug fix that meets
+     "Bug fixes go live on their own" above, app or server, isn't one of these: it goes live at the next run.
   3. Hold: money, security/auth/sessions/secrets (including HQ's signing and keys), existing member data, DNS, a new
      kind of email, anything irreversible. "NEEDS MATTHEW: <why>", with the why being one of these.
 - This narrows the HOLD list in the ship gate section above: a narrow workflow edit (below) is internal, not a
