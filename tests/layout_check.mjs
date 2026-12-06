@@ -41,11 +41,13 @@ const TAB2 = (p, x) => p.evaluate(x => { const b = document.querySelector('[data
 const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Activities", p => TAB(p, "activities")], ["Progress", p => TAB(p, "training")],
   ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["More", p => TAB(p, "more")],
   ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")], ["Workouts", p => GO(p, "workouts")],
-  ["Weight", p => GO(p, "weight")], ["Paces", p => GO(p, "t-paces")], ["Miles", p => GO(p, "t-miles")], ["Recap", p => GO(p, "recap")]];
+  ["Weight", p => GO(p, "weight")], ["Paces", p => GO(p, "t-paces")], ["Miles", p => GO(p, "t-miles")], ["Recap", p => GO(p, "recap")],
+  ["Progress, training time", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="progm"][data-k="time"]'); if (b) b.click(); }); }],
+  ...["myw", "weather", "session", "set-notif", "set-health", "set-report", "set-reports", "set-account", "set-hr", "set-health-info", "set-terms", "set-profile", "set-run", "set-about", "set-email", "set-password", "p-load", "p-fit", "p-focus", "t-races", "t-body", "t-setup", "set-acct", "set-train", "set-help", "faq", "fuelplan", "meals", "crews", "invites"].map(s => [s, p => GO(p, s)])];
 
 // everything the checks look at, measured in the page
 const measure = p => p.evaluate(() => {
-  const W = innerWidth, H = innerHeight, out = {side: [], overlap: [], clip: [], small: [], flush: [], room: null, scrollW: document.scrollingElement.scrollWidth};
+  const W = innerWidth, H = innerHeight, out = {side: [], overlap: [], clip: [], small: [], flush: [], under: [], room: null, scrollW: document.scrollingElement.scrollWidth};
   const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && !el.closest(".vh, .sr-only, [aria-hidden=\"true\"], [hidden], .sheet, .back, .toast"); };
   const name = el => (el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + " \"" + (el.textContent || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 34) + "\"");
   const scroller = el => { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement){ const ox = getComputedStyle(e).overflowX; if (ox === "auto" || ox === "scroll") return true; } return false; };
@@ -83,10 +85,15 @@ const measure = p => p.evaluate(() => {
     for (let e = el.parentElement; e && e.id !== "app" && !e.classList.contains("view"); e = e.parentElement){
       const bg = getComputedStyle(e).backgroundColor; if (!bg || bg === "transparent" || /rgba\(.*,\s*0\)$/.test(bg)) continue;
       const q = e.getBoundingClientRect(); if (q.width < 140 || q.width > W - 8) break;
-      if (r.left - q.left < 4) out.flush.push(name(el) + " touches the edge of " + name(e) + " (" + Math.round(r.left - q.left) + "px in)");
+      const ta = getComputedStyle(el).textAlign, multi = r.height > parseFloat(getComputedStyle(el).lineHeight || "0") * 1.6;
+      if (r.left - q.left < 4) out.flush.push(name(el) + " touches the left edge of " + name(e) + " (" + Math.round(r.left - q.left) + "px in)");
+      else if (q.right - r.right < 4 && (multi || ta === "right" || ta === "end")) out.flush.push(name(el) + " touches the right edge of " + name(e) + " (" + Math.round(q.right - r.right) + "px in)");
       break;
     }
   }
+  // 7. at the top of the page, nothing in the view starts underneath the floating header
+  const hdr = [...document.querySelectorAll("#app header.top, #app header.scrbar")].find(e => vis(e) && /fixed|sticky/.test(getComputedStyle(e).position));
+  if (hdr && scrollY < 2){ const hb = hdr.getBoundingClientRect().bottom; for (const el of all){ if (!el.closest(".view") || el.closest("header") || fixed(el)) continue; if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue; const r = el.getBoundingClientRect(); if (r.top < hb - 1 && r.bottom > 0) out.under.push(name(el) + " starts under the header (" + Math.round(r.top) + " < " + Math.round(hb) + ")"); } }
   // 5. tap targets on a phone
   if (W < 500) for (const el of all){ if (!el.matches("button, [role=button], a[href], [data-act]") || el.closest("p, .sub, .dsub, .lede")) continue; const r = el.getBoundingClientRect(); if (r.height < 24 && r.width < 200) out.small.push(name(el) + " " + Math.round(r.height) + "px"); }
   // 4. room at the end: the last thing in the view clears the coach bar and the tab bar when scrolled to the bottom
@@ -104,11 +111,12 @@ for (const view of ["phone", "desktop"]) for (const theme of [null, "light"]){
     const m = await measure(S.p);
     await S.p.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight)); await S.p.waitForTimeout(250);
     const e = await measure(S.p);
-    const side = uniq([...m.side, ...e.side]), over = uniq([...m.overlap, ...e.overlap]), clip = uniq([...m.clip, ...e.clip]), small = uniq([...m.small, ...e.small]), flush = uniq([...m.flush, ...e.flush]);
+    const side = uniq([...m.side, ...e.side]), over = uniq([...m.overlap, ...e.overlap]), clip = uniq([...m.clip, ...e.clip]), small = uniq([...m.small, ...e.small]), flush = uniq([...m.flush, ...e.flush]), under = uniq(m.under);
     t(m.scrollW <= VIEWS[view].viewport.width + 1 && !side.length, tag + ", " + nm + ": nothing sticks out past the edge", "page " + m.scrollW + " wide; " + side.slice(0, 6).join(" | "));
     t(!over.length, tag + ", " + nm + ": no rows or cards on top of each other", over.slice(0, 6).join(" | "));
     t(!clip.length, tag + ", " + nm + ": no text cut off by its card", clip.slice(0, 6).join(" | "));
     t(!flush.length, tag + ", " + nm + ": no text pressed against the edge of its card", flush.slice(0, 6).join(" | "));
+    t(!under.length, tag + ", " + nm + ": nothing starts under the header", under.slice(0, 6).join(" | "));
     if (view === "phone") t(!small.length, tag + ", " + nm + ": tap targets at least 24 px tall", small.slice(0, 6).join(" | "));
     if (e.room && e.room.atEnd) t(e.room.lastBottom <= e.room.barTop - 4, tag + ", " + nm + ": the end of the screen scrolls clear of the bars", "last content ends at " + e.room.lastBottom + ", bars start at " + e.room.barTop);
   }
