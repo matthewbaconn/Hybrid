@@ -2320,7 +2320,12 @@ function reviewHtml(rv, a, garminIn){
 let feelBusy = null;
 let notePending = false;
 const morningNote = () => notes.find(n => n.date === TODAY && n.kind === "morning");   // check-in draft, weigh-in edit, workout form
-const actsOn = d => acts.filter(a => a.date === d);
+/* The sample runner's workouts (Dec 6 journey sweep): Activities and Progress showed 3 sample workouts while Today said "Your first
+   workout is today", 0 miles this week and yesterday's run not checked off. Today now reads the same list. Never saved. */
+let sampleMemo = null;
+const sampleList = () => sampleMemo && sampleMemo.d === TODAY ? sampleMemo.a : (sampleMemo = {d: TODAY, a: sampleActs()}).a;
+const planActs = () => mode === "sample" ? acts.concat(sampleList()) : acts;
+const actsOn = d => planActs().filter(a => a.date === d);
 const weightNow = () => { const a = avgWeight(TODAY); return a || (plan && plan.profile.weight) || 170; };
 const avgWeight = end => HP.avgW(weights, end);
 const {ADJ} = HP;
@@ -2333,7 +2338,7 @@ function markOwnBrowser(){ try { if (!/(^|\.)(milesetapp|hybrdrunning)\.com$/.te
 function devMap(list){ if (!list) return null; const m = {}; list.forEach(x => m[x.date] = x); return m; }                                // date -> {sleep_h, rhr, hrv, steps, active_cal} from Apple Health
 const sigOn = d => HP.devSignals(dev, d);
 const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig);
-const dayMatches = date => plan ? HP.dayMatches(plan, acts, date) : {};
+const dayMatches = date => plan ? HP.dayMatches(plan, planActs(), date) : {};
 const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
 const fuelFor = (p, day, date) => HP.fuel(plan, weights, acts, date || TODAY);
 let fbCache = null, fbKey = "";
@@ -2600,7 +2605,7 @@ function actCard(a){
 }
 function feedActs(){
   let list = acts.slice();
-  if (mode === "sample" || (mode === "local" && !list.length && plan && plan.profile.sample)) list = list.concat(sampleActs());
+  if (mode === "sample" || (mode === "local" && !list.length && plan && plan.profile.sample)) list = list.concat(mode === "sample" ? sampleList() : sampleActs());
   return list.sort((x, y) => (y.start_local || y.date + "T99").localeCompare(x.start_local || x.date + "T99"));
 }
 function renderActivities(){
@@ -4274,6 +4279,10 @@ function venueHtml(s, key){
   return '<div class="venue"><div class="seg" role="group" aria-label="Where are you running this">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([k, l]) => '<button type="button" data-act="venue" data-key="' + key + '" data-v="' + k + '" aria-pressed="' + (v === k) + '">' + l + '</button>').join("") + '</div>' +
     (v === "treadmill" ? '<p class="sub">Set a 1% incline. Speeds: ' + ks.map(k => (HP.PNAME[k] || k) + ' ' + sp(k) + ' mph').join(" · ") + '.' + (garmin.connected ? ' Your watch gets one workout, labeled Treadmill.' : '') + '</p>' : '') + '</div>';
 }
+/* A session of the member's own sport (CrossFit, Orangetheory, Pilates…; HP.ownSport): the class is theirs, so the app doesn't call it a
+   Circuit, doesn't promise it's easy and doesn't offer the voice coach (it has no steps to call). Dec 6 journey sweep. */
+const ownSess = s => !!(s && plan && s.type === "cardio" && plan.profile.cardio === "own" && String(s.title).indexOf((HP.ownSport(plan.profile) || "Your sport") + " ·") === 0);
+const typeName = s => ownSess(s) ? "Your sport" : TYPE[s.type];
 const VERDICT = {ok: ["On target", "good"], easy: ["Came in fast", "easy"], hard: ["Too hard", "warn"], unknown: ["Couldn't check", "muted"]};
 function sessHtml(s, key, big){
   const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match;
@@ -4286,15 +4295,15 @@ function sessHtml(s, key, big){
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && ADJ[r.level][s.type];
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
-    : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + s.bmi + ' mi</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
+    : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + s.bmi + ' mi</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
     : '<div><b>' + s.mi + ' mi</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       '<div><b>' + (s.type === "race" ? fmtPace(plan.P.G) : s.k === "E" || s.k === "L" ? fmtPace(plan.P[s.k][0]) + '–' + fmtPace(plan.P[s.k][1]) : fmtPace((plan.P[s.k] || plan.P.T) + ((offs && offs[s.k]) || 0))) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
-  return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + TYPE[s.type] + '</span>' : '') +
+  return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3><div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(F.offs[s.k]) + ' s/mi ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (big && ["easy", "long", "workout"].includes(s.type) && !isDone ? venueHtml(s, key) : '') +
-    (big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" ? '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">No watch needed: a voice coach calls every step, the phone keeps time' + (s.venue === "treadmill" ? '' : ' and can track distance by GPS') + ', then it logs itself.</p>' : '') +
+    (big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !ownSess(s) ? '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">No watch needed: a voice coach calls every step, the phone keeps time' + (s.venue === "treadmill" ? '' : ' and can track distance by GPS') + ', then it logs itself.</p>' : '') +
     (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for heat (' + heat.temp + '°F, dew ' + heat.dew + '° around ' + hr12(heat.hour) + '). Treadmill: subtract that back.</span></p>' : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling and hydration plan</button>' : '') : '') +
     (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
@@ -4331,7 +4340,7 @@ function greeting(p, w){
   const nm = p.name ? esc(p.name) : "", hr = new Date().getHours(), day = dayOf(TODAY), ss = day ? day.sessions : [];
   const tod = hr < 5 ? "Up early" : hr < 12 ? "Morning" : hr < 17 ? "Afternoon" : "Evening", r = readiness(checkins[TODAY], sigOn(TODAY));
   const m = dayMatches(TODAY), allDone = ss.length && ss.every((s, i) => sessDone(TODAY, i, m)), hard = ss.find(s => s.type === "workout" || s.type === "long" || s.type === "race");
-  const n = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null, yday = actsOn(addDays(TODAY, -1)), lastSport = yday.length ? HP.actSummary(plan, acts, yday[yday.length - 1], TODAY, maxHrNow()) : null;
+  const n = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : null, yday = actsOn(addDays(TODAY, -1)), lastSport = yday.length ? HP.actSummary(plan, planActs(), yday[yday.length - 1], TODAY, maxHrNow()) : null;
   const who = nm ? ", " + nm : "";
   let head, sub = "";
   if (n === 0) { head = "Go get it" + who + "."; sub = "Trust the work. Start slower than you want to."; }   // not "Race day": the hero already says it
@@ -4342,7 +4351,9 @@ function greeting(p, w){
   else if (r && r.level >= 1 && hard) { head = tod + who + ". Go easy on yourself."; sub = (r.watchOnly ? "Your watch shows a rough night." : "Your check-in says tired.") + " The plan already softened today's " + esc(hard.title.toLowerCase().split(" ·")[0]) + "."; }
   else if (hard && hard.type === "long") { head = "Long run day" + who + "."; sub = "Slow is correct. Bring fuel if it's over 75 minutes."; }
   else if (hard) { head = esc(hard.title.split(" ·")[0]) + " day" + who + "."; sub = r && r.level === 0 && r.score >= 80 ? "Check-in looks great. Go get it." : "Warm up properly, then hit your paces."; }
-  else { head = tod + who + "."; sub = ss.every(x => x.type === "lift") ? "Strength day. Clean reps beat heavy ones." : "Easy today. Conversational pace, nothing to prove."; }
+  else { head = tod + who + "."; const own = ss.find(ownSess);
+    sub = ss.every(x => x.type === "lift") ? "Strength day. Clean reps beat heavy ones." : ss.some(x => x.type === "hyrox") ? "Station day. Smooth and steady beats fast and sloppy."
+      : own ? esc(own.title.split(" ·")[0]) + " today. Go by feel and enjoy it." : "Easy today. Conversational pace, nothing to prove."; }
   return {h: head, sub};
 }
 /* ---------- Today, Dec 5 redesign: the session as the hero ---------- */
@@ -4415,7 +4426,7 @@ function heroSummary(day, sub){
     const d1 = inner && !i ? dayOne() : null;   // never trained: one tap starts Day 1 (Day-1 nudge, Nov 24)
     const unit = v => String(v).replace(/ (mi|min|yd)$/, '<small>$1</small>').replace(/\/mi$/, '<small>/mi</small>');
     return '<article class="hub-hero hero t-' + s.type + (i ? ' hero2' : '') + (isDone ? ' hdn' : '') + '" data-act="go" data-scr="session"' + (inner ? '' : ' role="button" tabindex="0" aria-label="Open today\'s session"') + '>' +
-      (i ? '<div class="hlab">Also today <i class="tw">' + TYPE[s.type] + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
+      (i ? '<div class="hlab">Also today <i class="tw">' + esc(typeName(s)) + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
       (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (i ? '' : effortBar(s)) +
@@ -4436,7 +4447,7 @@ function heroSummary(day, sub){
    Same rule as the server's funnel count. Without a sign-up date (an older cached session) any workout counts, as before. */
 function trainedYet(){
   const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
-  return !!Object.keys(done).length || acts.some(a => String(a.date || "") >= j0);
+  return !!Object.keys(done).length || planActs().some(a => String(a.date || "") >= j0);
 }
 function dayOne(){
   if (!plan || trainedYet()) return null;
@@ -4444,7 +4455,7 @@ function dayOne(){
   if (!s || s.type === "race" || dayMatches(TODAY)[0] || done[key]) return null;
   const tt = estTime(s), min = s.type === "lift" ? s.min || 50 : tt ? Math.max(5, Math.round(tt / 300) * 5) : null;
   const what = s.title.split(" ·")[0] + (min ? ', about ' + min + ' min' : ''), built = plan.profile.built === TODAY;
-  return {key, s, what, play: s.type !== "lift" && !!(s.steps && s.steps.length), built,
+  return {key, s, what, play: s.type !== "lift" && !ownSess(s) && !!(s.steps && s.steps.length), built,
     line: built ? 'Your plan is ready. Day 1: ' + what + '.' : 'Your first workout is today: ' + what + '.',
     btn: built ? 'Start Day 1 now' : 'Start it now'};
 }
@@ -6093,7 +6104,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "179";
+const APP_VERSION = "182";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6580,7 +6591,8 @@ function renderMore(){
   if (plan && plan.raceDate) a += card("go", "Race fueling and hydration", "Carbs, fluid and sodium per hour, and a sweat test", "bolt", "fuelplan");
   a += card("go", "Food log and calorie targets", "Log meals and see today's target", "scale", "fuel");
   a += card("go", "Meal prep and grocery list", "Two preps a week, sized to your targets", "fork", "meals");
-  a += '<a class="scard" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="mi">' + ic("bolt") + '</i><div><b>HYROX calculator</b><span>Run and station splits for your goal time</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
+  const pg = plan && plan.profile, noRun = pg && (pg.goal === "swim" || pg.goal === "bike" || (pg.goal === "everyday" && pg.cardio !== "run"));
+  if (!noRun) a += '<a class="scard" href="https://milesetapp.com/hyrox-pace-calculator" target="_blank" rel="noopener"><i class="mi">' + ic("bolt") + '</i><div><b>HYROX calculator</b><span>Run and station splits for your goal time</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
   if (mode === "account") c += card("go", "Crews", "Train with friends. They only see your nickname and weekly total", "user", "crews");
   if (mode === "account" && isOwner) c += card("go", "Members", "Only you see this · who signed up and what they've linked", "user", "members", "hi");
   if (API) c += card("invite", "Invite a friend", "Send them Mileset. It's free to try", "share").replace('data-act="invite"', 'data-act="invite" data-from="more"');
