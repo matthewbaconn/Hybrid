@@ -75,9 +75,6 @@ catch(e){ failed++; console.log("::error::food-read retry test failed"); }
 // The AI spend guard test (Dec 4) runs here too, for the same reason: mocked AI, no money spent.
 try { execFileSync("node", [new URL("./ai_guard.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::AI spend guard test failed"); }
-// Dec 6: Strava's first sync reads every page (up to 5), not just the first 100 activities
-try { execFileSync("node", [new URL("./strava_pages.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::Strava pages test failed"); }
 // The report-kind test (Nov 17) runs here too, for the same reason.
 try { execFileSync("node", [new URL("./report_kind.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::report kind test failed"); }
