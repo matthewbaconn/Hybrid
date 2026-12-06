@@ -589,6 +589,12 @@ function sleepOutlier(dev, date){
    does"). Input: today's Garmin daily summary so far (high-stress seconds, average, Garmin's own qualifier), the member's
    usual average stress (median of earlier days, or null) and today's readiness level (0 good .. 2 low). At most one
    nudge a day is sent by the worker; this only says whether and what. */
+/* Has last night really come in? (Dec 6, Matthew: a morning push said "your readiness and sleep are in" while nothing had
+   synced.) True only when the member's own day row for that date holds a night's sleep or HRV, from any tracker (Garmin,
+   Apple Health, Oura, WHOOP...). Steps or stress alone don't count: they arrive all day and say nothing about last night. */
+function sleepLanded(dev, date){
+  const d = dev && dev[date]; return !!d && ((d.sleep_h != null && d.sleep_h > 0) || (d.hrv != null && d.hrv > 0));
+}
 function stressNudge(t, usualAvg, readinessLevel){
   if (!t) return null;
   const high = (t.high_s || 0) / 60, avg = t.avg, q = String(t.qualifier || "").toLowerCase();
@@ -1649,5 +1655,5 @@ function activityCsv(acts, lifts, gear){
   return "﻿" + [CSV_COLS].concat(rows, lrows).map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-root.HP = {frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);

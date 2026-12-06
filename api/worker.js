@@ -466,8 +466,10 @@ const gDate = (sec, off) => new Date(((sec || 0) + (off || 0)) * 1000).toISOStri
    Unless the post carries our own secret (GARMIN_PUSH_SECRET, an optional extra, see below), nothing in its body is stored.
    We take only the Garmin user ids out of it, keep the ones that belong to a member who linked Garmin, and ask Garmin's
    own API for that member's recent data with the token we hold for them (the callbackURL Garmin sends is used only when
-   it points at Garmin's API host and a summary path). A forged post can therefore write nothing into an account; at worst
-   it makes one throttled call to Garmin for a real member. Every outcome answers 200 so Garmin never retries a post we
+   it points at Garmin's API host and a summary path). Dec 6: our Garmin app is set to push full data, not pings, so a
+   summary record with no callbackURL that names a linked member's opaque Garmin user id is stored as sent (see
+   garminPing); a forger would need that id, which never leaves our database. Deregistrations and permission changes
+   are still confirmed with Garmin before anything changes. Every outcome answers 200 so Garmin never retries a post we
    chose to ignore (bad JSON 400 and oversize 413 only ever come from a forger).
    Optional hardening, no code change needed: set the Worker secret GARMIN_PUSH_SECRET (16+ characters) and add
    "?k=<that secret>" to each endpoint URL in the Garmin developer portal. Posts that carry it are trusted as before
@@ -523,6 +525,13 @@ async function garminPing(env, data){
     // before GARMIN_PUSH_SECRET is set: a record that carries this member's own Garmin access token (only Garmin and we know it)
     // is a real push and is stored as it always was; anything else only asks us to look
     if (typeof x.userAccessToken === "string" && x.userAccessToken && safeEqual(x.userAccessToken, String(l.access_token || ""))){ keep(k, x); continue; }
+    // Dec 6 (Garmin data stopped for every member on Dec 3): our Garmin app is set to PUSH, so Garmin's posts carry the
+    // data itself and no callbackURL, and the token-less pull we sent instead is always refused (400 "missing token").
+    // A record with no callbackURL that names a linked member's Garmin user id (an opaque id that only Garmin and we
+    // hold; it is never shown to anyone or sent anywhere) is stored as Garmin pushed it, as before Dec 3. Deregistrations
+    // and permission changes are still confirmed with Garmin, a record for an id nobody linked is ignored, and setting
+    // GARMIN_PUSH_SECRET (see above) turns this off: then only a post carrying ?k=<secret> is stored.
+    if (x.callbackURL == null){ keep(k, x); continue; }
     if (!want.get(id).get(k)) want.get(id).set(k, garminCallback(env, x.callbackURL, k) || "");
   }
   for (const [id, types] of want){
@@ -1354,8 +1363,13 @@ async function cron(env, ctx){
       const U = () => loadUser(env, id, L.date);
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
         const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date);
-          const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);      // a watch sends the numbers: no survey to fill in
-          await pushTo(env, id, watch ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
+          // Dec 6 (Matthew: "I got a notification this morning that my readiness and sleep were in, but nothing is synced"):
+          // "are in" only when last night's sleep or HRV is really saved for today, from any tracker. Any data in the last
+          // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
+          const landed = HP.sleepLanded(u.dev, L.date);
+          const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);
+          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
+            : watch ? {title: "Good morning", body: "Today: " + sessionsText(u, L.date, fbk) + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date}
             : {title: "Morning check-in · 20 seconds", body: "Today: " + sessionsText(u, L.date, fbk) + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date}); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
