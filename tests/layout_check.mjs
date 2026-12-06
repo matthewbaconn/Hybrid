@@ -45,7 +45,7 @@ const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")],
 
 // everything the checks look at, measured in the page
 const measure = p => p.evaluate(() => {
-  const W = innerWidth, H = innerHeight, out = {side: [], overlap: [], clip: [], small: [], room: null, scrollW: document.scrollingElement.scrollWidth};
+  const W = innerWidth, H = innerHeight, out = {side: [], overlap: [], clip: [], small: [], flush: [], room: null, scrollW: document.scrollingElement.scrollWidth};
   const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0.05 && !el.closest(".vh, .sr-only, [aria-hidden=\"true\"], [hidden], .sheet, .back, .toast"); };
   const name = el => (el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + " \"" + (el.textContent || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 34) + "\"");
   const scroller = el => { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement){ const ox = getComputedStyle(e).overflowX; if (ox === "auto" || ox === "scroll") return true; } return false; };
@@ -76,6 +76,17 @@ const measure = p => p.evaluate(() => {
       break;
     }
   }
+  // 6. text pressed against the edge of a filled box (a card or panel with its own background and no inside room)
+  for (const el of all){
+    if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+    const r = el.getBoundingClientRect();
+    for (let e = el.parentElement; e && e.id !== "app" && !e.classList.contains("view"); e = e.parentElement){
+      const bg = getComputedStyle(e).backgroundColor; if (!bg || bg === "transparent" || /rgba\(.*,\s*0\)$/.test(bg)) continue;
+      const q = e.getBoundingClientRect(); if (q.width < 140 || q.width > W - 8) break;
+      if (r.left - q.left < 4) out.flush.push(name(el) + " touches the edge of " + name(e) + " (" + Math.round(r.left - q.left) + "px in)");
+      break;
+    }
+  }
   // 5. tap targets on a phone
   if (W < 500) for (const el of all){ if (!el.matches("button, [role=button], a[href], [data-act]") || el.closest("p, .sub, .dsub, .lede")) continue; const r = el.getBoundingClientRect(); if (r.height < 24 && r.width < 200) out.small.push(name(el) + " " + Math.round(r.height) + "px"); }
   // 4. room at the end: the last thing in the view clears the coach bar and the tab bar when scrolled to the bottom
@@ -93,10 +104,11 @@ for (const view of ["phone", "desktop"]) for (const theme of [null, "light"]){
     const m = await measure(S.p);
     await S.p.evaluate(() => scrollTo(0, document.scrollingElement.scrollHeight)); await S.p.waitForTimeout(250);
     const e = await measure(S.p);
-    const side = uniq([...m.side, ...e.side]), over = uniq([...m.overlap, ...e.overlap]), clip = uniq([...m.clip, ...e.clip]), small = uniq([...m.small, ...e.small]);
+    const side = uniq([...m.side, ...e.side]), over = uniq([...m.overlap, ...e.overlap]), clip = uniq([...m.clip, ...e.clip]), small = uniq([...m.small, ...e.small]), flush = uniq([...m.flush, ...e.flush]);
     t(m.scrollW <= VIEWS[view].viewport.width + 1 && !side.length, tag + ", " + nm + ": nothing sticks out past the edge", "page " + m.scrollW + " wide; " + side.slice(0, 6).join(" | "));
     t(!over.length, tag + ", " + nm + ": no rows or cards on top of each other", over.slice(0, 6).join(" | "));
     t(!clip.length, tag + ", " + nm + ": no text cut off by its card", clip.slice(0, 6).join(" | "));
+    t(!flush.length, tag + ", " + nm + ": no text pressed against the edge of its card", flush.slice(0, 6).join(" | "));
     if (view === "phone") t(!small.length, tag + ", " + nm + ": tap targets at least 24 px tall", small.slice(0, 6).join(" | "));
     if (e.room && e.room.atEnd) t(e.room.lastBottom <= e.room.barTop - 4, tag + ", " + nm + ": the end of the screen scrolls clear of the bars", "last content ends at " + e.room.lastBottom + ", bars start at " + e.room.barTop);
   }
