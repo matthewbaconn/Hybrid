@@ -1844,7 +1844,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .tabbar [hidden]{display:none!important}
 .tabbar [data-tab="food"]{--tabc:var(--easy)}
 .tabbar button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}
-/* header buttons, More and Settings (Matthew, Dec 6: make them look like header chrome, not like the cards). HDR_STYLE picks one. */
+/* header buttons, More and Settings (Matthew, Dec 6: make them look like header chrome, not like the cards).  Bare icons, no box. */
 .hdr-act{margin-left:auto;display:flex;align-items:center;flex:none;position:relative}
 .getapp + .hdr-act{margin-left:12px}
 .hdr-act button{position:relative;border:0;background:none;color:var(--d-t2,#8E8E93);display:grid;place-items:center;min-width:44px;height:44px;padding:0;-webkit-tap-highlight-color:transparent;transition:background-color .18s ease,color .18s ease}
@@ -1852,18 +1852,10 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .hdr-act button:active{transform:none;opacity:1;background:rgba(255,255,255,.1)}
 .hdr-act button[aria-current="page"]{color:var(--ink)}
 .hdr-act button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-.hdr-capsule{height:44px;border-radius:999px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.11);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);padding:0 3px}
-.hdr-capsule button{min-width:46px;border-radius:999px}
-.hdr-capsule button + button::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:1px;background:rgba(255,255,255,.14)}
-.hdr-capsule button:active{background:none}
-.hdr-capsule button::after{content:"";position:absolute;inset:4px 2px;border-radius:999px;background:transparent;transition:background-color .18s ease;pointer-events:none}
-.hdr-capsule button:active::after{background:rgba(255,255,255,.1)}
-.hdr-capsule .hdr-more[aria-current="page"]{color:var(--d-tint,#E8545A)}
-.hdr-capsule .hdr-more[aria-current="page"]::after{background:rgba(190,56,62,.16)}
-.hdr-bare{margin-right:-8px}
-.hdr-bare button{border-radius:50%;width:44px}
-.hdr-bare .ic{width:22px;height:22px;stroke-width:1.7}
-.hdr-bare .hdr-more[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+.hdr-act{margin-right:-8px}
+.hdr-act button{border-radius:50%;width:44px}
+.hdr-act .ic{width:22px;height:22px;stroke-width:1.7}
+.hdr-act .hdr-more[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
 .fd-s{display:grid;gap:8px}
 .fd-s > .gh,.mgrp > .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .fd-box{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);overflow:hidden}
@@ -2218,9 +2210,7 @@ if (resetCode && API){ token = null; loading = false; authv = {view: "reset", co
 addEventListener("hashchange", () => { if (/^#reset=[a-f0-9]{64}$/.test(location.hash)) location.reload(); });
 let S = API ? {} : (store.get() || {});
 let plan = S.profile ? buildPlan(S.profile) : null;
-/* Tab bar (Dec 6, Matthew picked five tabs): Plan, Food, Today dead centre, Progress, Activities. More sits in the header beside the gear.
-   HDR_STYLE is temporary, for choosing the look of those two header buttons: "capsule" (one slim glass pill) or "bare" (two plain icons). */
-const HDR_STYLE = "capsule";
+/* Tab bar (Dec 6, Matthew picked five tabs): Plan, Food, Today dead centre, Progress, Activities. More is the ••• button in the header beside the gear. */
 let tab = "today", wkSel = null, setup = null, toastT = null, scr = null;
 const done = S.done || {};
 let foodReady = false;      // the account's food log has arrived (the Food tab shows placeholder shapes until then)
@@ -4372,7 +4362,7 @@ function openInstall(){
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' + (mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp">' + ic("download") + '<span>Get app</span></button>' : '') +
-    (plan ? '<div class="hdr-act hdr-' + HDR_STYLE + '"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>';
+    (plan ? '<div class="hdr-act"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>';
 }
 function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= addDays(w.start, 6)); }
 function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks[wi].days[dow(date)]; }
@@ -6391,7 +6381,7 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-06.2";
 const NEWS = [
-  ["fork", "Food has its own tab", "Tap Food in the bar to see what you ate, how many calories and macros are left, and each day of the last week. Add a meal with a photo, a few words or a barcode, and open meal prep and your grocery list from there.", "food", null, "2026-12-06.2"],
+  ["fork", "Food has its own tab", "Tap Food in the bar (More is now the ••• at the top, next to settings) to see what you ate, how many calories and macros are left, and each day of the last week. Add a meal with a photo, a few words or a barcode, and open meal prep and your grocery list from there.", "food", null, "2026-12-06.2"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
   ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
   ["swap", "Smoother everywhere", "Pull any card down to close it. Moved a workout by mistake? Tap Undo. No signal on a trail or in the gym? Your changes wait on your phone and sync on their own.", null, null, "2026-12-05.5"],
