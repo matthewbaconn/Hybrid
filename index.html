@@ -1842,6 +1842,64 @@ button,[role="button"],.card[data-act],.actc,.dr,.dqt,.dtile,.dcd,.scard,.srow,.
 button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:active,.dqt:active,.dtile:active,.dcd:active,.scard:active,.srow:active,.tl:active,.pc[data-act]:active,.hub-hero:active,.sd:active,.tabbar button:active{transform:scale(.98);opacity:.85}
 @media (hover:none){button:hover,[role="button"]:hover,.card[data-act]:hover,.actc:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}.view.nav-fade,.sheet,.back{animation:none}button,[role="button"],.card[data-act],.actc,.dr,.dqt,.dtile,.dcd,.scard,.srow,.tl,.pc[data-act],.hub-hero,.sd,.tabbar button{transition:none}button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:active,.dqt:active,.dtile:active,.dcd:active,.scard:active,.srow:active,.tl:active,.pc[data-act]:active,.hub-hero:active,.sd:active,.tabbar button:active{transform:none}}
+/* ===== Food tab and the six-slot tab bar (Dec 6) ===== */
+.tabbar[data-n="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabbar [hidden]{display:none!important}
+.tabbar [data-tab="food"]{--tabc:var(--easy)}
+.tabbar button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}
+@media (max-width:359px){.tabbar[data-n="6"] button{font-size:10px;letter-spacing:-.02em}.tabbar[data-n="6"] .tb-today .ic{padding:7px 11px}}
+.top .hmore{margin-left:auto}.top .hmore + .iconbtn{margin-left:0}.top .hmore .ic{width:20px;height:20px}.top .hmore[aria-current="page"]{color:var(--ink)}
+.fd-s{display:grid;gap:8px}
+.fd-s > .gh,.mgrp > .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.fd-box{background:var(--d-surf);border-radius:14px;box-shadow:inset 0 0 0 1px var(--d-hi);overflow:hidden}
+.fd-in{padding:16px;display:grid;gap:16px}
+.fd-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:6px 4px}
+.fd-d{display:grid;justify-items:center;align-content:center;gap:7px;min-height:68px;padding:8px 0;border:0;border-radius:10px;background:none;color:var(--d-t2);font:500 11px/1 var(--f-body);min-width:0}
+.fd-d span{max-width:100%;overflow:hidden;white-space:nowrap}
+.fd-d b{font:600 15px/1 var(--f-num);color:var(--ink)}
+.fd-d .t{position:relative;display:block;width:6px;height:26px;border-radius:3px;background:var(--d-surf2);overflow:hidden}
+.fd-d .t i{position:absolute;left:0;right:0;bottom:0;background:var(--d-t2);border-radius:3px}
+.fd-d[aria-pressed="true"]{background:var(--ink);color:#0A0B0F}.fd-d[aria-pressed="true"] b{color:#0A0B0F}.fd-d[aria-pressed="true"] .t{background:rgba(10,11,15,.16)}.fd-d[aria-pressed="true"] .t i{background:#0A0B0F}
+.fd-top{display:flex;align-items:center;gap:20px}
+.fd-ring{position:relative;width:116px;height:116px;flex:none}
+.fd-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.fd-ring circle{fill:none;stroke-width:9}
+.fd-ring .tr{stroke:var(--d-surf2)}.fd-ring .pg{stroke:var(--ink);stroke-linecap:round;transition:stroke-dashoffset .5s cubic-bezier(.2,.8,.3,1)}.fd-ring .pg.ov{stroke:var(--st-warn)}
+.fd-ring .mid{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:2px;text-align:center}
+.fd-ring .mid b{font:700 28px/30px var(--f-num);letter-spacing:-.5px;color:var(--ink)}
+.fd-ring .mid span{font:500 12px/16px var(--f-body);color:var(--d-t2)}
+.fd-side{flex:1;min-width:0;display:grid;gap:14px}
+.fd-st span{display:block;font:500 13px/18px var(--f-body);color:var(--d-t2)}
+.fd-st b{display:block;font:700 24px/28px var(--f-num);letter-spacing:-.3px;color:var(--ink)}
+.fd-st b small{font:500 13px/18px var(--f-body);color:var(--d-t2);margin-left:4px;letter-spacing:0}
+.fd-box .macs .mac i,.fd-box .mac .bar i,.fd-box .bar i{background:var(--ink)}
+.fd-box .bar{background:var(--d-surf2)}
+.fd-tl{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:.5px solid var(--d-sep);font:500 15px/20px var(--f-body);color:var(--ink)}
+.fd-tl .ic{width:20px;height:20px;color:var(--d-t2);flex:none}.fd-tl span{flex:1;min-width:0}
+.fd-add{display:flex;align-items:center;justify-content:center;gap:8px}.fd-add .ic{width:20px;height:20px}
+.fd-r{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 2px 6px 16px;position:relative}
+.fd-r + .fd-r:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
+.fd-n{flex:1;min-width:0}
+.fd-n b{display:block;font:500 17px/22px var(--f-body);letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-n span{display:block;font:400 13px/18px var(--f-body);color:var(--d-t2)}
+.fd-c,.srow .fd-c{flex:none;font:600 17px/22px var(--f-num);color:var(--ink);margin:0}
+.fd-x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--d-t2);display:grid;place-items:center;padding:0}
+.fd-empty{padding:24px 16px;display:grid;justify-items:center;text-align:center;gap:6px}
+.fd-empty .ic{width:26px;height:26px;color:var(--d-t2)}.fd-empty b{font:600 17px/22px var(--f-body);letter-spacing:-.3px}.fd-empty span{font:400 15px/20px var(--f-body);color:var(--d-t2);max-width:30ch}
+.fd-ar{display:grid;gap:10px;padding:14px 16px;position:relative}
+.fd-ar + .fd-ar:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
+.fd-ar .h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:500 17px/22px var(--f-body);letter-spacing:-.3px}
+.fd-ar .h b{font:700 20px/24px var(--f-num);color:var(--ink);text-align:right}.fd-ar .h b small{font:500 13px/18px var(--f-body);color:var(--d-t2)}
+.fd-ar .bar{height:5px}
+.fd-fine{margin:0;padding:0 16px;font:400 13px/18px var(--f-body);color:var(--d-t2)}
+.fd-in .skc{padding:0}
+.sheet.fadd{gap:14px}
+.fa-hd{display:flex;align-items:center;gap:10px}.fa-hd .iconbtn{margin:0;width:36px;height:36px;border-radius:50%;color:var(--ink)}.fa-hd .iconbtn .chev{width:18px;height:18px}
+.fa-hd h2{flex:1;min-width:0;font:700 22px/28px var(--f-display);letter-spacing:-.5px;display:flex;flex-direction:column}.fa-hd h2 small{font:500 13px/18px var(--f-body);color:var(--d-t2);letter-spacing:0}
+.fa-meal{display:flex;align-items:center;gap:12px;font:500 15px/20px var(--f-body);color:var(--d-t2)}.fa-meal select{flex:1;min-width:0}
+.sheet.fadd .slist{background:var(--d-surf2)}
+.fa-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.sheet.fadd .srow > div{flex:1;min-width:0}
 /*ENDALLCSS*/
 /* Type (Dec 5): titles and big figures (20px and up) use the condensed cut, like a race bib; body text stays at normal width.
    Instrument Sans for words, Archivo (the MILESET wordmark's face) for figures. The font shorthand resets width, so it is set here. */
@@ -1993,6 +2051,7 @@ html[data-theme="light"] .tc.hero{background:none}
   <button type="button" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
   <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
   <button type="button" data-tab="today" class="tb-today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Today</span></button>
+  <button type="button" data-tab="food"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>Food</span></button>
   <button type="button" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>
   <button type="button" data-tab="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
 </nav>
@@ -2145,8 +2204,13 @@ if (resetCode && API){ token = null; loading = false; authv = {view: "reset", co
 addEventListener("hashchange", () => { if (/^#reset=[a-f0-9]{64}$/.test(location.hash)) location.reload(); });
 let S = API ? {} : (store.get() || {});
 let plan = S.profile ? buildPlan(S.profile) : null;
+/* Tab bar layout (Dec 6, Matthew: "show me how a 6th tab would look"): ONE switch.
+   "six"  = Plan, Activities, Today, Food, Progress, More
+   "five" = Plan, Food, Today, Progress, Activities in the bar, Today dead centre; More is the button beside the gear in the header */
+const TAB_LAYOUT = "six";
 let tab = "today", wkSel = null, setup = null, toastT = null, scr = null;
 const done = S.done || {};
+let foodReady = false;      // the account's food log has arrived (the Food tab shows placeholder shapes until then)
 const food = S.food || {};      // date -> [{id, meal, name, cal, protein, carbs, fat}]
 const save = () => { if (mode === "local") store.set({profile: plan ? plan.profile : null, done, food, checkins, weights, acts, lifts: liftLog}); };
 const clearObj = o => { for (const k in o) delete o[k]; };
@@ -2235,7 +2299,7 @@ async function api(method, path, data){
 function loadAccount(j){
   me = j.user; mode = "account"; clearObj(done); clearObj(food);
   (j.done || []).forEach(k => done[k] = 1);
-  (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x));
+  (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x)); foodReady = true;
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = j.strava || strava; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
@@ -3723,6 +3787,105 @@ function foodCard(inner){
   return inner ? '<div class="food-in">' + top + '</div>' : '<section class="card" style="--tone:var(--long)">' + top + '</section>';
 }
 
+/* ============ Food tab (Dec 6, Matthew: "show me how a 6th tab would look. build it similar to the other tabs") ============
+   Everything the member has eaten and all their food tools in one place. It reads the same food log, targets and plan as the
+   Fuel screen (fuelFor, eaten, addFood, the delete path, the photo / describe / barcode flows); nothing new is stored or sent.
+   fdate is the day being looked at, shared with the Fuel screen. The add choices live in a sheet (openFoodAdd). */
+let fsh = null, foodFrom = false;   // fsh: the add sheet {view, n}; foodFrom: Meal prep or Race fueling was opened from this tab, so Back returns here
+const upOf = s => s === "meals" && foodFrom ? null : SCR_UP[s] || null;
+const MEAL_H = {Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snacks"};
+const D_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const D_NEXT = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
+function foodDayWord(date){ const k = daysBetween(date, TODAY); return k === 0 ? "Today" : k === 1 ? "Yesterday" : DAYF[dow(date)] + ", " + fmtD(date); }
+// what training does to this day's target: "Long run day · +480 cal" (planned burn until a workout is logged, then the real one)
+function foodTrainLine(date){
+  const day = dayOf(date); if (!day) return null;
+  const f = fuelFor(plan.profile, day, date), add = f.logged ? f.train : f.planned, names = [...new Set(day.sessions.map(s => TYPE[s.type] || "Workout"))];
+  if (!names.length && !f.logged) return {t: "Rest day · base target, no training added", ic: "moon"};
+  const lead = names.length ? names.join(" + ") + " day" : "Workout logged";
+  return {t: lead + (add > 0 ? " · +" + comma(add) + " cal" : " · no change to your target"), ic: "run"};
+}
+function recentFoods(){
+  const seen = new Set(), out = [];
+  Object.keys(food).sort().reverse().forEach(d => (food[d] || []).slice().reverse().forEach(x => { const k = String(x.name).toLowerCase(); if (!seen.has(k) && out.length < 8 && n0(x.cal) > 0){ seen.add(k); out.push(x); } }));
+  return out;
+}
+function renderFood(){
+  const p = plan.profile, sel = fdate > TODAY ? TODAY : fdate, ready = mode !== "account" || foodReady;
+  const f = fuelFor(p, dayOf(sel), sel), e = eaten(sel), left = f.cal - e.cal, over = left < 0, list = food[sel] || [];
+  const pc = (a, b) => b ? Math.min(100, a / b * 100) : 0;
+  const mac = (k, a, b) => '<div class="mac"><span>' + k + '</span><b>' + a + '<small> / ' + b + ' g</small></b><div class="bar" role="img" aria-label="' + k + ' ' + a + ' of ' + b + ' grams"><i style="width:' + pc(a, b) + '%"></i></div></div>';
+  // the 7-day strip: tap a day to see its meals; the bar is how much of that day's target was eaten
+  const d7 = Array.from({length: 7}, (_, i) => addDays(TODAY, i - 6));
+  const strip = '<div class="fd-box"><div class="fd-strip" role="group" aria-label="Last 7 days">' + d7.map(d => {
+    const ed = eaten(d), tg = fuelFor(p, dayOf(d), d).cal, w = (food[d] || []).length ? pc(ed.cal, tg) : 0;
+    return '<button class="fd-d" type="button" data-act="fpick" data-date="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' + DAYF[dow(d)] + ', ' + fmtD(d) + ': ' + (ed.cal ? comma(ed.cal) + ' of ' + comma(tg) + ' calories' : 'nothing logged') + '"><span>' + (d === TODAY ? 'Today' : DAYS[dow(d)]) + '</span><i class="t" aria-hidden="true"><i style="height:' + Math.max(w ? 8 : 0, w) + '%"></i></i><b>' + +d.slice(8) + '</b></button>';
+  }).join("") + '</div></div>';
+  const R = 49, C = 2 * Math.PI * R, tl = foodTrainLine(sel);
+  const ring = '<div class="fd-ring" role="img" aria-label="' + comma(Math.abs(left)) + (over ? ' calories over' : ' calories left') + ' of ' + comma(f.cal) + '"><svg viewBox="0 0 116 116" aria-hidden="true"><circle class="tr" cx="58" cy="58" r="' + R + '"/><circle class="pg' + (over ? ' ov' : '') + '" cx="58" cy="58" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pc(e.cal, f.cal) / 100)).toFixed(1) + '"/></svg><div class="mid"><b>' + comma(Math.abs(left)) + '</b><span>' + (over ? 'cal over' : 'cal left') + '</span></div></div>';
+  const dayBox = '<div class="fd-box"><div class="fd-in"><div class="fd-top">' + ring + '<div class="fd-side"><div class="fd-st"><span>Eaten</span><b>' + comma(e.cal) + '<small>cal</small></b></div><div class="fd-st"><span>Target</span><b>' + comma(f.cal) + '<small>cal</small></b></div></div></div>' +
+    '<div class="macs">' + mac("Protein", e.protein, f.pro) + mac("Carbs", e.carbs, f.carb) + mac("Fat", e.fat, f.fat) + '</div></div>' +
+    (tl ? '<div class="fd-tl">' + ic(tl.ic) + '<span>' + esc(tl.t) + '</span></div>' : '') + '</div>';
+  // meals
+  let meals = '';
+  if (!ready) meals = '<section class="fd-s"><div class="fd-box fd-in">' + skBox("Loading your food", 3, true) + '</div></section>';
+  else if (!list.length) meals = '<section class="fd-s"><div class="fd-box fd-empty">' + ic("fork") + '<b>Nothing logged ' + (sel === TODAY ? 'today' : 'this day') + '</b><span>' + (sel === TODAY ? 'Add a meal with a photo, a few words or a barcode, and your calories left update.' : 'Tap Add food to log what you ate that day.') + '</span></div></section>';
+  else MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
+    meals += '<section class="fd-s"><h3 class="gh"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></h3><div class="fd-box">' + xs.map(x => '<div class="fd-r"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join("") + '</div></section>'; });
+  // 7-day average of the days with food logged, against those days' targets
+  const lg = d7.filter(d => (food[d] || []).length), n = lg.length;
+  let avg;
+  if (!n) avg = '<div class="fd-box fd-empty">' + ic("bars") + '<b>No days logged yet</b><span>Log a few days and your 7-day average shows up here.</span></div>';
+  else {
+    const ac = Math.round(lg.reduce((t, d) => t + eaten(d).cal, 0) / n), ap = Math.round(lg.reduce((t, d) => t + eaten(d).protein, 0) / n);
+    const tc = Math.round(lg.reduce((t, d) => t + fuelFor(p, dayOf(d), d).cal, 0) / n / 10) * 10, tp = Math.round(lg.reduce((t, d) => t + fuelFor(p, dayOf(d), d).pro, 0) / n);
+    const row = (k, a, b, u) => '<div class="fd-ar"><div class="h"><span>' + k + '</span><b>' + comma(a) + '<small> of ' + comma(b) + u + '</small></b></div><div class="bar" role="img" aria-label="' + k + ' average ' + a + ' of ' + b + '"><i style="width:' + pc(a, b) + '%"></i></div></div>';
+    avg = '<div class="fd-box">' + row("Calories", ac, tc, " cal") + row("Protein", ap, tp, " g") + '</div><p class="fd-fine">Average of the ' + n + (n === 1 ? ' day' : ' days') + ' you logged, out of the last 7. Estimates, not medical advice.</p>';
+  }
+  const card = (scrTo, title, sub, icon) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
+  const ahead = card("meals", "Meal prep", mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list", "The shopping list for your meal prep", "check") +
+    (plan.raceDate ? card("fuelplan", "Race fueling", "Carbs, fluid and sodium per hour", "bolt") : "");
+  return '<div class="ttl-b"><h2 class="sec-t">Food</h2><p class="tsub">What you\'ve eaten, and what\'s next</p></div>' +
+    '<section class="fd-s"><h3 class="gh"><span>Last 7 days</span></h3>' + strip + '</section>' +
+    '<section class="fd-s"><h3 class="gh"><span>' + esc(foodDayWord(sel)) + '</span></h3>' + dayBox + '</section>' +
+    '<button class="btn primary block fd-add" type="button" data-act="faddopen">' + ic("plus") + '<span>Add food</span></button>' + meals +
+    '<section class="fd-s"><h3 class="gh"><span>7-day average</span></h3>' + avg + '</section>' +
+    '<section class="mgrp"><h3 class="gh">Plan ahead</h3><div class="scards">' + ahead + '</div></section>';
+}
+/* The add sheet: photo, describe, scan a barcode, recent foods, or type the numbers. The photo, describe, barcode and manual
+   handlers are the Fuel screen's own (same element ids); this just lays them out in a sheet and closes it once a food is added. */
+function openFoodAdd(){
+  closeMenu(); bc = null; fsh = {view: fs.photo ? "describe" : "menu", n: (food[fdate] || []).length};
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet fadd" role="dialog" aria-modal="true" aria-labelledby="fa-h"></div>';
+  document.body.appendChild(b); foodSheetRender();
+}
+function foodSheetRender(){
+  const el = $(".sheet.fadd"); if (!el || !fsh) return;
+  if ((food[fdate] || []).length > fsh.n){ closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + "."); return; }
+  const ai = aiOn() && aiSt.on, meal = fs.meal || mealNow();
+  if (bc && fsh.view !== "barcode") fsh.view = "barcode"; else if (!bc && fsh.view === "barcode") fsh.view = "menu";
+  if (fsh.view === "menu" && fs.photo) fsh.view = "describe";
+  const v = fsh.view, row = (icon, t, s, act, val) => '<button class="srow" type="button" data-act="' + act + '" data-v="' + val + '">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '</button>';
+  const file = (icon, t, s, id, cap) => '<label class="srow fa-file">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '<input type="file" id="' + id + '" accept="image/*"' + (cap ? ' capture="environment"' : '') + ' aria-label="' + t + '"></label>';
+  const rec = recentFoods();
+  const manual = '<div class="manual"><label class="nm">Food<input id="m-name" placeholder="Chicken burrito bowl"></label>' + ['cal:Calories', 'protein:Protein g', 'carbs:Carbs g', 'fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div><button class="btn primary block" type="button" data-act="fsave">Save food</button>';
+  let body = '';
+  if (v === "menu") body = '<div class="slist">' + (ai ? file("camera", "Photo", "Snap your plate and Mileset reads it", "food-photo", false) + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
+    file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
+    (ai ? '<p class="fine">Photo and text reads are estimates and can be off. Check the label when you can.</p>' : mode === "account" ? '<p class="fine">The AI coach is off in Settings, so photo and text reads are hidden.</p>' : mode === "sample" ? '<p class="fine">Create an account to log food with a photo. Sample entries aren\'t saved.</p>' : '');
+  else if (v === "describe") body = '<div class="fform"><textarea id="food-text" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
+    (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
+    '<div class="fbtns"><label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label><button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : 'Add food') + '</button></div>' +
+    '<p class="err" role="alert">' + esc(fs.err) + '</p>' + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') + '</div>';
+  else if (v === "barcode") body = '<div class="bcwrap">' + barcodeHtml() + '</div>';
+  else if (v === "recent") body = '<div class="slist">' + rec.map((x, i) => '<button class="srow" type="button" data-act="frecent" data-i="' + i + '"><div><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span></button>').join("") + '</div>';
+  else body = '<div class="fform">' + manual + '<p class="err" role="alert">' + esc(fs.err) + '</p></div>';
+  el.innerHTML = '<div class="fa-hd">' + (v !== "menu" ? '<button class="iconbtn" type="button" data-act="fsv" data-v="menu" aria-label="Back to the add choices"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' : '') +
+    '<h2 id="fa-h">Add food<small>' + esc(foodDayWord(fdate)) + '</small></h2><button class="iconbtn" type="button" data-act="close" aria-label="Close">' + D_X + '</button></div>' +
+    '<label class="fa-meal"><span>Meal</span><select id="food-meal">' + MEALS.map(m => '<option value="' + m + '"' + (m === meal ? ' selected' : '') + '>' + MEAL_H[m].replace("Snacks", "Snack") + '</option>').join("") + '</select></label>' + body;
+}
+
 /* ============ race search (worldwide, via the server's web search) ============ */
 let rsv = null;
 const SPORT_NAME = {"5k": "5K", "10k": "10K", half: "Half marathon", marathon: "Marathon", "50k": "Trail / ultra", hyrox: "HYROX", tri_sprint: "Sprint tri", tri_olympic: "Olympic tri", tri_half: "70.3", tri_full: "140.6", swim: "Swim", bike: "Cycling", other: "Race"};
@@ -4166,6 +4329,11 @@ const dayType = day => { const t = day.sessions.map(s => s.type); return t.inclu
 
 /* ============ rendering ============ */
 const app = $("#app"), bar = $("#tabbar");
+(function(){   // lay the tab bar out the way TAB_LAYOUT says: the order, and whether More has a slot
+  const by = k => bar.querySelector('[data-tab="' + k + '"]'), five = TAB_LAYOUT === "five";
+  (five ? ["plan", "food", "today", "training", "activities"] : ["plan", "activities", "today", "food", "training", "more"]).forEach(k => bar.appendChild(by(k)));
+  by("more").hidden = five; bar.dataset.n = five ? "5" : "6";
+})();
 /* ---------- install to home screen ----------
    Android/Chrome: a real one-tap install (beforeinstallprompt). iPhone: Safari can't be prompted by a
    website, so the card walks people through Share → Add to Home Screen. Hidden once installed, on
@@ -4196,6 +4364,7 @@ function openInstall(){
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' + (mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp">' + ic("download") + '<span>Get app</span></button>' : '') +
+    (plan && TAB_LAYOUT === "five" ? '<button class="iconbtn hmore" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>' : '') +
     (plan ? '<button class="iconbtn" type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button>' : '') + '</header>';
 }
 function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= addDays(w.start, 6)); }
@@ -5650,11 +5819,12 @@ function render(){
   bar.querySelectorAll("[data-tab]").forEach(b => b.dataset.tab === (tab === "recovery" ? "training" : tab) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   if (scr && !SCR_T[scr]) scr = null;
   const keepMaps = {}; app.querySelectorAll(".amap[data-map]").forEach(e => { if (e._map) keepMaps[e.dataset.map + "|" + (e.dataset.big || "")] = e; });   // reuse live maps: no flash, no re-download
-  app.innerHTML = (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "activities" ? renderActivities() : renderToday()) + '</div>';
+  app.innerHTML = (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>';
   { const tp = app.querySelector(".wrap > .top, #app > .top"); if (tp) document.documentElement.style.setProperty("--toph", tp.offsetHeight + "px"); }
   app.querySelectorAll(".amap[data-map]").forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && app.querySelector(".amap[data-map]")) mountMaps();
   countUp(); fitEffort();
+  if (fsh) foodSheetRender();   // the Food tab's add sheet follows the food state (photo read, barcode result, food added)
   app.querySelectorAll(".afilt").forEach(r => { const f = () => { r.classList.toggle("more", r.scrollWidth > r.clientWidth + 1); r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2); }; f(); r.onscroll = f; });
 }
 /* Effort bar labels: the first sits flush left, the last flush right, the rest centred under their block. Where two would
@@ -6027,7 +6197,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "176";
+const APP_VERSION = "178";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6212,8 +6382,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-05.7";
+const NEW_ID = "2026-12-06.2";
 const NEWS = [
+  ["fork", "Food has its own tab", "Tap Food in the bar to see what you ate, how many calories and macros are left, and each day of the last week. Add a meal with a photo, a few words or a barcode, and open meal prep and your grocery list from there.", "food", null, "2026-12-06.2"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
   ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
   ["swap", "Smoother everywhere", "Pull any card down to close it. Moved a workout by mistake? Tap Undo. No signal on a trail or in the gym? Your changes wait on your phone and sync on their own.", null, null, "2026-12-05.5"],
@@ -6416,7 +6587,7 @@ window.addEventListener("popstate", e => {
   sysBackAt = performance.now();
   if ($(".back")){ closeMenu(); if (scr || actSel) histPush(); return; }
   const b = document.querySelector('.scrbar [data-act="back"], [data-act="actback"]');
-  if (b){ const stay = b.dataset.act === "back" && !!SCR_UP[scr]; b.click(); if (stay) histPush(); return; }   // still a screen under this one: guard again
+  if (b){ const stay = b.dataset.act === "back" && !!upOf(scr); b.click(); if (stay) histPush(); return; }   // still a screen under this one: guard again
   try { history.back(); } catch(err){}                                   // nothing open: the phone's Back leaves, in one press
 });
 function go(s){
@@ -6679,11 +6850,11 @@ function setTab_(t, scroll, bar){
   let keep = null;
   if (bar && t !== from){ tabMem[from] = {scr: scr && !NO_KEEP.test(scr) ? scr : null, actSel, wkSel, y: window.scrollY}; keep = tabMem[t] || null; delete tabMem[t]; }
   else if (bar){ delete tabMem[t]; actSel = null; actName = null; wkSel = null; }   // tap the tab you are on: back to its top
-  scr = null;
-  if (!["today","plan","activities","recovery","training","more"].includes(t)) t = "today";
+  scr = null; foodFrom = false;
+  if (!["today","plan","activities","recovery","training","more","food"].includes(t)) t = "today";
   tab = t; if (t !== "plan") wkSel = null; if (t !== "activities"){ actSel = null; actName = null; }
   try { if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t); } catch(e){}
-  if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined) scr = keep.scr; if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
+  if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined){ scr = keep.scr; if (t === "food" && scr === "meals") foodFrom = true; } if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
   render(); if (keep){ const y = keep.y || 0; window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); } else if (scroll) window.scrollTo(0, 0);
   if (!keep && !reduceMotion && !document.documentElement.dataset.nav){ const v = app.querySelector(".view"); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
   if (toPlan && plan && !scroll){ const el = document.getElementById("d-" + TODAY); if (el && el.getBoundingClientRect().top > innerHeight * .6) requestAnimationFrame(() => el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"})); }
@@ -6998,7 +7169,7 @@ document.addEventListener("click", ev => {
   if (act === "ringsjump"){ closeMenu(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
   if (act === "rdyjump"){ const el = document.getElementById("d-ready"); if (el){ el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); } return; }
   if (act === "go"){ if (a.dataset.scr === "set-report" && reportView && reportView.sent) reportView = null; go(a.dataset.scr); return; }
-  if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = SCR_UP[scr] || null; if (scr === "set-report") reportView = null; go(up); return; }
+  if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; go(up); return; }
   if (act === "hlmake"){ api("POST", "/api/import-key").then(j => { healthKey = j.key; healthLink = {on: true, last_used: null}; go("set-health"); }).catch(e => toast(e.message)); return; }
   if (act === "rpsend"){
     const v = reportView; v.text = ($("#rp-text") || {}).value || "";
@@ -7166,12 +7337,17 @@ document.addEventListener("click", ev => {
     if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to disconnect"; return; }
     api("POST", "/api/strava/disconnect").then(() => { strava.connected = false; acts = acts.filter(x => x.source !== "strava"); render(); toast("Strava disconnected."); }).catch(e => toast(e.message)); return;
   }
+  if (act === "fpick"){ fdate = a.dataset.date > TODAY ? TODAY : a.dataset.date; fs.err = ""; fs.note = ""; render(); return; }
+  if (act === "faddopen"){ openFoodAdd(); return; }
+  if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; if (a.dataset.v === "manual") fs.manual = true; foodSheetRender(); return; }
+  if (act === "frecent"){ const x = recentFoods()[+a.dataset.i]; if (!x) return; addFood(fs.meal || mealNow(), [{name: x.name, cal: x.cal, protein: x.protein, carbs: x.carbs, fat: x.fat}]).then(() => render()).catch(e => toast(e.message)); return; }
+  if (act === "gofood"){ foodFrom = true; go(a.dataset.scr); return; }
   if (act === "fday"){ captureFood(); fdate = addDays(fdate, +a.dataset.dir); if (fdate > TODAY) fdate = TODAY; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "calics"){ addToCal(); return; }
   if (act === "nasknot"){ closeMenu(); return; }
   if (act === "naskapp"){ closeMenu(); openInstall(); return; }
   if (act === "wndone"){ wnSeen(); wnPill(false); return; }
-  if (act === "wngo"){ const to = a.dataset.to; wnSeen(); if (to === "progress" || to === "recovery" || to === "activities" || to === "plan"){ scr = null; actSel = null; tab = to === "progress" ? "training" : to; render(); window.scrollTo(0, 0); } else go(to); wnPill(true); return; }
+  if (act === "wngo"){ const to = a.dataset.to; wnSeen(); if (to === "progress" || to === "recovery" || to === "activities" || to === "plan" || to === "food"){ scr = null; actSel = null; tab = to === "progress" ? "training" : to; render(); window.scrollTo(0, 0); } else go(to); wnPill(true); return; }
   if (act === "wnback" || act === "wnopen"){ wnPill(false); whatsNew(true); return; }
   if (act === "naskyes"){ a.disabled = true; a.textContent = "One moment…"; pushOn().then(() => { closeMenu(); render(); toast("Notifications are on."); }).catch(e => { closeMenu(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "pushon"){ a.disabled = true; a.textContent = "One moment…"; pushOn().then(() => { render(); toast("Notifications are on."); }).catch(e => { a.disabled = false; a.textContent = "Turn on notifications"; toast(e.message || "Couldn't turn on notifications."); }); return; }
@@ -7360,7 +7536,7 @@ document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actNam
 document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); askSend(q ? q.value : ""); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
 window.addEventListener("hashchange", () => { const rc = recapHash(location.hash); if (rc){ if (!loading) recapOpen(rc); return; } if (location.hash.slice(1) === tab) return; if (!setup && plan) setTab(location.hash.slice(1), true); });
 
-tab = ["today","plan","activities","recovery","training","more"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
+tab = ["today","plan","activities","recovery","training","more","food"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 render();
 let upd = null; try { upd = JSON.parse(sessionStorage.getItem("hy-upd") || "null"); sessionStorage.removeItem("hy-upd"); } catch(e){}
 if (upd && Date.now() - upd.at < 30e3){
