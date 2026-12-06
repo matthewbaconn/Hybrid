@@ -304,7 +304,7 @@ footer a:hover{color:var(--ink)}
  <ol class="days go" id="days" aria-live="polite">
   <li class="day today" style="--i:0;--m:31;--c:var(--easy)"><div class="bar"><b>Easy run</b><span>3 mi</span></div><span class="dn">Mon</span></li>
   <li class="day" style="--i:1;--m:45;--c:var(--lift)"><div class="bar"><b>Lower body</b><span>45 min</span></div><span class="dn">Tue</span></li>
-  <li class="day" style="--i:2;--m:40;--c:var(--work)"><div class="bar"><b>6×400 m</b><span>40 min</span></div><span class="dn">Wed</span></li>
+  <li class="day" style="--i:2;--m:40;--c:var(--work)"><div class="bar"><b>6×400&nbsp;m</b><span>40 min</span></div><span class="dn">Wed</span></li>
   <li class="day" style="--i:3;--m:60;--c:var(--other)"><div class="bar"><b>Pickleball</b><span>counts</span></div><span class="dn">Thu</span></li>
   <li class="day rest" style="--i:4;--m:10"><div class="bar"><b>Rest</b></div><span class="dn">Fri</span></li>
   <li class="day" style="--i:5;--m:58;--c:var(--long)"><div class="bar"><b>Long run</b><span>5 mi</span></div><span class="dn">Sat</span></li>
@@ -335,7 +335,7 @@ footer a:hover{color:var(--ink)}
   </ul></div>
   <div class="group" style="--c:var(--work)"><h3 class="dot">HYROX and triathlon</h3><ul>
   <li><a href="https://app.milesetapp.com/?src=home-goal&amp;goal=hyrox&amp;go=plan">HYROX</a></li>
-  <li><a href="https://app.milesetapp.com/?src=home-goal&amp;goal=tri_sprint&amp;go=plan">Sprint and Olympic tri</a></li>
+  <li><a href="https://app.milesetapp.com/?src=home-goal&amp;goal=tri_sprint&amp;go=plan">Sprint and Olympic&nbsp;tri</a></li>
   <li><a href="https://app.milesetapp.com/?src=home-goal&amp;goal=tri_half&amp;go=plan">70.3 and 140.6</a></li>
   </ul></div>
   <div class="group" style="--c:var(--other)"><h3 class="dot">Swim and bike</h3><ul>
@@ -556,7 +556,7 @@ fetch("/founding/partners.json").then(function(r){ return r.ok ? r.json() : null
 /* Hero: the sample week follows the goal picked; the main button opens a plan for it. */
 (function(){
   var W = {
-    half: ["A sample week from a half marathon plan with two lifts and pickleball on Thursday.", [["Easy run","3 mi",31,"easy"],["Lower body","45 min",45,"lift"],["6×400 m","40 min",40,"work"],["Pickleball","counts",60,"other"],0,["Long run","5 mi",58,"long"],["Upper body","35 min",35,"lift"]]],
+    half: ["A sample week from a half marathon plan with two lifts and pickleball on Thursday.", [["Easy run","3 mi",31,"easy"],["Lower body","45 min",45,"lift"],["6×400\u00a0m","40 min",40,"work"],["Pickleball","counts",60,"other"],0,["Long run","5 mi",58,"long"],["Upper body","35 min",35,"lift"]]],
     "5k": ["A sample week from a first 5K plan with one lift and yoga on Sunday.", [["Easy run","2 mi",25,"easy"],["Full body","40 min",40,"lift"],["8×200 m","30 min",30,"work"],0,["Easy run","2 mi",25,"easy"],["Long run","4 mi",45,"long"],["Yoga","counts",50,"other"]]],
     marathon: ["A sample week from the middle of a marathon plan with one leg day.", [0,["5×1 mi","60 min",55,"work"],["Easy run","5 mi",48,"easy"],["Lower body","40 min",40,"lift"],["Easy run","4 mi",40,"easy"],["Long run","14 mi",60,"long"],["Recovery run","3 mi",30,"easy"]]],
     hyrox: ["A sample HYROX week: running, stations and two lifts.", [["Run + sleds","50 min",50,"work"],["Lower body","45 min",45,"lift"],["Easy run","4 mi",40,"easy"],["Rows + wall balls","40 min",40,"other"],0,["HYROX sim","60 min",60,"long"],["Upper body","35 min",35,"lift"]]],
