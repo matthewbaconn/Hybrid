@@ -10,7 +10,7 @@
 //   - bad JSON is 400 and an oversize post is 413; only a forger ever sees those
 //   - made-up user ids that are JavaScript property names (__proto__, constructor, prototype) change nothing for anyone
 //   - a record with the member's own userAccessToken is stored as before; old callback windows and forged deregistrations are limited
-//   - a token-less pull Garmin refuses is not a failed push; a late ping's window is kept with Garmin's token for up to 7 days
+//   - every pull Garmin refuses (a token-less one too) is a failed push; a ping the limit turns away is logged; a late ping's window is kept with Garmin's token for up to 7 days
 //   cd api && node ../tests/garmin_ping.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
@@ -123,6 +123,8 @@ try {
   await sleep(3000);
   ok(codes.every(c => c === 200), "30 forged pings in a row all answered 200");
   ok(pulls("activities").length - b4 <= 12, "…but cost Garmin at most " + (pulls("activities").length - b4) + " calls (limit 10 a minute per member)");
+  // Dec 6: what the limit turned away is not silent: one failure per post, counts only
+  ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0 AND detail = 'rate limited, dropped 1'")[0].n >= 15, "…and every ping the limit turned away is logged as a failure (rate limited, dropped 1)");
 
   // 5. bad input
   ok((await post(null, "", "{not json")).status === 400, "bad JSON answers 400");
@@ -161,22 +163,23 @@ try {
   ok(c9.every(c => c === 200) && seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9 <= 12, "30 forged deregistrations all answer 200 and cost Garmin at most " + (seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9) + " checks");
 
   // 10. Dec 5 (incident fail-garmin_push, follow-up): Garmin refuses a pull without its one-time token. That refusal is
-  // noted as "missing token" and is not a failed push; a refused pull that carried the token still is; and a late
-  // ping's window is followed with its token for up to 7 days instead of falling back to a token-less default window
+  // noted as "missing token"; since Dec 6 it counts as a failed push like every other refused pull (it used to be logged
+  // as ok, which cleared the Garmin alert while data was still not arriving). A late ping's window is followed with its
+  // token for up to 7 days instead of falling back to a token-less default window
   const fails = () => sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0")[0].n;
   const ev = d => sql("SELECT ok FROM events WHERE kind = 'garmin_push' AND detail = '" + d + "' ORDER BY ts DESC LIMIT 1")[0];
   refuse = "notoken"; const f10 = fails();
   await post({hrv: [{userId: g10, callbackURL: ""}]}); await sleep(2500);
-  ok(ev("pull hrv 400 missing token") && ev("pull hrv 400 missing token").ok === 1 && fails() === f10, "a token-less pull Garmin refuses is noted as missing token, not a failed push");
+  ok(ev("pull hrv 400 missing token") && ev("pull hrv 400 missing token").ok === 0 && fails() === f10 + 1, "a token-less pull Garmin refuses is noted as missing token and counts as a failed push");
   const t10 = Math.floor(Date.now() / 1000) - 3000;
   refuse = "all";
   await post({sleeps: [{userId: g10, callbackURL: W + "sleeps?uploadStartTimeInSeconds=" + t10 + "&uploadEndTimeInSeconds=" + (t10 + 600) + "&token=T10"}]}); await sleep(2500);
-  ok(ev("pull sleeps 400") && ev("pull sleeps 400").ok === 0 && fails() === f10 + 1, "a refused pull that carried Garmin's token still counts as a failed push");
+  ok(ev("pull sleeps 400") && ev("pull sleeps 400").ok === 0 && fails() === f10 + 2, "a refused pull that carried Garmin's token still counts as a failed push");
   refuse = "notoken";
   const old10 = Math.floor(Date.now() / 1000) - 3 * 86400, b10 = seen.length;
   await post({dailies: [{userId: g10, callbackURL: W + "dailies?uploadStartTimeInSeconds=" + old10 + "&uploadEndTimeInSeconds=" + (old10 + 600) + "&token=T10old"}]}); await sleep(2500);
   const d10 = seen.slice(b10).find(s => s.path === "/wellness-api/rest/dailies");
-  ok(!!d10 && d10.q === "?uploadStartTimeInSeconds=" + old10 + "&uploadEndTimeInSeconds=" + (old10 + 600) + "&token=T10old" && fails() === f10 + 1, "a 3-day-old window that carries Garmin's token is followed with it (" + (d10 ? d10.q : "none") + ")");
+  ok(!!d10 && d10.q === "?uploadStartTimeInSeconds=" + old10 + "&uploadEndTimeInSeconds=" + (old10 + 600) + "&token=T10old" && fails() === f10 + 2, "a 3-day-old window that carries Garmin's token is followed with it (" + (d10 ? d10.q : "none") + ")");
   const old10b = Math.floor(Date.now() / 1000) - 8 * 86400, b10b = seen.length;
   await post({activities: [{userId: g10, callbackURL: W + "activities?uploadStartTimeInSeconds=" + old10b + "&uploadEndTimeInSeconds=" + (old10b + 600) + "&token=T10week"}]}); await sleep(2500);
   ok(!seen.slice(b10b).some(s => s.q.includes("uploadStartTimeInSeconds=" + old10b)), "a window over 7 days old is not followed, even with a token");
