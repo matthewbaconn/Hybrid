@@ -10,6 +10,8 @@ import {listFor} from "../api/devices.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const cache = path.resolve(process.env.CACHE || path.join(root, "tools", ".site-cache")); fs.mkdirSync(cache, {recursive: true});
+// SRC = the app checkout to capture (default: this one), so the pictures can come from a branch that is not this one.
+const src = path.resolve(process.env.SRC || root);
 const mode = process.argv[2] || "all";
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".webp": "image/webp"};
 function serve(dir, port){ return http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
@@ -17,11 +19,11 @@ function serve(dir, port){ return http.createServer((q, r) => { let p = decodeUR
 
 /* ---------- 1. capture ---------- */
 async function capture(){
-  const PORT = 8092, srv = serve(root, PORT);
+  const PORT = 8092, srv = serve(src, PORT);
   const iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
   const today = iso(new Date()), add = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return iso(x); };
   const dw = d => (new Date(d + "T12:00:00").getDay() + 6) % 7;
-  await import(path.join(root, "plan.js")); const HP = globalThis.HP, mon = HP.mondayOf(today);
+  await import(path.join(src, "plan.js")); const HP = globalThis.HP, mon = HP.mondayOf(today);
   const prof = {name: "Casey", goal: "half", raceDate: add(today, 84), days: [dw(today), (dw(today) + 2) % 7, (dw(today) + 4) % 7, (dw(today) + 5) % 7], longDay: (dw(today) + 5) % 7, weekly: 22, longest: 8, prDist: "10k", prSec: 3000,
     lifts: 2, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * 3), built: HP.addDays(mon, -7 * 3), pv: 2, age: 30};
   const plan = HP.buildPlan(prof, today), acts = []; let n = 0;
@@ -31,7 +33,8 @@ async function capture(){
   const hd = (i, o) => ({date: add(today, -i), source: "garmin", ...o});
   const health = [hd(0, {sleep_h: 7.4, rhr: 49, hrv: 68, sleep_score: 84, recovery: 79}), hd(1, {sleep_h: 6.8, rhr: 51, hrv: 61, sleep_score: 76, recovery: 70}), hd(2, {sleep_h: 7.6, rhr: 50, hrv: 66, sleep_score: 85, recovery: 81}),
     hd(3, {sleep_h: 7.1, rhr: 50, hrv: 64, sleep_score: 80, recovery: 74}), hd(4, {sleep_h: 6.4, rhr: 53, hrv: 57, sleep_score: 69, recovery: 62}), hd(5, {sleep_h: 7.8, rhr: 49, hrv: 70, sleep_score: 88, recovery: 84}), hd(6, {sleep_h: 7.2, rhr: 50, hrv: 65, sleep_score: 81, recovery: 76})];
-  const food = [{id: "f1", date: today, meal: "breakfast", name: "Oats with banana and peanut butter", cal: 540, protein: 21, carbs: 78, fat: 17}, {id: "f2", date: today, meal: "lunch", name: "Chicken, rice and greens", cal: 690, protein: 52, carbs: 74, fat: 18}];
+  const meals = [["breakfast", "Oats with banana and peanut butter", 540, 21, 78, 17], ["lunch", "Chicken, rice and greens", 690, 52, 74, 18], ["dinner", "Salmon, potatoes and broccoli", 720, 46, 62, 31]];
+  const food = []; [[0, 2], [1, 3], [2, 3], [3, 2], [4, 3], [5, 3]].forEach(([i, k]) => meals.slice(0, k).forEach((m, j) => food.push({id: "f" + i + j, date: add(today, -i), meal: m[0], name: m[1], cal: m[2], protein: m[3], carbs: m[4], fat: m[5]})));
   const base = {user: USER, profile: prof, activities: acts, done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true, workouts: 3}, health_link: {on: true, last_used: new Date(Date.now() - 50 * 60e3).toISOString()},
     push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, health, food, sleep: {pref: "garmin", sources: ["garmin", "oura"]},
     devices: listFor({OURA_CLIENT_ID: "x", OURA_CLIENT_SECRET: "x", WHOOP_CLIENT_ID: "x", WHOOP_CLIENT_SECRET: "x"}, [{provider: "oura", last_sync: new Date(Date.now() - 40 * 60e3).toISOString(), status: "ok"}]),
@@ -59,8 +62,8 @@ async function capture(){
     if (await p.$(".sd.now")){ await click(p, ".sd.now"); await p.waitForTimeout(600); } await top(p); await shot(p, "plan-" + theme);
     await click(p, '#tabbar [data-tab="training"]'); await p.waitForTimeout(700);
     if (await p.$('[data-tab2="recovery"]')){ await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(700); } await top(p); await shot(p, "recovery-" + theme);
-    // Fuel: the food tab if there is one, else a Today section
-    await goScr(p, "fuel"); await top(p); await shot(p, "fuel-" + theme);
+    // Fuel picture: the Food tab (bottom bar: Plan, Food, Today, Progress, Activities)
+    await click(p, '#tabbar [data-tab="food"]'); await p.waitForTimeout(900); await top(p); await shot(p, "fuel-" + theme);
     // Settings > Devices and apps (Apple Health + the sleep pick) and Appearance
     await click(p, "[data-act=menu]").catch(() => {}); await p.waitForTimeout(400);
     await goScr(p, "set-watch"); await top(p); await shot(p, "devices-" + theme);
@@ -92,8 +95,8 @@ async function compose(){
   const shoot = async (html, w, h, outs) => {
     const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2}), p = await ctx.newPage();
     const doc = `<!doctype html><meta charset=utf-8><style>${BASE_CSS}</style><body style="width:${w}px;height:${h}px;position:relative;overflow:hidden">${html}</body>`;
-    fs.writeFileSync(path.join(cache, "_scene.html"), doc);
-    await p.goto("http://localhost:" + PORT + "/tools/.site-cache/_scene.html".replace("/tools/.site-cache", path.relative(root, cache) ? "/" + path.relative(root, cache) : "")); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
+    const sd = path.join(root, "tools", ".site-cache"); fs.mkdirSync(sd, {recursive: true}); fs.writeFileSync(path.join(sd, "_scene.html"), doc);   // pictures are inlined, so this works whatever CACHE is
+    await p.goto("http://localhost:" + PORT + "/tools/.site-cache/_scene.html"); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
     const buf = await p.screenshot({type: "png"});
     for (const o of outs){
       const data = await p.evaluate(async ([b64, W, H, type, q]) => { const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode(); const c = document.createElement("canvas"); c.width = W; c.height = H;
@@ -128,6 +131,7 @@ async function compose(){
   await shoot(conn, 1200, 630, [{file: "home/og-devices.jpg", type: "jpg", w: 1200, h: 630, q: .84}, {file: "home/connects.webp", type: "webp", w: 1200, h: 630, q: .8}]);
   // feature art for the "New" cards on the homepage: 800x640, phone cropped at the bottom
   const art = (file, shots) => shoot(`<div class="glow" style="--gx:50%;--gy:100%"></div><div class="grain"></div>${shots.map(([n, x, y, w, rot]) => phone(n, w, `left:${x}px;top:${y}px;${rot ? `transform:rotate(${rot}deg);` : ""}`)).join("")}`, 800, 640, [{file, type: "webp", w: 800, h: 640, q: .8}])  ;
+  await art("home/new-food.webp", [["fuel-dark", 250, 70, 300]]);
   await art("home/new-sleep.webp", [["sleep-dark", 250, 70, 300]]);
   await art("home/new-apple.webp", [["apple-dark", 250, 70, 300]]);
   await art("home/new-theme.webp", [["today-light", 130, 90, 270], ["today-dark", 400, 56, 270]]);

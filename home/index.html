@@ -181,7 +181,7 @@ section{border-top:1px solid var(--line)}
 
 .new{padding:clamp(64px,10vh,120px) var(--g)}
 .new h2{max-width:11em;margin-bottom:clamp(32px,5vh,56px)}
-.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .cards li{background:var(--raise);border-radius:14px;box-shadow:var(--ring);overflow:hidden;display:flex;flex-direction:column}
 .cards img{width:100%;height:auto;aspect-ratio:5/4;background:var(--panel)}
 .cards div{padding:22px 24px 28px}
@@ -378,13 +378,13 @@ footer a:hover{color:var(--ink)}
  <article class="feat" style="--c:var(--work)">
  <div class="copy" id="nutrition">
   <h2>Food targets that move with your training.</h2>
-  <p>Your calories start from your height, weight, age and how active your day is, then add what you burn in workouts. Snap a photo or scan a barcode to log a meal.</p>
+  <p>Your calories start from your height, weight, age and how active your day is, then add what you burn in workouts. Snap a photo or scan a barcode to log a meal, and the Food tab shows what you've eaten and what's left.</p>
   <ul class="ticks">
   <li>Lose, maintain or gain, at a safe pace</li>
   <li>Race fueling plans and meal prep with a grocery list</li>
   </ul>
  </div>
- <div class="screen"><picture><source media="(prefers-color-scheme: light)" srcset="fuel-light.webp" type="image/webp"><img src="fuel.webp" alt="The Fuel screen with calories and macros left today" width="640" height="1385" loading="lazy" decoding="async"></picture></div>
+ <div class="screen"><picture><source media="(prefers-color-scheme: light)" srcset="fuel-light.webp" type="image/webp"><img src="fuel.webp" alt="The Food tab with calories and macros left today, the last 7 days and an Add food button" width="640" height="1385" loading="lazy" decoding="async"></picture></div>
  </article>
  <article class="feat" style="--c:var(--lift)">
  <div class="copy" id="plan">
@@ -402,6 +402,7 @@ footer a:hover{color:var(--ink)}
 <section class="new" id="new" aria-labelledby="new-h">
  <h2 id="new-h">New in Mileset.</h2>
  <ul class="cards">
+  <li><img src="new-food.webp" alt="The Food tab: calories left today in a ring, protein, carbs and fat, the last 7 days and an Add food button" width="800" height="640" loading="lazy" decoding="async"><div><h3>A Food tab</h3><p>See what you've eaten, the calories and macros you have left, and your last 7 days. Add food by photo, a few words, a barcode, a recent food or the numbers. It shows what today's training adds.</p></div></li>
   <li><img src="new-sleep.webp" alt="Settings, Devices and apps: Sleep and recovery from, with Garmin chosen and Oura and Whichever has the night as the other choices" width="800" height="640" loading="lazy" decoding="async"><div><h3>Pick your sleep tracker</h3><p>Wear a Garmin and an Oura? Choose which one Mileset uses for your sleep and recovery. A night it misses comes from the others.</p></div></li>
   <li><img src="new-apple.webp" alt="Settings, Devices and apps with Apple Health linked through an iPhone Shortcut" width="800" height="640" loading="lazy" decoding="async"><div><h3>Apple Health, every morning</h3><p>Sleep, resting heart rate, HRV, weight and steps come in through an iPhone Shortcut that runs when your alarm stops.</p></div></li>
   <li><img src="new-theme.webp" alt="The Today screen in the light look next to the dark look" width="800" height="640" loading="lazy" decoding="async"><div><h3>Light, dark or system</h3><p>Pick Dark or Light in Settings, or let Mileset follow your phone.</p></div></li>
