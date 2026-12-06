@@ -93,7 +93,7 @@ const SCENES = {
     await p.goto("http://localhost:" + PORT + "/?src=preview"); await p.waitForSelector(".welcome h1"); await p.waitForTimeout(800);
     await shot(p, "visitor-welcome-" + view);
     if (await p.$('[data-act="d1"]')){
-      await click(p, '[data-act="d1"]'); await click(p, '[data-act="d1pick"][data-k="goal"][data-v="half"]'); await click(p, '[data-act="d1pick"][data-k="lifts"][data-v="3"]'); await click(p, '[data-act="d1pick"][data-k="longDay"][data-v="5"]');
+      await click(p, '[data-act="d1"]'); await click(p, '[data-act="d1pick"][data-k="sport"][data-v="run"]'); await click(p, '[data-act="d1pick"][data-k="goal"][data-v="half"]'); await click(p, '[data-act="d1pick"][data-k="lifts"][data-v="3"]'); await click(p, '[data-act="d1pick"][data-k="longDay"][data-v="5"]');
       await shot(p, "visitor-three-taps-" + view);
       await click(p, '[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(700); await shot(p, "visitor-day1-" + view);
     } else {
@@ -169,7 +169,7 @@ const SCENES = {
   // Phone 390x844 and desktop 1440x900, both at 2x. API mocked, nobody signed in, no real member data; the Founding count is mocked as 0.
   async firstrun(view){
     const size = view === "phone" ? {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true} : {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2};
-    for (const ex of [{k: "race", days: [0, 1, 3, 5, 6], pick: [["kind", "race"], ["dist", "half"]]}, {k: "lift", days: [0, 1, 3, 4, 5], pick: [["kind", "lift"], ["body", "gain"]]}]){
+    for (const ex of [{k: "race", days: [0, 1, 3, 5, 6], pick: [["sport", "run"], ["dist", "half"]]}, {k: "lift", days: [0, 1, 3, 4, 5], pick: [["sport", "lift"], ["body", "gain"]]}, {k: "tri", days: [0, 1, 3, 5, 6], pick: [["sport", "tri"], ["dist", "tri_olympic"]]}, {k: "bike", days: [1, 3, 5, 6], pick: [["sport", "bike"], ["dist", "bike:62"]]}]){
       const ctx = await b.newContext(size), p = await ctx.newPage();
       p.on("pageerror", e => { console.log("page error: " + e.message); bad++; });
       await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
