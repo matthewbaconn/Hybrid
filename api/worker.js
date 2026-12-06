@@ -1,7 +1,7 @@
 import "../plan.js";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
-import { visitKind, isSitePage, isRealKind } from "./visits.mjs";
+import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
@@ -210,8 +210,9 @@ async function site(req, host, env, ctx){
   if (go.hop) return new Response(hqHop(), {headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
     "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}});
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", {status: 405});
-  const cnt = u.searchParams.get("count");
+  const cnt = u.searchParams.get("count"), me = u.searchParams.get("me");
   if (cnt === "off" || cnt === "on") return ownSwitch(host, u, cnt === "off");
+  if (me === "1" || me === "0") return ownSwitch(host, u, me === "1");   // Dec 6: the "this is me" link milesetapp.com/?me=1 (?me=0 undoes it)
   if (/^\/(\.claude|\.github|CLAUDE(\.local)?\.md|api\/|tests\/|mail\/)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   const shared = /^\/(brand\/|privacy\.html$|icon-|apple-touch-icon)/.test(u.pathname);
   const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
@@ -225,7 +226,7 @@ async function site(req, host, env, ctx){
   // things), and links out of the app or site only tell the next site which domain they came from, never the page.
   // Dec 1: plus HTTPS-only (HSTS), no plug-ins or <base> re-pointing, mic/payments/USB off (api/security.mjs).
   pageHeaders(h);
-  if (env && ctx) countView(env, ctx, req, host, u, r);
+  if (env && ctx){ const seen = countView(env, ctx, req, host, u, r); if (seen) h.append("Set-Cookie", seen); }
   // Dec 1: Microsoft Clarity on the public website only, off while CLARITY_ID is empty, never for our own browsers (api/clarity.mjs)
   const tag = clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)});
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
@@ -253,7 +254,7 @@ function guestSrc(v){
 const OWN_COOKIE = "ms_own";
 function isOwn(req){ return new RegExp("(?:^|;\\s*)" + OWN_COOKIE + "=1(?:;|$)").test(req.headers.get("Cookie") || ""); }
 function ownSwitch(host, u, off){   // Location is always one path on our own host: never "//other.site" (open redirect, gate review Nov 29)
-  const clean = new URL(u.toString()); clean.searchParams.delete("count");
+  const clean = new URL(u.toString()); clean.searchParams.delete("count"); clean.searchParams.delete("me");
   const dom = (host === "milesetapp.com" || host.endsWith(".milesetapp.com")) ? "; Domain=milesetapp.com" : "";
   const cookie = OWN_COOKIE + "=" + (off ? "1; Max-Age=63072000" : "; Max-Age=0") + "; Path=/; Secure; HttpOnly; SameSite=Lax" + dom;
   return new Response(null, {status: 302, headers: {"Location": "/" + clean.pathname.replace(/^[\/\\]+/, "") + clean.search + clean.hash, "Set-Cookie": cookie,
@@ -276,13 +277,21 @@ function countView(env, ctx, req, host, u, r){
     if (!page) p = "(scan)";                  // a page the site doesn't have: one bucket, never the probed path itself
     const day = new Date().toISOString().slice(0, 10);
     // only the network number and its name are read (never the address), and only to sort the load into one label
-    const kind = visitKind(ua, purpose, own, {asn: cf.asn, org: cf.asOrganization, page});
+    const kind = visitKind(ua, purpose, own, {asn: cf.asn, org: cf.asOrganization, page, auto: isAutomation(req.headers)});
     // Nov 17 diagnostic: every page load (robots and tests too) as one broad label; only the label is stored (api/visits.mjs)
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_view_kinds (day, path, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, path, kind) DO UPDATE SET n = n + 1")
       .bind(day, p, kind).run().catch(() => {}));
     if (own || !ua || BOT_UA.test(ua) || /prefetch|prerender/i.test(purpose) || !isRealKind(kind)) return;
     ctx.waitUntil(env.DB.prepare("INSERT INTO page_views (day, path, n) VALUES (?, ?, 1) ON CONFLICT(day, path) DO UPDATE SET n = n + 1")
       .bind(day, p).run().catch(() => {}));
+    // Dec 6 (Matthew: "Count unique visitors per day, not page loads"): the first real load of the day from a browser
+    // is one visitor, filed under one fixed source label (api/visits.mjs visitSource). The date-only cookie returned
+    // (ms_seen) makes the rest of that day's loads page views only. Website and app front door are counted apart.
+    if (seenToday(req.headers.get("Cookie"), day)) return;
+    const src = visitSource(u.searchParams, req.headers.get("Referer"), ua);
+    ctx.waitUntil(env.DB.prepare("INSERT INTO site_visitors (day, site, src, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, site, src) DO UPDATE SET n = n + 1")
+      .bind(day, p.startsWith("app:") ? "app" : "site", src).run().catch(() => {}));
+    return seenCookie(day);
   } catch(e){}
 }
 async function stravaToken(env, link){

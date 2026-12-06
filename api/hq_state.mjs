@@ -30,6 +30,22 @@ export const NOT_CONNECTED = [
 ];
 
 const iso = ms => new Date(ms).toISOString();
+
+/** Unique visitors from site_visitors rows [{day, site, src, n}] since `from` (inclusive). Pure (tests/visits.mjs). */
+export function visitorsBlock(rows, from){
+  const out = {real_visitors_7d: 0, app_visitors_7d: 0, real_visitors_by_source_7d: {}, visitor_days: []}, perDay = {};
+  for (const r of rows || []){
+    const k = +r.n || 0; if (k <= 0) continue;
+    const d = perDay[r.day] || (perDay[r.day] = [r.day, 0, 0]);
+    if (r.site === "app") d[2] += k; else d[1] += k;
+    if (r.day < from) continue;
+    if (r.site === "app"){ out.app_visitors_7d += k; continue; }
+    out.real_visitors_7d += k;
+    out.real_visitors_by_source_7d[r.src] = (out.real_visitors_by_source_7d[r.src] || 0) + k;
+  }
+  out.visitor_days = Object.values(perDay).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  return out;
+}
 const day = ms => iso(ms).slice(0, 10);
 
 /** Sealed rows, compact. iv/ct are opaque AES-GCM; `at` is the time the Worker stored it. */
@@ -69,7 +85,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
   const c72 = iso(nowMs - 3 * 864e5), c14 = iso(nowMs - 14 * 864e5), c7 = iso(nowMs - 7 * 864e5), c1 = iso(nowMs - 864e5);
   const safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
 
-  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb] = await Promise.all([
+  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq] = await Promise.all([
     safe(() => d.funnelCounts(env), null),
     safe(() => d.sourceCounts(env), {}),
     safe(() => d.foundingLeft(env), null),
@@ -95,7 +111,9 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     // Dec 2: guest steps, signed-out visitors per plan-first step (door, q1-q4, form, made), last 7 days, counts only
     safe(async () => (await DB.prepare("SELECT step, SUM(n) AS n FROM guest_steps WHERE day >= ? GROUP BY step").bind(day(nowMs - 6 * 864e5)).all()).results, []),
     // Dec 3: ambassador applications, counts only (no names)
-    safe(() => DB.prepare("SELECT SUM(status = 'new') AS n_new, SUM(created >= ?) AS d7 FROM ambassador_apps").bind(iso(nowMs - 7 * 864e5)).first(), null)]);
+    safe(() => DB.prepare("SELECT SUM(status = 'new') AS n_new, SUM(created >= ?) AS d7 FROM ambassador_apps").bind(iso(nowMs - 7 * 864e5)).first(), null),
+    // Dec 6: unique real visitors per day (site_visitors, migration 0048), by site and source label, last 14 days
+    safe(async () => (await DB.prepare("SELECT day, site, src, SUM(n) AS n FROM site_visitors WHERE day >= ? GROUP BY day, site, src").bind(day(nowMs - 13 * 864e5)).all()).results, [])]);
 
   const n = v => +v || 0, f = funnel || {};
   const v7 = visits.filter(r => r.day >= day(nowMs - 6 * 864e5));
@@ -112,7 +130,10 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     signups: signups ? {d1: n(signups.d1), d7: n(signups.d7), last_at: signups.last_at || null} : null,
     sources: sources || {},
     visits: {site_7d: v7.reduce((t, r) => t + n(r.site), 0), app_7d: v7.reduce((t, r) => t + n(r.app), 0), raw_7d: v7.reduce((t, r) => t + n(r.raw), 0),
-             real_only: true, days: visits.map(r => [r.day, n(r.site), n(r.app)])},
+             real_only: true, days: visits.map(r => [r.day, n(r.site), n(r.app)]),
+             // Dec 6 (Matthew: "Count unique visitors per day, not page loads. Keep page views as a second number"):
+             // site_7d / app_7d above stay the page views; these are people, one per browser per day (api/visits.mjs)
+             ...visitorsBlock(uniq, day(nowMs - 6 * 864e5))},
     amb_apps_new: amb ? n(amb.n_new) : 0, amb_apps_7d: amb ? n(amb.d7) : 0,
     guest_steps_7d: Object.fromEntries(guest.map(r => [r.step, n(r.n)])),
     history: hist.slice().reverse().map(r => [r.day, n(r.signed_up), n(r.plan), n(r.trained), n(r.stuck)]),
