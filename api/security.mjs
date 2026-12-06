@@ -17,7 +17,18 @@ export const PAGE_HEADERS = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "microphone=(), payment=(), usb=()"
 };
-export function pageHeaders(h){ for (const [k, v] of Object.entries(PAGE_HEADERS)) h.set(k, v); return h; }
+/* Embeddable pages (Dec 6): only /embed/<name> on the public website may be framed by other sites (the HYROX pace
+   calculator iframe). Same headers as every page except no X-Frame-Options and frame-ancestors * . The path is matched
+   strictly: lowercase letters, digits and hyphens, one segment, optional trailing slash. Nothing else (no /embed, no
+   /embed/a/b, no dots, no encoded slashes, no upper case) ever gets framing. */
+export const EMBED_HEADERS = {...PAGE_HEADERS, "Content-Security-Policy": "frame-ancestors *; object-src 'none'; base-uri 'self'"};
+delete EMBED_HEADERS["X-Frame-Options"];
+export function isEmbedPath(pathname){ return /^\/embed\/[a-z0-9-]+\/?$/.test(String(pathname || "")); }
+/* opts.embed: true only when the caller has checked isEmbedPath AND that the host is the public website (not app., not hq). */
+export function pageHeaders(h, opts){
+  if (opts && opts.embed === true){ h.delete("X-Frame-Options"); h.delete("Set-Cookie"); for (const [k, v] of Object.entries(EMBED_HEADERS)) h.set(k, v); return h; }
+  for (const [k, v] of Object.entries(PAGE_HEADERS)) h.set(k, v); return h;
+}
 
 /* Rate-limit keys for sign-in. The IP key (10 a minute) stops one machine; the account key stops many machines
    guessing ONE member's password (10 tries a minute per account, per Cloudflare location). The email is hashed so
