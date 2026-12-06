@@ -59,11 +59,16 @@ try {
   for (const ref of ["https://milesetapp.com.evil.test/", "https://notmilesetapp.com/"]){
     const {ctx, p} = await open("?src=ig_bio", ref); t(await p.locator(".welcome h1").count() === 1, "a look-alike referrer (" + ref + ") still gets the welcome page"); await ctx.close();
   }
-  const goals = [["fit-lose", "fit-lose"], ["fit-gain", "fit-gain"], ["fit-maintain", "fit-maintain"], ["50k", "50k"], ["tri_sprint", "tri_sprint"],
-    ["tri_half", "tri_half"], ["tri_full", "tri_full"], ["swim", "swim"], ["bike", "bike"], ["hyrox", "hyrox"]];
+  const goals = [["fit-lose", "fit-lose"], ["fit-gain", "fit-gain"], ["fit-maintain", "fit-maintain"], ["50k", "50k"]];
   for (const [g, want] of goals){
     const {ctx, p} = await open("?src=home-goal&goal=" + g); const got = await checked(p);
     t(got === want, "goal=" + g + " (no Day 1 chip) opens question 1 and preselects " + want + " (got " + got + ")"); await ctx.close();
+  }
+  // Dec 6 (sports at sign-up): HYROX, triathlon, cycling and swim links open the Day 1 screen with the sport (and any named distance) tapped
+  for (const [g, sport, want] of [["tri_sprint", "tri", "tri_sprint"], ["tri_half", "tri", "tri_half"], ["tri_full", "tri", "tri_full"], ["hyrox", "hyrox", ""], ["swim", "swim", ""], ["bike", "bike", ""]]){
+    const {ctx, p} = await open("?src=home-goal&goal=" + g), got = await d1goal(p);
+    const sp = await p.evaluate(() => (document.querySelector('[data-act="d1pick"][data-k="sport"][aria-pressed="true"]') || {dataset: {}}).dataset.v || "");
+    t(await onD1(p) && sp === sport && got === want, "goal=" + g + " opens the Day 1 screen with " + sport + (want ? " / " + want : "") + " tapped (got " + sp + " / " + (got || "none") + ")"); await ctx.close();
   }
   for (const [g, want] of [["5k", "5k"], ["10k", "10k"], ["half", "half"], ["fitness", "fitness"], ["evil", ""]]){
     const {ctx, p} = await open("?src=home-goal&goal=" + g); const got = await d1goal(p);
@@ -77,7 +82,7 @@ try {
     await ctx.close();
   }
   {
-    const {ctx, p} = await open("?src=home-goal&goal=hyrox");
+    const {ctx, p} = await open("?src=home-goal&goal=50k");
     t(await p.locator('.setup [data-act="authlogin"]').count() === 1, "question 1 has 'Already have an account? Log in'");
     await p.click('.setup [data-act="authlogin"]'); await p.waitForSelector("#authform");
     t(await p.locator("#a-pass").count() === 1 && /Welcome back/.test(await p.locator("#authform h2").innerText()), "it opens the log in form");
@@ -97,7 +102,7 @@ try {
 
   // 2) guest step counts
   {
-    const {ctx, p, steps} = await open("?src=home-goal&goal=hyrox"); await sleep(400);
+    const {ctx, p, steps} = await open("?src=home-goal&goal=50k"); await sleep(400);
     t(steps.length === 1 && steps[0].step === "q1" && steps[0].src === "home-goal", "question 1 sends one count: step q1, tag home-goal (" + JSON.stringify(steps) + ")");
     t(steps.every(s => Object.keys(s).sort().join() === "src,step"), "each count carries only step and src");
     await p.click('.setup .nav [data-act="next"]'); await p.waitForSelector(".steps-bar"); await sleep(300);
