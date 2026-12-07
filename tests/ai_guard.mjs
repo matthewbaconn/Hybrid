@@ -9,6 +9,7 @@
 // Runs locally: cd api && node ../tests/ai_guard.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join, dirname} from "node:path";
@@ -35,9 +36,9 @@ const wr = (dir, args) => execFileSync("npx", ["wrangler", "d1", ...args], {cwd:
 const sqlIn = dir => cmd => JSON.parse(wr(dir, ["execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", cmd]))[0].results;
 async function server(port, vars){
   const dir = mkdtempSync(join(tmpdir(), "aiguard-")); dirs.push(dir);
-  wr(dir, ["migrations", "apply", "hybrid", "--local", "--persist-to", dir]);
+  freshDb(dir, {cwd: APIDIR});
   const v = {ANTHROPIC_URL: "http://127.0.0.1:" + MOCK + "/v1/messages", ANTHROPIC_API_KEY: "test-key", AI_DAY_USD: "10", AI_USER_DAY_USD: "2", AI_USER_INFLIGHT: "2", ...vars};
-  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir,
+  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir,
     ...Object.entries(v).flatMap(([k, x]) => ["--var", k + ":" + x])], {cwd: APIDIR, stdio: "ignore", detached: true}); devs.push(dev);
   const API = "http://127.0.0.1:" + port;
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
