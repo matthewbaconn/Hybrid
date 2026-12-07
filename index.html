@@ -4461,7 +4461,7 @@ function heroSummary(day, sub){
    Same rule as the server's funnel count. Without a sign-up date (an older cached session) any workout counts, as before. */
 function trainedYet(){
   const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
-  return !!Object.keys(done).length || acts.some(a => String(a.date || "") >= j0);
+  return !!Object.keys(done).length || acts.some(a => String(a.date || "") >= j0) || liftLog.some(x => String(x.date || "") >= j0);   // logged lift sets count (Dec 7)
 }
 function dayOne(){
   if (!plan || trainedYet()) return null;
@@ -4593,7 +4593,12 @@ function renderToday(){
   // quick tiles: today's rings (opens a sheet) and scan food (camera, then the food log)
   const linked = watchLinked(), rt = ringsTile();   // the rings tile (readiness, sleep, fuel); tap opens Today's rings
   const st = '<label class="dqt dscan" aria-label="Scan food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Scan food</span><input type="file" id="today-scan" class="vh" accept="image/*" capture="environment" aria-label="Scan a food barcode with your camera"></label>';
-  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div><div class="dquick">' + rt + st + '</div></section>';
+  /* Day one (Dec 7, feature audit gap 4: "Today is crowded on day 1"): until a member's first logged workout, Today shows
+     only that workout (or, on a rest day, Your first workout with Do it today), a not-checked-off day to tap I did it on,
+     the AI-consent ask, the one quick question and the coach bar. Weather, readiness, fuel, weight, the week, the plan rows, invites and the extra
+     questions come back after the first workout. Nothing is removed: Settings, More and every screen stay the same. */
+  const d1o = mode !== "sample" && !trainedYet();
+  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + (d1o ? '' : '<div class="dquick">' + rt + st + '</div>') + '</section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
   if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
@@ -4636,6 +4641,8 @@ function renderToday(){
   // order: the asks that need an answer first (AI consent, reconnect), the session, weather, readiness; then food, the week, the plan, tomorrow and the one quick question last
   // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
   const wide = matchMedia("(min-width:1024px)").matches;
+  // the one quick question stays (how did you hear, else the day-7 "what's kept you from starting?", which only asks members who haven't trained)
+  if (d1o) return col(head, S(aiCard()) + hero + S(firstCard(day)) + S(missedCard()) + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
   const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
@@ -6118,7 +6125,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "182";
+const APP_VERSION = "183";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6416,6 +6423,7 @@ function whatsNew(force){
   // First look on this device (a new member): nothing to catch up on. Before Nov 20 they got every entry since Nov 14,
   // and a tap outside the sheet never marked it seen, so it came back on every open and blocked the reminder ask.
   if (!force && !seen){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} return; }
+  if (!force && !trainedYet()) return;   // day one (Dec 7): no What's new pop-up before the first workout; it waits, unseen
   wnPill(false);
   const list = NEWS.filter(x => (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
