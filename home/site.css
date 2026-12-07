@@ -1,22 +1,23 @@
 /* The Mileset look for every page on milesetapp.com except the homepage (which carries the same tokens inline so its first
    view needs no extra request). Dec 6, 2026: matches the app's Dec 5 redesign and light mode (PR #302, #303).
-   Dark is the default; a light phone or laptop gets the light set. Linked after each page's own <style>, so it wins at equal
+   Dark is the default; html[data-theme="light"] gets the light set (set in each page's <head> before the first paint: the
+   phone or laptop's setting, or the Light/Dark/System switch, theme.js). Linked after each page's own <style>, so it wins at equal
    specificity. Instrument Sans for text and titles, Archivo for numbers. Red is for actions; a chosen option is white/ink.
    No green. The workout colours are the app's muted ones (blue easy, gold work, slate lift, purple long): no orange. */
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:dark light;
+:root{color-scheme:dark;
   --bg:#0A0B0F;--surface:#1A1A1C;--sunk:#242427;--ink:#F5F6FA;--muted:#8E8E93;--line:rgba(255,255,255,.09);
   --accent:#BE383E;--accent-2:#E8545A;--red:#BE383E;--maroon:#800000;--soft:#2A1213;--ring:inset 0 0 0 1px rgba(255,255,255,.05);
   --easy:#7F93B2;--long:#A596C9;--work:#C9A45C;--lift:#8F9BAD;--swim:#B2BAC6;--hyrox:#8F9BAD;--race:#C4584C;--bike:#6F7A8B;
   --glow:rgba(190,56,62,.16);--navbg:rgba(10,11,15,.86);
   --f-display:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-num:"Archivo",system-ui,sans-serif;
   --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F5F6FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
-@media (prefers-color-scheme:light){:root{
+:root[data-theme="light"]{color-scheme:light;
   --bg:#F3F3F5;--surface:#FFFFFF;--sunk:#EEEEF1;--ink:#1B1B1F;--muted:#5E5E63;--line:rgba(0,0,0,.10);
   --accent:#BE383E;--accent-2:#B02A30;--soft:#FBEAEA;--ring:0 0 0 1px rgba(0,0,0,.06);
   --glow:rgba(190,56,62,.09);--navbg:rgba(243,243,245,.88);
-  --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B1B1F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}}
+  --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B1B1F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
 
 body{font-family:var(--f-body);font-optical-sizing:auto}
 h1,h2,h3,.qa .q,details summary{font-family:var(--f-display);font-weight:700}
@@ -78,7 +79,7 @@ details summary::after{color:var(--muted)}
 .chip.rest{color:var(--ink)}
 .food{color:var(--ink);border-top-color:var(--line)}
 .l0{color:var(--long)}.l1{color:var(--work)}.l2{color:var(--accent-2)}
-@media (prefers-color-scheme:light){.l0{color:#5C4E8A}.l1{color:#7A5E15}}
+[data-theme="light"] .l0{color:#5C4E8A}[data-theme="light"] .l1{color:#7A5E15}
 /* the links page (Instagram bio) */
 .link{background:var(--surface);border:0;box-shadow:var(--ring);border-radius:14px;font-family:var(--f-body);font-weight:600}
 .link:hover,.link:focus-visible{border:0;box-shadow:0 0 0 1px var(--muted)}
