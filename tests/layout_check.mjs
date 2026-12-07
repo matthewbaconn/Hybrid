@@ -352,7 +352,8 @@ async function run(R){
     const e = await measure(S.p), n2 = await measure2(S.p);
     const g = k => uniq([...m[k], ...e[k]]), side = g("side"), over = g("overlap"), clip = g("clip"), small = g("small"), flush = g("flush"), under = uniq(m.under), edge = g("edge");
     T(m.scrollW <= W + 1 && !side.length, nm + ": nothing sticks out past the edge", "page " + m.scrollW + " wide; " + side.slice(0, 6).join(" | "));
-    if (nm === "Today" || nm === "Food"){ const tb = await tabbar(S.p); T(!tb.length, nm + ": the tab bar is laid out cleanly", tb.slice(0, 6).join(" | ")); }
+    // no plan yet ("setup"): the plan builder shows and the tab bar is hidden on purpose
+    if ((nm === "Today" || nm === "Food") && R.scen !== "setup"){ const tb = await tabbar(S.p); T(!tb.length, nm + ": the tab bar is laid out cleanly", tb.slice(0, 6).join(" | ")); }
     T(!over.length, nm + ": no rows or cards on top of each other", over.slice(0, 6).join(" | "));
     T(!clip.length, nm + ": no text cut off by its card", clip.slice(0, 6).join(" | "));
     T(!flush.length, nm + ": no text pressed against the edge of its card", flush.slice(0, 6).join(" | "));

@@ -245,6 +245,20 @@ const SCENES = {
       await t.ctx.close();
     }
   },
+  // milesetapp.com homepage proof section (Dec 6): the press line under the main button, the live Founding count (test number
+  // from a mocked API, no live data), then the 5 questions with the first one open. Quotes stay hidden (quotes.json is []). On main: none of these.
+  async homeproof(view){
+    const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage();
+    await p.route(/fonts\.googleapis|fonts\.gstatic|app\.milesetapp\.com|the5krunner/, r => r.abort());
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 70, max: 100, ends: "2027-01-01"}, headers: {"Access-Control-Allow-Origin": "*"}}));
+    // the site serves home/ at its root: map /fonts, /founding and the images there
+    await p.route(u => { const x = new URL(u); return x.port === String(PORT) && !x.pathname.startsWith("/home/") && x.pathname !== "/" && fs.existsSync(path.join(root, "home", x.pathname)); },
+      r => r.fulfill({path: path.join(root, "home", new URL(r.request().url()).pathname)}));
+    await p.goto("http://localhost:" + PORT + "/home/index.html"); await p.waitForTimeout(1200);
+    await shot(p, "homeproof-top-" + view);
+    if (await p.$("#faq")){ await p.evaluate(() => { const d = document.querySelector("#faq details"); if (d) d.open = true; document.getElementById("faq").scrollIntoView(); }); await p.waitForTimeout(500); await shot(p, "homeproof-faq-" + view); }
+    await ctx.close();
+  },
 };
 for (const s of scenes) for (const v of Object.keys(VIEWS)){ try { await SCENES[s](v); } catch(e){ console.log("scene " + s + " (" + v + ") failed: " + e.message); bad++; } }
 await b.close(); srv.close();

@@ -111,7 +111,7 @@ export function sentryDsn(env){
 
 /** Error text with anything that could identify a person or unlock something taken out. Pure. */
 export function scrub(s, n){
-  return String(s || "")
+  return String(s || "").slice(0, 8000)   // Dec 7: bounded first, so a huge message can't make the patterns below slow
     .replace(/[^\s@<>"']+@[^\s@<>"']+/g, "[email]")
     .replace(/https?:\/\/[^\s"'<>]+/gi, "[url]")
     .replace(/eyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]*){1,2}/g, "[token]")
