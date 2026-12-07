@@ -9,6 +9,7 @@ import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
+import { parseWorkouts } from "./apple.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch } from "./devices.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -350,8 +351,9 @@ async function stravaSync(env, user, ctx){
   // away from the AI, so with the Strava copy the coach could not see the run at all; the Garmin copy has the same
   // numbers, route and laps and the coach may read it. A Strava activity that is already here from Garmin is skipped.
   // Dec 3: the same for a copy from a directly linked device (COROS, Polar, WHOOP...): the device's own copy stays.
+  // Dec 7: and for a copy from Apple Health (the iPhone Shortcut).
   const sAct = a => ({date: String(a.start_date_local || "").slice(0, 10), type: TYPE_MAP(a.sport_type || a.type || ""), mi: Math.round((a.distance || 0) / 1609.34 * 100) / 100, minutes: Math.round((a.moving_time || 0) / 60), start_local: String(a.start_date_local || "").slice(0, 16) || null});
-  const gRows = (await env.DB.prepare("SELECT source, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND source IN ('garmin', " + DEV_SQL + ") AND date >= ?").bind(user.id, new Date((since - 2 * 86400) * 1000).toISOString().slice(0, 10)).all()).results;
+  const gRows = (await env.DB.prepare("SELECT source, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND source IN ('garmin', 'apple', " + DEV_SQL + ") AND date >= ?").bind(user.id, new Date((since - 2 * 86400) * 1000).toISOString().slice(0, 10)).all()).results;
   const fromGarmin = a => { const x = sAct(a); return gRows.some(g => g.source === "garmin" ? (g.date === x.date && g.type === x.type && Math.abs(g.minutes - x.minutes) <= 3 && Math.abs(g.mi - x.mi) <= 0.2) : sameWorkout(g, x)); };
   const all = Array.isArray(list) ? list : [], keep = all.filter(a => !fromGarmin(a)), skipped = all.length - keep.length;
   const ops = keep.slice(0, 100).map(a => env.DB.prepare(
@@ -611,9 +613,10 @@ async function garminPush(env, data, ctx, trusted){
     const local = gDate(a.startTimeInSeconds, a.startTimeOffsetInSeconds), date = local.slice(0, 10), type = G_TYPE(a.activityType), mi = Math.round((a.distanceInMeters || 0) / 1609.34 * 100) / 100, min = Math.round((a.durationInSeconds || 0) / 60);
     // same workout already came in from Strava (the person has both linked): the Garmin copy replaces it (Nov 17), so
     // the coach can read the run. Strava data can never go to the AI; Garmin data may.
-    // Dec 3: the same goes for a copy from a directly linked device (WHOOP, Oura, COROS...): Garmin's copy wins
+    // Dec 3: the same goes for a copy from a directly linked device (WHOOP, Oura, COROS...): Garmin's copy wins. Dec 7: and
+    // for a copy from Apple Health (the iPhone Shortcut), so a Garmin watch that also writes to Apple Health keeps one copy
     const twin = await env.DB.prepare("SELECT id, source, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date = ? AND type = ? AND " +
-      "((source = 'strava' AND ABS(minutes - ?) <= 3 AND ABS(mi - ?) <= 0.2) OR (source IN (" + DEV_SQL + ") AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, min, mi, min, mi, mi, local.slice(0, 16)).first();
+      "((source = 'strava' AND ABS(minutes - ?) <= 3 AND ABS(mi - ?) <= 0.2) OR (source IN ('apple', " + DEV_SQL + ") AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, min, mi, min, mi, mi, local.slice(0, 16)).first();
     const known = await env.DB.prepare("SELECT 1 FROM activities WHERE user_id = ? AND source = 'garmin' AND ext_id = ?").bind(u, ext).first();
     await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'garmin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       (a._fromDetail ? "ON CONFLICT (user_id, source, ext_id) DO NOTHING" : "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr"))
@@ -726,6 +729,33 @@ async function deviceToken(env, link){
   Object.assign(link, t);
   return t.access_token;
 }
+// One list of workouts from a provider (a linked device, or Apple Health through the Shortcut, Dec 7) into activities.
+// A copy already here from a source that ranks as high or higher (RANK: Garmin, then a device or Apple Health, then Strava)
+// wins and the new one is left out; a lower copy (Strava) is replaced: only what the member typed on it moves over (their
+// name, effort, place, notes, shoes), its review goes (written without the AI from Strava's numbers), never a Strava field.
+// skip(a, rows): leave this one out (Apple Health: a workout the member already logged by hand).
+async function mergeWorkouts(env, userId, provider, list, rows, t, skip){
+  const ops = [], fresh = [], quiet = [];
+  for (const a of list){
+    const mine = rows.find(r => r.source === provider && r.ext_id === a.ext_id);
+    const twin = mine ? null : rows.find(r => r.source !== provider && r.source !== "manual" && sameWorkout(r, a));
+    if (twin && RANK(twin.source) >= RANK(provider)) continue;
+    if (!mine && skip && skip(a, rows)) continue;
+    ops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr")
+      .bind(rand(10), userId, provider, a.ext_id, a.date, a.type, a.name, a.mi || 0, a.minutes, n0(a.cal), n0(a.avg_hr), a.start_local || null, a.elev_ft || 0, a.sport ? String(a.sport).slice(0, 30) : null, n0(a.max_hr), t));
+    if (twin){
+      if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(twin.id).first()) quiet.push(a.ext_id);
+      ops.push(env.DB.prepare("UPDATE activities SET title = COALESCE(title, ?), rpe = COALESCE(rpe, ?), venue = COALESCE(venue, ?), descr = COALESCE(descr, ?), type_set = COALESCE(type_set, ?), tag = COALESCE(tag, ?), note = COALESCE(note, ?), gear_id = COALESCE(gear_id, ?) WHERE user_id = ? AND source = ? AND ext_id = ?")
+          .bind(twin.title, twin.rpe, twin.venue, twin.descr, twin.type_set, twin.tag, twin.note, twin.gear_id, userId, provider, a.ext_id),
+        env.DB.prepare("DELETE FROM reviews WHERE activity_id = ?").bind(twin.id),
+        env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ? AND source = 'strava'").bind(twin.id, userId));
+      rows.splice(rows.indexOf(twin), 1);
+    }
+    if (!mine){ fresh.push(a.ext_id); rows.push({...a, source: provider}); }
+  }
+  return {ops, fresh, quiet};
+}
 async function deviceSync(env, userId, provider, ctx, days){
   const link = await env.DB.prepare("SELECT * FROM device_links WHERE user_id = ? AND provider = ?").bind(userId, provider).first();
   if (!link) return null;
@@ -743,27 +773,10 @@ async function deviceSync(env, userId, provider, ctx, days){
   // days: sleep, resting heart rate, HRV, sleep score, recovery
   const ops = [];
   for (const x of out.days || []) ops.push(...healthOps(env, userId, x.date, {sleep_h: x.sleep_h, rhr: x.rhr, hrv: x.hrv, sleep_score: x.sleep_score, recovery: x.recovery}, provider));
-  // workouts: a copy already here from Garmin (or another linked device) wins; a Strava copy is replaced (what the member
-  // added to it moves over, like garminPush does)
+  // workouts: a copy already here from Garmin (or another linked device) wins; a Strava copy is replaced (mergeWorkouts)
   const rows = (await env.DB.prepare("SELECT id, source, ext_id, date, type, mi, minutes, start_local, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date >= ?").bind(userId, HP.addDays(from, -1)).all()).results;
-  const fresh = [], quiet = [];
-  for (const a of (out.acts || []).slice(0, 100)){
-    const mine = rows.find(r => r.source === provider && r.ext_id === a.ext_id);
-    const twin = mine ? null : rows.find(r => r.source !== provider && r.source !== "manual" && sameWorkout(r, a));
-    if (twin && RANK(twin.source) >= RANK(provider)) continue;
-    ops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-      "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr")
-      .bind(rand(10), userId, provider, a.ext_id, a.date, a.type, a.name, a.mi || 0, a.minutes, n0(a.cal), n0(a.avg_hr), a.start_local || null, a.elev_ft || 0, a.sport ? String(a.sport).slice(0, 30) : null, n0(a.max_hr), t));
-    if (twin){
-      if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(twin.id).first()) quiet.push(a.ext_id);
-      ops.push(env.DB.prepare("UPDATE activities SET title = COALESCE(title, ?), rpe = COALESCE(rpe, ?), venue = COALESCE(venue, ?), descr = COALESCE(descr, ?), type_set = COALESCE(type_set, ?), tag = COALESCE(tag, ?), note = COALESCE(note, ?), gear_id = COALESCE(gear_id, ?) WHERE user_id = ? AND source = ? AND ext_id = ?")
-          .bind(twin.title, twin.rpe, twin.venue, twin.descr, twin.type_set, twin.tag, twin.note, twin.gear_id, userId, provider, a.ext_id),
-        env.DB.prepare("DELETE FROM reviews WHERE activity_id = ?").bind(twin.id),
-        env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ? AND source = 'strava'").bind(twin.id, userId));
-      rows.splice(rows.indexOf(twin), 1);
-    }
-    if (!mine){ fresh.push(a.ext_id); rows.push({...a, source: provider}); }
-  }
+  const {ops: wops, fresh, quiet} = await mergeWorkouts(env, userId, provider, (out.acts || []).slice(0, 100), rows, t);
+  ops.push(...wops);
   ops.push(env.DB.prepare("UPDATE device_links SET last_sync = ?, status = 'ok' WHERE user_id = ? AND provider = ?").bind(t, userId, provider));
   await env.DB.batch(ops);
   await logEvent(env, "device_sync", true, provider + " " + (out.acts || []).length + " workouts, " + fresh.length + " new, " + (out.days || []).length + " days");
@@ -1132,7 +1145,7 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
 async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: ext ids to review without a second notification
   const st = await settingsOf(env, userId), L = localNow(st.tz), U = await loadUser(env, userId, L.date);
   if (!U) return;
-  const fresh = U.acts.filter(a => (source === "manual" ? ids.includes(a.id) : ids.includes(a.ext_id) && (!isDevice(source) || a.source === source)) && a.date >= HP.addDays(L.date, -2));
+  const fresh = U.acts.filter(a => (source === "manual" ? ids.includes(a.id) : ids.includes(a.ext_id) && (!isDevice(source) && source !== "apple" || a.source === source)) && a.date >= HP.addDays(L.date, -2));
   const ai = (await aiState(env, userId, st)).on;
   for (const a of fresh.slice(0, 3)){
     if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId))) break;
@@ -2008,6 +2021,9 @@ async function route(req, env, path, ctx){
     // iPhone Shortcut (Apple Health — Apple Watch, or Garmin/scales that write to Apple Health):
     //   .../api/import?key=…&weight=195.2 lb&sleep=7 hr 25 min&rhr=52&hrv=61 ms&steps=12,034&active=640 kcal
     // Every value is optional. Lists (one value per line) are added up or averaged.
+    // Dec 7 (Matthew: "Apple Watch workouts come in"): workouts= carries the Apple Health workouts of the last 14 days, one per
+    // line ("type=Running; start=2026-12-06T07:02:00-05:00; duration=31 min; distance=5.01 km; energy=420 kcal; hr=152;
+    // source=Apple Watch") or a JSON list. api/apple.mjs checks them; mergeWorkouts stores them with source 'apple'.
     const q = new URL(req.url).searchParams, b = M === "POST" ? await body(req).catch(() => ({})) : {};
     const key = String(q.get("key") || b.key || "");
     await limit(env, "import:" + (req.headers.get("CF-Connecting-IP") || "x"));
@@ -2043,11 +2059,25 @@ async function route(req, env, path, ctx){
     const ac = get("active"); if (ac){ let v = sum(nums(ac)); if (/kj/i.test(ac)) v /= 4.184; if (v >= 0 && v <= 8000) saved.active_cal = Math.round(v); }
     // Garmin wins, then a linked device; Apple Health only fills what they left empty that day (healthUpsert)
     ops.push(...healthOps(env, row.user_id, date, saved, src));
-    if (!ops.length) throw new HttpError(400, "Nothing to save. Send weight=, sleep=, sleep_score=, rhr=, hrv=, bb=, stress=, steps= or active= with a number.");
+    // workouts (Dec 7): a copy from Garmin or a linked device wins, a Strava copy is replaced, and one the member logged by
+    // hand stays and the Apple copy is left out (a hand-logged workout has no start time, so: same day, kind and about as long)
+    const wq = q.get("workouts") ?? b.workouts, W = wq == null || wq === "" ? null : await parseWorkouts(wq, {tz: st.tz});
+    if (W && W.error) throw new HttpError(400, W.error);
+    let wk = null;
+    if (W && W.acts.length){
+      const first = W.acts.reduce((m, a) => a.date < m ? a.date : m, W.acts[0].date);
+      const rows = (await env.DB.prepare("SELECT id, source, ext_id, date, type, mi, minutes, start_local, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date >= ?").bind(row.user_id, HP.addDays(first, -1)).all()).results;
+      const byHand = a => rows.some(r => r.source === "manual" && r.date === a.date && r.type === a.type && (!r.minutes || Math.abs(r.minutes - a.minutes) <= Math.max(5, 0.25 * Math.max(r.minutes, a.minutes))));
+      wk = await mergeWorkouts(env, row.user_id, "apple", W.acts, rows, now(), byHand);
+      ops.push(...wk.ops);
+    }
+    if (W) saved.workouts = W.acts.length;
+    if (!ops.length && !W) throw new HttpError(400, "Nothing to save. Send weight=, sleep=, sleep_score=, rhr=, hrv=, bb=, stress=, steps=, active= or workouts=.");
     ops.push(src === "garmin" ? env.DB.prepare("UPDATE link_keys SET last_used = ? WHERE key_hash = ?").bind(now(), kh) : env.DB.prepare("UPDATE import_keys SET last_used = ? WHERE user_id = ?").bind(now(), row.user_id));
     await env.DB.batch(ops);
-    await logEvent(env, "health_import", true, src + " " + Object.keys(saved).length + " types");
-    return {ok: true, date, saved};
+    await logEvent(env, "health_import", true, src + " " + Object.keys(saved).length + " types" + (W ? ", " + W.acts.length + " workouts, " + (wk ? wk.fresh.length : 0) + " new, " + W.skipped + " skipped" : ""));
+    if (wk && wk.fresh.length) ctx.waitUntil(afterNewActivities(env, row.user_id, wk.fresh, "apple", wk.quiet).catch(e => console.log("apple review", e && e.stack || e)));
+    return {ok: true, date, saved, ...(W ? {workouts: {seen: W.acts.length, new: wk ? wk.fresh.length : 0, skipped: W.skipped}} : {})};
   }
   if (path === "/api/strava/webhook"){
     if (M === "GET"){

@@ -259,5 +259,6 @@ export function sameWorkout(a, b){
 }
 // fetch with our User-Agent and a time limit, for the calls outside getter (register, revoke)
 export const uaFetch = (f = fetch) => (u, o = {}) => f(u, {...o, headers: {"User-Agent": UA, ...(o.headers || {})}, signal: AbortSignal.timeout(10000)});
-// which copy of one workout to keep: Garmin first (the coach may read it), then a direct device, then Strava
-export const RANK = s => s === "garmin" ? 3 : isDevice(s) ? 2 : s === "strava" ? 1 : 0;
+// which copy of one workout to keep: Garmin first (the coach may read it), then a direct device or Apple Health (the
+// iPhone Shortcut, Dec 7; between two of these the copy that came first stays), then Strava
+export const RANK = s => s === "garmin" ? 3 : isDevice(s) || s === "apple" ? 2 : s === "strava" ? 1 : 0;
