@@ -116,4 +116,8 @@ try { execFileSync("node", [new URL("./move_link.mjs", import.meta.url).pathname
 catch(e){ failed++; console.log("::error::sign-in link server test failed"); }
 try { execFileSync("node", [new URL("./mail_link_login.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
+// Dec 7 security hardening rides along too: member A can't read B, size caps, look-alike emails/nicknames,
+// one-time reset links and OAuth states, and sign-in still works for every existing member.
+try { execFileSync("node", [new URL("./security_hardening.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::security hardening test failed"); }
 process.exit(failed ? 1 : 0);
