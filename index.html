@@ -2039,6 +2039,20 @@ html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:1
 html[data-theme="light"] .ww-row b{color:#fff}
 html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;padding:0}
 html[data-theme="light"] .tc.hero{background:none}
+/* tinted light (Matthew, Dec 6, T2): a pink-grey page with white cards and maroon-grey section labels. Cards stand out by their fill, as in Dark
+   (Dec 7, after #324: no outline boxes); their inset edge is as faint as Dark's 5% hairline, not a drawn line */
+html[data-theme="light"]{--bg:#F0E4E4;--d-surf:#FFFFFF;--surface:#FFFFFF;--d-hi:rgba(128,0,0,.05);--d-sep:#E6D3D3;--line:#E6D3D3;--d-t2:#6A6063;--muted:#6A6063}
+html[data-theme="light"] body{background:#F0E4E4}
+html[data-theme="light"] :is(.gh,.dh,.ph,.pgh){color:#874349;font-weight:600}
+html[data-theme="light"] .scards > .scard{border:0;border-radius:0}
+/* More's rows are split by the same inset hairline as in Dark (the :before line, now in the tinted --d-sep), not a full-width rule */
+html[data-theme="light"] :is(.tdy .dr + .dr,.tdy .dhair,.fd-r + .fd-r):before{height:1px;background:#E6D3D3}
+html[data-theme="light"] .fd-tl{border-top:1px solid #E6D3D3}
+html[data-theme="light"] .tabbar{background:rgba(251,246,246,.95);border:0;border-top:1px solid #E6D3D3;box-shadow:none}
+html[data-theme="light"] .tabbar button{border:0}
+html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,#F0E4E4 90%,transparent)}
+/* More draws its card edge twice (a 1px border and the inset line above); keep only the soft tinted one, whichever way the light twin re-emits the border */
+html[data-theme="light"] .scards{border-width:0}
 /* "I did it" as the main button (Dec 6): the old .hub-hero .hcheck tint came back as a pale lavender over the solid red; red with a white label, as in Dark */
 html[data-theme="light"] .tdy .hbtn.pri.hcheck:not(.hstart ~ .hcheck):not(.hero2 .hcheck){background:var(--d-red);color:#fff}
 /* brand marks (Dec 6): the cream splash logo came out mustard, and the coach's mark and send button came out grey/white; Mileset red, as the brand is */
@@ -6241,7 +6255,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "193";
+const APP_VERSION = "194";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6467,6 +6481,7 @@ const NEWS = [
   ["bike", "Connect Wahoo", "Settings, Devices and apps, Wahoo: tap Connect and sign in to Wahoo. Rides and runs from your Wahoo bike computer, trainer or watch come in on their own a minute or two after you finish, and a ride that also goes to Strava shows up once.", "set-watch", null, "2026-12-07.2"],
   ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
+  ["moon", "Warmer light mode", "Light mode now separates cards and sections more clearly, with a softer tinted page behind white cards.", "today", null, "2026-12-06.3"],
   ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
   ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
