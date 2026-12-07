@@ -75,7 +75,7 @@ const LANES = [
    ["garmin_short_secret", "short Garmin secret test", 1], ["growth_tools", "growth tools test"], ["domains", "domain move test"]],
   [["ai_guard", "AI spend guard test", 1], ["domain_mail", "domain mail test", 1], ["garmin_push_auth", "forged Garmin push test", 1],
    ["security", "security headers test"], ["garmin_mail", "garmin member email test", 1]],
-  [["garmin_backfill", "garmin backfill test", 1], ["mail_link_login", "sign-in link screen test"]],
+  [["garmin_backfill", "garmin backfill test", 1], ["mail_link_login", "sign-in link screen test"], ["sleep_week", "bedtime sleep average test"]],
 ];
 const runOne = ([file, what, inApi]) => new Promise(done => {
   const t0 = Date.now(), out = [];
