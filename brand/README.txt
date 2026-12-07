@@ -1,4 +1,4 @@
-Official partner logos shown in the app and on the website (Dec 5, 2026). Only integrations that are LIVE get a logo (Strava, Garmin, WHOOP, Oura; Wahoo is live but waits on Wahoo's written OK).
+Official partner logos shown in the app and on the website (Dec 5, 2026). Only integrations that are LIVE get a logo (Strava, Garmin, WHOOP, Oura, Wahoo).
 Logos are footnotes: the Works-with row, the 36px card tile, the Strava Connect button. Workout sources are plain text ("Thursday · Garmin"),
 which Garmin accepts ("Garmin [device model]", or just "Garmin"): https://developer.garmin.com/downloads/brand/Garmin-Developer-API-Brand-Guidelines.pdf, "Title-level or primary displays" and "Secondary screens".
 Strava: Mileset does not use the "Connect with Strava" button artwork. Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025)
@@ -41,15 +41,18 @@ oura-white.svg                     Oura wordmark (ŌURA), white (Works-with row 
 oura-logomark-white.png            Oura logomark (the Ō), white, transparent (card tile on Oura Black #151619, with padding as clear space)
   https://ouraring.bynder.com/share/FAE07896-FC86-47E4-8F3D38865E57E1FD/  ("Logomark-oura-white@2x", Original PNG 789x959, unchanged), same guideline
 
+wahoo-white-on-black.jpg           Wahoo wordmark, white on its own black field (card tile, dark theme; whole file, uncropped)
+  https://wahoo.widencollective.com/portals/tzof9c0s/WahooFitnessMediaKit  ("Wahoo Logos": "Wahoo White On Black RGB Logo.jpg", unchanged;
+  Matthew downloaded the kit and accepted its Digital Asset Library terms himself on Dec 7, 2026)
+  Rules: those terms (assets "must be used in full", never "cropped, altered, manipulated, added to, or deformed") and the Wahoo API
+  Agreement, https://www.wahoofitness.com/wahoo-api-agreement "Attribution and Publicity" (use "the links and logos Wahoo gives to you
+  and in the format set out in Wahoo's Media Kit"; "you must not use Wahoo Data or Wahoo Marks in any advertisements without Wahoo's
+  express written consent"). So: the Wahoo card tile only, never the Connects-to row, the website or ads. No size or clear-space rules
+  are published; the files' own margins are kept. Wahoo was asked in writing on Dec 7 (wahooapi@wahoofitness.com); follow any reply.
+wahoo-black.png                    Wahoo wordmark, black on transparent (card tile, light theme; whole file, uncropped)
+  https://wahoo.widencollective.com/portals/tzof9c0s/WahooFitnessMediaKit  ("WahooOnly_BlackOnWhite_TransBkgd_Logo.png", unchanged), same rules
+
 Not here on purpose:
   Apple Health: "Works with Apple Health" and the Health icon are licensed to HealthKit apps only; Mileset uses an iPhone Shortcut, so no Apple logo.
   Polar, Suunto (built, waiting on keys): no logo until they are live. COROS and Zwift (only via Strava): no logo.
-  Wahoo (checked Dec 7, 2026): keeps the plain bike tile, no logo, until Wahoo says yes in writing. Its logos are in the Wahoo
-  Fitness Media Kit (https://wahoo.widencollective.com/portals/tzof9c0s/WahooFitnessMediaKit, "Wahoo Logos", 6 files), behind its
-  "Wahoo Digital Asset Library Terms and Conditions": the license is "solely for the purpose of marketing and promoting Wahoo's
-  products", assets may not be "cropped, altered, manipulated, added to, or deformed ... without the written consent of the Wahoo
-  Marketing Department", and "If you are uncertain as to where or how a particular image may be used, you must contact Wahoo prior
-  to any use." The Wahoo API Agreement (https://www.wahoofitness.com/wahoo-api-agreement, "Attribution and Publicity") says to use
-  "the links and logos Wahoo gives to you and in the format set out in Wahoo's Media Kit" and "you must not use Wahoo Data or Wahoo
-  Marks in any advertisements without Wahoo's express written consent." Neither publishes size, clear-space or light/dark rules.
-  Ask wahooapi@wahoofitness.com before adding a Wahoo logo anywhere.
+

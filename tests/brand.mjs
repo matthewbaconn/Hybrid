@@ -83,8 +83,8 @@ t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app"
   "brand check: flags old names, keeps the handle, the domain and 'hybrid athlete'");
 
 // 4. partner logos (Dec 5, 2026): only live integrations, official unmodified files, every file's source written down
-const README = read("brand/README.txt"), appJs = read("index.html"), LIVE = ["strava", "garmin", "oura", "whoop"];
-const logoFiles = [...new Set([...appJs.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png))/g), ...read("home/index.html").matchAll(/brand\/([a-z0-9-]+\.(?:svg|png))/g)].map(m => "brand/" + m[1]))]
+const README = read("brand/README.txt"), appJs = read("index.html"), LIVE = ["strava", "garmin", "oura", "whoop", "wahoo"];
+const logoFiles = [...new Set([...appJs.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g), ...read("home/index.html").matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g)].map(m => "brand/" + m[1]))]
   .filter(f => /strava|garmin|oura|whoop|polar|suunto|wahoo|coros|zwift|apple/i.test(f));
 t(logoFiles.length >= 5, "the app and homepage use partner logo files (" + logoFiles.length + ")");
 for (const f of logoFiles){
@@ -95,7 +95,9 @@ const bl = (appJs.match(/const BRAND_LOGOS = \{([^}]*)\}/) || [])[1] || "";
 const blIds = [...bl.matchAll(/(["']?)([a-z-]+)\1\s*:/g)].map(m => m[2]);
 t(blIds.length > 0 && blIds.every(i => LIVE.includes(i)), "BRAND_LOGOS only lists live integrations (" + blIds.join(", ") + ")");
 for (const m of bl.matchAll(/"(brand\/[^"]+)"/g)) t(existsSync(join(ROOT, m[1])), "BRAND_LOGOS file exists: " + m[1]);
-t(!/polar|suunto|wahoo|coros|zwift|apple/i.test(logoFiles.join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, Wahoo, COROS, Zwift, Apple)");
+t(!/polar|suunto|coros|zwift|apple/i.test(logoFiles.join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, COROS, Zwift, Apple)");
+t(!/wahoo/i.test(read("home/index.html")) || !/brand\/wahoo/.test(read("home/index.html")), "no Wahoo logo on the website (Wahoo's API Agreement: no Wahoo Marks in advertising without written consent)");
+t(!/brand\/wahoo/.test(wf0()), "the Wahoo logo is only on its card tile, not in the Connects-to row");
 t(/const SOON = \["polar", "suunto", "wahoo"\]/.test(appJs) && !/"coros"|"whoop"/.test((appJs.match(/const SOON = [^;]*;/) || [""])[0]), "Polar, Suunto and Wahoo get a Coming soon label; WHOOP (live) and COROS do not");
 // Dec 7: each brand's minimum size. WHOOP wordmark 200x32, min 100px wide => 16px high. Oura wordmark 2215x697, min 50px wide => 16px high.
 const hts = cls => [...appJs.matchAll(new RegExp("\\." + cls + "\\{height:(\\d+)px", "g"))].map(m => +m[1]);
