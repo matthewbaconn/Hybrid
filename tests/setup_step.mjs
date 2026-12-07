@@ -2,6 +2,7 @@
 // reached. Own local API. Checks: it only moves forward, rejects junk, needs a signed-in member, stores a number only.
 // Runs in PR checks from tests/webhooks.mjs (pr-checks.yml is a protected file).  cd api && node ../tests/setup_step.mjs
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync, readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join, dirname} from "node:path";
@@ -13,8 +14,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PORT = 8799, API = "http://127.0.0.1:" + PORT, dir = mkdtempSync(join(tmpdir(), "stp-"));
 const wr = a => execFileSync("npx", ["wrangler", "d1", ...a], {cwd: APIDIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
 const sql = q => JSON.parse(wr(["execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q]))[0].results;
-wr(["migrations", "apply", "hybrid", "--local", "--persist-to", dir]);
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true});
+freshDb(dir, {cwd: APIDIR});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true});
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, data) => fetch(API + "/api/account/setup-step", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: JSON.stringify(data)});
