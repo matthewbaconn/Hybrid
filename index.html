@@ -4218,6 +4218,10 @@ const IC = {
 };
 const ic = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || "") + '</svg>';
 const TYPE = {easy:"Easy run", long:"Long run", workout:"Workout", race:"Race", lift:"Strength", rest:"Rest", swim:"Swim", bike:"Ride", hyrox:"HYROX", walk:"Walk", cardio:"Circuit"};
+/* a session's own label when plan.js gives one (Dec 7, drills for your sport: "Speed & agility", "Rounds", "Your sport"), else its type's.
+   Real circuits and every other session keep the TYPE name. */
+const typeLab = s => s && s.label ? s.label : TYPE[s && s.type];
+const dayLab = (d, t) => { const s = d.sessions.find(x => x.type === t && x.label); return s ? s.label : TYPE[t]; };
 const dayType = day => { const t = day.sessions.map(s => s.type); return t.includes("race") ? "race" : day.sessions.some(s => s.long && s.type === "bike") ? "bike" : day.sessions.some(s => s.long && s.type === "swim") ? "swim" : t.includes("long") ? "long" : t.includes("hyrox") ? "hyrox" : t.includes("bike") && !t.includes("workout") ? "bike" : t.includes("swim") && !t.includes("workout") && !t.includes("easy") ? "swim" : t.includes("workout") ? "workout" : t.includes("cardio") ? "cardio" : t.includes("easy") ? "easy" : t.includes("walk") ? "walk" : t.includes("lift") ? "lift" : "rest"; };
 
 /* ============ rendering ============ */
@@ -4315,7 +4319,7 @@ function sessHtml(s, key, big){
     : '<div><b>' + s.mi + ' mi</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       '<div><b>' + (s.type === "race" ? fmtPace(plan.P.G) : s.k === "E" || s.k === "L" ? fmtPace(plan.P[s.k][0]) + '–' + fmtPace(plan.P[s.k][1]) : fmtPace((plan.P[s.k] || plan.P.T) + ((offs && offs[s.k]) || 0))) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
-  return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + TYPE[s.type] + '</span>' : '') +
+  return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(typeLab(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3><div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(F.offs[s.k]) + ' s/mi ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (big && ["easy", "long", "workout"].includes(s.type) && !isDone ? venueHtml(s, key) : '') +
@@ -4447,7 +4451,7 @@ function heroSummary(day, sub){
     const d1 = inner && !i ? dayOne() : null;   // never trained: one tap starts Day 1 (Day-1 nudge, Nov 24)
     const unit = v => String(v).replace(/ (mi|min|yd)$/, '<small>$1</small>').replace(/\/mi$/, '<small>/mi</small>');
     return '<article class="hub-hero hero t-' + s.type + (i ? ' hero2' : '') + (isDone ? ' hdn' : '') + '" data-act="go" data-scr="session"' + (inner ? '' : ' role="button" tabindex="0" aria-label="Open today\'s session"') + '>' +
-      (i ? '<div class="hlab">Also today <i class="tw">' + TYPE[s.type] + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
+      (i ? '<div class="hlab">Also today <i class="tw">' + esc(typeLab(s)) + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
       (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (i ? '' : effortBar(s)) +
@@ -4679,7 +4683,7 @@ function renderPlan(){
       : '<div class="wkstats"><div><span>Miles</span><b>' + w.miles + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
   w.days.forEach((d, k) => {
     const t = dayType(d);
-    h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + TYPE[t] + '</span></header><div class="day-b">' +
+    h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + esc(dayLab(d, t)) + '</span></header><div class="day-b">' +
       (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
   });
   return h + '</div>';

@@ -96,6 +96,20 @@ t(JSON.stringify(shape(owP)) === JSON.stringify(shape(owB)) && owP.weeks.every(w
 for (const p of [{...prof(""), cardio: "walk"}, {...prof(""), cardio: "run", fitLevel: "regular"}, {...prof(""), cardio: "mix", bodyGoal: "lose"}, {goal: "10k", raceDate: "2027-03-07", days: [0, 2, 4, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2},
   {goal: "hyrox", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 15, longest: 6, lifts: 2}])
   t(JSON.stringify(HP.buildPlan(p, today)) === JSON.stringify(BASE.buildPlan(p, today)), (p.cardio || p.goal) + " plan is exactly as before");
+// Plan day label (Dec 7 follow-up): a support session shows its own name, not the cardio type's "Circuit"; practice days say "Your sport";
+// a real circuit keeps "Circuit". Uses the label helpers from index.html itself.
+const html = fs.readFileSync(path.join(here, "..", "index.html"), "utf8"), grab = re => (html.match(re) || [""])[0];
+const lab = new Function(grab(/const TYPE = \{[^\n]*\};/) + "\n" + grab(/const typeLab = [^\n]*/) + "\n" + grab(/const dayLab = [^\n]*/) + "\nreturn {typeLab, dayLab, TYPE};")();
+const supOf = sport => HP.buildPlan(prof(sport), today).weeks[5].days.find(d => d.sessions.some(s => s.drill === "support"));
+for (const [sport, want] of [["Soccer", "Speed & agility"], ["Boxing", "Rounds"], ["CrossFit", "Easy cardio + mobility"], ["Basketball", "Speed & agility"], ["Bouldering", "Climber's strength"]]){
+  const d = supOf(sport), s = d.sessions.find(x => x.drill === "support");
+  t(lab.dayLab(d, "cardio") === want && lab.typeLab(s) === want && s.title.indexOf(want === "Rounds" ? "Rounds conditioning" : want) === 0, sport + ": the Plan day label and the session chip say " + want + ", not Circuit");
+}
+const pd = HP.buildPlan(prof("Soccer"), today).weeks[5].days.find(d => d.sessions.some(s => s.drill === "practice"));
+t(lab.dayLab(pd, "cardio") === "Your sport", "a practice day's label is Your sport");
+const circ = HP.buildPlan({...prof(""), cardio: "walk", bodyGoal: "lose", fitLevel: "some", days: [0, 1, 2, 3, 4, 5]}, today).weeks.flatMap(w => w.days).find(d => d.sessions.some(s => /^Circuit/.test(s.title)));
+t(circ && lab.dayLab(circ, "cardio") === "Circuit" && lab.typeLab(circ.sessions.find(s => /^Circuit/.test(s.title))) === "Circuit", "a real circuit still says Circuit");
+t(Object.keys(HP.SUPPORT_LABEL).length === 11 && SPORTS.every(sp => HP.buildPlan(prof(sp), today).weeks.flatMap(w => w.days.flatMap(d => d.sessions)).filter(s => s.drill === "support").every(s => s.label === HP.SUPPORT_LABEL[s.title.split(" ·")[0]])), "every support session carries its label");
 // a blank sport name still builds
 const blank = HP.buildPlan(prof(""), today).weeks[0].days.flatMap(d => d.sessions).find(s => s.drill === "practice");
 t(blank && /^Your own session/.test(blank.steps[1][0]), "no sport typed: general drills, still builds");

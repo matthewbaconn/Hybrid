@@ -462,6 +462,10 @@ function practiceSteps(fam, sport, ph, light, newbie, k){
 }
 /* the weekly sport-support session: [title, steps, why] for the family at this phase. n(b, bu, pk) picks a number by phase
    (lighter weeks use the Foundation number); beginners get fewer reps and no all-out efforts. */
+/* the short name the Plan day label and the session chip show for a support session (in place of the cardio type's "Circuit") */
+const SUPPORT_LABEL = {"Speed & agility": "Speed & agility", "Rounds conditioning": "Rounds", "Climber's strength": "Climber's strength", "Easy cardio + mobility": "Easy cardio + mobility",
+  "Strength & cardio balance": "Strength & cardio", "Jumps, ankles & stamina": "Jumps & ankles", "Legs & balance": "Legs & balance", "Paddler's engine & trunk": "Paddler's engine",
+  "Rotation & mobility": "Rotation & mobility", "Hill legs": "Hill legs", "Athletic base": "Athletic base"};
 function supportSession(fam, sport, ph, light, newbie){
   const n = (b, bu, pk) => light || ph === "Base" ? b : ph === "Build" ? bu : pk, nb = (x, y) => newbie ? y : x;
   const cool = "Cool down: easy walk, then stretch hips, hamstrings and calves", lt = light ? ["Lighter week: keep every rep smooth"] : [];
@@ -493,7 +497,7 @@ function supportSession(fam, sport, ph, light, newbie){
       "Wrists: reverse wrist curls with a light weight, 2 × 15", newbie ? "Core: dead bugs 3 × 8 each side" : "Core: hanging knee raises 3 × " + n(6, 8, 8) + " (or dead bugs 3 × 8 each side)",
       ...(newbie ? ["No fingerboard for now: climbing itself is plenty of finger training at first"] : []), ...lt, "Easy cardio " + n(15, 20, 20) + " min to finish: bike, rower or a brisk walk"],
     "Climbing is almost all pulling. Pushing and shoulder work keep things balanced, which is kinder to your shoulders and elbows."];
-  if (f === "func") return ["Easy engine & mobility", ["Easy cardio " + n(20, 25, 30) + " min: bike, rower or a brisk walk, you can talk in sentences", "Mobility 10 min: ankles, hips, upper back and shoulders",
+  if (f === "func") return ["Easy cardio + mobility", ["Easy cardio " + n(20, 25, 30) + " min: bike, rower or a brisk walk, you can talk in sentences", "Mobility 10 min: ankles, hips, upper back and shoulders",
       "Core: 3 × 30 s side plank each side, 3 × 8 dead bugs each side", ...lt, "Cool down: easy stretch"],
     "Your classes already bring the intensity. One easy session builds the aerobic base that helps you recover between rounds and between classes."];
   if (f === "mind") return ["Strength & cardio balance", ["Warm-up 5 min: easy movement", "Easy cardio " + n(20, 20, 25) + " min: brisk walk, bike or rower, you can talk in sentences",
@@ -692,7 +696,7 @@ function buildMulti(p, today){
         m = Math.max(20, Math.min(isLong ? 120 : 60, m));
         let ss;
         if (mode === "own"){ const om = Math.max(45, Math.min(75, m));
-          const pr = practiceSteps(fam, mine0, ph, light, newbie, k); ss = S("cardio", mine + " · " + hm(om), om, pr.steps, pr.why, {drill: "practice", fam});
+          const pr = practiceSteps(fam, mine0, ph, light, newbie, k); ss = S("cardio", mine + " · " + hm(om), om, pr.steps, pr.why, {drill: "practice", fam, label: "Your sport"});
           if (drills){ if (k === 0) drills.first = ss; else drills.cands.push(ss); } }
         else if (mode === "walk") ss = S("walk", (isLong ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [isLong ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
         else if (mode === "bike") ss = S("bike", (isLong ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", isLong ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
@@ -770,7 +774,7 @@ function buildMulti(p, today){
       const at = s => wk.findIndex(d => d.sessions.includes(s)), d0 = drills.first ? at(drills.first) : -1;
       const c = drills.cands.filter(s => at(s) > -1).sort((a, b) => (d0 < 0 ? 0 : gap(at(b), d0) - gap(at(a), d0)) || at(a) - at(b))[0];
       if (c){ const [t, st, why] = supportSession(drills.fam, drills.sport, drills.ph, drills.light, drills.newbie), d = wk[at(c)], j = d.sessions.indexOf(c);
-        d.sessions[j] = S("cardio", t + " · " + hm(c.min), c.min, st, why, {drill: "support", fam: drills.fam}); }
+        d.sessions[j] = S("cardio", t + " · " + hm(c.min), c.min, st, why, {drill: "support", fam: drills.fam, label: SUPPORT_LABEL[t] || t}); }
     }
     const totMin = wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.min || 0), 0), 0);
     weeks.push({n: i + 1, start: ws, phase: kind === "fit" ? phase.replace("Base", "Foundation").replace("Peak", "Push") : phase, miles: half(wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), hours: Math.round(totMin / 6) / 10, days: wk});
@@ -1940,5 +1944,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
