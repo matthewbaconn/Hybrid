@@ -7,6 +7,7 @@
 // Runs in PR checks from tests/webhooks.mjs (pr-checks.yml is a protected file).  cd api && node ../tests/events_privacy.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync, readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join, dirname} from "node:path";
@@ -78,8 +79,8 @@ const mock = http.createServer((req, res) => { req.on("data", () => {}); req.on(
 const dir = mkdtempSync(join(tmpdir(), "evp-"));
 const wr = args => execFileSync("npx", ["wrangler", "d1", ...args], {cwd: APIDIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
 const sql = cmd => JSON.parse(wr(["execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", cmd]))[0].results;
-wr(["migrations", "apply", "hybrid", "--local", "--persist-to", dir]);
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+freshDb(dir, {cwd: APIDIR});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_API_KEY:test-key"], {cwd: APIDIR, stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 

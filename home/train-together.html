@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Start Mileset with a training partner</title>
 <meta name="description" content="The first four weeks decide whether training sticks. Start your Mileset plan with one friend: same weeks, your own plans, free for the first 100 members.">
@@ -16,14 +17,15 @@
 <link rel="canonical" href="https://milesetapp.com/train-together">
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icon.png">
 <style>
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
-/* Dec 6, 2026: the app's new look. Dark by default, light on a light phone or laptop. */
-:root{color-scheme:dark light;--bg:#0A0B0F;--panel:#1A1A1C;--line:rgba(255,255,255,.09);--ink:#F5F6FA;--muted:#8E8E93;--ring:inset 0 0 0 1px rgba(255,255,255,.05);
+/* Dec 6, 2026: the app's new look. Dark by default, light when html[data-theme="light"] (the device's setting or the Light/Dark/System switch, theme.js). */
+:root{color-scheme:dark;--bg:#0A0B0F;--panel:#1A1A1C;--line:rgba(255,255,255,.09);--ink:#F5F6FA;--muted:#8E8E93;--ring:inset 0 0 0 1px rgba(255,255,255,.05);
   --f:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--fn:Archivo,"Instrument Sans",sans-serif}
-@media (prefers-color-scheme:light){:root{--bg:#F3F3F5;--panel:#FFFFFF;--line:rgba(0,0,0,.1);--ink:#1B1B1F;--muted:#5E5E63;--ring:0 0 0 1px rgba(0,0,0,.06)}}
+:root[data-theme="light"]{color-scheme:light;--bg:#F3F3F5;--panel:#FFFFFF;--line:rgba(0,0,0,.1);--ink:#1B1B1F;--muted:#5E5E63;--ring:0 0 0 1px rgba(0,0,0,.06)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f);-webkit-font-smoothing:antialiased}
@@ -57,7 +59,7 @@ footer a{color:var(--muted)}
 </head>
 <body>
 <main class="wrap">
-<a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192">Mileset</a>
+<div class="tsw-row"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div></div>
 
 <p class="eyebrow">Train together</p>
 <h1>The first four weeks decide it. Don't do them alone.</h1>
