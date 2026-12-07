@@ -77,6 +77,11 @@ export function hqHop(){
  */
 export function robotsTag(host, env){ return host === OLD.app && isLive(env) ? "noindex" : null; }
 
+// Files every host serves from the repo root, not from home/: brand images, icons and the privacy policy.
+// Dec 6, 2026 audit: milesetapp.com/privacy.html 404'd. Pages answers /privacy.html with a 308 to /privacy, and /privacy
+// wasn't on this list, so the website looked for /home/privacy, which doesn't exist. Both spellings now come from the root.
+export function sharedRoot(pathname){ return /^\/(brand\/|privacy(\.html)?$|icon-|apple-touch-icon)/.test(String(pathname || "")); }
+
 /** Visit counter path for a host ("app:/" for the app's front door, the page path for the website), or null. */
 export function siteKind(host){
   if (host === NEW.site || host === OLD.site) return "site";
