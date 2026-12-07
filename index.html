@@ -139,7 +139,7 @@ button{cursor:pointer}
 .btn.primary{background:var(--accent);color:#fff;box-shadow:none}
 .btn.done{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
 .btn.block{width:100%}
-.calbtns{display:grid;gap:8px;margin:12px 0 4px}.calbtns a.btn{text-decoration:none}.calsub .calfine{font-size:13px;margin:8px 0 4px}.calsub .calrow{gap:4px 16px}
+.calbtns{display:grid;gap:8px;margin:12px 0 4px}.calbtns a.btn{text-decoration:none}.calsub .calfine{font-size:13px;margin:8px 0 4px}.calsub .calrow{gap:4px 16px}.calbtns .callb{text-align:center}.calbtns .callb small{display:inline-block;white-space:nowrap;font-size:.8em;font-weight:500;opacity:.8}
 .btn:active{transform:scale(.98)}
 .btn:disabled{opacity:.45;cursor:default}
 @media (hover:hover) and (pointer:fine){.btn:hover:not(:disabled){background:#272B37}.btn.primary:hover:not(:disabled){background:#9A1010}}
@@ -1145,7 +1145,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tc-s .dot{stroke:var(--tcbg);stroke-width:2;transform-box:fill-box;transform-origin:center;transition:transform .12s} .tc-s .dot.on{transform:scale(1.5)}
 .tc-s .hit{fill:transparent;cursor:pointer}
 .tc-k{margin-top:-2px} .tc-k i.ln{width:14px;height:2px;border-radius:1px} .tc-k i.pt{width:8px;height:8px;border-radius:50%} .tc-k i.dash{width:14px;height:1px;border-radius:0;background:#C9CDD8;opacity:.7}
-.mseg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:3px;border-radius:9px;background:var(--sunk)}
+.mseg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:2px;padding:3px;border-radius:9px;background:var(--sunk)}
 .mseg button{border:0;background:none;color:var(--muted);font:600 12.5px/1 var(--f-body);padding:0 4px;min-height:36px;border-radius:7px;white-space:nowrap;transition:background .15s,color .15s}
 .mseg button[aria-pressed="true"]{background:#2C303B;color:var(--ink)}
 .pseg{display:flex} .pseg .mseg{grid-auto-columns:auto;background:var(--surface)} .pseg .mseg button{padding:0 16px}
@@ -1543,7 +1543,7 @@ body{font-variant-numeric:tabular-nums}
 /* buttons */
 .btn{border-radius:12px;background:var(--d-surf2);font-weight:600;font-size:16px;min-height:48px;box-shadow:none}
 .btn.primary{background:var(--d-red);color:#fff}
-@media (max-width:340px){.view .btn{padding:0 10px;font-size:14px;gap:6px}.seg button{padding:8px 6px;font-size:13px}}
+@media (max-width:340px){.view .btn{padding:0 10px;font-size:14px;gap:6px}.seg button{padding:8px 4px;font-size:12px;flex:1 1 auto}}
 .btn.done{background:var(--d-surf2);color:var(--ink)}
 .btn.ghost{background:none}
 .btn:active{filter:none}
@@ -1723,7 +1723,7 @@ body{font-variant-numeric:tabular-nums}
 .steps li > span{flex:1 1 60%}
 /* done row like Today's */
 .matched{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:500;font-size:15px;padding:12px 0 2px;border-top:.5px solid var(--d-sep)}
-.matched .ic{color:var(--ink);width:18px;height:18px;flex:none}
+.matched .ic{color:var(--ink);width:18px;height:18px;flex:none;margin-top:0}
 .matched span{color:var(--d-t2);font-weight:400}
 /* quiet feedback rows; the word "Too hard" may be red, nothing else */
 .assess,.assess.v-good,.assess.v-easy,.assess.v-warn,.assess.v-muted{display:grid;gap:2px;padding:12px 14px;background:var(--d-surf2)!important;border:0!important;border-left:0!important;border-radius:12px;box-shadow:none}
@@ -6264,7 +6264,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "193";
+const APP_VERSION = "194";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6485,9 +6485,10 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-07.2";
+const NEW_ID = "2026-12-07.3";
 const NEWS = [
-  ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-07.2"],
+  ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-07.3"],
+  ["bike", "Connect Wahoo", "Settings, Devices and apps, Wahoo: tap Connect and sign in to Wahoo. Rides and runs from your Wahoo bike computer, trainer or watch come in on their own a minute or two after you finish, and a ride that also goes to Strava shows up once.", "set-watch", null, "2026-12-07.2"],
   ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
   ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
@@ -6614,7 +6615,7 @@ function calCardHtml(){
   return head + '<p class="sub">Your plan, always up to date in your calendar.</p>' +
     '<div class="calbtns"><a class="btn block" href="' + esc(calWebcal(calSt.url)) + '" data-cal="apple">' + ic("cal") + 'Apple Calendar</a>' +
     '<a class="btn block" href="' + esc(calGoogle(calSt.url)) + '" target="_blank" rel="noopener" data-cal="google">' + ic("cal") + 'Google Calendar</a>' +
-    '<button class="btn block" type="button" data-act="calcopy">' + ic("link") + 'Copy link (Outlook and others)</button></div>' +
+    '<button class="btn block" type="button" data-act="calcopy">' + ic("link") + '<span class="callb">Copy link <small>(Outlook and others)</small></span></button></div>' +
     '<p class="sub calfine">At your usual ' + (planRuns() ? 'run' : 'workout') + ' time (' + when + '). Keep the link private.</p>' +
     '<div class="row calrow"><button class="linkbtn" type="button" data-act="calreset">Reset link</button><button class="linkbtn" type="button" data-act="caloff">Turn off</button><button class="linkbtn" type="button" data-act="calics">Download once</button></div></section>';
 }
@@ -6951,7 +6952,7 @@ const FAQ = [
   ["How do I find my race?", "More → Find a race. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website."],
   ["How are my calories worked out?", "Your resting burn (BMR) comes from your height, weight, age and sex. Mileset adds how active your day is and the workouts you log, then adjusts for your goal: a deficit to lose, a small surplus to gain. It never goes below safe minimums."],
   ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days the workout gets shorter or easier."],
-  ["Which watches work?", "Garmin, Strava, Oura and WHOOP connect directly. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava. Apple Watch comes in through Apple Health."],
+  ["Which watches work?", "Garmin, Strava, Oura, WHOOP and Wahoo connect directly. COROS, Polar, Suunto and Zwift come in through Strava. Apple Watch comes in through Apple Health."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
   ["Who can see my data?", "Only you. Crews see just your nickname and one weekly total. Mileset never sells your data or shows ads."],

@@ -15,7 +15,7 @@ const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const mails = [];   // fake Resend: record every email
-const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => { try { mails.push(JSON.parse(b)); } catch(e){} res.writeHead(200, {"Content-Type": "application/json"}); res.end('{"id":"m"}'); }); }).listen(MOCK, "127.0.0.1");
+const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => { try { const m = JSON.parse(b); if (!(m.headers && m.headers["X-Mileset-Copy"])) mails.push(m); } catch(e){}   /* Dec 7: sent copies: tests/sent_copy.mjs */ res.writeHead(200, {"Content-Type": "application/json"}); res.end('{"id":"m"}'); }); }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "fw-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
