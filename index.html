@@ -858,6 +858,8 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .thm button{display:grid;gap:9px;justify-items:center;padding:10px 10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font:600 14px/1 var(--f-body);cursor:pointer;transition:border-color .15s,color .15s,transform .15s ease}
 .thm button:active{transform:scale(.97)}
 .thm button[aria-checked="true"]{border-color:var(--ink);color:var(--ink)}
+/* Units (Dec 7): the same chosen-option ring as Appearance, two choices, a sample of each system instead of a swatch */
+.thm.unt{grid-template-columns:repeat(2,minmax(0,1fr))}.unt-s{display:block;font:700 17px/1.2 var(--f-body);font-style:normal;color:var(--ink);padding:10px 0 2px}
 .thm-sw{position:relative;display:block;width:100%;height:62px;border-radius:9px;overflow:hidden;font-style:normal;border:1px solid rgba(128,128,128,.25)}
 .thm-sw u,.thm-sw s{position:absolute;left:9px;height:8px;border-radius:3px;text-decoration:none}
 .thm-sw u{top:10px;width:46%;background:#BE383E}
@@ -2064,13 +2066,16 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 </nav>
 <button type="button" class="askbar" id="askbar" data-act="askopen" hidden><span class="cav" aria-hidden="true"></span><span class="t">Message your coach</span><i class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i></button>
 
+<script src="units.js"></script>
 <script src="plan.js"></script>
 <script>
 (function(){
 "use strict";
 /* ============ helpers (shared plan logic lives in plan.js) ============ */
 const {pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, fmtTime, fmtDigits, parseTime, comma} = HP;
-const {RACES, pace} = HP;
+const {RACES} = HP;
+// a pace key's range ("9:46–10:36"), in the member's units (Dec 7); HP.pace stays per mile for the server
+const pace = (P, k) => k === "E" || k === "L" ? uPn(P[k][0]) + "–" + uPn(P[k][1]) : uPn(P[k] - 5) + "–" + uPn(P[k] + 5);
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TODAY = isoLocal(new Date());
@@ -2097,6 +2102,20 @@ function themeApply(){
   document.querySelectorAll('meta[name="theme-color"]').forEach(x => { x.content = light ? "#F2F2F7" : "#07080B"; });
 }
 function themeSet(t){ try { t === "dark" ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, t); } catch(e){} themeApply(); }
+// Units (Dec 7, a member asked for metric): imperial or metric, for what the member reads and types. Stored numbers never
+// change (miles, sec/mile, ft, lb); units.js (HU) converts at display and input. An account's choice lives on the server
+// (settings.units_pref, missing = imperial for everyone who joined before); without an account it's on this device, and a
+// first visit follows the phone's region (imperial only for the US, Liberia and Myanmar).
+const UNITS_KEY = "hy-units";
+function unitsLocal(){ try { const v = localStorage.getItem(UNITS_KEY); if (v === "metric" || v === "imperial") return v; } catch(e){} return HU.fromLocale((navigator.languages && navigator.languages[0]) || navigator.language); }
+function units(){ return typeof mode !== "undefined" && mode === "account" ? (uset && uset.units_pref === "metric" ? "metric" : "imperial") : unitsLocal(); }
+function unitsSet(v){ v = HU.norm(v); try { localStorage.setItem(UNITS_KEY, v); } catch(e){}
+  if (mode === "account"){ uset = {...uset, units_pref: v}; api("PUT", "/api/settings", {units_pref: v}).then(j => { uset = j.settings || uset; }).catch(e => toast(e.message)); } }
+const uM = () => HU.isM(units()), uX = s => HU.text(s, units()), escU = s => esc(uX(s));   // escU: plan text (titles, steps, notes) written in miles
+const uD = (mi, dp) => HU.distStr(mi, units(), dp), uDn = (mi, dp) => HU.dist(mi, units(), dp), uDU = () => HU.du(units()), uDW = () => HU.dWord(units()), uDC = () => HU.dCap(units());
+const uPn = s => fmtPace(HU.pace(s, units())), uP = s => uPn(s) + HU.pu(units()), uPU = () => HU.pu(units()), uPO = s => HU.paceOff(s, units());
+const uW = (lb, dp) => HU.weightStr(lb, units(), dp), uWn = (lb, dp) => HU.weight(lb, units(), dp), uWU = () => HU.wu(units());
+const uF = oz => HU.fluidStr(oz, units()), uE = ft => HU.elevStr(ft, units()), uS = mph => HU.speedStr(mph, units()), uSn = mph => HU.speed(mph, units()), uSU = () => HU.su(units()), uT = f => HU.tempStr(f, units()), uTn = f => HU.temp(f, units());
 if (themeMq){ try { themeMq.addEventListener("change", themeApply); } catch(e){ try { themeMq.addListener(themeApply); } catch(e2){} } }
 // plan setup answers, kept on this phone so a member who leaves halfway comes back to the step they were on
 // (onboarding incident, Nov 18: members sign up but don't finish a plan). One account at a time, 30 days, cleared on log out.
@@ -2492,19 +2511,19 @@ function checkinCard(){
 function weighCard(){
   const w = weights[TODAY], a = avgWeight(TODAY);
   if (w && !wf) return '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("scale") + '<span class="lbl">Weigh-in</span><button class="linkbtn r" type="button" data-act="wedit">Edit</button></div>' +
-    '<div class="wrow"><b>' + w + ' <small>lb</small></b><span>7-day average <strong>' + a.toFixed(1) + ' lb</strong>' + goalLine(a) + '</span></div><button class="linkbtn" type="button" data-act="wedit" data-past="1" style="margin-top:10px">Add a day you missed</button></section>';
+    '<div class="wrow"><b>' + uWn(w) + ' <small>' + uWU() + '</small></b><span>7-day average <strong>' + uW(a) + '</strong>' + goalLine(a) + '</span></div><button class="linkbtn" type="button" data-act="wedit" data-past="1" style="margin-top:10px">Add a day you missed</button></section>';
   return '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("scale") + '<span class="lbl">Morning weigh-in</span><span class="r">optional</span></div>' +
-    '<div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (a ? a.toFixed(1) : "Weight") + '" aria-label="Weight in pounds" value="' + (wf && wf.past ? "" : w || "") + '"><span>lb</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' +
+    '<div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (a ? uWn(a).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '" value="' + (wf && wf.past ? "" : w ? uWn(w) : "") + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' +
     '<label class="wdate">Day <input id="w-date" type="date" max="' + TODAY + '" min="' + addDays(TODAY, -60) + '" value="' + (wf && wf.past ? addDays(TODAY, -1) : TODAY) + '"></label>' +
     '<p class="err" role="alert">' + esc((wf && wf.err) || "") + '</p><p class="sub">Your calorie target uses your 7-day average, so one high or low morning doesn\'t swing it.</p></section>';
 }
-function goalLine(a){ const g = plan && plan.profile.goalWeight; if (!g || !a) return ''; const d = a - g; return Math.abs(d) < .5 ? ' · at your goal' : ' · ' + Math.abs(d).toFixed(1) + ' lb ' + (d > 0 ? 'to go' : 'under goal'); }
+function goalLine(a){ const g = plan && plan.profile.goalWeight; if (!g || !a) return ''; const d = a - g; return Math.abs(d) < .5 ? ' · at your goal' : ' · ' + uW(Math.abs(d)) + ' ' + (d > 0 ? 'to go' : 'under goal'); }
 
 /* ---------- workouts ---------- */
 function agoText(iso){ if (!iso) return "never"; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; }
 function actLine(a){
-  const pace = a.type === "run" && a.mi > 0 && a.minutes > 0 ? fmtPace(a.minutes * 60 / a.mi) + '/mi' : '';
-  return [a.mi ? r2(a.mi) + ' mi' : '', a.minutes ? a.minutes + ' min' : '', pace, a.avg_hr ? a.avg_hr + ' bpm' : '', a.cal ? comma(a.cal) + ' cal' : ''].filter(Boolean).join(' · ');
+  const pace = a.type === "run" && a.mi > 0 && a.minutes > 0 ? uP(a.minutes * 60 / a.mi) : '';
+  return [a.mi ? uD(a.mi, 2) : '', a.minutes ? a.minutes + ' min' : '', pace, a.avg_hr ? a.avg_hr + ' bpm' : '', a.cal ? comma(a.cal) + ' cal' : ''].filter(Boolean).join(' · ');
 }
 const r2 = x => Math.round(x * 100) / 100;
 /* every activity counts: effort 1-10 (no watch needed) and a plain-words summary after each one */
@@ -2535,8 +2554,8 @@ function workoutCard(){
       '<div class="two"><label>Sport<input id="a-sport" list="a-sports" placeholder="Pickleball, yoga, soccer…" maxlength="30"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + ((aw.pre || {}).venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + ((aw.pre || {}).venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
       '<datalist id="a-sports">' + ["Pickleball","Tennis","Padel","Soccer","Basketball","Volleyball","Yoga","Pilates","Hike","Walk","Rowing","Elliptical","Stair climber","Climbing","Boxing","Dance","Golf","HIIT","Spin class","Surfing"].map(x => '<option value="' + x + '">').join("") + '</datalist>' +
       '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
-      '<div class="three"><label>Miles<input id="a-mi" inputmode="decimal" placeholder="0" value="' + ((aw.pre || {}).mi || '') + '"></label><label>Minutes<input id="a-min" inputmode="numeric" placeholder="0" value="' + ((aw.pre || {}).minutes || '') + '"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label></div>' +
-      '<div class="two"><label>Rep pace (/mi)<input id="a-wp" inputmode="numeric" placeholder="workouts"></label><label>Avg heart rate<input id="a-hr" inputmode="numeric" placeholder="optional"></label></div><div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + TODAY + '"></label><span></span></div>' +
+      '<div class="three"><label>' + uDC() + '<input id="a-mi" inputmode="decimal" placeholder="0" value="' + ((aw.pre || {}).mi ? uDn(aw.pre.mi, 2) : '') + '"></label><label>Minutes<input id="a-min" inputmode="numeric" placeholder="0" value="' + ((aw.pre || {}).minutes || '') + '"></label><label>Calories<input id="a-cal" inputmode="numeric" placeholder="watch"></label></div>' +
+      '<div class="two"><label>Rep pace (' + uPU() + ')<input id="a-wp" inputmode="numeric" placeholder="workouts"></label><label>Avg heart rate<input id="a-hr" inputmode="numeric" placeholder="optional"></label></div><div class="two"><label>Date<input id="a-date" type="date" max="' + TODAY + '" value="' + TODAY + '"></label><span></span></div>' +
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
   if (mode === "account" && strava.available && !strava.connected)
@@ -2582,18 +2601,18 @@ function whenTxt(a){
 }
 function actStats(a, big){
   const st = [];
-  if (a.mi > 0) st.push(["Distance", r2(a.mi) + ' mi']);
-  if (a.type === "run" && a.mi > 0 && a.minutes > 0) st.push(["Pace", fmtPace(HP.runSecs(a) / a.mi) + '/mi']);
-  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", (Math.round(a.mi / a.minutes * 600) / 10) + ' mph']);
+  if (a.mi > 0) st.push(["Distance", uD(a.mi, 2)]);
+  if (a.type === "run" && a.mi > 0 && a.minutes > 0) st.push(["Pace", uP(HP.runSecs(a) / a.mi)]);
+  if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", uS(a.mi / a.minutes * 60)]);
   if (a.minutes) st.push(["Time", durTxt(a.minutes)]);
-  const gp = big && HP.gradePace(a); if (gp) st.push(["Grade-adj. pace", fmtPace(gp.pace) + '/mi']);   // Dec 5: what the hills were worth
+  const gp = big && HP.gradePace(a); if (gp) st.push(["Grade-adj. pace", uP(gp.pace)]);   // Dec 5: what the hills were worth
   if (big || st.length < 3){ if (a.avg_hr) st.push(["Avg HR", a.avg_hr + ' bpm' + (big && zoneOf(a.avg_hr) ? ' · Z' + zoneOf(a.avg_hr) : '')]); }
-  if (big){ if (a.max_hr) st.push(["Max HR", a.max_hr + ' bpm']); if (a.elev_ft) st.push(["Elevation", comma(a.elev_ft) + ' ft']); if (a.cal) st.push(["Calories", comma(a.cal)]); if (a.work_pace) st.push(["Rep pace", fmtPace(a.work_pace) + '/mi']); }
+  if (big){ if (a.max_hr) st.push(["Max HR", a.max_hr + ' bpm']); if (a.elev_ft) st.push(["Elevation", uE(a.elev_ft)]); if (a.cal) st.push(["Calories", comma(a.cal)]); if (a.work_pace) st.push(["Rep pace", uP(a.work_pace)]); }
   else if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal)]);
   return big ? st : st.slice(0, 3);
 }
 // one plain line under the stats saying where grade-adjusted pace comes from (only when it's shown)
-function gapNote(a){ const gp = HP.gradePace(a); return gp ? '<p class="gapn">Grade-adjusted pace is about what this effort is worth on flat ground, estimated from the run\'s ' + comma(a.elev_ft) + ' ft of climb (' + gp.ftPerMi + ' ft per mile).</p>' : ''; }
+function gapNote(a){ const gp = HP.gradePace(a); return gp ? '<p class="gapn">Grade-adjusted pace is about what this effort is worth on flat ground, estimated from the run\'s ' + uE(a.elev_ft) + ' of climb (' + uX(gp.ftPerMi + ' ft per mile') + ').</p>' : ''; }
 function routeSvg(pts){
   if (!pts || pts.length < 2) return '';
   let a = 90, b = -90, c = 180, d = -180; pts.forEach(([y, x]) => { a = Math.min(a, y); b = Math.max(b, y); c = Math.min(c, x); d = Math.max(d, x); });
@@ -2613,13 +2632,13 @@ function planVs(a){
   if (m[idx].sub) return {t: "Counted as " + short.toLowerCase(), tone: "ok"};
   let tone = "ok", word = "done";
   if (["easy", "long", "workout"].includes(ss.type)){ const v = HP.assess(plan, ss, a); if (v.verdict === "ok"){ word = "on target"; tone = "good"; } else if (v.verdict === "hard") { word = ss.type === "workout" ? "slower than target" : "faster than easy"; tone = "warn"; } else if (v.verdict === "easy") { word = "faster than target"; tone = "warn"; } }
-  if (ss.mi > 0 && a.mi > 0 && a.mi < ss.mi * .8){ word = r2(a.mi) + " of " + ss.mi + " mi"; tone = "warn"; }
+  if (ss.mi > 0 && a.mi > 0 && a.mi < ss.mi * .8){ word = uDn(a.mi, 2) + " of " + uD(ss.mi); tone = "warn"; }
   return {t: short + " · " + word, tone};
 }
 function actChips(a){
   const out = [], z = a.avg_hr ? zoneOf(a.avg_hr) : 0, mx = maxHrNow(), shown = actStats(a).some(([k]) => k === "Avg HR");
   if (a.avg_hr && (z || !shown)) out.push(['<i class="ac-hr">♥</i>' + a.avg_hr + ' bpm' + (z ? ' · Z' + z : ''), '']);
-  if (a.elev_ft >= 30){ const gp = HP.gradePace(a); out.push(['▲ ' + comma(a.elev_ft) + ' ft' + (gp ? ' · ' + fmtPace(gp.pace) + '/mi on flat' : ''), '']); }
+  if (a.elev_ft >= 30){ const gp = HP.gradePace(a); out.push(['▲ ' + uE(a.elev_ft) + (gp ? ' · ' + uP(gp.pace) + ' on flat' : ''), '']); }
   if (a.type !== "lift" && ((a.avg_hr && mx) || a.rpe > 0 || a.feel)){ const e = HP.effortOf(a, mx); out.push([(e <= 4 ? 'Easy' : e <= 6 ? 'Moderate' : e <= 8 ? 'Hard' : 'All-out') + ' effort', '']); }
   const pv = planVs(a); if (pv) out.push([pv.t, pv.tone]);
   return out.length ? '<div class="achips">' + out.map(([t, k]) => '<span' + (k ? ' class="' + k + '"' : '') + '>' + t + '</span>').join("") + '</div>' : '';
@@ -2644,11 +2663,11 @@ function renderActivities(){
   if (actSel){ const a = all.find(x => x.id === actSel); if (a) return actDetail(a); actSel = null; }
   const ws = mondayOf(TODAY), wk = all.filter(a => a.date >= ws && a.date <= TODAY);
   const wmi = wk.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), wmin = wk.reduce((t, a) => t + (a.minutes || 0), 0);
-  let h = '<div class="ttl-b"><h2 class="sec-t">Activities</h2><p class="tsub">' + wk.length + ' this week' + (wmi > 0 ? ' · ' + r2(wmi) + ' mi' : '') + '</p></div>';
+  let h = '<div class="ttl-b"><h2 class="sec-t">Activities</h2><p class="tsub">' + wk.length + ' this week' + (wmi > 0 ? ' · ' + uD(wmi, 2) : '') + '</p></div>';
   const pmi = weekPlanMi(ws), pct = pmi > 0 ? Math.min(100, Math.round(wmi / pmi * 100)) : 0;
   h += '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("bars") + '<span class="lbl">This week</span><span class="r">' + wk.length + ' activit' + (wk.length === 1 ? 'y' : 'ies') + '</span></div>' +
-    '<div class="wsum"><div><span>Run miles</span><b>' + r2(wmi) + (pmi > 0 ? '<small> / ' + pmi + '</small>' : '') + '</b></div><div><span>Time</span><b>' + durTxt(wmin) + '</b></div><div><span>Activities</span><b>' + wk.length + '</b></div></div>' +
-    (pmi > 0 ? '<div class="wbar" role="img" aria-label="' + r2(wmi) + ' of ' + pmi + ' planned run miles"><i' + (wmi > pmi * 1.15 ? ' class="sb-w"' : wmi >= pmi ? ' class="sb-g"' : '') + ' style="width:' + pct + '%"></i></div><p class="wnote">' + (wmi >= pmi ? 'Planned miles done this week.' : r2(Math.max(0, pmi - wmi)) + ' mi left on the plan this week.') + '</p>' : '') + '</section>';
+    '<div class="wsum"><div><span>Run ' + uDW() + '</span><b>' + uDn(wmi, 2) + (pmi > 0 ? '<small> / ' + uDn(pmi) + '</small>' : '') + '</b></div><div><span>Time</span><b>' + durTxt(wmin) + '</b></div><div><span>Activities</span><b>' + wk.length + '</b></div></div>' +
+    (pmi > 0 ? '<div class="wbar" role="img" aria-label="' + uDn(wmi, 2) + ' of ' + uDn(pmi) + ' planned run ' + uDW() + '"><i' + (wmi > pmi * 1.15 ? ' class="sb-w"' : wmi >= pmi ? ' class="sb-g"' : '') + ' style="width:' + pct + '%"></i></div><p class="wnote">' + (wmi >= pmi ? 'Planned ' + uDW() + ' done this week.' : uD(Math.max(0, pmi - wmi), 2) + ' left on the plan this week.') + '</p>' : '') + '</section>';
   const F = [["all", "All"], ["run", "Runs"], ["lift", "Strength"], ["other", "Other"]];
   const inF = (a, k) => k === "all" || (k === "other" ? !["run", "lift"].includes(a.type) : a.type === k);
   h += '<div class="afilt" role="group" aria-label="Filter activities">' + F.map(([k, l]) => { const n = all.filter(a => inF(a, k)).length; return '<button type="button" data-act="afilt" data-k="' + k + '" aria-pressed="' + (actFilter === k) + '">' + l + (all.length ? ' <em>' + n + '</em>' : '') + '</button>'; }).join("") + '</div>';
@@ -2658,7 +2677,7 @@ function renderActivities(){
     mode === "account" && strava.available && !strava.connected ? 'Connect Strava and your runs show up here with a map of your route. Garmin, COROS and Apple Watch work through Strava too.</p><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">You can also log workouts by hand on the Today tab.' :
     'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
   else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
-      h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? r2(rm) + ' mi' : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
+      h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? uD(rm, 2) : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
   // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
   let ft = '';
   if (strava.connected) ft += '<button class="linkbtn" type="button" data-act="stsync">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
@@ -2713,8 +2732,8 @@ function actDetail(a){
   if (a.type === "run" && laps.length > 1){
     const paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
     h += '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">Splits</span><span class="r">' + laps.length + ' laps</span></div><div class="splits"><div class="sp hd"><span>Lap</span><span>Pace</span><span></span><em>HR</em></div>' +
-      laps.map((l, i) => '<div class="sp' + (paces[i] === fast && laps.length > 2 ? ' best' : '') + '"><span>' + (i + 1) + '</span><b>' + fmtPace(paces[i]) + '</b><i style="width:' + (slow > fast ? 35 + 65 * (slow - paces[i]) / (slow - fast) : 100) + '%"></i><em>' + (l[2] || '–') + '</em></div>').join("") + '</div>' +
-      '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => r2(l[0] / 1609.34)).join(", ") + (laps.length > 12 ? '…' : '') + ' mi</p></section>';
+      laps.map((l, i) => '<div class="sp' + (paces[i] === fast && laps.length > 2 ? ' best' : '') + '"><span>' + (i + 1) + '</span><b>' + uPn(paces[i]) + '</b><i style="width:' + (slow > fast ? 35 + 65 * (slow - paces[i]) / (slow - fast) : 100) + '%"></i><em>' + (l[2] || '–') + '</em></div>').join("") + '</div>' +
+      '<p class="sub">Lap distances: ' + laps.slice(0, 12).map(l => uDn(l[0] / 1609.34, 2)).join(", ") + (laps.length > 12 ? '…' : '') + ' ' + uDU() + '</p></section>';
   }
   if (a.source === "manual") h += '<button class="btn block" type="button" data-act="adel" data-id="' + esc(a.id) + '" style="color:var(--crit)">Delete this workout</button>';
   if (a.source === "strava" && a.ext_id) h += '<a class="linkbtn" style="justify-self:center" href="https://www.strava.com/activities/' + esc(a.ext_id) + '" target="_blank" rel="noopener" style="justify-self:center;color:#FC5200">View on Strava</a>';
@@ -2726,11 +2745,11 @@ function actDetail(a){
    on the phone from the member's own workout (nothing is uploaded) and goes to the phone's share sheet, or is saved as a PNG. */
 function shareStats(a){
   const st = [];
-  if (a.mi > 0) st.push(["Distance", r2(a.mi) + " mi"]);
-  if (a.type === "run" && a.mi > 0 && a.minutes > 0) st.push(["Pace", fmtPace(a.minutes * 60 / a.mi) + " /mi"]);
-  else if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", (Math.round(a.mi / a.minutes * 600) / 10) + " mph"]);
+  if (a.mi > 0) st.push(["Distance", uD(a.mi, 2)]);
+  if (a.type === "run" && a.mi > 0 && a.minutes > 0) st.push(["Pace", uPn(a.minutes * 60 / a.mi) + " " + uPU()]);
+  else if (a.type === "bike" && a.mi > 0 && a.minutes > 0) st.push(["Speed", uS(a.mi / a.minutes * 60)]);
   if (a.minutes) st.push(["Time", durTxt(a.minutes)]);
-  if (st.length < 3 && a.elev_ft) st.push(["Elevation", comma(a.elev_ft) + " ft"]);
+  if (st.length < 3 && a.elev_ft) st.push(["Elevation", uE(a.elev_ft)]);
   if (st.length < 3 && a.avg_hr) st.push(["Avg HR", a.avg_hr + " bpm"]);
   return st.slice(0, 3);
 }
@@ -2827,13 +2846,13 @@ async function drawSticker(a, k){
   } else if (k === "splits"){
     const laps = stLaps(a), paces = laps.map(l => l[1] / (l[0] / 1609.34)), fast = Math.min(...paces), slow = Math.max(...paces);
     const mile = laps.every(l => Math.abs(l[0] - 1609.34) < 80 || l === laps[laps.length - 1]);
-    val(mile ? "Mile splits" : "Lap splits", 90, 150, 72);
+    val(mile && !uM() ? "Mile splits" : "Lap splits", 90, 150, 72);   // metric: watch laps of a mile are just laps
     const top = 220, rh = Math.min(64, 640 / laps.length), bw = W - 180 - 300;
     laps.forEach((l, i) => {
       const y = top + i * rh, len = slow > fast ? .35 + .65 * (slow - paces[i]) / (slow - fast) : 1;
       g.fillStyle = "rgba(255,255,255,.85)"; g.font = STI(700, 30); g.textAlign = "left"; g.fillText(String(i + 1), 90, y + rh * .62);
       g.fillStyle = "#FF5A5F"; g.beginPath(); if (g.roundRect) g.roundRect(160, y + rh * .22, bw * len, rh * .5, rh * .25); else g.rect(160, y + rh * .22, bw * len, rh * .5); g.fill();
-      g.fillStyle = "#FFFFFF"; g.font = STF(800, 38); g.textAlign = "right"; g.fillText(fmtPace(paces[i]), W - 90, y + rh * .66);
+      g.fillStyle = "#FFFFFF"; g.font = STF(800, 38); g.textAlign = "right"; g.fillText(uPn(paces[i]), W - 90, y + rh * .66);
     });
     stLogo(g, W / 2, Math.min(H - 70, top + laps.length * rh + 150), 50);
   } else if (k === "hr"){
@@ -2924,15 +2943,15 @@ function recapHtml(){
   const a = recapId && feedActs().find(x => x.id === recapId);
   if (!a || !plan) return '<section class="card"><p class="sub">This workout isn\'t in Mileset anymore.</p><button class="btn block" type="button" data-act="back">Back to Today</button></section>';
   const R = recapData(a), stats = actStats(a).concat(a.rpe > 0 ? [["Effort", a.rpe + '/10']] : []).slice(0, 4);
-  let h = '<section class="rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + esc(R.title) + '</p>' +
+  let h = '<section class="rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + escU(R.title) + '</p>' +
     '<h2 class="rc-h" id="rc-h">' + esc(R.headline) + '</h2><p class="rc-you">' + esc(R.you) + '</p>' +
     '<div class="rc-chips">' + (R.streak >= 3 ? '<span class="hot">' + R.streak + ' planned sessions in a row</span>' : '') +
       (R.w ? '<span>Week ' + R.w.n + ' of ' + R.weeks + ' · ' + esc(R.w.phase) + '</span>' : '') +
       (R.race ? '<span>' + (R.race.days === 0 ? 'Race day' : R.race.days + ' day' + (R.race.days === 1 ? '' : 's') + ' to ' + esc(R.race.name)) + '</span>' : '') + '</div>' +
     (stats.length ? '<div class="rc-nums" style="--n:' + stats.length + '">' + stats.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' : '') + '</section>';
   if (R.slots.length) h += '<section class="card rc-week"><div class="card-h"><span class="lbl">This week</span><span class="r">' + R.doneN + ' of ' + R.slots.length + ' sessions</span></div>' +
-    '<div class="rc-wk" role="img" aria-label="' + R.doneN + ' of ' + R.slots.length + ' planned sessions done this week">' + R.slots.map(x => '<i class="' + (x.me ? 'me' : x.done ? 'd' : x.miss ? 'x' : '') + '" title="' + esc(x.title) + '"></i>').join("") + '</div>' +
-    '<p class="rc-wkl"><b>' + durTxt(R.wkMin) + '</b> trained' + (!plan.multi && R.w && R.w.miles > 0 ? ' · <b>' + r2(R.wkMi) + '</b> of ' + R.w.miles + ' run miles' : '') + '</p></section>';
+    '<div class="rc-wk" role="img" aria-label="' + R.doneN + ' of ' + R.slots.length + ' planned sessions done this week">' + R.slots.map(x => '<i class="' + (x.me ? 'me' : x.done ? 'd' : x.miss ? 'x' : '') + '" title="' + escU(x.title) + '"></i>').join("") + '</div>' +
+    '<p class="rc-wkl"><b>' + durTxt(R.wkMin) + '</b> trained' + (!plan.multi && R.w && R.w.miles > 0 ? ' · <b>' + uDn(R.wkMi, 2) + '</b> of ' + uDn(R.w.miles) + ' run ' + uDW() : '') + '</p></section>';
   // the coach's note: the review saved with this workout (AI when the member has the coach on, fixed rules otherwise)
   const rv = R.rv;
   if (rv && rv.askFeel) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div>' +
@@ -2945,7 +2964,7 @@ function recapHtml(){
   else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + esc(l) + '</p>').join("") + '</section>';
   // what's next: the next session, recovery, and food for the rest of today
   h += '<section class="card rc-next"><div class="card-h"><span class="lbl">Up next</span></div>' +
-    (R.next ? '<div class="rc-row t-' + R.next.s.type + '"><span class="rc-ic">' + ic(R.next.s.type === "lift" ? "dumbbell" : "run") + '</span><div><b>' + esc(R.next.s.title) + '</b><span>' + esc(recapWhen(R.next.date)) + (R.next.min ? ' · about ' + durTxt(R.next.min) : '') + '</span></div></div>'
+    (R.next ? '<div class="rc-row t-' + R.next.s.type + '"><span class="rc-ic">' + ic(R.next.s.type === "lift" ? "dumbbell" : "run") + '</span><div><b>' + escU(R.next.s.title) + '</b><span>' + esc(recapWhen(R.next.date)) + (R.next.min ? ' · about ' + durTxt(R.next.min) : '') + '</span></div></div>'
       : '<div class="rc-row"><span class="rc-ic">' + ic("cal") + '</span><div><b>Nothing else planned this week</b><span>Enjoy the rest.</span></div></div>') +
     '<div class="rc-row"><span class="rc-ic">' + ic("moon") + '</span><div><b>Recover</b><span>' + esc(R.recover) + '</span></div></div>' +
     (R.fuel ? '<div class="rc-row"><span class="rc-ic">' + ic("fork") + '</span><div><b>Refuel</b><span>Today\'s food target is ' + comma(R.fuel.cal) + ' cal' + (R.fuel.train > 0 ? ', ' + comma(R.fuel.train) + ' of it from training' : '') + '. ' +
@@ -3025,7 +3044,7 @@ function aplDraw(a){
       '<button class="apl-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<form id="apl-form" class="apl-f">' +
     (can ? '<input id="apl-q" class="apl-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name, tap to rename" value="' + esc(f.name) + '">' : '<h2 class="apl-name">' + esc(a.name) + '</h2>') +
-    (ps ? '<p class="apl-plan">' + ic("check") + '<span>Counts for ' + (a.date === TODAY ? 'today' : DAYF[dow(a.date)]) + '\'s ' + esc(ps.title) + '</span></p>' : '') +
+    (ps ? '<p class="apl-plan">' + ic("check") + '<span>Counts for ' + (a.date === TODAY ? 'today' : DAYF[dow(a.date)]) + '\'s ' + escU(ps.title) + '</span></p>' : '') +
     (stx.length ? '<div class="apl-st">' + stx.map(([k, v]) => '<div><b>' + big(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' : '') +
     (pts && pts.length > 1 ? '<div class="amap apl-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') +
     '<div class="apl-feel"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : '') + '</b></div><div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
@@ -3036,8 +3055,8 @@ function aplDraw(a){
     '<label class="apl-row">' + ic(ACT_IC[f.type] || "watch") + '<select id="apl-t" aria-label="Workout type">' + TYPES.map(([k, l]) => '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
     '<div class="apl-g" role="group" aria-label="Tag">' + TAGS.map(([k, l]) => '<button type="button" data-act="apltag" data-k="' + k + '" aria-pressed="' + (f.tag === k) + '">' + l + '</button>').join("") + '</div>' +
     '<label class="apl-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><textarea id="apl-n" class="apl-in" rows="2" maxlength="600" placeholder="Private notes. Only you can see these." aria-label="Private notes">' + esc(f.note) + '</textarea></label>' +
-    '<label class="apl-row">' + ic("run") + '<select id="apl-g" aria-label="Shoes"><option value="">' + (shoes.length ? 'No shoes' : 'Shoes: none added yet') + '</option>' + shoes.map(g => '<option value="' + esc(g.id) + '"' + (f.gear_id === g.id ? ' selected' : '') + '>' + esc(g.name) + ' · ' + comma(Math.round(g.mi)) + ' mi</option>').join("") + '</select></label>' +
-    (apl.addShoe ? '<div class="apl-shoe"><input id="apl-sn" class="apl-in" type="text" maxlength="40" placeholder="Shoe name, e.g. Pegasus 41" aria-label="Shoe name" value="' + esc(apl.addShoe.name) + '"><input id="apl-sm" class="apl-in" type="number" inputmode="decimal" min="0" max="3000" placeholder="Miles on them" aria-label="Miles already on them" value="' + esc(apl.addShoe.mi) + '"><button class="btn" type="button" data-act="aplshoeadd">Add</button></div>'
+    '<label class="apl-row">' + ic("run") + '<select id="apl-g" aria-label="Shoes"><option value="">' + (shoes.length ? 'No shoes' : 'Shoes: none added yet') + '</option>' + shoes.map(g => '<option value="' + esc(g.id) + '"' + (f.gear_id === g.id ? ' selected' : '') + '>' + esc(g.name) + ' · ' + comma(Math.round(uDn(g.mi, 0))) + ' ' + uDU() + '</option>').join("") + '</select></label>' +
+    (apl.addShoe ? '<div class="apl-shoe"><input id="apl-sn" class="apl-in" type="text" maxlength="40" placeholder="Shoe name, e.g. Pegasus 41" aria-label="Shoe name" value="' + esc(apl.addShoe.name) + '"><input id="apl-sm" class="apl-in" type="number" inputmode="decimal" min="0" max="3000" placeholder="' + uDC() + ' on them" aria-label="' + uDC() + ' already on them" value="' + esc(apl.addShoe.mi) + '"><button class="btn" type="button" data-act="aplshoeadd">Add</button></div>'
       : '<button class="linkbtn apl-add" type="button" data-act="aplshoe">+ Add new shoes</button>') + '</div></details>' +
     (apl.err ? '<p class="err" role="alert">' + esc(apl.err) + '</p>' : '') + '</form>' +
     '<div class="apl-foot"><div class="apl-b"><button class="btn primary" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button>' +
@@ -3052,7 +3071,7 @@ function aplDraw(a){
 async function aplShoe(){
   aplKeep(); const a = apl && acts.find(x => x.id === apl.id); if (!a || !apl.addShoe) return;
   const name = (apl.addShoe.name || "").trim(); if (!name){ apl.err = "Give your shoes a name."; return aplDraw(a); }
-  try { const j = await api("POST", "/api/gear", {name, start_mi: +apl.addShoe.mi || 0}); gear = j.gear || gear; apl.f.gear_id = j.id; apl.addShoe = null; apl.err = ""; aplDraw(a); }
+  try { const j = await api("POST", "/api/gear", {name, start_mi: HU.distIn(apl.addShoe.mi, units()) || 0}); gear = j.gear || gear; apl.f.gear_id = j.id; apl.addShoe = null; apl.err = ""; aplDraw(a); }
   catch(e){ apl.err = e.message; aplDraw(a); }
 }
 // what the member changed on the card, compared with the saved workout
@@ -3496,7 +3515,7 @@ function renderRecovery(){
   h += (r && !c || (!r && watchLinked() && watchFeeding()) ? feelBtn() : '') + '</section>' + recTrends();
   h += '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">How the plan adapts</span></div><ul class="rules">' +
     '<li><i style="--c:var(--good)"></i><span><b>Green (70+):</b> train as planned.</span></li>' +
-    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> workouts lose a rep, long runs get 2 mi shorter, easy runs stay strictly easy.</span></li>' +
+    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.</span></li>' +
     '<li><i style="--c:var(--crit)"></i><span><b>Red (under 50, or under 5 h sleep):</b> today becomes easy or rest and the workout moves later in the week.</span></li></ul>' +
     '<p class="sub">Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
   return h;
@@ -3555,15 +3574,15 @@ function bodyCards(){
     // the goal line is drawn only when it is close enough not to squash the trend flat; the Goal figure below always shows it
     const goalNear = g && g > lo - Math.max(3, hi - lo) && g < hi + Math.max(3, hi - lo), every = N > 60 ? 30 : 7;
     const dn = d => d === TODAY ? 'Today' : DAYS[dow(d)] + ', ' + fmtD(d);
-    h += '</div>' + tChart({n: N, kind: "line", H: 190, series: [{vals: av, color: "var(--lift)", name: "7-day average", w: 2.6}, {vals: wv, color: "#8D94A6", name: "Weigh-ins", line: false, r: N > 60 ? 2.2 : 2.8}],
-        refs: goalNear ? [{v: g, name: 'Goal ' + g + ' lb'}] : [], xl: days.map((d, i) => (N - 1 - i) % every ? '' : i === N - 1 ? 'Today' : shortD(d)),
-        read: i => ({v: av[i] != null ? av[i].toFixed(1) : wv[i] != null ? wv[i].toFixed(1) : '–', u: av[i] != null || wv[i] != null ? 'lb' : '', d: dn(days[i]),
+    h += '</div>' + tChart({n: N, kind: "line", H: 190, series: [{vals: av.map(v => v == null ? null : uWn(v, 2)), color: "var(--lift)", name: "7-day average", w: 2.6}, {vals: wv.map(v => v == null ? null : uWn(v, 2)), color: "#8D94A6", name: "Weigh-ins", line: false, r: N > 60 ? 2.2 : 2.8}],
+        refs: goalNear ? [{v: uWn(g, 2), name: 'Goal ' + uW(g)}] : [], xl: days.map((d, i) => (N - 1 - i) % every ? '' : i === N - 1 ? 'Today' : shortD(d)),
+        read: i => ({v: av[i] != null ? uWn(av[i]).toFixed(1) : wv[i] != null ? uWn(wv[i]).toFixed(1) : '–', u: av[i] != null || wv[i] != null ? uWU() : '', d: dn(days[i]),
           n: av[i] != null ? '7-day average · ' + (wv[i] != null ? 'weighed in at ' + wv[i].toFixed(1) : 'no weigh-in') : wv[i] != null ? 'Weigh-in' : 'No weigh-in'}),
         aria: "Daily weigh-ins and 7-day average, last " + N + " days"}) +
-      '<div class="figs"><div><span>This week</span><b>' + (wk != null ? sg(wk) + ' lb' : '–') + '</b><small>7-day average</small></div>' +
-      '<div><span>' + (nA > 7 ? 'Since ' + fmtD(days[i0]) : 'Weigh-ins') + '</span><b>' + (nA > 7 ? sg(tot) + ' lb' : nW) + '</b><small>' + (nA > 7 ? nW + ' weigh-ins' : 'so far') + '</small></div>' +
-      (g ? '<div><span>Goal</span><b>' + g + ' lb</b><small>' + (a ? (Math.abs(a - g) < .05 ? 'reached' : Math.abs(a - g).toFixed(1) + ' lb to go') : '') + '</small></div>' : '<div><span>7-day average</span><b>' + (a ? a.toFixed(1) + ' lb' : '–') + '</b><small>today</small></div>') + '</div>' +
-      (wk != null && p.goalWeight && p.goalWeight < a ? '<p class="sub">' + (-wk > 1.5 ? 'Losing over 1.5 lb a week can cost muscle. Eating a bit more on training days helps.' : -wk >= .4 ? 'Losing at a muscle-safe pace. Keep going.' : 'Weight is holding steady. If that lasts two weeks, trim about 150 cal a day.') + '</p>' : '');
+      '<div class="figs"><div><span>This week</span><b>' + (wk != null ? sg(uWn(wk, 2)) + ' ' + uWU() : '–') + '</b><small>7-day average</small></div>' +
+      '<div><span>' + (nA > 7 ? 'Since ' + fmtD(days[i0]) : 'Weigh-ins') + '</span><b>' + (nA > 7 ? sg(uWn(tot, 2)) + ' ' + uWU() : nW) + '</b><small>' + (nA > 7 ? nW + ' weigh-ins' : 'so far') + '</small></div>' +
+      (g ? '<div><span>Goal</span><b>' + uW(g) + '</b><small>' + (a ? (Math.abs(a - g) < .05 ? 'reached' : uW(Math.abs(a - g)) + ' to go') : '') + '</small></div>' : '<div><span>7-day average</span><b>' + (a ? uW(a) : '–') + '</b><small>today</small></div>') + '</div>' +
+      (wk != null && p.goalWeight && p.goalWeight < a ? '<p class="sub">' + (-wk > 1.5 ? uX('Losing over 1.5 lb a week can cost muscle. Eating a bit more on training days helps.') : -wk >= .4 ? 'Losing at a muscle-safe pace. Keep going.' : 'Weight is holding steady. If that lasts two weeks, trim about 150 cal a day.') + '</p>' : '');
   } else h += '</div><p class="sub">Weigh in on a few mornings and your trend shows here. The 7-day average smooths out water-weight swings.</p>';
   h += '</section>';
   // calories, last 7 days
@@ -3634,11 +3653,11 @@ function weatherCard(){
     '<button class="btn block" type="button" data-act="wxgeo">' + ic("pin") + 'Use my location</button><p class="err" role="alert">' + esc(wxErr) + '</p></section>';
   if (wxState !== "ok" || !wx){ if (wxState === "idle") setTimeout(() => loadWeather(), 0); return h + (wxState === "error" ? '<p class="sub">' + esc(wxErr) + ' <button class="linkbtn" type="button" data-act="wxretry">Try again</button></p>' : skBox("Loading the forecast", 2, true)) + '</section>'; }
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1)), ht = heatToday();
-  h += '<div class="wx-top"><div class="wx-t">' + n.temp_f + '°</div><div class="wx-c"><b>' + esc(n.cond) + '</b><span>' + esc(wx.place) + '</span></div></div>' +
-    '<div class="wx-bits"><span>Feels ' + n.feels_f + '°</span><span>Dew ' + n.dew_f + '°</span>' + (n.precip_pct != null ? '<span>Rain ' + n.precip_pct + '%</span>' : '') + '<span>H ' + wx.today.hi_f + '° L ' + wx.today.lo_f + '°</span></div>';
-  if (b) h += '<div class="wx-best"><b>Best time to ' + runWord() + '</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? b.lo + '°' : b.lo + '–' + b.hi + '°') + '</span></div>';
+  h += '<div class="wx-top"><div class="wx-t">' + uTn(n.temp_f) + '°</div><div class="wx-c"><b>' + esc(n.cond) + '</b><span>' + esc(wx.place) + '</span></div></div>' +
+    '<div class="wx-bits"><span>Feels ' + uTn(n.feels_f) + '°</span><span>Dew ' + uTn(n.dew_f) + '°</span>' + (n.precip_pct != null ? '<span>Rain ' + n.precip_pct + '%</span>' : '') + '<span>H ' + uTn(wx.today.hi_f) + '° L ' + uTn(wx.today.lo_f) + '°</span></div>';
+  if (b) h += '<div class="wx-best"><b>Best time to ' + runWord() + '</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? uTn(b.lo) + '°' : uTn(b.lo) + '–' + uTn(b.hi) + '°') + '</span></div>';
   h += '<label class="tm" style="margin:0">I usually ' + runWord() + ' at<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label>';
-  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + ht.temp + '°F with a ' + ht.dew + '° dew point, so today\'s outdoor workout paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
+  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point, so today\'s outdoor workout paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
   return h + '</section>';
 }
 /* placeholder lines while something loads; the label is read out to screen readers */
@@ -3651,10 +3670,10 @@ function wxStrip(){
   if (wxState === "error") return open("Weather didn't load. Open to try again", "", "Weather didn't load", "Tap to try again");
   if (wxState !== "ok" || !wx) return open("Weather is loading", "", "Weather", '<i class="sk sk-in" aria-hidden="true"></i>');
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1));
-  const now = esc(n.cond) + (n.feels_f != null && Math.abs(n.feels_f - n.temp_f) >= 3 ? ' · feels ' + n.feels_f + '°' : '');
+  const now = esc(n.cond) + (n.feels_f != null && Math.abs(n.feels_f - n.temp_f) >= 3 ? ' · feels ' + uTn(n.feels_f) + '°' : '');
   const span = (a, z) => (a < 12) === (z < 12) ? (a % 12 || 12) + '–' + hr12(z) : hr12(a) + '–' + hr12(z);   // 6–9 AM, 11 AM–2 PM
-  const best = b ? 'Best time to ' + runWord() + ': ' + (b.day === TODAY ? 'today ' : 'tomorrow ') + span(b.h0, b.h0 + 3) : 'High ' + wx.today.hi_f + '° · low ' + wx.today.lo_f + '°';
-  return open("Weather: " + n.temp_f + " degrees, " + n.cond + ". " + best, n.temp_f + '°', now, best);
+  const best = b ? 'Best time to ' + runWord() + ': ' + (b.day === TODAY ? 'today ' : 'tomorrow ') + span(b.h0, b.h0 + 3) : 'High ' + uTn(wx.today.hi_f) + '° · low ' + uTn(wx.today.lo_f) + '°';
+  return open("Weather: " + uTn(n.temp_f) + " degrees, " + n.cond + ". " + best, uTn(n.temp_f) + '°', now, best);
 }
 function fuelTipHtml(s){
   const t = HP.fuelTip(plan, s);
@@ -3662,9 +3681,9 @@ function fuelTipHtml(s){
     (t.gels ? '<em class="gels">' + t.gels + ' gel' + (t.gels === 1 ? '' : 's') + '</em>' : '') + '</div>';
 }
 function raceCard(){
-  const sp = HP.raceSplits(plan); if (!sp) return '';
-  return '<div class="racecard"><b>Goal ' + fmtTime(sp.goal) + ' · ' + fmtPace(sp.pace) + '/mi</b><table class="splits"><thead><tr><th>Mile</th><th>Time</th></tr></thead><tbody>' +
-    sp.rows.map(r => '<tr><td>' + r.mi + '</td><td>' + fmtTime(r.time) + '</td></tr>').join("") + '</tbody></table><span class="sub">Even pace. Start the first mile 5 s slower than this and settle in.</span></div>';
+  const sp = HP.raceSplits(plan, units()); if (!sp) return '';
+  return '<div class="racecard"><b>Goal ' + fmtTime(sp.goal) + ' · ' + uP(sp.pace) + '</b><table class="splits"><thead><tr><th>' + (uM() ? 'Km' : 'Mile') + '</th><th>Time</th></tr></thead><tbody>' +
+    sp.rows.map(r => '<tr><td>' + r.label + '</td><td>' + fmtTime(r.time) + '</td></tr>').join("") + '</tbody></table><span class="sub">Even pace. Start the first ' + (uM() ? 'kilometer 3' : 'mile 5') + ' s slower than this and settle in.</span></div>';
 }
 function calCheck(){
   const end = addDays(TODAY, -1), start = addDays(end, -13);
@@ -3685,7 +3704,7 @@ function calCheckCard(){
   const gap = c.real - c.plan;
   return h + '<div class="wkstats"><div><span>Eaten</span><b>' + comma(c.intake) + '</b></div><div><span>Real burn</span><b>' + comma(c.real) + '</b></div><div><span>Plan thinks</span><b>' + comma(c.plan) + '</b></div></div>' +
     '<p class="sub">' + (Math.abs(gap) < 150 ? 'The plan matches your real burn.' : gap > 0 ? 'You burn about ' + comma(gap) + ' more a day than the plan assumes. Eat a little more on training days.' : 'You burn about ' + comma(-gap) + ' less a day than the plan assumes. The weekly rule will trim the deficit if your weight stalls.') +
-    ' Weight is ' + (c.lbWk >= 0 ? 'down ' : 'up ') + Math.abs(c.lbWk) + ' lb a week.</p></section>';
+    ' Weight is ' + (c.lbWk >= 0 ? 'down ' : 'up ') + uW(Math.abs(c.lbWk)) + ' a week.</p></section>';
 }
 /* planned workouts sent to the athlete's Garmin calendar (Training API) */
 let gwBusy = false;
@@ -3838,12 +3857,13 @@ function liftHint(ex, tgt){
     if (last.reps){ const nr = last.reps + (tgt.unit === "sec" ? 5 : 1); return {text: "Last " + fmtD(last.date) + ": " + last.reps + u + ". Try " + nr + u + ".", next: null, nextReps: nr}; }
     return {text: "Last time: bodyweight" + (last.hit ? ", all reps. Try 1–2 more reps." : ". Same reps again."), next: null, nextReps: tgt.reps};
   }
-  const inc = /squat|deadlift|rdl|hip thrust|leg press|trap/i.test(ex) ? 10 : 5;
+  // units (Dec 7): metric lifters step up in kg plates (5 / 2.5 kg); weights stay stored in lb
+  const big = /squat|deadlift|rdl|hip thrust|leg press|trap/i.test(ex), M = uM(), inc = M ? HU.kgToLb(big ? 5 : 2.5) : big ? 10 : 5;
   let next = last.weight, why = "";
-  if (last.hit){ next = last.weight + inc; why = "all reps last time"; }
-  else if (xs[1] && !xs[1].hit && xs[1].weight === last.weight){ next = Math.max(0, Math.round(last.weight * .9 / 5) * 5); why = "missed reps twice, so ease back"; }
+  if (last.hit){ next = M ? HU.kgToLb(Math.round(HU.lbToKg(last.weight + inc) * 2) / 2) : last.weight + inc; why = "all reps last time"; }
+  else if (xs[1] && !xs[1].hit && xs[1].weight === last.weight){ next = M ? HU.kgToLb(Math.max(0, Math.round(HU.lbToKg(last.weight) * .9 / 2.5) * 2.5)) : Math.max(0, Math.round(last.weight * .9 / 5) * 5); why = "missed reps twice, so ease back"; }
   else why = "missed some reps, so repeat it";
-  return {text: "Last " + fmtD(last.date) + ": " + last.weight + " lb" + (last.reps ? " × " + last.reps : "") + (last.hit ? " ✓" : "") + ". Try " + next + " lb (" + why + ").", next, nextReps: tgt.reps};
+  return {text: "Last " + fmtD(last.date) + ": " + uW(last.weight) + (last.reps ? " × " + last.reps : "") + (last.hit ? " ✓" : "") + ". Try " + uW(next) + " (" + why + ").", next, nextReps: tgt.reps};
 }
 function liftLogHtml(s, key){
   if (s.type !== "lift") return '';
@@ -3852,7 +3872,7 @@ function liftLogHtml(s, key){
   const rows = s.steps.map((st, i) => {
     const ex = exName(st[0]), tg = exTarget(st[0]), h = liftHint(ex, tg), today = liftLog.find(x => x.date === date && x.ex.toLowerCase() === ex.toLowerCase());
     return '<div class="lrow"><div><b>' + esc(ex) + '</b><span>' + esc(exScheme(st[0])) + ' · ' + esc(h.text) + '</span></div>' +
-      '<label class="lw"><input inputmode="decimal" id="lw-' + i + '" placeholder="' + (h.next != null ? h.next : '') + '" value="' + (today && today.weight != null ? today.weight : '') + '" aria-label="' + esc(ex) + ' weight in pounds"><small>lb</small></label>' +
+      '<label class="lw"><input inputmode="decimal" id="lw-' + i + '" placeholder="' + (h.next != null ? uWn(h.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(ex) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><small>' + uWU() + '</small></label>' +
       '<label class="lw"><input inputmode="numeric" id="lr-' + i + '" placeholder="' + (h.nextReps != null ? h.nextReps : '') + '" value="' + (today && today.reps != null ? today.reps : '') + '" aria-label="' + esc(ex) + (tg.unit === "sec" ? ' seconds per set' : ' reps per set') + '"><small>' + (tg.unit === "sec" ? 'sec' : 'reps') + '</small></label></div>';
   }).join("");
   return '<div class="liftlog"><p class="fine" style="margin:0">Optional. Weight and reps per set. Leave weight empty for bodyweight.</p>' + rows + '<div class="fbtns"><button class="btn" type="button" data-act="lclose" data-key="' + key + '">Close</button><button class="btn primary" type="button" data-act="lsave" data-key="' + key + '">Save</button></div><p class="fine">Next time, Mileset suggests what to try. Your week-by-week progress is in the Progress tab.</p></div>';
@@ -3867,11 +3887,11 @@ function strengthHtml(){
     const last = g.xs[g.xs.length - 1], wk = {};
     g.xs.forEach(x => { const m = mondayOf(x.date); if (!wk[m] || e1(x) > e1(wk[m])) wk[m] = x; });
     const weeks = Object.keys(wk).sort(), first = wk[weeks[0]], best = wk[weeks[weeks.length - 1]], wt = !!(last.weight);
-    const d = weeks.length > 1 ? (wt ? Math.round((best.weight || 0) - (first.weight || 0)) : (best.reps || 0) - (first.reps || 0)) : null;
-    const ch = d == null ? '<em class="sx">New</em>' : d > 0 ? '<em class="up">+' + d + (wt ? ' lb' : ' reps') + '</em>' : d < 0 ? '<em class="dn">' + d + (wt ? ' lb' : ' reps') + '</em>' : '<em class="sx">Same</em>';
+    const d = weeks.length > 1 ? (wt ? Math.round(uWn((best.weight || 0) - (first.weight || 0), 1)) : (best.reps || 0) - (first.reps || 0)) : null;
+    const ch = d == null ? '<em class="sx">New</em>' : d > 0 ? '<em class="up">+' + d + (wt ? ' ' + uWU() : ' reps') + '</em>' : d < 0 ? '<em class="dn">' + d + (wt ? ' ' + uWU() : ' reps') + '</em>' : '<em class="sx">Same</em>';
     const vals = weeks.map(m => e1(wk[m])), mx = Math.max(...vals), mn = Math.min(...vals);
     const spark = vals.length > 1 ? '<svg class="spk" viewBox="0 0 60 20" aria-hidden="true"><polyline fill="none" stroke="var(--lift)" stroke-width="2" points="' + vals.map((v, i) => (i * 60 / (vals.length - 1)).toFixed(1) + ',' + (18 - (mx === mn ? 8 : (v - mn) / (mx - mn) * 16)).toFixed(1)).join(" ") + '"/></svg>' : '';
-    return {date: last.date, h: '<div class="pr"><div><b>' + esc(g.name) + '</b><span>' + (last.weight ? last.weight + ' lb' : 'Bodyweight') + (last.reps ? ' × ' + last.reps : '') + ' · ' + shortD(last.date) + (weeks.length > 1 ? ' · ' + weeks.length + ' weeks logged' : '') + '</span></div>' + spark + ch + '</div>'};
+    return {date: last.date, h: '<div class="pr"><div><b>' + esc(g.name) + '</b><span>' + (last.weight ? uW(last.weight) : 'Bodyweight') + (last.reps ? ' × ' + last.reps : '') + ' · ' + shortD(last.date) + (weeks.length > 1 ? ' · ' + weeks.length + ' weeks logged' : '') + '</span></div>' + spark + ch + '</div>'};
   }).sort((a, b) => b.date.localeCompare(a.date));
   return '<div class="pc wide prs"><div class="ph">' + ic("dumbbell") + '<span>Strength progress</span><button class="linkbtn" type="button" data-act="go" data-scr="myw" style="margin-left:auto">My workouts</button></div>' +
     (rows.length ? rows.slice(0, 12).map(r => r.h).join("") + '<p class="fine" style="margin:6px 0 0">Change since your first logged week in the last 12 weeks, from your best set each week.</p>'
@@ -3894,7 +3914,7 @@ function mywChange(e){
   const h = mywHist(e.n); if (h.length < 2) return null;
   const f = h[0], l = h[h.length - 1];
   if (f.weight && l.weight && l.weight !== f.weight){
-    const txt = (l.weight > f.weight ? '+' : '−') + Math.abs(Math.round(l.weight - f.weight)) + ' lb';
+    const txt = (l.weight > f.weight ? '+' : '−') + Math.abs(Math.round(uWn(l.weight - f.weight, 1))) + ' ' + uWU();
     if (l.weight > f.weight) return {txt, up: true};
     // lighter: only "down" when the reps say so too. 5 lb × 20 after 10 lb with no reps logged isn't going backwards
     // (Nov 23: a red "−5 lb" for a lighter, higher-rep set read as losing strength)
@@ -3909,7 +3929,7 @@ function mywChange(e){
 // months fold into one tap-to-open row each, newest first.
 const mywMonth = d => String(d).slice(0, 7);
 const mywMonthName = m => { const [y, mo] = m.split("-").map(Number); const t = new Date(y, mo - 1, 1); return t.toLocaleString("en-US", {month: "long"}) + (y !== Number(String(TODAY).slice(0, 4)) ? ' ' + y : ''); };
-const mywRow = x => '<li><span>' + shortD(x.date) + '</span><b>' + (x.weight ? x.weight + ' lb' : 'Bodyweight') + (x.reps ? ' × ' + x.reps : (x.weight ? ' · no reps logged' : '')) + (x.sets ? ' · ' + x.sets + ' sets' : '') + '</b>' + (x.hit ? '<i aria-label="all reps">✓</i>' : '<i></i>') + '</li>';
+const mywRow = x => '<li><span>' + shortD(x.date) + '</span><b>' + (x.weight ? uW(x.weight) : 'Bodyweight') + (x.reps ? ' × ' + x.reps : (x.weight ? ' · no reps logged' : '')) + (x.sets ? ' · ' + x.sets + ' sets' : '') + '</b>' + (x.hit ? '<i aria-label="all reps">✓</i>' : '<i></i>') + '</li>';
 function mywMonthsHtml(e, hs){
   const now = mywMonth(TODAY), by = {};
   hs.slice().reverse().forEach(x => { (by[mywMonth(x.date)] = by[mywMonth(x.date)] || []).push(x); });
@@ -3946,7 +3966,7 @@ function mywDoHtml(){
   h += w.ex.map((e, i) => {
     const tg = {sets: e.s, reps: e.r, unit: "reps"}, hint = liftHint(e.n, tg), today = liftLog.find(x => x.date === TODAY && x.ex.toLowerCase() === e.n.toLowerCase());
     return '<div class="lrow"><div><b>' + esc(e.n) + '</b><span>' + (e.s ? e.s + ' × ' + (e.r || '?') + ' · ' : '') + esc(hint.text) + '</span></div>' +
-      '<label class="lw"><input inputmode="decimal" id="mw-w-' + i + '" placeholder="' + (hint.next != null ? hint.next : '') + '" value="' + (today && today.weight != null ? today.weight : '') + '" aria-label="' + esc(e.n) + ' weight in pounds"><small>lb</small></label>' +
+      '<label class="lw"><input inputmode="decimal" id="mw-w-' + i + '" placeholder="' + (hint.next != null ? uWn(hint.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(e.n) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><small>' + uWU() + '</small></label>' +
       '<label class="lw"><input inputmode="numeric" id="mw-r-' + i + '" placeholder="' + (hint.nextReps != null ? hint.nextReps : '') + '" value="' + (today && today.reps != null ? today.reps : '') + '" aria-label="' + esc(e.n) + ' reps per set"><small>reps</small></label></div>';
   }).join("") + '<button class="btn primary block" type="button" data-act="mywlog" data-id="' + esc(w.id) + '">' + (doneToday ? 'Save changes' : 'Save workout') + '</button></section>';
   // progress, exercise by exercise
@@ -4031,8 +4051,8 @@ function mywAct(act, a){
   if (act === "mywlog"){
     const w = mywGet(a.dataset.id); if (!w) return true;
     const sets = []; let bad = "";
-    w.ex.forEach((e, i) => { const raw = (($("#mw-w-" + i) || {}).value || "").trim(), rr = (($("#mw-r-" + i) || {}).value || "").trim(), wt = raw === "" ? null : parseFloat(raw), r = rr === "" ? null : Math.round(parseFloat(rr));
-      if (raw !== "" && !(wt >= 0 && wt <= 2000)) bad = "Weights should be numbers in pounds.";
+    w.ex.forEach((e, i) => { const raw = (($("#mw-w-" + i) || {}).value || "").trim(), rr = (($("#mw-r-" + i) || {}).value || "").trim(), wt = raw === "" ? null : HU.weightIn(raw, units()), r = rr === "" ? null : Math.round(parseFloat(rr));
+      if (raw !== "" && !(wt >= 0 && wt <= 2000)) bad = "Weights should be numbers in " + (uM() ? "kilograms." : "pounds.");
       if (rr !== "" && !(r >= 0 && r <= 1000)) bad = "Reps should be a number.";
       if (raw === "" && rr === "") return;
       sets.push({ex: e.n, weight: wt, reps: r, sets: e.s || null, hit: r == null || !e.r || r >= e.r}); });
@@ -4066,18 +4086,18 @@ function fuelPlanHtml(){
   const fluid = Math.min(27, Math.round(sweat * .7)), sodium = sweat >= 32 ? 700 : sweat >= 22 ? 500 : 350;
   const gels = carbs ? Math.ceil(carbs * Math.max(0, hrs - .25) / 25) : 0, bottles = Math.round(fluid * hrs / 20 * 10) / 10;
   let h = '<section class="card form"><div class="card-h" style="--tone:var(--work)"><span class="lbl">Your race</span><span class="r">' + esc(HP.raceName(plan.profile)) + '</span></div>' +
-    '<div class="two"><label>Expected time<small>Hours:minutes</small><input id="fp-time" inputmode="numeric" value="' + Math.floor(v.min / 60) + ':' + String(v.min % 60).padStart(2, "0") + '" placeholder="1:45"></label><label>Temperature<small>Race-day forecast</small><span class="unit"><input id="fp-temp" inputmode="numeric" value="' + v.temp + '"> °F</span></label></div>' +
+    '<div class="two"><label>Expected time<small>Hours:minutes</small><input id="fp-time" inputmode="numeric" value="' + Math.floor(v.min / 60) + ':' + String(v.min % 60).padStart(2, "0") + '" placeholder="1:45"></label><label>Temperature<small>Race-day forecast</small><span class="unit"><input id="fp-temp" inputmode="numeric" value="' + uTn(v.temp) + '"> ' + HU.tu(units()) + '</span></label></div>' +
     '<button class="btn" type="button" data-act="fpcalc">Update plan</button></section>';
   if (plan.profile.goal === "swim") h += '<section class="card"><p class="sub">Swims are different: you can\'t eat or drink much in the water. Eat a carb-rich meal 2–3 hours before, and only use the numbers below at feed stops in long swims (5K and up).</p></section>';
   h += '<section class="card"><div class="card-h" style="--tone:var(--long)"><span class="lbl">Per hour</span><span class="r">after the first 15 min</span></div><div class="wsum">' +
-    '<div><span>Carbs</span><b>' + (carbs ? carbs + ' g' : 'Optional') + '</b></div><div><span>Fluid</span><b>' + fluid + ' oz</b></div><div><span>Sodium</span><b>' + sodium + ' mg</b></div></div>' +
+    '<div><span>Carbs</span><b>' + (carbs ? carbs + ' g' : 'Optional') + '</b></div><div><span>Fluid</span><b>' + uF(fluid) + '</b></div><div><span>Sodium</span><b>' + sodium + ' mg</b></div></div>' +
     '<p class="sub">' + (carbs ? 'That\'s about ' + gels + ' gel' + (gels === 1 ? '' : 's') + ' worth of carbs in total (25 g each). Mix gels, drink mix and chews however you like: roughly one gel every ' + Math.max(20, Math.round(60 * 25 / carbs)) + ' minutes. ' : 'Under about 75 minutes, water is enough. A gel is optional. ') +
-    'Drink about ' + Math.round(fluid / 4) + ' oz every 15 min' + (bottles >= .5 ? ' (around ' + bottles + ' bottles of 20 oz in total)' : '') + '. Get sodium from electrolyte drink, salt tabs or salty gels.</p>' +
-    '<p class="fine">Based on ' + (measured ? 'your measured sweat rate of ' + sweat + ' oz an hour' : 'an estimate of ' + est + ' oz an hour for your weight and the heat. Do the sweat test below for a real number') + '. Fluid is capped at 27 oz an hour: drinking more than you sweat can be dangerous. Drink to thirst, practise this in long training sessions, and use nothing new on race day.</p></section>';
-  h += '<section class="card form"><div class="card-h" style="--tone:var(--easy)"><span class="lbl">Sweat test</span><span class="r">' + (measured ? sweat + ' oz/h saved' : 'not done yet') + '</span></div>' +
+    'Drink about ' + uF(fluid / 4) + ' every 15 min' + (bottles >= .5 ? ' (around ' + bottles + ' bottles of ' + (uM() ? '600 ml' : '20 oz') + ' in total)' : '') + '. Get sodium from electrolyte drink, salt tabs or salty gels.</p>' +
+    '<p class="fine">Based on ' + (measured ? 'your measured sweat rate of ' + uF(sweat) + ' an hour' : 'an estimate of ' + uF(est) + ' an hour for your weight and the heat. Do the sweat test below for a real number') + '. Fluid is capped at ' + uF(27) + ' an hour: drinking more than you sweat can be dangerous. Drink to thirst, practise this in long training sessions, and use nothing new on race day.</p></section>';
+  h += '<section class="card form"><div class="card-h" style="--tone:var(--easy)"><span class="lbl">Sweat test</span><span class="r">' + (measured ? uF(sweat) + '/h saved' : 'not done yet') + '</span></div>' +
     '<p class="sub">Weigh yourself without clothes, go for a steady 60-minute session in race-like weather, note what you drink, then weigh again after drying off.</p>' +
-    '<div class="two"><label>Weight before<span class="unit"><input id="sw-pre" inputmode="decimal"> lb</span></label><label>Weight after<span class="unit"><input id="sw-post" inputmode="decimal"> lb</span></label></div>' +
-    '<div class="two"><label>Drank during<span class="unit"><input id="sw-oz" inputmode="decimal" value="0"> oz</span></label><label>Minutes<input id="sw-min" inputmode="numeric" value="60"></label></div>' +
+    '<div class="two"><label>Weight before<span class="unit"><input id="sw-pre" inputmode="decimal"> ' + uWU() + '</span></label><label>Weight after<span class="unit"><input id="sw-post" inputmode="decimal"> ' + uWU() + '</span></label></div>' +
+    '<div class="two"><label>Drank during<span class="unit"><input id="sw-oz" inputmode="decimal" value="0"> ' + HU.fu(units()) + '</span></label><label>Minutes<input id="sw-min" inputmode="numeric" value="60"></label></div>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="swsave">Save my sweat rate</button></section>';
   return h;
 }
@@ -4163,7 +4183,7 @@ function mealsHtml(){
 
 /* ============ crews: private groups, nickname + weekly totals only ============ */
 let crews = [], crewSel = null, crv = null;
-const METRIC = {minutes: ["Active minutes", v => hmin(v)], workouts: ["Workouts", v => v], run_miles: ["Run miles", v => half(v) + ' mi'], days: ["Active days", v => v + ' of 7']};
+const METRIC = {minutes: ["Active minutes", v => hmin(v)], workouts: ["Workouts", v => v], run_miles: ["Run miles", v => uD(v)], days: ["Active days", v => v + ' of 7']};
 function crewCardHtml(){
   if (mode !== "account") return '';
   if (!crews.length) return '<section class="card"><div class="card-h" style="--tone:var(--lift)">' + ic("user") + '<span class="lbl">Crews</span><span class="r">private</span></div><p class="sub">Train with friends. A crew only sees your nickname and one weekly total, like workouts or active minutes. Never your weight, food, goals or plan.</p><button class="btn block" type="button" data-act="go" data-scr="crews">Start or join a crew</button></section>';
@@ -4277,9 +4297,9 @@ const TALK = {E: "talk in full sentences · effort 3 of 10", L: "talk in full se
    Same sets and reps. The planned exercise is always first in the list, so it's easy to put back. */
 function exStepHtml(s, st, i, key){
   const now = exName(st[0]), planned = s.wasSteps && s.wasSteps[i] ? exName(s.wasSteps[i]) : now, al = HP.exAlts(planned);
-  if (!al.list.length && planned === now) return '<li><span>' + esc(st[0]) + '</span></li>';
+  if (!al.list.length && planned === now) return '<li><span>' + escU(st[0]) + '</span></li>';
   const opts = [planned].concat(al.list).filter((x, j, a) => a.indexOf(x) === j);
-  return '<li class="exl"><span>' + esc(st[0]) + (now !== planned ? '<em class="exwas">instead of ' + esc(planned) + '</em>' : '') + '</span>' +
+  return '<li class="exl"><span>' + escU(st[0]) + (now !== planned ? '<em class="exwas">instead of ' + esc(planned) + '</em>' : '') + '</span>' +
     '<label class="exsw">' + ic("swap") + '<span>Swap</span><select data-exsw="' + key + '" data-i="' + i + '" aria-label="Swap ' + esc(now) + ' for another exercise">' +
     '<option value="" disabled selected>Swap ' + esc(now) + ' for…</option>' +
     opts.map(x => '<option value="' + esc(x) + '"' + (x === now ? ' disabled' : '') + '>' + esc(x) + (x === planned ? ' (planned)' : '') + '</option>').join("") +
@@ -4295,11 +4315,11 @@ function swapExercise(key, i, name){
 }
 function stepHtml(st, offs){
   const [text, , k, plus] = st, off = (offs && offs[k]) || 0;
-  const pc = k ? (k === "E" || k === "L" ? pace(plan.P, k) : fmtPace(plan.P[k] + off + (plus || 0))) + '/mi' : '', tg = HP.targetOf(plan.profile), hr = tg === "hr" && k ? HP.hrFor(k, zonesNow(), plan.profile.goal) : null;
+  const pc = k ? (k === "E" || k === "L" ? pace(plan.P, k) : uPn(plan.P[k] + off + (plus || 0))) + uPU() : '', tg = HP.targetOf(plan.profile), hr = tg === "hr" && k ? HP.hrFor(k, zonesNow(), plan.profile.goal) : null;
   const main = !k ? '' : tg === "feel" && TALK[k] ? '<b class="pc">' + TALK[k].split(" · ").reverse().join(" · ") + '</b><i class="talk">about ' + pc + '</i>'
     : hr ? '<b class="pc">Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm</b><i class="talk">about ' + pc + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i>'
     : '<b class="pc">' + pc + '</b>' + (TALK[k] ? '<i class="talk">' + TALK[k] + '</i>' : '');
-  return '<li><span>' + esc(text) + (main ? ' ' + main : '') + '</span></li>';
+  return '<li><span>' + escU(text) + (main ? ' ' + main : '') + '</span></li>';
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
 function estTime(s){
@@ -4310,9 +4330,9 @@ function estTime(s){
 }
 function venueHtml(s, key){
   const v = s.venue || "outside", P = plan.P, ks = [...new Set((s.steps || []).map(st => st[2]).filter(k => k && P[k] != null))];
-  const sp = k => Array.isArray(P[k]) ? HP.mph(Math.max(P[k][0], P[k][1])) + "–" + HP.mph(Math.min(P[k][0], P[k][1])) : String(HP.mph(P[k]));
+  const sp = k => Array.isArray(P[k]) ? uSn(HP.mph(Math.max(P[k][0], P[k][1]))) + "–" + uSn(HP.mph(Math.min(P[k][0], P[k][1]))) : String(uSn(HP.mph(P[k])));
   return '<div class="venue"><div class="seg" role="group" aria-label="Where are you running this">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([k, l]) => '<button type="button" data-act="venue" data-key="' + key + '" data-v="' + k + '" aria-pressed="' + (v === k) + '">' + l + '</button>').join("") + '</div>' +
-    (v === "treadmill" ? '<p class="sub">Set a 1% incline. Speeds: ' + ks.map(k => (HP.PNAME[k] || k) + ' ' + sp(k) + ' mph').join(" · ") + '.' + (garmin.connected ? ' Your watch gets one workout, labeled Treadmill.' : '') + '</p>' : '') + '</div>';
+    (v === "treadmill" ? '<p class="sub">Set a 1% incline. Speeds: ' + ks.map(k => (HP.PNAME[k] || k) + ' ' + sp(k) + ' ' + uSU()).join(" · ") + '.' + (garmin.connected ? ' Your watch gets one workout, labeled Treadmill.' : '') + '</p>' : '') + '</div>';
 }
 const VERDICT = {ok: ["On target", "good"], easy: ["Came in fast", "easy"], hard: ["Too hard", "warn"], unknown: ["Couldn't check", "muted"]};
 function sessHtml(s, key, big){
@@ -4326,26 +4346,26 @@ function sessHtml(s, key, big){
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && ADJ[r.level][s.type];
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
-    : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + s.bmi + ' mi</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
-    : '<div><b>' + s.mi + ' mi</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
+    : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
+    : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
-      '<div><b>' + (s.type === "race" ? fmtPace(plan.P.G) : s.k === "E" || s.k === "L" ? fmtPace(plan.P[s.k][0]) + '–' + fmtPace(plan.P[s.k][1]) : fmtPace((plan.P[s.k] || plan.P.T) + ((offs && offs[s.k]) || 0))) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
+      '<div><b>' + (s.type === "race" ? uPn(plan.P.G) : s.k === "E" || s.k === "L" ? uPn(plan.P[s.k][0]) + '–' + uPn(plan.P[s.k][1]) : uPn((plan.P[s.k] || plan.P.T) + ((offs && offs[s.k]) || 0))) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + TYPE[s.type] + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3><div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs)).join("") + '</ul>' +
-    (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(F.offs[s.k]) + ' s/mi ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
+    (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (big && ["easy", "long", "workout"].includes(s.type) && !isDone ? venueHtml(s, key) : '') +
     (big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" ? '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">No watch needed: a voice coach calls every step, the phone keeps time' + (s.venue === "treadmill" ? '' : ' and can track distance by GPS') + ', then it logs itself.</p>' : '') +
-    (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for heat (' + heat.temp + '°F, dew ' + heat.dew + '° around ' + hr12(heat.hour) + '). Treadmill: subtract that back.</span></p>' : '') +
+    (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for heat (' + uT(heat.temp) + ', dew ' + uTn(heat.dew) + '° around ' + hr12(heat.hour) + '). Treadmill: subtract that back.</span></p>' : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling and hydration plan</button>' : '') : '') +
     (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
     (s.type === "lift" && date <= TODAY ? liftLogHtml(s, key) : '') +
     (!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
     (note ? '<p class="fbnote">' + ic("gauge") + '<span>' + esc(note) + '</span></p>' : '') +
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
-    (big ? '<p class="why">' + esc(s.why) + '</p>' : '') +
+    (big ? '<p class="why">' + escU(s.why) + '</p>' : '') +
     (!match && (big || date >= TODAY) ? fuelTipHtml(s) : '') +
     (match ? '<p class="matched">' + ic("check") + '<span>Done' + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
-        (as && s.type !== "lift" ? '<div class="assess v-' + VERDICT[as.verdict][1] + '"><b>' + VERDICT[as.verdict][0] + '</b><span>' + esc(as.why) + '</span></div>' : '') +
+        (as && s.type !== "lift" ? '<div class="assess v-' + VERDICT[as.verdict][1] + '"><b>' + VERDICT[as.verdict][0] + '</b><span>' + escU(as.why) + '</span></div>' : '') +
         (rv ? reviewHtml(rv, match) : '')
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
 }
@@ -4438,7 +4458,7 @@ function effortBar(s){
   if (cd.length) out += grp(sum(cd), blk(1, .4, "wc z" + EFFORT_Z[cd[0][2]]), "Cool-down", 1);
   return '<div class="effort" aria-hidden="true">' + out + '</div>';
 }
-function heroTitle(t){ const m = /^(.*?) · ([^·]+)$/.exec(t); return m ? esc(m[1]) + '<i class="sr"> · </i><span>' + esc(m[2]) + '</span>' : esc(t); }   // the hidden " · " keeps the title whole for screen readers and copy (from #301)
+function heroTitle(t){ t = uX(t); const m = /^(.*?) · ([^·]+)$/.exec(t); return m ? esc(m[1]) + '<i class="sr"> · </i><span>' + esc(m[2]) + '</span>' : esc(t); }   // the hidden " · " keeps the title whole for screen readers and copy (from #301)
 function heroSummary(day, sub){
   const m = dayMatches(TODAY), F = fb(), r = readiness(checkins[TODAY], sigOn(TODAY));
   const pz = HP.pauseOn(plan, TODAY);
@@ -4447,22 +4467,22 @@ function heroSummary(day, sub){
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s), adj = r && r.level && ADJ[r.level][s.type];
-    const kp = s.type === "race" ? fmtPace(plan.P.G) : s.k === "E" || s.k === "L" ? fmtPace(plan.P[s.k][0]) + '–' + fmtPace(plan.P[s.k][1]) : fmtPace((plan.P[s.k] || plan.P.T) + ((F.offs && F.offs[s.k]) || 0));
+    const kp = s.type === "race" ? uPn(plan.P.G) : s.k === "E" || s.k === "L" ? uPn(plan.P[s.k][0]) + '–' + uPn(plan.P[s.k][1]) : uPn((plan.P[s.k] || plan.P.T) + ((F.offs && F.offs[s.k]) || 0));
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
-      : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", s.bmi + ' mi']] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
-      : [["Distance", (Math.round(s.mi * 10) / 10) + ' mi']].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([[s.type === "race" ? "Goal pace" : "Pace", kp + '/mi']]);
+      : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
+      : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([[s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
     const inner = !isDone && s.type !== "race";   // the card holds its own "I did it" button: then the card isn't a button itself, "See the workout" is
     const d1 = inner && !i ? dayOne() : null;   // never trained: one tap starts Day 1 (Day-1 nudge, Nov 24)
-    const unit = v => String(v).replace(/ (mi|min|yd)$/, '<small>$1</small>').replace(/\/mi$/, '<small>/mi</small>');
+    const unit = v => String(v).replace(/ (mi|km|min|yd)$/, '<small>$1</small>').replace(/\/(mi|km)$/, '<small>/$1</small>');
     return '<article class="hub-hero hero t-' + s.type + (i ? ' hero2' : '') + (isDone ? ' hdn' : '') + '" data-act="go" data-scr="session"' + (inner ? '' : ' role="button" tabindex="0" aria-label="Open today\'s session"') + '>' +
       (i ? '<div class="hlab">Also today <i class="tw">' + TYPE[s.type] + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
       (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (i ? '' : effortBar(s)) +
       '<div class="hs hs' + stats.length + (stats.length === 3 && /–/.test(stats[2][1]) ? ' hsr' : '') + '">' + stats.map(([k, v]) => '<div><b>' + unit(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' +
-      (d1 ? '<p class="hfirst"><b>' + esc(d1.line) + '</b> ' + (d1.play ? 'Start with my phone talks you through it, no watch needed. ' : '') + 'Already did it? Tap I did it. Workouts from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
+      (d1 ? '<p class="hfirst"><b>' + escU(d1.line) + '</b> ' + (d1.play ? 'Start with my phone talks you through it, no watch needed. ' : '') + 'Already did it? Tap I did it. Workouts from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
       '<div class="hgo">' + (isDone ? '<span class="hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</span>' : d1 ? '<button class="hbtn pri hstart" type="button" data-act="d1start" data-key="' + key + '">' + ic(d1.play ? "run" : "bolt") + esc(d1.btn) + '</button>' : inner ? '<button class="hbtn glass hsee" type="button" data-act="go" data-scr="session">See the workout</button>' : '<span class="hmore">See the workout</span>') +
-      (inner ? '<button class="hbtn pri hcheck" type="button" data-act="done" data-key="' + key + '" aria-label="I did it: check off ' + esc(s.title) + '">' + ic("check") + 'I did it</button>' : D_CHEV) + '</div></article>';
+      (inner ? '<button class="hbtn pri hcheck" type="button" data-act="done" data-key="' + key + '" aria-label="I did it: check off ' + escU(s.title) + '">' + ic("check") + 'I did it</button>' : D_CHEV) + '</div></article>';
   }).join("");
 }
 /* Day-1 nudge (incident activation-none-trained, Nov 24, 2026: 4 of 15 plan holders have trained; 7 of 14 logged nothing
@@ -4507,7 +4527,7 @@ function firstCard(day){
   const nx = firstWorkout(); if (!nx) return '';
   const when = dayName(nx.date), now = fwNow(nx.date);
   return '<section class="card fwc" style="--tone:var(--accent)"><div class="card-h">' + ic("bolt") + '<span class="lbl">Your first workout</span></div>' +
-    '<div class="fw-t"><b>' + esc(nx.day.sessions.map(s => s.title).join(" + ")) + '</b><span>' + esc(when) + '</span></div>' +
+    '<div class="fw-t"><b>' + escU(nx.day.sessions.map(s => s.title).join(" + ")) + '</b><span>' + esc(when) + '</span></div>' +
     '<p class="sub">' + (now ? 'Rest today, or start now: Do it today swaps it with today\'s rest day. ' : 'Rest today. ') + 'When you\'ve done it, tap I did it on Today. Workouts from Strava or Garmin check off on their own.</p>' +
     '<div class="row">' + (now ? '<button class="btn primary" type="button" data-act="fwnow" data-date="' + nx.date + '">' + ic("bolt") + 'Do it today</button>' : '') +
     '<button class="btn' + (now ? '' : ' primary') + '" type="button" data-act="fwsee" data-date="' + nx.date + '">' + ic("cal") + 'See it in your plan</button>' +
@@ -4627,8 +4647,8 @@ function renderToday(){
   const fuelS = '<section class="ds"><div class="dh"><span>Fuel</span></div><div class="dg"><div class="dp dfuel" data-act="go" data-scr="fuel" role="button" tabindex="0" aria-label="Fuel: ' + comma(Math.abs(left)) + (left < 0 ? ' calories over' : ' calories left') + ', open the food log"><div class="dbig">' + comma(Math.abs(left)) + '<small>' + (left < 0 ? 'cal over' : 'cal left') + '</small></div>' +
     '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i class="' + (fuelSt(e.cal, f.cal).k ? 'st-' + fuelSt(e.cal, f.cal).k : '') + '" style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
     '<button class="dr dhair" type="button" data-act="go" data-scr="fuel"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log food</span></button></div></section>';
-  const weighS = !wt && wskip !== TODAY && wAsk() ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? aw7.toFixed(1) : "Weight") + '" aria-label="Weight in pounds"><span>lb</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>'
-    : '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + (wt ? wt + ' lb' : aw7 ? aw7.toFixed(1) + ' lb' : 'Weigh in') + '</span><span class="dsub">' + (wt ? 'Weighed in today' : aw7 ? 'Your 7-day average' : 'Track your weight') + '</span></span>' + D_CHEV + '</button></div></section>';   // always a way in: the screen also holds the history and the "ask me each morning" switch
+  const weighS = !wt && wskip !== TODAY && wAsk() ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? uWn(aw7).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>'
+    : '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + (wt ? uW(wt) : aw7 ? uW(aw7) : 'Weigh in') + '</span><span class="dsub">' + (wt ? 'Weighed in today' : aw7 ? 'Your 7-day average' : 'Track your weight') + '</span></span>' + D_CHEV + '</button></div></section>';   // always a way in: the screen also holds the history and the "ask me each morning" switch
   /* This week: workouts done so far (check-offs, matched workouts and any extra ones synced or logged), and miles done
      against the miles planned up to now (days before today, plus today's sessions once done), so a finished week is green */
   let wdone = 0, wplan = 0, wn = 0, wlast = null;
@@ -4639,14 +4659,14 @@ function renderToday(){
       if (d.date < TODAY || dn) wplan += amt; });
     actsOn(d.date).forEach(a => { if (!used.has(a.id)){ wn++; wlast = a; } }); });
   const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? esc(String(wlast.name || "Workout").replace(/^(Morning|Afternoon|Evening|Night|Lunch)\s+(?=\S)/i, "")) : 'Log one, or sync Strava') + '</div></div>' +
-    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : 'Miles') + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : half(wdone) + ' <small>of ' + w.miles + ' mi</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
+    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : uDC()) + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : uDn(wdone) + ' <small>of ' + uD(w.miles) + '</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
   const mvT = day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length && !day.sessions.some((s, i) => sessDone(TODAY, i, dayMatches(TODAY)));
   const rowsH = (mvT ? '<button class="dr dico" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
     (day.paused ? '' : '<button class="dr dico" type="button" data-act="pauseopen"><span class="di">' + ic("moon") + '</span><span class="dgrow">Sick, hurt or away? Pause your plan</span>' + D_CHEV + '</button>');
   const planS = rowsH ? '<section class="ds"><div class="dh"><span>Plan</span></div><div class="dg">' + rowsH + '</div></section>' : '';
   const pmHtml = partnerCard();   // growth move 12: one ask right after the 3rd workout, in place of the general invite card
   const tm = dayOf(addDays(TODAY, 1)), fw = !day.sessions.length && firstWorkout();   // fw: the first-workout card already shows tomorrow
-  const tmS = tm && !(fw && fw.date === addDays(TODAY, 1)) ? '<section class="ds"><div class="dh"><span>Tomorrow</span></div><div class="dg"><div class="dr dtm t-' + (tm.sessions.length ? tm.sessions[0].type : 'rest') + '"><span class="dgrow">' + esc(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</span><span class="dsub">' + (tm.sessions.length && !tm.sessions[0].title.toLowerCase().startsWith(TYPE[tm.sessions[0].type].toLowerCase()) ? '<i class="tw">' + TYPE[tm.sessions[0].type] + '</i> · ' : '') + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>' : '';
+  const tmS = tm && !(fw && fw.date === addDays(TODAY, 1)) ? '<section class="ds"><div class="dh"><span>Tomorrow</span></div><div class="dg"><div class="dr dtm t-' + (tm.sessions.length ? tm.sessions[0].type : 'rest') + '"><span class="dgrow">' + escU(tm.sessions.length ? tm.sessions.map(s => s.title).join(" + ") : "Rest day") + '</span><span class="dsub">' + (tm.sessions.length && !tm.sessions[0].title.toLowerCase().startsWith(TYPE[tm.sessions[0].type].toLowerCase()) ? '<i class="tw">' + TYPE[tm.sessions[0].type] + '</i> · ' : '') + DAYF[dow(addDays(TODAY, 1))] + '</span></div></div></section>' : '';
   const L = wxLoc(); if (L && wxState === "idle") setTimeout(() => loadWeather(), 0);
   // order: the asks that need an answer first (AI consent, reconnect), the session, weather, readiness; then food, the week, the plan, tomorrow and the one quick question last
   // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
@@ -4675,7 +4695,7 @@ function startsCard(first){
   let d1 = null; for (let k = 0; k < 14 && !d1; k++){ const d = addDays(day1, k), x = dayOf(d); if (x && x.sessions.length) d1 = {date: d, x}; }
   return '<section class="card startcard"><div class="card-h" style="--tone:var(--accent)">' + ic("cal") + '<span class="lbl">Day 1 · ' + DAYF[dow(day1)] + ', ' + fmtD(day1) + '</span></div>' +
     '<h2 class="sec-t">Your plan starts ' + (day1 === addDays(TODAY, 1) ? 'tomorrow' : DAYF[dow(day1)] + ', ' + fmtD(day1)) + '</h2>' +
-    '<p class="sub">You\'re all set. Nothing counts as missed before then.' + (d1 ? ' First up' + (d1.date === day1 ? '' : ' on ' + DAYF[dow(d1.date)]) + ': <b>' + esc(d1.x.sessions.map(s => s.title).join(" + ")) + '</b>.' : '') + '</p>' +
+    '<p class="sub">You\'re all set. Nothing counts as missed before then.' + (d1 ? ' First up' + (d1.date === day1 ? '' : ' on ' + DAYF[dow(d1.date)]) + ': <b>' + escU(d1.x.sessions.map(s => s.title).join(" + ")) + '</b>.' : '') + '</p>' +
     '<div class="row"><button class="btn" type="button" data-act="fwsee" data-date="' + day1 + '">' + ic("cal") + 'See week 1</button><button class="linkbtn" type="button" data-act="edit">Change start day</button></div></section>';
 }
 function renderPlan(){
@@ -4683,8 +4703,8 @@ function renderPlan(){
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
   let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>' +
-    (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>' : '<div><span>Run miles</span><b>' + w.miles + '</b></div>') + '</div></section><div class="days">'
-      : '<div class="wkstats"><div><span>Miles</span><b>' + w.miles + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
+    (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section><div class="days">'
+      : '<div class="wkstats"><div><span>' + uDC() + '</span><b>' + uDn(w.miles) + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
   w.days.forEach((d, k) => {
     const t = dayType(d);
     h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + TYPE[t] + '</span></header><div class="day-b">' +
@@ -4700,13 +4720,13 @@ const CHG_TYPES = [["easy", "Run"], ["long", "Long run"], ["workout", "Run worko
 function chgSess(){ if (!chg || !plan) return null; const d = dayOf(chg.key.slice(0, 10)); return d ? d.sessions[+chg.key.slice(11)] : null; }
 function openChange(key){
   closeMenu(); const s0 = (dayOf(key.slice(0, 10)) || {sessions: []}).sessions[+key.slice(11)]; if (!s0) return;
-  chg = {key, tab: "similar", q: "", ex: null, err: "", own: {type: s0.type === "race" ? "easy" : s0.type, title: s0.title, mi: s0.mi || "", min: s0.min || "", steps: s0.steps.map(x => x[0]).join("\n")}};
+  chg = {key, tab: "similar", q: "", ex: null, err: "", own: {type: s0.type === "race" ? "easy" : s0.type, title: uX(s0.title), mi: s0.mi ? uDn(s0.mi) : "", min: s0.min || "", steps: s0.steps.map(x => x[0]).join("\n")}};
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet mvs chg" role="dialog" aria-modal="true" aria-labelledby="chg-h"></div>';
   document.body.appendChild(b); chgRender();
 }
-const sessLine = x => x.type === "lift" ? x.steps.length + " exercises" : x.mi ? x.mi + " mi" + (x.min ? " · " + x.min + " min" : "") : x.min ? x.min + " min" : "";
-const chgItem = (x, i, src, sub) => '<button type="button" class="mvo t-' + x.type + '" data-act="chgpick" data-src="' + src + '" data-i="' + i + '"><div><span class="ty">' + esc(TYPE[x.type] || x.type) + '</span><b>' + esc(x.title) + '</b><span>' + esc(x.steps.map(z => z[0]).slice(0, 3).join(" · ")) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
+const sessLine = x => x.type === "lift" ? x.steps.length + " exercises" : x.mi ? uD(x.mi) + (x.min ? " · " + x.min + " min" : "") : x.min ? x.min + " min" : "";
+const chgItem = (x, i, src, sub) => '<button type="button" class="mvo t-' + x.type + '" data-act="chgpick" data-src="' + src + '" data-i="' + i + '"><div><span class="ty">' + esc(TYPE[x.type] || x.type) + '</span><b>' + escU(x.title) + '</b><span>' + escU(x.steps.map(z => z[0]).slice(0, 3).join(" · ")) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
 function chgList(){
   const s = chgSess(); if (!s) return '';
   if (chg.q.trim()) return '<p class="chgl">Results</p><div class="mvl">' + chgResults() + '</div>';
@@ -4717,7 +4737,7 @@ function chgList(){
 function chgResults(){
   const s = chgSess(); if (!s) return '';
   const words = chg.q.toLowerCase().split(/\s+/).filter(Boolean), lib = HP.library(plan);
-  chg.res = lib.map((x, i) => ({x, i})).filter(({x}) => words.every(w => x.tags.includes(w))).sort((a, b) => (b.x.type === s.type) - (a.x.type === s.type)).slice(0, 25);
+  chg.res = lib.map((x, i) => ({x, i})).filter(({x}) => words.every(w => x.tags.includes(w) || (uM() && uX(x.title).toLowerCase().includes(w)))).sort((a, b) => (b.x.type === s.type) - (a.x.type === s.type)).slice(0, 25);
   return chg.res.length ? chg.res.map(({x}, n) => chgItem(x, n, "lib", sessLine(x))).join("") : '<p class="sub">Nothing matches "' + esc(chg.q) + '". Try "tempo", "hills", "bike", "upper body", or write your own.</p>';
 }
 function chgRender(){
@@ -4726,7 +4746,7 @@ function chgRender(){
   let body = '';
   if (chg.tab === "similar" || chg.tab === "search"){
     // similar options first; the search box on top searches everything (Matthew, Nov 14)
-    body = '<input id="chg-q" maxlength="80" type="search" enterkeyhint="search" placeholder="Search: tempo, hills, upper body, bike, 6 mi…" value="' + esc(chg.q) + '" aria-label="Search workouts"><div id="chg-res">' + chgList() + '</div>';
+    body = '<input id="chg-q" maxlength="80" type="search" enterkeyhint="search" placeholder="Search: tempo, hills, upper body, bike, ' + (uM() ? '10 km' : '6 mi') + '…" value="' + esc(chg.q) + '" aria-label="Search workouts"><div id="chg-res">' + chgList() + '</div>';
   } else if (chg.tab === "ex"){
     if (chg.ex == null) body = '<p class="sub">Tap an exercise to swap it for one that works the same muscles. Sets and reps stay the same.</p><div class="mvl">' + s.steps.map((st, i) => '<button type="button" class="mvo t-lift" data-act="chgexsel" data-i="' + i + '"><div><b>' + esc(exName(st[0])) + '</b><span>' + esc(exScheme(st[0])) + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>';
     else { const nm = exName(s.steps[chg.ex][0]), al = HP.exAlts(nm);
@@ -4736,11 +4756,11 @@ function chgRender(){
     const o = chg.own;
     body = '<label class="f">Type<select id="co-type">' + CHG_TYPES.map(([v, l]) => '<option value="' + v + '"' + (o.type === v ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
       '<label class="f">Name<input id="co-title" maxlength="80" value="' + esc(o.title) + '" placeholder="e.g. Track 400s with the club"></label>' +
-      '<div class="two"><label class="f">Distance (mi)<input id="co-mi" inputmode="decimal" value="' + esc(String(o.mi || "")) + '" placeholder="optional"></label><label class="f">Time (min)<input id="co-min" inputmode="numeric" value="' + esc(String(o.min || "")) + '" placeholder="optional"></label></div>' +
+      '<div class="two"><label class="f">Distance (' + uDU() + ')<input id="co-mi" inputmode="decimal" value="' + esc(String(o.mi || "")) + '" placeholder="optional"></label><label class="f">Time (min)<input id="co-min" inputmode="numeric" value="' + esc(String(o.min || "")) + '" placeholder="optional"></label></div>' +
       '<label class="f">Steps, one per line' + (lift ? ' (e.g. Back squat 4 × 5)' : '') + '<textarea id="co-steps" maxlength="1600">' + esc(o.steps) + '</textarea></label>' +
       '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button><p class="fine" style="margin:0">Your own workouts aren\'t graded against plan paces. Strength steps written as "Exercise sets × reps" can be logged for progress.</p>';
   }
-  el.innerHTML = '<h2 id="chg-h">Change workout</h2><p class="sub">' + DAYF[dow(chg.key.slice(0, 10))] + ', ' + fmtD(chg.key.slice(0, 10)) + ': <b style="color:var(--ink)">' + esc(s.title) + '</b>' + (s.was ? ' (planned: ' + esc(s.was) + ')' : '') + '</p>' +
+  el.innerHTML = '<h2 id="chg-h">Change workout</h2><p class="sub">' + DAYF[dow(chg.key.slice(0, 10))] + ', ' + fmtD(chg.key.slice(0, 10)) + ': <b style="color:var(--ink)">' + escU(s.title) + '</b>' + (s.was ? ' (planned: ' + escU(s.was) + ')' : '') + '</p>' +
     '<div class="chgtabs" role="group" aria-label="How to change it">' + tabs.map(([k, l]) => '<button type="button" data-act="chgtab" data-k="' + k + '" aria-pressed="' + (chg.tab === k) + '">' + l + '</button>').join("") + '</div>' +
     (chg.err ? '<p class="err" role="alert">' + esc(chg.err) + '</p>' : '') + body +
     (s.custom ? '<button class="btn block" type="button" data-act="chgreset">Back to the planned workout</button>' : '') + '<button class="btn block" type="button" data-act="close">Cancel</button>';
@@ -4804,7 +4824,7 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
     if (!isDay(a.date)) return null;
     const d = dayOf(a.date), x = d && d.sessions[0], m = d ? dayMatches(a.date) : {};
     if (!x || !x.o || a.date < TODAY || x.type === "race" || sessDone(a.date, 0, m)) return null;
-    return 'Pick a different workout for ' + lc1(dayName(a.date)) + ' (' + x.title + ')';
+    return 'Pick a different workout for ' + lc1(dayName(a.date)) + ' (' + uX(x.title) + ')';
   }
   if (a.type === "open") return typeof a.screen === "string" && ASK_SCREENS.includes(a.screen) && SCR_T[a.screen] ? 'Open ' + SCR_T[a.screen] : null;
   return null;
@@ -4972,7 +4992,7 @@ function autoPaceHtml(){
   if (plan.multi === "fit" || plan.profile.goal === "swim" || plan.profile.goal === "bike") return '';
   const A = plan.auto || {}, mv = autoMove();
   const txt = !A.on ? 'Off: your paces stay where your setup put them.' :
-    mv ? 'Last updated ' + fmtD(mv.l.date) + ': ' + Math.abs(mv.step) + ' s/mi ' + (mv.faster ? 'faster' : 'easier') + '. ' + esc(mv.l.why) + (mv.d ? ' ' + Math.abs(mv.d) + ' s/mi ' + (mv.d > 0 ? 'faster' : 'easier') + ' than your setup in all.' : '') :
+    mv ? 'Last updated ' + fmtD(mv.l.date) + ': ' + Math.abs(uPO(mv.step)) + ' s' + uPU() + ' ' + (mv.faster ? 'faster' : 'easier') + '. ' + esc(uX(mv.l.why)) + (mv.d ? ' ' + Math.abs(uPO(mv.d)) + ' s' + uPU() + ' ' + (mv.d > 0 ? 'faster' : 'easier') + ' than your setup in all.' : '') :
     'They tighten as your workouts and easy runs show you getting fitter, and ease off if you\'re slower or worn down. Checked every Monday; a race or time trial counts right away.';
   return '<div class="autop"><p class="sub"><b style="color:var(--ink)">Paces update from your runs</b><br>' + txt + '</p>' +
     '<button class="linkbtn" type="button" data-act="autopace">' + (A.on ? 'Turn off' : 'Turn on') + '</button></div>';
@@ -4982,7 +5002,7 @@ function autoCard(){
   let seen = null; try { seen = localStorage.getItem("hy-autoseen"); } catch(e){}
   if (seen === mv.l.date) return '';
   return '<section class="card autoc" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your paces ' + (mv.faster ? 'got faster' : 'eased off') + '</span><button class="linkbtn r" type="button" data-act="autoseen" data-v="' + mv.l.date + '">Got it</button></div>' +
-    '<p class="sub">Easy runs are now <b style="color:var(--ink)">' + pace(plan.P, "E") + '/mi</b>, threshold ' + fmtPace(plan.P.T) + '/mi. ' + esc(mv.l.why) + '</p>' +
+    '<p class="sub">Easy runs are now <b style="color:var(--ink)">' + pace(plan.P, "E") + uPU() + '</b>, threshold ' + uPn(plan.P.T) + uPU() + '. ' + esc(uX(mv.l.why)) + '</p>' +
     '<button class="linkbtn" type="button" data-act="go" data-scr="t-paces">See all paces</button></section>';
 }
 function renderTraining(part){
@@ -4992,19 +5012,19 @@ function renderTraining(part){
   S.races = (plan.raceDate ? '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">Race day</span><span class="r">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + ' days</span></div><p class="sub"><b style="color:var(--ink)">' + esc(HP.raceName(p)) + '</b> · ' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + (p.raceCity ? ' · ' + esc(p.raceCity) : '') + '</p>' + (/^https:\/\//.test(p.raceUrl || '') ? '<a class="linkbtn" href="' + esc(p.raceUrl) + '" target="_blank" rel="noopener">Race website</a>' : '') + '</section>' : '') +
     (p.goal === "swim" || p.goal === "bike" || !planRuns() ? '' : '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">' + (runGoal || p.goal === "fitness" ? 'Race predictions' : 'Your running fitness') + '</span><span class="r">' + (plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span></div><div class="preds">' +
     keys.map(k => '<div' + (k === p.goal ? ' class="goal"' : '') + '><span>' + RACES[k].name + '</span><b>' + fmtTime(plan.pred[k]) + '</b></div>').join("") + '</div>' +
-    (runGoal && p.goalSec ? '<p class="sub">Goal: ' + RACES[p.goal].name + ' in <b style="color:var(--ink)">' + fmtTime(p.goalSec) + '</b> (' + fmtPace(p.goalSec / RACES[p.goal].mi) + '/mi). ' +
+    (runGoal && p.goalSec ? '<p class="sub">Goal: ' + RACES[p.goal].name + ' in <b style="color:var(--ink)">' + fmtTime(p.goalSec) + '</b> (' + uPn(p.goalSec / RACES[p.goal].mi) + uPU() + '). ' +
       (p.goalSec < plan.pred[p.goal] * .95 ? 'That is ambitious from where you are now; the plan builds toward it.' : p.goalSec > plan.pred[p.goal] * 1.03 ? 'You are already on track for this. Consider aiming a little faster.' : 'Right in line with your current fitness.') + '</p>' : '') + '</section>');
   const Z = [["Easy and long runs","Most of your running. Conversational.","E","z1"],["Marathon pace","Long steady efforts.","M","z2"],["Threshold","Comfortably hard, about an hour's race effort.","T","z3"],["Interval","Hard reps, 3–5 min.","I","z4"],["Fast","Short reps and strides.","R","z5"]];
-  S.paces = '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your training paces</span><span class="r">per mile</span></div><div class="paces">' +
+  S.paces = '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your training paces</span><span class="r">' + (uM() ? 'per km' : 'per mile') + '</span></div><div class="paces">' +
     Z.map(z => '<div class="pz" style="--tc:var(--' + z[3] + ')"><div><b>' + z[0] + '</b><span>' + z[1] + '</span></div><em>' + pace(P, z[2]) + '</em></div>').join("") + '</div>' + autoPaceHtml() + '</section>';
   // mileage chart (Matthew, Nov 18: "refine this"): planned volume as a faded bar, what you've actually done as the
   // solid part, a value over every bar, labels centred under their bar, the current week marked, and only the
   // phases this plan has in the legend
-  const vol = w => plan.multi ? w.hours : w.miles, unit = plan.multi ? ' h' : ' mi', r1 = v => Math.round(v * 10) / 10;
+  const vol = w => plan.multi ? w.hours : uDn(w.miles), unit = plan.multi ? ' h' : ' ' + uDU(), r1 = v => Math.round(v * 10) / 10;
   const actsAll = (typeof feedActs === "function" ? feedActs() : []).filter(a => a.date <= TODAY);
   const done = w => { const end = addDays(w.start, 6); if (w.start > TODAY) return null;
     const xs = actsAll.filter(a => a.date >= w.start && a.date <= end);
-    return r1(plan.multi ? xs.reduce((t, a) => t + (a.minutes || 0), 0) / 60 : xs.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0)); };
+    return r1(plan.multi ? xs.reduce((t, a) => t + (a.minutes || 0), 0) / 60 : uDn(xs.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), 3)); };
   const n = plan.weeks.length, cur = weekOf(TODAY), dn = plan.weeks.map(done);
   const max = Math.max(...plan.weeks.map(vol)), top = Math.max(max, ...dn.map(v => v || 0)) || 1;
   const W = 340, H = n <= 6 ? 190 : 172, T = 18, B = n <= 6 ? 34 : 22, ch = H - T - B, slot = W / n, bw = Math.min(44, slot * (n > 20 ? .78 : .62));
@@ -5022,7 +5042,7 @@ function renderTraining(part){
     return o; }).join("");
   const phases = [["long", "Base"], ["easy", "Build"], ["work", "Peak"], ["race", "Taper / race"]].filter(p => plan.weeks.some(w => ph(w) === p[0]));
   const cw = cur >= 0 ? plan.weeks[cur] : null, cd = cur >= 0 ? dn[cur] || 0 : 0, total = r1(plan.weeks.reduce((t, w) => t + vol(w), 0));
-  S.miles = '<section class="card wmiles" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">' + (plan.multi ? 'Weekly hours' : 'Weekly miles') + '</span><span class="r">peak ' + max + unit + '</span></div>' +
+  S.miles = '<section class="card wmiles" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">' + (plan.multi ? 'Weekly hours' : 'Weekly ' + uDW()) + '</span><span class="r">peak ' + max + unit + '</span></div>' +
     (cw ? '<p class="wm-now"><b>' + r1(cd) + '</b> of ' + vol(cw) + unit + ' this week<span>' + esc(cw.phase) + ' · week ' + cw.n + ' of ' + n + '</span></p>' : '') +
     '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + plan.weeks.map((w, i) => 'Week ' + w.n + ': ' + vol(w) + unit + ' planned' + (dn[i] != null ? ', ' + dn[i] + ' done' : '')).join('; ') + '">' +
     '<line x1="0" x2="' + W + '" y1="' + (T + ch + .5) + '" y2="' + (T + ch + .5) + '" class="base"/>' + bars + '</svg>' +
@@ -5031,22 +5051,22 @@ function renderTraining(part){
   S.body = bodyCards() + calCheckCard();
   S.setup = '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("dumbbell") + '<span class="lbl">Your setup</span></div><dl class="kv">' +
     '<dt>Goal</dt><dd>' + esc(HP.raceName(p)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + '</dd>' +
-    (p.goal !== "swim" && p.goal !== "bike" && (planRuns() || p.weekly) ? '<dt>Running now</dt><dd>' + (p.weekly || 0) + ' mi/week · long ' + (p.longest || 0) + ' mi</dd>' : '') +
+    (p.goal !== "swim" && p.goal !== "bike" && (planRuns() || p.weekly) ? '<dt>Running now</dt><dd>' + uDn(p.weekly || 0) + ' ' + uDU() + '/week · long ' + uD(p.longest || 0) + '</dd>' : '') +
     (p.goal === "everyday" ? '<dt>Cardio</dt><dd>' + esc(HP.ownSport(p) || ({walk: "Walking", bike: "Cycling", run: "Running", mix: "A mix"})[p.cardio] || "Walking") + '</dd>' : '') +
-    (plan.multi && (p.goal !== "everyday" || p.hours) ? '<dt>Training now</dt><dd>' + (p.hours || '–') + ' h/week' + (p.swimLevel ? ' · swim: ' + {new: "learning", ok: "comfortable", strong: "strong"}[p.swimLevel] : '') + (p.longRide ? ' · longest ride ' + p.longRide + ' mi' : '') + '</dd>' : '') +
+    (plan.multi && (p.goal !== "everyday" || p.hours) ? '<dt>Training now</dt><dd>' + (p.hours || '–') + ' h/week' + (p.swimLevel ? ' · swim: ' + {new: "learning", ok: "comfortable", strong: "strong"}[p.swimLevel] : '') + (p.longRide ? ' · longest ride ' + uD(p.longRide) : '') + '</dd>' : '') +
     '<dt>' + (plan.multi ? 'Training days' : 'Run days') + '</dt><dd>' + p.days.map(d => DAYS[d]).join(", ") + '</dd><dt>' + (plan.multi ? 'Long session' : 'Long run') + '</dt><dd>' + DAYF[p.longDay] + '</dd>' +
     (p.ownWeek ? '<dt>Your week</dt><dd>' + DAYS.map((d, i) => { const r = (p.goal === "everyday" ? (p.cardioDays || []) : p.days).includes(i), l = (p.liftDays || []).includes(i); return r || l ? d + ' ' + (r && l ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') + ' + lift' : r ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') : 'lift') : ''; }).filter(Boolean).join(" · ") + '</dd>' : '') +
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
-    (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + HP.keepMiOf(p) + ' mi a week</dd>' : '') +
-    (p.goal === "everyday" && p.cardioDays && p.cardioDays.length ? '<dt>Cardio days</dt><dd>' + p.cardioDays.map(d => DAYS[d]).join(", ") + '</dd>' : '') + (p.weight ? '<dt>Weight</dt><dd>' + p.weight + ' lb' + (p.goalWeight ? ' → ' + p.goalWeight + ' lb' : '') + '</dd>' : '') +
+    (HP.keepMiOf(p) ? '<dt>Running kept</dt><dd>' + uD(HP.keepMiOf(p)) + ' a week</dd>' : '') +
+    (p.goal === "everyday" && p.cardioDays && p.cardioDays.length ? '<dt>Cardio days</dt><dd>' + p.cardioDays.map(d => DAYS[d]).join(", ") + '</dd>' : '') + (p.weight ? '<dt>Weight</dt><dd>' + uW(p.weight) + (p.goalWeight ? ' → ' + uW(p.goalWeight) : '') + '</dd>' : '') +
     '</dl><button class="btn block" type="button" data-act="edit">Edit goals and rebuild plan</button></section>';
   if (part) return S[part] || '';
   const aw = avgWeight(TODAY), row = (k, label, sub, icon) => '<button class="srow" type="button" data-act="go" data-scr="t-' + k + '">' + ic(icon) + '<div><b>' + label + '</b><span>' + sub + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return progressHtml() + '<section class="sgroup"><h2>Plan details</h2><div class="slist">' +
     (!planRuns() && !plan.raceDate ? '' : row("races", plan.raceDate && !["5k","10k","half","marathon"].includes(p.goal) ? "Race day" : "Race predictions", ["5k","10k","half","marathon"].includes(p.goal) ? RACES[p.goal].name + ' · ' + fmtTime(plan.pred[p.goal]) : plan.raceDate ? HP.raceName(p) + ' · ' + fmtD(plan.raceDate) : '5K to marathon', "flag")) +
-    (planRuns() ? row("paces", "Training paces", 'Easy ' + pace(P, "E") + '/mi', "gauge") : '') +
-    row("miles", plan.multi ? "Weekly hours" : "Weekly miles", 'Peak ' + max + unit, "bars") +
-    row("body", "Weight and calories", aw ? aw.toFixed(1) + ' lb, 7-day average' : 'Trends and calorie check', "scale") +
+    (planRuns() ? row("paces", "Training paces", 'Easy ' + pace(P, "E") + uPU(), "gauge") : '') +
+    row("miles", plan.multi ? "Weekly hours" : "Weekly " + uDW(), 'Peak ' + max + unit, "bars") +
+    row("body", "Weight and calories", aw ? uW(aw) + ', 7-day average' : 'Trends and calorie check', "scale") +
     row("setup", "Your setup", HP.raceName(p) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : ''), "dumbbell") + '</div></section>';
 }
 
@@ -5166,19 +5186,19 @@ function focusDetail(){
 function progressHtml(){
   const acts = feedActs(), wk0 = mondayOf(TODAY), N = 12, p = plan.profile, r1 = v => Math.round(v * 10) / 10;
   const weeks = Array.from({length: N}, (_, i) => { const ws = addDays(wk0, -7 * (N - 1 - i)), we = addDays(ws, 6), xs = acts.filter(a => a.date >= ws && a.date <= we), runs = xs.filter(a => a.type === "run");
-    return {ws, mi: runs.reduce((t, a) => t + (a.mi || 0), 0), min: runs.reduce((t, a) => t + (a.minutes || 0), 0), all: xs.reduce((t, a) => t + (a.minutes || 0), 0), n: xs.length}; });
+    return {ws, mi: uDn(runs.reduce((t, a) => t + (a.mi || 0), 0), 3), min: runs.reduce((t, a) => t + (a.minutes || 0), 0), all: xs.reduce((t, a) => t + (a.minutes || 0), 0), n: xs.length}; });
   const isMi = (progM || (plan.multi || p.goal === "swim" || p.goal === "bike" ? "time" : "mi")) === "mi";
   const vals = weeks.map(x => isMi ? r1(x.mi) : r1(x.all / 60)), sel = progSel == null || progSel >= N ? N - 1 : progSel;
   const before = vals.slice(0, N - 1).filter(v => v > 0), avg = before.length >= 2 ? r1(before.reduce((a, b) => a + b, 0) / before.length) : null;
-  const cw = plan.weeks[weekOf(TODAY)], planTxt = !cw ? '' : isMi && !plan.multi && cw.miles ? ' · plan ' + cw.miles + ' mi' : !isMi && plan.multi && cw.hours ? ' · plan ' + cw.hours + ' h' : '';
+  const cw = plan.weeks[weekOf(TODAY)], planTxt = !cw ? '' : isMi && !plan.multi && cw.miles ? ' · plan ' + uD(cw.miles) : !isMi && plan.multi && cw.hours ? ' · plan ' + cw.hours + ' h' : '';
   const wkRead = i => { const x = weeks[i], last = i === N - 1, w = x.n + (x.n === 1 ? ' workout' : ' workouts');
-    return {v: isMi ? String(r1(x.mi)) : hmin(x.all), u: isMi ? 'mi' : '', d: 'Week of ' + shortD(x.ws) + (last ? ' · this week' : ''),
-      n: (isMi ? (x.min ? hmin(x.min) + ' running · ' : '') : (x.mi ? r1(x.mi) + ' mi run · ' : '')) + w + (last ? planTxt : '')}; };
+    return {v: isMi ? String(r1(x.mi)) : hmin(x.all), u: isMi ? uDU() : '', d: 'Week of ' + shortD(x.ws) + (last ? ' · this week' : ''),
+      n: (isMi ? (x.min ? hmin(x.min) + ' running · ' : '') : (x.mi ? r1(x.mi) + ' ' + uDU() + ' run · ' : '')) + w + (last ? planTxt : '')}; };
   let h = '<div class="prog-h"><div><h2>Progress</h2><p class="tsub">Training and recovery, in one place</p></div><button type="button" data-act="go" data-scr="t-miles">View plan</button></div>' +
-    '<div class="pseg"><div class="mseg" role="group" aria-label="What the chart shows">' + [["mi", "Run miles"], ["time", "Training time"]].map(([k, l]) => '<button type="button" data-act="progm" data-k="' + k + '" aria-pressed="' + ((k === "mi") === isMi) + '">' + l + '</button>').join('') + '</div></div>' +
+    '<div class="pseg"><div class="mseg" role="group" aria-label="What the chart shows">' + [["mi", "Run " + uDW()], ["time", "Training time"]].map(([k, l]) => '<button type="button" data-act="progm" data-k="' + k + '" aria-pressed="' + ((k === "mi") === isMi) + '">' + l + '</button>').join('') + '</div></div>' +
     (weeks.some(x => x.n) ? '' : '<p class="sub">Log or sync a workout and your weeks build up here.</p>') +
-    tChart({n: N, kind: "bar", vals, color: "var(--accent-2)", sel, hero: true, rcls: "prog-top", act: "pwk", short: v => v ? String(v) : '', labels: "all", refs: avg ? [{v: avg, name: 'Average of the weeks before: ' + avg + (isMi ? ' mi' : ' h')}] : [],
-      yfmt: v => isMi ? String(v) : v + 'h', xl: weeks.map((x, i) => (N - 1 - i) % 2 ? '' : shortD(x.ws)), read: wkRead, aria: (isMi ? "Run miles" : "Training time") + " per week, last 12 weeks"});
+    tChart({n: N, kind: "bar", vals, color: "var(--accent-2)", sel, hero: true, rcls: "prog-top", act: "pwk", short: v => v ? String(v) : '', labels: "all", refs: avg ? [{v: avg, name: 'Average of the weeks before: ' + avg + (isMi ? ' ' + uDU() : ' h')}] : [],
+      yfmt: v => isMi ? String(v) : v + 'h', xl: weeks.map((x, i) => (N - 1 - i) % 2 ? '' : shortD(x.ws)), read: wkRead, aria: (isMi ? "Run " + uDW() : "Training time") + " per week, last 12 weeks"});
   // race prediction
   const runG = ["5k","10k","half","marathon"].includes(p.goal), gk = runG ? p.goal : "half", pred = plan.pred[gk];
   if (!runG && !planRuns() && !plan.raceDate){}   // nothing to predict: no running in the plan and no race
@@ -5214,9 +5234,9 @@ function progressHtml(){
   const longest = runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), fmile = best(runs.filter(a => a.mi >= 1), a => a.minutes / a.mi), f5 = best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), f10 = best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi);
   const bigW = weeks.reduce((b, x) => !b || x.mi > b.mi ? x : b, null);
   const pr = (label, a, val) => a ? '<div class="pr"><div><b>' + label + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + val + '</em></div>' : '';
-  const prs = pr("Longest run", longest, longest && r2(longest.mi) + ' mi') + pr("Fastest average pace, 1 mi+", fmile, fmile && fmtPace(fmile.minutes * 60 / fmile.mi) + '/mi') +
-    pr("Fastest 5K+ run", f5, f5 && fmtPace(f5.minutes * 60 / f5.mi) + '/mi') + pr("Fastest 10K+ run", f10, f10 && fmtPace(f10.minutes * 60 / f10.mi) + '/mi') +
-    (bigW && bigW.mi ? '<div class="pr"><div><b>Biggest week</b><span>Week of ' + shortD(bigW.ws) + '</span></div><em>' + half(bigW.mi) + ' mi</em></div>' : '');
+  const prs = pr("Longest run", longest, longest && uD(longest.mi, 2)) + pr("Fastest average pace, " + (uM() ? "1.6 km+" : "1 mi+"), fmile, fmile && uPn(fmile.minutes * 60 / fmile.mi) + uPU()) +
+    pr("Fastest 5K+ run", f5, f5 && uPn(f5.minutes * 60 / f5.mi) + uPU()) + pr("Fastest 10K+ run", f10, f10 && uPn(f10.minutes * 60 / f10.mi) + uPU()) +
+    (bigW && bigW.mi ? '<div class="pr"><div><b>Biggest week</b><span>Week of ' + shortD(bigW.ws) + '</span></div><em>' + Math.round(bigW.mi * 10) / 10 + ' ' + uDU() + '</em></div>' : '');
   h += '<h3 class="pgh">Your bests</h3><div class="pc wide prs"><div class="ph">' + ic("flag") + '<span>Personal records</span></div>' + (prs || '<div class="pf"><span>Log or sync runs and your bests show up here.</span></div>') + '</div>';
   h += strengthHtml();
   return h;
@@ -5228,9 +5248,9 @@ function progressHtml(){
 const keepMiDefault = p => Math.max(HP.KEEP_MI[0], Math.min(HP.KEEP_MI[1], Math.round(p.keepMi || p.weekly || 15)));
 function keepMiField(p){
   const on = !!p.keepMi, mi = keepMiDefault(p);
-  return '<div class="q" id="s-keep"><span class="ql">Keep my running mileage <small>Optional</small></span><p class="hint" style="margin-top:0">Already running distance? Turn it on and your runs hold the miles you pick every week, with one longer run, while lifting stays the main focus.</p>' +
+  return '<div class="q" id="s-keep"><span class="ql">Keep my running mileage <small>Optional</small></span><p class="hint" style="margin-top:0">Already running distance? Turn it on and your runs hold the ' + uDW() + ' you pick every week, with one longer run, while lifting stays the main focus.</p>' +
     optList("keepRun", [["0","Off"],["1","On"]], on ? "1" : "0") +
-    (on ? '<div class="keepmi"><label for="s-keepmi"><b id="s-keepv">' + mi + '</b> mi a week</label><input id="s-keepmi" type="range" min="' + HP.KEEP_MI[0] + '" max="' + HP.KEEP_MI[1] + '" step="1" value="' + mi + '" aria-describedby="s-keepv"><div class="keepmi-ends" aria-hidden="true"><span>' + HP.KEEP_MI[0] + '</span><span>' + HP.KEEP_MI[1] + ' mi</span></div></div>' : '') + '</div>';
+    (on ? '<div class="keepmi"><label for="s-keepmi"><b id="s-keepv">' + uDn(mi, 0) + '</b> ' + uDU() + ' a week</label><input id="s-keepmi" type="range" min="' + HP.KEEP_MI[0] + '" max="' + HP.KEEP_MI[1] + '" step="1" value="' + mi + '" aria-describedby="s-keepv"><div class="keepmi-ends" aria-hidden="true"><span>' + uDn(HP.KEEP_MI[0], 0) + '</span><span>' + uD(HP.KEEP_MI[1], 0) + '</span></div></div>' : '') + '</div>';
 }
 function blankProfile(){ return {name:"", goal:"half", raceDate: addDays(TODAY, 84), goalSec:null, weekly:15, longest:6, prDist:"none", prSec:null, easyPace:null, weight:null, goalWeight:null, lifts:2, liftExp:"Some", days:[0,2,4,6], longDay:6}; }
 function optList(name, items, cur, type){ return '<div class="opts' + (name === "days" || name === "liftDays" || name === "cardioDays" ? ' days' : '') + '" role="group">' + items.map(([v, l]) => '<label class="opt"><input type="' + (type || "radio") + '" name="' + name + '" value="' + v + '"' + ((type === "checkbox" ? cur.includes(+v) : String(cur) === String(v)) ? ' checked' : '') + '><span>' + l + '</span></label>').join("") + '</div>'; }
@@ -5345,7 +5365,7 @@ function renderSetup(){
     const k = (RACES[p.goal] || {}).kind, noRun = k === "swim" || k === "bike";
     const extra = k && k !== "fit" ? '<div class="q"><label for="s-hours">Hours of training a week right now</label><input id="s-hours" inputmode="decimal" placeholder="5" value="' + (p.hours ?? '') + '"><p class="hint" style="margin-top:0">All sports added up. A rough guess is fine.</p></div>' +
         (k === "tri" || k === "swim" ? '<div class="q"><span class="ql">Swimming</span>' + optList("swimLevel", [["new","Learning (can\'t swim 400 yd nonstop)"],["ok","Comfortable"],["strong","Strong"]], p.swimLevel || "ok") + '</div>' : '') +
-        (k === "tri" || k === "bike" ? '<div class="q"><label for="s-ride">Longest ride lately (mi)</label><input id="s-ride" inputmode="decimal" placeholder="20" value="' + (p.longRide ?? '') + '"></div>' : '') : '';
+        (k === "tri" || k === "bike" ? '<div class="q"><label for="s-ride">Longest ride lately (' + uDU() + ')</label><input id="s-ride" inputmode="decimal" placeholder="' + (uM() ? 30 : 20) + '" value="' + (p.longRide != null ? uDn(p.longRide) : '') + '"></div>' : '') : '';
     if (k === "fit") body = '<h2 class="sec-t">Where are you starting?</h2>' +
       '<div class="q"><span class="ql">How active are you right now?</span>' + optList("fitLevel", [["new","Not active right now"],["some","1–2 days a week"],["regular","3 or more days a week"]], p.fitLevel || "some") + '</div>' +
       '<div class="q"><span class="ql">Favorite cardio</span>' + optList("cardio", [["walk","Walking"],["run","Running"],["bike","Cycling"],["mix","A mix"],["own","My own sport"]], p.cardio || "walk") + '</div>' +
@@ -5354,11 +5374,12 @@ function renderSetup(){
       '<p class="hint">New to exercise? You\'ll start gently and build up every week. Running starts as walk-run intervals.</p>';
     else if (noRun) body = '<h2 class="sec-t">Where is your fitness now?</h2>' + extra;
     else body = '<h2 class="sec-t">' + (k ? 'Where is your fitness now?' : 'Where is your running now?') + '</h2>' + extra +
-      '<div class="two"><div class="q"><label for="s-weekly">Miles per week</label><input id="s-weekly" inputmode="decimal" placeholder="15" value="' + (p.weekly ?? '') + '"></div>' +
-      '<div class="q"><label for="s-longest">Longest recent run (mi)</label><input id="s-longest" inputmode="decimal" placeholder="6" value="' + (p.longest ?? '') + '"></div></div>' +
+      '<div class="two"><div class="q"><label for="s-weekly">' + uDC() + ' per week</label><input id="s-weekly" inputmode="decimal" placeholder="' + (uM() ? 25 : 15) + '" value="' + (p.weekly != null ? uDn(p.weekly) : '') + '"></div>' +
+      '<div class="q"><label for="s-longest">Longest recent run (' + uDU() + ')</label><input id="s-longest" inputmode="decimal" placeholder="' + (uM() ? 10 : 6) + '" value="' + (p.longest != null ? uDn(p.longest) : '') + '"></div></div>' +
       '<div class="q"><span class="ql">A recent race or time trial</span><p class="hint">This sets your paces. Any distance in the last 3 months.</p>' + optList("prDist", [["5k","5K"],["10k","10K"],["half","Half"],["marathon","Marathon"],["none","None yet"]], p.prDist || "none") + '</div>' +
       (p.prDist && p.prDist !== "none" ? '<div class="q"><label for="s-pr">Your time</label><input id="s-pr" inputmode="numeric" placeholder="' + ({"5k":"24:30","10k":"52:00","half":"1:55:00","marathon":"4:10:00"}[p.prDist]) + '" value="' + (p.prSec ? fmtTime(p.prSec) : '') + '"></div>'
-        : '<div class="q"><label for="s-easy">Typical easy pace (per mile, optional)</label><input id="s-easy" inputmode="numeric" placeholder="10:30" value="' + (p.easyPace ? fmtPace(p.easyPace) : '') + '"><p class="hint">Not sure? Leave it blank. Your plan starts at an easy, conversational effort.</p></div>');
+        : '<div class="q"><label for="s-easy">Typical easy pace (' + (uM() ? 'per km' : 'per mile') + ', optional)</label><input id="s-easy" inputmode="numeric" placeholder="' + (uM() ? '6:30' : '10:30') + '" value="' + (p.easyPace ? uPn(p.easyPace) : '') + '"><p class="hint">Not sure? Leave it blank. Your plan starts at an easy, conversational effort.</p></div>');
+    body = body.replace('</h2>', '</h2>' + unitsAsk());   // Miles or kilometers (Dec 7): asked before the first distance
   } else if (st.step === 2){
     const grid = !(RACES[p.goal] || {}).kind || p.goal === "everyday";   // running and strength plans pick their lifting days on the week grid
     body = '<h2 class="sec-t">' + (p.goal === "everyday" ? 'Strength and your body' : 'Strength and body') + '</h2>' +
@@ -5390,12 +5411,15 @@ function renderSetup(){
    The plan then follows the ticks exactly (p.ownWeek in plan.js). Coaching rules stay as tips under the grid, never blocks. */
 /* Goal box (Nov 30): type what you want in plain words and setup fills itself in. HP.goalFromText reads it on the phone,
    with simple rules, so nothing typed here is sent anywhere. The member sees what it understood and can change any of it. */
+/* Units in setup (Dec 7, a member asked for metric): Miles or Kilometers, picked before the first distance is typed. The
+   pick is the same setting as Settings > Units: it switches every screen at once, and typed numbers are kept in miles. */
+function unitsAsk(){ return '<div class="q" id="s-units"><span class="ql">Miles or kilometers?</span>' + optList("unitsPick", [["imperial", "Miles"], ["metric", "Kilometers"]], units()) + '<p class="hint" style="margin-top:0">Also sets lb or kg and °F or °C. Change it any time in Settings.</p></div>'; }
 function goalBox(st){
   return '<div class="q gbox"><label for="s-gtext">Tell your coach what you want <small>Optional</small></label>' +
-    '<textarea id="s-gtext" rows="2" maxlength="200" placeholder="Like &quot;I want to get strong and get faster&quot; or &quot;run 10 miles a week and lose weight&quot;">' + esc(st.gtext || "") + '</textarea>' +
+    '<textarea id="s-gtext" rows="2" maxlength="200" placeholder="Like &quot;I want to get strong and get faster&quot; or &quot;' + (uM() ? 'run 15 km a week' : 'run 10 miles a week') + ' and lose weight&quot;">' + esc(st.gtext || "") + '</textarea>' +
     '<button class="btn" type="button" data-act="gread">Fill it in</button>' +
-    (st.gsaid ? '<div class="gsaid" role="status"><b>Here\'s what I understood</b><ul>' + st.gsaid.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul><p class="hint">It\'s filled in below and on the next steps. Change anything that\'s off.</p></div>'
-      : st.gmiss ? '<p class="hint" role="status">I couldn\'t tell from that. Pick a goal below, or try something like "lift 3 days and run 15 miles a week".</p>' : '') +
+    (st.gsaid ? '<div class="gsaid" role="status"><b>Here\'s what I understood</b><ul>' + st.gsaid.map(x => '<li>' + escU(x) + '</li>').join("") + '</ul><p class="hint">It\'s filled in below and on the next steps. Change anything that\'s off.</p></div>'
+      : st.gmiss ? '<p class="hint" role="status">I couldn\'t tell from that. Pick a goal below, or try something like "lift 3 days and run ' + (uM() ? '25 km' : '15 miles') + ' a week".</p>' : '') +
     '</div><p class="ql gor">Or pick a goal yourself</p>';
 }
 function applyGoalText(){
@@ -5467,15 +5491,15 @@ function readStep(){
       else if (p.cardio !== "run") delete p.keepMi;
       return ""; }
     if (k){ p.hours = num("s-hours"); if (p.hours == null || p.hours < 0 || p.hours > 40) return "Enter roughly how many hours a week you train now (0 is fine).";
-      p.swimLevel = radio("swimLevel") || p.swimLevel || "ok"; if (document.getElementById("s-ride")){ p.longRide = num("s-ride"); if (p.longRide != null && (p.longRide < 0 || p.longRide > 300)) return "Enter your longest ride in miles."; } }
+      p.swimLevel = radio("swimLevel") || p.swimLevel || "ok"; if (document.getElementById("s-ride")){ p.longRide = HU.distIn(v("s-ride"), units()); if (p.longRide != null && (p.longRide < 0 || p.longRide > 300)) return "Enter your longest ride in " + uDW() + "."; } }
     if (k === "swim" || k === "bike") return "";
-    p.weekly = num("s-weekly"); p.longest = num("s-longest"); p.prDist = radio("prDist") || p.prDist;
-    if (p.weekly == null || p.weekly < 0 || p.weekly > 120) return "Enter your miles per week (0 is fine).";
+    p.weekly = HU.distIn(v("s-weekly"), units()); p.longest = HU.distIn(v("s-longest"), units()); p.prDist = radio("prDist") || p.prDist;   // typed in the member's units, kept in miles
+    if (p.weekly == null || p.weekly < 0 || p.weekly > 120) return "Enter your " + uDW() + " per week (0 is fine).";
     if (p.longest == null) p.longest = Math.max(2, Math.round(p.weekly * .3));
     if (document.getElementById("s-pr")){ const t = parseTime(v("s-pr")); if (v("s-pr") && !t) return "Type your time as numbers, like 2430 for 24:30."; p.prSec = t; if (!t) return "Add your race time, or pick None yet."; if (RACES[p.prDist] && RACES[p.prDist].mi){ const x = HP.raceTime(t, RACES[p.prDist].mi); if (!x) return "That time doesn't fit a " + RACES[p.prDist].name.toLowerCase() + ". Type hours, minutes and seconds, like " + fmtTime(Math.round(RACES[p.prDist].mi * 540 / 300) * 300) + "."; p.prSec = x; } p.easyPace = null; }
     if (document.getElementById("s-easy") && p.prDist === "none"){   // optional (Nov 17); only while None yet is picked, so switching to a race distance sticks: a beginner often doesn't know it; blank = start easy, adjust from runs
-      const raw = v("s-easy"), t = raw ? parseTime(raw) : null;
-      if (raw && (!t || t < 300 || t > 1200)) return "Type your easy pace as numbers, like 1030 for 10:30, or leave it blank.";
+      const raw = v("s-easy"), t = raw ? HU.paceIn(parseTime(raw), units()) : null;
+      if (raw && (!t || t < 300 || t > 1200)) return uM() ? "Type your easy pace as numbers, like 630 for 6:30, or leave it blank." : "Type your easy pace as numbers, like 1030 for 10:30, or leave it blank.";
       p.easyPace = t || null; p.paceUnknown = !t; p.prSec = null; p.prDist = "none"; }
   } else if (st.step === 2){
     if (document.querySelector('input[name="lifts"]')) p.lifts = +(radio("lifts") || 0);
@@ -5499,7 +5523,7 @@ function readStep(){
     if (longFrom.length && (!st.longKeep || !longFrom.includes(p.longDay))){ p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1]; st.longKeep = false; }
     const ce = document.getElementById("s-city"); if (ce){ setup.city = ce.value.trim().slice(0, 80); if (setup.city !== "Your location") delete setup.geo; }
     if (fit && p.days.length < 2) return "Tick at least 2 days to train.";
-    if (fit && HP.keepMiOf(p) && !runs.length) return "Tick at least one run day to keep your miles, or turn off Keep my running mileage.";
+    if (fit && HP.keepMiOf(p) && !runs.length) return uX("Tick at least one run day to keep your miles, or turn off Keep my running mileage.");
     if (!fit && p.days.length < 3) return "Tick at least 3 run days.";
   } else if (st.step === 3){
     p.days = Array.from(document.querySelectorAll('input[name="days"]:checked')).map(e => +e.value);
@@ -5584,14 +5608,14 @@ function renderD1Show(st){
       const lbl = d.date === tm ? "Tomorrow, " + DAYF[dow(d.date)] : DAYF[dow(d.date)] + ", " + fmtD(d.date);
       day1 = '<section class="card d1day" aria-label="Your Day 1"><div class="card-h"><span class="lbl">Day 1 · ' + esc(lbl) + '</span></div>' + d.sessions.map(x => {
         const steps = (x.steps || []).slice(0, 6).map(sp => '<li>' + esc(String(Array.isArray(sp) ? sp[0] : sp)) + '</li>').join("");
-        return '<h3>' + esc(String(x.title || "")) + '</h3>' + (steps ? '<ul class="d1steps">' + steps + '</ul>' : '');
+        return '<h3>' + escU(String(x.title || "")) + '</h3>' + (steps ? '<ul class="d1steps">' + steps + '</ul>' : '');
       }).join("") + '</section>';
       break outer;
     }
   } catch(e){}
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
   return header() + '<section class="setup view d1"><h2 class="sec-t">Here\'s your Day 1</h2>' + day1 + previewWeek(prof) +
-    '<p class="hint">' + (prof.goal === "everyday" ? '' : 'Starts from 15 miles a week and a 6 mile long run. ') + 'Change anything after you save it.</p>' + foundBanner() +
+    '<p class="hint">' + (prof.goal === "everyday" ? '' : 'Starts from ' + uD(15, 0) + ' a week and a ' + uD(6, 0) + ' long run. ') + 'Change anything after you save it.</p>' + foundBanner() +
     '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
     '<button class="linkbtn" type="button" data-act="d1back" style="justify-self:center">Change my answers</button></section>';
 }
@@ -5605,10 +5629,10 @@ function previewWeek(prof){
     const goal = prof.goal && prof.goal !== "fitness" ? HP.raceName(prof) + (prof.raceDate ? " · " + fmtD(prof.raceDate) : "") : "General fitness";
     const lifts = (w.days || []).filter(d => (d.sessions || []).some(x => x.type === "lift")).length;
     const rows = (w.days || []).map((d, i) => '<li><b>' + DAYS[i] + '</b><span>' + ((d.sessions || []).length
-      ? d.sessions.map(x => '<span class="pvs" style="--tc:var(' + (tone[x.type] || "--muted") + ')">' + esc(String(x.title || "")) + '</span>').join("")
+      ? d.sessions.map(x => '<span class="pvs" style="--tc:var(' + (tone[x.type] || "--muted") + ')">' + escU(String(x.title || "")) + '</span>').join("")
       : '<span class="pvr">Rest</span>') + '</span></li>').join("");
     return '<section class="pvw" id="a-preview" aria-label="Preview your hybrid week"><h3>Preview your hybrid week</h3>' +
-      '<p class="pvw-sub">' + esc(goal) + ' · ' + lifts + ' lifting day' + (lifts === 1 ? '' : 's') + (w.miles ? ' · ' + w.miles + ' mi' : '') + '</p><ol>' + rows + '</ol></section>';
+      '<p class="pvw-sub">' + esc(goal) + ' · ' + lifts + ' lifting day' + (lifts === 1 ? '' : 's') + (w.miles ? ' · ' + uD(w.miles) : '') + '</p><ol>' + rows + '</ol></section>';
   } catch(e){ return ""; }
 }
 /* First run: your week (Dec 4, 2026; the "week" variant of the first run). Screen 1 asks the days you can train this week and a goal
@@ -5653,8 +5677,8 @@ function frWeekHtml(pl, prof){
   let lifts = 0, mi = 0, first = null;
   const rows = Array.from({length: 7}, (_, k) => addDays(d0, k)).map(dt => { const d = by[dt], ss = d ? d.sessions : [];
     if (ss.some(x => x.type === "lift")) lifts++; ss.forEach(x => { mi += x.mi || 0; }); if (!first && ss.length) first = {dt, t: ss.map(x => String(x.title || "")).join(" + ")};
-    return '<li><b>' + DAYS[dow(dt)] + '</b><span>' + (ss.length ? ss.map(x => '<span class="pvs" style="--tc:var(' + (tone[x.type] || "--muted") + ')">' + esc(String(x.title || "")) + '</span>').join("") : '<span class="pvr">Rest</span>') +
-      (why[dt] ? '<span class="pvwhy">' + esc(why[dt]) + '</span>' : '') + '</span></li>'; }).join("");
+    return '<li><b>' + DAYS[dow(dt)] + '</b><span>' + (ss.length ? ss.map(x => '<span class="pvs" style="--tc:var(' + (tone[x.type] || "--muted") + ')">' + escU(String(x.title || "")) + '</span>').join("") : '<span class="pvr">Rest</span>') +
+      (why[dt] ? '<span class="pvwhy">' + escU(why[dt]) + '</span>' : '') + '</span></li>'; }).join("");
   return {rows, lifts, mi: Math.round(mi * 10) / 10, first};
 }
 function renderFrWeek(st){
@@ -5663,7 +5687,7 @@ function renderFrWeek(st){
     const pl = buildPlan(prof), w = frWeekHtml(pl, prof), race = prof.goal !== "everyday";
     const goal = f.kind === "other" ? (prof.otherSport || "Your sport") + " + strength" : race ? HP.raceName(prof) + " · " + fmtD(prof.raceDate) : "Lifting: " + (FR_BODY.find(x => x[0] === prof.bodyGoal) || ["", ""])[1].toLowerCase();
     body = (w.first ? '<p class="lead">Your first workout: <b style="color:var(--ink)">' + DAYF[dow(w.first.dt)] + ', ' + esc(w.first.t) + '</b>.</p>' : '') +
-      '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + w.mi + ' mi' : '') + '</p><ol>' + w.rows + '</ol></section>' +
+      '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + uD(w.mi) : '') + '</p><ol>' + w.rows + '</ol></section>' +
       '<div class="q frlong"><span class="ql">' + (race ? longDayLabel(f.sport) : 'Longest session day') + '</span><div class="opts days" role="group" aria-label="' + (race ? longDayLabel(f.sport) : 'Longest session day') + '">' + f.days.map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div></div>';
   } catch(e){ body = '<p class="lead">Your week is ready. Save it to see it.</p>'; }
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
@@ -5731,6 +5755,8 @@ async function submitAuth(){
     const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {email: a.email, password: pw});
     if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
     token = j.token; tokenStore.set(token); authv = null; loading = true; render();
+    // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
+    if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
     loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
     if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
     else if (!up) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
@@ -5813,33 +5839,36 @@ function playerSteps(s){
       const restTxt = (/,\s*(.+?) between/.exec(L) || /\/\s*(.+)$/.exec(L) || [])[1] || "";
       const rM = /(\d+)\s*m\b/.exec(restTxt), rT = /(\d+(?:\.\d+)?)\s*(min|s)\b/.exec(restTxt);
       const rest = rM ? +rM[1] / 1609.34 * plPace("E") * 1.15 : rT ? +rT[1] * (rT[2] === "min" ? 60 : 1) : 90;
-      for (let r = 1; r <= n; r++){ push("Rep " + r + " of " + n + (k ? " · " + (HP.PNAME[k] || "") : ""), work, k); if (r < n) push("Recover" + (restTxt ? ": " + restTxt : ""), rest, "E", "rest"); }
+      for (let r = 1; r <= n; r++){ push("Rep " + r + " of " + n + (k ? " · " + (HP.PNAME[k] || "") : ""), work, k); if (r < n) push("Recover" + (restTxt ? ": " + uX(restTxt) : ""), rest, "E", "rest"); }
       return;
     }
     const m = /(\d+)\s*(?:–\d+\s*)?min\b/.exec(L);
-    if (mi > 0) push(L, mi * plPace(k), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work");
-    else if (m) push(L, +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work");
-    else push(L, null, k, "open");
+    // units (Dec 7): the step is read in miles above; what's shown and spoken is in the member's units
+    if (mi > 0) push(uX(L), mi * plPace(k), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work");
+    else if (m) push(uX(L), +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work");
+    else push(uX(L), null, k, "open");
   });
-  if (!out.length && s.min) push(s.title, s.min * 60, "E");
+  if (!out.length && s.min) push(uX(s.title), s.min * 60, "E");
   return out;
 }
-function plSay(t){ try { if (!PL || !PL.voice || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1.02; speechSynthesis.speak(u); } catch(e){} }
+// spoken units read as words: "2.4 km" is "2.4 kilometers", "/km" is "per kilometer" (and the same for miles)
+const plSpoken = t => String(t).replace(/(\d) ?km\b/g, "$1 kilometers").replace(/(\d) ?mi\b/g, "$1 miles").replace(/\/km\b/g, " per kilometer").replace(/\/mi\b/g, " per mile").replace(/\bkm\/h\b/g, "kilometers an hour");
+function plSay(t, queue){ try { if (!PL || !PL.voice || !window.speechSynthesis) return; if (!queue) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(plSpoken(t)); u.rate = 1.02; speechSynthesis.speak(u); } catch(e){} }
 function plFmt(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
   const steps = playerSteps(s); if (!steps.length) return toast("This session has no steps to play.");
-  PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: true, gps: null, mi: 0, wake: null};
+  PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: true, gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0};
   const el = document.createElement("div"); el.id = "player"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Phone coach"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-pl]"); if (b) plAct(b.dataset.pl); });
   try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => PL && (PL.wake = w)).catch(() => {}); } catch(e){}
   PL.tick = setInterval(plTick, 250);
-  plSay("Starting " + s.title + ". " + plCue(steps[0])); plDraw();
+  plSay("Starting " + uX(s.title) + ". " + plCue(steps[0])); plDraw();
 }
 function plCue(st){ const hz = HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null; return st.label.replace(/·/g, ",") + (hz ? ". Zone " + String(hz.zone).replace("–", " to ") + ", " + hz.lo + " to " + hz.hi + " beats" : "") + (st.sec ? ". " + (st.sec >= 90 ? Math.round(st.sec / 60) + " minutes" : st.sec + " seconds") : ". Tap next when you're done") + (st.k && TALK[st.k] ? ". Effort: " + TALK[st.k].split(" · ")[0] : "") + "."; }
 function plTick(){
   if (!PL || PL.paused) { if (PL) PL.last = Date.now(); return; }
-  const now = Date.now(), dt = (now - PL.last) / 1000; PL.last = now;
+  const now = Date.now(), dt = (now - PL.last) / 1000; PL.last = now; PL.run += dt;   // moving time, for the split pace
   const st = PL.steps[PL.i];
   if (st.sec){ const before = PL.left; PL.left -= dt; if (before > 10 && PL.left <= 10 && st.sec > 30) plSay("10 seconds"); if (PL.left <= 0) return plNext(); }
   plDraw(true);
@@ -5893,20 +5922,26 @@ function plAct(k){
     if (PL.gps != null){ navigator.geolocation.clearWatch(PL.gps); PL.gps = null; plDraw(); return; }
     if (!navigator.geolocation) return toast("This phone can't share location here.");
     let prev = null;
-    PL.gps = navigator.geolocation.watchPosition(p => { if (!PL || PL.paused || p.coords.accuracy > 35) return; if (prev){ const d = plDist(prev, p.coords); if (d < .2) PL.mi += d; } prev = p.coords; }, () => { toast("Location wasn't shared. Time still counts."); if (PL){ PL.gps = null; plDraw(); } }, {enableHighAccuracy: true, maximumAge: 2000});
+    PL.gps = navigator.geolocation.watchPosition(p => { if (!PL || PL.paused || p.coords.accuracy > 35) return; if (prev){ const d = plDist(prev, p.coords); if (d < .2){ PL.mi += d; plSplit(); } } prev = p.coords; }, () => { toast("Location wasn't shared. Time still counts."); if (PL){ PL.gps = null; plDraw(); } }, {enableHighAccuracy: true, maximumAge: 2000});
     plDraw();
   }
+}
+/* GPS splits (Dec 7): every whole mile, or kilometer for metric, the voice says the distance and that split's pace */
+function plSplit(){
+  const n = Math.floor(uDn(PL.mi, 3)); if (n <= PL.split) return;
+  const secs = (PL.run - PL.splitAt) / Math.max(1, n - PL.split); PL.split = n; PL.splitAt = PL.run;
+  plSay(n + " " + (uM() ? (n === 1 ? "kilometer" : "kilometers") : (n === 1 ? "mile" : "miles")) + ". That split, " + plFmt(secs) + uPU() + ".", true);   // queued: never cuts off a step cue
 }
 function plDraw(light){
   const el = document.getElementById("player"); if (!el || !PL) return;
   const st = PL.steps[PL.i], nx = PL.steps[PL.i + 1], tone = st.kind === "rest" ? "var(--easy)" : st.k && !["E", "L"].includes(st.k) ? "var(--race)" : "var(--accent)";
   const big = st.sec ? plFmt(PL.left) : plFmt((Date.now() - PL.start) / 1000);
-  if (light){ const b = el.querySelector(".pl-big"); if (b) b.textContent = big; const g = el.querySelector(".pl-mi"); if (g) g.textContent = PL.gps != null ? (Math.round(PL.mi * 100) / 100) + " mi" : ""; return; }
+  if (light){ const b = el.querySelector(".pl-big"); if (b) b.textContent = big; const g = el.querySelector(".pl-mi"); if (g) g.textContent = PL.gps != null ? uD(PL.mi, 2) : ""; return; }
   el.style.setProperty("--pt", tone);
-  el.innerHTML = '<div class="pl-top"><span>' + esc(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
+  el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
     '<div class="pl-now"><small>' + (st.kind === "rest" ? "Recover" : st.kind === "warm" ? "Warm up" : st.kind === "cool" ? "Cool down" : "Now") + '</small><h2>' + esc(st.label) + '</h2>' +
-    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : fmtPace(plan.P[st.k])) + '/mi' + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
-    '<div class="pl-big" aria-live="off">' + big + '</div><div class="pl-mi">' + (PL.gps != null ? (Math.round(PL.mi * 100) / 100) + ' mi' : '') + '</div>' +
+    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(plan.P[st.k])) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
+    '<div class="pl-big" aria-live="off">' + big + '</div><div class="pl-mi">' + (PL.gps != null ? uD(PL.mi, 2) : '') + '</div>' +
     (st.sec ? '' : '<p class="pl-pace">Open step: tap Next when you finish it.</p>') + '</div>' +
     (nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
     '<div class="pl-btns"><button type="button" data-pl="pause">' + (PL.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-pl="next">Next</button><button type="button" data-pl="end" class="pl-end">Finish</button></div>' +
@@ -5979,7 +6014,10 @@ function settingsScreen(k){
   const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · ' + runWord().replace("train", "workout") + ' time' : 'Goal, heart rate zones and run time');
   const look = group("Appearance", '<div class="thm" role="radiogroup" aria-label="Appearance">' + [["dark", "Dark"], ["light", "Light"], ["system", "System"]].map(([v, l]) =>
     '<button type="button" role="radio" aria-checked="' + (themePref() === v) + '" data-act="theme" data-v="' + v + '"><i class="thm-sw thm-' + v + '" aria-hidden="true"><u></u><s></s></i><b>' + l + '</b></button>').join("") +
-    '</div><p class="thm-n">System matches your phone, so Mileset turns light or dark when your phone does.</p>');
+    '</div><p class="thm-n">System matches your phone, so Mileset turns light or dark when your phone does.</p>') +
+    group("Units", '<div class="thm unt" role="radiogroup" aria-label="Units">' + [["imperial", "Imperial", "mi · lb · °F"], ["metric", "Metric", "km · kg · °C"]].map(([v, l, x]) =>
+      '<button type="button" role="radio" aria-checked="' + (units() === v) + '" data-act="units" data-v="' + v + '"><i class="unt-s" aria-hidden="true">' + x + '</i><b>' + l + '</b></button>').join("") +
+      '</div><p class="thm-n">Distances, paces, weights and temperatures everywhere in Mileset, your watch workouts and your coach.</p>');
   if (k === "settings"){
     if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
       '<div class="scards">' + invite +
@@ -5992,10 +6030,10 @@ function settingsScreen(k){
     if (mode === "sample") return group("Sample runner", '<p class="sub" style="padding:16px 16px 4px">You\'re looking at a sample runner. Nothing here is saved.</p>' + row("", "Create a free account", "", "user", "authsignup") + row("", "Log in", "", "logout", "authlogin")) + '<div class="scards">' + trainCard + helpCard + '</div>' + look;
     return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + look + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
   }
-  if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? pr.weight + ' lb' : 'Weight not set') + (pr.goalWeight ? ' → ' + pr.goalWeight + ' lb' : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
+  if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
       group("Sign-in", row("set-email", "Email", esc(me.email), "user") + row("set-password", "Password", "Change your password", "lock")) +
       group("", row("set-account", "Delete account", "Removes everything for good", "flag", "", "danger"))
-    : group("Profile", row("set-profile", "Body and goals", (pr.weight ? pr.weight + ' lb' : 'Weight not set') + (pr.goalWeight ? ' → ' + pr.goalWeight + ' lb' : ''), "scale")));
+    : group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : ''), "scale")));
   if (k === "set-train") return training + (mode === "account" && aiSt.available ? '<section class="card"><div class="card-h">' + ic("spark") + '<span class="lbl">AI coach</span></div>' +
     '<label class="tgl"><input type="checkbox" data-ai="1"' + (aiSt.on ? ' checked' : '') + '><span>Let the AI coach read my data</span></label><p class="sub">' + AI_WHAT + '</p>' +
     '<p class="sub">Off: no coach chat, no morning note, no AI workout reviews and no meal prep ideas. Food photo estimates and race search only send what you type or snap. Runs that come only through Strava never go to AI either way.</p></section>' : '');
@@ -6004,7 +6042,7 @@ function settingsScreen(k){
   if (k === "set-health-info") return '<section class="card legal">' + legalHtml("health") + '</section>';
   if (k === "set-terms") return '<section class="card legal">' + legalHtml("terms") + '</section>';
   if (k === "set-profile") return profileForm();
-  if (k === "set-run") return (plan && planRuns() ? runByHtml() : '') + (plan && planRuns() ? '<section class="card"><div class="card-h"><span class="lbl">Where you usually run</span></div><div class="seg" role="group" aria-label="Where you usually run">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([v, l]) => '<button type="button" data-act="venuedef" data-v="' + v + '" aria-pressed="' + ((plan.profile.venue || "outside") === v) + '">' + l + '</button>').join("") + '</div><p class="sub">Every run uses this unless you change that one run. Treadmill runs show speeds in mph, skip the heat adjustment' + (garmin.connected ? ', and go to your watch labeled Treadmill (still one workout per run)' : '') + '.</p></section>' : '') + '<section class="card form"><label>' + (plan && !planRuns() ? 'Usual workout time<small>Used for the best time to train and the times in your calendar.</small>' : 'Usual run time<small>Used for the heat adjustment and the best time to run.</small>') + '<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label></section>' +
+  if (k === "set-run") return (plan && planRuns() ? runByHtml() : '') + (plan && planRuns() ? '<section class="card"><div class="card-h"><span class="lbl">Where you usually run</span></div><div class="seg" role="group" aria-label="Where you usually run">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([v, l]) => '<button type="button" data-act="venuedef" data-v="' + v + '" aria-pressed="' + ((plan.profile.venue || "outside") === v) + '">' + l + '</button>').join("") + '</div><p class="sub">Every run uses this unless you change that one run. Treadmill runs show speeds in ' + uSU() + ', skip the heat adjustment' + (garmin.connected ? ', and go to your watch labeled Treadmill (still one workout per run)' : '') + '.</p></section>' : '') + '<section class="card form"><label>' + (plan && !planRuns() ? 'Usual workout time<small>Used for the best time to train and the times in your calendar.</small>' : 'Usual run time<small>Used for the heat adjustment and the best time to run.</small>') + '<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label></section>' +
     '<section class="card"><div class="card-h"><span class="lbl">Weather location</span><span class="r">' + esc(wxLoc() ? wxLoc().place || 'Set' : 'Not set') + '</span></div><button class="btn block" type="button" data-act="wxset">Change location</button></section>';
   if (k === "set-about"){ const ap = plan ? plan.profile : {}, fit = ap.goal === "everyday", race = plan && plan.raceDate, runs = !plan || plan.weeks.some(w => w.days.some(d => d.sessions.some(x => x.mi > 0 && x.type !== "bike")));
     return '<section class="card about"><p><b>Your plan</b> is built from ' + (fit ? 'your goal (lose, keep or gain weight), how active you are now, your cardio and the days you can train. Lifting and cardio build gradually, with lighter weeks to recover.'
@@ -6143,7 +6181,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "188";
+const APP_VERSION = "189";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6364,8 +6402,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-06.5";
+const NEW_ID = "2026-12-07";
 const NEWS = [
+  ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
   ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
@@ -6447,7 +6486,7 @@ function whatsNew(force){
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // shown once, however it's closed
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet wnew" role="dialog" aria-modal="true" aria-labelledby="wn-h"><p class="kick">New in Mileset</p><h2 id="wn-h">Here\'s what changed</h2>' +
-    list.map(x => '<div class="wn">' + ic(x[0]) + '<div><b>' + x[1] + '</b><p>' + x[2] + '</p>' + (x[3] ? '<button class="linkbtn" type="button" data-act="wngo" data-to="' + x[3] + '">Show me</button>' : '') + '</div></div>').join("") +
+    list.map(x => '<div class="wn">' + ic(x[0]) + '<div><b>' + uX(x[1]) + '</b><p>' + uX(x[2]) + '</p>' + (x[3] ? '<button class="linkbtn" type="button" data-act="wngo" data-to="' + x[3] + '">Show me</button>' : '') + '</div></div>').join("") +
     '<button class="btn primary block" type="button" data-act="wndone">Got it</button></div>';
   document.body.appendChild(b);
 }
@@ -6514,7 +6553,7 @@ function askNotif(first){
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   const d1 = first ? dayOne() : null;   // Day 1 has a session: the sheet leads with starting it (Day-1 nudge, Nov 24)
   const h = d1 && !denied ? 'Day 1 is today' : ios ? 'Get reminders for your workouts' : denied ? 'Notifications are off' : first ? 'Want a reminder for your workouts?' : 'Turn on notifications?';
-  const p = d1 && !denied ? esc(d1.what) + '. Start it now, or ' + (ios ? 'add Mileset to your Home Screen (3 taps) and it sends today\'s workout each morning.' : 'turn on reminders and Mileset sends it each morning.')
+  const p = d1 && !denied ? escU(d1.what) + '. Start it now, or ' + (ios ? 'add Mileset to your Home Screen (3 taps) and it sends today\'s workout each morning.' : 'turn on reminders and Mileset sends it each morning.')
     : ios ? 'Your plan is ready. On iPhone, Mileset can send reminders once it\'s on your Home Screen: today\'s workout each morning and a summary after each run. It takes 3 taps.'
     : denied ? 'Mileset can\'t reach you. To get your morning readiness and workout summaries, open your phone\'s Settings → Notifications → Mileset and allow them.'
     : first ? 'Your plan is ready. Turn on notifications and Mileset sends today\'s workout each morning and a summary after each run. You can change this any time in Settings.'
@@ -6594,6 +6633,7 @@ function go(s){
    and a plan with no running sets a workout time, not a run time */
 function scrTitle(s){
   if (plan && s === "t-miles" && plan.multi) return "Weekly hours";
+  if (s === "t-miles" && uM()) return "Weekly kilometers";
   if (plan && s === "t-races" && !["5k","10k","half","marathon","50k","fitness"].includes(plan.profile.goal) && (plan.raceDate || !planRuns())) return "Race day";
   if (plan && s === "set-run" && !planRuns()) return "Workout time";
   return SCR_T[s] || "";
@@ -6627,7 +6667,7 @@ function renderScreen(){
   // go deeper on anything (Matthew, Nov 18: "make sure you can go into depth about everything"): every plan and
   // progress screen ends with a way to have the coach walk through it. Only the screen's name is sent; the coach
   // already has the plan, and Strava data never goes to the AI.
-  if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(scrTitle(s) || s) + '"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span><b>Go deeper with your coach</b><small>' + (s === "t-miles" && plan && plan.multi ? 'Why the hours build the way they do' : DEEP[s]) + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
+  if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(scrTitle(s) || s) + '"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span><b>Go deeper with your coach</b><small>' + (s === "t-miles" && plan && plan.multi ? 'Why the hours build the way they do' : uX(DEEP[s])) + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return back + h;
 }
 const DEEP = {"t-races": "Why these times, and what moves them", "t-paces": "Why each pace, and when to use it", "t-miles": "Why the miles build the way they do", "t-body": "How your calories and weight trend are worked out",
@@ -6729,8 +6769,8 @@ let q7Now = null, q7Rep = false;
 function q7Card(){
   if (!API || mode !== "account") return '';
   if (q7Now && q7Now !== "skip"){ const [t, act, sc, btn] = Q7_TIP[q7Now];
-    return '<section class="card q7c" style="--tone:var(--accent-2)"><div class="card-h">' + ic("spark") + '<span class="lbl">Thanks, that helps</span><button class="linkbtn r" type="button" data-act="q7done">Done</button></div><p class="sub">' + esc(t) + '</p>' +
-      (act ? '<button class="btn primary block" type="button" data-act="' + act + '"' + (sc ? ' data-scr="' + sc + '"' : '') + '>' + esc(btn) + '</button>' : '') + '</section>'; }
+    return '<section class="card q7c" style="--tone:var(--accent-2)"><div class="card-h">' + ic("spark") + '<span class="lbl">Thanks, that helps</span><button class="linkbtn r" type="button" data-act="q7done">Done</button></div><p class="sub">' + escU(t) + '</p>' +
+      (act ? '<button class="btn primary block" type="button" data-act="' + act + '"' + (sc ? ' data-scr="' + sc + '"' : '') + '>' + escU(btn) + '</button>' : '') + '</section>'; }
   let st = null; try { st = localStorage.getItem("hy-q7"); } catch(e){}
   const [a0, k0, u0] = (st || "").split(" "); if (st && u0 && me && me.id && u0 !== me.id.slice(0, 8)) st = null;   // another account answered on this phone
   if (st){ if (!uset.q7 && !q7Rep){ q7Rep = true; const a = a0, k = k0; api("PUT", "/api/settings", {q7: a, q7k: k}).then(j => { uset = j.settings || uset; }).catch(() => {}); } return ''; }   // answered on this phone before the server knew
@@ -7057,8 +7097,8 @@ document.addEventListener("click", ev => {
   if (act === "lsave"){
     const key = a.dataset.key, date = key.slice(0, 10), d = dayOf(date), s = d && d.sessions[+key.slice(11)]; if (!s) return;
     const sets = []; let bad = "";
-    s.steps.forEach((st, i) => { const raw = (($("#lw-" + i) || {}).value || "").trim(), rr = (($("#lr-" + i) || {}).value || "").trim(), w = raw === "" ? null : parseFloat(raw), r = rr === "" ? null : Math.round(parseFloat(rr)), tg = exTarget(st[0]);
-      if (raw !== "" && !(w >= 0 && w <= 2000)) bad = "Weights should be numbers in pounds.";
+    s.steps.forEach((st, i) => { const raw = (($("#lw-" + i) || {}).value || "").trim(), rr = (($("#lr-" + i) || {}).value || "").trim(), w = raw === "" ? null : HU.weightIn(raw, units()), r = rr === "" ? null : Math.round(parseFloat(rr)), tg = exTarget(st[0]);
+      if (raw !== "" && !(w >= 0 && w <= 2000)) bad = "Weights should be numbers in " + (uM() ? "kilograms." : "pounds.");
       if (rr !== "" && !(r >= 0 && r <= 1000)) bad = "Reps should be a number.";
       if (raw === "" && rr === "") return;                               // nothing typed for this one: not logged
       sets.push({ex: exName(st[0]), weight: w, reps: r, sets: tg.sets, hit: r == null || !tg.reps || r >= tg.reps}); });
@@ -7069,19 +7109,19 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "fpcalc"){
-    const m = (($("#fp-time") || {}).value || "").trim().match(/^(\d{1,2})(?::(\d{1,2}))?$/), t = parseFloat(($("#fp-temp") || {}).value);
+    const m = (($("#fp-time") || {}).value || "").trim().match(/^(\d{1,2})(?::(\d{1,2}))?$/), t = HU.tempIn(($("#fp-temp") || {}).value, units());
     if (!m){ toast("Type the time as hours:minutes, like 1:45."); return; }
     const min = +m[1] * 60 + +(m[2] || 0); if (min < 15 || min > 24 * 60){ toast("Type the time as hours:minutes, like 1:45."); return; }
     fp = {min, temp: isFinite(t) ? Math.max(20, Math.min(115, Math.round(t))) : 70}; render(); return;
   }
   if (act === "swsave"){
-    const g = id => parseFloat(($(id) || {}).value), pre = g("#sw-pre"), post = g("#sw-post"), oz = g("#sw-oz") || 0, min = g("#sw-min");
-    if (!(pre > 70 && post > 70 && Math.abs(pre - post) < 10 && min >= 20 && min <= 300 && oz >= 0)){ fp.err = "Check the numbers: weights in pounds, and at least 20 minutes."; render(); return; }
+    const g = id => parseFloat(($(id) || {}).value), pre = HU.weightIn(($("#sw-pre") || {}).value, units()), post = HU.weightIn(($("#sw-post") || {}).value, units()), oz = HU.fluidIn(($("#sw-oz") || {}).value, units()) || 0, min = g("#sw-min");
+    if (!(pre > 70 && post > 70 && Math.abs(pre - post) < 10 && min >= 20 && min <= 300 && oz >= 0)){ fp.err = "Check the numbers: weights in " + (uM() ? "kilograms" : "pounds") + ", and at least 20 minutes."; render(); return; }
     const rate = Math.round(((pre - post) * 16 + oz) / (min / 60));
-    if (!(rate >= 5 && rate <= 80)){ fp.err = "That works out to " + rate + " oz an hour, which doesn't look right. Check the numbers."; render(); return; }
+    if (!(rate >= 5 && rate <= 80)){ fp.err = "That works out to " + uF(rate) + " an hour, which doesn't look right. Check the numbers."; render(); return; }
     fp.err = ""; uset = {...uset, sweat_oz: rate};
-    if (mode === "account") api("PUT", "/api/settings", {sweat_oz: rate}).then(j => { uset = j.settings || uset; toast("Sweat rate saved: " + rate + " oz an hour."); render(); }).catch(e => { fp.err = e.message; render(); });
-    else { toast("Sweat rate: " + rate + " oz an hour."); render(); }
+    if (mode === "account") api("PUT", "/api/settings", {sweat_oz: rate}).then(j => { uset = j.settings || uset; toast("Sweat rate saved: " + uF(rate) + " an hour."); render(); }).catch(e => { fp.err = e.message; render(); });
+    else { toast("Sweat rate: " + uF(rate) + " an hour."); render(); }
     return;
   }
   if (act === "bcq"){ bc.qty = Math.max(.5, Math.min(10, bc.qty + parseFloat(a.dataset.d))); render(); return; }
@@ -7166,6 +7206,7 @@ document.addEventListener("click", ev => {
   if (act === "recn"){ recN = +a.dataset.n === 30 ? 30 : 14; render(); return; }
   if (act === "progm"){ progM = a.dataset.k; render(); return; }
   if (act === "theme"){ themeSet(a.dataset.v); render(); return; }
+  if (act === "units"){ unitsSet(a.dataset.v); render(); return; }   // Dec 7: every screen redraws in the new units, no reload
   if (act === "tab"){ setTab(a.dataset.tab2, true); return; }
   if (act === "gotab"){ setTab(a.dataset.tab, true); return; }
   if (act === "ringsopen"){ openRings(); return; }
@@ -7274,9 +7315,9 @@ document.addEventListener("click", ev => {
   }
   if (act === "wskip"){ try { localStorage.setItem("hy-wskip", TODAY); } catch(e){} render(); return; }
   if (act === "wsave"){
-    const lb = parseFloat(((document.getElementById("w-lb") || {}).value || "").replace(",", "."));
+    const lb = HU.weightIn((document.getElementById("w-lb") || {}).value, units());   // typed in the member's unit, stored in lb
     const wd = ((document.getElementById("w-date") || {}).value || TODAY), date = /^\d{4}-\d{2}-\d{2}$/.test(wd) && wd <= TODAY ? wd : TODAY;
-    if (!(lb >= 70 && lb <= 500)){ wf = {err: "Enter your weight in pounds, like 182.4."}; render(); return; }
+    if (!(lb >= 70 && lb <= 500)){ wf = {err: uM() ? "Enter your weight in kilograms, like 82.7." : "Enter your weight in pounds, like 182.4."}; render(); return; }
     saveRemote("PUT", "/api/weight", {date, lb}).then(() => { weights[date] = Math.round(lb * 10) / 10; wf = null; save(); render(); if (date !== TODAY) toast("Saved for " + fmtD(date) + "."); }).catch(e => { wf = {err: e.message}; render(); });
     return;
   }
@@ -7321,7 +7362,7 @@ document.addEventListener("click", ev => {
   }
   if (act === "atoggle"){ aw = {open: !aw.open, err: "", busy: false}; render(); return; }
   if (act === "asave"){
-    const v = id => ((document.getElementById(id) || {}).value || "").trim(), x = {work_pace: parseTime(v("a-wp")) || 0, type: v("a-type") || "run", name: v("a-name"), mi: parseFloat(v("a-mi")) || 0, minutes: n0(v("a-min")), cal: n0(v("a-cal")), avg_hr: n0(v("a-hr")), date: v("a-date") || TODAY,
+    const v = id => ((document.getElementById(id) || {}).value || "").trim(), x = {work_pace: HU.paceIn(parseTime(v("a-wp")), units()) || 0, type: v("a-type") || "run", name: v("a-name"), mi: HU.distIn(v("a-mi"), units()) || 0, minutes: n0(v("a-min")), cal: n0(v("a-cal")), avg_hr: n0(v("a-hr")), date: v("a-date") || TODAY,
       sport: v("a-sport"), venue: v("a-venue"), rpe: aw.rpe || 0};
     if (x.sport && x.type === "run" && !/run|jog|treadmill/i.test(x.sport)) x.type = "other";   // typed a sport but left Run selected
     if (!x.mi && !x.minutes){ aw.err = "Add a distance or a time."; render(); return; }
@@ -7418,9 +7459,9 @@ document.addEventListener("click", ev => {
   if (act === "chgown"){
     if (!chg) return; const v = id => (($("#" + id) || {}).value || "").trim();
     const o = chg.own = {type: v("co-type"), title: v("co-title"), mi: v("co-mi"), min: v("co-min"), steps: v("co-steps")};
-    const mi = o.mi === "" ? 0 : parseFloat(o.mi), min = o.min === "" ? 0 : parseFloat(o.min);
+    const mi = o.mi === "" ? 0 : HU.distIn(o.mi, units()), min = o.min === "" ? 0 : parseFloat(o.min);   // typed in the member's units, kept in miles
     if (!o.title){ chg.err = "Give it a name."; chgRender(); return; }
-    if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = "Distance should be 0 to 60 miles."; chgRender(); return; }
+    if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = uM() ? "Distance should be 0 to 95 km." : "Distance should be 0 to 60 miles."; chgRender(); return; }
     if (o.min !== "" && !(min > 0 && min <= 600)){ chg.err = "Time should be 1 to 600 minutes."; chgRender(); return; }
     if (o.type !== "lift" && !mi && !min){ chg.err = "Add a distance or a time so your week adds up."; chgRender(); return; }
     const run = ["easy", "long", "workout"].includes(o.type), lines = o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12);
@@ -7468,7 +7509,7 @@ document.addEventListener("click", ev => {
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener("input", ev => {
-  if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = ev.target.value; return; }
+  if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = uDn(+ev.target.value, 0); return; }
   if (ev.target.id === "chg-q" && chg){ chg.q = ev.target.value; const r = $("#chg-res"); if (r) r.innerHTML = chgList(); return; }
   if (!["s-goal", "s-pr", "s-easy", "a-wp"].includes(ev.target.id)) return;
   const el = ev.target, f = fmtDigits(el.value);
@@ -7494,6 +7535,7 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); return; }
   if (!setup) return;
   const n = ev.target.name;
+  if (n === "unitsPick"){ readStepSoft(); unitsSet(ev.target.value); render(); return; }   // read what was typed in the old unit first
   if (n === "goal" || n === "prDist" || n === "swimEvent" || n === "bikeEvent" || n === "cardio" || n === "keepRun"){ readStepSoft(); render(); }
   if (ev.target.id === "s-long" && document.getElementById("s-week")) setup.longKeep = true;
   if (n === "days" || (document.getElementById("s-week") && (n === "liftDays" || n === "cardioDays"))){ readStepSoft(); render(); }
@@ -7502,10 +7544,12 @@ document.addEventListener("change", ev => {
 function bodyFields(p, pre){
   const ft = p.heightIn ? Math.floor(p.heightIn / 12) : "", inch = p.heightIn ? Math.round((p.heightIn - ft * 12) * 10) / 10 : "", ev = p.goal === "everyday", bg = p.bodyGoal;
   const showGoal = !ev || bg !== "maintain", opt = ev ? '' : ' <small>(optional)</small>';
-  return '<h3 class="sub-t">Your body</h3><div class="two"><div class="q"><label for="' + pre + '-ft">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-ft" inputmode="numeric" placeholder="5" value="' + ft + '"> ft</span><span class="unit"><input id="' + pre + '-in" inputmode="decimal" placeholder="10" value="' + inch + '"> in</span></div></div>' +
+  const hgt = uM() ? '<label for="' + pre + '-cm">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-cm" inputmode="numeric" placeholder="178" value="' + (p.heightIn ? HU.height(p.heightIn, "metric") : '') + '"> cm</span></div>'   // metric (Dec 7): one box in cm, kept in inches
+    : '<label for="' + pre + '-ft">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-ft" inputmode="numeric" placeholder="5" value="' + ft + '"> ft</span><span class="unit"><input id="' + pre + '-in" inputmode="decimal" placeholder="10" value="' + inch + '"> in</span></div>';
+  return '<h3 class="sub-t">Your body</h3><div class="two"><div class="q">' + hgt + '</div>' +
     '<div class="q"><label for="' + pre + '-age">Age' + opt + '</label><input id="' + pre + '-age" inputmode="numeric" placeholder="30" value="' + (p.age ?? '') + '"></div></div>' +
-    '<div class="two"><div class="q"><label for="' + pre + '-w">Weight (lb)</label><input id="' + pre + '-w" inputmode="decimal" placeholder="180" value="' + (p.weight ?? '') + '"></div>' +
-    (showGoal ? '<div class="q"><label for="' + pre + '-gw">Goal weight (lb)</label><input id="' + pre + '-gw" inputmode="decimal" placeholder="' + (ev && bg === "lose" ? 'Needed' : 'Optional') + '" value="' + (p.goalWeight ?? '') + '"></div>' : '<div></div>') + '</div>' +
+    '<div class="two"><div class="q"><label for="' + pre + '-w">Weight (' + uWU() + ')</label><input id="' + pre + '-w" inputmode="decimal" placeholder="' + (uM() ? 82 : 180) + '" value="' + (p.weight != null ? uWn(p.weight) : '') + '"></div>' +
+    (showGoal ? '<div class="q"><label for="' + pre + '-gw">Goal weight (' + uWU() + ')</label><input id="' + pre + '-gw" inputmode="decimal" placeholder="' + (ev && bg === "lose" ? 'Needed' : 'Optional') + '" value="' + (p.goalWeight != null ? uWn(p.goalWeight) : '') + '"></div>' : '<div></div>') + '</div>' +
     '<div class="q"><span class="ql">Sex</span><p class="hint">Used in the resting-calorie formula. Female athletes can also turn on cycle-aware training (it stays on your phone).</p>' + optList(pre + "sex", [["m","Male"],["f","Female"],["x","Prefer not to say"]], p.sex || "") + '</div>' +
     '<div class="q"><span class="ql">Outside of workouts, your day is…</span>' + optList(pre + "daily", [["sit","Mostly sitting"],["some","On my feet some"],["feet","On my feet most of the day"]], p.daily || "some") + '</div>' +
     '<p class="hint">Mileset works out your resting burn (BMR) from your height, weight, age and sex, adds your daily activity and workouts, then sets food targets for your goal.' + (ev || pre !== "s" ? '' : ' Skip height and age to start faster: your targets use your weight and workouts, and you can add both later in Settings > Account and profile.') + '</p>';
@@ -7513,17 +7557,20 @@ function bodyFields(p, pre){
 function readBody(p, pre, optional){
   const v = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, num = id => { const x = parseFloat(v(id)); return isFinite(x) ? x : null; };
   const radio = n => { const e = document.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : null; };
-  const ft = num(pre + "-ft"), inch = num(pre + "-in") || 0, w = num(pre + "-w"), age = num(pre + "-age"), gwEl = document.getElementById(pre + "-gw"), gw = gwEl ? num(pre + "-gw") : null;
+  // units (Dec 7): typed in the member's units (cm and kg for metric), checked and kept in inches and lb
+  const M = uM(), cm = M ? num(pre + "-cm") : null, WU = M ? "kilograms" : "pounds";
+  const ft = M ? (cm == null ? null : 1) : num(pre + "-ft"), inch = num(pre + "-in") || 0, w = HU.weightIn(v(pre + "-w"), units()), age = num(pre + "-age"), gwEl = document.getElementById(pre + "-gw"), gw = gwEl ? HU.weightIn(v(pre + "-gw"), units()) : null;
   const ev = p.goal === "everyday", bg = p.bodyGoal;
   if (optional && ft == null && age == null){   // older profiles: height and age not given, keep the simple calorie estimate
-    if (!(w >= 80 && w <= 500)) return "Enter your weight in pounds.";
-    if (gw != null && !(gw >= 80 && gw <= 500)) return "Enter a goal weight in pounds, or leave it empty.";
+    if (!(w >= 80 && w <= 500)) return "Enter your weight in " + WU + ".";
+    if (gw != null && !(gw >= 80 && gw <= 500)) return "Enter a goal weight in " + WU + ", or leave it empty.";
     if (gw != null && gw < w * .8) return "For a goal more than 20% below your current weight, please work with a doctor or registered dietitian. Mileset won't set targets for it.";
     p.weight = Math.round(w * 10) / 10; p.goalWeight = gw == null ? null : Math.round(gw * 10) / 10; p.sex = radio(pre + "sex") || p.sex; p.daily = radio(pre + "daily") || p.daily; return "";
   }
-  if (!(ft >= 4 && ft <= 7) || inch < 0 || inch >= 12) return optional ? "Enter your height in feet and inches, or leave height and age both empty." : "Enter your height in feet and inches.";
-  const h = ft * 12 + inch; if (h < 54 || h > 90) return "Enter your height in feet and inches.";
-  if (!(w >= 80 && w <= 500)) return "Enter your weight in pounds.";
+  const HW = M ? "centimeters" : "feet and inches";
+  if (!M && (!(ft >= 4 && ft <= 7) || inch < 0 || inch >= 12)) return optional ? "Enter your height in feet and inches, or leave height and age both empty." : "Enter your height in feet and inches.";
+  const h = M ? HU.heightIn(cm, "metric") : ft * 12 + inch; if (!(h >= 54 && h <= 90)) return optional && M ? "Enter your height in centimeters, or leave height and age both empty." : "Enter your height in " + HW + ".";
+  if (!(w >= 80 && w <= 500)) return "Enter your weight in " + WU + ".";
   if (!(age >= 18 && age <= 100)) return optional && age == null ? "Enter your age, or leave height and age both empty." : "Mileset is for adults 18 and older. Enter your age.";
   p.heightIn = h; p.weight = Math.round(w * 10) / 10; p.age = Math.round(age); p.sex = radio(pre + "sex") || p.sex || "x"; p.daily = radio(pre + "daily") || p.daily || "some";
   p.goalWeight = gw;
@@ -7531,10 +7578,10 @@ function readBody(p, pre, optional){
   if (ev && bg === "lose" && gw >= w) return "For losing weight, the goal should be below your current weight.";
   if (ev && bg === "gain" && gw != null && gw <= w) return "For gaining, the goal should be above your current weight, or leave it empty.";
   if (ev && bg === "maintain") p.goalWeight = null;
-  if (gw != null && !(gw >= 80 && gw <= 500)) return "Enter a goal weight in pounds, or leave it empty.";
+  if (gw != null && !(gw >= 80 && gw <= 500)) return "Enter a goal weight in " + WU + ", or leave it empty.";
   if (gw != null && gw < w * .8) return "For a goal more than 20% below your current weight, please work with a doctor or registered dietitian. Pick a goal closer to your current weight.";
   const minW = Math.ceil(18.5 * h * h / 703);
-  if (gw != null && gw < w && gw < minW) return "That goal is under a healthy weight for your height. Mileset won't set targets below " + minW + " lb.";
+  if (gw != null && gw < w && gw < minW) return "That goal is under a healthy weight for your height. Mileset won't set targets below " + uW(minW, 0) + ".";
   return "";
 }
 function readStepSoft(){ const keep = setup.err; readStep(); setup.err = keep && ""; }

@@ -14,7 +14,7 @@ name: Deploy API
 on:
   push:
     branches: [main]
-    paths: ["api/**", "plan.js", ".github/workflows/api.yml"]   # the Worker bundles ../plan.js (Nov 16 fix)
+    paths: ["api/**", "plan.js", "units.js", ".github/workflows/api.yml"]   # the Worker bundles ../plan.js (Nov 16 fix) and ../units.js (Dec 7)
   workflow_dispatch:
     inputs:
       refresh_keys:
