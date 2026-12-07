@@ -123,6 +123,7 @@ first workout (below).
 
 ## 8. Watches and apps
 - Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
+- Strava waitlist (Dec 6, 2026): Strava caps the app at 10 connected athletes. A member who hits the cap is put on a waitlist, sees "On the Strava waitlist · #n" instead of a Connect button, and gets one push (and a Connect button) when a spot opens. One tap connects; Strava's own approval screen still needs them.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
 - Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight, steps); Apple Watch comes through it too. Dec 6, 2026: Settings, Devices and apps, Apple Health is three steps with a drawing each (add the Shortcut, "Run it now" hands your key over so nothing is pasted, then a one-time "when my alarm stops" automation with "Copy my key"), and a status line at the top: not connected, waiting for your first sync, or connected with the last sync time. Non-iPhone visitors see one line saying it needs an iPhone.
 - Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (Oura and WHOOP are live since Dec 5; Polar, Suunto and Wahoo wait on keys and show "Coming soon"): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
@@ -150,6 +151,7 @@ first workout (below).
 - Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
+- Units (Dec 7): Imperial (mi, min/mi, lb, ft, in, °F, oz) or Metric (km, min/km, kg, m, cm, °C, ml), in Settings > Units and asked at the top of setup ("Miles or kilometers?"). Saved on the account (`settings.units_pref`; missing = imperial, so everyone before Dec 7 stays on miles); a new sign-up gets metric when the device locale isn't US, Liberia or Myanmar. Stored and plan data stay in miles, sec/mile and lb: one shared utility (`units.js`, `HU`) converts at display and input, plan text included. Switching re-renders at once and re-sends the Garmin next 7 days with km step names (distances and pace targets were already meters and m/s); the voice coach calls splits per km; the AI coach is told the unit; pushes and the weekly push follow it. CSV export stays in miles.
 - Install to the Home Screen (Android one tap, iPhone guide); opens a saved copy when the network is slow; updates itself; refreshes on a new day.
 
 ## Not member-facing (for reference)
@@ -193,5 +195,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units
 <!-- scout-have:end -->

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Triathlon Training Plan: Sprint, Olympic, 70.3, 140.6</title>
 <meta name="description" content="Free triathlon week builder. Pick distance, days and phase for a real week of swims, bike intervals, a brick, a long run and strength, so hard days don't stack.">
@@ -77,11 +78,12 @@ details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14p
 </style>
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192">Mileset</a><a class="btn sm" href="https://app.milesetapp.com/?src=tri">Open the app</a></div></header>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div><a class="btn sm" href="https://app.milesetapp.com/?src=tri"><span>Open <span class="tsw-the">the </span>app</span></a></div></header>
 <main class="wrap">
 <span class="tag">Triathlon · swim, bike, run + strength</span>
 <h1>A <em>triathlon</em> week that fits three sports into real life.</h1>
