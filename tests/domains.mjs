@@ -1,6 +1,6 @@
 // milesetapp.com move (Matthew, Nov 21, 2026): which address serves what, before and after the MILESET_DOMAIN switch.
 // Pure, no network:  node tests/domains.mjs
-import {siteRoute, hqHop, allowOrigin, returnFor, appHome, siteHome, isLive, SITE_HOSTS, ORIGINS, siteKind, robotsTag} from "../api/domains.mjs";
+import {siteRoute, hqHop, allowOrigin, returnFor, appHome, siteHome, isLive, SITE_HOSTS, ORIGINS, siteKind, robotsTag, sharedRoot} from "../api/domains.mjs";
 import {readFileSync} from "node:fs";
 
 let failed = 0;
@@ -12,6 +12,19 @@ const r = (host, path, q, env) => siteRoute(host, path, q, env);
 ok(!isLive(OFF) && !isLive({}) && isLive(ON) && isLive({MILESET_DOMAIN: "ON"}), "switch: off by default, on only when set");
 ok(appHome(OFF) === "https://app.hybrdrunning.com/" && appHome(ON) === "https://app.milesetapp.com/", "app home follows the switch");
 ok(siteHome(OFF) === "https://hybrdrunning.com/" && siteHome(ON) === "https://milesetapp.com/", "site home follows the switch");
+
+// the privacy policy (Dec 6 audit: milesetapp.com/privacy.html 308'd to /privacy, which the website looked for in home/: 404)
+ok(sharedRoot("/privacy.html") && sharedRoot("/privacy"), "privacy: /privacy.html and /privacy both come from the repo root, on every host");
+ok(sharedRoot("/brand/ig/a.png") && sharedRoot("/icon-192.png") && sharedRoot("/apple-touch-icon.png"), "shared: brand images and icons still come from the root");
+ok(!sharedRoot("/privacy-extra") && !sharedRoot("/home/privacy") && !sharedRoot("/terms") && !sharedRoot("/") && !sharedRoot(""), "shared: nothing else is taken from the root");
+{
+  const w = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
+  const sm = readFileSync(new URL("../home/sitemap.xml", import.meta.url), "utf8");
+  const pv = readFileSync(new URL("../privacy.html", import.meta.url), "utf8");
+  ok(/const shared = sharedRoot\(u\.pathname\)/.test(w), "the site proxy uses sharedRoot (one rule, tested here)");
+  ok(sm.includes("<loc>https://milesetapp.com/privacy</loc>") && !sm.includes("privacy.html"), "the sitemap lists the privacy address that answers 200");
+  ok(pv.includes('<link rel="canonical" href="https://milesetapp.com/privacy">'), "the privacy page's canonical is /privacy");
+}
 
 // every address is ours
 for (const h of ["milesetapp.com", "www.milesetapp.com", "app.milesetapp.com", "hybrdrunning.com", "www.hybrdrunning.com", "app.hybrdrunning.com", "hybridrunnin.com", "www.hybridrunnin.com", "app.hybridrunnin.com"])
