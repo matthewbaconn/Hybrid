@@ -2004,10 +2004,18 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
   function decls(t){ return split(t, ";").map(function(x){ var i = x.indexOf(":"); if (i < 0) return null; var p = x.slice(0, i).trim(), v = x.slice(i + 1).trim(), imp = /!\s*important\s*$/i.test(v); return [p, imp ? v.replace(/!\s*important\s*$/i, "").trim() : v, imp]; }).filter(Boolean); }
   function scope(sel){ return split(sel, ",").map(function(x){ x = x.trim(); if (/^:root\b/.test(x)) return P + x.slice(5);
     if (/^html\b/.test(x)) return P + x.slice(4); return P + " " + x; }).join(","); }
+  var RVAR = /^var\(--(?:accent|accent-2|d-red|d-red2)(?:,\s*#[0-9a-f]{3,8})?\)$/i;   // the brand reds (the browser hands hex colours back as rgb())
+  function isRed(z){ z = z.trim(); if (RVAR.test(z)) return true; if (!new RegExp("^(?:" + COL.source + ")$", "i").test(z)) return false;
+    var q = parse(z), x = q && hsl(q[0], q[1], q[2]); return !!q && q[3] === 1 && x[1] > 0.5 && x[2] > 0.18 && x[2] < 0.7 && (x[0] < 14 || x[0] > 346); }
+  function redFill(v){ v = v.replace(/\s*!important\s*$/i, "").trim(); if (isRed(v)) return true;
+    var g = v.match(/^(?:linear|radial)-gradient\((.*)\)$/i); if (!g) return false;
+    var st = split(g[1], ","); if (!st.length) return false; if (!isRed(st[0].replace(/\s+[\d.]+%$/, ""))) st.shift();   // the angle or direction is not a colour stop
+    return st.length > 0 && st.every(function(z){ return isRed(z.replace(/\s+[\d.]+%$/, "")); }); }
   function walk(rules, into){
     for (var i = 0; i < rules.length; i++){ var r = rules[i];
       if (r.type === 1){ if (/data-theme|\.thm-|\.brt|\.ww-|\.cws/.test(r.selectorText)) continue; var d = [];   /* the Appearance previews and brand logos keep their own colours */
-        decls(r.style.cssText).forEach(function(x){ var nv = conv(x[0], x[1]), pn = x[0]; if (nv && typeof nv !== "string"){ pn = nv[0]; nv = nv[1]; } if (nv) d.push(pn + ":" + nv + (x[2] ? "!important" : "")); });
+        var dl = decls(r.style.cssText), onRed = dl.some(function(x){ return /^background(-image|-color)?$/.test(x[0]) && redFill(x[1]); });   // a red fill keeps its white label
+        dl.forEach(function(x){ if (onRed && /^(color|fill|stroke)$/.test(x[0])){ d.push(x[0] + ":" + x[1] + (x[2] ? "!important" : "")); return; } var nv = conv(x[0], x[1]), pn = x[0]; if (nv && typeof nv !== "string"){ pn = nv[0]; nv = nv[1]; } if (nv) d.push(pn + ":" + nv + (x[2] ? "!important" : "")); });
         if (d.length) into.push(scope(r.selectorText) + "{" + d.join(";") + "}"); }
       else if (r.type === 4 || r.type === 12){ var inner = []; walk(r.cssRules, inner); if (inner.length) into.push("@" + (r.type === 4 ? "media " + r.conditionText : "supports " + r.conditionText) + "{" + inner.join("") + "}"); }
     }
@@ -6118,7 +6126,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "182";
+const APP_VERSION = "183";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
