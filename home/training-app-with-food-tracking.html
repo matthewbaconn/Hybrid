@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Training App With Food Tracking for Runners and HYROX</title>
 <meta name="description" content="One app for your training plan and your food. Mileset plans running, triathlon, HYROX, swims and rides, with calorie and macro targets that move with training.">
@@ -115,11 +116,12 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 </style>
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192">Mileset</a><a class="btn sm" href="https://app.milesetapp.com/?src=cmp-food">Open the app</a></div></header>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div><a class="btn sm" href="https://app.milesetapp.com/?src=cmp-food"><span>Open <span class="tsw-the">the </span>app</span></a></div></header>
 <main>
 <section class="hero">
   <div class="wrap">
@@ -147,8 +149,9 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <li><b>Apple Health</b><span>Sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut. Apple Watch comes in this way too.</span></li>
 <li><b>Oura</b><span>Sleep, readiness, resting heart rate, HRV and workouts.</span></li>
 <li><b>WHOOP</b><span>Recovery, sleep, resting heart rate, HRV and workouts.</span></li>
+<li><b>Wahoo</b><span>Rides and runs from your Wahoo bike computer, trainer or watch.</span></li>
 </ul>
-<p class="soon">Polar, Suunto and Wahoo are coming soon.</p></section>
+<p class="soon">Polar and Suunto are coming soon.</p></section>
   <section class="faq"><span class="kicker">Questions</span><h2>Before you sign up.</h2><details><summary>Is Mileset free?</summary><p>The first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.</p></details><details><summary>Which sports does it plan for?</summary><p>Running from 5K to marathon and 50K trail, triathlon from sprint to 140.6, HYROX, swim events, cycling events like century rides, and everyday fitness goals.</p></details><details><summary>How does the food tracking work?</summary><p>Log a meal with a photo for an estimate, a barcode scan, or by typing what you ate. Your calorie target starts from your body and daily activity and goes up with the workouts you log or sync.</p></details><details><summary>Does the AI coach read my data?</summary><p>Only if you say yes. With your OK it reads your plan, workouts, sleep and recovery to write notes and answer questions. Without it, your plan still builds and adjusts on fixed rules.</p></details><details><summary>Does it work with my watch?</summary><p>Link Garmin or Strava once and your workouts sync on their own. On iPhone, sleep and heart data can come in from Apple Health. No watch is fine too.</p></details><details><summary>Do I need to download anything?</summary><p>No. Mileset runs on any phone from the browser, and you can add it to your Home Screen.</p></details></section>
   <section class="final">
     <h2>One app for the miles and the meals.</h2>
