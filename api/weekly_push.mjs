@@ -7,6 +7,10 @@
 //   - everyday, lifting and own-sport plans (and any week with no planned miles): sessions done of planned, plus minutes
 // Pure function of the member's plan and workouts (plan.js must be loaded first, as api/worker.js does). tests/weekly_push_goal.mjs
 const HP = () => globalThis.HP;
+// units (Dec 7, from main's km/mi work): imperial members get exactly the old text; metric members get km and kg.
+// HU (units.js) is loaded by api/worker.js; it is only touched for metric members.
+const HU = () => globalThis.HU;
+const isM = u => u === "metric";
 
 /** "45 min", "2 h", "3 h 10 min" */
 export function hm(min){
@@ -26,8 +30,8 @@ export function weekUnit(plan, planned){
   return "sessions";
 }
 
-/** The "Week done" push for the 7 days before `today` (sent on Mondays). U = loadUser(...) */
-export function weeklySummary(U, today){
+/** The "Week done" push for the 7 days before `today` (sent on Mondays). U = loadUser(...); units = the member's units_pref */
+export function weeklySummary(U, today, units){
   const H = HP(), end = H.addDays(today, -1), start = H.addDays(end, -6), fbk = H.feedback(U.plan, U.acts, today);
   const planned = {mi: 0, bikeMin: 0, yd: 0, min: 0};
   let done = 0, total = 0; const v = {ok: 0, easy: 0, hard: 0};
@@ -57,7 +61,7 @@ export function weeklySummary(U, today){
   if (w){
     const ss = w.days.flatMap(d => d.sessions), n = ss.length, mins = ss.reduce((t, s) => t + (s.min || 0), 0);
     const bikeMin = ss.filter(s => s.type === "bike").reduce((t, s) => t + (s.min || 0), 0), yd = ss.filter(s => s.type === "swim").reduce((t, s) => t + (s.yd || 0), 0);
-    next = unit === "run" ? (key.length ? key.join(", ") : w.miles + " mi")
+    next = unit === "run" ? (key.length ? (isM(units) ? HU().text(key.join(", "), units) : key.join(", ")) : isM(units) ? HU().distStr(w.miles, units) : w.miles + " mi")
       : unit === "bike" && bikeMin ? hm(bikeMin) + " of riding, " + n + (n === 1 ? " session" : " sessions")
       : unit === "swim" && yd ? comma(yd50(yd)) + " yd, " + n + (n === 1 ? " session" : " sessions")
       : n ? n + (n === 1 ? " session" : " sessions") + (mins ? ", about " + hm(mins) : "") : null;
@@ -67,13 +71,14 @@ export function weeklySummary(U, today){
   const sessLine = done + " of " + total + " sessions done" + (verdicts ? " · " + verdicts : "");
   const lines = [
     unit === "sessions" ? (verdicts ? "Effort: " + verdicts : null) : sessLine,
-    unit === "bike" && rideMi > 0 ? "Rides: " + r1(rideMi) + " mi" : null,
-    a1 && a0 ? "Weight " + a1.toFixed(1) + " lb avg (" + (a1 - a0 <= 0 ? "−" : "+") + Math.abs(a1 - a0).toFixed(1) + " this week)" : null,
+    unit === "bike" && rideMi > 0 ? "Rides: " + (isM(units) ? HU().distStr(rideMi, units) : r1(rideMi) + " mi") : null,
+    a1 && a0 ? (isM(units) ? "Weight " + HU().weight(a1, units).toFixed(1) + " kg avg (" + (a1 - a0 <= 0 ? "−" : "+") + HU().weight(Math.abs(a1 - a0), units).toFixed(1) + " this week)"
+      : "Weight " + a1.toFixed(1) + " lb avg (" + (a1 - a0 <= 0 ? "−" : "+") + Math.abs(a1 - a0).toFixed(1) + " this week)") : null,
     ce ? "Calories " + ce.toLocaleString("en-US") + " avg vs " + ct.toLocaleString("en-US") + " target (" + days.length + " days logged)" : null,
     next ? "This week: " + next : null
   ].filter(Boolean);
 
-  const title = unit === "run" ? "Week done: " + r1(runMi) + " of " + r1(planned.mi) + " mi"
+  const title = unit === "run" ? "Week done: " + (isM(units) ? HU().dist(runMi, units) + " of " + HU().dist(planned.mi, units) + " km" : r1(runMi) + " of " + r1(planned.mi) + " mi")
     : unit === "bike" ? "Week done: " + hm(rideMin) + " of " + hm(planned.bikeMin) + " riding"
     : unit === "swim" ? "Week done: " + comma(yd50(swimYd)) + " of " + comma(yd50(planned.yd)) + " yd"
     : total ? "Week done: " + done + " of " + total + " sessions" + (allMin > 0 ? ", " + hm(allMin) : "")
