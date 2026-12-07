@@ -685,11 +685,11 @@ function apPass(L){ const c = pcOf(L);
     : "Not set: set it over SSH, see docs. Until then nothing can be approved or declined here.";
   return `<section class="card" id="passcode"><h2>Passcode</h2><p class="say ${c.set && !c.locked ? "ok" : "warn"}" role="status" id="pcstate">${esc(say)}</p></section>`; }
 function apKeys(L){ const can = apCan(L);
-  return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper, which saves it in its settings; it is never kept on this device. Needs your passcode.</p>
+  return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper and waits on your Approvals list; approve it there with your passcode and it's saved. It is never kept on this device.</p>
     <input id="ap-kname" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Name, like META_ADS_TOKEN" aria-label="Key name">
     <input id="ap-kval" type="password" autocomplete="new-password" spellcheck="false" placeholder="Value" aria-label="Key value" style="margin-top:8px">
     <p class="xs mut">Names end in _KEY, _TOKEN, _SECRET, _PASSWORD or _ID. The ones that guard approvals can't be changed from here.</p>
-    <button class="btn yes" data-ap="addkey"${can ? "" : " disabled"} style="width:100%">Save with passcode</button></section>`; }
+    <button class="btn yes" data-ap="addkey"${can ? "" : " disabled"} style="width:100%">Save</button></section>`; }
 function vApprovals(){
   if (!HQ.keyStr()) return empty("Unlock HQ to see what's waiting for you.");
   if (!apvLive()) return `<section class="card" id="apv"><h2>Approvals</h2><p class="sub">This tab turns on once the Vesper upgrade that adds passcode approvals is installed. Until then, approve in the Ship Gate or in Telegram as before.</p></section>`;
@@ -742,7 +742,7 @@ async function apAddKey(){ const n = $("#ap-kname"), v = $("#ap-kval"), name = S
   if (!KEYOK.test(name) || !KEYEND.test(name)) return HQ.toast("Key names are capital letters and underscores, ending in _KEY, _TOKEN, _SECRET, _PASSWORD or _ID.", "warn");
   if (/APPROVAL|^ALLOWED_|^TELEGRAM_/.test(name)) return HQ.toast("That one guards who can approve things, so it can't be set from HQ.", "warn");
   if (!value || value !== value.trim() || /[\r\n'\\]/.test(value)) return HQ.toast("The value is empty or has a line break, quote or backslash.", "warn");
-  if (v) v.value = "";                                        // gone from the screen before the passcode is even asked
+  if (v) v.value = "";                                        // gone from the screen before it's sent
   const rec = await HQ.sendSigned({t: "addkey", name, value}, "Save the key " + name);
   if (rec && n) n.value = ""; }
 // "From Vesper" (Nov 29): what Vesper used to say in Telegram now lands here (vesper/hqinbox.py). Reading the list counts
