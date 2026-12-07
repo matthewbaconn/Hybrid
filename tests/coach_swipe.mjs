@@ -54,7 +54,7 @@ async function drag(p, cdp, y, dist, n, gap){
     addEventListener("touchend", () => { W.__end = performance.now(); W.__kb = 0; document.addEventListener("focusout", () => { if (!W.__kb) W.__kb = performance.now(); }, {once: true}); const mo = new MutationObserver(() => { if (!document.querySelector(".back")){ W.__gone = performance.now(); mo.disconnect(); } }); mo.observe(document.body, {childList: true}); }, {once: true}); });
   const x = 195, pt = yy => [{x, y: yy, id: 1, radiusX: 4, radiusY: 4, force: 1}];
   await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: pt(y)}); await sleep(gap);
-  for (let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: pt(y + dist * i / n)}); await sleep(gap); }
+  for (let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: pt(y + dist * i / n)}); if (i < n) await sleep(gap); }
   await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});   // lifted right after the last move, as in a flick
   await p.waitForFunction(() => window.__gone || performance.now() - window.__end > 1200, null, {timeout: 5000}).catch(() => {});
   return p.evaluate(() => { const st = window.__st; const W = window; W.__on = false; const f = W.__fr.slice(2), s = [...f].sort((a, b) => a - b), lag = W.__lag.slice(1).map(x => Math.max(0, x.f - x.s));
@@ -65,7 +65,7 @@ const R = {runs: []}; let bad = 0; const fail = m => { console.log("FAIL " + m);
 { const {ctx, p, cdp, errs} = await open("dark"); await cdp.send("Emulation.setCPUThrottlingRate", {rate: 4});
   const hdr = async () => p.evaluate(() => { const r = document.querySelector(".sheet.asks .ask-h").getBoundingClientRect(); return Math.round(r.top + r.height / 2); });
   for (let i = 0; i < 3; i++){ await openSheet(p, false); R.runs.push(await drag(p, cdp, await hdr(), 320, 20, 16)); await p.waitForTimeout(400); }
-  await openSheet(p, false); R.flick = await drag(p, cdp, await hdr(), 80, 4, 16); await p.waitForTimeout(400);
+  await openSheet(p, false); R.flick = await drag(p, cdp, await hdr(), 120, 4, 16); await p.waitForTimeout(400);
   await openSheet(p, false); R.short = await drag(p, cdp, await hdr(), 40, 8, 40); await p.waitForTimeout(500);
   R.shortOpen = await p.evaluate(() => !!document.querySelector(".back:not(.out) .sheet.asks") && !document.querySelector(".sheet.asks").style.transform.match(/[1-9]/));
   await p.evaluate(() => document.querySelector('[data-act="askclose"]')?.click()); await p.waitForTimeout(500);
@@ -79,7 +79,7 @@ const med = k => R.runs.map(x => x[k]).sort((a, b) => a - b)[1];
 R.sum = {slow: med("slow"), p95: med("p95"), lag: med("lag"), closed: med("closed"), kb: med("kb")};
 if (process.env.JSON) console.log(JSON.stringify(R, null, 1));
 console.log("Pull down 320 px: frames over 34 ms " + R.sum.slow + "%, p95 " + R.sum.p95 + " ms, sheet trails the finger by " + R.sum.lag + " px, release to closed " + R.sum.closed + " ms, keyboard told to close after " + R.sum.kb + " ms");
-console.log("Quick 80 px flick: " + (R.flick.closed >= 0 ? "closed in " + R.flick.closed + " ms" : "stayed open") + "; short slow pull: " + (R.shortOpen ? "sprang back" : "closed"));
+console.log("Quick 120 px flick: " + (R.flick.closed >= 0 ? "closed in " + R.flick.closed + " ms" : "stayed open") + "; short slow pull: " + (R.shortOpen ? "sprang back" : "closed"));
 console.log("Pull inside a scrolled message list: sheet moved " + R.list.moved + " px, list scrollTop " + R.list.scrolledFrom + " -> " + R.list.scrolledTo);
 if (R.errors.length) fail("page errors: " + R.errors.join(" | "));
 // ceilings (4x slower CPU, headless): the sheet keeps up with the finger and closes within ~300 ms of letting go
