@@ -26,7 +26,9 @@ const meJ = {user: {id: "u1", name: "Casey Runner", email: "casey@t.test", terms
 const FAKE_GSI = `window.google = {accounts: {id: {
   initialize(o){ window.__gsiInit = o; },
   renderButton(el, o){ window.__gsiOpts = o; const b = document.createElement("button"); b.type = "button"; b.id = "fake-g"; b.textContent = o.text === "signup_with" ? "Sign up with Google" : "Continue with Google";
-    b.style.cssText = "width:" + (o.width || 300) + "px;height:40px;border-radius:20px"; b.onclick = () => window.__gsiInit.callback({credential: window.__cred || "header.payload.sig"}); el.appendChild(b); } }}};`;
+    // looks like Google's real "outline" button (white, grey border, the G on the left) so previews show what members see
+    b.innerHTML = '<svg width="18" height="18" viewBox="0 0 48 48" style="position:absolute;left:12px;top:11px"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.6c-.5 2.9-2.2 5.4-4.7 7.1l7.3 5.7c4.3-4 6.8-9.9 6.8-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>' + b.textContent;
+    b.style.cssText = "position:relative;width:" + (o.width || 300) + "px;height:40px;border-radius:4px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font:500 14px Roboto,Arial,sans-serif"; b.onclick = () => window.__gsiInit.callback({credential: window.__cred || "header.payload.sig"}); el.appendChild(b); } }}};`;
 const b = await chromium.launch();
 async function open({google = true, theme = "dark", auth = () => ({status: 200, json: {token: "f".repeat(64), user: meJ.user}})} = {}){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: SHOTS ? 2 : 1}), p = await ctx.newPage();
@@ -73,12 +75,15 @@ for (const theme of ["dark", "light"]){
     const r = await p.evaluate(() => { const g = document.querySelector("#fake-g"), or = document.querySelector(".gsi-or"); const b = g && g.getBoundingClientRect();
       return {g: !!g, or: or ? or.textContent.trim() : "", text: g && g.textContent, left: b && Math.round(b.left), right: b && Math.round(b.right), w: innerWidth, opts: window.__gsiOpts}; });
     t(r.g && r.or === "or" && r.left >= 0 && r.right <= r.w, theme + ", " + view + ": an 'or' line and Google's button, inside the screen (" + r.text + ")");
-    t(r.opts && r.opts.theme === (theme === "light" ? "outline" : "filled_black") && r.opts.text === (view === "signup" ? "signup_with" : "continue_with"), theme + ", " + view + ": Google's button matches the theme and says " + (view === "signup" ? "Sign up" : "Continue"));
+    t(r.opts && r.opts.theme === "outline" && r.opts.logo_alignment === "left" && r.opts.text === (view === "signup" ? "signup_with" : "continue_with"), theme + ", " + view + ": Google's standard white button, G on the left, says " + (view === "signup" ? "Sign up" : "Continue"));
     if (view === "signup"){   // Dec 7 (Matthew: "the black is just ugly and the location of it is too"): the partner logos sit under the buttons, no black box
       const w = await p.evaluate(() => { const ww = document.querySelector("#authform .ww"), g = document.querySelector("#gbtn"), sub = document.querySelector("#authform button[type=submit]");
         const vis = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent).map(e => e.getAttribute("src"));
         return ww && {below: ww.getBoundingClientRect().top >= Math.max(sub.getBoundingClientRect().bottom, g ? g.getBoundingClientRect().bottom : 0), bg: getComputedStyle(ww.querySelector(".ww-row")).backgroundColor, strava: vis("#authform .ww-s")}; });
       t(w && w.below, theme + ", sign-up: the 'Connects to' logos sit under the buttons, not above the form");
+      t(await p.evaluate(() => { const l = document.querySelector('#authform [data-act="authlogin"]'), ww = document.querySelector("#authform .ww"); return !!(l && ww && l.getBoundingClientRect().bottom <= ww.getBoundingClientRect().top); }), theme + ", sign-up: 'Already have an account? Log in' sits above the logos");
+      const gw = await p.evaluate(() => { const g = document.querySelector("#gbtn").getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(g.width - s.width) <= 2 || g.width >= 399; });
+      t(gw, theme + ", sign-up: the box for Google's button is as wide as Create account");
       t(w && /rgba\(0, 0, 0, 0\)|transparent/.test(w.bg) && w.strava.length === 1 && w.strava[0].includes(theme === "light" ? "orange" : "white"), theme + ", sign-up: no box behind the logos, Strava's " + (theme === "light" ? "orange" : "white") + " badge (" + JSON.stringify(w) + ")");
     }
     if (SHOTS) await p.screenshot({path: SHOTS + "/" + theme + "-" + view + ".png", fullPage: true});

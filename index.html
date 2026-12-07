@@ -1074,7 +1074,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 #authform .gsi{display:grid;gap:12px;margin-inline:20px}
 #authform .gsi-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:13px}
 #authform .gsi-or:before,#authform .gsi-or:after{content:"";flex:1;height:1px;background:var(--line)}
-#authform #gbtn{display:flex;justify-content:center;min-height:44px}
+#authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
 .view > .hello{padding-top:6px;padding-bottom:0}
 .view > .hello > .wxs,.view > .hello > .racecd{width:calc(100% + 40px);max-width:none;margin-inline:-20px;border-radius:0;border-left:0;border-right:0;padding-inline:20px}
@@ -5745,9 +5745,11 @@ function renderAuth(){
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
     (GSI.cid ? '<div class="gsi"><p class="gsi-or"><span>or</span></p><div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div></div>' : '') +
-    (up ? worksWith() : '') +   // Dec 7 (Matthew: "the black is just ugly and the location of it is too"): a quiet line under the buttons, not a box above the form
     (up ? '' : '<button class="linkbtn" type="button" data-act="authforgot" style="justify-self:center">Forgot your password?</button>') +
     '<button class="linkbtn" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '" style="justify-self:center">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
+    // Dec 7 (Matthew: "the black is just ugly and the location of it is too"; then "I want the 'already have an account' above
+    // the integrations"): a quiet line under the buttons and the log-in link, not a box above the form
+    (up ? worksWith() : '') +
     (up ? '<p class="sub" style="text-align:center">Your plan and food log are saved to your account so they follow you to any phone. You can delete your account and everything in it from Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Back</button></form>';
 }
@@ -5814,8 +5816,8 @@ function gsiMount(){
   const draw = () => { const box = document.getElementById("gbtn"); if (!box || !window.google || !google.accounts || !google.accounts.id) return;
     if (!GSI.init){ google.accounts.id.initialize({client_id: GSI.cid, callback: r => gsiDone(r && r.credential), ux_mode: "popup", itp_support: true}); GSI.init = true; }
     if (box.dataset.on) return; box.dataset.on = "1";
-    google.accounts.id.renderButton(box, {type: "standard", theme: document.documentElement.dataset.theme === "light" ? "outline" : "filled_black", size: "large", shape: "pill",
-      text: authv && authv.view === "signup" ? "signup_with" : "continue_with", logo_alignment: "center", width: Math.max(220, Math.min(400, box.clientWidth || 320))}); };
+    google.accounts.id.renderButton(box, {type: "standard", theme: "outline", size: "large", shape: "rectangular",
+      text: authv && authv.view === "signup" ? "signup_with" : "continue_with", logo_alignment: "left", width: Math.max(220, Math.min(400, box.clientWidth || 320))}); };
   if (!GSI.cid || !document.getElementById("gbtn")) return;
   if (window.google && google.accounts) return draw();
   if (!GSI.js){ GSI.js = document.createElement("script"); GSI.js.src = "https://accounts.google.com/gsi/client"; GSI.js.async = true; GSI.js.onload = draw; GSI.js.onerror = () => { GSI.js = null; }; document.head.appendChild(GSI.js); }
@@ -6252,7 +6254,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "194";
+const APP_VERSION = "195";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
