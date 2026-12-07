@@ -5678,11 +5678,7 @@ function renderD1Show(st){
   } catch(e){}
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
   return header() + '<section class="setup view d1"><h2 class="sec-t">Here\'s your Day 1</h2>' + day1 + previewWeek(prof) +
-<<<<<<< HEAD
-    '<p class="hint">' + (prof.goal === "everyday" ? '' : 'Starts from ' + uD(15, 0) + ' a week and a ' + uD(6, 0) + ' long run. ') + 'Change anything after you save it.</p>' + foundBanner() +
-=======
-    '<p class="hint">' + (["run", "hyrox"].includes(st.d1.sport) && prof.goal !== "everyday" ? 'Starts from 15 miles a week and a 6 mile long run. ' : '') + 'Change anything after you save it.</p>' + foundBanner() +
->>>>>>> e25425c6ef59109d22f4edf6f4e2671e2f60eb08
+    '<p class="hint">' + (["run", "hyrox"].includes(st.d1.sport) && prof.goal !== "everyday" ? 'Starts from ' + uD(15, 0) + ' a week and a ' + uD(6, 0) + ' long run. ' : '') + 'Change anything after you save it.</p>' + foundBanner() +
     '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
     '<button class="linkbtn" type="button" data-act="d1back" style="justify-self:center">Change my answers</button></section>';
 }
@@ -5754,13 +5750,8 @@ function renderFrWeek(st){
     const pl = buildPlan(prof), w = frWeekHtml(pl, prof), race = prof.goal !== "everyday";
     const goal = f.kind === "other" ? (prof.otherSport || "Your sport") + " + strength" : race ? HP.raceName(prof) + " · " + fmtD(prof.raceDate) : "Lifting: " + (FR_BODY.find(x => x[0] === prof.bodyGoal) || ["", ""])[1].toLowerCase();
     body = (w.first ? '<p class="lead">Your first workout: <b style="color:var(--ink)">' + DAYF[dow(w.first.dt)] + ', ' + esc(w.first.t) + '</b>.</p>' : '') +
-<<<<<<< HEAD
       '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + uD(w.mi) : '') + '</p><ol>' + w.rows + '</ol></section>' +
-      '<div class="q frlong"><span class="ql">' + (race ? longDayLabel(f.sport) : 'Longest session day') + '</span><div class="opts days" role="group" aria-label="' + (race ? longDayLabel(f.sport) : 'Longest session day') + '">' + f.days.map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div></div>';
-=======
-      '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + w.mi + ' mi' : '') + '</p><ol>' + w.rows + '</ol></section>' +
       (race ? '<div class="q frlong"><span class="ql">' + longDayLabel(f.sport) + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="' + longDayLabel(f.sport) + '">' + f.days.map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div></div>' : '');   // lifting and own-sport weeks have no long session to place
->>>>>>> e25425c6ef59109d22f4edf6f4e2671e2f60eb08
   } catch(e){ body = '<p class="lead">Your week is ready. Save it to see it.</p>'; }
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
   return header() + '<section class="setup view d1 fr"><h2 class="sec-t">Here\'s your week</h2>' + body +
