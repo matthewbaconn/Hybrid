@@ -83,7 +83,7 @@ async function appPart(){
 async function workerPart(){
   const api = path.join(root, "api");
   if (!fs.existsSync(path.join(api, "node_modules", ".bin", "wrangler"))){ console.log("skip worker part: wrangler isn't installed in api/ (cd api && npm ci)"); return; }
-  const P2 = 8796, API = "http://127.0.0.1:" + P2, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const P2 = 8821, API = "http://127.0.0.1:" + P2, sleep = ms => new Promise(r => setTimeout(r, ms));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lc-"));
   const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {cwd: api, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {cwd: api, stdio: "ignore", env: {...process.env, CI: "1"}});
