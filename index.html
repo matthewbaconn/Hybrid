@@ -528,6 +528,9 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .ask-chips button:first-child{border-top:0} .ask-chips button:active{background:#1E2129} .ask-chips button:after{content:"";flex:none;width:7px;height:7px;border-top:2px solid #5A6070;border-right:2px solid #5A6070;transform:rotate(45deg)}
 .ask-f{flex:none;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 16px;border-radius:24px;background:#0D0F13;border:1px solid #2A2E3A;transition:border-color .15s ease} .ask-f:focus-within{border-color:#4A505F}
 .ask-f input{flex:1;min-width:0;min-height:40px;border:0;background:none;color:var(--ink);font:16px var(--f-body);outline:none;padding:0}
+/* Dec 6 (Matthew: "for the message your coach box i dont like that outline"): the global input:focus ring drew a red box inside the
+   rounded field, and the Today bar had a hairline ring. The field shows focus by its own edge (.ask-f:focus-within). */
+.ask-f input:focus,html[data-theme="light"] .ask-f input:focus{border-color:transparent;box-shadow:none;outline:none} html[data-theme="light"] .askbar{border:0}
 .ask-f .btn{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center} .ask-f .btn svg{width:18px;height:18px} .ask-f .btn:disabled{opacity:.45}
 /* smoother everywhere (Nov 18) */
 .view.stagger > *{animation:ask-in .32s cubic-bezier(.2,.8,.3,1) both} .view.stagger > :nth-child(2){animation-delay:.03s} .view.stagger > :nth-child(3){animation-delay:.06s} .view.stagger > :nth-child(4){animation-delay:.09s} .view.stagger > :nth-child(5){animation-delay:.12s} .view.stagger > :nth-child(n+6){animation-delay:.15s}
@@ -1463,7 +1466,7 @@ a.scard{text-decoration:none;color:var(--ink)}
   html:not(.mo-done) .tdy .dbar i{animation:d-line .5s .1s ease-out backwards}
 }
 /* phone-first bars: frosted coach bar and tab bar, red only on the active tab and send */
-.askbar{left:16px;right:16px;max-width:none;min-height:44px;height:44px;padding:0 6px 0 16px;gap:8px;border-radius:22px;background:rgba(30,30,33,.9);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#8E8E93;font-size:15px;transition:opacity .15s}
+.askbar{left:16px;right:16px;max-width:none;min-height:44px;height:44px;padding:0 6px 0 16px;gap:8px;border-radius:22px;background:rgba(30,30,33,.9);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:0;box-shadow:0 6px 18px rgba(0,0,0,.28);color:#8E8E93;font-size:15px;transition:opacity .15s}
 .askbar:active{transform:none;opacity:.8;background:rgba(30,30,33,.9)}
 .askbar .go{width:32px;height:32px;border-radius:50%;background:#BE383E;color:#fff}
 /* the coach's mark: flat and calm, no red gradient */
