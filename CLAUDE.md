@@ -13,7 +13,13 @@ Top formats, Bottlenecks, Recent decisions. It is gitignored. Never commit it.
 
 ## What Mileset is
 Training plans and AI nutrition/coaching for runners, triathletes, HYROX and hybrid athletes.
-Plans adapt to sleep, HRV and workouts from Garmin, Strava and Apple Health.
+Plans adapt to sleep, HRV and workouts from the athlete's watch and apps. Never describe Mileset as "Garmin and Apple
+Health" only (Matthew, Dec 7, 2026: "I want everyone to know in my business that we connect to more than just Garmin
+and Apple Health"). What it connects to today (source of truth: docs/feature-audit.md section 8):
+- Direct: Garmin, Strava, Oura, WHOOP, and Apple Health via an iPhone Shortcut (sleep, resting HR, HRV, weight, steps;
+  not workouts yet; Apple Watch comes through it).
+- Through Strava: COROS, Polar, Suunto, Wahoo and Zwift.
+- Coming soon as direct links (not live, never say they are): Polar, Suunto, Wahoo.
 - App: https://app.milesetapp.com · Site: https://milesetapp.com · IG: @hybrdrunning
   (moved from hybrdrunning.com on Nov 21, 2026: the old website 301s; the old app address keeps serving Home Screen installs. api/domains.mjs)
 - Contact/replies: milesetapp@gmail.com · Emails are signed "Matthew" (never "Matt")
