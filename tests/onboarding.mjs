@@ -73,6 +73,14 @@ try {
     t(/Coming soon: Wahoo, Polar and Suunto/.test(await txt(p, "#onb .onb-soon")), "Wahoo, Polar and Suunto shown as coming soon");
     t((await p.$$("#onb .onb-row.off")).length === 3, "not available here (Apple Health off iPhone, Oura and WHOOP without a link) are greyed");
     await fits(p, "screen 1"); await shot(p, "1-gear");
+    await p.setViewportSize({width: 390, height: 664}); await p.waitForTimeout(300);   // an iPhone with the browser bars showing
+    const clip = await p.evaluate(() => { const pg = document.querySelector("#onb .onb-p:not(.gone)"), lists = [...pg.querySelectorAll(".onb-list")];
+      const squashed = lists.filter(l => l.scrollHeight > l.clientHeight + 1).length, last = [...pg.querySelectorAll(".onb-row")].pop();
+      last.scrollIntoView({block: "end"}); pg.scrollTop += 200;
+      const r = last.getBoundingClientRect(), f = pg.querySelector(".onb-foot").getBoundingClientRect();
+      return {squashed, reach: r.bottom <= f.top + 1, foot: f.bottom <= innerHeight + 1}; });
+    t(clip.squashed === 0 && clip.reach && clip.foot, "screen 1 on a 664px-tall screen: no list is squashed, the last row (WHOOP) scrolls fully into view above the button, and the button stays on screen (" + JSON.stringify(clip) + ")");
+    await p.evaluate(() => { document.querySelector("#onb .onb-p:not(.gone)").scrollTop = 0; }); await p.setViewportSize({width: 390, height: 844}); await p.waitForTimeout(300);
     await tap(p, '[data-act="onbskip"]');
     t(await head(p) === "When do you start?" && !!(await p.$("#onb .onb-dots i:nth-child(2).now")), "Skip for now goes to screen 2, second dot current");
     const opts = await p.$$eval("#onb .onb-p:not(.gone) .onb-opt b", e => e.map(x => x.textContent));

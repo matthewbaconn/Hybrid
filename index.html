@@ -2007,7 +2007,8 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .onb-card .st span{color:#B8A3A4;font-size:12.5px}
 .onb-card p{margin:12px 0 0;color:#D9C4C5;font-size:14px;line-height:1.45}
 .onb-see{display:inline-block;margin-top:12px;padding:0;border:0;background:none;color:#F5F6FA;font:600 14px var(--f-body);text-decoration:underline;text-underline-offset:3px}
-.onb-foot{margin-top:auto;padding-top:18px;display:grid;gap:6px}
+.onb-p > *{flex-shrink:0}   /* a long screen scrolls; lists never squash and clip their rows */
+.onb-foot{margin-top:auto;padding-top:18px;display:grid;gap:6px;position:sticky;bottom:0;z-index:1;background:#0A0B0F;box-shadow:0 -14px 14px -2px #0A0B0F}
 .onb-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:16px;background:#BE383E;color:#fff;font:600 17px var(--f-body);letter-spacing:-.01em;transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .15s}
 .onb-cta:active,.onb-cta.tap{transform:scale(.97);background:#A52F35}
 .onb-cta .ic{width:20px;height:20px}
