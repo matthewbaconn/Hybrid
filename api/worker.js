@@ -9,6 +9,7 @@ import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
+import { weekSleepAvg } from "./sleep_week.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch } from "./devices.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -1417,7 +1418,7 @@ async function cron(env, ctx){
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
-          const sl = Object.values(u.checkins).slice(-7).map(c => c.sleep_h), avg = sl.length ? sl.reduce((a, b) => a + b, 0) / sl.length : null;
+          const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
           await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + sessionsText(u, tm, fbk) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date}); }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
