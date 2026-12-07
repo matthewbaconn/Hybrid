@@ -18,6 +18,7 @@ Each run:
 4. Draft 3 new hooks (primary text ≤ 125 chars + headline ≤ 40 chars) aimed at real problems:
    fueling long runs, lifting without wrecking mileage, training through bad sleep, race-day goals.
    Voice: experienced endurance/hybrid coach, practical and science-backed, no hype or fake urgency.
+   Focus (Matthew, Dec 7, 2026): Mileset is mainly hybrid training + nutrition/food tracking. Lead with those two; skip angles that don't serve them.
    Current offer: Founding 100 (first 100 members free for life, ends Jan 1, 2027). Never invent results.
 
 Report: a compact table, the fatigue flags, then the 3 hooks. Max 20 lines.
