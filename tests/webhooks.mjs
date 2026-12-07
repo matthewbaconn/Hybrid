@@ -113,4 +113,7 @@ try { execFileSync("node", [new URL("./move_link.mjs", import.meta.url).pathname
 catch(e){ failed++; console.log("::error::sign-in link server test failed"); }
 try { execFileSync("node", [new URL("./mail_link_login.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
+// Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
+try { execFileSync("node", [new URL("./onboarding_api.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::onboarding server test failed"); }
 process.exit(failed ? 1 : 0);

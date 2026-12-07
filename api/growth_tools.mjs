@@ -19,7 +19,10 @@
 
 const PH_KEY_RE = /^phc_[A-Za-z0-9]{20,80}$/;
 const PH_HOST = "https://us.i.posthog.com";
-const EVENTS = new Set(["signed_up", "workout_logged", "first_workout", "first_run_step", "$identify"]);
+const EVENTS = new Set(["signed_up", "workout_logged", "first_workout", "first_run_step", "$identify", "onboarding_step"]);
+// post-plan onboarding (Dec 7): the screen, what the member did there, the device for a connect, how the flow was opened. Codes only.
+const ONB = {step: ["gear", "start", "first", "day1", "flow"], act: ["seen", "connect", "connected", "skip", "next", "today", "tomorrow", "jan1", "monday", "keep", "start", "done", "cal", "open", "resume", "close"],
+  dev: ["strava", "garmin", "apple", "oura", "whoop"], via: ["auto", "settings", "meta_day1"]};
 export const FR_VARIANTS = ["week", "current"];
 // first-run steps, per variant (the app sends the same names, see FR_STEPS in index.html)
 export const FR_STEP_NAMES = {week: ["fr_days", "fr_goal", "fr_week_seen", "fr_save", "fr_signed_up"], current: ["door", "q1", "q2", "q3", "q4", "d1_ask", "d1_show", "form", "made"]};
@@ -55,6 +58,10 @@ export function phProps(event, props){
   if (event === "first_run_step"){
     if (!variant || !FR_STEP_NAMES[variant].includes(props.step)) return null;
     return {step: props.step, variant, src: SRC_GROUPS.has(props.src) ? props.src : "other"};
+  }
+  if (event === "onboarding_step"){
+    if (!ONB.step.includes(props.step) || !ONB.act.includes(props.act)) return null;
+    return {step: props.step, act: props.act, via: ONB.via.includes(props.via) ? props.via : "auto", ...(ONB.dev.includes(props.dev) ? {dev: props.dev} : {})};
   }
   // $identify: PostHog's way to say "this anonymous id is now that member" (both ids are hashes). Carries the variant as a person property.
   if (event === "$identify"){

@@ -36,6 +36,9 @@ Events, all sent by the Worker (nothing runs in the browser but one small POST o
   distance or lift focus picked), `fr_week_seen` (the week shown), `fr_save` (Save my plan tapped), `fr_signed_up` (account created). Steps for
   `current` (the welcome page and questions): `door`, `q1` to `q4`, `d1_ask`, `d1_show`, `form`, `made`. The funnel to compare is
   `fr_days` to `fr_signed_up` against `door` to `made`, then `signed_up` to `first_workout` by `variant`.
+- `onboarding_step` (Dec 7): one per step of the post-plan setup guide, props `step` (gear, start, first, day1, flow), `act` (seen, connect, connected,
+  skip, next, today, tomorrow, jan1, monday, keep, start, done, cal, open, resume, close), `dev` for a connect (strava, garmin, apple, oura, whoop) and `via`
+  (auto, settings, meta_day1). Codes only. The same line goes to the events table (kind `onboarding_step`). Test accounts (@example.com) are not sent.
 - `$identify` (Dec 4): sent once at sign-up. It ties the visitor's anonymous id to the member's id and sets the person property
   `first_run_variant`.
 The person is a one-way hash of the member id. The anonymous visitor is a random 32-character code the browser keeps in
