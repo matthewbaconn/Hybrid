@@ -244,7 +244,7 @@ try {
   t(!/grocer|meal prep|calculator/i.test(today), "Today after sign-up has no meal prep, grocery list or HYROX card before the first workout");
   await acct.close();
   const src = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  t((src.match(/\/api\/done", \{key[^}]*variant: /g) || []).length === 3, "all three check-off calls carry the first-run variant (the Worker sends first_workout with it, once)");
+  t((src.match(/\/api\/done", \{key[^}]*variant: /g) || []).length === 4, "all four check-off calls (I did it, Mark all done, a finished phone run, logged lifts) carry the first-run variant (the Worker sends first_workout with it, once)");
 } catch(e){ t(false, "test crashed: " + (e && e.stack || e)); }
 await b.close(); srv.close();
 console.log(bad ? bad + " first-run check(s) failed" : "first run (week): all checks pass");

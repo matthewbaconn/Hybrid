@@ -1250,19 +1250,22 @@ function weeklySummary(U, today){
 async function funnelCounts(env){
   const d7 = "date(u.created, '+7 days')", cut = new Date(Date.now() - 7 * 864e5).toISOString(), wk = cut.slice(0, 10);
   const P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
+  // Logged lift sets count as training (Dec 7, Matthew approved "Count lifting as training"): read from lift_logs as stored,
+  // on or after the sign-up day like synced workouts, so members who logged weights without tapping I did it count too.
+  const LIFT = c => "EXISTS(SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND " + c + ")";
   // came back: any activity (check-off, food, check-in, workout, login) on a later day than sign-up
   const BACK = "(EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM food x WHERE x.user_id = u.id AND x.date > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date > " + D0 + ") OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " + LIFT("l.date > " + D0) + " OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) > " + D0 + "))";
-  const S = "(" + P + " AND NOT EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))";
+  const S = "(" + P + " AND NOT EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + ") AND NOT " + LIFT("l.date >= " + D0) + ")";
   const f = await env.DB.prepare(
     "SELECT COUNT(*) AS signed_up, SUM(" + P + ") AS plan, " +
     "SUM(" + P + " AND EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id)) AS checked_off, " +
     // A synced workout counts only if it happened on or after the sign-up day (a Strava/Garmin history import of
     // older runs is not training WITH Mileset; Matthew, Nov 18: "accurate measurements of actual member behavior").
-    "SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+    "SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + ") OR " + LIFT("l.date >= " + D0) + ")) AS trained, " +
     // Stuck between plan and first workout (Nov 25): plan holders who never trained, split by what could reach them.
     // stuck_back also counts last_seen (any app open), since a member who stays logged in never makes a new session.
     "SUM(" + S + ") AS stuck, " +
@@ -1278,11 +1281,12 @@ async function funnelCounts(env){
     // OR synced/logged workout) within their first 3 days.
     "SUM(" + P + " AND u.created <= ?3) AS act72_eligible, " +
     "SUM(" + P + " AND u.created <= ?3 AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) BETWEEN " + D0 + " AND date(u.created, '+3 days')) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date BETWEEN " + D0 + " AND date(u.created, '+3 days')))) AS act72, " +
-    "SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= ?2) OR EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= ?2))) AS trained_7d, " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date BETWEEN " + D0 + " AND date(u.created, '+3 days')) OR " +
+    LIFT("l.date BETWEEN " + D0 + " AND date(u.created, '+3 days')") + ")) AS act72, " +
+    "SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= ?2) OR EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= ?2) OR " + LIFT("l.date >= ?2") + ")) AS trained_7d, " +
     "SUM(u.created <= ?1) AS d7_eligible, SUM(u.created <= ?1 AND (" +
     "EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= " + d7 + ") OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " + LIFT("l.date >= " + d7) + " OR " +
     "EXISTS(SELECT 1 FROM food x WHERE x.user_id = u.id AND x.date >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) >= " + d7 + "))) AS active_d7, " +
@@ -1314,9 +1318,11 @@ async function sourceCounts(env){
   const IN7 = c => c + " >= substr(u2.created, 1, 10) AND " + c + " < date(u2.created, '+7 days')";
   const W = "WITH w AS (SELECT user_id, COUNT(*) AS n FROM (" +
     "SELECT d.user_id AS user_id, substr(d.key, 1, 10) AS dd FROM done d JOIN users u2 ON u2.id = d.user_id WHERE " + IN7("substr(d.key, 1, 10)") +
-    " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + IN7("a.date") + ") GROUP BY user_id) ";
+    " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + IN7("a.date") +
+    " UNION SELECT l.user_id, l.date FROM lift_logs l JOIN users u2 ON u2.id = l.user_id WHERE " + IN7("l.date") + ") GROUP BY user_id) ";
   const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + ") OR " +
+    "EXISTS(SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND l.date >= " + D0 + "))) AS trained, " +
     "SUM(" + P + " AND COALESCE(w.n, 0) >= 1) AS w1_7d, SUM(" + P + " AND COALESCE(w.n, 0) >= 2) AS w2_7d " +
     "FROM users u LEFT JOIN w ON w.user_id = u.id WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
   const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0, w1_7d: r.w1_7d || 0, w2_7d: r.w2_7d || 0};
@@ -1531,6 +1537,7 @@ async function firstWorkoutNudges(env){
     // a Strava/Garmin history import of runs from BEFORE sign-up is not a first workout (same rule as funnelCounts):
     // linking a watch used to switch the reminder off for good (Nov 26, incident activation-none-trained)
     "AND NOT EXISTS (SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= substr(u.created, 1, 10)) " +
+    "AND NOT EXISTS (SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND l.date >= substr(u.created, 1, 10)) " +   // logged lift sets are a workout too (Dec 7)
     "AND NOT EXISTS (SELECT 1 FROM lifecycle_mail l WHERE l.user_id = u.id AND l.kind = 'first_workout') LIMIT 20"
   ).bind(iso(0.5), iso(2 / 24)).all()).results;   // 12+ hours a member, plan unchanged for 2 hours (Nov 28: was 3 days and 1 day)
   if (!rows.length) return;
@@ -2498,7 +2505,8 @@ async function route(req, env, path, ctx){
     if (!/^\d{4}-\d{2}-\d{2}-\d{1,2}$/.test(key)) throw new HttpError(400, "Bad session.");
     if (b.done){
       // first workout checked off in the app (Dec 4): one PostHog event with the first-run variant, nothing else (api/growth_tools.mjs)
-      const first = ctx && !/@example\.com$/.test(user.email || "") ? !(await env.DB.prepare("SELECT 1 AS n FROM done WHERE user_id = ? LIMIT 1").bind(user.id).first()) : false;
+      // lift sets logged on another day already were the first workout (Dec 7); the same day's sets are this workout
+      const first = ctx && !/@example\.com$/.test(user.email || "") ? !(await env.DB.prepare("SELECT 1 AS n FROM done WHERE user_id = ? UNION ALL SELECT 1 FROM lift_logs l JOIN users u ON u.id = l.user_id WHERE l.user_id = ? AND l.date != ? AND l.date >= substr(u.created, 1, 10) LIMIT 1").bind(user.id, user.id, key.slice(0, 10)).first()) : false;
       await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(user.id, key).run();
       if (first) ctx.waitUntil(track(env, "first_workout", user.id, {variant: b.variant}));
     }
@@ -2915,7 +2923,7 @@ async function route(req, env, path, ctx){
       "SELECT u.name, u.email, u.created, u.no_mail, u.src, " + seenCol + " AS seen_at, p.data AS profile, (SELECT 1 FROM strava_links s WHERE s.user_id = u.id) AS strava, (SELECT 1 FROM garmin_links g WHERE g.user_id = u.id) AS garmin, " +
       "(SELECT name FROM users r WHERE r.id = u.ref) AS ref_name, (SELECT COUNT(*) FROM users c WHERE c.ref = u.id AND " + REAL("c.") + ") AS invited, " +
       "(SELECT v.status FROM plan_reviews v WHERE v.user_id = u.id) AS review, (SELECT v.note FROM plan_reviews v WHERE v.user_id = u.id) AS review_note, " +
-      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act " +
+      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act, (SELECT MAX(date) FROM lift_logs l WHERE l.user_id = u.id) AS last_lift " +
       "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE " + REAL("u.") + " ORDER BY u.created DESC").all();
     let rows;
     try { rows = (await q("u.last_seen")).results; } catch(e){ rows = (await q("NULL")).results; }   // before migration 0028 runs
@@ -2923,7 +2931,7 @@ async function route(req, env, path, ctx){
       return {name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, no_mail: !!r.no_mail, strava: !!r.strava, garmin: !!r.garmin, ref_name: r.ref_name || null, src: r.src || null, invited: r.invited || 0, review: r.review || null, review_note: r.review_note || null, goal: pr ? HP.raceName(pr) : null, race_date: pr && pr.raceDate || null,
         // last_seen: a UTC time (the app last saw them, or their last log-in); last_day: their last logged meal or workout day
         last_seen: [r.seen_at, r.last_login].filter(Boolean).sort().pop() || null,
-        last_day: [r.last_food, r.last_act].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
+        last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
   }
   if (M === "DELETE" && path === "/api/account"){
     const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
