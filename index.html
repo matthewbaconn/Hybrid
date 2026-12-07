@@ -2004,10 +2004,18 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
   function decls(t){ return split(t, ";").map(function(x){ var i = x.indexOf(":"); if (i < 0) return null; var p = x.slice(0, i).trim(), v = x.slice(i + 1).trim(), imp = /!\s*important\s*$/i.test(v); return [p, imp ? v.replace(/!\s*important\s*$/i, "").trim() : v, imp]; }).filter(Boolean); }
   function scope(sel){ return split(sel, ",").map(function(x){ x = x.trim(); if (/^:root\b/.test(x)) return P + x.slice(5);
     if (/^html\b/.test(x)) return P + x.slice(4); return P + " " + x; }).join(","); }
+  var RVAR = /^var\(--(?:accent|accent-2|d-red|d-red2)(?:,\s*#[0-9a-f]{3,8})?\)$/i;   // the brand reds (the browser hands hex colours back as rgb())
+  function isRed(z){ z = z.trim(); if (RVAR.test(z)) return true; if (!new RegExp("^(?:" + COL.source + ")$", "i").test(z)) return false;
+    var q = parse(z), x = q && hsl(q[0], q[1], q[2]); return !!q && q[3] === 1 && x[1] > 0.5 && x[2] > 0.18 && x[2] < 0.7 && (x[0] < 14 || x[0] > 346); }
+  function redFill(v){ v = v.replace(/\s*!important\s*$/i, "").trim(); if (isRed(v)) return true;
+    var g = v.match(/^(?:linear|radial)-gradient\((.*)\)$/i); if (!g) return false;
+    var st = split(g[1], ","); if (!st.length) return false; if (!isRed(st[0].replace(/\s+[\d.]+%$/, ""))) st.shift();   // the angle or direction is not a colour stop
+    return st.length > 0 && st.every(function(z){ return isRed(z.replace(/\s+[\d.]+%$/, "")); }); }
   function walk(rules, into){
     for (var i = 0; i < rules.length; i++){ var r = rules[i];
       if (r.type === 1){ if (/data-theme|\.thm-|\.brt|\.ww-|\.cws/.test(r.selectorText)) continue; var d = [];   /* the Appearance previews and brand logos keep their own colours */
-        decls(r.style.cssText).forEach(function(x){ var nv = conv(x[0], x[1]), pn = x[0]; if (nv && typeof nv !== "string"){ pn = nv[0]; nv = nv[1]; } if (nv) d.push(pn + ":" + nv + (x[2] ? "!important" : "")); });
+        var dl = decls(r.style.cssText), onRed = dl.some(function(x){ return /^background(-image|-color)?$/.test(x[0]) && redFill(x[1]); });   // a red fill keeps its white label
+        dl.forEach(function(x){ if (onRed && /^(color|fill|stroke)$/.test(x[0])){ d.push(x[0] + ":" + x[1] + (x[2] ? "!important" : "")); return; } var nv = conv(x[0], x[1]), pn = x[0]; if (nv && typeof nv !== "string"){ pn = nv[0]; nv = nv[1]; } if (nv) d.push(pn + ":" + nv + (x[2] ? "!important" : "")); });
         if (d.length) into.push(scope(r.selectorText) + "{" + d.join(";") + "}"); }
       else if (r.type === 4 || r.type === 12){ var inner = []; walk(r.cssRules, inner); if (inner.length) into.push("@" + (r.type === 4 ? "media " + r.conditionText : "supports " + r.conditionText) + "{" + inner.join("") + "}"); }
     }
@@ -5244,9 +5252,9 @@ const INTENT_SPORT = {run: "run", tri: "tri", bike: "bike", swim: "swim", hyrox:
    split, its step names and its counts are untouched. */
 function intentApply(st){
   const it = st.intent || null, was = st.intentSet || (st.intentSet = {});
-  // "current" variant, Day 1 screen (D1_GOALS): Get fitter and Lose weight mean "Run fitter, no race"; the others leave it unset
-  // and a sport chip (Run, Triathlon, Cycling, Swimming, HYROX) picks that sport, with HYROX's one distance
-  const g = it === "fitter" || it === "lose" ? "fitness" : it === "hyrox" ? "hyrox" : null, gs = g ? "run" : INTENT_SPORT[it] && it !== "strength" ? INTENT_SPORT[it] : null;
+  // "current" variant, Day 1 screen: Get fitter and Lose weight pick Get fitter with "Maintain and get fitter" / "Lose weight" (D1_FIT);
+  // the others leave it unset and a sport chip (Run, Triathlon, Cycling, Swimming, HYROX) picks that sport, with HYROX's one distance
+  const g = it === "fitter" ? "fit-maintain" : it === "lose" ? "fit-lose" : it === "hyrox" ? "hyrox" : null, gs = g ? sportOfGoal(g) : INTENT_SPORT[it] && it !== "strength" ? INTENT_SPORT[it] : null;
   if (!st.fr){ if (!st.d1) st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)};
     const key = st.d1.goal + "|" + (st.d1.sport || null), wk = was.d1 === undefined ? null : was.d1;
     if ((st.d1.goal == null && st.d1.sport == null) || key === wk){ st.d1.goal = g; st.d1.sport = g === "hyrox" ? "hyrox" : gs; was.d1 = st.d1.goal + "|" + (st.d1.sport || null); } }
@@ -5275,7 +5283,7 @@ function intentHint(st){
     if (on.fr){ const s = on.fr.sport;
       return s && s !== (off.fr && off.fr.sport) ? lbl(s) : ""; }
     const g = on.d1 && on.d1.goal, s = on.d1 && on.d1.sport;
-    if (g && g !== (off.d1 && off.d1.goal)) return g === "hyrox" ? "HYROX" : (D1_GOALS.find(x => x[0] === g) || ["", ""])[1];
+    if (g && g !== (off.d1 && off.d1.goal)) return g === "hyrox" ? "HYROX" : (D1_GOALS.concat(D1_FIT).find(x => x[0] === g) || ["", ""])[1];
     return s && s !== (off.d1 && off.d1.sport) ? lbl(s) : "";
   }
   const key = p => p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal;
@@ -5542,28 +5550,33 @@ const otherInput = (id, v) => '<div class="q frother"><label for="' + id + '">Wh
 const otherVal = id => { const e = document.getElementById(id); return e ? HP.ownSport({goal: "everyday", cardio: "own", otherSport: e.value}) : null; };
 const SPORT_DISTS = {run: FR_DIST, tri: [["tri_sprint", "Sprint"], ["tri_olympic", "Olympic"], ["tri_half", "70.3"], ["tri_full", "140.6"]],
   bike: [["bike:31", "50K ride"], ["bike:62", "Metric century"], ["bike:100", "Century"]], swim: [["swim:1500", "1500 m"], ["swim:5000", "5K swim"], ["swim:10000", "10K swim"]]};
-const sportOfGoal = g => !g ? null : /^bike/.test(g) ? "bike" : /^swim/.test(g) ? "swim" : /^tri_/.test(g) ? "tri" : g === "hyrox" ? "hyrox" : "run";
-const goalParts = g => { const m = /^(bike|swim):(\d+)$/.exec(g || ""); return m ? {goal: m[1], [m[1] + "Event"]: m[2]} : {goal: g}; };
-const longDayLabel = sp => sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
+const sportOfGoal = g => !g ? null : /^fit-/.test(g) ? "fit" : /^bike/.test(g) ? "bike" : /^swim/.test(g) ? "swim" : /^tri_/.test(g) ? "tri" : g === "hyrox" ? "hyrox" : "run";
+const goalParts = g => { const m = /^(bike|swim):(\d+)$/.exec(g || ""), f = /^fit-(lose|maintain|gain)$/.exec(g || ""); return f ? {goal: "everyday", bodyGoal: f[1]} : m ? {goal: m[1], [m[1] + "Event"]: m[2]} : {goal: g}; };
+const longDayLabel = sp => sp === "fit" ? "Longer session day" : sp === "bike" ? "Long ride day" : sp === "tri" || sp === "swim" ? "Longest session day" : "Long run day";
 const D1_GOALS = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["marathon", "Marathon"], ["fitness", "Run fitter, no race"]];
-const D1_SPORTS = FR_SPORTS.filter(x => x[0] !== "lift");   // Other stays: it asks what you do   // the Day 1 screen asks lifting days on its own row
-const d1Dists = sp => sp === "run" ? D1_GOALS : SPORT_DISTS[sp] || null;
+/* Get fitter on the Day 1 screen (Dec 6, 2026; Matthew: "it only gives you activities for your goal options, want if someone wants just to
+   maintain or lose weight"): the everyday plan question 1 has (goal "everyday" + bodyGoal), no race, no distance. */
+const D1_FIT = [["fit-lose", "Lose weight"], ["fit-maintain", "Maintain and get fitter"], ["fit-gain", "Build muscle"]];
+const d1NoRace = d => d.sport === "other" || d.goal === "fitness" || /^fit-/.test(d.goal || "");
+const D1_SPORTS = [["fit", "Get fitter"]].concat(FR_SPORTS.filter(x => x[0] !== "lift"));   // Other stays: it asks what you do   // the Day 1 screen asks lifting days on its own row
+const d1Dists = sp => sp === "run" ? D1_GOALS : sp === "fit" ? D1_FIT : SPORT_DISTS[sp] || null;
 function d1Profile(d){
   if (d.sport === "other"){ const p = Object.assign(blankProfile(), {goal: "everyday", bodyGoal: "maintain", fitLevel: "some", cardio: "own", otherSport: HP.ownSport({goal: "everyday", cardio: "own", otherSport: d.other}), lifts: d.lifts, longDay: d.longDay, raceDate: null, goalSec: null});
     p.days = [...new Set(p.days.concat(d.longDay))].sort((a, b) => a - b); return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}); }
   const p = Object.assign(blankProfile(), goalParts(d.goal), {lifts: d.lifts, longDay: d.longDay});
   p.days = [...new Set(p.days.concat(d.longDay))].sort((a, b) => a - b);
-  if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
+  if (p.goal === "everyday") Object.assign(p, {fitLevel: "some", cardio: "walk", raceDate: null, goalSec: null});   // question 2's defaults
+  else if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
   return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V});
 }
 function d1Chip(k, v, label, on){ return '<button type="button" class="chipb" data-act="d1pick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; }
 function renderD1Ask(st){
-  const d = st.d1 || (st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)}), race = d.goal && d.goal !== "fitness" && d.sport !== "other", ok = (d.goal || d.sport === "other") && d.lifts != null && d.longDay != null;
+  const d = st.d1 || (st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)}), race = d.goal && !d1NoRace(d), ok = (d.goal || d.sport === "other") && d.lifts != null && d.longDay != null;
   const sp = d.sport || (d.sport = sportOfGoal(d.goal)), dl = d1Dists(sp), ldl = longDayLabel(sp === "hyrox" ? "run" : sp);
   return header() + '<section class="setup view d1"><h2 class="sec-t">See your Day 1 before you sign up</h2><p class="lead">Three taps. You get tomorrow\'s workout and your first week, built the same way as a member\'s plan.</p>' +
     '<div class="q"><span class="ql">1. Your goal</span><div class="opts" role="group" aria-label="Your goal">' + D1_SPORTS.map(([v, l]) => d1Chip("sport", v, l, sp === v)).join("") + '</div>' +
     (sp === "other" ? otherInput("d1-other", d.other) : '') +
-    (dl ? '<p class="hint" style="margin:6px 0 -2px">Distance</p><div class="opts" role="group" aria-label="' + (sp === "run" ? "Race distance" : "Event distance") + '">' + dl.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' : '') +
+    (dl ? '<p class="hint" style="margin:6px 0 -2px">' + (sp === "fit" ? "Focus" : "Distance") + '</p><div class="opts" role="group" aria-label="' + (sp === "fit" ? "Focus" : sp === "run" ? "Race distance" : "Event distance") + '">' + dl.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' : '') +
     (race ? '<div class="q d1date"><label for="d1-date">Race date</label><input id="d1-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') + '</div>' +
     '<div class="q"><span class="ql">2. Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>' +
     '<div class="q"><span class="ql">3. Your ' + ldl.toLowerCase().replace(/ day$/, "") + ' day</span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>' +
@@ -5587,7 +5600,7 @@ function renderD1Show(st){
   } catch(e){}
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
   return header() + '<section class="setup view d1"><h2 class="sec-t">Here\'s your Day 1</h2>' + day1 + previewWeek(prof) +
-    '<p class="hint">Starts from 15 miles a week and a 6 mile long run. Change anything after you save it.</p>' + foundBanner() +
+    '<p class="hint">' + (prof.goal === "everyday" ? '' : 'Starts from 15 miles a week and a 6 mile long run. ') + 'Change anything after you save it.</p>' + foundBanner() +
     '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
     '<button class="linkbtn" type="button" data-act="d1back" style="justify-self:center">Change my answers</button></section>';
 }
@@ -6136,7 +6149,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "183";
+const APP_VERSION = "185";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6864,7 +6877,7 @@ document.addEventListener("click", ev => {
     setup.err = ""; render(); return; }
   if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value; const o = otherVal("d1-other"); if (o != null) d.other = o;
     if ((!d.goal && d.sport !== "other") || d.lifts == null || d.longDay == null) return;
-    if (d.sport !== "other" && d.goal !== "fitness" && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
+    if (!d1NoRace(d) && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
     setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
   if (act === "frday" && setup && setup.fr){ const f = setup.fr, v = +a.dataset.v; frRead(f);
     if (f.days.includes(v)) f.days = f.days.filter(x => x !== v); else if (f.days.length >= 6){ setup.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else f.days = f.days.concat(v).sort((x, y) => x - y);
