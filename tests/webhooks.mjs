@@ -78,6 +78,8 @@ const SUBTESTS = [
   // Dec 7 security hardening: member A can't read B, size caps, look-alike emails/nicknames,
   // one-time reset links and OAuth states, and sign-in still works for every existing member.
   ["security_hardening.mjs", "security hardening test failed", true, [8821], 65],
+  // Dec 7: Garmin/Strava/device tokens encrypted at rest when TOKEN_KEY is set (connect, refresh, push check, disconnect).
+  ["token_crypt.mjs", "token encryption test failed", true, [8823, 9923], 60],
 ].map(([file, error, inApi, ports, secs]) => ({file, error, inApi, ports, secs}));
 const JOBS = Math.max(1, Number(process.env.WEBHOOKS_JOBS) || 4);
 const runSub = t => new Promise(resolve => {
