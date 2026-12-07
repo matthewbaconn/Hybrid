@@ -138,7 +138,7 @@ try {
 
   // 3d. AI coach switched off: a new Garmin run still gets the fixed-rule review, and nothing goes to the AI
   await call(token, "PUT", "/api/settings", {ai: false});
-  const ai3 = aiCalls, start3 = start - 2 * 86400;
+  const ai3 = aiCalls, start3 = start - 36 * 3600;   // 1.5 days back: always inside the 2-day review window, even just after UTC midnight
   await fetch(API + "/api/garmin/push?k=" + PUSH_KEY, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga3", activityType: "RUNNING", activityName: "Morning Run",
     startTimeInSeconds: start3, startTimeOffsetInSeconds: 0, durationInSeconds: 1800, distanceInMeters: 4828, averageHeartRateInBeatsPerMinute: 140}]})});
   for (let i = 0; i < 12 && !n("SELECT COUNT(*) AS n FROM reviews r JOIN activities a ON a.id = r.activity_id WHERE a.ext_id = 'ga3'"); i++) await sleep(1000);
