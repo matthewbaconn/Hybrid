@@ -84,7 +84,16 @@ if (/demo/.test(location.hash) && !d.hq) {           // clearly labelled sample,
        ["graphics","n","","","5:41pm",0,""],["monday-email","n","","","Mon 11:12am",0,""],["scorecard","n","","","Mon 1:13pm",0,""],["friday-review","n","","","Fri 4:12pm",0,""]],
     tl:[["5:40am","audit","ok","All clear, 0 silent failures"],["5:22am","ceo-shift","ok","Ranked backlog"]]}};
 }
-const hq = d.hq || {};
+const hq = d.hq && typeof d.hq === "object" ? d.hq : {};
+// Dec 7 security fix: the #d= snapshot can be written by anyone who sends a link, and this page runs on the app's own
+// address. Every run row is reduced to plain strings, a known state and a number before anything is drawn.
+const num = (v, lo, hi, dflt) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt; };
+const txt = v => v == null ? "" : String(v).slice(0, 300);
+if (hq.r != null) hq.r = (Array.isArray(hq.r) ? hq.r : []).filter(Array.isArray).slice(0, 40).map(x => [txt(x[0]).slice(0, 40),
+  ["w","i","s","f","x","n","v","vb"].includes(x[1]) ? x[1] : "n", txt(x[2]), txt(x[3]), txt(x[4]), x[5] == null ? null : num(x[5], 0, 9999, 0), txt(x[6])]);
+hq.sk = Array.isArray(hq.sk) ? [num(hq.sk[0], 0, 31, 0), num(hq.sk[1], 1, 31, 7)] : undefined;
+hq.tl = Array.isArray(hq.tl) ? hq.tl.filter(Array.isArray).slice(0, 40) : undefined;
+if (!Array.isArray(d.wo)) d.wo = d.wo == null ? undefined : [];
 const STATE = {w:["Working","var(--amber)"], i:["Done · idle","var(--green)"], s:["Skipped","var(--blue)"], f:["Failed","var(--red)"], x:["Stuck","var(--red)"], n:["No runs logged yet","var(--grey)"], v:["On duty 24/7","var(--green)"], vb:["Needs attention","var(--red)"]};
 const PEOPLE = {
   "vesper":       ["Vesper","Chief of staff","V","Leadership"],
@@ -120,7 +129,7 @@ document.getElementById("pips").innerHTML = Array.from({length: sk[1]}, (_, i) =
 const count = s => desks.filter(x => s.includes(x[1])).length;
 const runs = (hq.r || []).reduce((a, x) => a + (x[5] || 0), 0);
 document.getElementById("chips").innerHTML = [["Working", count(["w"])], ["Idle", count(["i","s","v"])], ["Failed/stuck", count(["f","x","vb"])], ["Runs today", runs]]
-  .map(([l, n]) => `<span class="chip">${l} <b>${n}</b></span>`).join("");
+  .map(([l, n]) => `<span class="chip">${esc(l)} <b>${esc(n)}</b></span>`).join("");
 
 // floor
 const zones = {};
@@ -129,7 +138,7 @@ document.getElementById("floor").innerHTML = ["Leadership","Build","Growth","Ops
   `<div class="zone"><div class="zl">${z}</div><div class="floor">` + zones[z].map(i => {
     const [role, st, last, sum, next, n] = desks[i], p = PEOPLE[role] || [role, "", role.slice(0,2).toUpperCase()], s = STATE[st] || STATE.n;
     const line = sum || (st === "n" ? "Hasn't logged a run yet." : st === "w" ? "On it…" : "");
-    return `<div class="desk ${st}" data-i="${i}" style="--c:${s[1]}">
+    return `<div class="desk ${esc(st)}" data-i="${i}" style="--c:${esc(s[1])}">
       <div class="mon"><div class="led"></div><span>${esc(s[0])}${last ? " · " + esc(last) : ""}</span><span class="typing"><i></i><i></i><i></i></span></div>
       <div class="who"><div class="av">${esc(p[2])}</div><div><div class="nm">${esc(p[0])}</div><div class="rl">${esc(p[1])}</div></div></div>
       <div class="out">${esc(line)}</div>
