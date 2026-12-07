@@ -1,4 +1,4 @@
-# Mileset Health Shortcut (v2): build guide
+# "Apple Health to Mileset" Shortcut (v2): build guide
 
 The server side is live once this PR ships: `POST /api/apple/sync` (api/worker.js `appleSync`, parsing in
 api/apple_health.mjs, tests in tests/apple_v2.mjs). The Shortcut itself has to be built once on an iPhone and shared as
@@ -9,7 +9,7 @@ Shortcut's steps, so the screen only offers what works.
 **Why the setup code isn't baked into the link:** an iCloud Shortcut link is one shared file, the same for every member,
 so nothing per-member can live inside it. The closest thing, and what the app does: after "Add Shortcut", the member
 taps **Connect** in Mileset, which opens the Shortcut with a one-time setup code as its input
-(`shortcuts://run-shortcut?name=Mileset%20Health&input=text&text=msc_…`). The Shortcut trades the code for its own key on
+(`shortcuts://run-shortcut?name=Apple%20Health%20to%20Mileset&input=text&text=msc_…`). The Shortcut trades the code for its own key on
 that first run and keeps the key in a file, so the daily automation needs no input at all. Taps for the member: Add
 Shortcut, Connect, Allow, then the automation card.
 
@@ -36,7 +36,7 @@ One JSON post per run to `https://hybrid-api.hybridapp.workers.dev/api/apple/syn
 
 ## Build it (Shortcuts app, about 10 minutes)
 
-Name: **Mileset Health**. Settings (ⓘ): Show in Share Sheet off; Receive **Text** input; if there's no input, **Continue**.
+Name: **Apple Health to Mileset**. Settings (ⓘ): Show in Share Sheet off; Receive **Text** input; if there's no input, **Continue**.
 
 1. **Get File** from Shortcuts folder, path `Mileset/key.txt`, Error If Not Found **off** → variable `Key`.
 2. **If** Shortcut Input **has any value** → set variable `Code` to Shortcut Input, `Chunks` to the list `0, 30, 60`.

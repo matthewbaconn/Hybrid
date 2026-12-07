@@ -379,7 +379,7 @@ async function stravaConfirmDeauth(env, athleteId){
 const APPLE_CODE_MIN = 30;
 async function appleSync(env, req){
   const b = await body(req);
-  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Mileset Health Shortcut from Mileset > Apple Health.");
+  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
   const code = String(b.code || "").trim(), auth0 = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim(), key = String(b.key || auth0 || "").trim();
   let userId = null, newKey = null;
   if (code){
@@ -434,7 +434,7 @@ async function appleSync(env, req){
   await env.DB.prepare("UPDATE import_keys SET v2_last = ?, last_used = ?, last_err = ? WHERE user_id = ?").bind(t, t, err, userId).run();
   await logEvent(env, "health_apple_sync", !err, samples.length + " seen, " + newSamples + " new, " + workouts.length + " workouts, " + wNew + " new, " + wTwin + " already" + (skips.length ? ", " + Object.values(skipped).reduce((a, x) => a + x, 0) + " skipped" : ""));
   const nDays = Object.keys(saved).length;
-  const message = err ? err + " Update the Mileset Health Shortcut from Mileset > Apple Health."
+  const message = err ? err + " Update the Apple Health to Mileset Shortcut from Mileset > Apple Health."
     : !got ? "Synced. Apple Health had nothing new from the last " + APPLE_DAYS + " days."
     : "Synced " + nDays + " day" + (nDays === 1 ? "" : "s") + (wNew ? " and " + wNew + " workout" + (wNew === 1 ? "" : "s") : "") + " to Mileset.";
   return {ok: !err, message, ...(newKey ? {key: newKey} : {}), days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};

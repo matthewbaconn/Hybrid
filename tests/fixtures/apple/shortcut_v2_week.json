@@ -1,5 +1,5 @@
 {
-  "_about": "One run of the Mileset Health Shortcut v2, in the shape the build guide (docs/apple-health-shortcut.md) produces: parallel newline lists from Get Details of Health Samples, dates from Format Date (ISO 8601) with the phone's own offset, values with their units as Shortcuts prints them. @D0@ is today in the member's zone, @D1@ yesterday. Not a member's real data.",
+  "_about": "One run of the Apple Health to Mileset Shortcut v2, in the shape the build guide (docs/apple-health-shortcut.md) produces: parallel newline lists from Get Details of Health Samples, dates from Format Date (ISO 8601) with the phone's own offset, values with their units as Shortcuts prints them. @D0@ is today in the member's zone, @D1@ yesterday. Not a member's real data.",
   "v": 2,
   "tz": "America/New_York",
   "sleep": {

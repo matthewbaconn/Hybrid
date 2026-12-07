@@ -6348,11 +6348,11 @@ function healthStepsV1(){
    1. Workouts: Apple Watch runs reach Mileset through Strava. One tap connects Strava (skipped when it already is), then two
       picture steps turn on Strava's own Apple Health import. The status flips to "Apple Health connected" once a Strava
       workout recorded on an Apple Watch arrives (api/worker.js appleDevice).
-   2. Recovery (optional): the Mileset Health Shortcut sends the last 7 days of sleep, HRV and resting heart rate every run.
+   2. Recovery (optional): the Apple Health to Mileset Shortcut sends the last 7 days of sleep, HRV and resting heart rate every run.
       Add Shortcut, then Connect: Mileset opens it with a one-time setup code, so nothing is typed or pasted; tap Allow.
       Then one picture card for the daily automation. Until the new Shortcut's link is published (SHORTCUT2_URL), this
       path shows the current Shortcut's steps (healthStepsV1). */
-const SHORTCUT2_URL = "", SHORTCUT2_NAME = "Mileset Health";
+const SHORTCUT2_URL = "", SHORTCUT2_NAME = "Apple Health to Mileset";
 const APPLE_STALE_H = 48;
 const appleRecLast = () => healthLink && healthLink.on ? healthLink.last_used || null : null;
 const appleRecStale = () => { const l = appleRecLast(); return !!(l && Date.now() - Date.parse(l) > APPLE_STALE_H * 3600e3); };

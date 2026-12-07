@@ -106,12 +106,12 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
 { const {p, ctx, calls, errs} = await open({v2: true});
   const r = await txt(p, R);
   t(!!(await p.$(R + ' a[data-act="hkadd"][href="' + V2 + '"]')) && /Not added yet/.test(r), "v2: Add Shortcut is one button to the iCloud link");
-  t(["Shortcuts app", "Automation", "+", "Time of Day", "Daily", "Run Immediately", "Mileset Health"].every(x => r.includes(x)), "v2: one picture card for the daily automation, with Run Immediately", r);
+  t(["Shortcuts app", "Automation", "+", "Time of Day", "Daily", "Run Immediately", "Apple Health to Mileset"].every(x => r.includes(x)), "v2: one picture card for the daily automation, with Run Immediately", r);
   t(!/Copy my key|Text action|paste/i.test(r), "v2: nothing to copy or paste");
   await trapHref(p);
   await p.click(R + ' [data-act="ahconnect"]'); await p.waitForTimeout(700);
   const url = (await p.evaluate(() => window.__hrefs || []))[0] || "";
-  t(calls.includes("POST /api/apple/setup") && (url === "shortcuts://run-shortcut?name=Mileset%20Health&input=text&text=" + CODE), "Connect gets a one-time code and opens the Shortcut with it inside", url);
+  t(calls.includes("POST /api/apple/setup") && (url === "shortcuts://run-shortcut?name=Apple%20Health%20to%20Mileset&input=text&text=" + CODE), "Connect gets a one-time code and opens the Shortcut with it inside", url);
   await shot(p, "3-recovery-v2-setup");
   t(!errs.length, "no page errors", errs.join("; ")); await ctx.close(); }
 { const {p, ctx} = await open({v2: true, link: {on: true, v2: true, last_used: ago(2)}});
@@ -119,7 +119,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
   t(/Connected/.test(s) && /Last synced 2 h ago/.test(s) && !!(await p.$(R + ' [data-act="ahrun"]')), "v2 connected: last synced, with Sync now", s);
   await trapHref(p); await p.click(R + ' [data-act="ahrun"]'); await p.waitForTimeout(400);
   const url = (await p.evaluate(() => window.__hrefs || []))[0] || "";
-  t(url === "shortcuts://run-shortcut?name=Mileset%20Health", "Sync now runs the Shortcut (its key lives in the Shortcut)", url); await ctx.close(); }
+  t(url === "shortcuts://run-shortcut?name=Apple%20Health%20to%20Mileset", "Sync now runs the Shortcut (its key lives in the Shortcut)", url); await ctx.close(); }
 { const {p, ctx} = await open({v2: true, link: {on: true, v2: true, last_used: ago(50)}});
   const s = await txt(p, R + " .hstat");
   t(/No sync in 2 days/.test(s) && !!(await p.$(R + ' [data-act="ahfix"]')), "v2, 50 h quiet: No sync in 2 days, with Fix it", s); await ctx.close(); }
