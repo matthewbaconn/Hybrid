@@ -14,7 +14,7 @@ name: Deploy API
 on:
   push:
     branches: [main]
-    paths: ["api/**", "plan.js", ".github/workflows/api.yml"]   # the Worker bundles ../plan.js (Nov 16 fix)
+    paths: ["api/**", "plan.js", "units.js", ".github/workflows/api.yml"]   # the Worker bundles ../plan.js (Nov 16 fix) and ../units.js (Dec 7)
   workflow_dispatch:
     inputs:
       refresh_keys:
@@ -122,6 +122,14 @@ jobs:
           . ../put_key.sh
           printf '%s' "$SID" | put_key STRAVA_CLIENT_ID
           printf '%s' "$SSEC" | put_key STRAVA_CLIENT_SECRET
+
+      - name: Save the Meta Conversions API key (optional; api/meta_pixel.mjs)
+        env:
+          MCAPI: ${{ secrets.META_CAPI_TOKEN }}
+        run: |
+          if [ -z "$MCAPI" ]; then echo "::warning::META_CAPI_TOKEN not added yet. The server's copy of each sign-up to Meta stays off (the browser pixel still works)."; exit 0; fi
+          . ../put_key.sh
+          printf '%s' "$MCAPI" | put_key META_CAPI_TOKEN
 
       - name: Save the mailing address for email footers (optional; US CAN-SPAM)
         env:

@@ -1296,11 +1296,17 @@ function fuelTip(plan, s){
   return {before, during, after, gels, grams, minutes: m};
 }
 /* goal splits for race day: even pace */
-function raceSplits(plan){
+// units (Dec 7): metric members get km marks; rows keep miles in mi (for the time) and the mark as shown in label
+function raceSplits(plan, units){
   const p = plan.profile, r = RACES[p.goal]; if (!r || !r.mi || r.kind) return null;
-  const goal = p.goalSec || plan.pred[p.goal], pace = goal / r.mi;
+  const goal = p.goalSec || (plan.pred || {})[p.goal], pace = goal / r.mi;
+  if (units === "metric"){
+    const km = r.mi * 1.609344, end = Math.round(km * 10) / 10;
+    const kmarks = {"5k": [1, 2, 3, 4], "10k": [2, 4, 5, 6, 8], "half": [5, 10, 15, 20], "marathon": [5, 10, 15, 20, 21.1, 25, 30, 35, 40]}[p.goal];
+    return {goal, pace, unit: "km", rows: kmarks.map(k => ({mi: k / 1.609344, label: String(k), time: k / 1.609344 * pace})).concat([{mi: r.mi, label: String(end), time: goal}])};
+  }
   const marks = {"5k": [1, 2, 3, r.mi], "10k": [1, 2, 3, 4, 5, 6, r.mi], "half": [1, 3, 5, 8, 10, r.mi], "marathon": [5, 10, 13.1, 15, 20, r.mi]}[p.goal];
-  return {goal, pace, rows: marks.map(mi => ({mi: Math.round(mi * 100) / 100, time: mi * pace}))};
+  return {goal, pace, unit: "mi", rows: marks.map(mi => ({mi: Math.round(mi * 100) / 100, label: String(Math.round(mi * 100) / 100), time: mi * pace}))};
 }
 
 /* ---------- Garmin watch workouts (Training API V2) ----------
@@ -1407,7 +1413,16 @@ function gradePace(a){
   return pace - gap >= 3 ? {pace: Math.round(gap), actual: Math.round(pace), ftPerMi: Math.round(ftPerMi)} : null;
 }
 const mph = secPerMi => Math.round(3600 / secPerMi * 10) / 10;
-function garminWorkout(plan, s, offs, extra, date){
+// units (Dec 7): "metric" turns the step names, title and notes into km and min/km wording (HU.text). Distances and pace
+// targets are already meters and m/s, so the watch gets the same workout either way and shows it in its own units.
+function garminWorkout(plan, s, offs, extra, date, units){
+  const w = garminWorkout0(plan, s, offs, extra, date), HU = root.HU;
+  if (!w || units !== "metric" || !HU) return w;
+  const tx = v => typeof v === "string" ? HU.text(v, "metric") : v, fix = st => { st.description = tx(st.description); if (st.steps) st.steps.forEach(fix); };
+  w.workoutName = tx(w.workoutName).slice(0, 80); w.description = tx(w.description).slice(0, 1024);
+  w.segments.forEach(g => g.steps.forEach(fix)); return w;
+}
+function garminWorkout0(plan, s, offs, extra, date){
   if (!s || s.type === "lift" || s.type === "walk" || (s.type === "race" && s.multi)) return null;
   const P = plan.P, off = offs || {};
   const steps0 = extra ? withExtraRep(s.steps || []) : (s.steps || []);
