@@ -4,6 +4,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
+import { pixelId, pixelTag, capiReady, capiSignupEvent, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
@@ -11,7 +12,7 @@ import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
-import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch } from "./devices.mjs";
+import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 const HP = globalThis.HP;
 const HU = globalThis.HU;   // units (Dec 7): stored numbers stay imperial; HU writes them in the member's units
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -239,6 +240,35 @@ async function analyze(env, user, b){
 const STRAVA = "https://www.strava.com";
 const TYPE_MAP = t => /Run/.test(t) ? "run" : /Ride|Cycl|Bike/.test(t) ? "bike" : /Swim/.test(t) ? "swim" : /Weight|Workout|Crossfit|HIIT|Strength/.test(t) ? "lift" : "other";
 function appUrl(env, q, ret){ return (ret || appHome(env)) + "?strava=" + q + "#today"; }
+/* Strava waitlist (Dec 6, 2026, Matthew). Strava caps this app at STRAVA_CAP connected athletes (10, wrangler.toml). A member
+   who connects while it is full is added to strava_waitlist; when linked < cap the cron pushes the first (cap - linked)
+   once, and /api/me tells the app to show Connect again. Strava still needs the member's own tap to authorize. */
+const stravaCap = env => Math.max(1, parseInt(env.STRAVA_CAP, 10) || 10);
+const stravaLinked = async env => (await env.DB.prepare("SELECT COUNT(*) AS n FROM strava_links").first()).n;
+async function stravaWait(env, userId){   // null when the member is not on the list
+  const me = await env.DB.prepare("SELECT created FROM strava_waitlist WHERE user_id = ?").bind(userId).first();
+  if (!me) return null;
+  const pos = (await env.DB.prepare("SELECT COUNT(*) AS n FROM strava_waitlist WHERE created < ? OR (created = ? AND user_id <= ?)").bind(me.created, me.created, userId).first()).n;
+  const free = stravaCap(env) - await stravaLinked(env);
+  return {position: pos, open: free > 0 && pos <= free};
+}
+// 15-minute cron: one push per member whose spot is open, at most once in 48 hours, 8 am to 9 pm their time. Counts only in the log.
+async function stravaWaitNudges(env){
+  const free = stravaCap(env) - await stravaLinked(env);
+  if (free <= 0) return;
+  const rows = (await env.DB.prepare("SELECT w.user_id FROM strava_waitlist w ORDER BY w.created, w.user_id LIMIT ?").bind(free).all()).results;
+  let sent = 0, tried = 0;
+  for (const {user_id} of rows){
+    const L = localNow((await settingsOf(env, user_id)).tz);
+    if (L.hm < "08:00" || L.hm >= "21:00") continue;
+    if (!(await env.DB.prepare("SELECT 1 FROM push_subs WHERE user_id = ?").bind(user_id).first())) continue;   // no phone to tell: the app shows the spot when they open it
+    const claim = await env.DB.prepare("UPDATE strava_waitlist SET notified = ? WHERE user_id = ? AND (notified IS NULL OR notified < ?)").bind(now(), user_id, new Date(Date.now() - 48 * 3600e3).toISOString()).run();
+    if (!claim.meta.changes) continue;
+    tried++;
+    if ((await pushTo(env, user_id, {title: "A Strava spot just opened for you", body: "Tap to connect Strava. It takes one tap.", tag: "strava-spot", url: "./?strava=spot#today"})) > 0) sent++;
+  }
+  if (tried) await logEvent(env, "strava_wait", sent > 0, free + " open, " + tried + " sent");
+}
 // the app's address the person started from, so sign-ins send them back to the same place (old github.io or the new domain)
 function retFor(req){ return returnFor(req.headers.get("Origin") || ""); }
 /* ---------- the website and the app, served from GitHub Pages ----------
@@ -274,7 +304,9 @@ async function site(req, host, env, ctx){
   pageHeaders(h, {embed});
   if (!embed && env && ctx){ const seen = countView(env, ctx, req, host, u, r); if (seen) h.append("Set-Cookie", seen); }
   // Dec 1: Microsoft Clarity on the public website only, off while CLARITY_ID is empty, never for our own browsers (api/clarity.mjs)
-  const tag = embed ? "" : clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)});
+  const tag = embed ? "" : clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)}) +
+    // Dec 7: plus the Meta Pixel base code (init + one PageView), same rules, no personal data (api/meta_pixel.mjs)
+    pixelTag({id: pixelId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req), embed, country: (req.cf || {}).country});
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
 }
@@ -832,6 +864,12 @@ async function deviceSync(env, userId, provider, ctx, days){
     await logEvent(env, "device_sync", false, provider + " " + devCode(e));
     throw new HttpError(502, "Couldn't reach " + d.name + " right now.");
   }
+  return deviceSave(env, userId, provider, out, from, L, ctx);
+}
+/* Saves what a device brought in: the same path for a scheduled sync and for a Wahoo webhook (Dec 7). from: the earliest
+   day in out, so the twin check sees the rows already here around it. */
+async function deviceSave(env, userId, provider, out, from, L, ctx){
+  const t = now();
   // days: sleep, resting heart rate, HRV, sleep score, recovery
   const ops = [];
   for (const x of out.days || []) ops.push(...healthOps(env, userId, x.date, {sleep_h: x.sleep_h, rhr: x.rhr, hrv: x.hrv, sleep_score: x.sleep_score, recovery: x.recovery}, provider));
@@ -877,6 +915,33 @@ async function deviceForget(env, userId, provider, tell){
     env.DB.prepare("UPDATE health_daily SET sleep_h = NULL, rhr = NULL, hrv = NULL, sleep_score = NULL, recovery = NULL, source = CASE WHEN bb IS NOT NULL OR stress IS NOT NULL THEN 'garmin' ELSE 'apple' END, updated = ? WHERE user_id = ? AND source = ?").bind(now(), userId, provider),
     env.DB.prepare("DELETE FROM health_nights WHERE user_id = ? AND source = ?").bind(userId, provider)]);
   await logEvent(env, "device_disconnect", true, provider);
+}
+
+/* ---------- Wahoo webhook (Dec 7, 2026) ----------
+   Wahoo posts to <worker>/api/wahoo/webhook when a member finishes a workout (needs the offline_data scope). Per Wahoo's
+   Cloud API docs the post carries the webhook_token set in Wahoo's developer portal; anything without it is ignored. The
+   post only says which workout: its numbers are read back from Wahoo with the member's own token (GET /v1/workouts/:id),
+   then saved through deviceSave, the same path as every scheduled sync, so a workout already here from Garmin is skipped
+   and a Strava copy of the same ride ends up as one workout. Wahoo retries anything that doesn't get a 200, and can send the
+   same workout twice; the save is keyed on the Wahoo workout id, so a repeat changes nothing. Only counts and status
+   codes go in the event log: never the member, Wahoo's ids or a token. tests/wahoo.mjs */
+async function wahooHook(env, wahooUserId, workoutId, ctx){
+  const link = await env.DB.prepare("SELECT * FROM device_links WHERE provider = 'wahoo' AND ext_user_id = ?").bind(wahooUserId).first();
+  if (!link){ await logEvent(env, "wahoo_webhook", true, "user not found"); return; }
+  const userId = link.user_id, tz = (await settingsOf(env, userId)).tz, L = localNow(tz);
+  const tok = await deviceToken(env, link), get = deviceGetter(env, "wahoo", tok), base = baseOf(env, "wahoo");
+  let w;
+  try {
+    w = await get(base + "/v1/workouts/" + workoutId);
+    if (w && !w.workout_summary) w.workout_summary = await get(base + "/v1/workouts/" + workoutId + "/workout_summary");
+  } catch(e){
+    if (/^auth/.test(String(e && e.message))) await env.DB.prepare("UPDATE device_links SET status = 'reconnect' WHERE user_id = ? AND provider = 'wahoo'").bind(userId).run();
+    await logEvent(env, "wahoo_webhook", false, "pull " + devCode(e)); return;
+  }
+  const a = wahooAct(w, tz);
+  if (!a){ await logEvent(env, "wahoo_webhook", true, "activity not found"); return; }
+  const r = await deviceSave(env, userId, "wahoo", {acts: [a], days: []}, a.date, L, ctx);
+  await logEvent(env, "wahoo_webhook", true, r.fresh ? "1 new" : "0 new");
 }
 
 /* ---------- each person's data, in their own time zone ---------- */
@@ -1462,6 +1527,7 @@ async function cron(env, ctx){
   await weeklyAuto(env).catch(e => logEvent(env, "weekly_auto", false, "cron " + errName(e)));
   await day7Nudges(env).catch(e => logEvent(env, "nudge_mail", false, "cron " + errName(e)));
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + errName(e)));
+  await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + errName(e)));
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + errName(e)));
   // HQ mailbox housekeeping: commands and confirmations are kept six hours (the latest "state" row stays). Dec 4: two days
   // was too long. Normal use is about 100 rows an hour per kind, so the box hit its 2,000 ceiling within a day and every
@@ -1563,13 +1629,50 @@ async function foundingLeft(env){
    again from another domain. Email links and images point straight at app.milesetapp.com (no redirects).
    Returns Resend's response, or null on a network error. */
 const MAIL_NEW = "Mileset <hello@milesetapp.com>";
+const resendUrl = (env, batch) => (env.RESEND_URL || "https://api.resend.com/emails").replace(/\/emails$/, batch ? "/emails/batch" : "/emails");
 async function sendMail(env, payload, batch = false){
-  const url = (env.RESEND_URL || "https://api.resend.com/emails").replace(/\/emails$/, batch ? "/emails/batch" : "/emails");
+  const url = resendUrl(env, batch);
   const from = env.MAIL_FROM_NEW || MAIL_NEW;
+  const items = (batch ? payload : [payload]).map(withMessageId);   // Dec 7: each email gets its own Message-ID for its copy to thread on
   const r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
-    body: JSON.stringify(batch ? payload.map(m => ({from, ...m})) : {from, ...payload})}).catch(() => null);
-  if (!r || !r.ok) console.log("mail: send from " + from + " failed (" + (r ? r.status : "net") + "), not retrying from another sender");
+    body: JSON.stringify(batch ? items.map(m => ({from, ...m})) : {from, ...items[0]})}).catch(() => null);
+  if (!r || !r.ok){ console.log("mail: send from " + from + " failed (" + (r ? r.status : "net") + "), not retrying from another sender"); return r; }
+  await sendCopies(env, items).catch(() => {});   // only after Resend took the real email; never throws, never resends it
   return r;
+}
+/* Sent copies (Matthew, Dec 7, 2026: "every email Mileset sends through Resend leaves a readable copy we can check later").
+   After Resend accepts an email, one copy goes to milesetapp@gmail.com from hello@milesetapp.com with the same subject and
+   body, X-Mileset-Copy: 1, the original recipient in X-Mileset-To, and In-Reply-To/References set to the original's
+   Message-ID so Gmail threads it. A failed copy is logged as copy_failed and nothing else happens: the real email is never
+   sent again or held up. The member's one-click List-Unsubscribe header is left off the copy so Gmail's unsubscribe button
+   in our inbox can't unsubscribe the member. Email to milesetapp@gmail.com itself gets no copy. tests/sent_copy.mjs */
+const COPY_TO = "milesetapp@gmail.com";
+function withMessageId(m){
+  const h = {...(m.headers || {})};
+  if (!Object.keys(h).some(k => k.toLowerCase() === "message-id")) h["Message-ID"] = "<" + crypto.randomUUID() + "@milesetapp.com>";
+  return {...m, headers: h};
+}
+function copyOf(env, m){
+  const to = [].concat(m.to || []).map(String);
+  if (!to.length || to.every(a => a.trim().toLowerCase() === COPY_TO)) return null;
+  const id = Object.entries(m.headers || {}).find(([k]) => k.toLowerCase() === "message-id")[1];
+  const c = {from: env.MAIL_FROM_NEW || MAIL_NEW, to: [COPY_TO], subject: m.subject,
+    headers: {"X-Mileset-Copy": "1", "X-Mileset-To": to.join(", "), "In-Reply-To": id, "References": id},
+    tags: [{name: "category", value: "sent_copy"}]};
+  if (m.text != null) c.text = m.text;
+  if (m.html != null) c.html = m.html;
+  return c;
+}
+async function sendCopies(env, items){
+  const copies = items.map(m => copyOf(env, m)).filter(Boolean);
+  if (!copies.length) return;
+  const many = copies.length > 1, url = resendUrl(env, many);
+  let r = null;
+  try {
+    r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify(many ? copies : copies[0]), signal: AbortSignal.timeout(8000)});
+  } catch(e){ r = null; }
+  if (!r || !r.ok) await logEvent(env, "copy_failed", false, r ? "HTTP " + r.status : "net");
 }
 /* every member email opens with the current Mileset mark (stroked bolt, Nov 14 brand) and the MILESET wordmark, like the app header.
    Nov 30: it still showed the old solid-bolt picture from before the rename; tests/brand.mjs now fails on any retired logo. */
@@ -2012,6 +2115,13 @@ async function route(req, env, path, ctx){
       const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
       ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
       if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
+      // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
+      // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
+      const px = b.px && typeof b.px === "object" ? b.px : null;
+      if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
+        const ev = capiSignupEvent({eid: px.eid, fbc: px.fbc, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000});
+        if (ev) ctx.waitUntil(sendCapi(env, ev).then(r => logEvent(env, "meta_capi", r.ok, r.code)));
+      }
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }
@@ -2093,11 +2203,12 @@ async function route(req, env, path, ctx){
     const r = await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/token", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET, code: q.get("code"), grant_type: "authorization_code"})});
     const j = await r.json().catch(() => ({}));
-    if (!r.ok){ console.log("strava token error", r.status, JSON.stringify(j).slice(0, 300)); return go(/limit|exceed/i.test(JSON.stringify(j)) || r.status === 403 ? "limit" : "failed"); }
+    if (!r.ok){ console.log("strava token error", r.status, JSON.stringify(j).slice(0, 300)); const full = /limit|exceed/i.test(JSON.stringify(j)) || r.status === 403; if (full) await env.DB.prepare("INSERT OR IGNORE INTO strava_waitlist (user_id, created) VALUES (?, ?)").bind(row.user_id, now()).run(); return go(full ? "limit" : "failed"); }
     const a = j.athlete || {};
     await env.DB.prepare("INSERT INTO strava_links (user_id, athlete_id, athlete_name, access_token, refresh_token, expires_at, last_sync) VALUES (?, ?, ?, ?, ?, ?, NULL) " +
       "ON CONFLICT (user_id) DO UPDATE SET athlete_id = excluded.athlete_id, athlete_name = excluded.athlete_name, access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at")
       .bind(row.user_id, String(a.id || ""), ((a.firstname || "") + " " + (a.lastname || "")).trim().slice(0, 60), await seal(env, j.access_token), await seal(env, j.refresh_token), j.expires_at).run();
+    await env.DB.prepare("DELETE FROM strava_waitlist WHERE user_id = ?").bind(row.user_id).run().catch(() => {});
     return go("connected");
   }
   if ((M === "GET" || M === "POST") && path === "/api/import"){
@@ -2168,6 +2279,19 @@ async function route(req, env, path, ctx){
       }
       return {ok: true};
     }
+  }
+  if (M === "POST" && path === "/api/wahoo/webhook"){
+    // no token configured: the webhook is off. A wrong or missing token gets a 403 and nothing else happens.
+    const ev = await body(req).catch(() => ({}));
+    if (!env.WAHOO_WEBHOOK_TOKEN || !deviceAvailable(env, "wahoo") || !safeEqual(String((ev && ev.webhook_token) || ""), env.WAHOO_WEBHOOK_TOKEN)){
+      ctx.waitUntil(logEvent(env, "wahoo_webhook", false, "bad token"));
+      throw new HttpError(403, "Bad token.");
+    }
+    const ws = ev.workout_summary || {}, wid = String((ws.workout && ws.workout.id) ?? ""), uid = String((ev.user && ev.user.id) ?? "");
+    if (ev.event_type === "workout_summary" && /^\d{1,15}$/.test(wid) && /^\d{1,15}$/.test(uid))
+      ctx.waitUntil(wahooHook(env, uid, wid, ctx).catch(e => logEvent(env, "wahoo_webhook", false, devCode(e))));
+    else ctx.waitUntil(logEvent(env, "wahoo_webhook", true, "ignored"));
+    return {ok: true};   // a 200 straight away: Wahoo retries anything else for three days
   }
   if (M === "POST" && path === "/api/login"){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
@@ -2521,14 +2645,16 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT provider, last_sync, status FROM device_links WHERE user_id = ?").bind(user.id)
     ]);
     const prof = p.results[0] ? JSON.parse(p.results[0].data) : null;
+    const sWait = await stravaWait(env, user.id).catch(() => null);
     const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
     const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null},
+      ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
         workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : null)) : null},
-      devices: deviceList(env, dl.results),
+      devices: deviceList(env, dl.results, owner),
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
       owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used} : {on: false}};
@@ -2811,6 +2937,7 @@ async function route(req, env, path, ctx){
     if (devRt[2] === "disconnect"){ await deviceForget(env, user.id, id, true); return {ok: true}; }
     if (!deviceAvailable(env, id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
     if (devRt[2] === "start"){
+      if (!deviceOpen(env, id, (await ownerId(env)) === user.id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
       await limit(env, "devstart:" + user.id);
       const st = rand(16);
       await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret, provider) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), retFor(req), id).run();
@@ -3042,7 +3169,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));

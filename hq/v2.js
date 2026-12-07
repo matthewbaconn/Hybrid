@@ -246,6 +246,22 @@ function vSocial(){ const L = social(), mx = k => Math.max(1, ...L.map(c => c[k]
     <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div>
     <button class="btn small gap" data-gosoc="1">See followers and posts</button></section>`; }
 
+// Meta Pixel (Dec 7, 2026, Matthew: "Should we add something to the hq so we can see the pixels?"). From /api/hq-state
+// meta_pixel (api/meta_pixel.mjs metaBlock): counts only, never a member.
+const PX_EV = {PageView: "Page views", CompleteRegistration: "Sign-ups"};
+function vPixel(){ const P = M.hs && M.hs.meta_pixel;
+  let h = `<section class="card" id="pixel"><h2>Meta Pixel</h2><p class="sub">Tells Meta when someone opens the site and when they sign up, so ads find more people like them. Never names or emails; off in Europe and the UK.</p>`;
+  if (!P) return h + empty(M.hs ? "The server hasn't reported the pixel yet." : "Waiting for the live numbers.") + `</section>`;
+  const sv = P.server || {}, d7 = P.meta_d7, link = /^https:\/\/business\.facebook\.com\//.test(P.events_manager || "") ? P.events_manager : "";
+  h += `<div class="miss"><p class="sm">Website and sign-up screens <span class="pill" data-h="${P.website_on ? "ok" : "off"}">${P.website_on ? "On" : "Off"}</span></p>
+    <p class="sm">Server copy of each sign-up <span class="pill" data-h="${P.server_on ? (sv.failed_24h ? "warn" : "ok") : "off"}">${P.server_on ? (sv.failed_24h ? "Some failed" : "On") : "Off: needs its key"}</span></p></div>`;
+  h += `<div class="kv"><div><span>Sign-ups sent by the server</span><b class="num">${esc(sv.sent_24h || 0)}</b><span>last 24 hours</span></div><div><span>Last 7 days</span><b class="num">${esc(sv.sent_7d || 0)}</b><span>${sv.failed_7d ? esc(sv.failed_7d) + " failed" : "none failed"}</span></div></div>`;
+  if (sv.last_fail) h += `<p class="xs mut" style="margin:6px 0 0">Last failure ${esc(ago(sv.last_fail.at))}: ${esc(sv.last_fail.code || "error")}.</p>`;
+  h += d7 ? `<h3>What Meta counted, last 7 days</h3><table><tbody>${Object.keys(d7).sort((a, b) => (PX_EV[b] ? 1 : 0) - (PX_EV[a] ? 1 : 0) || d7[b] - d7[a]).map(k => `<tr><td>${esc(PX_EV[k] || k)}</td><td class="num">${esc(d7[k])}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="xs mut" style="margin:8px 0 0">${P.server_on ? "Meta's own totals aren't readable with this key (" + esc(P.meta_why || "no answer") + ")." : "Meta's own totals show here once the server copy's key is added."} Events Manager always has them.</p>`;
+  if (link) h += `<a class="btn small gap" href="${esc(link)}" target="_blank" rel="noopener">Open in Events Manager</a>`;
+  return h + `</section>`; }
+
 function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, heldFail = M.gate.filter(it => it.kind === "pr" && S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
   if (f.length) parts.push("the " + f.slice(0, 2).map(r => "“" + words(r.name) + "”").join(" and ") + " check" + (f.length > 1 ? "s" : "") + " failed on the live app");
   if (heldFail) parts.push(heldFail + " change" + (heldFail > 1 ? "s" : "") + " waiting for you " + (heldFail > 1 ? "have" : "has") + " failing checks");
@@ -376,7 +392,7 @@ function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting
   social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
 // Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
 // list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
-function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${apvLive() ? "" : vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
+function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${apvLive() ? "" : vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}${vPixel()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;

@@ -4,7 +4,7 @@
 
 - App: https://app.milesetapp.com/ (runs in the browser on any phone; add it to your Home Screen)
 - Founding 100: the first 100 members before Jan 1, 2027 get Mileset free for life, including anything paid that gets added later.
-- Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; the next 7 days of workouts go to the watch), Strava, Apple Health (sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut; Apple Watch comes in this way), Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery). Polar, Suunto and Wahoo are coming soon. COROS and Zwift can come in through Strava.
+- Connects to Garmin (workouts, sleep, HRV, resting heart rate and stress in; the next 7 days of workouts go to the watch), Strava, Apple Health (sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut; Apple Watch comes in this way), Oura and WHOOP (workouts, sleep, resting heart rate, HRV and recovery), and Wahoo (rides and runs from Wahoo bike computers, trainers and watches). Polar and Suunto are coming soon. COROS and Zwift can come in through Strava.
 - The app has five tabs: Plan, Food, Today, Progress and Activities. The Food tab shows what you've eaten, calories and macros left, your last 7 days and what today's training adds, with one Add food button (photo, describe it, barcode, recent foods or numbers).
 - If you wear two sleep trackers, you pick which one Mileset uses for sleep and recovery.
 
