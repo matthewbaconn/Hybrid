@@ -8,7 +8,7 @@ import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
-import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW } from "./domains.mjs";
+import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch } from "./devices.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -214,7 +214,7 @@ async function site(req, host, env, ctx){
   if (cnt === "off" || cnt === "on") return ownSwitch(host, u, cnt === "off");
   if (me === "1" || me === "0") return ownSwitch(host, u, me === "1");   // Dec 6: the "this is me" link milesetapp.com/?me=1 (?me=0 undoes it)
   if (/^\/(\.claude|\.github|CLAUDE(\.local)?\.md|api\/|tests\/|mail\/)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
-  const shared = /^\/(brand\/|privacy\.html$|icon-|apple-touch-icon)/.test(u.pathname);
+  const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
   const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
   const r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
   const h = new Headers(r.headers);
@@ -1521,7 +1521,8 @@ async function day7Nudges(env){
 /* first-workout reminder (B7, Matthew approved Nov 15: "Let's do 1"; member contact policy): once per member ever,
    12+ hours after they signed up (Nov 28, was 3+ days), once their plan has been unchanged for 2 hours (was a day) (Nov 18: 7 of 12 plan holders had changed
    their plan in the last 3 days, and each change used to restart the 3-day wait) and has had sessions since, when they have never checked off a
-   workout and nothing has synced. One push if they turned notifications on, otherwise one email (never to unsubscribed,
+   workout and nothing has synced. One push if they turned notifications on (the email instead if that push reaches no
+   phone, Dec 6), otherwise one email (never to unsubscribed,
    test or owner accounts, never within 48 h of another email). 9 am-7 pm their time. Uses the plan only, never Strava data. */
 async function firstWorkoutNudges(env){
   const t = Date.now(), iso = d => new Date(t - d * 864e5).toISOString();
@@ -1544,17 +1545,19 @@ async function firstWorkoutNudges(env){
     if (!next) continue;
     const when = next.k === 0 ? "Today" : next.k === 1 ? "Tomorrow" : HP.DAYF[HP.dow(next.dt)];
     const push = await env.DB.prepare("SELECT 1 FROM push_subs WHERE user_id = ?").bind(u.id).first();
-    if (!push){
-      if (u.no_mail || bulk || !env.RESEND_API_KEY) continue;
-      const near = await env.DB.prepare("SELECT 1 FROM lifecycle_mail WHERE user_id = ? AND sent_at > ?").bind(u.id, iso(2)).first();
-      if (near) continue;
-    }
+    // the email checks run before the claim below (the claim is itself a lifecycle_mail row inside the 48 hours)
+    let mail = !u.no_mail && !bulk && !!env.RESEND_API_KEY;
+    if (mail && await env.DB.prepare("SELECT 1 FROM lifecycle_mail WHERE user_id = ? AND sent_at > ?").bind(u.id, iso(2)).first()) mail = false;
+    if (!push && !mail) continue;
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO lifecycle_mail (user_id, kind, sent_at) VALUES (?, 'first_workout', ?)").bind(u.id, now()).run();
     if (!claim.meta.changes) continue;   // already sent once
-    const ok = push ? (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout"})) > 0
-      : await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
+    // Dec 6: a push that reached no phone (an expired or refused subscription) falls back to the email, under the same
+    // no_mail and 48-hour rules. It used to be recorded and the once-ever reminder was lost.
+    let ok = !!push && (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout"})) > 0;
+    const via = ok ? "push" : !mail ? "push failed, mail skipped" : push ? "push failed, mail" : "mail";
+    if (!ok && mail) ok = await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
     await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = 'first_workout'").bind(ok ? 1 : 0, u.id).run();
-    await logEvent(env, "first_workout", ok, push ? "push" : "mail");
+    await logEvent(env, "first_workout", ok, via);
   }
 }
 async function firstWorkoutMail(env, id, name, email, when, title){
@@ -1848,6 +1851,32 @@ async function foodMcp(req, env, key){
   if (Array.isArray(m)){ const out = (await Promise.all(m.map(one))).filter(Boolean); return out.length ? new Response(JSON.stringify(out), {headers: H}) : new Response(null, {status: 202}); }
   const out = await one(m); return out ? new Response(JSON.stringify(out), {headers: H}) : new Response(null, {status: 202});
 }
+/* ---------- Live calendar link (Dec 6, 2026) ----------
+   Matthew: "every member's planned workouts show in Apple Calendar, Google Calendar and Outlook and keep updating when
+   the plan changes". Each member who turns it on gets one private link, /api/cal/<token>.ics (cal_tokens, migration 0049).
+   The token is the only key: 24 random bytes (192 bits), base64url. It is never logged (errors log /api/cal/:id only).
+   An unknown, reset or turned-off token gets a bare 404. The calendar holds only that member's own planned workouts,
+   from 7 days ago to 8 weeks ahead, built with the same plan the app shows (loadUser + HP.calIcs in plan.js). */
+const CAL_RE = /^[A-Za-z0-9_-]{32}$/;
+const calToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const calLink = (env, token) => API_BASE(env) + "/api/cal/" + token + ".ics";
+async function calFeed(env, token){
+  const none = () => new Response("Not found", {status: 404, headers: {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
+  if (!CAL_RE.test(token)) return none();
+  // at most 10 fetches a minute per link (calendar apps check every few hours); keyed by the link, never logged
+  if (env.LIMITER && !(await env.LIMITER.limit({key: "cal:" + token})).success) return new Response("Too many requests", {status: 429, headers: {"Retry-After": "60", "Cache-Control": "no-store"}});
+  const row = await env.DB.prepare("SELECT user_id FROM cal_tokens WHERE token = ?").bind(token).first();
+  if (!row) return none();
+  const st = await settingsOf(env, row.user_id), today = localNow(st.tz).date;
+  const U = await loadUser(env, row.user_id, today);
+  // each workout at the member's usual run time (Settings > Running; 7 AM until they change it, as the app shows it).
+  // Every saved settings row carries a run time (the defaults are saved with it), so all-day events are only the fallback.
+  // an absolute link: a calendar app has no app address of its own (pushes stay relative, tests/domain_mail.mjs)
+  const todayLink = (env.APP_URL || "https://app.milesetapp.com/") + "#today";
+  const c = U && U.plan ? HP.calIcs(U.plan, {from: HP.addDays(today, -7), days: 7 + 56, time: st.run_time || null, tz: st.tz, uid: "plan-", name: "Mileset", refresh: true, alarm: 30, url: todayLink})
+    : HP.calIcs({weeks: []}, {from: today, days: 0, name: "Mileset", refresh: true});
+  return new Response(c.text, {headers: {"Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="mileset.ics"', "Cache-Control": "private, max-age=1800", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"}});
+}
 async function route(req, env, path, ctx){
   const M = req.method;
   if (M === "GET" && path === "/api/health") return {ok: true};
@@ -2138,6 +2167,7 @@ async function route(req, env, path, ctx){
     if (!st) throw new HttpError(404, "No HQ here.");
     return st; }
   if ((M === "GET" || M === "POST") && path.startsWith("/api/weekly/")) return await weeklyPage(req, env, path.slice(12));
+  { const mc = (M === "GET" || M === "HEAD") && path.match(/^\/api\/cal\/([^/]+)\.ics$/); if (mc) return await calFeed(env, mc[1]); }
   if (path === "/api/unsubscribe"){
     const q = new URL(req.url).searchParams, uid = String(q.get("u") || ""), sig = String(q.get("s") || "");
     const ok = /^[a-f0-9]{8,64}$/.test(uid) && env.RESEND_API_KEY && safeEqual(sig, await mailSig(env, uid));
@@ -2336,6 +2366,22 @@ async function route(req, env, path, ctx){
   if (M === "DELETE" && mr){
     if (await ownerId(env) !== user.id) throw new HttpError(403, "Not allowed.");
     await env.DB.prepare("DELETE FROM reports WHERE id = ?").bind(mr[1]).run(); return {ok: true};
+  }
+  // the member's live calendar link: create (or return the one they have), reset (new link, old one stops), turn off
+  if (M === "GET" && path === "/api/cal/token"){
+    const have = await env.DB.prepare("SELECT token FROM cal_tokens WHERE user_id = ?").bind(user.id).first();
+    return have ? {on: true, url: calLink(env, have.token)} : {on: false};
+  }
+  if (path === "/api/cal/token" || path === "/api/cal/reset"){
+    if (M === "DELETE" && path === "/api/cal/token"){ const r = await env.DB.prepare("DELETE FROM cal_tokens WHERE user_id = ?").bind(user.id).run(); if (r.meta.changes) await logEvent(env, "cal_link", true, "off"); return {ok: true, on: false}; }
+    if (M !== "POST") throw new HttpError(405, "Not allowed.");
+    await limit(env, "calt:" + user.id);
+    const have = await env.DB.prepare("SELECT token FROM cal_tokens WHERE user_id = ?").bind(user.id).first();
+    let token = have && path === "/api/cal/token" ? have.token : null;
+    if (!token){ token = calToken();
+      await env.DB.prepare("INSERT INTO cal_tokens (user_id, token, created_at) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET token = excluded.token, created_at = excluded.created_at").bind(user.id, token, now()).run();
+      await logEvent(env, "cal_link", true, path === "/api/cal/reset" ? "reset" : "on"); }
+    return {ok: true, on: true, url: calLink(env, token)};
   }
   if (M === "POST" && path === "/api/logout"){
     const t = (req.headers.get("Authorization") || "").slice(7);
@@ -2884,7 +2930,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
