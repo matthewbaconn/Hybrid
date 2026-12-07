@@ -117,6 +117,8 @@ async function run(name, ctxOpt, phone){
     server: {cron_last_ok: iso(30), events_24h: [{kind: "push", ok: 12, failed: 0}, {kind: "weekly_email", ok: 1, failed: 0}]},
     vesper: {relay_last_seen: iso(telAge / 60), office_at: iso(1), tel: {id: 9, at: iso(telAge / 60), ...seal(tel(), "mileset-hq-tel-v1")}, state: {id: 8, at: iso(1), ...seal(PRIV, "mileset-hq-v1")}},
     github: {ok: true, pulls: PULLS, runs: RUNS},
+    meta_pixel: {pixel_id: "2638138973279384", website_on: true, server_on: true, server: {sent_24h: 3, failed_24h: 0, sent_7d: 11, failed_7d: 1, last_ok: new Date().toISOString(), last_fail: {at: new Date(Date.now() - 2 * 864e5).toISOString(), code: "http 400"}},
+      meta_d7: {PageView: 412, CompleteRegistration: 12}, meta_why: null, events_manager: "https://business.facebook.com/events_manager2/list/dataset/2638138973279384/overview"},
     not_connected: [{key: "claude_usage", what: "Claude Ultra usage", why: "no live source reaches HQ yet"}, {key: "mrr", what: "MRR", why: "pricing isn't live"}, {key: "meta_ads", what: "Meta Ads", why: "no server access yet"}]}; };
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
   const json = (route, obj, status = 200) => route.fulfill({status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(obj)});
@@ -215,6 +217,13 @@ async function run(name, ctxOpt, phone){
   check(vals.length === 30 && vals.every(v => /^\$\d+\.\d\d$/.test(v)) && vals[29] === "$1.13", T("every bar in the spend chart shows its own number (last day " + vals[29] + ")"));
   check(!/\d{4}-\d\d-\d\d/.test(await txt("#money .axis")), T("chart dates read like Nov 29, not 2026-11-29"));
   check(/GitHub Actions minutes/.test(mo) && /2,000/.test(mo) && /Not connected yet/.test(mo) && /MRR/.test(mo), T("Money & Burn: Actions minutes vs 2,000 and MRR say not connected yet, never a made-up number"));
+  // Dec 7: the Meta Pixel card (api/meta_pixel.mjs metaBlock), counts only
+  { const px = await txt("#pixel");
+    check(/Meta Pixel/.test(px) && /Website and sign-up screens\s*On/.test(px) && /Server copy of each sign-up\s*On/.test(px), T("Meta Pixel card says the website pixel and the server copy are on"));
+    check(/Sign-ups sent by the server\s*3/.test(px) && /11/.test(px) && /1 failed/.test(px) && /http 400/.test(px), T("Meta Pixel card shows sign-ups sent, failures and the last error code"));
+    check(/Page views\s*412/.test(px) && /Sign-ups\s*12/.test(px), T("Meta Pixel card shows Meta's own 7-day totals"));
+    check(await page.evaluate(() => { const a = document.querySelector("#pixel a"); return !!a && a.href.startsWith("https://business.facebook.com/events_manager2/") && a.target === "_blank" && /noopener/.test(a.rel); }), T("Meta Pixel card links Events Manager in a new tab"));
+    if (SHOTS) await page.locator("#pixel").screenshot({path: `${SHOTS}/${name}-pixel.png`}); }
   const so = await txt("#social");
   check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 4 && /\b55\b/.test(so), T("Social channels: Instagram and Facebook use the week's reach; link clicks (no taps read) and TikTok say not connected yet"));
   await page.click("#social [data-gosoc]"); await wait(() => document.querySelector("#socials") && !document.querySelector("#t-growth").hidden);
