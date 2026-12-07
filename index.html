@@ -2633,18 +2633,30 @@ function renderActivities(){
   if (actSel){ const a = all.find(x => x.id === actSel); if (a) return actDetail(a); actSel = null; }
   const ws = mondayOf(TODAY), wk = all.filter(a => a.date >= ws && a.date <= TODAY);
   const wmi = wk.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), wmin = wk.reduce((t, a) => t + (a.minutes || 0), 0);
+  /* The member's own sport sets the first stat and the filter (Dec 7, Matthew: "everything should be working towards what they signed up
+     for"): runners keep Run miles and Runs; a cycling plan shows ride miles and Rides, a swim plan swims and Swims, and a plan with no
+     running (lifting, walking, their own sport) counts strength sessions against the plan. */
+  const pg = plan ? plan.profile.goal : "", runner = !plan || all.some(a => a.type === "run") || plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))));
+  const main = runner ? "run" : pg === "bike" ? "bike" : pg === "swim" ? "swim" : null, wkPlan = plan && plan.weeks.find(w => w.start === ws);
+  const planN = t => wkPlan ? wkPlan.days.reduce((n, d) => n + d.sessions.filter(x => x.type === t).length, 0) : 0;
+  // done = the more of synced or logged sessions and the plan's sessions checked off this week (I did it counts too)
+  const doneN = t => Math.max(wk.filter(a => a.type === t).length, wkPlan ? wkPlan.days.filter(d => d.date <= TODAY).reduce((n, d) => { const mm = dayMatches(d.date); return n + d.sessions.filter((x, i) => x.type === t && sessDone(d.date, i, mm)).length; }, 0) : 0);
+  const st1 = main === "bike" ? ["Ride miles", r2(wk.reduce((t, a) => t + (a.type === "bike" ? a.mi || 0 : 0), 0)), 0] : main === "swim" ? ["Swims", doneN("swim"), planN("swim")] : ["Strength", doneN("lift"), planN("lift")];
   let h = '<div class="ttl-b"><h2 class="sec-t">Activities</h2><p class="tsub">' + wk.length + ' this week' + (wmi > 0 ? ' · ' + r2(wmi) + ' mi' : '') + '</p></div>';
   const pmi = weekPlanMi(ws), pct = pmi > 0 ? Math.min(100, Math.round(wmi / pmi * 100)) : 0;
   h += '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("bars") + '<span class="lbl">This week</span><span class="r">' + wk.length + ' activit' + (wk.length === 1 ? 'y' : 'ies') + '</span></div>' +
-    '<div class="wsum"><div><span>Run miles</span><b>' + r2(wmi) + (pmi > 0 ? '<small> / ' + pmi + '</small>' : '') + '</b></div><div><span>Time</span><b>' + durTxt(wmin) + '</b></div><div><span>Activities</span><b>' + wk.length + '</b></div></div>' +
-    (pmi > 0 ? '<div class="wbar" role="img" aria-label="' + r2(wmi) + ' of ' + pmi + ' planned run miles"><i' + (wmi > pmi * 1.15 ? ' class="sb-w"' : wmi >= pmi ? ' class="sb-g"' : '') + ' style="width:' + pct + '%"></i></div><p class="wnote">' + (wmi >= pmi ? 'Planned miles done this week.' : r2(Math.max(0, pmi - wmi)) + ' mi left on the plan this week.') + '</p>' : '') + '</section>';
-  const F = [["all", "All"], ["run", "Runs"], ["lift", "Strength"], ["other", "Other"]];
-  const inF = (a, k) => k === "all" || (k === "other" ? !["run", "lift"].includes(a.type) : a.type === k);
+    '<div class="wsum"><div><span>' + (runner ? 'Run miles' : st1[0]) + '</span><b>' + (runner ? r2(wmi) + (pmi > 0 ? '<small> / ' + pmi + '</small>' : '') : st1[1] + (st1[2] ? '<small> / ' + st1[2] + '</small>' : '')) + '</b></div><div><span>Time</span><b>' + durTxt(wmin) + '</b></div><div><span>Activities</span><b>' + wk.length + '</b></div></div>' +
+    (pmi > 0 && runner ? '<div class="wbar" role="img" aria-label="' + r2(wmi) + ' of ' + pmi + ' planned run miles"><i' + (wmi > pmi * 1.15 ? ' class="sb-w"' : wmi >= pmi ? ' class="sb-g"' : '') + ' style="width:' + pct + '%"></i></div><p class="wnote">' + (wmi >= pmi ? 'Planned miles done this week.' : r2(Math.max(0, pmi - wmi)) + ' mi left on the plan this week.') + '</p>' : '') + '</section>';
+  const F = [["all", "All"]].concat(main ? [[main, {run: "Runs", bike: "Rides", swim: "Swims"}[main]]] : [], [["lift", "Strength"], ["other", "Other"]]);
+  if (!F.some(([k]) => k === actFilter)) actFilter = "all";
+  const inF = (a, k) => k === "all" || (k === "other" ? ![main, "lift"].includes(a.type) : a.type === k);
   h += '<div class="afilt" role="group" aria-label="Filter activities">' + F.map(([k, l]) => { const n = all.filter(a => inF(a, k)).length; return '<button type="button" data-act="afilt" data-k="' + k + '" aria-pressed="' + (actFilter === k) + '">' + l + (all.length ? ' <em>' + n + '</em>' : '') + '</button>'; }).join("") + '</div>';
   const list = all.filter(a => inF(a, actFilter));
-  const EMPTY = {run: "No runs here yet. They come in from Strava or Garmin, or log one on the Today tab.", lift: "No strength sessions yet. Log one on the Today tab after you lift.", other: "Rides, swims, walks and other sports show up here."};
+  const EMPTY = {run: "No runs here yet. They come in from Strava or Garmin, or log one on the Today tab.", bike: "No rides here yet. They come in from Strava or Garmin, or log one on the Today tab.",
+    swim: "No swims here yet. They come in from Strava or Garmin, or log one on the Today tab.", lift: "No strength sessions yet. Log one on the Today tab after you lift.",
+    other: main === "run" ? "Rides, swims, walks and other sports show up here." : main ? "Runs, walks and other sports show up here." : "Walks, rides, runs, classes and your other sports show up here."};
   if (!list.length) h += '<section class="card"><p class="sub">' + (all.length ? EMPTY[actFilter] || 'Nothing here for this filter.' :
-    mode === "account" && strava.available && !strava.connected ? 'Connect Strava and your runs show up here with a map of your route. Garmin, COROS and Apple Watch work through Strava too.</p><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">You can also log workouts by hand on the Today tab.' :
+    mode === "account" && strava.available && !strava.connected ? 'Connect Strava and your ' + ({run: 'runs', bike: 'rides'}[main] || 'workouts') + ' show up here' + (main === "run" || main === "bike" ? ' with a map of your route' : '') + '. Garmin, COROS and Apple Watch work through Strava too.</p><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">You can also log workouts by hand on the Today tab.' :
     'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
   else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
       h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? r2(rm) + ' mi' : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
@@ -6118,7 +6130,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "182";
+const APP_VERSION = "183";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
