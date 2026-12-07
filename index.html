@@ -1973,6 +1973,7 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .onb-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px 10px 14px;background:#1A1A1C}
 .onb-row + .onb-row{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .onb-row .atile{flex:none}
+.onb-cws{display:block;width:132px;height:auto;margin-top:6px}   /* Strava's own "Compatible with Strava" mark, unmodified (developers.strava.com/guidelines) */
 .onb-row > div{flex:1;min-width:0} .onb-row b{display:block;font-size:16px;font-weight:600} .onb-row span{display:block;color:#8E8E93;font-size:13px;line-height:1.35}
 .onb-row.off{opacity:.42}
 .onb-con{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:999px;background:#242427;color:#F5F6FA;font:600 14px var(--f-body);transition:transform .12s,background-color .15s}
@@ -2108,7 +2109,7 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 html[data-theme="light"]{color-scheme:light}
 /* partner logos (Dec 6): the white Strava mark vanished on a light page, so Light uses Strava's own orange version; the
    "Connects to" row keeps the dark-field logos (Garmin's tag, WHOOP's wordmark) on a small dark strip, untouched */
-html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img{content:url(brand/compatible-strava-orange.svg)}
+html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img,html[data-theme="light"] .onb-cws{content:url(brand/compatible-strava-orange.svg)}
 html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:12px 18px}
 html[data-theme="light"] .ww-row b{color:#fff}
 html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;padding:0}
@@ -6663,7 +6664,8 @@ function onbGear(){
 const ONB_CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function onbGearHtml(){
   const L = onbGear(), any = L.some(x => x.on);
-  const row = x => '<div class="onb-row' + (x.can || x.on || x.wait ? '' : ' off') + '">' + appTile({id: x.tile || x.id}) + '<div><b>' + x.name + '</b><span>' + x.sub + '</span></div>' +
+  const row = x => '<div class="onb-row' + (x.can || x.on || x.wait ? '' : ' off') + '">' + appTile({id: x.tile || x.id}) + '<div><b>' + x.name + '</b><span>' + x.sub + '</span>' +
+    (x.id === "strava" ? '<img class="onb-cws" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' : '') + '</div>' +
     (x.on ? '<span class="onb-ok' + (onb.just === x.id ? ' pop' : '') + '"><i>' + ONB_CHK + '</i>Connected</span>' : x.wait ? '<span class="onb-wait">Waiting for sync</span>'
       : x.can ? '<button class="onb-con" type="button" data-act="onbcon" data-dev="' + x.id + '" aria-label="Connect ' + x.name + '">Connect</button>'
       : '<span class="onb-wait">' + (x.id === "apple" && !isIOS ? 'iPhone only' : 'Soon') + '</span>') + '</div>';
