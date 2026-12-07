@@ -70,7 +70,7 @@ console.log(failed ? failed + " webhook check(s) failed" : "webhooks: all checks
 //   [file, what failed, run from api/?]
 const LANES = [
   [["events_privacy", "event-log privacy test"], ["move_link", "sign-in link server test", 1], ["setup_step", "setup step test"],
-   ["visits", "visitor-kind test"], ["clarity", "clarity tag test"]],
+   ["visits", "visitor-kind test"], ["clarity", "clarity tag test"], ["security_hardening", "security hardening test", 1]],
   [["food_retry", "food-read retry test"], ["garmin_ping", "Garmin ping test", 1], ["report_kind", "report kind test"],
    ["garmin_short_secret", "short Garmin secret test", 1], ["growth_tools", "growth tools test"], ["domains", "domain move test"]],
   [["ai_guard", "AI spend guard test", 1], ["domain_mail", "domain mail test", 1], ["garmin_push_auth", "forged Garmin push test", 1],
