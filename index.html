@@ -2025,9 +2025,14 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
       else if (r.type === 4 || r.type === 12){ var inner = []; walk(r.cssRules, inner); if (inner.length) into.push("@" + (r.type === 4 ? "media " + r.conditionText : "supports " + r.conditionText) + "{" + inner.join("") + "}"); }
     }
   }
-  for (var k = 0; k < document.styleSheets.length; k++){ try { walk(document.styleSheets[k].cssRules, out); } catch(e){} }   // a sheet from another site (fonts) can't be read; it has no colours
-  var st = document.createElement("style"); st.id = "lightgen"; st.textContent = out.join("\n"); document.head.appendChild(st);
-  var fix = document.getElementById("lightfix"); if (fix) document.head.appendChild(fix);   // hand-tuning always comes last
+  /* Dec 7 (speed): worked out only when Light is on (now, or the first time Settings or the phone switches to it), so Dark,
+     the default, doesn't wait ~50 ms for it before the first paint. Same sheets, same output, whenever it runs. */
+  var sheets = [].slice.call(document.styleSheets), made = false;
+  window.__hyLight = function(){ if (made) return; made = true;
+    for (var k = 0; k < sheets.length; k++){ try { walk(sheets[k].cssRules, out); } catch(e){} }   // a sheet from another site (fonts) can't be read; it has no colours
+    var st = document.createElement("style"); st.id = "lightgen"; st.textContent = out.join("\n"); document.head.appendChild(st);
+    var fix = document.getElementById("lightfix"); if (fix) document.head.appendChild(fix); };   // hand-tuning always comes last
+  if (document.documentElement.getAttribute("data-theme") === "light") window.__hyLight();
 })();</script>
 <style id="lightfix">
 /* hand-tuned light details (the generated block can't know these) */
@@ -2098,6 +2103,7 @@ const THEME_KEY = "hy-theme", themeMq = window.matchMedia ? matchMedia("(prefers
 function themePref(){ try { const t = localStorage.getItem(THEME_KEY); return t === "light" || t === "system" ? t : "dark"; } catch(e){ return "dark"; } }
 function themeApply(){
   const t = themePref(), light = t === "light" || (t === "system" && !!(themeMq && themeMq.matches)), m = document.querySelector('meta[name="color-scheme"]');
+  if (light && window.__hyLight) window.__hyLight();   // the light styles are made the first time they're needed
   document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); if (m) m.content = light ? "light" : "dark";
   document.querySelectorAll('meta[name="theme-color"]').forEach(x => { x.content = light ? "#F2F2F7" : "#07080B"; });
 }
@@ -4364,7 +4370,8 @@ function header(){
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp">' + ic("download") + '<span>Get app</span></button>' : '') +
     (plan ? '<button class="iconbtn" type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button>' : '') + '</header>';
 }
-function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= addDays(w.start, 6)); }
+const WKEND = new WeakMap(), wkEnd = w => { let e = WKEND.get(w); if (!e || e[0] !== w.start){ e = [w.start, addDays(w.start, 6)]; WKEND.set(w, e); } return e[1]; };   // a week's last day, worked out once (speed, Dec 7)
+function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= wkEnd(w)); }
 function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks[wi].days[dow(date)]; }
 // no watch? pace by feel: the talk test (Foster 1999 / Reed 2014: tracks ventilatory thresholds well)
 const TALK = {E: "talk in full sentences · effort 3 of 10", L: "talk in full sentences · effort 3–4 of 10", M: "a few sentences at a time · effort 5 of 10", H: "short phrases · effort 6 of 10", T: "a few words at a time · effort 7 of 10", I: "one or two words · effort 8 of 10", R: "fast but relaxed, no talking · effort 9 of 10", G: "race effort"};
@@ -6683,13 +6690,13 @@ const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "
 let navDir = null;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let noVT = false;
+/* Dec 7 (Matthew: "it just feels a little sluggish/laggy"): screens animate in with plain CSS on the new screen (.view.nav-*,
+   the same fade and slide curves), not a view transition. A view transition waits a frame to photograph the old screen, then
+   blocks taps until its animation ends: with a 4x slower CPU a tab took ~170 ms to show and ~440 ms to answer again; this
+   way ~20-110 ms and it answers at once (tests/app_speed.mjs). */
 function nav(dir, fn){
   if (reduceMotion || noVT){ fn(); return; }
-  if (document.startViewTransition && document.visibilityState === "visible"){
-    document.documentElement.dataset.nav = dir;
-    try { const t = document.startViewTransition(() => { fn(); }); t.finished.catch(() => {}).finally(() => { delete document.documentElement.dataset.nav; }); return; } catch(e){}
-  }
-  navDir = dir; fn(); navDir = null;
+  navDir = dir; try { fn(); } finally { navDir = null; }
 }
 /* Going back lands where you were (Nov 17, Matthew: tapping Aerobic or Fitness on Recovery/Progress and swiping back
    jumped to the top). Forward saves the scroll position of the screen you leave; back restores it. */
@@ -6998,7 +7005,7 @@ function setTab_(t, scroll, bar){
   try { if (location.hash !== "#" + t) history.replaceState(null, "", "#" + t); } catch(e){}
   if (keep){ if (keep.scr && SCR_T[keep.scr] !== undefined) scr = keep.scr; if (t === "plan" && keep.wkSel != null) wkSel = keep.wkSel; if (t === "activities" && keep.actSel && acts.some(x => x.id === keep.actSel)) actSel = keep.actSel; if (scr || actSel) histPush(); }
   render(); if (keep){ const y = keep.y || 0; window.scrollTo(0, y); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); } else if (scroll) window.scrollTo(0, 0);
-  if (!keep && !reduceMotion && !document.documentElement.dataset.nav){ const v = app.querySelector(".view"); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
+  if (!keep && !reduceMotion && !navDir){ const v = app.querySelector(".view"); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
   if (toPlan && plan && !scroll){ const el = document.getElementById("d-" + TODAY); if (el && el.getBoundingClientRect().top > innerHeight * .6) requestAnimationFrame(() => el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"})); }
 }
 { let sx = null, sy = 0;   // swipe the week card (Nov 18: "swipe between weeks")
@@ -7100,7 +7107,7 @@ document.addEventListener("click", ev => {
   if (act === "sample"){ if (API){ mode = "sample"; dev = sampleDev(); } plan = buildPlan({...SAMPLE}); setup = null; save(); setTab("today", true); toast("Showing a sample runner. Tap the gear to build your own plan."); return; }
   if (act === "done"){
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
-    if (on) done[k] = 1; else delete done[k]; save(); const de = document.documentElement; if (on) de.classList.add("vt-hero"); nav("fade", render); setTimeout(() => de.classList.remove("vt-hero"), 700);
+    if (on) done[k] = 1; else delete done[k]; save(); render();   // in place: only the card changes, and the tick draws itself (below)
     if (on && !reduceMotion) requestAnimationFrame(() => { const p = app.querySelector(".tdy .hdone .ic path, .tdy .hdone .ic polyline"); if (p) { p.style.strokeDasharray = 30; try { p.animate([{strokeDashoffset: 30}, {strokeDashoffset: 0}], {duration: 380, delay: 120, easing: "ease-out", fill: "backwards"}); } catch(e){} } });
     if (firstEver) toast("First workout checked off. The first one is the hardest. Nice work.");
     if (mode === "account") api("PUT", "/api/done", {key: k, done: on, variant: on ? frGet() || undefined : undefined}).catch(e => { if (on) delete done[k]; else done[k] = 1; render(); toast(e.message); });
