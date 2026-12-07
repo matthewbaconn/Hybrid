@@ -4,7 +4,13 @@ name: Member database backup (encrypted, off-server, restore-tested)
 # table's row count matches the live database. 3. Encrypts the dump to Matthew's backup key (age; only the private key
 # he holds can open it) and keeps it as a 30-day artifact. Nothing readable is printed or uploaded: the repo is public.
 on:
-  schedule: [{cron: "23 8 * * *"}]   # 3:23am ET
+  # GitHub quietly drops scheduled runs now and then (no run on Nov 28 or Dec 1) and starts others hours late, so the
+  # backup is scheduled three times a night (11:29pm, 3:23am and 5:41am ET), like signup-test.yml. Each run only reads
+  # the live database and keeps its own encrypted copy, so a second or third run in a day is safe.
+  schedule:
+    - cron: "29 4 * * *"
+    - cron: "23 8 * * *"
+    - cron: "41 10 * * *"
   workflow_dispatch:
   pull_request:
     paths: [".github/workflows/d1-backup.yml"]
