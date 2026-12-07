@@ -7,6 +7,7 @@
 //   cd api && node ../tests/token_crypt.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -43,12 +44,12 @@ const mock = http.createServer((req, res) => {
 
 const dir = mkdtempSync(join(tmpdir(), "tok-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
-execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
+freshDb(dir);
 const vars = {TOKEN_KEY: randomBytes(36).toString("base64url"),   // a long random password, as set from a phone (hashed into the key)
   STRAVA_BASE: M + "/strava", STRAVA_CLIENT_ID: "st-id", STRAVA_CLIENT_SECRET: "st-secret",
   GARMIN_TOKEN_URL: M + "/garmin/token", GARMIN_API: M + "/garmin", GARMIN_CLIENT_ID: "g-id", GARMIN_CLIENT_SECRET: "g-secret",
   OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_BASE: M + "/oura"};
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 const H = token => ({"Content-Type": "application/json", Origin: "http://localhost:8000", Authorization: "Bearer " + token});
 const enc = v => typeof v === "string" && /^enc1:[A-Za-z0-9+/=]{20,}$/.test(v);
