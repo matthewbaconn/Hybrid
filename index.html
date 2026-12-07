@@ -1991,8 +1991,11 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
   }
   function conv(p, val){
     var role = roleOf(p, val); if (!role || /url\(/.test(val)) return null; var changed = false;
-    var nv = val.replace(COL, function(c){ var q = parse(c); if (!q) return c; var r = role === "line" && /^(box-)?shadow/.test(p) && q[3] < 1 && hsl(q[0], q[1], q[2])[2] < 0.5 ? "shadow" : role;
-      var m = map(q[0], q[1], q[2], q[3], r); if (m){ changed = true; return m; } return c; });
+    var first = null, nv = val.replace(COL, function(c){ var q = parse(c); if (!q) return c; var r = role === "line" && /^(box-)?shadow/.test(p) && q[3] < 1 && hsl(q[0], q[1], q[2])[2] < 0.5 ? "shadow" : role;
+      var m = map(q[0], q[1], q[2], q[3], r); if (m){ changed = true; if (!first) first = m; return m; } return c; });
+    /* A border shorthand is re-emitted as its colour alone: the twin has more weight than the original, so a later plain "border:0" would
+       lose to a re-emitted "1px solid", and every row would be boxed in black. The colour can't undo a width or style set elsewhere. */
+    if (changed && /^(border|border-(top|right|bottom|left)|outline)$/.test(p) && first) return [p + "-color", first];
     return changed ? nv : null;
   }
   function split(t, ch){ var o = [], depth = 0, q = null, cur = "";   // split on ch outside brackets and quotes
@@ -2012,7 +2015,7 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
     for (var i = 0; i < rules.length; i++){ var r = rules[i];
       if (r.type === 1){ if (/data-theme|\.thm-|\.brt|\.ww-|\.cws/.test(r.selectorText)) continue; var d = [];   /* the Appearance previews and brand logos keep their own colours */
         var dl = decls(r.style.cssText), onRed = dl.some(function(x){ return /^background(-image|-color)?$/.test(x[0]) && redFill(x[1]); });   // a red fill keeps its white label
-        dl.forEach(function(x){ if (onRed && /^(color|fill|stroke)$/.test(x[0])){ d.push(x[0] + ":" + x[1] + (x[2] ? "!important" : "")); return; } var nv = conv(x[0], x[1]); if (nv) d.push(x[0] + ":" + nv + (x[2] ? "!important" : "")); });
+        dl.forEach(function(x){ if (onRed && /^(color|fill|stroke)$/.test(x[0])){ d.push(x[0] + ":" + x[1] + (x[2] ? "!important" : "")); return; } var nv = conv(x[0], x[1]), pn = x[0]; if (nv && typeof nv !== "string"){ pn = nv[0]; nv = nv[1]; } if (nv) d.push(pn + ":" + nv + (x[2] ? "!important" : "")); });
         if (d.length) into.push(scope(r.selectorText) + "{" + d.join(";") + "}"); }
       else if (r.type === 4 || r.type === 12){ var inner = []; walk(r.cssRules, inner); if (inner.length) into.push("@" + (r.type === 4 ? "media " + r.conditionText : "supports " + r.conditionText) + "{" + inner.join("") + "}"); }
     }
@@ -2031,6 +2034,17 @@ html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:1
 html[data-theme="light"] .ww-row b{color:#fff}
 html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;padding:0}
 html[data-theme="light"] .tc.hero{background:none}
+/* "I did it" as the main button (Dec 6): the old .hub-hero .hcheck tint came back as a pale lavender over the solid red; red with a white label, as in Dark */
+html[data-theme="light"] .tdy .hbtn.pri.hcheck:not(.hstart ~ .hcheck):not(.hero2 .hcheck){background:var(--d-red);color:#fff}
+/* brand marks (Dec 6): the cream splash logo came out mustard, and the coach's mark and send button came out grey/white; Mileset red, as the brand is */
+html[data-theme="light"] #splash .lg-mark path{stroke:#BE383E}
+html[data-theme="light"] #splash .lg-word text,html[data-theme="light"] #splash .lg-tag text{fill:#BE383E}
+html[data-theme="light"] .cav{color:#BE383E}
+html[data-theme="light"] .askbar .go{background:#BE383E;color:#fff}
+/* the step up from a card to the tiles and buttons on it (a grey one, as in Dark); More's icon tiles are grey squares as in Dark, the first no longer pink */
+html[data-theme="light"],html[data-theme="light"] .tdy{--d-surf2:#EEEEF1}
+html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
+html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
 </style>
 </head>
 <body>
@@ -6112,7 +6126,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "182";
+const APP_VERSION = "183";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
