@@ -13,7 +13,7 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40   # Dec 7: the run takes 22-25 min now; at 25 slow runners were cut off (#342, theme-switch, pinterest)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
