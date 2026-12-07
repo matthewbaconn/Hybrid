@@ -90,6 +90,13 @@ const w = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
 ok(/url: "\.\/#today", \.\.\.msg/.test(w) && /url: "\.\/#members"/.test(w) && !/url: \(env\.APP_URL/.test(w), "push links are relative to the app that received them");
 ok(!/no-reply@hybrdrunning|MAIL_OLD|mailNewSkipUntil|env\.MAIL_FROM\b(?!_)/.test(w) && (w.match(/sendMail\(env, /g) || []).length >= 6, "every email goes through the one sender, no fallback domain");
 ok(!/https:\/\/app\.hybrdrunning\.com/.test(w), "no email body or image points at app.hybrdrunning.com");
+// Dec 6 (Matthew: "ALL emails should go out from the resend, make sure EVERYBODY knows this"): every sendMail call
+// in the Worker goes from hello@milesetapp.com, and the instructions every session reads never let the Gmail connector send.
+ok(/const MAIL_NEW = "Mileset <hello@milesetapp\.com>"/.test(w) && !/sendMail\(env, \{[^\n]*\bfrom:/.test(w) && (w.match(/api\.resend\.com/g) || []).length === 1
+  && !/gmail\.googleapis|smtp|nodemailer/i.test(w), "the Worker sends only through Resend, from hello@milesetapp.com (no caller sets another sender)");
+const rules = readFileSync(new URL("../CLAUDE.md", import.meta.url), "utf8");
+ok(/Every email goes out from hello@milesetapp\.com through Resend/.test(rules) && /Never send, reply, forward or draft from milesetapp@gmail\.com or the Gmail connector/.test(rules)
+  && !/Gmail connector is only for one-to-one\s+replies/.test(rules), "CLAUDE.md: every email goes through Resend, Gmail is read-only");
 
 console.log(failed ? failed + " failed" : "all domain mail checks pass");
 process.exit(failed ? 1 : 0);
