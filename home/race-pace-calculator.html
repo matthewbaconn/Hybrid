@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Race Pace Calculator: Pace and Splits, 5K to Marathon</title>
 <meta name="description" content="Free race pace calculator for 5K, 10K, half and full marathon. Turn a goal time into pace per mile and km, mile splits and equal times at other distances.">
@@ -74,11 +75,12 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
 </style>
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192">Mileset</a><a class="btn sm" href="https://app.milesetapp.com/?src=pace">Open the app</a></div></header>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div><a class="btn sm" href="https://app.milesetapp.com/?src=pace"><span>Open <span class="tsw-the">the </span>app</span></a></div></header>
 <main class="wrap">
 <span class="tag">Free tool</span>
 <h1>What <em>pace</em> do you need for your goal?</h1>

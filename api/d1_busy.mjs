@@ -12,6 +12,19 @@ export const BUSY_WAITS = [500, 1500];
 export const BUSY_RETRY_AFTER = 5;
 /** Only reads are tried again: every GET under /api/hq/ and /api/hq-state only reads (HQ's polls). */
 export const retriesWhenBusy = (method, path) => method === "GET" && (path === "/api/hq-state" || path.startsWith("/api/hq/"));
+// Dec 6: members' food log hit it too. After #304 went live, the live check's "food by hand" save ran during the few
+// seconds a backup export took (a PR-triggered backup run) and got a 500. Any member saving or deleting food while a
+// backup runs (nightly, and every manual or PR-triggered run) got "Something went wrong on our side" and the entry
+// wasn't saved. Those two routes are safe to run again: before their one write they only read and refresh last_seen,
+// the save is ONE D1 batch (all rows or none, with fresh ids each try) and the delete is one statement, and D1 turns a
+// busy query away before running any of it. So they're tried again over about 5 seconds (an export takes a few), then
+// get the same 503 "busy, try again shortly" as HQ's reads, never a 500.
+/** waits for the food save/delete: 4 tries over about 5 seconds, enough to outlast one export */
+export const WRITE_WAITS = [500, 1500, 3000];
+/** the member's food save and delete: tried again whole (with a fresh copy of the request each time) while busy */
+export const foodWrite = (method, path) => (method === "POST" && path === "/api/food") || (method === "DELETE" && /^\/api\/food\/[a-f0-9]{20}$/.test(path));
+/** routes that answer 503 "busy, try again shortly" instead of a 500 when the export outlasts the waits */
+export const answersBusy = (method, path) => retriesWhenBusy(method, path) || foodWrite(method, path);
 /** Run fn; while D1 is busy exporting, wait and run it again. Any other error, or the last busy one, is thrown. */
 export async function whileExportRuns(fn, {waits = BUSY_WAITS, sleep = ms => new Promise(r => setTimeout(r, ms))} = {}){
   for (let i = 0; ; i++){

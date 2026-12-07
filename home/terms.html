@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Terms of Use – Mileset</title>
 <meta name="description" content="Mileset's terms of use and its health and safety notice: who can use the app, what it is and isn't, and how its numbers should be read.">
@@ -10,16 +11,15 @@
 <link rel="icon" href="/favicon.ico?v=2" sizes="48x48"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  /* Dec 6, 2026: the app's new look. Dark by default, light on a light phone or laptop. Instrument Sans text, Archivo numbers. */
+  /* Dec 6, 2026: the app's new look. Dark by default, light when html[data-theme="light"] (the device's setting or the Light/Dark/System switch, theme.js). Instrument Sans text, Archivo numbers. */
   @font-face { font-family: "Instrument Sans"; src: url(/fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
   :root {
-    color-scheme: dark light;
+    color-scheme: dark;
     --bg: #0A0B0F; --surface: #1A1A1C; --line: rgba(255,255,255,.09); --text: #F5F6FA; --muted: #8E8E93;
     --maroon: #800000; --maroon-light: #E8545A; --ring: inset 0 0 0 1px rgba(255,255,255,.05); --navbg: rgba(10,11,15,.88);
   }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #F3F3F5; --surface: #FFFFFF; --line: rgba(0,0,0,.1); --text: #1B1B1F; --muted: #5E5E63; --maroon-light: #B02A30; --ring: 0 0 0 1px rgba(0,0,0,.06); }
-  }
+  :root[data-theme="light"] {
+    color-scheme: light; --bg: #F3F3F5; --surface: #FFFFFF; --line: rgba(0,0,0,.1); --text: #1B1B1F; --muted: #5E5E63; --maroon-light: #B02A30; --ring: 0 0 0 1px rgba(0,0,0,.06); }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 24px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -109,11 +109,12 @@
 </style>
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
 </head>
 <body>
 
 <header>
-  <a class="brand" href="/"><img src="icon.png" alt="" width="96" height="96">Mileset</a>
+  <div class="tsw-row"><a class="brand" href="/"><img src="icon.png" alt="" width="96" height="96"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div></div>
   <h1>Terms<br>of Use</h1>
   <p class="meta">Updated November 12, 2026</p>
   <div class="summary">
