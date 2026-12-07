@@ -2139,6 +2139,53 @@ function moveApp(host, h = location.hash){ const t0 = tokenStore.get(), then = h
     .then(r => r.ok ? r.json() : null).then(j => go(j && /^[a-f0-9]{64}$/.test(j.code || "") ? "#move=" + j.code + (hn ? "&hn=" + hn : "") : "#moved")).catch(() => go("#moved")); }
 try { const rf = new URLSearchParams(location.search).get("ref"); if (/^[a-f0-9]{8}$/.test(rf || "")) localStorage.setItem("hp-ref", rf); } catch(e){}
 try { const sp = new URLSearchParams(location.search), rh = (() => { try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch(e){ return ""; } })(), rs = !rh || rh === location.hostname || sp.get("ref") ? "" : /(^|\.)(hybrdrunning|milesetapp)\.com$/.test(rh) ? "site" : /instagram\.com$/.test(rh) ? "ig" : /(facebook\.com|fb\.com|fb\.me)$/.test(rh) ? "fb" : /(^|\.)google\./.test(rh) ? "google" : /tiktok\.com$/.test(rh) ? "tiktok" : /reddit\.com$/.test(rh) ? "reddit" : /(^t\.co|x\.com|twitter\.com)$/.test(rh) ? "x" : "ref-other", sv = String(sp.get("src") || sp.get("utm_source") || (sp.get("fbclid") ? "fb" : "") || rs).trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-"); if (/^[a-z0-9_-]{1,48}$/.test(sv) && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", sv); } catch(e){}   // first source wins; "." -> "-" and no "@" so ?src=ambassador-<instagram handle> fits (handles never contain "-")
+/* px:start  Meta Pixel (Dec 7, 2026, Matthew: "add the Meta Pixel ... so our ads can optimize for sign-ups"; api/meta_pixel.mjs).
+   Signed-out visitors only: members who are logged in never load it. One PageView when the app opens signed out, and
+   CompleteRegistration exactly once, only after the server has confirmed the new account (submitAuth), with a random
+   event ID (never a member ID) so the server can dedupe it later. No personal data: init gets the pixel ID alone, automatic
+   configuration is off (no reading of buttons or form fields), and the page address Meta sees may only carry the link
+   tags below (?src=, ?goal=, utm_ ...): a load with anything else (an invite code, a sign-in or reset link) gets no
+   PageView, and before the sign-up event the address is trimmed to those tags. Off with Global Privacy Control and in
+   European time zones (no consent banner). Live on app.milesetapp.com only and never
+   for automated browsers; tests turn it on with localStorage "ms-px-test" = "1" (tests/meta_pixel.mjs). */
+const PX_ID = "2638138973279384";
+const px = (() => {
+  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/, DONE = "ms-px-cr", fired = new Set();
+  let loaded = false;
+  // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
+  // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
+  const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
+  const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
+  // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
+  try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
+  const safeQ = () => { const q = new URLSearchParams(location.search), o = new URLSearchParams(); for (const [k, v] of q) if (SAFE.test(k)) o.append(k, v); const t = o.toString(); return t ? "?" + t : ""; };
+  const clean = () => safeQ() === location.search && /^(#[a-z0-9-]*)?$/.test(location.hash);
+  function load(){
+    if (loaded) return; loaded = true;
+    if (!window.fbq){ !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      window.fbq.disablePushState = true; window.fbq.disableConfigLoading = true; }   // no remote settings: no form-field matching, no auto events
+    window.fbq("set", "autoConfig", false, PX_ID); window.fbq("init", PX_ID);
+  }
+  const done = () => { try { return JSON.parse(localStorage.getItem(DONE) || "[]"); } catch(e){ return []; } };
+  return {
+    eid(){ try { if (crypto.randomUUID) return crypto.randomUUID(); } catch(e){} return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""); },
+    view(){ if (!on() || !clean()) return false; load(); window.fbq("track", "PageView"); return true; },
+    // the server's copy (Conversions API, api/meta_pixel.mjs): only the event ID, the ad click ID (when the visitor came
+    // from a Meta ad) and this page's address with link tags only; nothing at all when the pixel isn't allowed here
+    body(eid){ if (!on() || !/^[a-f0-9-]{32,36}$/.test(String(eid || ""))) return undefined;
+      let fbc = ""; try { fbc = localStorage.getItem("ms-fbc") || ""; } catch(e){}
+      return {eid, fbc: fbc || undefined, url: location.origin + location.pathname + safeQ()}; },
+    // call only with the server's answer to a sign-up in hand; the same event ID never fires twice (memory + this browser)
+    signedUp(eid){
+      if (!on() || !/^[a-f0-9-]{32,36}$/.test(String(eid || ""))) return false;
+      const d = done(); if (fired.has(eid) || d.includes(eid)) return false;
+      fired.add(eid); try { localStorage.setItem(DONE, JSON.stringify(d.concat(eid).slice(-20))); } catch(e){}
+      if (!clean()) try { history.replaceState(history.state, "", location.pathname + safeQ() + "#today"); } catch(e){}
+      load(); window.fbq("track", "CompleteRegistration", {}, {eventID: eid}); return true;
+    }
+  };
+})();
+/* px:end */
 let pendingMove = null;   // {code, hn}: a sign-in link waiting for the member to see whose account it is (moveFlow)
 { const mv = location.hash.match(/^#(?:move=([a-f0-9]{64})(?:&hn=([a-f0-9]{16}))?|moved)(?:&then=([^&]*))?$/);
   if (mv){ if (mv[1]) pendingMove = {code: mv[1], hn: mv[2] || ""};   // never signs anyone in here: a crafted link can't switch a login, signed in or not
@@ -2161,6 +2208,7 @@ else if (location.hostname === "app.milesetapp.com" && !isStandalone && API && !
 let resetCode = null;
 if (/^#reset=[a-f0-9]{64}$/.test(location.hash)){ resetCode = location.hash.slice(7); try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} }
 let token = API ? tokenStore.get() : null, me = null, mode = API ? "none" : "local", loading = !!token, authv = null;
+if (API && !token) px.view();   // Meta Pixel: one PageView for signed-out visitors (px above)
 // a plan built before signing up (plan first): kept across a reload until an account saves it
 // Calculator -> plan (Nov 29, Matthew's Nov 27 ask): the site's pace and HYROX calculators open the app with ?goal=<race>
 // (and ?gt=<goal seconds> for a running race), so a signed-out visitor's plan starts from the result they just worked out.
@@ -5760,9 +5808,11 @@ async function submitAuth(){
   if (pw.length < 8){ a.err = up ? "Use a password of at least 8 characters." : "Enter your password."; rr(); return; }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms."; rr(); return; }
   if (up) a.heardNote = v("a-heard-note").trim().slice(0, 60);
+  if (up && !a.pxEid) a.pxEid = px.eid();   // one random event ID per sign-up form, kept across retries
   a.busy = true; a.err = ""; rr();
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {email: a.email, password: pw});
+    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
+    if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
     if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
     token = j.token; tokenStore.set(token); authv = null; loading = true; render();
     // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
@@ -6191,7 +6241,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "192";
+const APP_VERSION = "194";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6412,8 +6462,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-07";
+const NEW_ID = "2026-12-07.2";
 const NEWS = [
+  ["bike", "Connect Wahoo", "Settings, Devices and apps, Wahoo: tap Connect and sign in to Wahoo. Rides and runs from your Wahoo bike computer, trainer or watch come in on their own a minute or two after you finish, and a ride that also goes to Strava shows up once.", "set-watch", null, "2026-12-07.2"],
   ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
   ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
@@ -6896,7 +6947,7 @@ const FAQ = [
   ["How do I find my race?", "More → Find a race. Search by name, city or sport and tap your race to set the date. Always double-check the date on the race's own website."],
   ["How are my calories worked out?", "Your resting burn (BMR) comes from your height, weight, age and sex. Mileset adds how active your day is and the workouts you log, then adjusts for your goal: a deficit to lose, a small surplus to gain. It never goes below safe minimums."],
   ["What does readiness mean?", "A score from your morning check-in plus your watch's sleep, resting heart rate and HRV when linked. On low days the workout gets shorter or easier."],
-  ["Which watches work?", "Garmin, Strava, Oura and WHOOP connect directly. COROS, Polar, Suunto, Wahoo and Zwift come in through Strava. Apple Watch comes in through Apple Health."],
+  ["Which watches work?", "Garmin, Strava, Oura, WHOOP and Wahoo connect directly. COROS, Polar, Suunto and Zwift come in through Strava. Apple Watch comes in through Apple Health."],
   ["I linked Garmin and Apple Health. Which numbers win?", "Garmin's sleep, sleep score, resting heart rate and HRV replace Apple Health's for the same day. Apple Health fills in anything Garmin didn't send."],
   ["Why didn't my workout show up?", "Garmin and Strava send workouts after your watch syncs with their app. Open Garmin Connect or Strava on your phone, let it sync, then pull down on Mileset to refresh."],
   ["Who can see my data?", "Only you. Crews see just your nickname and one weekly total. Mileset never sells your data or shows ads."],
