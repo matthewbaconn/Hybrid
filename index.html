@@ -4260,8 +4260,11 @@ function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks
 const TALK = {E: "talk in full sentences · effort 3 of 10", L: "talk in full sentences · effort 3–4 of 10", M: "a few sentences at a time · effort 5 of 10", H: "short phrases · effort 6 of 10", T: "a few words at a time · effort 7 of 10", I: "one or two words · effort 8 of 10", R: "fast but relaxed, no talking · effort 9 of 10", G: "race effort"};
 /* strength: swap one exercise for another that works the same muscles, from a dropdown right on the exercise.
    Same sets and reps. The planned exercise is always first in the list, so it's easy to put back. */
+/* the planned exercises, only when this strength session is the planned one with exercises swapped (Dec 7): a run or another
+   session swapped for strength has its own exercises, so the replaced session's steps ("Easy, you should be able to talk") never show */
+const exWas = s => s.wasSteps && (s.wasType == null || s.wasType === "lift") && s.was === s.title && s.wasSteps.length === s.steps.length ? s.wasSteps : null;
 function exStepHtml(s, st, i, key){
-  const now = exName(st[0]), planned = s.wasSteps && s.wasSteps[i] ? exName(s.wasSteps[i]) : now, al = HP.exAlts(planned);
+  const was = exWas(s), now = exName(st[0]), planned = was && was[i] ? exName(was[i]) : now, al = HP.exAlts(planned);
   if (!al.list.length && planned === now) return '<li><span>' + esc(st[0]) + '</span></li>';
   const opts = [planned].concat(al.list).filter((x, j, a) => a.indexOf(x) === j);
   return '<li class="exl"><span>' + esc(st[0]) + (now !== planned ? '<em class="exwas">instead of ' + esc(planned) + '</em>' : '') + '</span>' +
@@ -4274,7 +4277,7 @@ function swapExercise(key, i, name){
   const d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || !s.o) return;
   if (name === "__other"){ openChange(key); if (chg){ chg.tab = "ex"; chg.ex = i; chgRender(); } return; }
   const scheme = exScheme(s.steps[i][0]), steps = s.steps.map((st, j) => j === i ? [name + (scheme ? " " + scheme : ""), null, null] : st);
-  const back = s.wasSteps && steps.every((st, j) => st[0] === s.wasSteps[j]);
+  const was = exWas(s), back = was && steps.every((st, j) => st[0] === was[j]);
   chg = {key};
   setCustom(back ? null : {...s, steps}, back ? exName(s.steps[i][0]) + " is back to " + name + "." : exName(s.steps[i][0]) + " swapped for " + name + ".");
 }
@@ -6118,7 +6121,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "182";
+const APP_VERSION = "183";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7390,7 +7393,9 @@ document.addEventListener("click", ev => {
     if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = "Distance should be 0 to 60 miles."; chgRender(); return; }
     if (o.min !== "" && !(min > 0 && min <= 600)){ chg.err = "Time should be 1 to 600 minutes."; chgRender(); return; }
     if (o.type !== "lift" && !mi && !min){ chg.err = "Add a distance or a time so your week adds up."; chgRender(); return; }
-    const run = ["easy", "long", "workout"].includes(o.type), lines = o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12);
+    const isRun = x => ["easy", "long", "workout", "race"].includes(x), s0 = chgSess(), pre = s0 ? s0.steps.map(x => x[0]).join("\n").trim() : null;
+    const run = isRun(o.type), kept = !(s0 && pre === o.steps && run !== isRun(s0.type));   // the planned run's steps don't carry over to a strength or ride (or back)
+    const lines = kept ? o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12) : [];
     setCustom({type: o.type, title: o.title, mi: run ? mi : 0, min, k: o.type === "long" ? "L" : o.type === "workout" ? "T" : "E", own: 1, why: "Your own workout.",
       steps: (lines.length ? lines : [o.title]).map((t, i) => [t, run && lines.length <= 1 && mi ? mi : null, run && o.type !== "workout" && lines.length <= 1 ? (o.type === "long" ? "L" : "E") : null])}, "Your workout is set.");
     return;

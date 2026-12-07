@@ -1276,7 +1276,7 @@ function applyCustom(plan){
     let changed = false;
     w.days.forEach(d => { d.sessions = d.sessions.map((s, i) => {
       const o = d.date + "-" + i, c = cu && s.type !== "race" ? cleanSession(cu[o]) : null;
-      if (c){ changed = true; return {...c, o, was: s.title, wasSteps: s.steps.map(x => x[0])}; }
+      if (c){ changed = true; return {...c, o, was: s.title, wasType: s.type, wasSteps: s.steps.map(x => x[0])}; }
       return {...s, o};
     }); });
     if (changed) weekTotals(w);
