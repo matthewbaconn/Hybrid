@@ -34,7 +34,7 @@ let outboxFile = null; const sent = [];
 const srv = http.createServer((req, res) => {
   let body = ""; req.on("data", c => body += c); req.on("end", () => {
     if (req.url.startsWith("/outbox.json")){ res.writeHead(outboxFile ? 200 : 404, {"content-type": "application/json"}); return res.end(outboxFile ? JSON.stringify(outboxFile) : ""); }
-    if (req.url.startsWith("/emails")){ const j = JSON.parse(body || "null"); for (const m of [].concat(j)) sent.push(m); res.writeHead(200, {"content-type": "application/json"}); return res.end(JSON.stringify({data: []})); }
+    if (req.url.startsWith("/emails")){ const j = JSON.parse(body || "null"); for (const m of [].concat(j)) if (!(m && m.headers && m.headers["X-Mileset-Copy"])) sent.push(m); res.writeHead(200, {"content-type": "application/json"}); return res.end(JSON.stringify({data: []})); }   // Dec 7: sent copies are tested in tests/sent_copy.mjs
     res.writeHead(404); res.end();
   });
 });
