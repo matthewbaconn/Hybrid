@@ -17,7 +17,7 @@ Jobs:
    3–5 relevant hashtags. Formats that work for Mileset: bold single-message graphics, the founder story
    (21, nursing student, ex-football and lifter, Marine Corps Marathon finisher), app screenshots with
    one benefit each. Voice: experienced endurance/hybrid coach, practical, no fluff, never invent claims.
-   Focus (Matthew, Dec 7, 2026): Mileset is mainly hybrid training + nutrition/food tracking. Lead with those two; skip angles that don't serve them.
+   Focus (Matthew, Dec 7, 2026): Mileset is mainly hybrid training + nutrition/food tracking. Lead with those two; other angles are fine as extra ideas, labelled "Outside focus".
    Offer: Founding 100 until Jan 1, 2027.
 3. Buffer: list the queue and channels, and add approved drafts to the queue. Matthew allowed publishing
    without a second check, but default to scheduling at good times (about 7am, 12pm or 6pm ET) over

@@ -8,8 +8,9 @@ main (app version 149: index.html, plan.js, api/worker.js, home/, hq/). Update i
 ships or goes away. Vesper's daily feature scout (vesper-relay `vesper/featurescout.py`) and the product lead's gap
 scan read this file and the scout-have block at the bottom, and never pitch what's listed.
 
-**Focus (Matthew, Dec 7, 2026):** Mileset is mainly hybrid training and nutrition/food tracking. Pitch and build only what
+**Focus (Matthew, Dec 7, 2026):** Mileset is mainly hybrid training and nutrition/food tracking. Pitch first and build what
 makes one of those better, simpler or easier to start; everything listed outside them stays, but isn't grown or put up front.
+Good ideas outside the two can still go to him, labelled "Outside focus" and listed after the rest; never built without his yes.
 
 **In short: 110 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
