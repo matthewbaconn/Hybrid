@@ -7197,7 +7197,7 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "invite"){
-    const url = inviteUrl("invite-" + (/^(today|more|settings|page)$/.test(a.dataset.from || "") ? a.dataset.from : "link")), msg = "I've been training with Mileset. It builds a plan for your race, sets your food targets and adjusts when you're tired. Try it free: " + url;
+    const url = inviteUrl("invite-" + (/^(today|more|settings|page)$/.test(a.dataset.from || "") ? a.dataset.from : "link")), msg = "I've been training with Mileset. It builds a plan for your race, sets your food targets and adjusts when you're tired. Want to do a session with me this week? Try it free: " + url + " (or search Mileset)";
     if (navigator.share) navigator.share({title: "Mileset", text: msg}).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Invite copied. Paste it in a text."), () => toast(url));
     else toast(url);
