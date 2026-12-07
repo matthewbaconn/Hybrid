@@ -19,7 +19,7 @@ async function withApi({port, mailPort, live, verified}, fn){
   const mails = [];
   const fake = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d); q.on("end", () => {
     const m = JSON.parse(b), list = Array.isArray(m) ? m : [m], from = list[0] && list[0].from || "";
-    mails.push({path: q.url, from, list});
+    if (!list.some(x => x && x.headers && x.headers["X-Mileset-Copy"])) mails.push({path: q.url, from, list});   // Dec 7: sent copies: tests/sent_copy.mjs
     if (!verified && /milesetapp\.com/.test(from)){ s.writeHead(403, {"Content-Type": "application/json"}); s.end('{"statusCode":403,"message":"The milesetapp.com domain is not verified."}'); return; }
     s.writeHead(200, {"Content-Type": "application/json"}); s.end('{"id":"x"}'); }); }).listen(mailPort);
   const dir = mkdtempSync(join(tmpdir(), "dm-"));
