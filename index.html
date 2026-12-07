@@ -1066,6 +1066,10 @@ a.scard{text-decoration:none;color:var(--ink)}
 .fbwrap{display:grid}
 /* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
 #authform > .btn.primary{background:#BE383E}
+#authform .gsi{display:grid;gap:12px;margin-inline:20px}
+#authform .gsi-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:13px}
+#authform .gsi-or:before,#authform .gsi-or:after{content:"";flex:1;height:1px;background:var(--line)}
+#authform #gbtn{display:flex;justify-content:center;min-height:44px}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
 .view > .hello{padding-top:6px;padding-bottom:0}
 .view > .hello > .wxs,.view > .hello > .racecd{width:calc(100% + 40px);max-width:none;margin-inline:-20px;border-radius:0;border-left:0;border-right:0;padding-inline:20px}
@@ -2313,7 +2317,7 @@ async function api(method, path, data){
   catch(e){ if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token){ signedOut(); toast(j.error || "Please log in again."); }
-  if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+  if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
   if (method === "GET" && path === "/api/me") meCacheSet(j);
   return j;
 }
@@ -5715,19 +5719,23 @@ function renderAuth(){
         '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>' +
         '<button class="linkbtn" type="button" data-act="authlogin" style="justify-self:center">Back to log in</button>') + '</form>';
   if (a.view === "reset") return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">Pick a new password</h2>' +
-    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" type="password" autocomplete="new-password" minlength="8" maxlength="200"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
-    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
+    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" name="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="200"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
+    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button>' +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Cancel</button></form>';
   return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + (up ? worksWith() : '') +
     (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' + (up ? previewWeek(pendingProf) : '') : '') +
     (up ? foundBanner() : '') + (up ? '<div class="q"><label for="a-name">First name</label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || "") + '"></div>' : '') +
-    '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
-    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
+    // Dec 7 (Matthew: "a remember password checkbox and then users phones will remember it"): the phone's own password
+    // manager (iCloud Keychain, Google Password Manager) does the remembering. "username" + "current-password" or
+    // "new-password", with names, is what it looks for to offer to save the password and fill it next time (Face ID).
+    '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || "") + '"></div>' +
+    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
     (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
+    (GSI.cid ? '<div class="gsi"><p class="gsi-or"><span>or</span></p><div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div></div>' : '') +
     (up ? '' : '<button class="linkbtn" type="button" data-act="authforgot" style="justify-self:center">Forgot your password?</button>') +
     '<button class="linkbtn" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '" style="justify-self:center">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
     (up ? '<p class="sub" style="text-align:center">Your plan and food log are saved to your account so they follow you to any phone. You can delete your account and everything in it from Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') +
@@ -5763,18 +5771,53 @@ async function submitAuth(){
   a.busy = true; a.err = ""; rr();
   try {
     const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {email: a.email, password: pw});
-    if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
-    token = j.token; tokenStore.set(token); authv = null; loading = true; render();
-    // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
-    if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
-    loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
-    if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
-    else if (!up) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
+    // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
+    try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
+    await authFinish(j, up);
   } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } else authv = {view: a.view, email: a.email, err: e.message}; rr(); }
+}
+/* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
+async function authFinish(j, up){
+  if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
+  token = j.token; tokenStore.set(token); authv = null; loading = true; render();
+  // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
+  if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
+  loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
+  if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
+  else if (!up) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
+}
+/* Sign in with Google (Dec 7). The server says whether it's on (GOOGLE_CLIENT_ID); the button is Google's own, drawn by
+   Google's script, which loads only on the log-in and sign-up screens. A new account needs the 18+ / terms box ticked, as
+   with email; a Google email with no account on the log-in screen moves to sign-up and asks for the box. */
+const GSI = {cid: undefined, js: null, init: false};
+function gsiCfg(){ if (GSI.cid !== undefined || !API) return; GSI.cid = null;
+  api("GET", "/api/auth/google/config").then(j => { GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null; if (GSI.cid && authv) render(); }).catch(() => {}); }
+function gsiMount(){
+  const draw = () => { const box = document.getElementById("gbtn"); if (!box || !window.google || !google.accounts || !google.accounts.id) return;
+    if (!GSI.init){ google.accounts.id.initialize({client_id: GSI.cid, callback: r => gsiDone(r && r.credential), ux_mode: "popup", itp_support: true}); GSI.init = true; }
+    if (box.dataset.on) return; box.dataset.on = "1";
+    google.accounts.id.renderButton(box, {type: "standard", theme: document.documentElement.dataset.theme === "light" ? "outline" : "filled_black", size: "large", shape: "pill",
+      text: authv && authv.view === "signup" ? "signup_with" : "continue_with", logo_alignment: "center", width: Math.max(220, Math.min(400, box.clientWidth || 320))}); };
+  if (!GSI.cid || !document.getElementById("gbtn")) return;
+  if (window.google && google.accounts) return draw();
+  if (!GSI.js){ GSI.js = document.createElement("script"); GSI.js.src = "https://accounts.google.com/gsi/client"; GSI.js.async = true; GSI.js.onload = draw; GSI.js.onerror = () => { GSI.js = null; }; document.head.appendChild(GSI.js); }
+}
+async function gsiDone(cred){
+  const a = authv; if (!a || !cred || a.busy) return; const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
+  if (up){ a.name = v("a-name").trim(); a.email = v("a-email").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
+  if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Google."; render(); return; }
+  a.busy = true; a.err = ""; render();
+  try {
+    const j = await api("POST", "/api/auth/google", up ? {credential: cred, agree: true, name: a.name || undefined, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {credential: cred});
+    await authFinish(j, !!j.created);
+  } catch(e){ loading = false;
+    const b = authv || (authv = {view: a.view});
+    b.busy = false; b.err = e.message; if (e.status === 409 && b.view === "login") b.view = "signup";   // a Google email with no account yet: sign up, with the box
+    render(); }
 }
 function render(){
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
-  if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); return; }
+  if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); if (mode === "none") frSend(setup.fr ? (setup.step === -2 ? "fr_days" : setup.step === -3 ? "fr_week_seen" : "") : "");
     gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : setup.step === -2 && !setup.fr ? "d1_ask" : setup.step === -3 && !setup.fr ? "d1_show" : ""); return; }
@@ -6191,7 +6234,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "191";
+const APP_VERSION = "193";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

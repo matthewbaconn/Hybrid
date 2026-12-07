@@ -18,6 +18,8 @@ first workout (below).
 - Sample runner mode: a demo plan with sample workouts and watch data, nothing saved.
 - Website calculator handoff: `?goal=` and `?gt=` pre-fill the goal and goal time.
 - Sign-up source and referral capture (`?src=`, `?ref=`, referring site), sent with sign-up.
+- Sign in with Google (Dec 7, 2026): "Continue with Google" on log in and sign-up, off until `GOOGLE_CLIENT_ID` is set; a new account still needs the 18+ / terms box. Sign in with Apple: not built (needs a paid Apple developer account).
+- Password managers (Dec 7): the log-in and sign-up forms are marked for iCloud Keychain and Google Password Manager, so phones offer to save the password and fill it next time.
 - Create account: first name, email, password, optional "where did you hear about Mileset", 18+ and terms checkbox.
 - Plan preview on the sign-up screen ("Preview your hybrid week") when the plan was built first.
 - Log in, password reset by emailed link (1 hour), Terms, Health and safety, Privacy.

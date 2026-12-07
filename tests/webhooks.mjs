@@ -120,6 +120,12 @@ catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
 // one-time reset links and OAuth states, and sign-in still works for every existing member.
 try { execFileSync("node", [new URL("./security_hardening.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::security hardening test failed"); }
+// Dec 7: Sign in with Google (forged, expired and other apps' tokens refused; existing members kept; new accounts need the box)
+// and the log-in / sign-up screens (password-manager fields, the Google button, both themes).
+try { execFileSync("node", [new URL("./google_signin.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::Google sign-in server test failed"); }
+try { execFileSync("node", [new URL("./signin_ui.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::sign-in screens test failed"); }
 // Dec 7: Garmin/Strava/device tokens encrypted at rest when TOKEN_KEY is set (connect, refresh, push check, disconnect).
 try { execFileSync("node", [new URL("./token_crypt.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::token encryption test failed"); }
