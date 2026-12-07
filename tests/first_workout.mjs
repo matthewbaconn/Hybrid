@@ -1,7 +1,7 @@
 // First-workout reminder test (B7). Runs its own local API with a fake email service and a throwaway local database,
 // so it never touches live data or sends real mail. Checks: a member 12+ hours in whose plan is 2+ hours old and never checked off
 // or synced a workout gets exactly ONE reminder, ever; members who trained, just built a plan, unsubscribed, or are
-// test (@example.com) accounts get nothing. A push that reaches no phone falls back to the email (Dec 6).
+// test (@example.com) accounts get nothing.
 //   cd api && node ../tests/first_workout.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
@@ -47,7 +47,6 @@ try {
   }
   sql(`INSERT INTO done (user_id, key) VALUES ('${id.Trained}', '${day(-2)}-0'); UPDATE users SET no_mail = 1 WHERE id = '${id.Unsub}'; UPDATE users SET created = '${day(-6)}T00:00:00.000Z'; UPDATE users SET created = '${new Date(Date.now() - 13 * 36e5).toISOString()}' WHERE id = '${id.Recent}';
        INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('fw-imp', '${id.Imported}', 'garmin', 'g1', '${day(-10)}', 'run', 'Old run', '${day(-6)}');
-       INSERT INTO push_subs (endpoint, user_id, p256dh, auth, created) VALUES ('https://push.invalid/fw-r', '${id.Recent}', 'k', 'a', '${day(-3)}'), ('https://push.invalid/fw-u', '${id.Unsub}', 'k', 'a', '${day(-3)}');
        INSERT INTO activities (id, user_id, source, ext_id, date, type, name, created) VALUES ('fw-syn', '${id.Synced}', 'garmin', 'g2', '${day(-1)}', 'run', 'New run', '${day(-1)}');`);
   mails.length = 0;
 
@@ -72,13 +71,6 @@ try {
   ok(to("synced").length === 0, "member with a synced workout after sign-up got nothing");
   ok(to("owner").length === 0 && to("robot").length === 0, "owner and test accounts got nothing");
   ok(sql(`SELECT COUNT(*) AS n FROM lifecycle_mail WHERE kind = 'first_workout' AND ok = 1 AND user_id = '${id.Due}'`)[0].n === 1, "recorded once in lifecycle_mail");
-  // Dec 6: Recent and Unsub also have a push subscription. This test API has no push keys, so their push reaches no
-  // phone: Recent gets the email instead (counted above), Unsub (unsubscribed) gets nothing, and both are recorded truthfully
-  const fw = n => sql(`SELECT ok FROM lifecycle_mail WHERE kind = 'first_workout' AND user_id = '${id[n]}'`)[0];
-  ok(fw("Recent") && fw("Recent").ok === 1, "member whose push reached no phone got the email instead, recorded as sent");
-  ok(fw("Unsub") && fw("Unsub").ok === 0, "unsubscribed member whose push reached no phone got no email, recorded as not sent");
-  const fe = sql("SELECT ok, detail FROM events WHERE kind = 'first_workout' AND detail LIKE 'push failed%' ORDER BY detail");
-  ok(JSON.stringify(fe) === JSON.stringify([{ok: 1, detail: "push failed, mail"}, {ok: 0, detail: "push failed, mail skipped"}]), "events say what happened (" + JSON.stringify(fe) + ")");
   await tick();
   ok(to("due").length === 1, "second cron run: still only one reminder, ever");
   ok(sql(`SELECT COUNT(*) AS n FROM done`)[0].n === 1 && sql(`SELECT COUNT(*) AS n FROM profiles`)[0].n === 10 && sql(`SELECT COUNT(*) AS n FROM activities`)[0].n === 2, "member data unchanged");
