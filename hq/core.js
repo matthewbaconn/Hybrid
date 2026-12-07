@@ -169,8 +169,8 @@ async function post(rec){
     if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; }   // the passcode answer is gone from this page the moment it is sealed
     const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...rec.env})});
     if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); }
-    else if (!r.ok) throw new Error("http " + r.status); else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
-  catch(e){ rec.st = "offline"; }
+    else if (!r.ok){ rec.code = r.status; throw new Error("http " + r.status); } else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
+  catch(e){ rec.st = "offline"; if (!rec.code) rec.code = 0; }
   finally { if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; } } }
 /** Send Vesper a command. The screen updates at once (optimistic); Vesper's confirmation follows. */
 async function send(cmd, label){
@@ -211,20 +211,13 @@ let toastFn = () => {}; const toast = (t, kind) => toastFn(t, kind);
 // action: never remembered, never kept in storage, and dropped as soon as the answer is made.
 // Vesper checks it (vesper/passcode.py) and says plainly when it is wrong or locked. These commands live in memory only:
 // never written to this device's storage, never queued offline, never copied for Telegram (a key's value is dropped once sent).
-// Dec 4 (Matthew: "the owner password should be required ONLY for HQ Approvals: approving or rejecting installs, SHIP ITs
-// and approval cards. Every other HQ action (Govee lights, device controls, refresh buttons, views, etc.) must work with no
-// password prompt"). Mirrors vesper/hqbox.py needs_pw: these run on the HQ key alone, as before Dec 1. Vesper still puts
-// anything they'd need his OK for on the Approvals list. Hold stays free: a stop must work even with the passcode locked.
-const PW_FREE = ["read", "defer", "install", "hold", "rollback", "block", "agenda", "agent", "focus", "capture", "text", "budget"];
-// typed text that is itself an approval decision: HQ's "Approved/Rejected in HQ: ..." echo of a card, "greenlight 11", "greenlight posts"
-// (= vesper/hqbox.py text_gated: HQ_ECHO, command.GREENLIGHT, command.GREENLIGHT_POSTS)
-const PW_TEXT = [/^\s*(Approved|Rejected) in HQ\s*:/i, /^\s*green\s*-?\s*light\s*#?\s*(3[1-3]|2[1-5]|1[123]|[123])\s*[.!]*\s*$/i,
-  /^\s*(?:green\s*-?\s*light|approve)\s+(?:all\s+|the\s+)?(?:complaint\s+)?posts\s*[.!]*\s*$/i];
-/** true when this command must carry the passcode: approving or rejecting (approve, decline, SHIP IT, releasing a hold,
- *  greenlights, the staged ad, a card's Approved/Rejected echo), plus a key, a member action and raising the spend cap.
- *  A type HQ doesn't know is asked for too (Vesper refuses it without). Everything else never asks. */
-const needsPw = cmd => !PW_FREE.includes(cmd.t) || (cmd.t === "budget" && cmd.op === "cap")
-  || (cmd.t === "text" && PW_TEXT.some(r => r.test(String(cmd.text || "").trim())));
+// Dec 4 narrowed it to approvals; Dec 6 (Matthew: "make sure the only thing that needs my passcode in the hq is the
+// approvals, nothing else"): HQ asks for the passcode ONLY on the Approvals list, when he approves or declines there.
+// Everything else (SHIP IT and a hold release in the Ship Gate, greenlights, the staged ad, a member action, raising the
+// spend cap, saving a key, an Approved/Rejected echo) is sent without it, and Vesper (vesper/hqbox.py to_approvals) puts
+// it on the Approvals list as a card, where his passcode is asked. The HQ key alone still approves nothing.
+/** true only for approving or declining on the Approvals list. */
+const needsPw = cmd => cmd.t === "approve" || cmd.t === "decline";
 const PC_TAG = "mileset-hq-approve-v1", PC_WAIT = "Vesper hasn't sent its passcode settings yet (or the passcode isn't set). Try again in a minute.";
 const PC_FIELDS = ["act", "budget", "day", "end", "id", "key", "mode", "n", "name", "op", "start", "text", "title", "uid", "v", "val", "what", "who"];   // = vesper/hqbox.py PC_FIELDS
 const pcOk = k => !!(k && k.alg === "PBKDF2-SHA256" && Number.isInteger(k.it) && k.it >= 100000 && k.it <= 5e6 && typeof k.vs === "string" && typeof k.rs === "string" && k.vs && k.rs);
@@ -282,7 +275,7 @@ function askPasscode(what){
     ov.querySelector(".pw-no").addEventListener("click", () => close(null));
     ov.addEventListener("click", e => { if (e.target === ov) close(null); });
     document.body.appendChild(ov); inp.focus(); }); }
-/** Send one Approvals command (approve, decline, addkey; each needs the passcode). It lives in memory only. The passcode is asked inside the tap and
+/** Send one Approvals command (approve or decline: the passcode, asked inside the tap; addkey: no prompt, Vesper lists it for his passcode). It lives in memory only. The passcode is asked inside the tap and
  *  rides inside the sealed command. Resolves to the record, or null when nothing was sent (cancelled, offline, no link). */
 async function sendSigned(cmd, label){
   if (!keyStr() || !crypto.subtle){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
@@ -296,10 +289,18 @@ async function sendSigned(cmd, label){
   rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd};
   if (pw !== null){ const pc = await pcAnswer(pw, rec.cmd); pw = null; if (!pc){ toast(PC_WAIT, "warn"); return null; } rec.cmd.pc = pc; }
   S.sig.unshift(rec); S.sig = S.sig.slice(0, 20); emit();
-  await post(rec);
+  // Dec 6 (Matthew: "i tried to approve 447 and it said That didn't reach Vesper"): one dropped request (a phone switching
+  // networks, the mailbox busy for a moment) no longer loses his tap. The same sealed command, with the same id, is sent
+  // again twice (the mailbox stores an id once and Vesper runs it once), before HQ says it didn't get through.
+  for (const wait of [1500, 5000]){ await post(rec); if (rec.st !== "offline" || rec.code === 400 || rec.code === 413) break;
+    await new Promise(r => setTimeout(r, rec.code === 429 ? wait * 4 : wait)); rec.code = undefined; }
+  if (rec.st === "offline" && rec.code !== 400 && rec.code !== 413) await post(rec);
   if (rec.cmd.value != null) rec.cmd = {...rec.cmd, value: undefined};          // a key's value never stays on this device
   rec.env = undefined;
-  if (rec.st === "offline" || rec.st === "manual" || rec.st === "locked"){ rec.st = "failed"; toast("That didn't reach Vesper. Nothing was approved; try again.", "warn"); }
+  if (rec.st === "offline" || rec.st === "manual" || rec.st === "locked"){ rec.st = "failed";
+    toast(rec.code === 429 ? "Vesper's mailbox is busy right now. Nothing was approved; try again in a minute."
+      : rec.code ? "Vesper's mailbox refused it (error " + rec.code + "). Nothing was approved; try again."
+      : "That didn't reach Vesper (no connection). Nothing was approved; try again.", "warn"); }
   emit(); tick(); return rec; }
 
 // ---------- sync engine: fast while you're looking, silent when you're not ----------
