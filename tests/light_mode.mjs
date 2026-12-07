@@ -58,6 +58,29 @@ const cardEdges = p => p.evaluate(() => {
   }
   return {n, out};
 });
+// red-filled buttons and pills (solid or gradient): their label and icon must stay white, or reach 4.5:1 (the generator once turned white to near-black)
+const redLabels = p => p.evaluate(() => {
+  const cv = document.createElement("canvas").getContext("2d");
+  const rgba = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = "#000"; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+  const isRed = ([r, g, b, a]) => a > 0.9 && r > 100 && r > g * 2 && r > b * 1.6 && r < 240;
+  const redOf = el => { const cs = getComputedStyle(el), cols = [cs.backgroundColor, ...(cs.backgroundImage.match(/rgba?\([^)]*\)/g) || [])].map(rgba);
+    if (/gradient/.test(cs.backgroundImage)) return cols.slice(1).filter(isRed).length && cols.slice(1).every(c => c[3] < 0.05 || isRed(c)) ? cols.slice(1).filter(isRed) : null;
+    return isRed(cols[0]) ? [cols[0]] : null; };
+  const shown = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && cs.visibility !== "hidden" && +cs.opacity >= 0.5 && !el.closest(".vh, .sr-only, #splash, .thm-sw"); };
+  const ok = (fg, reds) => (fg[0] > 235 && fg[1] > 235 && fg[2] > 235) || reds.every(rd => { const a = lum(fg), b2 = lum(rd); return (Math.max(a, b2) + .05) / (Math.min(a, b2) + .05) >= 4.5; });
+  const out = [], seen = new Set();
+  for (const box of document.querySelectorAll("#app *, #tabbar *")){
+    const reds = redOf(box); if (!reds || !shown(box)) continue;
+    for (const el of [box, ...box.querySelectorAll("*")]){
+      if (seen.has(el) || !shown(el) || (el !== box && redOf(el) === null && getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)")) continue; seen.add(el);
+      const cs = getComputedStyle(el), hasText = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+      if (hasText && !ok(rgba(cs.color), reds)) out.push((el.textContent.trim().slice(0, 24) || el.className) + " text " + cs.color);
+      if (el instanceof SVGElement && /^(path|circle|rect|line|polyline|polygon|ellipse)$/i.test(el.tagName)){ for (const k of ["stroke", "fill"]){ const v = cs[k]; if (v && v !== "none"){ const c = rgba(v); if (c[3] > 0.2 && !ok(c, reds)) out.push((box.textContent.trim().slice(0, 20) || box.className) + " icon " + k + " " + v); } } }
+    }
+  }
+  return {n: seen.size, out};
+});
 // visible borders that come out near-black in Light: a faint hairline gone solid black boxes every row in. Narrow on purpose: a side
 // counts only when it really draws (width > 0, style not none, mostly opaque) and every colour channel is under 120.
 const darkBorders = p => p.evaluate(() => {
@@ -108,6 +131,7 @@ t(await L.p.evaluate(() => { const c = getComputedStyle(document.body).backgroun
 t(await L.p.evaluate(() => { const c = getComputedStyle(document.getElementById("tabbar")).backgroundColor.match(/[\d.]+/g).map(Number); return c[0] > 200; }), "the tab bar is light");
 { const c = await L.p.evaluate(() => { const m = document.querySelector("#askbar .cav .mark"), g = document.querySelector("#askbar .go"); return [m ? getComputedStyle(m).color : "", g ? getComputedStyle(g).backgroundColor : ""]; });
   t(isRed(c[0]) && !isGold(c[0]), "Light, coach bar: the coach's logo is red", c[0]); t(isRed(c[1]), "Light, coach bar: the send button is red", c[1]); }
+let redSeen = 0;
 for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => TAB(p, "more")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
   // Tinted (Dec 7): cards stand out from the tinted page by their fill, as in Dark, not by a drawn edge
@@ -117,8 +141,10 @@ for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, 
   if (name === "Today") await L.p.evaluate(() => scrollTo(0, 0));
   if (name === "Plan" || name === "More"){ const ol = await outlined(L.p); t(!ol.length, "Light, " + name + ": cards are filled surfaces, not boxed in with outline strokes", ol.slice(0, 6).join(" | ")); }
   if (name === "Today" || name === "More"){ const dk = await darkBorders(L.p); t(!dk.length, "Light, " + name + ": no row or bar gets a near-black border", dk.slice(0, 6).join(" | ")); }
-  for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | ")); }
+  for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | "));
+    const red = await redLabels(L.p); redSeen += red.n; t(!red.out.length, "Light, " + name + (y ? " (scrolled)" : "") + ": labels and icons on red fills stay white", red.out.slice(0, 8).join(" | ")); }
 }
+t(redSeen > 0, "the red-fill check found red buttons to look at (" + redSeen + ")");
 await GO(L.p, "settings"); await L.p.waitForTimeout(500);
 t(await L.p.$$eval('.thm [data-act="theme"]', x => x.map(b => b.textContent.trim()).join(",")) === "Dark,Light,System", "Settings offers Dark, Light and System");
 await L.p.click('.thm [data-v="dark"]'); await L.p.waitForTimeout(300);
