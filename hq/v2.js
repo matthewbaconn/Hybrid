@@ -432,7 +432,7 @@ function metaAds(A, old){
   return head + (rows.length ? rows.join("") : empty("No ad is running right now.")); }
 // Dec 7 (Matthew: "Add a read-only 'Meta ads' card to HQ ... Ad account 2069637430407489 ONLY"): per campaign and per ad,
 // status, daily cap, end date, spend today / last 7 days / lifetime, impressions, reach, frequency, link clicks, CPC, CTR,
-// CPM, sign-ups from the ad's ?src= tag and cost per sign-up. From Vesper's read-only 3-hour sync (hq2.ads.card); with no
+// CPM, sign-ups from the ad's ?src= tag and cost per sign-up. From Vesper's read-only hourly read (hq2.ads.card, vesper-relay #469); with no
 // Meta key on Vesper, the latest meta_ads lines from the shared feed, labelled "last reported" with their time.
 // A number Meta can't divide (no clicks, no impressions, no sign-ups) shows "–", never a made-up zero. Nothing here changes an ad.
 const adN = v => v == null || !isFinite(+v) ? "–" : (+v).toLocaleString("en-US");
@@ -466,7 +466,7 @@ function vAdsCard(){ const A = (M.h2 && M.h2.ads) || null, C = A && A.card;
   if (C.mode !== "live"){ const L = C.lines || [];
     h += `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="warn">Last reported</span> <span class="mut">Not a live read${C.error ? " (" + esc(cut(plain(C.error), 80)) + ")" : ""}. These are the latest ad notes on the shared timeline.</span></p>`;
     return h + (L.length ? L.map(l => `<p class="sm" style="margin:6px 0 0"><b>${esc(adDay(l.t) || "time unknown")}</b> <span class="dim">(${esc(agoT(l.t))})</span><br>${esc(cut(plain(l.summary), 240))}</p>`).join("") : empty("No ad notes on the timeline in the last 14 days.")) + `</section>`; }
-  h += `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="${C.error ? "warn" : "ok"}">Live</span> <span class="mut">Last updated ${esc(adDay(C.at) || "never")}${C.at ? " (" + esc(agoT(C.at)) + ")" : ""}. Vesper reads it every 3 hours.${C.error ? " The latest read failed, so these numbers are from before: " + esc(cut(plain(C.error), 80)) : ""}</span></p>`;
+  h += `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="${C.error ? "warn" : "ok"}">Live</span> <span class="mut">Last updated ${esc(adDay(C.at) || "never")}${C.at ? " (" + esc(agoT(C.at)) + ")" : ""}. Vesper reads it every hour.${C.error ? " The latest read failed, so these numbers are from before: " + esc(cut(plain(C.error), 80)) : ""}</span></p>`;
   const cs = C.campaigns || [];
   if (!cs.length) return h + empty("No campaigns in this ad account.") + `</section>`;
   for (const c of cs){
