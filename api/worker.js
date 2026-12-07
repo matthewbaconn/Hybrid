@@ -10,10 +10,11 @@ import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
+import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts } from "./trained.mjs";
-import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch } from "./devices.mjs";
+import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 const HP = globalThis.HP;
 const HU = globalThis.HU;   // units (Dec 7): stored numbers stay imperial; HU writes them in the member's units
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -865,6 +866,12 @@ async function deviceSync(env, userId, provider, ctx, days){
     await logEvent(env, "device_sync", false, provider + " " + devCode(e));
     throw new HttpError(502, "Couldn't reach " + d.name + " right now.");
   }
+  return deviceSave(env, userId, provider, out, from, L, ctx);
+}
+/* Saves what a device brought in: the same path for a scheduled sync and for a Wahoo webhook (Dec 7). from: the earliest
+   day in out, so the twin check sees the rows already here around it. */
+async function deviceSave(env, userId, provider, out, from, L, ctx){
+  const t = now();
   // days: sleep, resting heart rate, HRV, sleep score, recovery
   const ops = [];
   for (const x of out.days || []) ops.push(...healthOps(env, userId, x.date, {sleep_h: x.sleep_h, rhr: x.rhr, hrv: x.hrv, sleep_score: x.sleep_score, recovery: x.recovery}, provider));
@@ -910,6 +917,33 @@ async function deviceForget(env, userId, provider, tell){
     env.DB.prepare("UPDATE health_daily SET sleep_h = NULL, rhr = NULL, hrv = NULL, sleep_score = NULL, recovery = NULL, source = CASE WHEN bb IS NOT NULL OR stress IS NOT NULL THEN 'garmin' ELSE 'apple' END, updated = ? WHERE user_id = ? AND source = ?").bind(now(), userId, provider),
     env.DB.prepare("DELETE FROM health_nights WHERE user_id = ? AND source = ?").bind(userId, provider)]);
   await logEvent(env, "device_disconnect", true, provider);
+}
+
+/* ---------- Wahoo webhook (Dec 7, 2026) ----------
+   Wahoo posts to <worker>/api/wahoo/webhook when a member finishes a workout (needs the offline_data scope). Per Wahoo's
+   Cloud API docs the post carries the webhook_token set in Wahoo's developer portal; anything without it is ignored. The
+   post only says which workout: its numbers are read back from Wahoo with the member's own token (GET /v1/workouts/:id),
+   then saved through deviceSave, the same path as every scheduled sync, so a workout already here from Garmin is skipped
+   and a Strava copy of the same ride ends up as one workout. Wahoo retries anything that doesn't get a 200, and can send the
+   same workout twice; the save is keyed on the Wahoo workout id, so a repeat changes nothing. Only counts and status
+   codes go in the event log: never the member, Wahoo's ids or a token. tests/wahoo.mjs */
+async function wahooHook(env, wahooUserId, workoutId, ctx){
+  const link = await env.DB.prepare("SELECT * FROM device_links WHERE provider = 'wahoo' AND ext_user_id = ?").bind(wahooUserId).first();
+  if (!link){ await logEvent(env, "wahoo_webhook", true, "user not found"); return; }
+  const userId = link.user_id, tz = (await settingsOf(env, userId)).tz, L = localNow(tz);
+  const tok = await deviceToken(env, link), get = deviceGetter(env, "wahoo", tok), base = baseOf(env, "wahoo");
+  let w;
+  try {
+    w = await get(base + "/v1/workouts/" + workoutId);
+    if (w && !w.workout_summary) w.workout_summary = await get(base + "/v1/workouts/" + workoutId + "/workout_summary");
+  } catch(e){
+    if (/^auth/.test(String(e && e.message))) await env.DB.prepare("UPDATE device_links SET status = 'reconnect' WHERE user_id = ? AND provider = 'wahoo'").bind(userId).run();
+    await logEvent(env, "wahoo_webhook", false, "pull " + devCode(e)); return;
+  }
+  const a = wahooAct(w, tz);
+  if (!a){ await logEvent(env, "wahoo_webhook", true, "activity not found"); return; }
+  const r = await deviceSave(env, userId, "wahoo", {acts: [a], days: []}, a.date, L, ctx);
+  await logEvent(env, "wahoo_webhook", true, r.fresh ? "1 new" : "0 new");
 }
 
 /* ---------- each person's data, in their own time zone ---------- */
@@ -1354,29 +1388,6 @@ async function once(env, userId, kind, day){
   return r.meta.changes > 0;
 }
 const inWindow = (hm, at) => { const m = x => +x.slice(0, 2) * 60 + +x.slice(3, 5); const d = m(hm) - m(at); return d >= 0 && d < 15; };
-function weeklySummary(U, today, units){   // units (Dec 7): imperial members get exactly the old text
-  const end = HP.addDays(today, -1), start = HP.addDays(end, -6), fbk = HP.feedback(U.plan, U.acts, today);
-  let plannedMi = 0, doneMi = 0, done = 0, total = 0; const v = {ok: 0, easy: 0, hard: 0};
-  for (let d = start; d <= end; d = HP.addDays(d, 1)){
-    const day = HP.dayOf(U.plan, d); if (!day) continue; const m = HP.dayMatches(U.plan, U.acts, d);
-    day.sessions.forEach((s, i) => { total++; plannedMi += s.mi || 0; if (m[i]){ done++; doneMi += m[i].mi || 0; const a = fbk.assess[d + "-" + i]; if (a && v[a.verdict] != null) v[a.verdict]++; } });
-  }
-  const extraMi = U.acts.filter(a => a.date >= start && a.date <= end && a.type === "run").reduce((t, a) => t + (a.mi || 0), 0);
-  const a1 = HP.avgW(U.weights, end), a0 = HP.avgW(U.weights, HP.addDays(end, -7));
-  const days = []; for (let d = start; d <= end; d = HP.addDays(d, 1)) if (U.eaten[d]) days.push([U.eaten[d], HP.fuel(U.plan, U.weights, U.acts, d).cal]);
-  const ce = days.length ? Math.round(days.reduce((t, x) => t + x[0], 0) / days.length) : null, ct = days.length ? Math.round(days.reduce((t, x) => t + x[1], 0) / days.length) : null;
-  const wk = HP.weekIdx(U.plan, today), w = U.plan.weeks[wk];
-  const key = w ? w.days.flatMap(d => d.sessions.filter(s => s.type === "workout" || s.type === "long" || s.type === "race").map(s => HP.DAYS[HP.dow(d.date)] + " " + s.title)).slice(0, 3) : [];
-  const lines = [
-    done + " of " + total + " sessions done" + (v.ok + v.easy + v.hard ? " · " + v.ok + " on target" + (v.easy ? ", " + v.easy + " fast" : "") + (v.hard ? ", " + v.hard + " too hard" : "") : ""),
-    a1 && a0 ? (HU.isM(units) ? "Weight " + HU.weight(a1, units).toFixed(1) + " kg avg (" + (a1 - a0 <= 0 ? "−" : "+") + HU.weight(Math.abs(a1 - a0), units).toFixed(1) + " this week)"
-      : "Weight " + a1.toFixed(1) + " lb avg (" + (a1 - a0 <= 0 ? "−" : "+") + Math.abs(a1 - a0).toFixed(1) + " this week)") : null,
-    ce ? "Calories " + ce.toLocaleString("en-US") + " avg vs " + ct.toLocaleString("en-US") + " target (" + days.length + " days logged)" : null,
-    w ? "This week: " + (key.length ? HU.text(key.join(", "), units) : HU.isM(units) ? HU.distStr(w.miles, units) : w.miles + " mi") : null
-  ].filter(Boolean);
-  const done1 = HU.isM(units) ? HU.dist(extraMi, units) + " of " + HU.dist(plannedMi, units) + " km" : Math.round(extraMi * 10) / 10 + " of " + Math.round(plannedMi * 10) / 10 + " mi";
-  return {title: "Week done: " + done1, body: lines.join("\n"), tag: "weekly-" + today};
-}
 // Activation funnel, real members only, COUNTS only (audit P1-2). "workout"/"trained" = built a plan and ever trained:
 // a check-off in the app OR a synced/logged workout. "checked_off" counts in-app check-offs alone.
 async function funnelCounts(env){
@@ -2252,6 +2263,19 @@ async function route(req, env, path, ctx){
       return {ok: true};
     }
   }
+  if (M === "POST" && path === "/api/wahoo/webhook"){
+    // no token configured: the webhook is off. A wrong or missing token gets a 403 and nothing else happens.
+    const ev = await body(req).catch(() => ({}));
+    if (!env.WAHOO_WEBHOOK_TOKEN || !deviceAvailable(env, "wahoo") || !safeEqual(String((ev && ev.webhook_token) || ""), env.WAHOO_WEBHOOK_TOKEN)){
+      ctx.waitUntil(logEvent(env, "wahoo_webhook", false, "bad token"));
+      throw new HttpError(403, "Bad token.");
+    }
+    const ws = ev.workout_summary || {}, wid = String((ws.workout && ws.workout.id) ?? ""), uid = String((ev.user && ev.user.id) ?? "");
+    if (ev.event_type === "workout_summary" && /^\d{1,15}$/.test(wid) && /^\d{1,15}$/.test(uid))
+      ctx.waitUntil(wahooHook(env, uid, wid, ctx).catch(e => logEvent(env, "wahoo_webhook", false, devCode(e))));
+    else ctx.waitUntil(logEvent(env, "wahoo_webhook", true, "ignored"));
+    return {ok: true};   // a 200 straight away: Wahoo retries anything else for three days
+  }
   if (M === "POST" && path === "/api/login"){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req);
@@ -2613,7 +2637,7 @@ async function route(req, env, path, ctx){
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
         workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : null)) : null},
-      devices: deviceList(env, dl.results),
+      devices: deviceList(env, dl.results, owner),
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
       owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used} : {on: false}};
@@ -2896,6 +2920,7 @@ async function route(req, env, path, ctx){
     if (devRt[2] === "disconnect"){ await deviceForget(env, user.id, id, true); return {ok: true}; }
     if (!deviceAvailable(env, id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
     if (devRt[2] === "start"){
+      if (!deviceOpen(env, id, (await ownerId(env)) === user.id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
       await limit(env, "devstart:" + user.id);
       const st = rand(16);
       await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret, provider) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), retFor(req), id).run();
