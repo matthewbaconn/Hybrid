@@ -467,6 +467,56 @@ function metaAds(A, old){
   const head = `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="${ls && ls.ok === false ? "warn" : "ok"}">${ls && ls.ok === false ? "Connected, last read failed" : "Connected"}</span> <span class="mut">${at ? "Checked " + esc(when(at)) + "." : "Not checked yet."}${ls && ls.ok === false && ls.error ? " " + esc(cut(plain(ls.error), 90)) : ""} Vesper checks every 3 hours, read-only.</span></p>`;
   const rows = (A.live ? [adRow(A.live, true)] : []).concat((A.outside || []).filter(a => a.status !== "ended" || (a.total && a.total.spend > 0)).map(a => adRow(a, false)));
   return head + (rows.length ? rows.join("") : empty("No ad is running right now.")); }
+// Dec 7 (Matthew: "Add a read-only 'Meta ads' card to HQ ... Ad account 2069637430407489 ONLY"): per campaign and per ad,
+// status, daily cap, end date, spend today / last 7 days / lifetime, impressions, reach, frequency, link clicks, CPC, CTR,
+// CPM, sign-ups from the ad's ?src= tag and cost per sign-up. From Vesper's read-only hourly read (hq2.ads.card, vesper-relay #469); with no
+// Meta key on Vesper, the latest meta_ads lines from the shared feed, labelled "last reported" with their time.
+// A number Meta can't divide (no clicks, no impressions, no sign-ups) shows "–", never a made-up zero. Nothing here changes an ad.
+const adN = v => v == null || !isFinite(+v) ? "–" : (+v).toLocaleString("en-US");
+const adM = v => v == null || !isFinite(+v) ? "–" : money(v);
+const adP = v => v == null || !isFinite(+v) ? "–" : (Math.round(+v * 100) / 100) + "%";
+const adF = v => v == null || !isFinite(+v) ? "–" : (Math.round(+v * 100) / 100).toFixed(2);
+const adDay = v => { const ms = toMs(v); return ms > 0 ? new Date(ms).toLocaleString("en-US", {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : ""; };
+// Dec 7 (Matthew: "make them red or green or yellow ... so I can know if they are good or bad or okay"): rules of thumb for
+// Instagram traffic ads, [good up to, okay up to] (CTR: good from, okay from). Only the cost and rate stats get a color;
+// spend, impressions, reach and clicks have no good or bad on their own. Cost per sign-up uses the engine's own $10 line,
+// so $10 or more spent with no sign-up is red. A window with under 100 impressions stays uncolored (too few to judge).
+const ADG = {cpc: [0.5, 1, "lo"], cpm: [12, 20, "lo"], freq: [2, 3, "lo"], ctr: [1.5, 0.9, "hi"], cps: [5, 10, "lo"]};
+function adGrade(k, v, p){ const g = ADG[k];
+  if (!g || !(p && p.impressions >= 100) && k !== "cps") return "";
+  if (k === "cps" && v == null) return p && p.spend >= 10 && p.signups === 0 ? "bad" : "";
+  if (v == null || !isFinite(+v)) return "";
+  return g[2] === "lo" ? (+v <= g[0] ? "good" : +v <= g[1] ? "okay" : "bad") : (+v >= g[0] ? "good" : +v >= g[1] ? "okay" : "bad"); }
+const ADW = {good: "good", okay: "okay", bad: "needs a look"};
+function adTable(x){ const P = [x.today || {}, x.d7 || {}, x.life || {}];
+  const row = (name, f, k) => `<tr><td>${name}</td>${P.map(p => { const g = adGrade(k, p[k], p);
+    return `<td class="num"${g ? ` data-g="${g}" title="${esc(name + ": " + ADW[g])}"` : ""}>${esc(f(p[k]))}</td>`; }).join("")}</tr>`;
+  return `<table class="adt"><thead><tr><th></th><th>Today</th><th>7 days</th><th>Lifetime</th></tr></thead><tbody>`
+    + row("Spend", adM, "spend") + row("Impressions", adN, "impressions") + row("Reach", adN, "reach") + row("Frequency", adF, "freq")
+    + row("Link clicks", adN, "link_clicks") + row("CPC", adM, "cpc") + row("CTR", adP, "ctr") + row("CPM", adM, "cpm")
+    + `<tr><td>Sign-ups</td><td class="num dim" colspan="2">${x.src && x.src.length ? "?src=" + esc([].concat(x.src).join(", ")) : "no ?src= tag"}</td><td class="num">${esc(adN(x.signups))}</td></tr>`
+    + (g => `<tr><td>Cost per sign-up</td><td colspan="2"></td><td class="num"${g ? ` data-g="${g}" title="${esc(g === "bad" && x.cps == null ? money((x.life || {}).spend) + " spent, no sign-ups yet" : "Cost per sign-up: " + ADW[g])}"` : ""}>${esc(g === "bad" && x.cps == null ? "none for " + money((x.life || {}).spend) : adM(x.cps))}</td></tr></tbody></table>`)(adGrade("cps", x.cps, {spend: (x.life || {}).spend, signups: x.signups})); }
+const adPill = st => { const s = ADST[st] || [words(st || "unknown"), "off"]; return `<span class="pill" data-h="${s[1]}">${esc(s[0])}</span>`; };
+function vAdsCard(){ const A = (M.h2 && M.h2.ads) || null, C = A && A.card;
+  let h = `<section class="card" id="adscard"><h2>Meta ads</h2><p class="sub">Ad account ending 7489, read-only: nothing here changes a budget, a status or an ad. CPC is per link click. A "–" means there's nothing to divide yet.</p><p class="xs adkey" style="margin:-6px 0 10px"><span data-g="good">● good</span> <span data-g="okay">● okay</span> <span data-g="bad">● needs a look</span> <span class="dim">· rules of thumb for Instagram ads: CPC under $0.50 good, over $1 high; CTR over 1.5% good, under 0.9% low; CPM under $12 good, over $20 high; frequency over 3 means people are seeing it too often; cost per sign-up under $5 good, $10+ (or $10 spent with none) needs a look. Colors start at 100 impressions.</span></p>`;
+  if (!C) return h + nc("Meta ads", "Vesper hasn't sent its ads card yet") + `</section>`;
+  if (C.mode !== "live"){ const L = C.lines || [];
+    h += `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="warn">Last reported</span> <span class="mut">Not a live read${C.error ? " (" + esc(cut(plain(C.error), 80)) + ")" : ""}. These are the latest ad notes on the shared timeline.</span></p>`;
+    return h + (L.length ? L.map(l => `<p class="sm" style="margin:6px 0 0"><b>${esc(adDay(l.t) || "time unknown")}</b> <span class="dim">(${esc(agoT(l.t))})</span><br>${esc(cut(plain(l.summary), 240))}</p>`).join("") : empty("No ad notes on the timeline in the last 14 days.")) + `</section>`; }
+  h += `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="${C.error ? "warn" : "ok"}">Live</span> <span class="mut">Last updated ${esc(adDay(C.at) || "never")}${C.at ? " (" + esc(agoT(C.at)) + ")" : ""}. Vesper reads it every hour.${C.error ? " The latest read failed, so these numbers are from before: " + esc(cut(plain(C.error), 80)) : ""}</span></p>`;
+  const cs = C.campaigns || [];
+  if (!cs.length) return h + empty("No campaigns in this ad account.") + `</section>`;
+  for (const c of cs){
+    h += `<div class="adc" data-k="${esc(c.id)}" style="padding:10px 0 4px;border-top:1px solid var(--line)"><p class="sm" style="margin:0"><b>${esc(cut(c.name || "Campaign", 70))}</b> ${adPill(c.status)}</p>
+      <p class="xs mut" style="margin:2px 0 6px">Daily cap ${c.daily_cap != null ? esc(money(c.daily_cap)) + "/day" : "–"} · ${c.end ? "ends " + esc(adDay(c.end)) : "no end date"}</p>`;
+    const ran = x => x && x.life && (x.life.spend > 0 || x.life.impressions > 0), ads = c.ads || [];
+    if (!ran(c)){ h += `<p class="xs dim" style="margin:0 0 6px">Never delivered: no spend, no impressions${ads.length ? " (" + ads.length + (ads.length === 1 ? " ad)" : " ads)") : ""}.</p></div>`; continue; }
+    h += adTable(c);
+    // one ad: its numbers are the campaign's, so it starts folded; several ads: the running ones start open
+    for (const a of ads)
+      h += `<details class="adad" data-k="${esc(a.id)}"${ads.length > 1 && a.status === "active" ? " open" : ""}><summary class="sm">Ad: <b>${esc(cut(a.name || "Ad", 60))}</b> ${adPill(a.status)}${ads.length === 1 ? ' <span class="xs dim">same numbers as the campaign</span>' : ""}</summary>${ran(a) ? adTable(a) : `<p class="xs dim">Never delivered.</p>`}</details>`;
+    h += `</div>`; }
+  return h + `</section>`; }
 function vSources(){ const src = (M.hs && M.hs.sources) || {}, L = Object.entries(src).sort((a, b) => b[1].signed_up - a[1].signed_up);
   return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(([k, v]) => `<tr><td title="${esc(k)}">${esc(srcName(k))}</td><td class="num">${esc(v.signed_up)}</td><td class="num">${esc(v.trained)}</td><td class="num">${esc(v.w2_7d)}</td></tr>`).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
 function vHistory(){ const hs = M.hs, F = fin;
@@ -508,7 +558,7 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
   const R = (ig && ig.reach_days) || [];
   h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
   return h + `</section>`; }
-function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vChannels()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
 // How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
 // today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's

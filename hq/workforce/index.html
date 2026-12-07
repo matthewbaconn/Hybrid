@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mileset HQ · Workforce</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<!-- Workforce view (Matthew, Dec 7, 2026: "One 'Workforce' view in HQ: each worker, its KPI this week vs last, last shipped
+     output, health, next planned action" and "a weekly company review (Sunday)"). Read-only by construction: it reads the
+     same sealed office as HQ (Vesper's hq2.workforce block, built in plain code by vesper-relay vesper/workforce.py) and
+     has no button that sends, spends, merges or changes anything. Counts only: no member names or emails ever reach it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://hybrid-api.hybridapp.workers.dev; form-action 'none'; base-uri 'none'; object-src 'none'">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#07080B">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#07080B;--card:#10121A;--line:#1E2230;--ink:#F2F3F7;--mut:#8A90A2;--red:#BE383E;--amber:#F2B33D;--blue:#5B8DEF;--grey:#59607a;--ok:#5B8DEF}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-size:20px;margin:6px 0}h2{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:22px 2px 8px}
+a{color:var(--blue)}.mut{color:var(--mut)}.xs{font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+.w h3{margin:0 0 2px;font-size:15px}.fn{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.kpi{display:flex;align-items:baseline;gap:8px;margin:8px 0 4px;flex-wrap:wrap}.kpi b{font-size:22px}.kpi span{font-size:13px;color:var(--mut)}
+.pill{display:inline-block;font-size:11.5px;border-radius:999px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
+.pill[data-h=ok],.pill[data-t=better]{border-color:var(--blue);color:#9fbcff}.pill[data-h=failing],.pill[data-t=worse]{border-color:var(--red);color:#ff9aa0}
+.pill[data-h=late],.pill[data-h="no runs"]{border-color:var(--amber);color:#ffd27a}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+dl{margin:6px 0 0;font-size:13px}dt{color:var(--mut);font-size:11.5px;margin-top:6px}dd{margin:0;overflow-wrap:anywhere}
+ul{margin:4px 0 0;padding-left:18px}li{margin:3px 0;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}
+</style></head><body><main>
+<header><h1>Workforce</h1><span class="mut xs" id="at"></span></header>
+<p class="mut xs">Each worker owns one job and one number. This week vs last week, from the nightly funnel snapshot and the run log. <a href="../">Back to HQ</a></p>
+<div id="msg" class="card mut" hidden></div>
+<section id="data"></section>
+<h2>Workers</h2><div class="grid" id="rows"></div>
+<h2>Weekly company review</h2><div id="review"></div>
+<h2>Weekly cohort</h2><div id="cohort" class="card scroll"></div>
+<h2>How every worker runs</h2><div id="loop" class="card"></div>
+</main>
+<script>
+"use strict";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+const num = v => v == null ? "–" : (Math.round(+v * 10) / 10).toString();
+const safeUrl = u => /^https:\/\/github\.com\/matthewbaconn\//.test(String(u || "")) ? String(u) : "";
+const FN = {growth: "Growth", product: "Product & engineering", data: "Data", member: "Member success", brand: "Brand & creative"};
+const HEALTH = {ok: "Healthy", failing: "Last run failed", late: "Late", "no runs": "No runs", unknown: "No recent event", code: "Runs in code"};
+function render(wf){
+  const $ = id => document.getElementById(id);
+  if (!wf || !Array.isArray(wf.rows)){ $("msg").hidden = false; $("msg").textContent = "The Workforce view appears once Vesper publishes it to the office (vesper-relay workforce upgrade)."; return; }
+  $("msg").hidden = true;
+  $("at").textContent = wf.at ? "Updated " + new Date(wf.at).toLocaleString() : "";
+  const dis = (wf.data && wf.data.disagreements) || [];
+  $("data").innerHTML = dis.length ? `<div class="card"><b>Numbers that disagree</b><ul>${dis.map(d => `<li>${esc(d)}</li>`).join("")}</ul></div>`
+    : `<div class="card mut xs">Every member counter agrees.</div>`;
+  $("rows").innerHTML = wf.rows.map(r => {
+    const o = r.out || null, u = o && safeUrl(o.url);
+    return `<article class="card w" data-k="${esc(r.id)}"><div class="row"><div><div class="fn">${esc(FN[r.fn] || r.fn || "")}</div><h3>${esc(r.name)}</h3></div>
+      <span class="pill" data-h="${esc(r.health)}">${esc(HEALTH[r.health] || r.health || "")}</span></div>
+      <div class="kpi"><b>${esc(num(r.this))}</b><span>${esc(r.kpi)} · last week ${esc(num(r.last))}</span> <span class="pill" data-t="${esc(r.trend)}">${esc(r.trend)}</span></div>
+      <dl><dt>Last shipped</dt><dd>${o ? esc(o.what) + (u ? ` <a href="${esc(u)}" rel="noopener noreferrer" target="_blank">open</a>` : "") : "Nothing logged yet"}</dd>
+      <dt>Next</dt><dd>${esc(r.next || "–")}</dd><dt>Runs</dt><dd class="mut">${esc(r.cadence)}${r.model ? " · " + esc(r.model) : ""}</dd></dl></article>`; }).join("");
+  const rv = wf.review || {}, L = (t, a) => `<div class="card"><b>${t}</b><ul>${(a || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  $("review").innerHTML = `<p class="mut xs">Week ending ${esc(rv.week_end || "–")}. Rebuilt every Sunday evening.</p>` + L("What moved the funnel", rv.moved) + L("What failed", rv.failed) + L("What each worker does next week", rv.next);
+  const co = wf.cohort || [];
+  $("cohort").innerHTML = co.length ? `<table><thead><tr><th>Week ending</th><th>Sign-ups</th><th>First workouts</th><th>72h activation</th><th>Week-1 active</th><th>Site visits</th></tr></thead><tbody>${co.map(c => `<tr><td>${esc(c.week_end)}</td><td>${esc(c.signups)}</td><td>${esc(c.first_workouts)}</td><td>${esc(num(c.activation_72h_pct))}%</td><td>${esc(num(c.active_d7_pct))}%</td><td>${esc(c.site_visits_7d)}</td></tr>`).join("")}</tbody></table>` : `<span class="mut">Not enough history yet.</span>`;
+  $("loop").innerHTML = `<ol>${(wf.loop || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol>`;
+}
+window.WF = {render};
+if (/[?&]demo\b/.test(location.search)){
+  render({at: "2026-12-07T15:00:00Z", data: {disagreements: ["Member counts disagree: ceo_state members 24, Founding 100 used 22"]},
+    rows: [{id: "growth-sprint", name: "Growth sprint: website and search", fn: "growth", kpi: "sign-ups per 100 site visits (7 days)", this: 0.9, last: 0, trend: "better", health: "ok",
+            out: {at: "2026-12-06T19:37:00Z", what: "Homepage test staged", url: "https://github.com/matthewbaconn/Hybrid/pull/1"}, next: "Homepage proof section", cadence: "daily 14:37 ET", model: "sonnet"},
+           {id: "qa", name: "QA sentinel", fn: "product", kpi: "core flows passing", this: null, last: null, trend: "unmeasured", health: "unknown", out: null, next: "Add a first-workout test <img src=x onerror=alert(1)>", cadence: "daily", model: "sonnet"},
+           {id: "evil", name: "<b>x</b>", fn: "data", kpi: "k", this: 1, last: 2, trend: "worse", health: "failing", out: {what: "w", url: "javascript:alert(1)"}, next: "", cadence: "", model: ""}],
+    review: {week_end: "2026-12-06", moved: ["Sign-ups 5 this week (last week 1)"], failed: ["worker: 1 failed run"], next: ["Build lead: first-workout drop-off"]},
+    cohort: [{week_end: "2026-12-06", signups: 5, first_workouts: 4, activation_72h_pct: 25, active_d7_pct: 22.2, site_visits_7d: 566}], loop: ["READ FIRST", "HYPOTHESIS"]});
+} else {
+  const s = document.createElement("script"); s.src = "../core.js?v=13";
+  s.onload = () => { try { HQ.on(() => render(((HQ.S.priv || {}).hq2 || {}).workforce)); HQ.start(); } catch(e){ render(null); } };
+  s.onerror = () => render(null);
+  document.body.appendChild(s);
+}
+</script>
+</body></html>
