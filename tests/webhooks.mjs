@@ -66,7 +66,7 @@ console.log(failed ? failed + " webhook check(s) failed" : "webhooks: all checks
 // The tests below ride along here because pr-checks.yml is a protected file and can't get new steps from a PR.
 // Dec 6, 2026: run one after another they made this step ~9 minutes and the whole check job brushed its 25-minute
 // limit (#342 was cut off). They now run in four lanes at once (balanced on the Dec 7 timings, ~4.5 min for the longest). Tests that share a local port (8796, 8797/9917, 8798,
-// 8801) are in the same lane, so two never listen on one port together. Each test's output is printed in one block.
+// 8801) are in the same lane, so two never listen on one port together (garmin_push_auth's stand-in moved to 9922, off events_privacy's 9916). Each test's output is printed in one block.
 //   [file, what failed, run from api/?]
 const LANES = [
   [["events_privacy", "event-log privacy test"], ["move_link", "sign-in link server test", 1], ["setup_step", "setup step test"],

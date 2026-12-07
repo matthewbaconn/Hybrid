@@ -15,7 +15,7 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
-const PORT = 8795, MOCK = 9915, EVIL = 9916, API = "http://127.0.0.1:" + PORT, SECRET = "test-secret-0123456789abcdef";
+const PORT = 8795, MOCK = 9915, EVIL = 9922, API = "http://127.0.0.1:" + PORT, SECRET = "test-secret-0123456789abcdef";
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
