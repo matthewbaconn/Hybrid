@@ -21,8 +21,11 @@ Plans adapt to sleep, HRV and workouts from Garmin, Strava and Apple Health.
   members goes out through the Worker (Resend, `mail/outbox.json` or the weekly email), never through the Gmail
   connector from milesetapp@gmail.com. The Dec 4 Oura/WHOOP email went to ~20 members from Gmail in one minute with
   every link rewritten into a google.com/url redirect, and a Yahoo member never saw it. Resend sends with SPF + DKIM,
-  an unsubscribe link and List-Unsubscribe headers, and links stay direct. The Gmail connector is only for one-to-one
-  replies; it rewrites every link (HTML and plain text), so don't put tracked links in mail sent through it.
+  an unsubscribe link and List-Unsubscribe headers, and links stay direct.
+- Every email goes out from hello@milesetapp.com through Resend (Matthew, Dec 6, 2026: "ALL emails should go out from
+  the resend, make sure EVERYBODY knows this"): the app, Vesper and its workers, outreach, member nudges and one-to-one
+  replies alike. Never send, reply, forward or draft from milesetapp@gmail.com or the Gmail connector. Gmail is for
+  reading the inbox and watching for replies only (replies to our mail still come back there via reply_to).
 - Promo: Founding 100. The first 100 members before Jan 1, 2027 are free for life.
 
 ## Stack and where things live
