@@ -198,9 +198,12 @@ async function run(){
 
   // 4. Approve all: one prompt, one pw, installs + changes + ordinary cards, never the money card
   await page.waitForTimeout(2500); await sync(); await wait(() => !document.querySelector("[data-ap=all]").disabled);
+  // Dec 7: the earlier single approval leaves "Approved 1." on the tab, so wait for a NEW answer, not any "Approved n"
+  // (on a slow runner the old line matched at once and the check below read it before Vesper's answer landed)
+  const apSay = () => ((document.querySelector("#apres") || {}).textContent || "").split(" · ")[0].trim(), r0 = await page.evaluate(apSay);
   const b0 = cmds.length; await page.click("[data-ap=all]");
   check(await prompt(), "Approve all opens one passcode prompt"); await answer(PASS);
-  await settle(() => /Approved \d/.test((document.querySelector("#apres") || {}).textContent || ""));
+  await settle(r0 => { const t = ((document.querySelector("#apres") || {}).textContent || "").split(" · ")[0].trim(); return /Approved \d/.test(t) && t !== r0; }, r0);
   { const all = cmds.slice(b0).filter(c => c.t === "approve");
     check(all.length === 1 && hasPc(all[0]) && !all[0].ids.includes("card:cd34") && all[0].ids.includes("ship:190") && all[0].ids.includes("card:ab12"), "Approve all sends ONE approve command with ONE passcode answer, money card left out (" + all.map(c => c.ids.join(", ")).join(" | ") + ")");
     check(all[0] && all[0].ids.join() === "ship:190,ship:192,card:ab12,golive:300,golive:301", "Approve all sends app changes first, then Vesper upgrades, then asks, then go-lives (" + (all[0] ? all[0].ids.join(", ") : "none") + ")");
