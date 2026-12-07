@@ -63,6 +63,12 @@ AI_INFLIGHT = "20"
 AI_PAUSE = ""
 # Strava's own cap on connected athletes for this app (README "Connect Strava"). Members past it join the waitlist (Dec 6, 2026).
 STRAVA_CAP = "10"
+# Wahoo (Dec 7, 2026; api/devices.mjs). Keys are the secrets WAHOO_CLIENT_ID, WAHOO_CLIENT_SECRET and WAHOO_WEBHOOK_TOKEN.
+# WAHOO_ENV: "sandbox" = the keys are Wahoo's Sandbox app and only the owner's account can connect; "production" = the keys
+# are the approved Production app and every member sees Connect. Switch only after putting the Production keys in the secrets.
+WAHOO_ENV = "sandbox"
+# WAHOO_PLANS: "1" also asks members for plans_write (planned workouts to an ELEMNT or KICKR). Off: nothing sends plans yet.
+WAHOO_PLANS = "0"
 
 [triggers]
 crons = ["*/15 * * * *"]
