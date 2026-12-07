@@ -2528,7 +2528,7 @@ function workoutCard(){
     : '<p class="sub">Nothing logged yet today. Finished workouts add calories to today\'s target and check off your plan.</p>';
   if (aw.open){
     h += '<div class="aform"><div class="two"><label>Type<select id="a-type">' + [["run","Run"],["lift","Strength"],["bike","Bike"],["swim","Swim"],["other","Other"]].map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join("") + '</select></label>' +
-      '<label>Name<input id="a-name" placeholder="Optional" value="' + esc((aw.pre || {}).name || '') + '"></label></div>' +
+      '<label>Name<input id="a-name" maxlength="30" placeholder="Optional" value="' + esc((aw.pre || {}).name || '') + '"></label></div>' +
       '<div class="two"><label>Sport<input id="a-sport" list="a-sports" placeholder="Pickleball, yoga, soccer…" maxlength="30"></label><label>Where<select id="a-venue"><option value="">—</option><option value="outside"' + ((aw.pre || {}).venue === "outside" ? ' selected' : '') + '>Outside</option><option value="treadmill"' + ((aw.pre || {}).venue === "treadmill" ? ' selected' : '') + '>Treadmill / indoors</option></select></label></div>' +
       '<datalist id="a-sports">' + ["Pickleball","Tennis","Padel","Soccer","Basketball","Volleyball","Yoga","Pilates","Hike","Walk","Rowing","Elliptical","Stair climber","Climbing","Boxing","Dance","Golf","HIIT","Spin class","Surfing"].map(x => '<option value="' + x + '">').join("") + '</datalist>' +
       '<div class="q"><span class="ql">How hard was it?</span>' + effortPicker("a-rpe", 0) + '</div>' +
@@ -3619,18 +3619,22 @@ function setWxLoc(lat, lon, place){
   if (mode === "account"){ uset = {...uset, ...L}; api("PUT", "/api/settings", L).then(j => { uset = j.settings || uset; }).catch(() => {}); }
   wx = null; wxState = "idle"; wxErr = ""; render(); loadWeather(true);
 }
+/* Does this member's plan have running in it? (Dec 6 journey sweep) Everyday walk, bike or own-sport plans and swim or cycling
+   events have none, so they never see race predictions, run paces or "best time to run". */
+const planRuns = () => !!plan && plan.weeks.some(w => w.days.some(d => d.sessions.some(s => s.mi > 0 && s.type !== "bike")));
+const runWord = () => planRuns() ? "run" : "train";
 function weatherCard(){
   const L = wxLoc();
   let h = '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("sun") + '<span class="lbl">Weather</span>' + (L ? '<button class="linkbtn r" type="button" data-act="wxchange">Change</button>' : '') + '</div>';
-  if (!L || wxState === "pick") return h + '<p class="sub">See the best time to run, and get workout paces adjusted for heat like your watch would.</p>' +
-    '<div class="wform"><input id="wx-city" placeholder="City, e.g. Vero Beach" aria-label="City"><button class="btn primary" type="button" data-act="wxcity">Set</button></div>' +
+  if (!L || wxState === "pick") return h + '<p class="sub">' + (planRuns() ? 'See the best time to run, and get workout paces adjusted for heat like your watch would.' : 'See the weather and the best time to train outside.') + '</p>' +
+    '<div class="wform"><input id="wx-city" maxlength="80" placeholder="City, e.g. Vero Beach" aria-label="City"><button class="btn primary" type="button" data-act="wxcity">Set</button></div>' +
     '<button class="btn block" type="button" data-act="wxgeo">' + ic("pin") + 'Use my location</button><p class="err" role="alert">' + esc(wxErr) + '</p></section>';
   if (wxState !== "ok" || !wx){ if (wxState === "idle") setTimeout(() => loadWeather(), 0); return h + (wxState === "error" ? '<p class="sub">' + esc(wxErr) + ' <button class="linkbtn" type="button" data-act="wxretry">Try again</button></p>' : skBox("Loading the forecast", 2, true)) + '</section>'; }
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1)), ht = heatToday();
   h += '<div class="wx-top"><div class="wx-t">' + n.temp_f + '°</div><div class="wx-c"><b>' + esc(n.cond) + '</b><span>' + esc(wx.place) + '</span></div></div>' +
     '<div class="wx-bits"><span>Feels ' + n.feels_f + '°</span><span>Dew ' + n.dew_f + '°</span>' + (n.precip_pct != null ? '<span>Rain ' + n.precip_pct + '%</span>' : '') + '<span>H ' + wx.today.hi_f + '° L ' + wx.today.lo_f + '°</span></div>';
-  if (b) h += '<div class="wx-best"><b>Best time to run</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? b.lo + '°' : b.lo + '–' + b.hi + '°') + '</span></div>';
-  h += '<label class="tm" style="margin:0">I usually run at<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label>';
+  if (b) h += '<div class="wx-best"><b>Best time to ' + runWord() + '</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? b.lo + '°' : b.lo + '–' + b.hi + '°') + '</span></div>';
+  h += '<label class="tm" style="margin:0">I usually ' + runWord() + ' at<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label>';
   if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + ht.temp + '°F with a ' + ht.dew + '° dew point, so today\'s outdoor workout paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
   return h + '</section>';
 }
@@ -3640,13 +3644,13 @@ const skBox = (label, n, blk) => '<div class="skc" role="status" aria-busy="true
 function wxStrip(){
   const L = wxLoc(), open = (label, big, top, sub) => '<button class="wxs" type="button" data-act="go" data-scr="weather" aria-label="' + esc(label) + '">' + ic("sun") + (big ? '<span class="wxs-t">' + big + '</span>' : '') +
     '<span class="wxs-c"><b>' + top + '</b><span>' + sub + '</span></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
-  if (!L) return open("Add your city for the weather", "", "Weather and best time to run", "Add your city");
+  if (!L) return open("Add your city for the weather", "", "Weather and best time to " + runWord(), "Add your city");
   if (wxState === "error") return open("Weather didn't load. Open to try again", "", "Weather didn't load", "Tap to try again");
   if (wxState !== "ok" || !wx) return open("Weather is loading", "", "Weather", '<i class="sk sk-in" aria-hidden="true"></i>');
   const n = wx.now, nowKey = TODAY + "T" + String(new Date().getHours()).padStart(2, "0") + ":00", b = HP.bestWindow(wx.hours, nowKey, addDays(TODAY, 1));
   const now = esc(n.cond) + (n.feels_f != null && Math.abs(n.feels_f - n.temp_f) >= 3 ? ' · feels ' + n.feels_f + '°' : '');
   const span = (a, z) => (a < 12) === (z < 12) ? (a % 12 || 12) + '–' + hr12(z) : hr12(a) + '–' + hr12(z);   // 6–9 AM, 11 AM–2 PM
-  const best = b ? 'Best time to run: ' + (b.day === TODAY ? 'today ' : 'tomorrow ') + span(b.h0, b.h0 + 3) : 'High ' + wx.today.hi_f + '° · low ' + wx.today.lo_f + '°';
+  const best = b ? 'Best time to ' + runWord() + ': ' + (b.day === TODAY ? 'today ' : 'tomorrow ') + span(b.h0, b.h0 + 3) : 'High ' + wx.today.hi_f + '° · low ' + wx.today.lo_f + '°';
   return open("Weather: " + n.temp_f + " degrees, " + n.cond + ". " + best, n.temp_f + '°', now, best);
 }
 function fuelTipHtml(s){
@@ -3767,12 +3771,12 @@ function foodCard(inner){
   let rows = '';
   MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
     rows += '<div class="mealh">' + m + '</div><ul class="fl">' + xs.map(x => '<li><div class="fi"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
-  const manual = '<div class="manual"><label class="nm">Food<input id="m-name" placeholder="Chicken burrito bowl"></label>' +
+  const manual = '<div class="manual"><label class="nm">Food<input id="m-name" maxlength="80" placeholder="Chicken burrito bowl"></label>' +
     ['cal:Calories','protein:Protein g','carbs:Carbs g','fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div>' +
     '<button class="btn" type="button" data-act="fsave">Save food</button>';
   let form = '<div class="fform"><label class="sub" for="food-meal" style="margin-bottom:-4px">Meal</label><select id="food-meal">' + MEALS.map(m => '<option' + (m === meal ? ' selected' : '') + '>' + m + '</option>').join("") + '</select>';
   if (ai){
-    form += '<textarea id="food-text" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
+    form += '<textarea id="food-text" maxlength="500" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
       (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">✕</button></div>' : '') +
       '<div class="fbtns"><label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>' +
       '<button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : 'Add food') + '</button></div>' +
@@ -3799,7 +3803,7 @@ function openRaceSearch(){
 function rsRender(){
   const el = $(".sheet.rsearch"); if (!el) return; const v = rsv;
   el.innerHTML = '<h2 class="sec-t" style="font-size:22px">Find your race</h2><p class="sub">Search any race in the world by name, city or sport. Picking one sets your race day.</p>' +
-    '<form class="rs-form" id="rs-form"><input id="rs-q" type="search" enterkeyhint="search" placeholder="e.g. Ironman 70.3 Florida, HYROX Miami, Chicago Marathon" value="' + esc(v.q) + '" aria-label="Race name, city or sport"><button class="btn primary" type="submit"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Searching…' : 'Search') + '</button></form>' +
+    '<form class="rs-form" id="rs-form"><input id="rs-q" maxlength="120" type="search" enterkeyhint="search" placeholder="e.g. Ironman 70.3 Florida, HYROX Miami, Chicago Marathon" value="' + esc(v.q) + '" aria-label="Race name, city or sport"><button class="btn primary" type="submit"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Searching…' : 'Search') + '</button></form>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
     (v.busy ? '<p class="sub">Looking through race websites. This takes about 10–20 seconds.</p>' : '') +
     (v.res ? (v.res.length ? '<div class="rs-list">' + v.res.map((r, i) => '<button class="rs-item" type="button" data-act="rspick" data-i="' + i + '"><div><b>' + esc(r.name) + '</b><span>' + esc(r.city || '') + (r.city ? ' · ' : '') + DAYF[dow(r.date)] + ', ' + fmtD(r.date) + ' ' + r.date.slice(0, 4) + '</span></div><em class="chip2">' + esc(SPORT_NAME[r.sport] || "Race") + '</em></button>').join("") + '</div>' +
@@ -4453,7 +4457,7 @@ function heroSummary(day, sub){
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (i ? '' : effortBar(s)) +
       '<div class="hs hs' + stats.length + (stats.length === 3 && /–/.test(stats[2][1]) ? ' hsr' : '') + '">' + stats.map(([k, v]) => '<div><b>' + unit(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' +
-      (d1 ? '<p class="hfirst"><b>' + esc(d1.line) + '</b> ' + (d1.play ? 'Start with my phone talks you through it, no watch needed. ' : '') + 'Already did it? Tap I did it. Runs from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
+      (d1 ? '<p class="hfirst"><b>' + esc(d1.line) + '</b> ' + (d1.play ? 'Start with my phone talks you through it, no watch needed. ' : '') + 'Already did it? Tap I did it. Workouts from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
       '<div class="hgo">' + (isDone ? '<span class="hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</span>' : d1 ? '<button class="hbtn pri hstart" type="button" data-act="d1start" data-key="' + key + '">' + ic(d1.play ? "run" : "bolt") + esc(d1.btn) + '</button>' : inner ? '<button class="hbtn glass hsee" type="button" data-act="go" data-scr="session">See the workout</button>' : '<span class="hmore">See the workout</span>') +
       (inner ? '<button class="hbtn pri hcheck" type="button" data-act="done" data-key="' + key + '" aria-label="I did it: check off ' + esc(s.title) + '">' + ic("check") + 'I did it</button>' : D_CHEV) + '</div></article>';
   }).join("");
@@ -4501,7 +4505,7 @@ function firstCard(day){
   const when = dayName(nx.date), now = fwNow(nx.date);
   return '<section class="card fwc" style="--tone:var(--accent)"><div class="card-h">' + ic("bolt") + '<span class="lbl">Your first workout</span></div>' +
     '<div class="fw-t"><b>' + esc(nx.day.sessions.map(s => s.title).join(" + ")) + '</b><span>' + esc(when) + '</span></div>' +
-    '<p class="sub">' + (now ? 'Rest today, or start now: Do it today swaps it with today\'s rest day. ' : 'Rest today. ') + 'When you\'ve done it, tap I did it on Today. Runs from Strava or Garmin check off on their own.</p>' +
+    '<p class="sub">' + (now ? 'Rest today, or start now: Do it today swaps it with today\'s rest day. ' : 'Rest today. ') + 'When you\'ve done it, tap I did it on Today. Workouts from Strava or Garmin check off on their own.</p>' +
     '<div class="row">' + (now ? '<button class="btn primary" type="button" data-act="fwnow" data-date="' + nx.date + '">' + ic("bolt") + 'Do it today</button>' : '') +
     '<button class="btn' + (now ? '' : ' primary') + '" type="button" data-act="fwsee" data-date="' + nx.date + '">' + ic("cal") + 'See it in your plan</button>' +
     (watchAsk() ? '<button class="btn" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + 'Link your watch</button>' : '') + '</div></section>';
@@ -4726,7 +4730,7 @@ function chgRender(){
   let body = '';
   if (chg.tab === "similar" || chg.tab === "search"){
     // similar options first; the search box on top searches everything (Matthew, Nov 14)
-    body = '<input id="chg-q" type="search" enterkeyhint="search" placeholder="Search: tempo, hills, upper body, bike, 6 mi…" value="' + esc(chg.q) + '" aria-label="Search workouts"><div id="chg-res">' + chgList() + '</div>';
+    body = '<input id="chg-q" maxlength="80" type="search" enterkeyhint="search" placeholder="Search: tempo, hills, upper body, bike, 6 mi…" value="' + esc(chg.q) + '" aria-label="Search workouts"><div id="chg-res">' + chgList() + '</div>';
   } else if (chg.tab === "ex"){
     if (chg.ex == null) body = '<p class="sub">Tap an exercise to swap it for one that works the same muscles. Sets and reps stay the same.</p><div class="mvl">' + s.steps.map((st, i) => '<button type="button" class="mvo t-lift" data-act="chgexsel" data-i="' + i + '"><div><b>' + esc(exName(st[0])) + '</b><span>' + esc(exScheme(st[0])) + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>';
     else { const nm = exName(s.steps[chg.ex][0]), al = HP.exAlts(nm);
@@ -4990,7 +4994,7 @@ function renderTraining(part){
   const S = {};
   const keys = ["5k","10k","half","marathon"], runGoal = keys.includes(p.goal);
   S.races = (plan.raceDate ? '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">Race day</span><span class="r">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + ' days</span></div><p class="sub"><b style="color:var(--ink)">' + esc(HP.raceName(p)) + '</b> · ' + DAYF[dow(plan.raceDate)] + ', ' + fmtD(plan.raceDate) + (p.raceCity ? ' · ' + esc(p.raceCity) : '') + '</p>' + (/^https:\/\//.test(p.raceUrl || '') ? '<a class="linkbtn" href="' + esc(p.raceUrl) + '" target="_blank" rel="noopener">Race website</a>' : '') + '</section>' : '') +
-    (p.goal === "swim" || p.goal === "bike" ? '' : '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">' + (runGoal || p.goal === "fitness" ? 'Race predictions' : 'Your running fitness') + '</span><span class="r">' + (plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span></div><div class="preds">' +
+    (p.goal === "swim" || p.goal === "bike" || !planRuns() ? '' : '<section class="card" style="--tone:var(--race)"><div class="card-h">' + ic("flag") + '<span class="lbl">' + (runGoal || p.goal === "fitness" ? 'Race predictions' : 'Your running fitness') + '</span><span class="r">' + (plan.auto && plan.auto.last ? 'from your runs' : 'from your answers') + '</span></div><div class="preds">' +
     keys.map(k => '<div' + (k === p.goal ? ' class="goal"' : '') + '><span>' + RACES[k].name + '</span><b>' + fmtTime(plan.pred[k]) + '</b></div>').join("") + '</div>' +
     (runGoal && p.goalSec ? '<p class="sub">Goal: ' + RACES[p.goal].name + ' in <b style="color:var(--ink)">' + fmtTime(p.goalSec) + '</b> (' + fmtPace(p.goalSec / RACES[p.goal].mi) + '/mi). ' +
       (p.goalSec < plan.pred[p.goal] * .95 ? 'That is ambitious from where you are now; the plan builds toward it.' : p.goalSec > plan.pred[p.goal] * 1.03 ? 'You are already on track for this. Consider aiming a little faster.' : 'Right in line with your current fitness.') + '</p>' : '') + '</section>');
@@ -5031,8 +5035,9 @@ function renderTraining(part){
   S.body = bodyCards() + calCheckCard();
   S.setup = '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("dumbbell") + '<span class="lbl">Your setup</span></div><dl class="kv">' +
     '<dt>Goal</dt><dd>' + esc(HP.raceName(p)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + '</dd>' +
-    (p.goal !== "swim" && p.goal !== "bike" ? '<dt>Running now</dt><dd>' + (p.weekly || 0) + ' mi/week · long ' + (p.longest || 0) + ' mi</dd>' : '') +
-    (plan.multi ? '<dt>Training now</dt><dd>' + (p.hours || '–') + ' h/week' + (p.swimLevel ? ' · swim: ' + {new: "learning", ok: "comfortable", strong: "strong"}[p.swimLevel] : '') + (p.longRide ? ' · longest ride ' + p.longRide + ' mi' : '') + '</dd>' : '') +
+    (p.goal !== "swim" && p.goal !== "bike" && (planRuns() || p.weekly) ? '<dt>Running now</dt><dd>' + (p.weekly || 0) + ' mi/week · long ' + (p.longest || 0) + ' mi</dd>' : '') +
+    (p.goal === "everyday" ? '<dt>Cardio</dt><dd>' + esc(HP.ownSport(p) || ({walk: "Walking", bike: "Cycling", run: "Running", mix: "A mix"})[p.cardio] || "Walking") + '</dd>' : '') +
+    (plan.multi && (p.goal !== "everyday" || p.hours) ? '<dt>Training now</dt><dd>' + (p.hours || '–') + ' h/week' + (p.swimLevel ? ' · swim: ' + {new: "learning", ok: "comfortable", strong: "strong"}[p.swimLevel] : '') + (p.longRide ? ' · longest ride ' + p.longRide + ' mi' : '') + '</dd>' : '') +
     '<dt>' + (plan.multi ? 'Training days' : 'Run days') + '</dt><dd>' + p.days.map(d => DAYS[d]).join(", ") + '</dd><dt>' + (plan.multi ? 'Long session' : 'Long run') + '</dt><dd>' + DAYF[p.longDay] + '</dd>' +
     (p.ownWeek ? '<dt>Your week</dt><dd>' + DAYS.map((d, i) => { const r = (p.goal === "everyday" ? (p.cardioDays || []) : p.days).includes(i), l = (p.liftDays || []).includes(i); return r || l ? d + ' ' + (r && l ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') + ' + lift' : r ? (p.goal === "everyday" && p.cardio !== "run" ? 'cardio' : 'run') : 'lift') : ''; }).filter(Boolean).join(" · ") + '</dd>' : '') +
     '<dt>Lifting</dt><dd>' + (p.lifts ? p.lifts + ' × a week' + (feat.liftdays && p.liftDays && p.liftDays.length ? ' · ' + p.liftDays.map(d => DAYS[d]).join(", ") : '') : 'None') + '</dd>' +
@@ -5042,8 +5047,8 @@ function renderTraining(part){
   if (part) return S[part] || '';
   const aw = avgWeight(TODAY), row = (k, label, sub, icon) => '<button class="srow" type="button" data-act="go" data-scr="t-' + k + '">' + ic(icon) + '<div><b>' + label + '</b><span>' + sub + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return progressHtml() + '<section class="sgroup"><h2>Plan details</h2><div class="slist">' +
-    row("races", plan.raceDate && !["5k","10k","half","marathon"].includes(p.goal) ? "Race day" : "Race predictions", ["5k","10k","half","marathon"].includes(p.goal) ? RACES[p.goal].name + ' · ' + fmtTime(plan.pred[p.goal]) : plan.raceDate ? HP.raceName(p) + ' · ' + fmtD(plan.raceDate) : '5K to marathon', "flag") +
-    row("paces", "Training paces", 'Easy ' + pace(P, "E") + '/mi', "gauge") +
+    (!planRuns() && !plan.raceDate ? '' : row("races", plan.raceDate && !["5k","10k","half","marathon"].includes(p.goal) ? "Race day" : "Race predictions", ["5k","10k","half","marathon"].includes(p.goal) ? RACES[p.goal].name + ' · ' + fmtTime(plan.pred[p.goal]) : plan.raceDate ? HP.raceName(p) + ' · ' + fmtD(plan.raceDate) : '5K to marathon', "flag")) +
+    (planRuns() ? row("paces", "Training paces", 'Easy ' + pace(P, "E") + '/mi', "gauge") : '') +
     row("miles", plan.multi ? "Weekly hours" : "Weekly miles", 'Peak ' + max + unit, "bars") +
     row("body", "Weight and calories", aw ? aw.toFixed(1) + ' lb, 7-day average' : 'Trends and calorie check', "scale") +
     row("setup", "Your setup", HP.raceName(p) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : ''), "dumbbell") + '</div></section>';
@@ -5180,9 +5185,10 @@ function progressHtml(){
       yfmt: v => isMi ? String(v) : v + 'h', xl: weeks.map((x, i) => (N - 1 - i) % 2 ? '' : shortD(x.ws)), read: wkRead, aria: (isMi ? "Run miles" : "Training time") + " per week, last 12 weeks"});
   // race prediction
   const runG = ["5k","10k","half","marathon"].includes(p.goal), gk = runG ? p.goal : "half", pred = plan.pred[gk];
-  if (!runG && plan.raceDate) h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race day</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div><div class="pv">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + '<small>days to go</small></div><div class="pf"><span>' + esc(HP.raceName(p)) + '</span><b>' + fmtD(plan.raceDate) + '</b></div></div>';
+  if (!runG && !planRuns() && !plan.raceDate){}   // nothing to predict: no running in the plan and no race
+  else if (!runG && plan.raceDate) h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race day</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div><div class="pv">' + Math.max(0, daysBetween(TODAY, plan.raceDate)) + '<small>days to go</small></div><div class="pf"><span>' + esc(HP.raceName(p)) + '</span><b>' + fmtD(plan.raceDate) + '</b></div></div>';
   else h += '<div class="pc wide" data-act="go" data-scr="t-races" role="button" tabindex="0"><div class="ph">' + ic("flag") + '<span>Race prediction</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div><div class="pv">' + fmtTime(pred) + '<small>' + RACES[gk].name + '</small></div>' +
-    (p.goalSec && runG ? '<div class="pf"><span>Goal ' + fmtTime(p.goalSec) + '</span><b class="' + (pred <= p.goalSec ? 'up sv-g' : 'down') + '">' + (pred <= p.goalSec ? 'On track' : fmtTime(pred - p.goalSec) + ' to go') + '</b></div>' : '<div class="pf"><span>From your recent race and training</span></div>') + '</div>';
+    (p.goalSec && runG ? '<div class="pf"><span>Goal ' + fmtTime(p.goalSec) + '</span><b class="' + (pred <= p.goalSec ? 'up sv-g' : 'down') + '">' + (pred <= p.goalSec ? 'On track' : fmtTime(pred - p.goalSec) + ' to go') + '</b></div>' : '<div class="pf"><span>' + (plan.auto && plan.auto.last ? 'From your recent runs' : p.prSec ? 'From your recent race' : 'From your answers') + '</span></div>') + '</div>';
   const pc = (to, icon, title, body, isTab) => '<div class="pc wide" data-act="' + (isTab ? 'tab" data-tab2="' : 'go" data-scr="') + to + '" role="button" tabindex="0"><div class="ph">' + ic(icon) + '<span>' + title + '</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div>' + body + '</div>';
   // load and fitness
   const st = loadState(acts), fs_ = fitnessSeries(90, acts), F = fitState(fs_);
@@ -5328,7 +5334,7 @@ function renderSetup(){
   if (st.step === 0){
     const cg = p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal, noRace = p.goal === "fitness" || p.goal === "everyday";
     body = '<h2 class="sec-t">What\'s your goal?</h2>' + goalBox(st) +
-      '<div class="q"><label for="s-name">First name</label><input id="s-name" autocomplete="given-name" placeholder="Optional" value="' + esc(p.name) + '"></div>' +
+      '<div class="q"><label for="s-name">First name</label><input id="s-name" autocomplete="given-name" maxlength="30" placeholder="Optional" value="' + esc(p.name) + '"></div>' +
       '<div class="q"><span class="ql">Get fitter and healthier</span><p class="hint">No race needed. Strength and cardio you can do from home or the gym.</p>' + optList("goal", [["fit-lose","Lose weight"],["fit-maintain","Maintain and get fitter"],["fit-gain","Gain weight and muscle"]], cg) + '</div>' +
       '<div class="q"><span class="ql">Running</span>' + optList("goal", [["5k","5K"],["10k","10K"],["half","Half marathon"],["marathon","Marathon"],["50k","50K trail / ultra"],["fitness","Run fitter, no race"]], cg) + '</div>' +
       '<div class="q"><span class="ql">HYROX and triathlon</span>' + optList("goal", [["hyrox","HYROX"],["tri_sprint","Sprint tri"],["tri_olympic","Olympic tri"],["tri_half","70.3"],["tri_full","140.6 (full)"]], cg) + '</div>' +
@@ -5377,7 +5383,7 @@ function renderSetup(){
       (fit ? '<div class="q" id="s-cardiodays"><span class="ql">Cardio days <small>Optional</small></span><p class="hint" style="margin-top:0">Pick which training days are for cardio and the plan puts one cardio session on each, with your lifting on the other days. Your longer session is cardio, so it goes on one of these. Leave blank and we pick.</p>' + optList("cardioDays", DAYS.map((d, i) => [i, d]), p.cardioDays || [], "checkbox") + '</div>' : '');
     body += '<div class="q" id="s-start"><span class="ql">When do you want to start?</span><p class="hint" style="margin-top:0">Claim your spot now and start when it suits you. Days before your start stay empty.</p>' + optList("startPick", startChoices(p).map(c => [c[0], c[1]]), startPickOf(st)) + '</div>';
     body += '<div class="q"><label for="s-city">Where do you usually train? <small>Optional</small></label><small class="hint" style="margin:0">Used for the weather, the best time to run, and heat-adjusted paces.</small>' +
-      '<div class="cityrow"><input id="s-city" autocomplete="address-level2" placeholder="City, e.g. Vero Beach, FL" value="' + esc(st.city != null ? st.city : ((wxLoc() || {}).place || "")) + '"><button class="btn" type="button" data-act="sgeo">' + (st.geoBusy ? 'Finding…' : 'Use my location') + '</button></div></div>';
+      '<div class="cityrow"><input id="s-city" autocomplete="address-level2" maxlength="80" placeholder="City, e.g. Vero Beach, FL" value="' + esc(st.city != null ? st.city : ((wxLoc() || {}).place || "")) + '"><button class="btn" type="button" data-act="sgeo">' + (st.geoBusy ? 'Finding…' : 'Use my location') + '</button></div></div>';
   }
   const back = st.resumed && st.step > 0 ? '<p class="hint" role="status">Welcome back. Your answers are saved, so you can pick up right here.</p>' : '';
   return header() + '<section class="setup view">' + bars + back + body + '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p><div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="next">' + (st.step === 3 ? 'Build my plan' : 'Next') + '</button></div>' +
@@ -5675,19 +5681,19 @@ function renderAuth(){
   const a = authv, up = a.view === "signup";
   if (a.view === "forgot") return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">Reset your password</h2>' +
     (a.sent ? '<p class="sub">If there\'s an account for <b style="color:var(--ink)">' + esc(a.email) + '</b>, we just emailed it a link to pick a new password. It expires in 1 hour. Check your spam folder if you don\'t see it.</p><button class="btn primary block" type="button" data-act="authlogin">Back to log in</button>'
-      : '<p class="sub">Enter the email you signed up with and we\'ll send you a link to pick a new password.</p><div class="q"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
+      : '<p class="sub">Enter the email you signed up with and we\'ll send you a link to pick a new password.</p><div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
         '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>' +
         '<button class="linkbtn" type="button" data-act="authlogin" style="justify-self:center">Back to log in</button>') + '</form>';
   if (a.view === "reset") return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">Pick a new password</h2>' +
-    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" type="password" autocomplete="new-password" minlength="8"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
-    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" type="password" autocomplete="new-password" minlength="8"></div>' +
+    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" type="password" autocomplete="new-password" minlength="8" maxlength="200"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
+    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button>' +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Cancel</button></form>';
   return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + (up ? worksWith() : '') +
     (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' + (up ? previewWeek(pendingProf) : '') : '') +
     (up ? foundBanner() : '') + (up ? '<div class="q"><label for="a-name">First name</label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || "") + '"></div>' : '') +
-    '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
-    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
+    '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
+    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
     (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
@@ -5970,11 +5976,11 @@ function settingsScreen(k){
     row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b><span>What we collect and how it\'s used</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>');
   const training = group("Your plan", row("", "Race, training days and lifting", plan ? HP.raceName(pr) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · rebuilds your plan' : '', "cal", "edit") +
     (plan ? row("", "Pause my plan", HP.pauseOn(plan, TODAY) ? 'Paused until ' + fmtD(HP.pauseOn(plan, TODAY).to) : 'Sick, hurt or away: rest days, then an easy week back', "moon", "pauseopen") : '') +
-    row("set-hr", "Heart rate zones", hrSummary(), "heart") + row("set-run", "Running", (plan ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + 'Usual run time ' + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
+    row("set-hr", "Heart rate zones", hrSummary(), "heart") + row("set-run", plan && !planRuns() ? "Workout time" : "Running", (plan && planRuns() ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && planRuns() && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + (plan && !planRuns() ? 'Usual workout time ' : 'Usual run time ') + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
   const card = (to, title, sub, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<div><b>' + title + '</b><span>' + sub + '</span></div><i>' + (icon ? ic(icon) : '›') + '</i></button>';
   const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"').replace('data-act="invite"', 'data-act="invite" data-from="settings"') : '';
   const helpCard = card("set-help", "Help and support", "Report a problem, how Mileset works, health and safety, terms and privacy");
-  const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · run time' : 'Goal, heart rate zones and run time');
+  const trainCard = card("set-train", "Coaching and training", plan ? esc(HP.raceName(pr)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · heart rate zones · ' + runWord().replace("train", "workout") + ' time' : 'Goal, heart rate zones and run time');
   const look = group("Appearance", '<div class="thm" role="radiogroup" aria-label="Appearance">' + [["dark", "Dark"], ["light", "Light"], ["system", "System"]].map(([v, l]) =>
     '<button type="button" role="radio" aria-checked="' + (themePref() === v) + '" data-act="theme" data-v="' + v + '"><i class="thm-sw thm-' + v + '" aria-hidden="true"><u></u><s></s></i><b>' + l + '</b></button>').join("") +
     '</div><p class="thm-n">System matches your phone, so Mileset turns light or dark when your phone does.</p>');
@@ -6002,7 +6008,7 @@ function settingsScreen(k){
   if (k === "set-health-info") return '<section class="card legal">' + legalHtml("health") + '</section>';
   if (k === "set-terms") return '<section class="card legal">' + legalHtml("terms") + '</section>';
   if (k === "set-profile") return profileForm();
-  if (k === "set-run") return (plan ? runByHtml() : '') + (plan ? '<section class="card"><div class="card-h"><span class="lbl">Where you usually run</span></div><div class="seg" role="group" aria-label="Where you usually run">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([v, l]) => '<button type="button" data-act="venuedef" data-v="' + v + '" aria-pressed="' + ((plan.profile.venue || "outside") === v) + '">' + l + '</button>').join("") + '</div><p class="sub">Every run uses this unless you change that one run. Treadmill runs show speeds in mph, skip the heat adjustment' + (garmin.connected ? ', and go to your watch labeled Treadmill (still one workout per run)' : '') + '.</p></section>' : '') + '<section class="card form"><label>Usual run time<small>Used for the heat adjustment and the best time to run.</small><input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label></section>' +
+  if (k === "set-run") return (plan && planRuns() ? runByHtml() : '') + (plan && planRuns() ? '<section class="card"><div class="card-h"><span class="lbl">Where you usually run</span></div><div class="seg" role="group" aria-label="Where you usually run">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([v, l]) => '<button type="button" data-act="venuedef" data-v="' + v + '" aria-pressed="' + ((plan.profile.venue || "outside") === v) + '">' + l + '</button>').join("") + '</div><p class="sub">Every run uses this unless you change that one run. Treadmill runs show speeds in mph, skip the heat adjustment' + (garmin.connected ? ', and go to your watch labeled Treadmill (still one workout per run)' : '') + '.</p></section>' : '') + '<section class="card form"><label>' + (plan && !planRuns() ? 'Usual workout time<small>Used for the best time to train and the times in your calendar.</small>' : 'Usual run time<small>Used for the heat adjustment and the best time to run.</small>') + '<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label></section>' +
     '<section class="card"><div class="card-h"><span class="lbl">Weather location</span><span class="r">' + esc(wxLoc() ? wxLoc().place || 'Set' : 'Not set') + '</span></div><button class="btn block" type="button" data-act="wxset">Change location</button></section>';
   if (k === "set-about") return '<section class="card about"><p><b>Your plan</b> is built from your goal race, your recent race time and how much you run now. It builds up for a few weeks, then eases off before race day.</p>' +
     '<p><b>Readiness</b> comes from your morning check-in (and your watch, if connected). On low days, today\'s run gets shorter or easier, and hard workouts move later in the week.</p>' +
@@ -6035,9 +6041,9 @@ function profileForm(){
 let af = null;
 function acctForm(kind){
   const v = af && af.kind === kind ? af : (af = {kind});
-  if (kind === "email") return '<section class="card form"><label>New email<input id="af-email" type="email" autocomplete="email" value="' + esc(v.email || me.email) + '"></label><label>Your password<small>To confirm it\'s you.</small><input id="af-pw" type="password" autocomplete="current-password"></label>' +
+  if (kind === "email") return '<section class="card form"><label>New email<input id="af-email" type="email" maxlength="120" autocomplete="email" value="' + esc(v.email || me.email) + '"></label><label>Your password<small>To confirm it\'s you.</small><input id="af-pw" type="password" maxlength="1024" autocomplete="current-password"></label>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="afsave"' + (v.busy ? ' disabled' : '') + '>Save email</button></section>';
-  return '<section class="card form"><label>Current password<input id="af-cur" type="password" autocomplete="current-password"></label><label>New password<small>At least 8 characters. Other phones get logged out.</small><input id="af-new" type="password" autocomplete="new-password"></label>' +
+  return '<section class="card form"><label>Current password<input id="af-cur" type="password" maxlength="1024" autocomplete="current-password"></label><label>New password<small>At least 8 characters. Other phones get logged out.</small><input id="af-new" type="password" maxlength="200" autocomplete="new-password"></label>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="afsave"' + (v.busy ? ' disabled' : '') + '>Change password</button></section>';
 }
 /* ---------- heart rate zones (% of max HR or of lactate threshold HR) ---------- */
@@ -6138,7 +6144,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "185";
+const APP_VERSION = "187";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6476,7 +6482,7 @@ const calGoogle = u => "https://calendar.google.com/calendar/r?cid=" + encodeURI
 function calCardHtml(){
   const head = '<section class="card calsub"><div class="card-h">' + ic("cal") + '<span class="lbl">Your calendar</span></div>';
   const when = esc(hr12(+String(uset.run_time || "07:00").slice(0, 2)));
-  if (mode !== "account") return head + '<p class="sub">Put the next 2 weeks of workouts in your phone\'s calendar, each at your usual run time (' + when + ') with an alert 30 minutes before. After you change your plan, add them again.</p>' + calBtn("block") + '</section>';
+  if (mode !== "account") return head + '<p class="sub">Put the next 2 weeks of workouts in your phone\'s calendar, each at your usual ' + (planRuns() ? 'run' : 'workout') + ' time (' + when + ') with an alert 30 minutes before. After you change your plan, add them again.</p>' + calBtn("block") + '</section>';
   if (!calSt){ calSt = {wait: true};   // asked once per visit; if it fails, Sync to calendar still works (it returns the link they have)
     api("GET", "/api/cal/token").then(j => { calSt = {on: !!j.on, url: j.url || null}; }, () => { calSt = {on: false, url: null}; }).then(() => { if (scr === "set-notif") safeRender(); }); }
   if (calSt.wait) return head + '<p class="sub">Your plan, always up to date in your calendar.</p>' + skBox("Loading your calendar link", 1) + '</section>';
@@ -6488,7 +6494,7 @@ function calCardHtml(){
     '<div class="calbtns"><a class="btn block" href="' + esc(calWebcal(calSt.url)) + '" data-cal="apple">' + ic("cal") + 'Apple Calendar</a>' +
     '<a class="btn block" href="' + esc(calGoogle(calSt.url)) + '" target="_blank" rel="noopener" data-cal="google">' + ic("cal") + 'Google Calendar</a>' +
     '<button class="btn block" type="button" data-act="calcopy">' + ic("link") + 'Copy link (Outlook and others)</button></div>' +
-    '<p class="sub calfine">At your usual run time (' + when + '). Keep the link private.</p>' +
+    '<p class="sub calfine">At your usual ' + (planRuns() ? 'run' : 'workout') + ' time (' + when + '). Keep the link private.</p>' +
     '<div class="row calrow"><button class="linkbtn" type="button" data-act="calreset">Reset link</button><button class="linkbtn" type="button" data-act="caloff">Turn off</button><button class="linkbtn" type="button" data-act="calics">Download once</button></div></section>';
 }
 function addToCal(){
@@ -6586,8 +6592,16 @@ function go(s){
   if (s === "set-notif" && mode === "account" && pushOK() && !pushState.checked) checkPush().then(() => { if (scr === "set-notif") render(); });
   nav(dir, () => { scr = s; render(); if (dir === "back") restoreScroll(viewKey()); else window.scrollTo(0, 0); });
 }
+/* Screen titles that follow the plan (Dec 6 journey sweep): a plan counted in hours says Weekly hours, a non-running race says Race day,
+   and a plan with no running sets a workout time, not a run time */
+function scrTitle(s){
+  if (plan && s === "t-miles" && plan.multi) return "Weekly hours";
+  if (plan && s === "t-races" && !["5k","10k","half","marathon","50k","fitness"].includes(plan.profile.goal) && (plan.raceDate || !planRuns())) return "Race day";
+  if (plan && s === "set-run" && !planRuns()) return "Workout time";
+  return SCR_T[s] || "";
+}
 function renderScreen(){
-  const s = scr, back = '<header class="scrbar"><button class="iconbtn" type="button" data-act="back" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + esc(SCR_T[s] || "") + '</h1></header>';
+  const s = scr, back = '<header class="scrbar"><button class="iconbtn" type="button" data-act="back" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + esc(scrTitle(s)) + '</h1></header>';
   const day = plan && dayOf(TODAY), p = plan && plan.profile;
   let h = '';
   if (s === "fuel") h = (day ? fuelCard(fuelFor(p, day, TODAY)) : '') + foodCard() + '<div class="slist">' +
@@ -6615,7 +6629,7 @@ function renderScreen(){
   // go deeper on anything (Matthew, Nov 18: "make sure you can go into depth about everything"): every plan and
   // progress screen ends with a way to have the coach walk through it. Only the screen's name is sent; the coach
   // already has the plan, and Strava data never goes to the AI.
-  if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(SCR_T[s] || s) + '"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span><b>Go deeper with your coach</b><small>' + DEEP[s] + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
+  if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(scrTitle(s) || s) + '"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span><b>Go deeper with your coach</b><small>' + (s === "t-miles" && plan && plan.multi ? 'Why the hours build the way they do' : DEEP[s]) + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
   return back + h;
 }
 const DEEP = {"t-races": "Why these times, and what moves them", "t-paces": "Why each pace, and when to use it", "t-miles": "Why the miles build the way they do", "t-body": "How your calories and weight trend are worked out",
