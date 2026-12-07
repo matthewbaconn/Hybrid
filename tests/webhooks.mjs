@@ -123,4 +123,8 @@ catch(e){ failed++; console.log("::error::security hardening test failed"); }
 // Dec 7: Garmin/Strava/device tokens encrypted at rest when TOKEN_KEY is set (connect, refresh, push check, disconnect).
 try { execFileSync("node", [new URL("./token_crypt.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::token encryption test failed"); }
+// Dec 7: changing screens while the window resizes must not put an aborted-animation error in the console (the phone
+// e2e failed on it now and then)
+try { execFileSync("node", [new URL("./nav_transition.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::screen-change animation test failed"); }
 process.exit(failed ? 1 : 0);

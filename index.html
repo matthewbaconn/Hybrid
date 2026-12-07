@@ -6143,7 +6143,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "188";
+const APP_VERSION = "189";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6546,7 +6546,8 @@ function nav(dir, fn){
   if (reduceMotion || noVT){ fn(); return; }
   if (document.startViewTransition && document.visibilityState === "visible"){
     document.documentElement.dataset.nav = dir;
-    try { const t = document.startViewTransition(() => { fn(); }); t.finished.catch(() => {}).finally(() => { delete document.documentElement.dataset.nav; }); return; } catch(e){}
+    try { const t = document.startViewTransition(() => { fn(); }); t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {});   // a resize or a newer change aborts the animation: never an error
+      t.finished.catch(() => {}).finally(() => { delete document.documentElement.dataset.nav; }); return; } catch(e){}
   }
   navDir = dir; fn(); navDir = null;
 }
