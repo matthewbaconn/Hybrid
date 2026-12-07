@@ -124,7 +124,7 @@ first workout (below).
 ## 8. Watches and apps
 - Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
-- Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight, steps); Apple Watch comes through it too. Dec 6, 2026: Settings, Devices and apps, Apple Health is three steps with a drawing each (add the Shortcut, "Run it now" hands your key over so nothing is pasted, then a one-time "when my alarm stops" automation with "Copy my key"), and a status line at the top: not connected, waiting for your first sync, or connected with the last sync time. Non-iPhone visitors see one line saying it needs an iPhone.
+- Apple Health, two paths on one screen (Dec 7, 2026; Settings, Devices and apps, Apple Health). Workouts: Apple Watch runs through Strava (one tap connects Strava, then two picture steps turn on Strava's own Health sync); the server spots a Strava workout recorded on an Apple Watch and shows "Apple Health connected · last synced X ago" with Sync now. Recovery (optional): an iPhone Shortcut for sleep, resting HR, HRV (and weight, steps on the current Shortcut). The server also takes the Mileset Health Shortcut v2 at /api/apple/sync: a one-time setup code on its first run, the last 7 days on every run, each sample stored once by id so missed days fix themselves, partial posts saved with reasons, workouts from both Strava and the Shortcut counted once. The v2 Shortcut's link isn't published yet (SHORTCUT2_URL), so the screen shows the current Shortcut's steps until it is. Status per path, a Fix it button, and a Today nudge after 48 h with no recovery sync. Tested by tests/apple_v2.mjs and tests/apple_health.mjs.
 - Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (Oura and WHOOP are live since Dec 5; Polar, Suunto and Wahoo wait on keys and show "Coming soon"): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
 - Official partner logos (Dec 5, 2026), kept quiet: one muted "Works with" line (white Strava, Garmin and WHOOP logos, Oura as text) on the homepage and sign-up screens, and a 36px Garmin or WHOOP tile on its Devices card. Where a workout came from is plain text ("Thursday · Garmin"); recovery says "From WHOOP". Strava, Garmin, Oura, WHOOP and Apple Health use one small red-outline Connect button; Polar, Suunto and Wahoo say "Coming soon" in muted text. Oura has no logo (its files are only in its brand portal). Files and sources: brand/README.txt; checked by tests/brand.mjs.
 - Weather (Open-Meteo) with city search or your location and your usual run time.
@@ -163,8 +163,8 @@ first workout (below).
 
 ## Not built yet (often asked for elsewhere)
 Workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, a home-screen widget, native
-Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts in (only sleep, heart and
-weight today), guided timers for lift days, training load that counts lifting, HYROX station workouts with distance
+Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts straight from the
+Shortcut (built on the server, waiting for the v2 Shortcut link), guided timers for lift days, training load that counts lifting, HYROX station workouts with distance
 targets. The daily feature scout ranks these against what people ask for.
 
 ## Biggest gap: from plan to first workout

@@ -1,0 +1,27 @@
+{
+  "_about": "One run of the Mileset Health Shortcut v2, in the shape the build guide (docs/apple-health-shortcut.md) produces: parallel newline lists from Get Details of Health Samples, dates from Format Date (ISO 8601) with the phone's own offset, values with their units as Shortcuts prints them. @D0@ is today in the member's zone, @D1@ yesterday. Not a member's real data.",
+  "v": 2,
+  "tz": "America/New_York",
+  "sleep": {
+    "start": "@D1@T22:48:00-05:00\n@D1@T23:05:30-05:00\n@D0@T01:12:00-05:00\n@D0@T02:40:00-05:00\n@D0@T03:01:00-05:00\n@D0@T04:55:00-05:00\n@D1@T22:47:00-05:00",
+    "end": "@D1@T23:05:30-05:00\n@D0@T01:12:00-05:00\n@D0@T02:40:00-05:00\n@D0@T03:01:00-05:00\n@D0@T04:55:00-05:00\n@D0@T06:31:00-05:00\n@D0@T06:35:00-05:00",
+    "value": "Core\nDeep\nREM\nAwake\nCore\nREM\nIn Bed",
+    "source": "Apple Watch\nApple Watch\nApple Watch\nApple Watch\nApple Watch\nApple Watch\niPhone"
+  },
+  "hrv": {
+    "date": "@D0@T01:30:12-05:00\n@D0@T04:10:44-05:00",
+    "value": "58 ms\n64 ms"
+  },
+  "rhr": {
+    "date": "@D0@T08:02:00-05:00",
+    "value": "52 count/min"
+  },
+  "workouts": {
+    "start": "@D1@T17:30:00-05:00",
+    "end": "@D1@T18:15:00-05:00",
+    "type": "Traditional Strength Training",
+    "duration": "45 min",
+    "distance": "",
+    "energy": "310 kcal"
+  }
+}

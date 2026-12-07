@@ -120,4 +120,10 @@ catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
 // one-time reset links and OAuth states, and sign-in still works for every existing member.
 try { execFileSync("node", [new URL("./security_hardening.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::security hardening test failed"); }
+// Dec 7 Apple Health rebuild rides along: the Shortcut v2 sync and the Apple Watch via Strava path (own local API, fake
+// Strava; the 100-member load test runs in the proof runs, not here, to keep this job short), and the Apple Health screen.
+try { execFileSync("node", [new URL("./apple_v2.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname, env: {...process.env, SKIP_LOAD: "1"}}); }
+catch(e){ failed++; console.log("::error::Apple Health v2 server test failed"); }
+try { execFileSync("node", [new URL("./apple_health.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::Apple Health screen test failed"); }
 process.exit(failed ? 1 : 0);
