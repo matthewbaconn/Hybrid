@@ -643,7 +643,10 @@ const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, not
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
 function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) return;
   if (AP.loading){ if (fresh) AP.again = true; return; }          // a refresh asked for mid-read runs right after it, never dropped
-  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 30e3 : 120e3)) return;
+  // Dec 7: no list read while HQ is in the background, and a minute between reads on the tab (it was 30 s). The heartbeat
+  // still brings what's waiting every 10 s, and a new item asks for the full list straight away (apList).
+  if (!fresh && document.visibilityState !== "visible") return;
+  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 60e3 : 120e3)) return;
   AP.loading = true; AP.at = Date.now(); if (!AP.last && !AP.since){ AP.since = AP.at; setTimeout(draw, AP_SHORT_MS + 500); }
   const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
@@ -651,8 +654,14 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
 // shows the gate's phone and desktop pictures of the build it tested. Each is read through the sealed mailbox when the
 // card is drawn and kept in memory only (never on the device); a new head (upd) reads the new pictures.
 const PVW = {mobile: "On a phone", desktop: "On a computer"}, PVIMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
-function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + v; let r = AP.pv[k];
-  if (!r || (r.st === "failed" && Date.now() - (r.at || 0) > 60e3)){
+// Dec 7 (Matthew: "it's showing that vespers mailbox is full"): every picture is one read through Vesper's mailbox, which
+// takes 200 an hour. Every waiting public change used to read both its pictures each time HQ opened, and a failed picture
+// read again every minute, so a long list held the box at 200 all morning and his approvals came back "Mailbox full".
+// Now only the top public change reads its pictures by itself; the others wait for "Show preview", and a failed picture
+// reads again only when he taps "Try again".
+function apShotKey(it, v){ return it.id + "|" + (it.upd || it.at || "") + "|" + v; }
+function apShot(it, v){ const k = apShotKey(it, v); let r = AP.pv[k];
+  if (!r){
     r = AP.pv[k] = {st: "sending", at: Date.now()};
     HQ.ask({t: "read", q: "preview", id: it.id, v}, true).then(x => { if (x) AP.pv[k] = x; else AP.pv[k] = {st: "failed", at: Date.now()}; draw(); },
       () => { AP.pv[k] = {st: "failed", at: Date.now()}; draw(); }); }
@@ -662,7 +671,10 @@ function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + 
 function apShots(it){ if (it.kind !== "golive" || it.st !== "waiting") return "";
   const vs = ["mobile", "desktop"].filter(v => (it.shots || []).includes(v));
   if (!vs.length) return it.noshots ? `<p class="xs mut">Nothing to see on screen: ${esc(cut(it.noshots, 200))}</p>` : "";
-  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>`; }
+  const first = apWaiting().find(i => i.kind === "golive" && (i.shots || []).length), asked = vs.some(v => AP.pv[apShotKey(it, v)]);
+  if (!asked && !(first && first.id === it.id)) return `<button class="btn" data-appv="${esc(it.id)}">Show preview</button>`;
+  const failed = vs.some(v => { const r = AP.pv[apShotKey(it, v)]; return r && /failed|rejected/.test(r.st); });
+  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>${failed ? `<button class="btn" data-appv="${esc(it.id)}" data-again="1">Try again</button>` : ""}`; }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
 function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && apCan(L);
   // Dec 1 (Matthew: "I want a description in plain language to me of what the change is"): a public change shows its
@@ -817,6 +829,9 @@ document.addEventListener("click", e => {
     if (k === "all"){ const L = apList(); return L ? apApprove(apBulk(L, W).map(i => i.id)) : undefined; }
     if (k === "sel") return apApprove(W.filter(i => !i.own_tap && AP.sel.has(i.id)).map(i => i.id));
     if (k === "addkey") return apAddKey(); return; }
+  const pv = e.target.closest("[data-appv]"); if (pv){ const it = apWaiting().find(i => i.id === pv.dataset.appv);
+    if (it && pv.dataset.again) for (const v of ["mobile", "desktop"]){ const k = apShotKey(it, v); if (AP.pv[k] && /failed|rejected/.test(AP.pv[k].st)) delete AP.pv[k]; }
+    if (it) for (const v of (it.shots || [])) if (!AP.pv[apShotKey(it, v)]) apShot(it, v); return draw(); }
   const ay = e.target.closest("[data-apyes]"); if (ay && !ay.disabled) return apApprove([ay.dataset.apyes]);
   const an = e.target.closest("[data-apno]"); if (an && !an.disabled){ const id = an.dataset.apno;
     if (AP.arm === "no|" + id && Date.now() - AP.armT < 5e3){ AP.arm = ""; return apDecline([id]); }
