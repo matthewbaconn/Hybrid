@@ -55,7 +55,7 @@ ok(JSON.stringify([...plain]) === JSON.stringify([...pageHeaders(new Headers(), 
 ok(!("X-Frame-Options" in EMBED_HEADERS), "EMBED_HEADERS has no X-Frame-Options");
 const w = read("api/worker.js");
 ok(/const embed = siteKind\(host\) === "site" && isEmbedPath\(u\.pathname\)/.test(w) && /pageHeaders\(h, \{embed\}\)/.test(w), "worker: embed only on the public website host (siteKind 'site')");
-ok(/if \(!embed && env && ctx\) countView/.test(w) && /const tag = embed \? "" : clarityTag/.test(w), "worker: embed loads are not counted as visits and get no Clarity tag");
+ok(/if \(!embed && env && ctx\)(\{ const seen = | )countView/.test(w) && /const tag = embed \? "" : clarityTag/.test(w), "worker: embed loads are not counted as visits and get no Clarity tag");
 ok(/const GUEST_SRC = \["embed", "pdf",/.test(w), "GUEST_SRC has embed and pdf");
 
 // ---- 3. page files ----
