@@ -8,7 +8,7 @@ main (app version 149: index.html, plan.js, api/worker.js, home/, hq/). Update i
 ships or goes away. Vesper's daily feature scout (vesper-relay `vesper/featurescout.py`) and the product lead's gap
 scan read this file and the scout-have block at the bottom, and never pitch what's listed.
 
-**In short: 109 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+**In short: 110 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
 ## 1. Sign-up and setup
@@ -136,6 +136,7 @@ first workout (below).
 - Welcome email with the Founding Member number.
 - Day-7 email to members with no plan and no activity.
 - Weekly member email of what's new (Mondays), one-off member updates, unsubscribe in every email.
+- Live calendar link (Dec 6): Settings > Notifications > Your calendar > Sync to calendar makes one private link per member (`/api/cal/<token>.ics` on the API, table `cal_tokens`, migration 0049). Buttons: Apple Calendar (webcal://), Google Calendar (calendar.google.com ?cid=), Copy link (Outlook and others). The calendar holds the member's planned workouts from 7 days ago to 8 weeks ahead at their usual run time, built by `HP.calIcs` in plan.js, and calendar apps refresh it every few hours (member-facing words never say "subscribe": Matthew, Dec 6, it sounds paid), so plan changes show up on their own. Reset link (old link stops working) and Turn off. The one-time 14-day download (Dec 1, `mileset-workouts.ics`, 30-minute alerts) stays as "Download once", and is the only option for guests and the sample runner. `tests/cal_feed.mjs`, `tests/calendar_add.mjs`.
 
 ## 10. Sharing, invites and crews
 - Share images: stats, big numbers, route, splits, heart rate and photo card.
@@ -161,7 +162,7 @@ first workout (below).
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
 ## Not built yet (often asked for elsewhere)
-Phone calendar sync, workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, a home-screen widget, native
+Workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, a home-screen widget, native
 Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts in (only sleep, heart and
 weight today), guided timers for lift days, training load that counts lifting, HYROX station workouts with distance
 targets. The daily feature scout ranks these against what people ask for.
@@ -192,5 +193,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync
 <!-- scout-have:end -->
