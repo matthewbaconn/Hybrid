@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mileset: AI Coach for Every Endurance Sport + Food Tracking</title>
 <meta name="description" content="Mileset is AI coaching for every endurance sport, from running and triathlon to HYROX, swimming and cycling, plus food tracking and nutrition in one app.">
 <meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
 <meta name="facebook-domain-verification" content="vkqqxqwv2vnkh8l40ship1vhwniomr" />
 <meta property="og:title" content="Mileset: AI coaching for every endurance sport, plus food tracking">
 <meta property="og:site_name" content="Mileset">
@@ -30,18 +32,17 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Dec 6, 2026: the site takes the app's new look (Dec 5 redesign and light mode). Dark #0A0B0F by default, light on a light phone
-or laptop (prefers-color-scheme). Instrument Sans for text and titles, Archivo for numbers, both self-hosted subsets. Cards sit
-on #1A1A1C with a faint inner edge, the workout colours are the app's muted ones, and red is only for actions. No green, no
-orange. Layout from Dec 3: edge to edge, a two-panel first screen, a sample week that changes with the goal you pick. */
+/* Dec 6, 2026: the app's new look. Dark #0A0B0F, or light (html[data-theme], set in <head>; switch: theme.js). Instrument Sans
+text, Archivo numbers, both self-hosted subsets. Cards on #1A1A1C with a faint inner edge, the app's muted workout colours,
+red only for actions. No green, no orange. Layout from Dec 3: edge to edge, a two-panel first screen, a goal-led sample week. */
 @font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Archivo";src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:dark light;--bg:#0A0B0F;--panel:#101116;--raise:#1A1A1C;--raise2:#242427;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.2);--ink:#F5F6FA;--muted:#8E8E93;
+:root{color-scheme:dark;--bg:#0A0B0F;--panel:#101116;--raise:#1A1A1C;--raise2:#242427;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.2);--ink:#F5F6FA;--muted:#8E8E93;
 --maroon:#800000;--red:#BE383E;--tint:#E8545A;--soft:#2A1213;--glow:rgba(190,56,62,.2);--ring:inset 0 0 0 1px rgba(255,255,255,.05);--navbg:rgba(10,11,15,.88);
 --easy:#7F93B2;--work:#C9A45C;--lift:#8F9BAD;--other:#B2BAC6;--long:#A596C9;
 --g:clamp(20px,3.6vw,64px);--navh:68px;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--num:"Archivo",system-ui,sans-serif}
-@media (prefers-color-scheme:light){:root{--bg:#F3F3F5;--panel:#E9E9ED;--raise:#FFFFFF;--raise2:#F3F3F5;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--ink:#1B1B1F;--muted:#5E5E63;
---soft:#FBEAEA;--tint:#B02A30;--glow:rgba(190,56,62,.12);--ring:0 0 0 1px rgba(0,0,0,.06);--navbg:rgba(243,243,245,.9)}}
+[data-theme=light]{color-scheme:light;--bg:#F3F3F5;--panel:#E9E9ED;--raise:#FFFFFF;--raise2:#F3F3F5;--line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.2);--ink:#1B1B1F;--muted:#5E5E63;
+--soft:#FBEAEA;--tint:#B02A30;--glow:rgba(190,56,62,.12);--ring:0 0 0 1px rgba(0,0,0,.06);--navbg:rgba(243,243,245,.9)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--navh) + 12px)}
 ::selection{background:var(--red);color:#fff}
@@ -204,7 +205,7 @@ section{border-top:1px solid var(--line)}
 .ww{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:26px 0 0;font-size:14px;color:var(--muted)}
 .ww img{display:block;width:auto;height:14px}.ww .ww-s{height:15px}.ww .ww-w{height:16px}.ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
-@media (prefers-color-scheme:light){.ww{color:#8E8E93;background:#0A0B0F;border-radius:12px;padding:12px 18px;width:fit-content;max-width:100%}}
+[data-theme=light] .ww{color:#8E8E93;background:#0A0B0F;border-radius:12px;padding:12px 18px;width:fit-content;max-width:100%}
 .logos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:26px;padding:14px 20px;width:fit-content;max-width:100%;background:#0A0B0F;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
 .logos img{display:block;width:auto;height:15px}.logos img.lg{height:40px;margin:-12px -10px;mix-blend-mode:screen}.logos img:last-child{height:16px}
 .sy-c{grid-template-columns:minmax(0,1fr) auto;gap:28px clamp(32px,5vw,80px);align-items:start}
@@ -298,6 +299,7 @@ footer a:hover{color:var(--ink)}
       <a href="#goals">Goals</a>
       <a href="#ambassadors">Ambassadors</a>
       <a href="#partners">Partners</a>
+      <div class="tsw" data-tsw></div>
     </nav>
     <a class="btn go sm" href="https://app.milesetapp.com/?src=home-nav&amp;go=plan"><span class="long">Build my free plan</span><span class="short">Build my plan</span></a>
     <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -472,7 +474,7 @@ footer a:hover{color:var(--ink)}
  <div class="wall" id="ambwall" aria-live="polite">
  <div class="slot">Open spot</div><div class="slot">Open spot</div><div class="slot">Open spot</div>
  <div class="slot">Open spot</div><div class="slot">Open spot</div><div class="slot">Open spot</div>
- <p class="wall-note" id="ambnote">Founding ambassadors are coming soon. Their profiles go up here once they say yes.</p>
+ <p class="wall-note" id="ambnote">Founding ambassadors are coming soon.</p>
  </div>
 </section>
 
