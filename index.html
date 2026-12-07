@@ -4352,6 +4352,13 @@ function sessionCard(day){
     (day.sessions.length ? day.sessions.map((s, i) => sessHtml(s, TODAY + "-" + i, true)).join("") : '<div class="sess"><h3 class="sess-t">Rest day</h3><p class="muted">An easy walk or mobility is plenty. Sleep and food do the work today.</p></div>') + '</div></article>';
 }
 /* the hello line talks about THIS person's day, like a coach would, not a generic "Hi" */
+/* Drills for your sport (Dec 7): on the day of the weekly sport-support session (plan.js supportSession: speed & agility, rounds...)
+   Today doesn't call it easy. Only when that session is today's and not done, and nothing bigger (race week, rest, readiness) spoke first. */
+function drillGreet(g){
+  const day = dayOf(TODAY), ss = day ? day.sessions : [], i = ss.findIndex(s => s.drill === "support");
+  if (i < 0 || sessDone(TODAY, i) || !/^(Up early|Morning|Afternoon|Evening)\b/.test(g.h) || /Go easy/.test(g.h)) return g;
+  return {h: g.h, sub: "Built for " + esc(HP.ownSport(plan.profile) || "your sport") + ". " + (["field", "court", "ice", "combat"].includes(ss[i].fam) ? "Quality over quantity: rest fully between efforts." : "Smooth, steady work today.")};
+}
 function greeting(p, w){
   const nm = p.name ? esc(p.name) : "", hr = new Date().getHours(), day = dayOf(TODAY), ss = day ? day.sessions : [];
   const tod = hr < 5 ? "Up early" : hr < 12 ? "Morning" : hr < 17 ? "Afternoon" : "Evening", r = readiness(checkins[TODAY], sigOn(TODAY));
@@ -4575,7 +4582,7 @@ function openRings(){
    the session as a deep red hero, then grouped sections. Every action keeps its data-act. */
 function renderToday(){
   const p = plan.profile, first = plan.weeks[0].start, last = addDays(plan.weeks[plan.weeks.length - 1].start, 6);
-  const wi = weekOf(TODAY), w = plan.weeks[wi], g = greeting(p, w), NW = plan.weeks.length;
+  const wi = weekOf(TODAY), w = plan.weeks[wi], g = drillGreet(greeting(p, w)), NW = plan.weeks.length;
   const rn = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
   const S = (h, cls) => h ? '<section class="ds' + (cls ? ' ' + cls : '') + '">' + h + '</section>' : '';
   const col = (hd, l, r) => '<div class="tdy">' + hd + '<div class="dcol">' + l + '</div><div class="dcol">' + (r || '') + '</div></div>';   // the title spans both columns on desktop, so both start level
@@ -4824,7 +4831,7 @@ function askRender(focus, keep){
   const chips = ask.kind === "feel" ? ["Legs feel heavy today", "Slept badly, but I feel fine", "I feel great"]
     : ask.kind === "screen" ? ["Explain this in depth", "How is this worked out?", "What should I do with this?"]
     : ask.about ? ["Why did you say this?", "What numbers is this based on?", "What should I do differently?"]
-    : (feat && feat.rough ? [ROUGH_Q] : []).concat(["Why this workout today?", "How is my readiness score worked out?", "How do you set my calories?", "Move today's workout to tomorrow"]);
+    : (feat && feat.rough ? [ROUGH_Q] : []).concat(plan && HP.ownSport(plan.profile) ? ["What should I work on for " + HP.ownSport(plan.profile) + "?"] : [], ["Why this workout today?", "How is my readiness score worked out?", "How do you set my calories?", "Move today's workout to tomorrow"]);
   el.innerHTML = '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span>Knows your plan, runs and recovery</span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
     '<div class="ask-log" aria-live="polite">' + (ask.about ? '<p class="ask-about">About: ' + esc(ask.kind === "screen" ? ask.about.replace(/ of the app:.*$/, "") : ask.about) + '</p>' : '') + (ask.msgs.length ? ask.msgs.map(askMsgHtml).join("") : ask.about ? '' : '<p class="ask-hello">' + (ask.kind === "feel" ? 'How do you feel today?' : 'What do you want to know or change?') + '</p>') +
     (ask.busy ? '<p class="ask-m a busy" role="status" aria-label="Coach is typing"><i></i><i></i><i></i></p>' : '') + '</div>' +
@@ -6118,7 +6125,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "182";
+const APP_VERSION = "183";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6339,8 +6346,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-06.5";
+const NEW_ID = "2026-12-07";
 const NEWS = [
+  ["bolt", "Drills for your sport", "Picked Other and typed your sport? Your plan now has a warm-up and optional solo drills on your sport days, one session a week built for your sport (speed and agility, rounds, climber's strength and more), and lift days tilted toward it. Open Plan and tap a day to see it.", "plan", null, "2026-12-07"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
   ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
