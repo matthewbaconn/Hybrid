@@ -33,7 +33,7 @@ async function open(o){
   const st = {link: o.link || {on: false}, strava: {available: true, connected: false, ...(o.strava || {})}};
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()), m = r.request().method(); calls.push(m + " " + u.pathname);
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], done: [], health: [], features: {}, ai: {on: true, asked: true, needs: false, available: true}, health_link: st.link, strava: st.strava, garmin: {available: true, connected: false}}});
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], done: [], health: [], features: {}, ai: {on: true, asked: true, needs: false, available: true}, health_link: st.link, strava: st.strava, ...(o.wait ? {strava_wait: o.wait} : {}), garmin: {available: true, connected: false}}});
     if (u.pathname === "/api/import-key") return r.fulfill({json: m === "POST" ? {key: KEY} : {ok: true}});
     if (u.pathname === "/api/apple/setup") return r.fulfill({json: {code: CODE, minutes: 30}});
     if (u.pathname === "/api/apple/strava"){ if (o.seenOnCheck) st.strava = {...st.strava, apple_on: true, apple_seen: new Date().toISOString()}; return r.fulfill({json: {apple_on: true, apple_seen: st.strava.apple_seen || null, checked: 1}}); }
@@ -66,6 +66,12 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
   await shot(p, "1-connect-screen");
   await p.click(W + ' [data-act="stconnect"]'); await p.waitForTimeout(500);
   t(calls.includes("POST /api/strava/start") && await p.evaluate(() => localStorage.getItem("hy-ah-back") !== null), "Connect Strava starts the existing Strava sign-in and remembers to come back here");
+  t(!errs.length, "no page errors", errs.join("; ")); await ctx.close(); }
+
+// 1b. Strava is full (Dec 6 waitlist): the workouts path shows the member's place in line, no dead Connect button
+{ const {p, ctx, errs} = await open({wait: {position: 4, open: false}});
+  t(/Strava is full right now/.test(await txt(p, W + " .hstat")) && /waitlist . #4/.test(await txt(p, W)) && !(await p.$(W + ' [data-act="stconnect"]')), "Strava full: shows the waitlist place, no Connect button", await txt(p, W));
+  t((await p.$$(R + " .hstep")).length === 3, "Strava full: recovery path still works");
   t(!errs.length, "no page errors", errs.join("; ")); await ctx.close(); }
 
 // 2. Strava connected, no Apple Watch workout yet: two picture steps, Check now flips it to connected

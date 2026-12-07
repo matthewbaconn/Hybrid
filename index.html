@@ -2140,6 +2140,53 @@ function moveApp(host, h = location.hash){ const t0 = tokenStore.get(), then = h
     .then(r => r.ok ? r.json() : null).then(j => go(j && /^[a-f0-9]{64}$/.test(j.code || "") ? "#move=" + j.code + (hn ? "&hn=" + hn : "") : "#moved")).catch(() => go("#moved")); }
 try { const rf = new URLSearchParams(location.search).get("ref"); if (/^[a-f0-9]{8}$/.test(rf || "")) localStorage.setItem("hp-ref", rf); } catch(e){}
 try { const sp = new URLSearchParams(location.search), rh = (() => { try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch(e){ return ""; } })(), rs = !rh || rh === location.hostname || sp.get("ref") ? "" : /(^|\.)(hybrdrunning|milesetapp)\.com$/.test(rh) ? "site" : /instagram\.com$/.test(rh) ? "ig" : /(facebook\.com|fb\.com|fb\.me)$/.test(rh) ? "fb" : /(^|\.)google\./.test(rh) ? "google" : /tiktok\.com$/.test(rh) ? "tiktok" : /reddit\.com$/.test(rh) ? "reddit" : /(^t\.co|x\.com|twitter\.com)$/.test(rh) ? "x" : "ref-other", sv = String(sp.get("src") || sp.get("utm_source") || (sp.get("fbclid") ? "fb" : "") || rs).trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-"); if (/^[a-z0-9_-]{1,48}$/.test(sv) && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", sv); } catch(e){}   // first source wins; "." -> "-" and no "@" so ?src=ambassador-<instagram handle> fits (handles never contain "-")
+/* px:start  Meta Pixel (Dec 7, 2026, Matthew: "add the Meta Pixel ... so our ads can optimize for sign-ups"; api/meta_pixel.mjs).
+   Signed-out visitors only: members who are logged in never load it. One PageView when the app opens signed out, and
+   CompleteRegistration exactly once, only after the server has confirmed the new account (submitAuth), with a random
+   event ID (never a member ID) so the server can dedupe it later. No personal data: init gets the pixel ID alone, automatic
+   configuration is off (no reading of buttons or form fields), and the page address Meta sees may only carry the link
+   tags below (?src=, ?goal=, utm_ ...): a load with anything else (an invite code, a sign-in or reset link) gets no
+   PageView, and before the sign-up event the address is trimmed to those tags. Off with Global Privacy Control and in
+   European time zones (no consent banner). Live on app.milesetapp.com only and never
+   for automated browsers; tests turn it on with localStorage "ms-px-test" = "1" (tests/meta_pixel.mjs). */
+const PX_ID = "2638138973279384";
+const px = (() => {
+  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/, DONE = "ms-px-cr", fired = new Set();
+  let loaded = false;
+  // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
+  // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
+  const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
+  const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
+  // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
+  try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
+  const safeQ = () => { const q = new URLSearchParams(location.search), o = new URLSearchParams(); for (const [k, v] of q) if (SAFE.test(k)) o.append(k, v); const t = o.toString(); return t ? "?" + t : ""; };
+  const clean = () => safeQ() === location.search && /^(#[a-z0-9-]*)?$/.test(location.hash);
+  function load(){
+    if (loaded) return; loaded = true;
+    if (!window.fbq){ !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      window.fbq.disablePushState = true; window.fbq.disableConfigLoading = true; }   // no remote settings: no form-field matching, no auto events
+    window.fbq("set", "autoConfig", false, PX_ID); window.fbq("init", PX_ID);
+  }
+  const done = () => { try { return JSON.parse(localStorage.getItem(DONE) || "[]"); } catch(e){ return []; } };
+  return {
+    eid(){ try { if (crypto.randomUUID) return crypto.randomUUID(); } catch(e){} return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""); },
+    view(){ if (!on() || !clean()) return false; load(); window.fbq("track", "PageView"); return true; },
+    // the server's copy (Conversions API, api/meta_pixel.mjs): only the event ID, the ad click ID (when the visitor came
+    // from a Meta ad) and this page's address with link tags only; nothing at all when the pixel isn't allowed here
+    body(eid){ if (!on() || !/^[a-f0-9-]{32,36}$/.test(String(eid || ""))) return undefined;
+      let fbc = ""; try { fbc = localStorage.getItem("ms-fbc") || ""; } catch(e){}
+      return {eid, fbc: fbc || undefined, url: location.origin + location.pathname + safeQ()}; },
+    // call only with the server's answer to a sign-up in hand; the same event ID never fires twice (memory + this browser)
+    signedUp(eid){
+      if (!on() || !/^[a-f0-9-]{32,36}$/.test(String(eid || ""))) return false;
+      const d = done(); if (fired.has(eid) || d.includes(eid)) return false;
+      fired.add(eid); try { localStorage.setItem(DONE, JSON.stringify(d.concat(eid).slice(-20))); } catch(e){}
+      if (!clean()) try { history.replaceState(history.state, "", location.pathname + safeQ() + "#today"); } catch(e){}
+      load(); window.fbq("track", "CompleteRegistration", {}, {eventID: eid}); return true;
+    }
+  };
+})();
+/* px:end */
 let pendingMove = null;   // {code, hn}: a sign-in link waiting for the member to see whose account it is (moveFlow)
 { const mv = location.hash.match(/^#(?:move=([a-f0-9]{64})(?:&hn=([a-f0-9]{16}))?|moved)(?:&then=([^&]*))?$/);
   if (mv){ if (mv[1]) pendingMove = {code: mv[1], hn: mv[2] || ""};   // never signs anyone in here: a crafted link can't switch a login, signed in or not
@@ -2162,6 +2209,7 @@ else if (location.hostname === "app.milesetapp.com" && !isStandalone && API && !
 let resetCode = null;
 if (/^#reset=[a-f0-9]{64}$/.test(location.hash)){ resetCode = location.hash.slice(7); try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} }
 let token = API ? tokenStore.get() : null, me = null, mode = API ? "none" : "local", loading = !!token, authv = null;
+if (API && !token) px.view();   // Meta Pixel: one PageView for signed-out visitors (px above)
 // a plan built before signing up (plan first): kept across a reload until an account saves it
 // Calculator -> plan (Nov 29, Matthew's Nov 27 ask): the site's pace and HYROX calculators open the app with ?goal=<race>
 // (and ?gt=<goal seconds> for a running race), so a signed-out visitor's plan starts from the result they just worked out.
@@ -2324,7 +2372,7 @@ function loadAccount(j){
   (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x));
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
-  acts = j.activities || []; strava = j.strava || strava; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
+  acts = j.activities || []; strava = j.strava || strava; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
@@ -2336,12 +2384,16 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; devices = []; render(); }
+function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
 let gear = [];                              // the member's shoes: [{id, name, mi, retired}]
 let acts = S.acts || [];                    // [{id, source, date, type, name, mi, minutes, cal, avg_hr}]
+let stravaWait = null;   // Dec 6: {position, open} while this member is on the Strava waitlist
+const stvWaiting = () => !!(stravaWait && !stravaWait.open);
+const stvWaitLine = () => '<b>On the Strava waitlist · #' + stravaWait.position + '</b> Strava is full right now. You\'re in line automatically: we\'ll notify you when a spot opens, and one tap connects you.';
+const stvOpenLine = () => stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
@@ -2560,7 +2612,7 @@ function workoutCard(){
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
   if (mode === "account" && strava.available && !strava.connected)
-    h += '<div class="stv"><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
+    h += stvWaiting() ? '<div class="stv"><p class="sub">' + stvWaitLine() + '</p></div>' : '<div class="stv"><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">' + stvOpenLine() + 'Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
   else if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync">Sync Strava now</button>';
   else if (mode !== "account") h += '<p class="fnote">' + (mode === "sample" ? 'Create an account to connect Strava.' : 'Log workouts by hand here.') + '</p>';
   return h + '</section>';
@@ -2675,7 +2727,8 @@ function renderActivities(){
   const list = all.filter(a => inF(a, actFilter));
   const EMPTY = {run: "No runs here yet. They come in from Strava or Garmin, or log one on the Today tab.", lift: "No strength sessions yet. Log one on the Today tab after you lift.", other: "Rides, swims, walks and other sports show up here."};
   if (!list.length) h += '<section class="card"><p class="sub">' + (all.length ? EMPTY[actFilter] || 'Nothing here for this filter.' :
-    mode === "account" && strava.available && !strava.connected ? 'Connect Strava and your runs show up here with a map of your route. Garmin, COROS and Apple Watch work through Strava too.</p><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">You can also log workouts by hand on the Today tab.' :
+    mode === "account" && strava.available && !strava.connected && stvWaiting() ? stvWaitLine() + '</p><p class="sub">You can also log workouts by hand on the Today tab.' :
+    mode === "account" && strava.available && !strava.connected ? stvOpenLine() + 'Connect Strava and your runs show up here with a map of your route. Garmin, COROS and Apple Watch work through Strava too.</p><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">You can also log workouts by hand on the Today tab.' :
     'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
   else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
       h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? uD(rm, 2) : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
@@ -3210,7 +3263,7 @@ function waitForReview(id){
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
 async function refreshMe(){
-  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; pushInfo = j.push || pushInfo;
+  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
     if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender(); } catch(e){}
 }
@@ -3219,7 +3272,7 @@ async function stravaSync(quiet){
   syncing = true;
   try {
     const j = await api("POST", "/api/strava/sync"), me2 = await api("GET", "/api/me");
-    const before = JSON.stringify([acts, reviews]); acts = me2.activities || []; if (obMine().length) obApply(); strava = me2.strava || strava; reviews = me2.reviews || reviews; notes = me2.notes || notes;
+    const before = JSON.stringify([acts, reviews]); acts = me2.activities || []; if (obMine().length) obApply(); strava = me2.strava || strava; stravaWait = me2.strava_wait || null; reviews = me2.reviews || reviews; notes = me2.notes || notes;
     if (JSON.stringify([acts, reviews]) !== before || !quiet) safeRender();
     if (j.fresh) setTimeout(actPop, 400);   // a workout that just synced gets its after-workout sheet
     if (j.fresh && coachOn) waitForReview(null);
@@ -3256,9 +3309,14 @@ function stravaReturn(){
   let q; try { q = new URLSearchParams(location.search).get("strava"); } catch(e){ q = null; }
   if (!q) return;
   try { history.replaceState(null, "", location.pathname + "#today"); } catch(e){}
-  const msg = {connected: "Strava connected. Pulling in your recent workouts…", limit: "Strava is full for now: this app can connect 10 athletes. Log workouts by hand, and ask Matthew to open more spots.", cancelled: "Strava wasn't connected.",
+  const msg = {connected: "Strava connected. Pulling in your recent workouts…", limit: "Strava is full right now (Strava caps new apps at 10 athletes). You're on the waitlist: you'll be let in automatically as soon as a spot opens. We'll send you a notification, and one tap connects you. Until then, log workouts by hand or connect Garmin.", cancelled: "Strava wasn't connected.",
     expired: "That took too long. Tap Connect Strava again.", noscope: "Strava needs permission to read your activities. Tap Connect Strava and keep that box checked.", failed: "Couldn't connect Strava. Try again in a minute."}[q];
-  if (msg) setTimeout(() => toast(msg), 300);
+  if (msg) setTimeout(() => toast(msg, null, q === "limit" ? 9000 : 0), 300);
+  // the "a spot just opened" notification: the tap on it starts the Strava sign-in (Strava still asks the member to approve)
+  if (q === "spot"){
+    if (stravaWait && stravaWait.open && !strava.connected) setTimeout(() => { api("POST", "/api/strava/start").then(j => { location.href = j.url; }).catch(e => toast(e.message)); }, 300);
+    else if (stravaWait) setTimeout(() => toast("That spot was taken. You're still on the Strava waitlist (#" + stravaWait.position + ") and we'll notify you when the next one opens."), 300);
+  }
   if (q === "connected") setTimeout(() => autoSync(), 300);
   // started from Apple Health: come back to it, with the Apple Watch path switched on
   let back = 0; try { back = +localStorage.getItem("hy-ah-back") || 0; localStorage.removeItem("hy-ah-back"); } catch(e){}
@@ -5755,9 +5813,11 @@ async function submitAuth(){
   if (pw.length < 8){ a.err = up ? "Use a password of at least 8 characters." : "Enter your password."; rr(); return; }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms."; rr(); return; }
   if (up) a.heardNote = v("a-heard-note").trim().slice(0, 60);
+  if (up && !a.pxEid) a.pxEid = px.eid();   // one random event ID per sign-up form, kept across retries
   a.busy = true; a.err = ""; rr();
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {email: a.email, password: pw});
+    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
+    if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
     if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
     token = j.token; tokenStore.set(token); authv = null; loading = true; render();
     // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
@@ -5992,11 +6052,11 @@ function cycAct(act, a){
   return false;
 }
 /* toast(msg, undo): with undo, the toast carries an Undo button for 6 seconds (Dec 5: undo instead of "Are you sure?") */
-function toast(msg, undo){
+function toast(msg, undo, ms){
   let t = $(".toast"); if (!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
   t.textContent = ""; const m = document.createElement("span"); m.textContent = msg; t.appendChild(m); t.classList.toggle("has-undo", !!undo);
   if (undo){ const b = document.createElement("button"); b.type = "button"; b.className = "toast-undo"; b.textContent = "Undo"; b.addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(toastT); t.remove(); undo(); }); t.appendChild(b); }
-  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), undo ? 6000 : 3200);
+  clearTimeout(toastT); toastT = setTimeout(() => t.remove(), undo ? 6000 : ms || 3200);
 }
 /* put the plan back as it was before a change, here and on the server (and so on a linked watch's calendar) */
 function undoPlan(prev, msg){
@@ -6186,7 +6246,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "191";
+const APP_VERSION = "193";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6301,7 +6361,7 @@ function healthHtml(){
   const card = (x, sub, right, extra, act) => '<div class="icard"' + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><div class="icard-r">' + appTile(x) + '<div><b>' + esc(x.id === "garmin" ? "Garmin Connect" : x.name) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + right + '</div>' + (extra ? '<div class="icx">' + extra + '</div>' : '') + '</div>';
   const st = strava.connected
     ? card(A("strava"), strava.name ? "Linked as " + esc(strava.name) : "Workouts, routes and heart rate sync on their own", pill("Linked", "on"), '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>')
-    : card(A("strava"), "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available ? '<button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button>' : '');
+    : card(A("strava"), stvWaiting() ? stvWaitLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available && !stvWaiting() ? '<button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button>' : '');
   const ah = healthLink && healthLink.on;
   const direct = st +
     (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
@@ -6405,6 +6465,7 @@ function healthSteps(){
   const seen = strava.connected && strava.apple_seen;
   let w = '<h2 class="hph">Workouts</h2><p class="hlede">Sync your Apple Watch runs through Strava.</p>';
   if (!strava.available) w += head("", "off", "Strava is unavailable right now", "Try again later.");
+  else if (!strava.connected && stvWaiting()) w += head("", "off", "Strava is full right now", "") + '<p class="sub">' + stvWaitLine() + '</p>';
   else if (!strava.connected) w += head("", "off", "Not connected yet", "Two steps, about 20 seconds.") +
     '<ol class="hsteps">' + step("strava", "Connect Strava", "Sign in and tap Authorize. You come straight back here.", btn(true, "stconnect", "Connect Strava")) + '</ol>';
   else if (seen) w += head("on", "live", "Apple Health connected", "Last synced " + agoText(strava.apple_seen) + ". New Apple Watch workouts come in on their own.", '<button class="linkbtn" type="button" data-act="ahwsync">Sync now</button>');
