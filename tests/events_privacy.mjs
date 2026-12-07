@@ -101,7 +101,7 @@ try {
   console.log("sample of the public output:\n" + printed);
 
   // C. the real API writes events while outside services echo personal data back
-  for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+  for (let i = 0; i < 80; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   const token = (await (await call(null, "POST", "/api/signup", {email: "evp-" + Date.now() + "@example.com", password: "privacy-test-123", name: "Privacy Test", agree: true, adult: true})).json()).token;
   ok(!!token, "signed up a throwaway local member");

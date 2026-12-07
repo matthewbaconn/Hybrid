@@ -29,7 +29,7 @@ async function withApi({port, mailPort, live, verified}, fn){
     {stdio: process.env.DM_DEBUG ? "inherit" : "ignore", detached: true});
   const API = "http://127.0.0.1:" + port;
   try {
-    for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+    for (let i = 0; i < 80; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
     await fn(API, mails);
   } finally { try { process.kill(-dev.pid); } catch(e){} fake.close(); rmSync(dir, {recursive: true, force: true}); }
 }

@@ -90,5 +90,6 @@ const runOne = ([file, what, inApi]) => new Promise(done => {
     done();
   });
 });
-await Promise.all(LANES.map(async lane => { for (const t of lane) await runOne(t); }));
+// Lanes start 10s apart so their first local APIs don't all boot in the same seconds.
+await Promise.all(LANES.map(async (lane, i) => { await new Promise(r => setTimeout(r, i * 10000)); for (const t of lane) await runOne(t); }));
 process.exit(failed ? 1 : 0);

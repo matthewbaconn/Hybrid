@@ -42,7 +42,7 @@ const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-up
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); evilSrv.close(); rmSync(dir, {recursive: true, force: true}); };
 
 try {
-  for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+  for (let i = 0; i < 80; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const signup = async n => (await (await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"},
     body: JSON.stringify({email: "gpa" + n + "-" + Date.now() + "@mileset-test.dev", password: "garmin-push-test-123", name: "Gpa" + n, agree: true, adult: true})})).json()).token;
   ok(!!(await signup(1)), "signed up a throwaway local member");

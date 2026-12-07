@@ -58,7 +58,11 @@ async function connect(uid, n){
 }
 
 try {
-  for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+  // up to 2 minutes: in the parallel lanes (tests/webhooks.mjs) several local APIs boot at once on a 2-core runner, and
+  // on Dec 7 this one wasn't up after 60s, so the sign-up below crashed with "fetch failed" (PR #355's check run)
+  let up = false;
+  for (let i = 0; i < 80 && !up; i++){ try { up = (await fetch(API + "/api/health")).ok; } catch(e){} if (!up) await sleep(1500); }
+  if (!up) throw new Error("the local API never answered /api/health in 2 minutes");
   const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "bf-" + Date.now() + "@example.com", password: "backfill-test-123", name: "BF", agree: true})});
   const {token} = await r.json(); ok(!!token, "signed up a throwaway local member");
   const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id;

@@ -25,7 +25,7 @@ const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-up
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
 
 try {
-  for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+  for (let i = 0; i < 80; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   let ipN = 0;   // each call comes from its own address, so the per-address limit (10 a minute) is not what is being tested
   const call = async (method, path, tok, data) => { const r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", "CF-Connecting-IP": "10.0.0." + (++ipN % 250), ...(tok ? {Authorization: "Bearer " + tok} : {})}, body: data ? JSON.stringify(data) : undefined});
     return {status: r.status, j: await r.json().catch(() => ({}))}; };

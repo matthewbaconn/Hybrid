@@ -16,7 +16,7 @@ const sql = q => JSON.parse(wr(["execute", "hybrid", "--local", "--persist-to", 
 wr(["migrations", "apply", "hybrid", "--local", "--persist-to", dir]);
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true});
 try {
-  for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+  for (let i = 0; i < 80; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const rep = text => fetch(API + "/api/report", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({text, screen: "today"})});
   ok((await rep("Nightly test report. Please ignore.")).ok && (await rep("The food photo button does nothing on my phone")).ok, "both reports accepted");
   await sleep(500);

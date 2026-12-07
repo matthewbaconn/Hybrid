@@ -16,7 +16,7 @@ const sql = q => JSON.parse(wr(["execute", "hybrid", "--local", "--persist-to", 
 wr(["migrations", "apply", "hybrid", "--local", "--persist-to", dir]);
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true});
 try {
-  for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+  for (let i = 0; i < 80; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, data) => fetch(API + "/api/account/setup-step", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: JSON.stringify(data)});
   const email = "stp-" + Date.now() + "@example.com";
   const token = (await (await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "setup-step-test-123", name: "Step Test", agree: true, adult: true})})).json()).token;

@@ -40,7 +40,7 @@ async function server(port, vars){
   const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir,
     ...Object.entries(v).flatMap(([k, x]) => ["--var", k + ":" + x])], {cwd: APIDIR, stdio: "ignore", detached: true}); devs.push(dev);
   const API = "http://127.0.0.1:" + port;
-  for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
+  for (let i = 0; i < 80; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   const member = async tag => {
     const token = (await (await call(null, "POST", "/api/signup", {email: tag + "-" + Date.now() + "@example.com", password: "ai-guard-test-123", name: "Guard Test", agree: true, adult: true})).json()).token;
