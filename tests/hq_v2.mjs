@@ -330,9 +330,16 @@ async function run(name, ctxOpt, phone){
   check(await cell("Spend", 1) === "$1.27" && await cell("Spend", 2) === "$24.77" && await cell("Spend", 3) === "$26.04" && await cell("Impressions", 3) === "2,309" && await cell("Reach", 3) === "1,891"
     && await cell("Frequency", 3) === "1.22" && await cell("Link clicks", 3) === "146" && await cell("CPC", 3) === "$0.18" && await cell("CTR", 3) === "6.32%" && await cell("CPM", 3) === "$11.28",
     T("Meta ads card: spend today / 7 days / lifetime, impressions, reach, frequency, link clicks, CPC, CTR and CPM"));
-  check(await cell("Sign-ups", 1) === "?src=ig_intro_ad" && await cell("Sign-ups", 2) === "0" && await cell("Cost per sign-up", 2) === "–"
+  check(await cell("Sign-ups", 1) === "?src=ig_intro_ad" && await cell("Sign-ups", 2) === "0" && await cell("Cost per sign-up", 2) === "none for $26.04"
     && await page.locator('#adscard .adc[data-k=c_leg] > table tr:has(td:text-is("CPC")) td').nth(1).innerText() === "–" && await page.locator("#adscard details[data-k=a_intro]:not([open])").count() === 1 && await page.locator("#adscard .adc[data-k=c_leg3] table").count() === 0
-    && !/\d{12,}|NaN|Infinity|undefined/.test(adc), T("Meta ads card: sign-ups from ?src=ig_intro_ad, '–' for no sign-ups and no clicks, a lone ad folded (same numbers), a never-run campaign as one line, no ids, NaN or Infinity"));
+    && !/\d{12,}|NaN|Infinity|undefined/.test(adc), T("Meta ads card: sign-ups from ?src=ig_intro_ad, 'none for $26.04' with no sign-ups, '–' for no clicks, a lone ad folded (same numbers), a never-run campaign as one line, no ids, NaN or Infinity"));
+  const g = (c, r, i) => page.locator(`#adscard .adc[data-k=${c}] > table tr:has(td:text-is("${r}")) td`).nth(i).getAttribute("data-g");
+  check(await g("c_intro", "CPC", 3) === "good" && await g("c_intro", "CTR", 3) === "good" && await g("c_intro", "CPM", 3) === "good" && await g("c_intro", "Frequency", 3) === "good"
+    && await g("c_intro", "Cost per sign-up", 2) === "bad" && await g("c_leg", "CPM", 3) === "okay" && await g("c_leg", "CPC", 1) === null && await g("c_leg", "Cost per sign-up", 2) === null
+    && await g("c_intro", "Spend", 3) === null && await g("c_intro", "Reach", 3) === null && /needs a look/.test(adc),
+    T("Meta ads card: green/yellow/red on CPC, CTR, CPM, frequency and cost per sign-up ($26 with no sign-ups is red), none on spend or reach, none with no data, and a key"));
+  const gc = await page.evaluate(() => [...document.querySelectorAll("#adscard td[data-g]")].map(e => e.dataset.g + "=" + getComputedStyle(e).color));
+  check(gc.some(x => x === "good=rgb(63, 207, 142)") && gc.some(x => x.startsWith("okay=rgb(245, 184, 74)")) && gc.some(x => x.startsWith("bad=rgb(255, 90, 106)")), T("Meta ads card: good is green, okay yellow, needs a look red"));
   if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
   const scw = await txt("#score");
   check(/Did today:/.test(scw) && /Next:/.test(scw) && /Sonnet/.test(scw) && /Draft for review/.test(scw) && /run on their own at 8:35, 14:05, 19:05/.test(scw) && /AI today: \$0\.09 of \$0\.60/.test(scw) && !/on your go|waiting on you/i.test(scw),

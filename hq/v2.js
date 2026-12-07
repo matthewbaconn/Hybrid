@@ -440,16 +440,28 @@ const adM = v => v == null || !isFinite(+v) ? "–" : money(v);
 const adP = v => v == null || !isFinite(+v) ? "–" : (Math.round(+v * 100) / 100) + "%";
 const adF = v => v == null || !isFinite(+v) ? "–" : (Math.round(+v * 100) / 100).toFixed(2);
 const adDay = v => { const ms = toMs(v); return ms > 0 ? new Date(ms).toLocaleString("en-US", {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : ""; };
+// Dec 7 (Matthew: "make them red or green or yellow ... so I can know if they are good or bad or okay"): rules of thumb for
+// Instagram traffic ads, [good up to, okay up to] (CTR: good from, okay from). Only the cost and rate stats get a color;
+// spend, impressions, reach and clicks have no good or bad on their own. Cost per sign-up uses the engine's own $10 line,
+// so $10 or more spent with no sign-up is red. A window with under 100 impressions stays uncolored (too few to judge).
+const ADG = {cpc: [0.5, 1, "lo"], cpm: [12, 20, "lo"], freq: [2, 3, "lo"], ctr: [1.5, 0.9, "hi"], cps: [5, 10, "lo"]};
+function adGrade(k, v, p){ const g = ADG[k];
+  if (!g || !(p && p.impressions >= 100) && k !== "cps") return "";
+  if (k === "cps" && v == null) return p && p.spend >= 10 && p.signups === 0 ? "bad" : "";
+  if (v == null || !isFinite(+v)) return "";
+  return g[2] === "lo" ? (+v <= g[0] ? "good" : +v <= g[1] ? "okay" : "bad") : (+v >= g[0] ? "good" : +v >= g[1] ? "okay" : "bad"); }
+const ADW = {good: "good", okay: "okay", bad: "needs a look"};
 function adTable(x){ const P = [x.today || {}, x.d7 || {}, x.life || {}];
-  const row = (name, f, k) => `<tr><td>${name}</td>${P.map(p => `<td class="num">${esc(f(p[k]))}</td>`).join("")}</tr>`;
+  const row = (name, f, k) => `<tr><td>${name}</td>${P.map(p => { const g = adGrade(k, p[k], p);
+    return `<td class="num"${g ? ` data-g="${g}" title="${esc(name + ": " + ADW[g])}"` : ""}>${esc(f(p[k]))}</td>`; }).join("")}</tr>`;
   return `<table class="adt"><thead><tr><th></th><th>Today</th><th>7 days</th><th>Lifetime</th></tr></thead><tbody>`
     + row("Spend", adM, "spend") + row("Impressions", adN, "impressions") + row("Reach", adN, "reach") + row("Frequency", adF, "freq")
     + row("Link clicks", adN, "link_clicks") + row("CPC", adM, "cpc") + row("CTR", adP, "ctr") + row("CPM", adM, "cpm")
     + `<tr><td>Sign-ups</td><td class="num dim" colspan="2">${x.src && x.src.length ? "?src=" + esc([].concat(x.src).join(", ")) : "no ?src= tag"}</td><td class="num">${esc(adN(x.signups))}</td></tr>`
-    + `<tr><td>Cost per sign-up</td><td colspan="2"></td><td class="num">${esc(adM(x.cps))}</td></tr></tbody></table>`; }
+    + (g => `<tr><td>Cost per sign-up</td><td colspan="2"></td><td class="num"${g ? ` data-g="${g}" title="${esc(g === "bad" && x.cps == null ? money((x.life || {}).spend) + " spent, no sign-ups yet" : "Cost per sign-up: " + ADW[g])}"` : ""}>${esc(g === "bad" && x.cps == null ? "none for " + money((x.life || {}).spend) : adM(x.cps))}</td></tr></tbody></table>`)(adGrade("cps", x.cps, {spend: (x.life || {}).spend, signups: x.signups})); }
 const adPill = st => { const s = ADST[st] || [words(st || "unknown"), "off"]; return `<span class="pill" data-h="${s[1]}">${esc(s[0])}</span>`; };
 function vAdsCard(){ const A = (M.h2 && M.h2.ads) || null, C = A && A.card;
-  let h = `<section class="card" id="adscard"><h2>Meta ads</h2><p class="sub">Ad account ending 7489, read-only: nothing here changes a budget, a status or an ad. CPC is per link click. A "–" means there's nothing to divide yet.</p>`;
+  let h = `<section class="card" id="adscard"><h2>Meta ads</h2><p class="sub">Ad account ending 7489, read-only: nothing here changes a budget, a status or an ad. CPC is per link click. A "–" means there's nothing to divide yet.</p><p class="xs adkey" style="margin:-6px 0 10px"><span data-g="good">● good</span> <span data-g="okay">● okay</span> <span data-g="bad">● needs a look</span> <span class="dim">· rules of thumb for Instagram ads: CPC under $0.50 good, over $1 high; CTR over 1.5% good, under 0.9% low; CPM under $12 good, over $20 high; frequency over 3 means people are seeing it too often; cost per sign-up under $5 good, $10+ (or $10 spent with none) needs a look. Colors start at 100 impressions.</span></p>`;
   if (!C) return h + nc("Meta ads", "Vesper hasn't sent its ads card yet") + `</section>`;
   if (C.mode !== "live"){ const L = C.lines || [];
     h += `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="warn">Last reported</span> <span class="mut">Not a live read${C.error ? " (" + esc(cut(plain(C.error), 80)) + ")" : ""}. These are the latest ad notes on the shared timeline.</span></p>`;
