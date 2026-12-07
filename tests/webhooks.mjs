@@ -66,6 +66,9 @@ console.log(failed ? failed + " webhook check(s) failed" : "webhooks: all checks
 // The event-log privacy test (Nov 17) runs here: pr-checks.yml is a protected file, so it has no step of its own yet.
 try { execFileSync("node", [new URL("./events_privacy.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::event-log privacy test failed"); }
+// Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
+try { execFileSync("node", [new URL("./sleep_week.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::bedtime sleep average test failed"); }
 // The setup-step test (Nov 17) runs here too, for the same reason.
 try { execFileSync("node", [new URL("./setup_step.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::setup step test failed"); }
