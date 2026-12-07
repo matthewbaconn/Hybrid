@@ -9,6 +9,7 @@ import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
+import { weekSleepAvg } from "./sleep_week.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch } from "./devices.mjs";
 const HP = globalThis.HP;
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -68,7 +69,47 @@ function corsFor(req, env){
           "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Max-Age": "86400", "Vary": "Origin"};
 }
 const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}});
-async function body(req){ try { return await req.json(); } catch { throw new HttpError(400, "Bad request."); } }
+/* Dec 7 security review: a JSON body is read with a running byte cap, never whole, so an oversized post is refused (413)
+   before it can be parsed. 1 MB covers every form; a food photo (up to MAX_IMAGE_B64 of base64) gets 3 MB. */
+const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000};
+/* Dec 7: headers for the small HTML pages whose own address is a key (unsubscribe, the weekly email's cancel page). */
+function keyPageHeaders(){ const h = pageHeaders(new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})); h.set("Referrer-Policy", "no-referrer"); return h; }
+async function body(req){
+  const max = BODY_MAX_AT[new URL(req.url).pathname.replace(/\/+$/, "")] || BODY_MAX, big = () => new HttpError(413, "That's too large to send.");
+  if (+(req.headers.get("Content-Length") || 0) > max) throw big();
+  let raw = "";
+  try { const rd = req.body ? req.body.getReader() : null, dec = new TextDecoder(); let n = 0;
+    while (rd){ const {done, value} = await rd.read(); if (done) break; n += value.length; if (n > max){ rd.cancel().catch(() => {}); throw big(); } raw += dec.decode(value, {stream: true}); }
+    raw += dec.decode(); }
+  catch(e){ if (e instanceof HttpError) throw e; throw new HttpError(400, "Bad request."); }
+  try { return JSON.parse(raw); } catch { throw new HttpError(400, "Bad request."); }
+}
+/* Dec 7 security review: text people type for others to see (names, crew names, nicknames) is NFKC-normalised, and
+   invisible, direction-changing and control characters are taken out, so two names can't differ only by look. */
+const cleanText = (s, n) => String(s == null ? "" : s).normalize("NFKC").replace(/[\u0000-\u001f\u007f-\u009f­؜ᅟᅠ᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+/* The "looks the same" form of a short name: NFKD with accents dropped, lower case, common Cyrillic/Greek look-alikes
+   mapped to Latin, 0->o, 1/i/|->l, 5->s, and everything but letters and digits removed. Used only to compare. */
+const LOOK = {"а":"a","в":"b","е":"e","к":"k","м":"m","н":"h","о":"o","р":"p","с":"c","т":"t","у":"y","х":"x","і":"i","ј":"j","ѕ":"s","ԁ":"d","ɡ":"g","ӏ":"l",
+  "α":"a","β":"b","ε":"e","η":"n","ι":"i","κ":"k","ν":"v","ο":"o","ρ":"p","τ":"t","υ":"u","χ":"x","0":"o","1":"l","i":"l","|":"l","5":"s"};
+const nickKey = s => [...cleanText(s, 60).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()].map(c => LOOK[c] || c).join("").replace(/[^\p{L}\p{N}]/gu, "");
+/* A new email (sign-up, or changing it): NFKC first, so a full-width copy of an address is the same address; then plain
+   ASCII only, so a look-alike letter (Cyrillic "а" for "a") can't make a second account that reads like someone else's.
+   The length is checked before the pattern. Existing members sign in exactly as before (see emailFind). */
+const EMAIL_MAX = 120;
+function newEmail(raw){
+  const e = String(raw == null ? "" : raw).slice(0, 400).normalize("NFKC").trim().toLowerCase();
+  if (e.length > EMAIL_MAX || !/^[\x21-\x7e]+$/.test(e) || !/^[^@]+@[^@]+\.[^@.]+$/.test(e)) throw new HttpError(400, "Enter a valid email.");
+  return e;
+}
+/* Find a member by the email they typed: exactly as stored first (every existing member), then its NFKC form. */
+async function emailFind(env, cols, raw){
+  const e = String(raw == null ? "" : raw).slice(0, 400).trim().toLowerCase();
+  if (!e) return {email: e, user: null};
+  const q = x => env.DB.prepare("SELECT " + cols + " FROM users WHERE email = ?").bind(x).first();
+  let user = await q(e); if (user) return {email: e, user};
+  const n = e.normalize("NFKC").trim().toLowerCase();
+  return {email: e, user: n !== e ? await q(n) : null};
+}
 
 async function limit(env, key){
   if (!env.LIMITER) return;
@@ -340,6 +381,7 @@ async function stravaWebhookSync(env, userId, ctx){
   if (link && link.last_sync && Date.now() - Date.parse(link.last_sync) < 120000) return;   // at most one sync per 2 min per member
   return stravaSync(env, {id: userId}, ctx);
 }
+const STRAVA_PAGES = 5;   // up to 500 activities a sync (Dec 6)
 async function stravaSync(env, user, ctx){
   const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
   if (!link) throw new HttpError(400, "Strava isn't connected.");
@@ -348,10 +390,21 @@ async function stravaSync(env, user, ctx){
   const d60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const noMap = await env.DB.prepare("SELECT 1 FROM activities WHERE user_id = ? AND source = 'strava' AND start_local IS NULL AND date >= ? LIMIT 1").bind(user.id, d60).first();
   const since = link.last_sync && !noMap ? Math.floor(Date.parse(link.last_sync) / 1000) - 3 * 86400 : Math.floor(Date.now() / 1000) - 60 * 86400;
-  const r = await fetch(base + "/api/v3/athlete/activities?per_page=100&after=" + since, {headers: {Authorization: "Bearer " + tok}});
-  if (r.status === 429){ await logEvent(env, "strava_sync", false, "429 rate limited"); throw new HttpError(429, "Strava is busy. Try again in a few minutes."); }
-  if (!r.ok){ await logEvent(env, "strava_sync", false, "HTTP " + r.status); throw new HttpError(502, "Couldn't reach Strava right now."); }
-  const list = await r.json(), t = now();
+  // Dec 6: Strava gives at most 100 activities a page. The first sync looks back 60 days and read only page 1, so a member
+  // with more than 100 activities in that window lost the rest. Pages are read until one comes back short, at most
+  // STRAVA_PAGES (each page is one call against Strava's app-wide limit). A failed page fails the whole sync, as before,
+  // so last_sync doesn't move and nothing is skipped.
+  const list = [];
+  let page = 1;
+  for (; page <= STRAVA_PAGES; page++){
+    const r = await fetch(base + "/api/v3/athlete/activities?per_page=100&after=" + since + "&page=" + page, {headers: {Authorization: "Bearer " + tok}});
+    if (r.status === 429){ await logEvent(env, "strava_sync", false, "429 rate limited"); throw new HttpError(429, "Strava is busy. Try again in a few minutes."); }
+    if (!r.ok){ await logEvent(env, "strava_sync", false, "HTTP " + r.status); throw new HttpError(502, "Couldn't reach Strava right now."); }
+    const got = await r.json(), arr = Array.isArray(got) ? got : [];
+    list.push(...arr);
+    if (arr.length < 100) break;
+  }
+  const capped = page > STRAVA_PAGES, t = now();
   const known = new Set((await env.DB.prepare("SELECT ext_id FROM activities WHERE user_id = ? AND source = 'strava'").bind(user.id).all()).results.map(x => x.ext_id));
   // Same workout from Garmin and from Strava (both linked): keep the GARMIN copy (Nov 17). Strava's rules keep its data
   // away from the AI, so with the Strava copy the coach could not see the run at all; the Garmin copy has the same
@@ -361,15 +414,16 @@ async function stravaSync(env, user, ctx){
   const gRows = (await env.DB.prepare("SELECT source, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND source IN ('garmin', " + DEV_SQL + ") AND date >= ?").bind(user.id, new Date((since - 2 * 86400) * 1000).toISOString().slice(0, 10)).all()).results;
   const fromGarmin = a => { const x = sAct(a); return gRows.some(g => g.source === "garmin" ? (g.date === x.date && g.type === x.type && Math.abs(g.minutes - x.minutes) <= 3 && Math.abs(g.mi - x.mi) <= 0.2) : sameWorkout(g, x)); };
   const all = Array.isArray(list) ? list : [], keep = all.filter(a => !fromGarmin(a)), skipped = all.length - keep.length;
-  const ops = keep.slice(0, 100).map(a => env.DB.prepare(
+  const ops = keep.slice(0, 100 * STRAVA_PAGES).map(a => env.DB.prepare(
     "INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, poly, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'strava', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
     "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = CASE WHEN excluded.cal > 0 THEN excluded.cal ELSE activities.cal END, avg_hr = excluded.avg_hr, " +
     "poly = CASE WHEN COALESCE(length(activities.poly), 0) > COALESCE(length(excluded.poly), 0) THEN activities.poly ELSE excluded.poly END, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr")
     .bind(rand(10), user.id, String(a.id), String(a.start_date_local || "").slice(0, 10), TYPE_MAP(a.sport_type || a.type || ""), String(a.name || "Activity").slice(0, 80),
       Math.round((a.distance || 0) / 1609.34 * 100) / 100, Math.round((a.moving_time || 0) / 60), n0(a.calories || (a.kilojoules ? a.kilojoules * 1.1 : 0)), n0(a.average_heartrate),
       (a.map && a.map.summary_polyline || "").slice(0, 20000) || null, String(a.start_date_local || "").slice(0, 16), Math.round((a.total_elevation_gain || 0) * 3.281), String(a.sport_type || a.type || "").slice(0, 30), n0(a.max_heartrate), t));
-  ops.push(env.DB.prepare("UPDATE strava_links SET last_sync = ? WHERE user_id = ?").bind(t, user.id));
-  await env.DB.batch(ops);
+  // stored 100 at a time (one page's worth, as before), last_sync only with the last group
+  for (let i = 0; i < ops.length; i += 100) await env.DB.batch(ops.slice(i, i + 100));
+  await env.DB.prepare("UPDATE strava_links SET last_sync = ? WHERE user_id = ?").bind(t, user.id).run();
   // a Strava copy stored before its Garmin twin was known (older data): what the member added to it moves to the
   // Garmin copy, then the Strava copy and its review go (garminPush does the same when the Garmin copy arrives second)
   const SAME = "s.user_id = g.user_id AND s.date = g.date AND s.type = g.type AND ABS(s.minutes - g.minutes) <= 3 AND ABS(s.mi - g.mi) <= 0.2";
@@ -393,7 +447,7 @@ async function stravaSync(env, user, ctx){
     } catch(e){ break; }
   }
   const fresh = keep.filter(a => !known.has(String(a.id))).map(a => String(a.id)), toReview = fresh;
-  await logEvent(env, "strava_sync", true, all.length + " seen, " + fresh.length + " new" + (skipped ? ", " + skipped + " already from Garmin" : ""));
+  await logEvent(env, "strava_sync", true, all.length + " seen, " + fresh.length + " new" + (skipped ? ", " + skipped + " already from Garmin" : "") + (capped ? ", stopped after " + STRAVA_PAGES : ""));
   if (toReview.length && ctx) ctx.waitUntil(afterNewActivities(env, user.id, toReview, "strava").catch(e => console.log("after-sync", e && e.stack || e)));
   return {synced: all.length, fresh: fresh.length, last_sync: t};
 }
@@ -1424,7 +1478,7 @@ async function cron(env, ctx){
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
-          const sl = Object.values(u.checkins).slice(-7).map(c => c.sleep_h), avg = sl.length ? sl.reduce((a, b) => a + b, 0) / sl.length : null;
+          const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
           await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + sessionsText(u, tm, fbk) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date}); }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
@@ -1795,7 +1849,7 @@ async function weeklyAuto(env){
 }
 // The page behind the link in Matthew's [Test] copy: read this week's draft, or cancel it before it goes out.
 async function weeklyPage(req, env, token){
-  const H = {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"};
+  const H = keyPageHeaders();   // Dec 7: no framing, HTTPS-only, and the address (its key) is never sent on
   const d = /^[a-f0-9]{32}$/.test(token) ? await env.DB.prepare("SELECT * FROM weekly_drafts WHERE token = ?").bind(token).first() : null;
   const e = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   let note = "";
@@ -1894,8 +1948,7 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/signup"){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req);
-    const email = String(b.email || "").trim().toLowerCase(), password = String(b.password || ""), name = String(b.name || "").trim().slice(0, 30);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) throw new HttpError(400, "Enter a valid email.");
+    const email = newEmail(b.email), password = String(b.password || ""), name = cleanText(b.name, 30);
     if (password.length < 8 || password.length > 200) throw new HttpError(400, "Use a password of at least 8 characters.");
     if (b.agree !== true) throw new HttpError(400, "Please confirm you're 18 or older and agree to the terms.");
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "That email already has an account. Log in instead.");
@@ -1930,8 +1983,9 @@ async function route(req, env, path, ctx){
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
   if (M === "GET" && devCb && isDevice(devCb[1])){
     const id = devCb[1], d = DEVICES[id], q = new URL(req.url).searchParams, st = q.get("state") || "";
-    const row = st ? await env.DB.prepare("SELECT user_id, created, ret, provider FROM oauth_states WHERE state = ?").bind(st).first() : null;
-    await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? OR created < ?").bind(st, new Date(Date.now() - 3600e3).toISOString()).run();
+    // Dec 7: the state is used up by the same statement that reads it, so one sign-in answer can link one account only once
+    const row = st ? await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? RETURNING user_id, created, ret, provider").bind(st).first() : null;
+    await env.DB.prepare("DELETE FROM oauth_states WHERE created < ?").bind(new Date(Date.now() - 3600e3).toISOString()).run();
     const go = code => Response.redirect(((row && row.ret) || appHome(env)) + "?device=" + id + "&r=" + code + "#today", 302);
     if (!row || row.provider !== id || Date.parse(row.created) < Date.now() - 1800e3) return go("expired");
     if (q.get("error") || !q.get("code")) return go("cancelled");
@@ -1955,8 +2009,8 @@ async function route(req, env, path, ctx){
   }
   if (M === "GET" && path === "/api/garmin/callback"){
     const q = new URL(req.url).searchParams, st = q.get("state") || "";
-    const row = await env.DB.prepare("SELECT user_id, created, verifier, ret FROM oauth_states WHERE state = ? AND provider IS NULL").bind(st).first();
-    await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? OR created < ?").bind(st, new Date(Date.now() - 3600e3).toISOString()).run();
+    const row0 = st ? await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? RETURNING user_id, created, verifier, ret, provider").bind(st).first() : null, row = row0 && row0.provider == null ? row0 : null;   // Dec 7: used up as it is read
+    await env.DB.prepare("DELETE FROM oauth_states WHERE created < ?").bind(new Date(Date.now() - 3600e3).toISOString()).run();
     const go = code => Response.redirect(((row && row.ret) || appHome(env)) + "?garmin=" + code + "#today", 302);
     if (!row || !row.verifier || Date.parse(row.created) < Date.now() - 1800e3) return go("expired");
     if (q.get("error") || !q.get("code")) return go("cancelled");
@@ -1995,8 +2049,8 @@ async function route(req, env, path, ctx){
   }
   if (M === "GET" && path === "/api/strava/callback"){
     const q = new URL(req.url).searchParams, st = q.get("state") || "";
-    const row = await env.DB.prepare("SELECT user_id, created, ret FROM oauth_states WHERE state = ? AND provider IS NULL").bind(st).first();
-    await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? OR created < ?").bind(st, new Date(Date.now() - 3600e3).toISOString()).run();
+    const row0 = st ? await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? RETURNING user_id, created, ret, provider").bind(st).first() : null, row = row0 && row0.provider == null ? row0 : null;   // Dec 7: used up as it is read
+    await env.DB.prepare("DELETE FROM oauth_states WHERE created < ?").bind(new Date(Date.now() - 3600e3).toISOString()).run();
     const go = code => Response.redirect(appUrl(env, code, row && row.ret), 302);
     if (!row || Date.parse(row.created) < Date.now() - 1800e3) return go("expired");
     if (q.get("error") || !q.get("code")) return go("cancelled");
@@ -2022,7 +2076,7 @@ async function route(req, env, path, ctx){
     let row = kh ? await env.DB.prepare("SELECT user_id, 'apple' AS kind FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
     if (!row) throw new HttpError(401, "That link isn't valid anymore. Make a new one in Mileset settings.");
     const src = row.kind === "garmin" ? "garmin" : "apple";
-    const get = k => { const v = q.get(k) ?? b[k]; return v == null ? "" : String(v).trim(); };
+    const get = k => { const v = q.get(k) ?? b[k]; return v == null ? "" : String(v).slice(0, 4000).trim(); };   // Dec 7: a field is a few lines of numbers, never more
     const nums = raw => raw.split(/[\n;|]+/).map(t => t.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(",", ".")).map(t => { const m = t.match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; }).filter(x => !isNaN(x));
     const sum = a => a.reduce((x, y) => x + y, 0), mean = a => a.length ? sum(a) / a.length : NaN;
     const hours = raw => {
@@ -2059,7 +2113,7 @@ async function route(req, env, path, ctx){
   if (path === "/api/strava/webhook"){
     if (M === "GET"){
       const q = new URL(req.url).searchParams;
-      if (!env.STRAVA_VERIFY || q.get("hub.verify_token") !== env.STRAVA_VERIFY) throw new HttpError(403, "Bad token.");
+      if (!env.STRAVA_VERIFY || !safeEqual(q.get("hub.verify_token") || "", env.STRAVA_VERIFY)) throw new HttpError(403, "Bad token.");
       return new Response(JSON.stringify({"hub.challenge": q.get("hub.challenge")}), {headers: {"Content-Type": "application/json"}});
     }
     if (M === "POST"){
@@ -2083,9 +2137,11 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/login"){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req);
-    const email = String(b.email || "").trim().toLowerCase(), password = String(b.password || "");
+    const email = String(b.email || "").slice(0, 400).trim().toLowerCase(), password = String(b.password || "");
     await limit(env, await accountKey("login", email));   // Dec 1: many machines can't take turns guessing one member's password
-    const u = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
+    // Dec 7: an address or password longer than any account can have is simply wrong (same answer as any wrong password)
+    if (email.length > 320 || password.length > 1024) throw new HttpError(401, "Email or password is wrong.");
+    const u = (await emailFind(env, "*", email)).user;
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
     if (!ok) throw new HttpError(401, "Email or password is wrong.");
     return {token: await newSession(env, u.id), user: userOut(u)};
@@ -2181,7 +2237,8 @@ async function route(req, env, path, ctx){
     if (ok) await env.DB.prepare("UPDATE users SET no_mail = 1 WHERE id = ?").bind(uid).run();
     if (M === "POST") return new Response(null, {status: ok ? 200 : 400});   // one-click unsubscribe from the mail app
     return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mileset</title><body style="font-family:-apple-system,sans-serif;background:#0A0B0F;color:#fff;display:grid;place-items:center;min-height:90vh;margin:0;text-align:center;padding:20px"><div><div style="background:#BE383E;display:inline-block;font-weight:800;font-size:22px;padding:12px 18px;border-radius:6px">Mileset</div><h1 style="font-size:22px">' +
-      (ok ? "You're unsubscribed" : "That link didn't work") + '</h1><p style="color:#9aa">' + (ok ? "You won't get Mileset update emails anymore. Password resets still come through." : "Email milesetapp@gmail.com and we'll take you off the list.") + '</p></div>', {status: ok ? 200 : 400, headers: {"Content-Type": "text/html; charset=utf-8"}});
+      (ok ? "You're unsubscribed" : "That link didn't work") + '</h1><p style="color:#9aa">' + (ok ? "You won't get Mileset update emails anymore. Password resets still come through." : "Email milesetapp@gmail.com and we'll take you off the list.") + '</p></div>', {status: ok ? 200 : 400,
+      headers: keyPageHeaders()});   // Dec 7: no framing, not cached, the signed address never sent on
   }
   // Signed admin action from Vesper (Matthew, Nov 20: "Resend welcome" in HQ, after his Telegram Approve). Only Vesper's
   // server key can sign it (Ed25519; the public half is VESPER_ADMIN_PUB in wrangler.toml), each signature works once,
@@ -2269,7 +2326,7 @@ async function route(req, env, path, ctx){
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, "Enter the email you signed up with.");
     await limit(env, await accountKey("forgot", email));   // Dec 1: no flood of reset emails at one inbox from many machines
     if (!env.RESEND_API_KEY) throw new HttpError(503, "Password reset by email isn't set up yet. Email milesetapp@gmail.com and we'll help.");
-    const u = await env.DB.prepare("SELECT id, name FROM users WHERE email = ?").bind(email).first();
+    const u = (await emailFind(env, "id, name, email", email)).user;
     if (u){
       const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM pw_resets WHERE user_id = ? AND expires > ?").bind(u.id, new Date().toISOString()).first();
       if (!recent || recent.n < 3){
@@ -2281,7 +2338,7 @@ async function route(req, env, path, ctx){
           '<p style="font-size:16px;margin:22px 0 8px">' + hi + '</p><p style="font-size:16px;line-height:1.5;margin:0 0 20px">Tap the button to pick a new password. The link works once and expires in 1 hour.</p>' +
           '<p><a href="' + link + '" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:6px">Choose a new password</a></p>' +
           '<p style="font-size:13px;color:#666;line-height:1.5;margin-top:24px">If you didn\'t ask for this, ignore this email. Your password stays the same.</p></div>';
-        const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Reset your Mileset password", html,
+        const r = await sendMail(env, {to: [u.email], reply_to: "milesetapp@gmail.com", subject: "Reset your Mileset password", html,
             text: hi + "\n\nOpen this link to pick a new password (works once, expires in 1 hour):\n" + link + "\n\nIf you didn't ask for this, ignore this email."}).catch(() => null);
         await logEvent(env, "pw_reset_mail", !!(r && r.ok), r ? (r.ok ? "sent" : "HTTP " + r.status) : "net");
       }
@@ -2293,8 +2350,9 @@ async function route(req, env, path, ctx){
     const b = await body(req), code = String(b.code || ""), next = String(b.password || "");
     if (!/^[a-f0-9]{64}$/.test(code)) throw new HttpError(400, "That reset link isn't valid. Ask for a new one.");
     if (next.length < 8 || next.length > 200) throw new HttpError(400, "Use a password of at least 8 characters.");
-    const row = await env.DB.prepare("SELECT * FROM pw_resets WHERE token_hash = ?").bind(await sha256(code)).first();
-    if (!row || row.used || row.expires < new Date().toISOString()) throw new HttpError(400, "That reset link has expired or was already used. Ask for a new one.");
+    // Dec 7: the code is spent by the same statement that checks it, so two requests racing with one link can't both win
+    const row = await env.DB.prepare("UPDATE pw_resets SET used = 1 WHERE token_hash = ? AND used = 0 AND expires >= ? RETURNING user_id").bind(await sha256(code), new Date().toISOString()).first();
+    if (!row) throw new HttpError(400, "That reset link has expired or was already used. Ask for a new one.");
     const salt = rand(16);
     await env.DB.batch([
       env.DB.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(next, salt), salt, row.user_id),
@@ -2441,7 +2499,7 @@ async function route(req, env, path, ctx){
       owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
-    const b = await body(req), name = String(b.name ?? "").trim().slice(0, 30);
+    const b = await body(req), name = cleanText(b.name, 30);
     if (!name) throw new HttpError(400, "Enter your name.");
     await env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(name, user.id).run();
     return {user: {...userOut(user), name}};
@@ -2474,8 +2532,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/account/email"){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
-    const b = await body(req), email = String(b.email || "").trim().toLowerCase(), pw = String(b.password || "");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) throw new HttpError(400, "Enter a valid email.");
+    const b = await body(req), email = newEmail(b.email), pw = String(b.password || "");
     const u = await env.DB.prepare("SELECT salt, pass_hash FROM users WHERE id = ?").bind(user.id).first();
     if (!u || !safeEqual(await hashPassword(pw, u.salt), u.pass_hash)) throw new HttpError(400, "Your password is wrong.");
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ? AND id != ?").bind(email, user.id).first()) throw new HttpError(409, "That email is already used by another account.");
@@ -2685,6 +2742,8 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/push/subscribe"){
     const b = await body(req), sb = b.subscription || {};
     if (!/^https:\/\//.test(sb.endpoint || "") || !sb.keys || !sb.keys.p256dh || !sb.keys.auth) throw new HttpError(400, "Bad subscription.");
+    // Dec 7: real subscriptions are a few hundred characters; anything far longer is not one
+    if (typeof sb.endpoint !== "string" || sb.endpoint.length > 2048 || String(sb.keys.p256dh).length > 256 || String(sb.keys.auth).length > 128) throw new HttpError(400, "Bad subscription.");
     await env.DB.prepare("INSERT INTO push_subs (endpoint, user_id, p256dh, auth, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth")
       .bind(sb.endpoint, user.id, sb.keys.p256dh, sb.keys.auth, now()).run();
     return {ok: true};
@@ -2850,7 +2909,12 @@ async function route(req, env, path, ctx){
 
   /* ---------- crews: private groups that only see nicknames + weekly totals ---------- */
   const CREW_METRICS = ["minutes", "workouts", "run_miles", "days"];
-  const nick = x => String(x || "").trim().replace(/\s+/g, " ").slice(0, 20);
+  const nick = x => cleanText(x, 20);
+  // Dec 7: a nickname that only LOOKS like another member's in the same crew (case, accents, Cyrillic/Greek look-alikes,
+  // 0/O, 1/l/I, spacing) is refused, so nobody can pass as someone else on the board. The member's own row never counts.
+  const nickTaken = async (crewId, nn) => { const k = nickKey(nn); if (!k) return false;
+    return (await env.DB.prepare("SELECT nickname FROM crew_members WHERE crew_id = ? AND user_id != ?").bind(crewId, user.id).all()).results.some(r => nickKey(r.nickname) === k); };
+  const TAKEN = "That nickname is already used in this crew. Pick another.";
   if (M === "GET" && path === "/api/invites"){   // the member's own invite link stats: counts and join weeks only, never who
     const rows = (await env.DB.prepare("SELECT substr(u.created, 1, 10) AS day, EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id) AS plan FROM users u WHERE u.ref = ? AND u.id != ? AND " + REAL("u.") + " ORDER BY u.created").bind(user.id, user.id).all()).results;
     const wk = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), weeks = {};
@@ -2875,7 +2939,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "GET" && path === "/api/crews") return {crews: await crewsFor(env, user.id, String(new URL(req.url).searchParams.get("week") || ""))};
   if (M === "POST" && path === "/api/crews"){
-    const b = await body(req), name = String(b.name || "").trim().slice(0, 30), nn = nick(b.nickname);
+    const b = await body(req), name = cleanText(b.name, 30), nn = nick(b.nickname);
     if (!name || !nn) throw new HttpError(400, "Add a crew name and your nickname.");
     if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE user_id = ?").bind(user.id).first("n")) >= 10) throw new HttpError(400, "You can be in up to 10 crews.");
     const id = rand(8), code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
@@ -2891,6 +2955,7 @@ async function route(req, env, path, ctx){
     if (!c) throw new HttpError(404, "No crew with that code. Check it with whoever sent it.");
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE crew_id = ?").bind(c.id).first("n");
     if (n >= 50) throw new HttpError(400, "That crew is full.");
+    if (await nickTaken(c.id, nn)) throw new HttpError(409, TAKEN);
     if ((await env.DB.prepare("SELECT COUNT(*) AS n FROM crew_members WHERE user_id = ?").bind(user.id).first("n")) >= 10) throw new HttpError(400, "You can be in up to 10 crews.");
     await env.DB.prepare("INSERT INTO crew_members (crew_id, user_id, nickname, joined) VALUES (?, ?, ?, ?) ON CONFLICT (crew_id, user_id) DO UPDATE SET nickname = excluded.nickname").bind(c.id, user.id, nn, now()).run();
     return {crews: await crewsFor(env, user.id)};
@@ -2906,7 +2971,7 @@ async function route(req, env, path, ctx){
       else if (crew.owner_id === user.id) await env.DB.prepare("UPDATE crews SET owner_id = ? WHERE id = ?").bind(next.user_id, crew.id).run();
       return {crews: await crewsFor(env, user.id)};
     }
-    if (M === "PUT" && mc[2] === "/nickname"){ const nn = nick((await body(req)).nickname); if (!nn) throw new HttpError(400, "Pick a nickname."); await env.DB.prepare("UPDATE crew_members SET nickname = ? WHERE crew_id = ? AND user_id = ?").bind(nn, crew.id, user.id).run(); return {crews: await crewsFor(env, user.id)}; }
+    if (M === "PUT" && mc[2] === "/nickname"){ const nn = nick((await body(req)).nickname); if (!nn) throw new HttpError(400, "Pick a nickname."); if (await nickTaken(crew.id, nn)) throw new HttpError(409, TAKEN); await env.DB.prepare("UPDATE crew_members SET nickname = ? WHERE crew_id = ? AND user_id = ?").bind(nn, crew.id, user.id).run(); return {crews: await crewsFor(env, user.id)}; }
     if (M === "PUT" && mc[2] === "/metric"){ if (crew.owner_id !== user.id) throw new HttpError(403, "Only the person who made the crew can change the challenge."); const m = (await body(req)).metric; if (!CREW_METRICS.includes(m)) throw new HttpError(400, "Pick a challenge."); await env.DB.prepare("UPDATE crews SET metric = ? WHERE id = ?").bind(m, crew.id).run(); return {crews: await crewsFor(env, user.id)}; }
   }
   if (M === "POST" && path === "/api/admin/mail"){

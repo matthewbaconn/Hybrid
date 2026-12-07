@@ -66,6 +66,9 @@ console.log(failed ? failed + " webhook check(s) failed" : "webhooks: all checks
 // The event-log privacy test (Nov 17) runs here: pr-checks.yml is a protected file, so it has no step of its own yet.
 try { execFileSync("node", [new URL("./events_privacy.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::event-log privacy test failed"); }
+// Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
+try { execFileSync("node", [new URL("./sleep_week.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::bedtime sleep average test failed"); }
 // The setup-step test (Nov 17) runs here too, for the same reason.
 try { execFileSync("node", [new URL("./setup_step.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::setup step test failed"); }
@@ -116,4 +119,8 @@ catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
 // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
 try { execFileSync("node", [new URL("./onboarding_api.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::onboarding server test failed"); }
+// Dec 7 security hardening rides along too: member A can't read B, size caps, look-alike emails/nicknames,
+// one-time reset links and OAuth states, and sign-in still works for every existing member.
+try { execFileSync("node", [new URL("./security_hardening.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::security hardening test failed"); }
 process.exit(failed ? 1 : 0);
