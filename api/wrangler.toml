@@ -61,6 +61,8 @@ AI_ALERT_PCT = "80"
 AI_USER_INFLIGHT = "2"
 AI_INFLIGHT = "20"
 AI_PAUSE = ""
+# Strava's own cap on connected athletes for this app (README "Connect Strava"). Members past it join the waitlist (Dec 6, 2026).
+STRAVA_CAP = "10"
 
 [triggers]
 crons = ["*/15 * * * *"]
