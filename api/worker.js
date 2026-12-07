@@ -1629,13 +1629,50 @@ async function foundingLeft(env){
    again from another domain. Email links and images point straight at app.milesetapp.com (no redirects).
    Returns Resend's response, or null on a network error. */
 const MAIL_NEW = "Mileset <hello@milesetapp.com>";
+const resendUrl = (env, batch) => (env.RESEND_URL || "https://api.resend.com/emails").replace(/\/emails$/, batch ? "/emails/batch" : "/emails");
 async function sendMail(env, payload, batch = false){
-  const url = (env.RESEND_URL || "https://api.resend.com/emails").replace(/\/emails$/, batch ? "/emails/batch" : "/emails");
+  const url = resendUrl(env, batch);
   const from = env.MAIL_FROM_NEW || MAIL_NEW;
+  const items = (batch ? payload : [payload]).map(withMessageId);   // Dec 7: each email gets its own Message-ID for its copy to thread on
   const r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
-    body: JSON.stringify(batch ? payload.map(m => ({from, ...m})) : {from, ...payload})}).catch(() => null);
-  if (!r || !r.ok) console.log("mail: send from " + from + " failed (" + (r ? r.status : "net") + "), not retrying from another sender");
+    body: JSON.stringify(batch ? items.map(m => ({from, ...m})) : {from, ...items[0]})}).catch(() => null);
+  if (!r || !r.ok){ console.log("mail: send from " + from + " failed (" + (r ? r.status : "net") + "), not retrying from another sender"); return r; }
+  await sendCopies(env, items).catch(() => {});   // only after Resend took the real email; never throws, never resends it
   return r;
+}
+/* Sent copies (Matthew, Dec 7, 2026: "every email Mileset sends through Resend leaves a readable copy we can check later").
+   After Resend accepts an email, one copy goes to milesetapp@gmail.com from hello@milesetapp.com with the same subject and
+   body, X-Mileset-Copy: 1, the original recipient in X-Mileset-To, and In-Reply-To/References set to the original's
+   Message-ID so Gmail threads it. A failed copy is logged as copy_failed and nothing else happens: the real email is never
+   sent again or held up. The member's one-click List-Unsubscribe header is left off the copy so Gmail's unsubscribe button
+   in our inbox can't unsubscribe the member. Email to milesetapp@gmail.com itself gets no copy. tests/sent_copy.mjs */
+const COPY_TO = "milesetapp@gmail.com";
+function withMessageId(m){
+  const h = {...(m.headers || {})};
+  if (!Object.keys(h).some(k => k.toLowerCase() === "message-id")) h["Message-ID"] = "<" + crypto.randomUUID() + "@milesetapp.com>";
+  return {...m, headers: h};
+}
+function copyOf(env, m){
+  const to = [].concat(m.to || []).map(String);
+  if (!to.length || to.every(a => a.trim().toLowerCase() === COPY_TO)) return null;
+  const id = Object.entries(m.headers || {}).find(([k]) => k.toLowerCase() === "message-id")[1];
+  const c = {from: env.MAIL_FROM_NEW || MAIL_NEW, to: [COPY_TO], subject: m.subject,
+    headers: {"X-Mileset-Copy": "1", "X-Mileset-To": to.join(", "), "In-Reply-To": id, "References": id},
+    tags: [{name: "category", value: "sent_copy"}]};
+  if (m.text != null) c.text = m.text;
+  if (m.html != null) c.html = m.html;
+  return c;
+}
+async function sendCopies(env, items){
+  const copies = items.map(m => copyOf(env, m)).filter(Boolean);
+  if (!copies.length) return;
+  const many = copies.length > 1, url = resendUrl(env, many);
+  let r = null;
+  try {
+    r = await fetch(url, {method: "POST", headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json"},
+      body: JSON.stringify(many ? copies : copies[0]), signal: AbortSignal.timeout(8000)});
+  } catch(e){ r = null; }
+  if (!r || !r.ok) await logEvent(env, "copy_failed", false, r ? "HTTP " + r.status : "net");
 }
 /* every member email opens with the current Mileset mark (stroked bolt, Nov 14 brand) and the MILESET wordmark, like the app header.
    Nov 30: it still showed the old solid-bolt picture from before the rename; tests/brand.mjs now fails on any retired logo. */
