@@ -74,7 +74,14 @@ for (const theme of ["dark", "light"]){
       return {g: !!g, or: or ? or.textContent.trim() : "", text: g && g.textContent, left: b && Math.round(b.left), right: b && Math.round(b.right), w: innerWidth, opts: window.__gsiOpts}; });
     t(r.g && r.or === "or" && r.left >= 0 && r.right <= r.w, theme + ", " + view + ": an 'or' line and Google's button, inside the screen (" + r.text + ")");
     t(r.opts && r.opts.theme === (theme === "light" ? "outline" : "filled_black") && r.opts.text === (view === "signup" ? "signup_with" : "continue_with"), theme + ", " + view + ": Google's button matches the theme and says " + (view === "signup" ? "Sign up" : "Continue"));
-    if (SHOTS) await p.screenshot({path: SHOTS + "/" + theme + "-" + view + ".png"});
+    if (view === "signup"){   // Dec 7 (Matthew: "the black is just ugly and the location of it is too"): the partner logos sit under the buttons, no black box
+      const w = await p.evaluate(() => { const ww = document.querySelector("#authform .ww"), g = document.querySelector("#gbtn"), sub = document.querySelector("#authform button[type=submit]");
+        const vis = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent).map(e => e.getAttribute("src"));
+        return ww && {below: ww.getBoundingClientRect().top >= Math.max(sub.getBoundingClientRect().bottom, g ? g.getBoundingClientRect().bottom : 0), bg: getComputedStyle(ww.querySelector(".ww-row")).backgroundColor, strava: vis("#authform .ww-s")}; });
+      t(w && w.below, theme + ", sign-up: the 'Connects to' logos sit under the buttons, not above the form");
+      t(w && /rgba\(0, 0, 0, 0\)|transparent/.test(w.bg) && w.strava.length === 1 && w.strava[0].includes(theme === "light" ? "orange" : "white"), theme + ", sign-up: no box behind the logos, Strava's " + (theme === "light" ? "orange" : "white") + " badge (" + JSON.stringify(w) + ")");
+    }
+    if (SHOTS) await p.screenshot({path: SHOTS + "/" + theme + "-" + view + ".png", fullPage: true});
   }
   t(gsiLoads.length === 1, theme + ": Google's script loads once");
   await ctx.close(); }
