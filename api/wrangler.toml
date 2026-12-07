@@ -42,6 +42,9 @@ MILESET_DOMAIN = "on"
 # Microsoft Clarity project ID for the public website (Dec 1, 2026; api/clarity.mjs). Empty = off, no tag on any page.
 # Paste the ID from clarity.microsoft.com > Settings > Overview (the short code, e.g. "abc123xyz"). Never on the app.
 CLARITY_ID = "zmaldr5xsv"
+# Meta Pixel ID (Dec 7, 2026; api/meta_pixel.mjs). Base code on the public website; the app fires CompleteRegistration after
+# a confirmed sign-up (index.html PX_ID, keep the two the same). Empty = off on the website. No personal data is ever sent.
+META_PIXEL_ID = "2638138973279384"
 # Vesper's server signing key, PUBLIC half (Ed25519, raw 32 bytes, base64). Checks signed admin actions such as
 # "Resend welcome" from HQ. The private half never leaves Vesper's server. Same key as keys/owner.pub in the vesper-relay repo.
 VESPER_ADMIN_PUB = "f3dxoMfc47NLascPsXRAnHtjR7W+FUMaEDOTtG74K94="

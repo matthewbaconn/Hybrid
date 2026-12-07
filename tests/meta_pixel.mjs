@@ -1,0 +1,123 @@
+// Meta Pixel (Dec 7, 2026). Pure Node, no network.   node tests/meta_pixel.mjs
+// Checks: the website tag (api/meta_pixel.mjs) is the standard base code with auto config off and no user data, on the
+// public website only (not the app, embeds or our own browsers); the app's copy (index.html, between px:start and px:end)
+// loads only for signed-out visitors on a clean address, fires CompleteRegistration exactly once per sign-up (never on a
+// reload, a retry or a second call), only after the server confirmed the account, with a random event ID and no personal
+// data; the page CSP still lets connect.facebook.net and www.facebook.com through; the privacy page says so.
+// Runs in PR checks from tests/webhooks.mjs (pr-checks.yml is a protected file).
+import {readFileSync} from "node:fs";
+import {join, dirname} from "node:path";
+import {fileURLToPath} from "node:url";
+import vm from "node:vm";
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const {pixelId, pixelTag, pixelBase} = await import(join(ROOT, "api", "meta_pixel.mjs"));
+const {PAGE_HEADERS, EMBED_HEADERS} = await import(join(ROOT, "api", "security.mjs"));
+const read = f => readFileSync(join(ROOT, f), "utf8");
+let failed = 0;
+const ok = (c, m) => { console.log((c ? "ok " : "::error::") + "meta pixel: " + m); if (!c) failed++; };
+const ID = "2638138973279384";
+const PII = /@|email|e-mail|phone|"em"|'em'|"fn"|'fn'|"ph"|'ph'|external_id|user_id|member/i;
+
+// ---------- website tag (Worker) ----------
+ok(pixelId({}) === "" && pixelId({META_PIXEL_ID: ""}) === "" && pixelId(undefined) === "", "no ID set means off");
+for (const junk of ["123", "26381389732793x4", "1'+alert(1)+'", ID + "\"><script>", "https://evil.example/1234567890"])
+  ok(pixelId({META_PIXEL_ID: junk}) === "", "a junk ID is refused: " + junk.slice(0, 30));
+ok(pixelId({META_PIXEL_ID: " " + ID + " "}) === ID, "the real ID is used");
+const page = {id: ID, host: "milesetapp.com", method: "GET", status: 200, contentType: "text/html; charset=utf-8", own: false, embed: false};
+const tag = pixelTag(page);
+ok(tag.startsWith("<script>") && tag.endsWith("</script>") && tag.includes("https://connect.facebook.net/en_US/fbevents.js"), "website pages get the base code");
+ok(/t\.async=!0/.test(tag) && /if\(f\.fbq\)return/.test(tag), "loaded async and only once (stub returns if fbq exists)");
+ok(tag.indexOf("'autoConfig',false,'" + ID + "'") > 0 && tag.indexOf("'autoConfig'") < tag.indexOf("fbq('init'"), "automatic configuration is off, set before init");
+ok(tag.includes("fbq('init','" + ID + "');") && !/fbq\('init','\d+',/.test(tag), "init gets the pixel ID only, no user data object");
+ok((tag.match(/'PageView'/g) || []).length === 1 && tag.includes("fbq.disablePushState=true"), "one PageView per load, none on history changes");
+ok(!/CompleteRegistration/.test(tag), "the website never fires CompleteRegistration");
+ok(tag.includes("fbq.disableConfigLoading=true") && tag.indexOf("disableConfigLoading") < tag.indexOf("fbq('init'"), "remote settings are never loaded (no automatic advanced matching of form fields), set before init");
+ok(!PII.test(tag), "no personal data in the website tag");
+for (const h of ["app.milesetapp.com", "app.hybrdrunning.com", "hybrid-api.hybridapp.workers.dev", "evil.example", "localhost"])
+  ok(pixelTag({...page, host: h}) === "", "no website tag on " + h);
+ok(pixelTag({...page, host: "hybrdrunning.com"}) !== "", "the old website address gets it too (same site)");
+ok(pixelTag({...page, own: true}) === "" && pixelTag({...page, embed: true}) === "", "never our own browsers or /embed/ pages");
+ok(pixelTag({...page, method: "HEAD"}) === "" && pixelTag({...page, status: 404}) === "" && pixelTag({...page, contentType: "image/png"}) === "", "real HTML page loads only");
+ok(pixelBase("bad", true) === "" && pixelTag({...page, id: ""}) === "", "no ID, no code");
+
+// ---------- worker + settings wiring ----------
+const w = read("api/worker.js"), toml = read("api/wrangler.toml"), app = read("index.html");
+ok(/import \{ pixelId, pixelTag \} from "\.\/meta_pixel\.mjs"/.test(w) && /pixelTag\(\{id: pixelId\(env\), host, method: req\.method, status: r\.status, contentType: r\.headers\.get\("Content-Type"\), own: isOwn\(req\), embed\}\)/.test(w), "the Worker adds the tag beside Clarity");
+ok(/clarityTag\(\{id: clarityId\(env\), host, method: req\.method, status: r\.status, contentType: r\.headers\.get\("Content-Type"\), own: isOwn\(req\)\}\)/.test(w), "Clarity is still added exactly as before");
+ok(new RegExp('^META_PIXEL_ID = "' + ID + '"$', "m").test(toml) && /^CLARITY_ID = "zmaldr5xsv"$/m.test(toml), "wrangler.toml has the pixel ID; Clarity's ID is unchanged");
+ok(app.includes('const PX_ID = "' + ID + '";'), "the app uses the same pixel ID");
+
+// ---------- CSP: Meta's hosts are allowed where the pixel runs ----------
+for (const [name, csp] of [["page", PAGE_HEADERS["Content-Security-Policy"]], ["embed", EMBED_HEADERS["Content-Security-Policy"]]]){
+  const dir = d => (csp.split(";").map(s => s.trim()).find(s => s.startsWith(d + " ")) || "");
+  const allows = (d, host) => { const v = dir(d) || dir("default-src"); return !v || v.includes(host) || v.includes("https:"); };
+  ok(allows("script-src", "https://connect.facebook.net") && allows("connect-src", "https://www.facebook.com") && allows("img-src", "https://www.facebook.com"),
+    name + " CSP lets connect.facebook.net (script) and www.facebook.com (event beacon) through");
+}
+
+// ---------- the app's copy (index.html) ----------
+const blk = (app.match(/\/\* px:start[\s\S]*?\/\* px:end \*\//) || [""])[0];
+ok(blk.length > 500, "the app's pixel block is there");
+ok(!PII.test(blk.replace(/\/\*[\s\S]*?\*\//g, "")), "no personal data in the app's pixel code");
+ok(/window\.fbq\.disableConfigLoading = true;/.test(blk), "the app never loads the remote settings either (no form-field matching on the sign-up form)");
+ok((app.match(/px\.signedUp\(/g) || []).length === 1 && (app.match(/px\.view\(/g) || []).length === 1, "one place fires the sign-up event, one place the PageView");
+ok(/\nif \(API && !token\) px\.view\(\);/.test(app), "the PageView loads for signed-out visitors only");
+{ const sub = (app.match(/async function submitAuth\(\)\{[\s\S]*?\n\}\n/) || [""])[0];
+  const call = sub.indexOf('await api("POST", up ? "/api/signup"'), fire = sub.indexOf("px.signedUp(");
+  ok(call > 0 && fire > call && /if \(up && j && j\.token && j\.user\) px\.signedUp\(a\.pxEid\);/.test(sub), "CompleteRegistration fires only after the sign-up call returns a confirmed account");
+  ok(/if \(up && !a\.pxEid\) a\.pxEid = px\.eid\(\);/.test(sub) && sub.indexOf("px.eid()") < call, "one random event ID per sign-up form, made before the call");
+  const catchAt = sub.lastIndexOf("} catch(e){"); ok(catchAt > fire, "the error path never fires it"); }
+
+// run the block in a fake browser
+function browser({href = "https://app.milesetapp.com/", store = {}, webdriver = false} = {}){
+  const u = new URL(href), calls = [], scripts = [];
+  const location = {get hostname(){ return u.hostname; }, get pathname(){ return u.pathname; }, get search(){ return u.search; }, get hash(){ return u.hash; }, get href(){ return u.href; }};
+  const ctx = {
+    location, navigator: {webdriver}, URLSearchParams, JSON, Array, Uint8Array, Set, String,
+    crypto: {randomUUID: () => "0123abcd-0123-4abc-8abc-0123456789ab".replace(/[0-9a-f]$/, () => (Math.random() * 16 | 0).toString(16)), getRandomValues: a => a.fill(7)},
+    localStorage: {getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v); }},
+    history: {state: null, replaceState(_s, _t, url){ const n = new URL(url, u); u.search = n.search; u.hash = n.hash; u.pathname = n.pathname; }},
+    document: {createElement: () => ({}), getElementsByTagName: () => [{parentNode: {insertBefore: el => scripts.push(el)}}]}
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx); vm.runInContext(blk + "\nwindow.px = px;", ctx);
+  const realFbq = ctx.window.fbq;   // none yet; wrap after load
+  return {ctx, calls, scripts, store, u, px: ctx.px,
+    fb(){ return ctx.window.fbq ? ctx.window.fbq.queue.map(a => Array.from(a)) : []; }};
+}
+const EID = "0123abcd-0123-4abc-8abc-0123456789ab";
+{ const b = browser(); ok(b.px.view() === true, "signed-out visitor on a clean address: PageView");
+  const q = b.fb(); ok(JSON.stringify(q) === JSON.stringify([["set", "autoConfig", false, ID], ["init", ID], ["track", "PageView"]]), "base code order: auto config off, init (ID only), PageView");
+  ok(b.ctx.window.fbq.disableConfigLoading === true && b.ctx.window.fbq.disablePushState === true, "remote settings and history PageViews are off before anything is sent");
+  ok(b.scripts.length === 1 && b.scripts[0].async === true && b.scripts[0].src === "https://connect.facebook.net/en_US/fbevents.js", "one async script tag");
+  ok(!q.some(c => c[1] === "CompleteRegistration"), "no CompleteRegistration on page load");
+  ok(b.px.signedUp(EID) === true, "confirmed sign-up: CompleteRegistration");
+  const cr = b.fb().filter(c => c[1] === "CompleteRegistration");
+  ok(cr.length === 1 && JSON.stringify(cr[0]) === JSON.stringify(["track", "CompleteRegistration", {}, {eventID: EID}]), "fires once with an event_id and no other data");
+  ok(b.scripts.length === 1 && b.fb().filter(c => c[0] === "init").length === 1, "the pixel is loaded and initialised only once");
+  ok(b.px.signedUp(EID) === false && b.px.signedUp(EID) === false, "calling again (double tap, retry) never fires a second time");
+  ok(b.fb().filter(c => c[1] === "CompleteRegistration").length === 1, "still exactly one CompleteRegistration");
+  // reload: same browser storage, fresh page
+  const r = browser({store: b.store}); r.px.view();
+  ok(!r.fb().some(c => c[1] === "CompleteRegistration"), "a reload never fires CompleteRegistration");
+  ok(r.px.signedUp(EID) === false && !r.fb().some(c => c[1] === "CompleteRegistration"), "a reload replaying the same sign-up never fires it again");
+  ok(r.px.signedUp("1111abcd-0123-4abc-8abc-0123456789ab") === true, "a different, new sign-up in the same browser still counts once");
+}
+{ const b = browser(); ok(b.px.signedUp("a1b2c3d4e5f6") === false && b.px.signedUp("") === false && b.px.signedUp(undefined) === false && b.px.signedUp("runner@example.com") === false, "anything but a random event ID (a member ID, an email, nothing) is refused");
+  ok(b.fb().length === 0, "and nothing reaches Meta"); }
+for (const href of ["https://app.milesetapp.com/?ref=a1b2c3d4", "https://app.milesetapp.com/?m=1", "https://app.milesetapp.com/#reset=" + "a".repeat(64), "https://app.milesetapp.com/#move=" + "b".repeat(64), "https://app.milesetapp.com/?email=x%40y.com"]){
+  const b = browser({href}); ok(b.px.view() === false && b.fb().length === 0, "no PageView on an address carrying more than link tags: " + href.slice(26, 60)); }
+{ const b = browser({href: "https://app.milesetapp.com/?src=ig-reel&ref=a1b2c3d4&goal=half#plan"});
+  ok(b.px.signedUp(EID) === true && b.u.search === "?src=ig-reel&goal=half" && b.u.hash === "#today", "before the sign-up event the address is trimmed to link tags (invite code dropped, ?src= kept)"); }
+{ const b = browser({href: "https://app.milesetapp.com/?src=home&go=plan&utm_source=fb&fbclid=x"}); ok(b.px.view() === true, "?src=, ?go= and utm_ tags are fine"); }
+{ const b = browser({href: "https://localhost:8000/"}); ok(b.px.view() === false && b.px.signedUp(EID) === false && b.fb().length === 0, "off on any other host (local copies, previews)"); }
+{ const b = browser({webdriver: true}); ok(b.px.view() === false && b.px.signedUp(EID) === false, "off for automated browsers (the daily sign-up test never counts as a real sign-up)"); }
+{ const b = browser({href: "http://localhost:8000/", store: {"ms-px-test": "1"}}); ok(b.px.view() === true, "tests can turn it on with ms-px-test"); }
+
+// ---------- privacy page ----------
+const priv = read("privacy.html");
+ok(/Meta Pixel/.test(priv) && /never your name, email/i.test(priv.slice(priv.indexOf("Meta Pixel"))), "the privacy page explains the Meta Pixel and what it never gets");
+ok(!/Mileset doesn't use advertising cookies/.test(priv), "the privacy page no longer says there are no advertising cookies");
+
+if (failed){ console.log(failed + " meta pixel checks failed"); process.exit(1); }
+console.log("meta pixel: all checks pass");
