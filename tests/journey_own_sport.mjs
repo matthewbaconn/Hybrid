@@ -61,6 +61,9 @@ t(!w.more.includes("HYROX calculator"), "walker: More has no HYROX calculator");
 t(r.more.includes("HYROX calculator"), "half marathon: More keeps the HYROX calculator");
 // the sample runner (signed out, "Look around with a sample runner")
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}), p = await ctx.newPage(), errs = [];
+  // Dec 7: the sample's 3 workouts sit in the days just before "now", so on a Monday they all land in last week. Pin this
+  // browser to the Friday of the current week (noon) so "this week" always holds them, whatever day the test runs.
+  { const n = new Date(), fri = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7) + 4, 12); await p.clock.setFixedTime(fri); }
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 80}}));
