@@ -126,4 +126,8 @@ try { execFileSync("node", [new URL("./apple_v2.mjs", import.meta.url).pathname]
 catch(e){ failed++; console.log("::error::Apple Health v2 server test failed"); }
 try { execFileSync("node", [new URL("./apple_health.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::Apple Health screen test failed"); }
+// Dec 7: changing screens while the window resizes must not put an aborted-animation error in the console (the phone
+// e2e failed on it now and then)
+try { execFileSync("node", [new URL("./nav_transition.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::screen-change animation test failed"); }
 process.exit(failed ? 1 : 0);

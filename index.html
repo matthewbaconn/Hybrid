@@ -359,7 +359,7 @@ button{cursor:pointer}
 .hill .f{fill:var(--sunk);stroke:var(--muted);stroke-width:2.4;stroke-linejoin:round}
 .hill .t{fill:var(--accent-soft);stroke:var(--accent-2);stroke-width:2.4;stroke-linejoin:round}
 .hill .n{fill:var(--ink)} .hill .nb{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round} .hill .nf{fill:var(--bg)}
-.hpaths{display:grid;grid-template-columns:minmax(0,1fr);gap:22px} .hpart,.hstep>div{min-width:0} .hpaths .hpath li{white-space:normal;max-width:100%} .hpaths .hpath li span{overflow-wrap:anywhere} .hpart+.hpart{border-top:1px solid var(--line);padding-top:20px} .hph{font-size:18px;font-weight:700;margin:0 0 2px;letter-spacing:-.01em} .hlede{font-size:14px;color:var(--muted);margin:0 0 12px} .hopt{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;vertical-align:middle;margin-left:6px}
+.hpaths{display:grid;grid-template-columns:minmax(0,1fr);gap:22px} .hpart .hstat:last-child{border-bottom:0;padding-bottom:4px} .hpart,.hstep>div{min-width:0} .hpaths .hpath li{white-space:normal;max-width:100%} .hpaths .hpath li span{overflow-wrap:anywhere} .hpart+.hpart{border-top:1px solid var(--line);padding-top:20px} .hph{font-size:18px;font-weight:700;margin:0 0 2px;letter-spacing:-.01em} .hlede{font-size:14px;color:var(--muted);margin:0 0 12px} .hopt{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;vertical-align:middle;margin-left:6px}
 .hpath{display:flex;flex-wrap:wrap;align-items:center;gap:6px 2px;margin:10px 0 0;padding:0;list-style:none}
 .hpath li{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
 .hpath li span{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 9px}
@@ -6617,7 +6617,8 @@ function nav(dir, fn){
   if (reduceMotion || noVT){ fn(); return; }
   if (document.startViewTransition && document.visibilityState === "visible"){
     document.documentElement.dataset.nav = dir;
-    try { const t = document.startViewTransition(() => { fn(); }); t.finished.catch(() => {}).finally(() => { delete document.documentElement.dataset.nav; }); return; } catch(e){}
+    try { const t = document.startViewTransition(() => { fn(); }); t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {});   // a resize or a newer change aborts the animation: never an error
+      t.finished.catch(() => {}).finally(() => { delete document.documentElement.dataset.nav; }); return; } catch(e){}
   }
   navDir = dir; fn(); navDir = null;
 }
