@@ -277,7 +277,7 @@ async function site(req, host, env, ctx){
   // Dec 1: Microsoft Clarity on the public website only, off while CLARITY_ID is empty, never for our own browsers (api/clarity.mjs)
   const tag = embed ? "" : clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)}) +
     // Dec 7: plus the Meta Pixel base code (init + one PageView), same rules, no personal data (api/meta_pixel.mjs)
-    pixelTag({id: pixelId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req), embed});
+    pixelTag({id: pixelId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req), embed, country: (req.cf || {}).country});
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
 }

@@ -2145,13 +2145,17 @@ try { const sp = new URLSearchParams(location.search), rh = (() => { try { retur
    event ID (never a member ID) so the server can dedupe it later. No personal data: init gets the pixel ID alone, automatic
    configuration is off (no reading of buttons or form fields), and the page address Meta sees may only carry the link
    tags below (?src=, ?goal=, utm_ ...): a load with anything else (an invite code, a sign-in or reset link) gets no
-   PageView, and before the sign-up event the address is trimmed to those tags. Live on app.milesetapp.com only and never
+   PageView, and before the sign-up event the address is trimmed to those tags. Off with Global Privacy Control and in
+   European time zones (no consent banner). Live on app.milesetapp.com only and never
    for automated browsers; tests turn it on with localStorage "ms-px-test" = "1" (tests/meta_pixel.mjs). */
 const PX_ID = "2638138973279384";
 const px = (() => {
   const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/, DONE = "ms-px-cr", fired = new Set();
   let loaded = false;
-  const on = () => { try { return localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver); } catch(e){ return false; } };
+  // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
+  // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
+  const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
+  const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
   const safeQ = () => { const q = new URLSearchParams(location.search), o = new URLSearchParams(); for (const [k, v] of q) if (SAFE.test(k)) o.append(k, v); const t = o.toString(); return t ? "?" + t : ""; };
   const clean = () => safeQ() === location.search && /^(#[a-z0-9-]*)?$/.test(location.hash);
   function load(){

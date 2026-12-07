@@ -42,7 +42,7 @@ ok(pixelBase("bad", true) === "" && pixelTag({...page, id: ""}) === "", "no ID, 
 
 // ---------- worker + settings wiring ----------
 const w = read("api/worker.js"), toml = read("api/wrangler.toml"), app = read("index.html");
-ok(/import \{ pixelId, pixelTag \} from "\.\/meta_pixel\.mjs"/.test(w) && /pixelTag\(\{id: pixelId\(env\), host, method: req\.method, status: r\.status, contentType: r\.headers\.get\("Content-Type"\), own: isOwn\(req\), embed\}\)/.test(w), "the Worker adds the tag beside Clarity");
+ok(/import \{ pixelId, pixelTag \} from "\.\/meta_pixel\.mjs"/.test(w) && /pixelTag\(\{id: pixelId\(env\), host, method: req\.method, status: r\.status, contentType: r\.headers\.get\("Content-Type"\), own: isOwn\(req\), embed, country: \(req\.cf \|\| \{\}\)\.country\}\)/.test(w), "the Worker adds the tag beside Clarity");
 ok(/clarityTag\(\{id: clarityId\(env\), host, method: req\.method, status: r\.status, contentType: r\.headers\.get\("Content-Type"\), own: isOwn\(req\)\}\)/.test(w), "Clarity is still added exactly as before");
 ok(new RegExp('^META_PIXEL_ID = "' + ID + '"$', "m").test(toml) && /^CLARITY_ID = "zmaldr5xsv"$/m.test(toml), "wrangler.toml has the pixel ID; Clarity's ID is unchanged");
 ok(app.includes('const PX_ID = "' + ID + '";'), "the app uses the same pixel ID");
@@ -69,11 +69,11 @@ ok(/\nif \(API && !token\) px\.view\(\);/.test(app), "the PageView loads for sig
   const catchAt = sub.lastIndexOf("} catch(e){"); ok(catchAt > fire, "the error path never fires it"); }
 
 // run the block in a fake browser
-function browser({href = "https://app.milesetapp.com/", store = {}, webdriver = false} = {}){
+function browser({href = "https://app.milesetapp.com/", store = {}, webdriver = false, gpc = false, tz = "America/New_York"} = {}){
   const u = new URL(href), calls = [], scripts = [];
   const location = {get hostname(){ return u.hostname; }, get pathname(){ return u.pathname; }, get search(){ return u.search; }, get hash(){ return u.hash; }, get href(){ return u.href; }};
   const ctx = {
-    location, navigator: {webdriver}, URLSearchParams, JSON, Array, Uint8Array, Set, String,
+    location, navigator: {webdriver, globalPrivacyControl: gpc}, Intl: {DateTimeFormat: () => ({resolvedOptions: () => ({timeZone: tz})})}, URLSearchParams, JSON, Array, Uint8Array, Set, String,
     crypto: {randomUUID: () => "0123abcd-0123-4abc-8abc-0123456789ab".replace(/[0-9a-f]$/, () => (Math.random() * 16 | 0).toString(16)), getRandomValues: a => a.fill(7)},
     localStorage: {getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v); }},
     history: {state: null, replaceState(_s, _t, url){ const n = new URL(url, u); u.search = n.search; u.hash = n.hash; u.pathname = n.pathname; }},
@@ -114,9 +114,29 @@ for (const href of ["https://app.milesetapp.com/?ref=a1b2c3d4", "https://app.mil
 { const b = browser({webdriver: true}); ok(b.px.view() === false && b.px.signedUp(EID) === false, "off for automated browsers (the daily sign-up test never counts as a real sign-up)"); }
 { const b = browser({href: "http://localhost:8000/", store: {"ms-px-test": "1"}}); ok(b.px.view() === true, "tests can turn it on with ms-px-test"); }
 
+// ---------- EU/UK and Global Privacy Control: no pixel ----------
+for (const tz of ["Europe/London", "Europe/Berlin", "Europe/Dublin", "Atlantic/Reykjavik", "Atlantic/Canary"]){
+  const b = browser({tz, store: {"ms-px-test": "1"}}); ok(b.px.view() === false && b.px.signedUp(EID) === false && b.fb().length === 0, "app: nothing in " + tz); }
+{ const b = browser({gpc: true, store: {"ms-px-test": "1"}}); ok(b.px.view() === false && b.px.signedUp(EID) === false && b.fb().length === 0, "app: nothing with Global Privacy Control on"); }
+for (const tz of ["America/Los_Angeles", "America/Toronto", "Australia/Sydney", "UTC"]){
+  const b = browser({tz, store: {"ms-px-test": "1"}}); ok(b.px.view() === true, "app: works in " + tz); }
+for (const c of ["DE", "FR", "GB", "IE", "NL", "CH", "NO", "IS", "de"]) ok(pixelTag({...page, country: c}) === "", "website: no tag for visitors in " + c);
+for (const c of ["US", "CA", "AU", "", undefined]) ok(pixelTag({...page, country: c}) !== "", "website: tag for " + (c || "unknown country"));
+ok(/country: \(req\.cf \|\| \{\}\)\.country\}\);/.test(w), "the Worker passes the visitor's country");
+{ // run the website tag itself in a fake page
+  const run = (tz, gpc) => { const q = []; const c = {navigator: {globalPrivacyControl: gpc}, Intl: {DateTimeFormat: () => ({resolvedOptions: () => ({timeZone: tz})})},
+      document: {createElement: () => ({}), getElementsByTagName: () => [{parentNode: {insertBefore: () => {}}}]}}; c.window = c;
+    vm.createContext(c); vm.runInContext(tag.slice(8, -9), c); return c.fbq ? c.fbq.queue.map(a => a[0] + ":" + a[1]) : []; };
+  ok(run("America/Chicago", false).join() === "set:autoConfig,init:" + ID + ",track:PageView", "website tag runs in the US: auto config off, init, PageView");
+  ok(run("Europe/Paris", false).length === 0 && run("Europe/London", false).length === 0, "website tag does nothing in a European time zone");
+  ok(run("America/Chicago", true).length === 0, "website tag does nothing with Global Privacy Control on"); }
+const aSkip = (blk.match(/Europe\\\/\|Atlantic\\\/\(([^)]*)\)/) || [])[1], wSkip = (read("api/meta_pixel.mjs").match(/Europe\\\\\/\|Atlantic\\\\\/\(([^)]*)\)/) || [])[1];
+ok(aSkip && aSkip === wSkip, "the app and the website skip the same time zones");
+
 // ---------- privacy page ----------
 const priv = read("privacy.html");
 ok(/Meta Pixel/.test(priv) && /never your name, email/i.test(priv.slice(priv.indexOf("Meta Pixel"))), "the privacy page explains the Meta Pixel and what it never gets");
+ok(/European Union|EU/.test(priv.slice(priv.indexOf("Meta Pixel"))) && /Global Privacy Control/.test(priv), "the privacy page says it is off in the EU/UK and with Global Privacy Control");
 ok(!/Mileset doesn't use advertising cookies/.test(priv), "the privacy page no longer says there are no advertising cookies");
 
 if (failed){ console.log(failed + " meta pixel checks failed"); process.exit(1); }
