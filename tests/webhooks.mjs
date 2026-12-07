@@ -63,54 +63,32 @@ try {
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }
 console.log(failed ? failed + " webhook check(s) failed" : "webhooks: all checks pass");
-// The event-log privacy test (Nov 17) runs here: pr-checks.yml is a protected file, so it has no step of its own yet.
-try { execFileSync("node", [new URL("./events_privacy.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::event-log privacy test failed"); }
-// The setup-step test (Nov 17) runs here too, for the same reason.
-try { execFileSync("node", [new URL("./setup_step.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::setup step test failed"); }
-// The food-read retry test (Nov 17) runs here too, for the same reason.
-try { execFileSync("node", [new URL("./food_retry.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::food-read retry test failed"); }
-// The AI spend guard test (Dec 4) runs here too, for the same reason: mocked AI, no money spent.
-try { execFileSync("node", [new URL("./ai_guard.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::AI spend guard test failed"); }
-// The report-kind test (Nov 17) runs here too, for the same reason.
-try { execFileSync("node", [new URL("./report_kind.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::report kind test failed"); }
-// The visitor-kind diagnostic test (Nov 17) rides along for the same reason.
-try { execFileSync("node", [new URL("./visits.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::visitor-kind test failed"); }
-// The Clarity tag test (Dec 1) rides along for the same reason: website only, off without an ID, never our own browsers.
-try { execFileSync("node", [new URL("./clarity.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::clarity tag test failed"); }
-// The PostHog/Sentry test (Dec 1) rides along for the same reason: off without keys, never Strava/Garmin, scrubbed errors.
-try { execFileSync("node", [new URL("./growth_tools.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::growth tools test failed"); }
-// The milesetapp.com move tests (Nov 21) ride along for the same reason: which address serves what, and the Worker side
-// (mail fallback, the switch, CORS for both domains, reset links, /api/home) on its own local API.
-try { execFileSync("node", [new URL("./domains.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::domain move test failed"); }
-try { execFileSync("node", [new URL("./security.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::security headers test failed"); }
-try { execFileSync("node", [new URL("./domain_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::domain mail test failed"); }
-// The Garmin-only member email (Dec 6): only Garmin members, never Matthew, every member when no audience is set.
-try { execFileSync("node", [new URL("./garmin_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::garmin member email test failed"); }
-// The Garmin backfill test (Nov 23, incident fail-other) rides along for the same reason, on its own local API.
-try { execFileSync("node", [new URL("./garmin_backfill.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::garmin backfill test failed"); }
-// Dec 3 security fixes ride along too (pr-checks.yml is protected): a forged Garmin push can write nothing into an account,
-// and a sign-in link (#move=) is a one-time code that never signs anyone in without showing whose account it is.
-try { execFileSync("node", [new URL("./garmin_push_auth.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::forged Garmin push test failed"); }
-try { execFileSync("node", [new URL("./garmin_ping.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::Garmin ping test failed"); }
-try { execFileSync("node", [new URL("./garmin_short_secret.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::short Garmin secret test failed"); }
-try { execFileSync("node", [new URL("./move_link.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::sign-in link server test failed"); }
-try { execFileSync("node", [new URL("./mail_link_login.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
+// The tests below ride along here because pr-checks.yml is a protected file and can't get new steps from a PR.
+// Dec 6, 2026: run one after another they made this step ~9 minutes and the whole check job brushed its 25-minute
+// limit (#342 was cut off). They now run in three lanes at once. Tests that share a local port (8796, 8797/9917, 8798,
+// 8801) are in the same lane, so two never listen on one port together. Each test's output is printed in one block.
+//   [file, what failed, run from api/?]
+const LANES = [
+  [["events_privacy", "event-log privacy test"], ["move_link", "sign-in link server test", 1], ["setup_step", "setup step test"],
+   ["visits", "visitor-kind test"], ["clarity", "clarity tag test"]],
+  [["food_retry", "food-read retry test"], ["garmin_ping", "Garmin ping test", 1], ["report_kind", "report kind test"],
+   ["garmin_short_secret", "short Garmin secret test", 1], ["growth_tools", "growth tools test"], ["domains", "domain move test"]],
+  [["ai_guard", "AI spend guard test", 1], ["domain_mail", "domain mail test", 1], ["garmin_backfill", "garmin backfill test", 1],
+   ["garmin_push_auth", "forged Garmin push test", 1], ["security", "security headers test"], ["garmin_mail", "garmin member email test", 1],
+   ["mail_link_login", "sign-in link screen test"]],
+];
+const runOne = ([file, what, inApi]) => new Promise(done => {
+  const t0 = Date.now(), out = [];
+  const opts = {stdio: ["ignore", "pipe", "pipe"]};
+  if (inApi) opts.cwd = new URL("../api/", import.meta.url).pathname;
+  const ch = spawn("node", [new URL("./" + file + ".mjs", import.meta.url).pathname], opts);
+  ch.stdout.on("data", d => out.push(d)); ch.stderr.on("data", d => out.push(d));
+  ch.on("close", code => {
+    process.stdout.write(Buffer.concat(out));
+    console.log(`(${file}: ${Math.round((Date.now() - t0) / 1000)}s)`);
+    if (code !== 0){ failed++; console.log("::error::" + what + " failed"); }
+    done();
+  });
+});
+await Promise.all(LANES.map(async lane => { for (const t of lane) await runOne(t); }));
 process.exit(failed ? 1 : 0);
