@@ -132,6 +132,15 @@ const SCENES = {
       await ctx.close();
     }
   },
+  // Strava waitlist (Dec 6): More > Connections (Settings, Devices and apps) for a member waiting for a Strava spot, then once a spot is open
+  async stravawait(view){
+    for (const [name, wait] of [["strava-waitlist", {position: 3, open: false}], ["strava-spot-open", {position: 1, open: true}]]){
+      const {p, ctx} = await page(view, {...me(REST), strava_wait: wait}, {"hy-nask": String(Date.now())});
+      await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+      await show(p, ".icard"); await shot(p, name + "-" + view);
+      await ctx.close();
+    }
+  },
   // Activities with a few workouts, scrolled to Export workouts as CSV (Dec 3), then the toast after tapping it (export mocked)
   async export(view){
     const A = [{id: "a1", source: "strava", date: add(today, -1), start_local: add(today, -1) + "T06:40:00", type: "run", name: "Easy run", mi: 4.12, minutes: 38, avg_hr: 142},
