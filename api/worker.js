@@ -4,7 +4,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
-import { pixelId, pixelTag } from "./meta_pixel.mjs";
+import { pixelId, pixelTag, capiReady, capiSignupEvent, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
@@ -2018,6 +2018,13 @@ async function route(req, env, path, ctx){
       const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
       ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
       if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
+      // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
+      // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
+      const px = b.px && typeof b.px === "object" ? b.px : null;
+      if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
+        const ev = capiSignupEvent({eid: px.eid, fbc: px.fbc, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000});
+        if (ev) ctx.waitUntil(sendCapi(env, ev).then(r => logEvent(env, "meta_capi", r.ok, r.code)));
+      }
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }

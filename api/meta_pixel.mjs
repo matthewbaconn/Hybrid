@@ -49,3 +49,90 @@ export function pixelTag({id, host, method, status, contentType, own, embed, cou
   if (method !== "GET" || status !== 200 || !/text\/html/i.test(contentType || "")) return "";
   return "<script>" + pixelBase(id, true) + "</script>";
 }
+
+/* ---------- Conversions API: the server's copy of the sign-up (Dec 7, 2026, Matthew: "for the server-side, if you can
+   do all of it, please do it") ----------
+   After /api/signup has created the account, the Worker sends Meta one CompleteRegistration with the SAME event ID the
+   browser pixel used, so Meta counts the sign-up once even when an ad blocker stopped the browser copy. It goes only when
+   the app says the pixel was allowed for this visitor (not EU/UK/Swiss time zones, not Global Privacy Control, not an
+   automated browser), never for a visitor in an EU/EEA/UK/Swiss country, and never for @example.com test accounts.
+   Sent: the event name, time and ID, the page address trimmed to link tags, the browser's user agent (Meta requires it
+   for website events) and, if the visitor came from a Meta ad, the ad click ID (fbc). Never: email, name, phone, member
+   ID, internet address. Off until the META_CAPI_TOKEN secret is set (Events Manager > dataset > Settings > Conversions
+   API > Generate access token), and META_CAPI = "off" turns it off. Each send is logged as event kind meta_capi
+   (codes only) for HQ's Meta Pixel card. Tested with a fake Meta in tests/meta_pixel.mjs. */
+export const GRAPH = "https://graph.facebook.com/v21.0";
+const SAFE_Q = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/;   // same list as index.html px
+const EID_RE = /^[a-f0-9-]{32,36}$/;
+
+/** True when the server copy can be sent: a pixel ID, a token that looks like one, and not switched off. */
+export function capiReady(env){
+  return !!pixelId(env) && /^[A-Za-z0-9_-]{20,600}$/.test(String((env && env.META_CAPI_TOKEN) || "")) && String(env.META_CAPI || "") !== "off";
+}
+
+/** The page address Meta may see: the app's own address, link tags only, no #part. Anything else becomes the app's home. */
+export function safeSourceUrl(url){
+  try {
+    const u = new URL(String(url || ""));
+    if (u.protocol !== "https:" || u.hostname !== "app.milesetapp.com") return "https://app.milesetapp.com/";
+    const o = new URLSearchParams(); for (const [k, v] of u.searchParams) if (SAFE_Q.test(k)) o.append(k, v.slice(0, 200));
+    const q = o.toString(); return "https://app.milesetapp.com" + (u.pathname === "/" ? "/" : u.pathname.replace(/[^A-Za-z0-9/_.-]/g, "")) + (q ? "?" + q : "");
+  } catch(e){ return "https://app.milesetapp.com/"; }
+}
+
+/** The one event for a confirmed sign-up, or null when the event ID isn't a random one. Pure. */
+export function capiSignupEvent({eid, ua, fbc, url, nowSec}){
+  if (!EID_RE.test(String(eid || ""))) return null;
+  const user_data = {client_user_agent: String(ua || "").slice(0, 400) || "unknown"};
+  if (/^fb\.1\.\d{10,14}\.[A-Za-z0-9_-]{8,500}$/.test(String(fbc || ""))) user_data.fbc = String(fbc);
+  return {event_name: "CompleteRegistration", event_time: Math.floor(+nowSec || Date.now() / 1000), event_id: String(eid),
+    action_source: "website", event_source_url: safeSourceUrl(url), user_data};
+}
+
+/** POST it to Meta. Returns {ok, code}; never throws. ok only when Meta says it received the event. */
+export async function sendCapi(env, ev, fetchFn){
+  if (!ev || !capiReady(env)) return {ok: false, code: "off"};
+  const base = /^http:\/\/127\.0\.0\.1:\d+$/.test(String(env.META_GRAPH_BASE || "")) ? env.META_GRAPH_BASE : GRAPH;   // tests only
+  const payload = {data: [ev]}; if (/^TEST[0-9]{3,10}$/.test(String(env.META_TEST_CODE || ""))) payload.test_event_code = env.META_TEST_CODE;
+  try {
+    const r = await (fetchFn || fetch)(base + "/" + pixelId(env) + "/events?access_token=" + encodeURIComponent(env.META_CAPI_TOKEN),
+      {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload), signal: AbortSignal.timeout(8000)});
+    if (!r.ok) return {ok: false, code: "http " + r.status};
+    const j = await r.json().catch(() => ({}));
+    return +j.events_received >= 1 ? {ok: true, code: "sent"} : {ok: false, code: "not confirmed"};
+  } catch(e){ return {ok: false, code: "net"}; }
+}
+
+/* ---------- HQ's Meta Pixel card (Dec 7, 2026, Matthew: "Should we add something to the hq so we can see the pixels?") ---
+   /api/hq-state carries metaBlock(): whether the website pixel and the server copy are on, the server copies sent and
+   failed (events kind meta_capi, counts and the last error code only), and Meta's own 7-day totals per event when the
+   Conversions API key is allowed to read them (GET /<pixel>/stats; cached 10 minutes per Worker copy). Counts only. */
+let statsCache = {at: 0, val: null};
+/** Totals per event name from Meta's /stats answer ({data: [{data: [{value, count}]}]}). Pure. */
+export function sumStats(j){
+  const out = {};
+  for (const bucket of (j && Array.isArray(j.data) ? j.data : [])) for (const r of (Array.isArray(bucket.data) ? bucket.data : [])){
+    const k = String(r.value || ""); if (!/^[A-Za-z]{2,40}$/.test(k)) continue; out[k] = (out[k] || 0) + (+r.count || 0); }
+  return out;
+}
+export async function metaStats(env, fetchFn, nowMs){
+  if (!capiReady(env)) return {ok: false, why: "no key"};
+  const t = nowMs || Date.now(); if (statsCache.val && t - statsCache.at < 600e3) return statsCache.val;
+  const base = /^http:\/\/127\.0\.0\.1:\d+$/.test(String(env.META_GRAPH_BASE || "")) ? env.META_GRAPH_BASE : GRAPH;
+  let val;
+  try {
+    const r = await (fetchFn || fetch)(base + "/" + pixelId(env) + "/stats?aggregation=event&start_time=" + Math.floor(t / 1000 - 7 * 86400) +
+      "&access_token=" + encodeURIComponent(env.META_CAPI_TOKEN), {signal: AbortSignal.timeout(6000)});
+    val = r.ok ? {ok: true, d7: sumStats(await r.json())} : {ok: false, why: r.status === 400 || r.status === 403 ? "key can't read counts" : "meta " + r.status};
+  } catch(e){ val = {ok: false, why: "net"}; }
+  statsCache = {at: t, val}; return val;
+}
+/** The hq-state block. rows: [{ok, n, last_at}] for events kind meta_capi over 24h/7d, last: {ok:0, detail} or null. */
+export function metaBlock(env, rows24, rows7, lastFail, lastOk, stats){
+  const n = (rows, ok) => (rows || []).filter(r => +r.ok === ok).reduce((t, r) => t + (+r.n || 0), 0);
+  return {pixel_id: pixelId(env) || null, website_on: !!pixelId(env), server_on: capiReady(env),
+    server: {sent_24h: n(rows24, 1), failed_24h: n(rows24, 0), sent_7d: n(rows7, 1), failed_7d: n(rows7, 0),
+             last_ok: lastOk || null, last_fail: lastFail ? {at: lastFail.ts, code: String(lastFail.detail || "").slice(0, 40)} : null},
+    meta_d7: stats && stats.ok ? stats.d7 : null, meta_why: stats && !stats.ok ? stats.why : null,
+    events_manager: pixelId(env) ? "https://business.facebook.com/events_manager2/list/dataset/" + pixelId(env) + "/overview" : null};
+}

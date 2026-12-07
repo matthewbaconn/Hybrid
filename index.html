@@ -2156,6 +2156,8 @@ const px = (() => {
   // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
   const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
   const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
+  // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
+  try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
   const safeQ = () => { const q = new URLSearchParams(location.search), o = new URLSearchParams(); for (const [k, v] of q) if (SAFE.test(k)) o.append(k, v); const t = o.toString(); return t ? "?" + t : ""; };
   const clean = () => safeQ() === location.search && /^(#[a-z0-9-]*)?$/.test(location.hash);
   function load(){
@@ -2168,6 +2170,11 @@ const px = (() => {
   return {
     eid(){ try { if (crypto.randomUUID) return crypto.randomUUID(); } catch(e){} return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""); },
     view(){ if (!on() || !clean()) return false; load(); window.fbq("track", "PageView"); return true; },
+    // the server's copy (Conversions API, api/meta_pixel.mjs): only the event ID, the ad click ID (when the visitor came
+    // from a Meta ad) and this page's address with link tags only; nothing at all when the pixel isn't allowed here
+    body(eid){ if (!on() || !/^[a-f0-9-]{32,36}$/.test(String(eid || ""))) return undefined;
+      let fbc = ""; try { fbc = localStorage.getItem("ms-fbc") || ""; } catch(e){}
+      return {eid, fbc: fbc || undefined, url: location.origin + location.pathname + safeQ()}; },
     // call only with the server's answer to a sign-up in hand; the same event ID never fires twice (memory + this browser)
     signedUp(eid){
       if (!on() || !/^[a-f0-9-]{32,36}$/.test(String(eid || ""))) return false;
@@ -5794,7 +5801,7 @@ async function submitAuth(){
   if (up && !a.pxEid) a.pxEid = px.eid();   // one random event ID per sign-up form, kept across retries
   a.busy = true; a.err = ""; rr();
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {email: a.email, password: pw});
+    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
     if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
     token = j.token; tokenStore.set(token); authv = null; loading = true; render();

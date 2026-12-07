@@ -54,6 +54,11 @@ Pixel `2638138973279384` (dataset "Mileset Webite"), so Meta ads can optimize fo
 - App: only while signed out, one `PageView` on a clean address (link tags like `?src=` only), and `CompleteRegistration`
   once after `/api/signup` returns the new account, with a random `eventID` (also kept per browser in `ms-px-cr`). For a
   later Conversions API copy, send the same ID from the server to dedupe. Never for automated browsers.
+- Server copy (Conversions API, Dec 7): `/api/signup` sends the same `CompleteRegistration` with the app's event ID
+  (`px` in the sign-up body: eid, fbc from `?fbclid=`, trimmed url), the user agent, `action_source: website`. Never the
+  IP. Needs the `META_CAPI_TOKEN` GitHub secret (api.yml copies it to Cloudflare; `REFRESH_KEYS` to replace it later).
+  `META_TEST_CODE` (TEST + digits) sends to Events Manager > Test events. Logged as events kind `meta_capi`.
+- HQ: Overview > Meta Pixel card (hq-state `meta_pixel`): on/off, server copies sent/failed, Meta's own 7-day totals.
 - Never: email, name, phone, member IDs, invite codes or sign-in/reset links. `autoConfig` is off, `disableConfigLoading`
   stops the remote settings (form-field matching), and automatic advanced matching is off on the dataset.
 

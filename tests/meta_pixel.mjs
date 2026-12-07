@@ -42,7 +42,7 @@ ok(pixelBase("bad", true) === "" && pixelTag({...page, id: ""}) === "", "no ID, 
 
 // ---------- worker + settings wiring ----------
 const w = read("api/worker.js"), toml = read("api/wrangler.toml"), app = read("index.html");
-ok(/import \{ pixelId, pixelTag \} from "\.\/meta_pixel\.mjs"/.test(w) && /pixelTag\(\{id: pixelId\(env\), host, method: req\.method, status: r\.status, contentType: r\.headers\.get\("Content-Type"\), own: isOwn\(req\), embed, country: \(req\.cf \|\| \{\}\)\.country\}\)/.test(w), "the Worker adds the tag beside Clarity");
+ok(/import \{ pixelId, pixelTag[, A-Za-z_]*\} from "\.\/meta_pixel\.mjs"/.test(w) && /pixelTag\(\{id: pixelId\(env\), host, method: req\.method, status: r\.status, contentType: r\.headers\.get\("Content-Type"\), own: isOwn\(req\), embed, country: \(req\.cf \|\| \{\}\)\.country\}\)/.test(w), "the Worker adds the tag beside Clarity");
 ok(/clarityTag\(\{id: clarityId\(env\), host, method: req\.method, status: r\.status, contentType: r\.headers\.get\("Content-Type"\), own: isOwn\(req\)\}\)/.test(w), "Clarity is still added exactly as before");
 ok(new RegExp('^META_PIXEL_ID = "' + ID + '"$', "m").test(toml) && /^CLARITY_ID = "zmaldr5xsv"$/m.test(toml), "wrangler.toml has the pixel ID; Clarity's ID is unchanged");
 ok(app.includes('const PX_ID = "' + ID + '";'), "the app uses the same pixel ID");
@@ -73,7 +73,7 @@ function browser({href = "https://app.milesetapp.com/", store = {}, webdriver = 
   const u = new URL(href), calls = [], scripts = [];
   const location = {get hostname(){ return u.hostname; }, get pathname(){ return u.pathname; }, get search(){ return u.search; }, get hash(){ return u.hash; }, get href(){ return u.href; }};
   const ctx = {
-    location, navigator: {webdriver, globalPrivacyControl: gpc}, Intl: {DateTimeFormat: () => ({resolvedOptions: () => ({timeZone: tz})})}, URLSearchParams, JSON, Array, Uint8Array, Set, String,
+    location: Object.assign(location, {get origin(){ return u.origin; }}), navigator: {webdriver, globalPrivacyControl: gpc}, Intl: {DateTimeFormat: () => ({resolvedOptions: () => ({timeZone: tz})})}, URLSearchParams, JSON, Array, Uint8Array, Set, String,
     crypto: {randomUUID: () => "0123abcd-0123-4abc-8abc-0123456789ab".replace(/[0-9a-f]$/, () => (Math.random() * 16 | 0).toString(16)), getRandomValues: a => a.fill(7)},
     localStorage: {getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v); }},
     history: {state: null, replaceState(_s, _t, url){ const n = new URL(url, u); u.search = n.search; u.hash = n.hash; u.pathname = n.pathname; }},
@@ -132,6 +132,60 @@ ok(/country: \(req\.cf \|\| \{\}\)\.country\}\);/.test(w), "the Worker passes th
   ok(run("America/Chicago", true).length === 0, "website tag does nothing with Global Privacy Control on"); }
 const aSkip = (blk.match(/Europe\\\/\|Atlantic\\\/\(([^)]*)\)/) || [])[1], wSkip = (read("api/meta_pixel.mjs").match(/Europe\\\\\/\|Atlantic\\\\\/\(([^)]*)\)/) || [])[1];
 ok(aSkip && aSkip === wSkip, "the app and the website skip the same time zones");
+
+// ---------- Conversions API: the server's copy of the sign-up ----------
+{ const M2 = await import(join(ROOT, "api", "meta_pixel.mjs"));
+  const TOK = "EAAB" + "x".repeat(60), env = {META_PIXEL_ID: ID, META_CAPI_TOKEN: TOK};
+  ok(M2.capiReady(env) && !M2.capiReady({META_PIXEL_ID: ID}) && !M2.capiReady({...env, META_CAPI: "off"}) && !M2.capiReady({...env, META_CAPI_TOKEN: "short"}) && !M2.capiReady({META_CAPI_TOKEN: TOK}),
+    "server copy is off until the key is set, and META_CAPI=off turns it off");
+  ok(M2.safeSourceUrl("https://app.milesetapp.com/?src=ig&ref=a1b2c3d4&m=1#move=abc") === "https://app.milesetapp.com/?src=ig", "address sent: link tags only, no invite code, no #part");
+  ok(M2.safeSourceUrl("https://evil.example/?src=x") === "https://app.milesetapp.com/" && M2.safeSourceUrl("javascript:alert(1)") === "https://app.milesetapp.com/" && M2.safeSourceUrl(undefined) === "https://app.milesetapp.com/", "any other address becomes the app's home");
+  const FBC = "fb.1.1765100000000.AbCdEf123456";
+  const ev = M2.capiSignupEvent({eid: EID, ua: "Mozilla/5.0 (iPhone)", fbc: FBC, url: "https://app.milesetapp.com/?src=ig-reel&ref=a1b2c3d4", nowSec: 1765100000.7});
+  ok(JSON.stringify(ev) === JSON.stringify({event_name: "CompleteRegistration", event_time: 1765100000, event_id: EID, action_source: "website",
+    event_source_url: "https://app.milesetapp.com/?src=ig-reel", user_data: {client_user_agent: "Mozilla/5.0 (iPhone)", fbc: FBC}}), "the event: same event ID as the browser, trimmed address, user agent and ad click ID only");
+  ok(!/em|ph|fn|ln|external_id|client_ip_address|@/.test(JSON.stringify(ev.user_data).replace(/client_user_agent|fbc|Mozilla\/5\.0 \(iPhone\)|fb\.1\.\d+\.\w+/g, "")), "no email, phone, name, member ID or internet address");
+  ok(M2.capiSignupEvent({eid: "a1b2c3d4e5f6", ua: "x"}) === null && M2.capiSignupEvent({ua: "x"}) === null, "no random event ID, no event");
+  ok(!("fbc" in M2.capiSignupEvent({eid: EID, ua: "x", fbc: "runner@example.com"}).user_data), "a malformed click ID is dropped");
+  // fake Meta
+  let seen = null; const fake = (status, j) => async (url, init) => { seen = {url, init}; return {ok: status < 300, status, json: async () => j}; };
+  let r = await M2.sendCapi(env, ev, fake(200, {events_received: 1, fbtrace_id: "x"}));
+  const sentBody = JSON.parse(seen.init.body);
+  ok(r.ok && r.code === "sent" && seen.url === "https://graph.facebook.com/v21.0/" + ID + "/events?access_token=" + TOK && seen.init.method === "POST", "posts to Meta's events endpoint for this pixel");
+  ok(JSON.stringify(sentBody) === JSON.stringify({data: [ev]}), "the body is just that one event");
+  r = await M2.sendCapi({...env, META_TEST_CODE: "TEST12345"}, ev, fake(200, {events_received: 1})); ok(JSON.parse(seen.init.body).test_event_code === "TEST12345", "a Meta test code can be added for Test Events");
+  ok(!(await M2.sendCapi(env, ev, fake(400, {error: {}}))).ok && (await M2.sendCapi(env, ev, fake(400, {}))).code === "http 400", "a refused send is logged as a failure");
+  ok((await M2.sendCapi(env, ev, fake(200, {events_received: 0}))).code === "not confirmed", "not counted unless Meta says it received it");
+  ok((await M2.sendCapi(env, ev, async () => { throw new Error("down"); })).code === "net", "Meta down: no crash, logged as net");
+  seen = null; ok((await M2.sendCapi({META_PIXEL_ID: ID}, ev, fake(200, {events_received: 1}))).code === "off" && seen === null, "no key: nothing is sent");
+  ok((await M2.sendCapi({...env, META_GRAPH_BASE: "https://evil.example"}, ev, fake(200, {events_received: 1}))).ok && seen.url.startsWith("https://graph.facebook.com/"), "the test-only address can't point anywhere but the local machine");
+  const {safeDetail} = await import(join(ROOT, "api", "events_safe.mjs"));
+  for (const c of ["sent", "http 400", "net", "not confirmed"]) ok(safeDetail(c) === c, "log code is allowed in the events table: " + c);
+  // HQ block
+  ok(JSON.stringify(M2.sumStats({data: [{data: [{value: "PageView", count: 5}, {value: "CompleteRegistration", count: 1}]}, {data: [{value: "PageView", count: 2}, {value: "<x>", count: 9}]}]})) === JSON.stringify({PageView: 7, CompleteRegistration: 1}), "Meta's hourly counts are summed per event");
+  const blk2 = M2.metaBlock(env, [{ok: 1, n: 3}, {ok: 0, n: 1}], [{ok: 1, n: 9}], {ts: "2026-12-07T10:00:00Z", detail: "http 400"}, "2026-12-07T11:00:00Z", {ok: true, d7: {PageView: 40, CompleteRegistration: 3}});
+  ok(blk2.website_on && blk2.server_on && blk2.server.sent_24h === 3 && blk2.server.failed_24h === 1 && blk2.server.sent_7d === 9 && blk2.server.last_fail.code === "http 400" && blk2.meta_d7.CompleteRegistration === 3, "HQ block: on/off, sent and failed counts, Meta's totals");
+  ok(blk2.events_manager === "https://business.facebook.com/events_manager2/list/dataset/" + ID + "/overview" && !JSON.stringify(blk2).includes(TOK), "HQ block links Events Manager and never carries the key");
+  ok(M2.metaBlock({META_PIXEL_ID: ID}, [], [], null, null, {ok: false, why: "no key"}).server_on === false, "HQ shows the server copy off until the key is set");
+  const hs = read("api/hq_state.mjs"); ok(/meta_pixel: metaBlock\(env, mx24, mx7, mxFail, mxOk, mxStats\)/.test(hs) && /kind = 'meta_capi'/.test(hs), "hq-state carries the Meta Pixel block");
+  const v2 = read("hq/v2.js"); ok(/function vPixel\(\)/.test(v2) && /\$\{vSocial\(\)\}\$\{vPixel\(\)\}/.test(v2) && /\^https:\\\/\\\/business\\\.facebook\\\.com\\\//.test(v2), "HQ shows the Meta Pixel card on the overview and only links Events Manager");
+}
+// worker wiring: after the account exists, only for real (non-test) sign-ups, only with the app's px body, never EU/UK
+{ const sg = w.slice(w.indexOf('if (M === "POST" && path === "/api/signup"){'), w.indexOf("return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};"));
+  const ins = sg.indexOf("INSERT INTO users"), cap = sg.indexOf("capiSignupEvent("), gate = sg.indexOf('if (ctx && !/@example\\.com$/.test(email)){');
+  ok(ins > 0 && cap > ins && gate > 0 && cap > gate, "the server copy is built only after the account is saved, inside the real-sign-up block (no @example.com tests)");
+  ok(/if \(px && capiReady\(env\) && !PX_SKIP_COUNTRIES\.has\(String\(\(req\.cf \|\| \{\}\)\.country \|\| ""\)\.toUpperCase\(\)\)\)\{/.test(sg), "only with the app's px body, a key, and never for EU/EEA/UK/Swiss visitors");
+  ok(/capiSignupEvent\(\{eid: px\.eid, fbc: px\.fbc, url: px\.url, ua: req\.headers\.get\("User-Agent"\)/.test(sg) && !/capiSignupEvent\([^)]*(email|name|\bid:|CF-Connecting-IP)/.test(sg), "no email, name, member ID or IP goes into it");
+  ok(/logEvent\(env, "meta_capi", r\.ok, r\.code\)/.test(sg) && /ctx\.waitUntil\(sendCapi/.test(sg), "sent in the background (never slows or blocks the sign-up) and logged for HQ"); }
+ok(/fr: frBody\(\), px: px\.body\(a\.pxEid\)\}/.test(app), "the app's sign-up body carries px.body (the event ID) and nothing else new");
+{ const b = browser({href: "https://app.milesetapp.com/?src=ig&fbclid=IwAR0abcdefgh&ref=a1b2c3d4"}); const pb = b.px.body(EID);
+  ok(pb && pb.eid === EID && pb.url === "https://app.milesetapp.com/?src=ig&fbclid=IwAR0abcdefgh" && /^fb\.1\.\d+\.IwAR0abcdefgh$/.test(pb.fbc), "px.body: event ID, ad click ID from ?fbclid=, address with link tags only");
+  ok(Object.keys(pb).join() === "eid,fbc,url", "px.body has nothing else"); }
+{ const st = {}; const b = browser({href: "https://app.milesetapp.com/?fbclid=IwAR0abcdefgh", tz: "Europe/Berlin", store: st});
+  ok(b.px.body(EID) === undefined && !("ms-fbc" in st), "Europe: no server copy and the ad click ID isn't even stored"); }
+{ const b = browser({webdriver: true}); ok(b.px.body(EID) === undefined, "automated browsers: no server copy"); }
+{ const b = browser({gpc: true, store: {"ms-px-test": "1"}}); ok(b.px.body(EID) === undefined, "Global Privacy Control: no server copy"); }
+{ const b = browser(); ok(b.px.body("a1b2c3d4e5f6") === undefined && b.px.body(undefined) === undefined, "no random event ID: no server copy"); }
 
 // ---------- privacy page ----------
 const priv = read("privacy.html");
