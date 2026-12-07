@@ -2604,7 +2604,7 @@ async function route(req, env, path, ctx){
     const b = await body(req), lb = Number(b.lb);
     if (!isDate(b.date)) throw new HttpError(400, "Bad date.");
     if (b.lb === null){ await env.DB.prepare("DELETE FROM weights WHERE user_id = ? AND date = ?").bind(user.id, b.date).run(); return {ok: true}; }
-    if (!(lb >= 70 && lb <= 500)) throw new HttpError(400, "Enter your weight in pounds.");
+    if (!(lb >= 70 && lb <= 500)) throw new HttpError(400, "Enter a real body weight.");
     await env.DB.prepare("INSERT INTO weights (user_id, date, lb) VALUES (?, ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET lb = excluded.lb").bind(user.id, b.date, Math.round(lb * 10) / 10).run();
     return {ok: true};
   }

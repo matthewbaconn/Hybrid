@@ -111,10 +111,10 @@ function text(str, u){
 const IMPERIAL_LEFT = /\d\s*(mi|miles|mile|lbs?|mph|ft|feet)\b|\/mi\b|°F|min\/mi/;
 
 /* The one line every AI prompt gets, so the coach writes in the member's units. Plan data handed to the AI stays in
-   miles; this tells it to convert. */
+   miles; this tells it to convert. Imperial gets nothing: their prompts are unchanged. */
 const aiLine = u => isM(u)
   ? "The athlete uses METRIC units. Write every distance in km, every pace in min/km, speeds in km/h, elevation in m, body and lifting weights in kg, temperatures in °C. Data below may be in miles, sec/mile, ft and lb: convert it (1 mi = 1.609 km, 1 lb = 0.4536 kg) before you write it. Race names stay as they are (5K, half marathon, marathon)."
-  : "The athlete uses US units: miles, min/mile, mph, feet, lb and °F.";
+  : "";   // imperial members' prompts stay exactly as they were before Dec 7
 
 root.HU = {norm, isM, miToKm, kmToMi, ftToM, mToFt, lbToKg, kgToLb, inToCm, cmToIn, fToC, cToF, secMiToKm, secKmToMi, mphToKmh, ozToMl, mlToOz,
   du, dWord, dCap, pu, su, eu, wu, hu, tu, fu, dist, pace, paceOff, speed, elev, weight, height, temp, fluid,

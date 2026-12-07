@@ -76,7 +76,7 @@ t(HU.fromLocale("en-GB") === "metric" && HU.fromLocale("de-DE") === "metric" && 
 t(HU.fromLocale("en") === "imperial" && HU.fromLocale("") === "imperial", "no country: imperial");
 
 // AI line
-t(/METRIC/.test(HU.aiLine("metric")) && /km/.test(HU.aiLine("metric")) && /miles/.test(HU.aiLine("imperial")), "the coach is told the unit");
+t(/METRIC/.test(HU.aiLine("metric")) && /km/.test(HU.aiLine("metric")) && HU.aiLine("imperial") === "" && HU.aiLine() === "", "the coach is told when the unit is metric; imperial prompts are unchanged");
 
 // Garmin push: same meters and m/s, metric wording
 const pl = HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, age: 30}, "2026-12-07");
