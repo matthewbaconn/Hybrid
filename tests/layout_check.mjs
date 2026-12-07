@@ -59,8 +59,9 @@ async function open(view, theme, scen){
   const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage(), errs = [], me = SCEN[scen];
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+  // the calendar link is on (Dec 6), so Settings > Notifications shows its three calendar buttons and the row under them
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const pn = new URL(r.request().url()).pathname;
-    r.fulfill({json: pn === "/api/me" ? me : pn === "/api/admin/members" ? {members: MEMBERS} : pn === "/api/admin/funnel" ? {funnel: FUNNEL} : {}}); });
+    r.fulfill({json: pn === "/api/me" ? me : pn === "/api/cal/token" ? {on: true, url: "https://hybrid-api.hybridapp.workers.dev/api/cal/AbCdEfGhIjKlMnOpQrStUvWxYz012345.ics"} : pn === "/api/admin/members" ? {members: MEMBERS} : pn === "/api/admin/funnel" ? {funnel: FUNNEL} : {}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); if (th) localStorage.setItem("hy-theme", th); }, theme);
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};
