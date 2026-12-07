@@ -139,7 +139,7 @@ button{cursor:pointer}
 .btn.primary{background:var(--accent);color:#fff;box-shadow:none}
 .btn.done{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
 .btn.block{width:100%}
-.calbtns{display:grid;gap:8px;margin:12px 0 4px}.calbtns a.btn{text-decoration:none}.calsub .calfine{font-size:13px;margin:8px 0 4px}.calsub .calrow{gap:4px 16px}
+.calbtns{display:grid;gap:8px;margin:12px 0 4px}.calbtns a.btn{text-decoration:none}.calsub .calfine{font-size:13px;margin:8px 0 4px}.calsub .calrow{gap:4px 16px}.calbtns .callb{text-align:center}.calbtns .callb small{display:inline-block;white-space:nowrap;font-size:.8em;font-weight:500;opacity:.8}
 .btn:active{transform:scale(.98)}
 .btn:disabled{opacity:.45;cursor:default}
 @media (hover:hover) and (pointer:fine){.btn:hover:not(:disabled){background:#272B37}.btn.primary:hover:not(:disabled){background:#9A1010}}
@@ -1140,7 +1140,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tc-s .dot{stroke:var(--tcbg);stroke-width:2;transform-box:fill-box;transform-origin:center;transition:transform .12s} .tc-s .dot.on{transform:scale(1.5)}
 .tc-s .hit{fill:transparent;cursor:pointer}
 .tc-k{margin-top:-2px} .tc-k i.ln{width:14px;height:2px;border-radius:1px} .tc-k i.pt{width:8px;height:8px;border-radius:50%} .tc-k i.dash{width:14px;height:1px;border-radius:0;background:#C9CDD8;opacity:.7}
-.mseg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:3px;border-radius:9px;background:var(--sunk)}
+.mseg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:2px;padding:3px;border-radius:9px;background:var(--sunk)}
 .mseg button{border:0;background:none;color:var(--muted);font:600 12.5px/1 var(--f-body);padding:0 4px;min-height:36px;border-radius:7px;white-space:nowrap;transition:background .15s,color .15s}
 .mseg button[aria-pressed="true"]{background:#2C303B;color:var(--ink)}
 .pseg{display:flex} .pseg .mseg{grid-auto-columns:auto;background:var(--surface)} .pseg .mseg button{padding:0 16px}
@@ -1538,7 +1538,7 @@ body{font-variant-numeric:tabular-nums}
 /* buttons */
 .btn{border-radius:12px;background:var(--d-surf2);font-weight:600;font-size:16px;min-height:48px;box-shadow:none}
 .btn.primary{background:var(--d-red);color:#fff}
-@media (max-width:340px){.view .btn{padding:0 10px;font-size:14px;gap:6px}.seg button{padding:8px 6px;font-size:13px}}
+@media (max-width:340px){.view .btn{padding:0 10px;font-size:14px;gap:6px}.seg button{padding:8px 4px;font-size:12px;flex:1 1 auto}}
 .btn.done{background:var(--d-surf2);color:var(--ink)}
 .btn.ghost{background:none}
 .btn:active{filter:none}
@@ -1718,7 +1718,7 @@ body{font-variant-numeric:tabular-nums}
 .steps li > span{flex:1 1 60%}
 /* done row like Today's */
 .matched{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:500;font-size:15px;padding:12px 0 2px;border-top:.5px solid var(--d-sep)}
-.matched .ic{color:var(--ink);width:18px;height:18px;flex:none}
+.matched .ic{color:var(--ink);width:18px;height:18px;flex:none;margin-top:0}
 .matched span{color:var(--d-t2);font-weight:400}
 /* quiet feedback rows; the word "Too hard" may be red, nothing else */
 .assess,.assess.v-good,.assess.v-easy,.assess.v-warn,.assess.v-muted{display:grid;gap:2px;padding:12px 14px;background:var(--d-surf2)!important;border:0!important;border-left:0!important;border-radius:12px;box-shadow:none}
@@ -6591,7 +6591,7 @@ function calCardHtml(){
   return head + '<p class="sub">Your plan, always up to date in your calendar.</p>' +
     '<div class="calbtns"><a class="btn block" href="' + esc(calWebcal(calSt.url)) + '" data-cal="apple">' + ic("cal") + 'Apple Calendar</a>' +
     '<a class="btn block" href="' + esc(calGoogle(calSt.url)) + '" target="_blank" rel="noopener" data-cal="google">' + ic("cal") + 'Google Calendar</a>' +
-    '<button class="btn block" type="button" data-act="calcopy">' + ic("link") + 'Copy link (Outlook and others)</button></div>' +
+    '<button class="btn block" type="button" data-act="calcopy">' + ic("link") + '<span class="callb">Copy link <small>(Outlook and others)</small></span></button></div>' +
     '<p class="sub calfine">At your usual ' + (planRuns() ? 'run' : 'workout') + ' time (' + when + '). Keep the link private.</p>' +
     '<div class="row calrow"><button class="linkbtn" type="button" data-act="calreset">Reset link</button><button class="linkbtn" type="button" data-act="caloff">Turn off</button><button class="linkbtn" type="button" data-act="calics">Download once</button></div></section>';
 }
