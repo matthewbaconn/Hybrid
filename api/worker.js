@@ -338,13 +338,47 @@ function countView(env, ctx, req, host, u, r){
     return seenCookie(day);
   } catch(e){}
 }
+/* Garmin/Strava/device tokens at rest (Dec 7 audit). With the TOKEN_KEY secret set (a random value of 32+ characters), tokens are
+   stored AES-256-GCM encrypted as "enc1:<base64 iv+ciphertext>"; without it they are stored as before. Reading accepts both,
+   so rows written before the key existed keep working and become encrypted the next time they refresh. Losing or changing
+   TOKEN_KEY means members must reconnect: keep a copy of it somewhere safe. A link row always holds the STORED value;
+   only the three token functions (and the Garmin push check) open it. */
+const TK = {raw: null, key: null};
+async function tokenKey(env){
+  const raw = env.TOKEN_KEY ? String(env.TOKEN_KEY).trim() : "";
+  if (!raw) return null;
+  if (TK.raw !== raw){
+    // 64 hex characters or base64 of 32 bytes is used as is; any other value of 32+ characters (a long random password,
+    // easy to make on a phone) is hashed into the key. A shorter value is ignored (tokens stored as before), never trusted.
+    let bytes = /^[0-9a-f]{64}$/i.test(raw) ? Uint8Array.from(raw.match(/../g), h => parseInt(h, 16)) : null;
+    if (!bytes && /^[A-Za-z0-9+/]{43}=$/.test(raw)) bytes = Uint8Array.from(atob(raw), c => c.charCodeAt(0));
+    if (!bytes && raw.length >= 32) bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mileset-token-key|" + raw)));
+    if (!bytes || bytes.length !== 32){ console.log("TOKEN_KEY is too short (needs 32+ characters): tokens stay unencrypted"); return null; }
+    TK.key = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]); TK.raw = raw;
+  }
+  return TK.key;
+}
+const TOK_AAD = new TextEncoder().encode("mileset-token-v1");
+async function seal(env, v){
+  if (v == null || v === "") return v;
+  const key = await tokenKey(env); if (!key) return v;
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: TOK_AAD}, key, new TextEncoder().encode(String(v))));
+  const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+  return "enc1:" + btoa(String.fromCharCode(...all));
+}
+async function unseal(env, v){
+  if (typeof v !== "string" || !v.startsWith("enc1:")) return v;
+  const key = await tokenKey(env); if (!key) throw new Error("token encrypted but TOKEN_KEY is not set");
+  const all = Uint8Array.from(atob(v.slice(5)), c => c.charCodeAt(0));
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: all.slice(0, 12), additionalData: TOK_AAD}, key, all.slice(12)));
+}
 async function stravaToken(env, link){
-  if (link.expires_at > Date.now() / 1000 + 120) return link.access_token;
+  if (link.expires_at > Date.now() / 1000 + 120) return unseal(env, link.access_token);
   const r = await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/token", {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET, grant_type: "refresh_token", refresh_token: link.refresh_token})});
+    body: JSON.stringify({client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET, grant_type: "refresh_token", refresh_token: await unseal(env, link.refresh_token)})});
   if (!r.ok){ await logEvent(env, "strava_token", false, "refresh HTTP " + r.status); throw new HttpError(502, "Strava needs you to reconnect. Open Settings and connect Strava again."); }
   const j = await r.json();
-  await env.DB.prepare("UPDATE strava_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ?").bind(j.access_token, j.refresh_token, j.expires_at, link.user_id).run();
+  await env.DB.prepare("UPDATE strava_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ?").bind(await seal(env, j.access_token), await seal(env, j.refresh_token), j.expires_at, link.user_id).run();
   return j.access_token;
 }
 // Webhook helpers (Nov 16): act on a Strava notice only after Strava confirms it with this member's own token.
@@ -453,14 +487,15 @@ const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(
 const G_TYPE = t => { t = String(t || "").toUpperCase(); return /RUN|TREADMILL|TRACK/.test(t) ? "run" : /CYCL|BIK|RIDE|SPIN|MOUNTAIN|GRAVEL|ROAD/.test(t) ? "bike" : /SWIM/.test(t) ? "swim" : /STRENGTH|HIIT|CARDIO_TRAINING|FITNESS_EQUIPMENT|INDOOR_CARDIO|TRAINING/.test(t) ? "lift" : "other"; };
 const G_NAME = t => String(t || "Activity").toLowerCase().replace(/_/g, " ").replace(/^\w/, c => c.toUpperCase()).slice(0, 80);
 async function garminToken(env, link){
-  if (link.expires_at > Date.now() / 1000 + 600) return link.access_token;
+  if (link.expires_at > Date.now() / 1000 + 600) return unseal(env, link.access_token);
+  const rt = await unseal(env, link.refresh_token);
   const r = await fetch(env.GARMIN_TOKEN_URL || GARMIN_TOKEN, {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"},
-    body: new URLSearchParams({grant_type: "refresh_token", client_id: env.GARMIN_CLIENT_ID, client_secret: env.GARMIN_CLIENT_SECRET, refresh_token: link.refresh_token})});
+    body: new URLSearchParams({grant_type: "refresh_token", client_id: env.GARMIN_CLIENT_ID, client_secret: env.GARMIN_CLIENT_SECRET, refresh_token: rt})});
   // two requests may refresh at once and Garmin rotates the refresh token: the one that lost must use what the winner stored, not break the link
-  const winner = async () => { const l = await env.DB.prepare("SELECT access_token, refresh_token, expires_at FROM garmin_links WHERE user_id = ?").bind(link.user_id).first(); return l && l.refresh_token !== link.refresh_token && l.expires_at > Date.now() / 1000 ? l.access_token : null; };
+  const winner = async () => { const l = await env.DB.prepare("SELECT access_token, refresh_token, expires_at FROM garmin_links WHERE user_id = ?").bind(link.user_id).first(); return l && l.refresh_token !== link.refresh_token && l.expires_at > Date.now() / 1000 ? unseal(env, l.access_token) : null; };   // stored values compared: any rewrite differs
   if (!r.ok){ const w = await winner(); if (w) return w; await logEvent(env, "garmin_token", false, "refresh HTTP " + r.status); throw new HttpError(502, "Garmin needs you to reconnect. Open Settings and connect Garmin again."); }
   const j = await r.json();
-  const u = await env.DB.prepare("UPDATE garmin_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ? AND refresh_token = ?").bind(j.access_token, j.refresh_token || link.refresh_token, Math.floor(Date.now() / 1000) + (j.expires_in || 86400), link.user_id, link.refresh_token).run();
+  const u = await env.DB.prepare("UPDATE garmin_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ? AND refresh_token = ?").bind(await seal(env, j.access_token), j.refresh_token ? await seal(env, j.refresh_token) : link.refresh_token, Math.floor(Date.now() / 1000) + (j.expires_in || 86400), link.user_id, link.refresh_token).run();
   if (!u.meta.changes){ const w = await winner(); if (w) return w; }
   return j.access_token;
 }
@@ -600,7 +635,7 @@ async function garminPing(env, data){
     if (k === "deregistrations" || k === "userPermissionsChange"){ want.get(id).set(k, ""); continue; }
     // before GARMIN_PUSH_SECRET is set: a record that carries this member's own Garmin access token (only Garmin and we know it)
     // is a real push and is stored as it always was; anything else only asks us to look
-    if (typeof x.userAccessToken === "string" && x.userAccessToken && safeEqual(x.userAccessToken, String(l.access_token || ""))){ keep(k, x); continue; }
+    if (typeof x.userAccessToken === "string" && x.userAccessToken && safeEqual(x.userAccessToken, String((await unseal(env, l.access_token).catch(() => "")) || ""))){ keep(k, x); continue; }
     // Dec 6 (Garmin data stopped for every member on Dec 3): our Garmin app is set to PUSH, so Garmin's posts carry the
     // data itself and no callbackURL, and the token-less pull we sent instead is always refused (400 "missing token").
     // A record with no callbackURL that names a linked member's Garmin user id (an opaque id that only Garmin and we
@@ -761,23 +796,24 @@ async function garminForget(env, userId, tellGarmin){
 // a device error as a short code for the event log: "auth 401", "busy 429", "token 400", or the error class name, never its text
 const devCode = e => { const m = String(e && e.message || ""); return /^(auth|busy|http|token|refresh) \d{3}$/.test(m) ? m : errName(e); };
 async function deviceToken(env, link){
-  if (!link.expires_at || link.expires_at > Date.now() / 1000 + 600) return link.access_token;
+  if (!link.expires_at || link.expires_at > Date.now() / 1000 + 600) return unseal(env, link.access_token);
   let t;
-  try { t = await deviceRefresh(env, link.provider, link); }
+  try { t = await deviceRefresh(env, link.provider, {...link, access_token: await unseal(env, link.access_token), refresh_token: await unseal(env, link.refresh_token)}); }
   catch(e){
     // refresh tokens are single-use: another sync may have just refreshed it, so look again before giving up
     await new Promise(r => setTimeout(r, 1500));
     const now2 = await env.DB.prepare("SELECT access_token, refresh_token, expires_at FROM device_links WHERE user_id = ? AND provider = ?").bind(link.user_id, link.provider).first();
-    if (now2 && now2.access_token !== link.access_token && (!now2.expires_at || now2.expires_at > Date.now() / 1000 + 60)){ Object.assign(link, now2); return now2.access_token; }
+    if (now2 && now2.access_token !== link.access_token && (!now2.expires_at || now2.expires_at > Date.now() / 1000 + 60)){ Object.assign(link, now2); return unseal(env, now2.access_token); }
     await logEvent(env, "device_token", false, link.provider + " " + devCode(e));
     // only a refusal means the member must sign in again; a timeout or a server error is tried again next time
     if (!/^refresh 40[01]$/.test(String(e && e.message))) throw new HttpError(502, "Couldn't reach " + DEVICES[link.provider].name + " right now.");
     await env.DB.prepare("UPDATE device_links SET status = 'reconnect' WHERE user_id = ? AND provider = ?").bind(link.user_id, link.provider).run();
     throw new HttpError(502, DEVICES[link.provider].name + " needs you to reconnect. Open Settings and connect it again.");
   }
-  if (!t) return link.access_token;
-  await env.DB.prepare("UPDATE device_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ? AND provider = ?").bind(t.access_token, t.refresh_token, t.expires_at, link.user_id, link.provider).run();
-  Object.assign(link, t);
+  if (!t) return unseal(env, link.access_token);
+  const sAt = await seal(env, t.access_token), sRt = await seal(env, t.refresh_token);
+  await env.DB.prepare("UPDATE device_links SET access_token = ?, refresh_token = ?, expires_at = ? WHERE user_id = ? AND provider = ?").bind(sAt, sRt, t.expires_at, link.user_id, link.provider).run();
+  Object.assign(link, t, {access_token: sAt, refresh_token: sRt});   // the row keeps stored values; the caller gets the token itself
   return t.access_token;
 }
 async function deviceSync(env, userId, provider, ctx, days){
@@ -1995,7 +2031,7 @@ async function route(req, env, path, ctx){
     await env.DB.batch([env.DB.prepare("DELETE FROM device_links WHERE provider = ? AND ext_user_id = ? AND user_id != ?").bind(id, ext || "", row.user_id),
       env.DB.prepare("INSERT INTO device_links (user_id, provider, ext_user_id, access_token, refresh_token, expires_at, connected, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'ok') " +
         "ON CONFLICT (user_id, provider) DO UPDATE SET ext_user_id = excluded.ext_user_id, access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at, status = 'ok'")
-        .bind(row.user_id, id, ext || null, t.access_token, t.refresh_token, t.expires_at, now())]);
+        .bind(row.user_id, id, ext || null, await seal(env, t.access_token), await seal(env, t.refresh_token), t.expires_at, now())]);
     await logEvent(env, "device_connect", true, id);
     ctx.waitUntil(deviceSync(env, row.user_id, id, ctx, 14).catch(e => console.log("device backfill", e && e.message)));
     return go("connected");
@@ -2020,7 +2056,7 @@ async function route(req, env, path, ctx){
     await env.DB.batch([env.DB.prepare("DELETE FROM garmin_links WHERE garmin_user_id = ? AND user_id != ?").bind(gid, row.user_id),
       env.DB.prepare("INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, connected) VALUES (?, ?, ?, ?, ?, ?) " +
         "ON CONFLICT (user_id) DO UPDATE SET garmin_user_id = excluded.garmin_user_id, access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at")
-        .bind(row.user_id, gid, j.access_token, j.refresh_token || "", Math.floor(Date.now() / 1000) + (j.expires_in || 86400), now())]);
+        .bind(row.user_id, gid, await seal(env, j.access_token), await seal(env, j.refresh_token || ""), Math.floor(Date.now() / 1000) + (j.expires_in || 86400), now())]);
     await logEvent(env, "garmin_connect", true, "");
     ctx.waitUntil(garminWorkouts(env, row.user_id, {recheck: true}).catch(e => logEvent(env, "garmin_workout", false, "connect " + errName(e))));
     ctx.waitUntil(garminBackfill(env, row.user_id, j.access_token).catch(e => logEvent(env, "garmin_backfill", false, errName(e))));
@@ -2055,7 +2091,7 @@ async function route(req, env, path, ctx){
     const a = j.athlete || {};
     await env.DB.prepare("INSERT INTO strava_links (user_id, athlete_id, athlete_name, access_token, refresh_token, expires_at, last_sync) VALUES (?, ?, ?, ?, ?, ?, NULL) " +
       "ON CONFLICT (user_id) DO UPDATE SET athlete_id = excluded.athlete_id, athlete_name = excluded.athlete_name, access_token = excluded.access_token, refresh_token = excluded.refresh_token, expires_at = excluded.expires_at")
-      .bind(row.user_id, String(a.id || ""), ((a.firstname || "") + " " + (a.lastname || "")).trim().slice(0, 60), j.access_token, j.refresh_token, j.expires_at).run();
+      .bind(row.user_id, String(a.id || ""), ((a.firstname || "") + " " + (a.lastname || "")).trim().slice(0, 60), await seal(env, j.access_token), await seal(env, j.refresh_token), j.expires_at).run();
     return go("connected");
   }
   if ((M === "GET" || M === "POST") && path === "/api/import"){
