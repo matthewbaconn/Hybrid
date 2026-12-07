@@ -123,15 +123,16 @@ first workout (below).
 
 ## 8. Watches and apps
 - Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
+- Strava waitlist (Dec 6, 2026): Strava caps the app at 10 connected athletes. A member who hits the cap is put on a waitlist, sees "On the Strava waitlist · #n" instead of a Connect button, and gets one push (and a Connect button) when a spot opens. One tap connects; Strava's own approval screen still needs them.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
 - Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight, steps); Apple Watch comes through it too. Dec 6, 2026: Settings, Devices and apps, Apple Health is three steps with a drawing each (add the Shortcut, "Run it now" hands your key over so nothing is pasted, then a one-time "when my alarm stops" automation with "Copy my key"), and a status line at the top: not connected, waiting for your first sync, or connected with the last sync time. Non-iPhone visitors see one line saying it needs an iPhone.
-- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (Oura and WHOOP are live since Dec 5; Polar, Suunto and Wahoo wait on keys and show "Coming soon"): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
-- Official partner logos (Dec 5, 2026), kept quiet: one muted "Works with" line (white Strava, Garmin and WHOOP logos, Oura as text) on the homepage and sign-up screens, and a 36px Garmin or WHOOP tile on its Devices card. Where a workout came from is plain text ("Thursday · Garmin"); recovery says "From WHOOP". Strava, Garmin, Oura, WHOOP and Apple Health use one small red-outline Connect button; Polar, Suunto and Wahoo say "Coming soon" in muted text. Oura has no logo (its files are only in its brand portal). Files and sources: brand/README.txt; checked by tests/brand.mjs.
+- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (Oura and WHOOP are live since Dec 5; Wahoo goes live on its Production keys; Polar and Suunto wait on keys and show "Coming soon"): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now. Wahoo (Dec 7, 2026): also a webhook (<worker>/api/wahoo/webhook, checked against WAHOO_WEBHOOK_TOKEN) brings a finished ride or run in within moments; WAHOO_ENV "production" (live for every member once the keys are set; "sandbox" would limit it to the owner); WAHOO_PLANS "1" would also ask for plans_write (off, nothing sends plans yet). tests/wahoo.mjs.
+- Official partner logos (Dec 5, 2026), kept quiet: one muted "Works with" line (white Strava, Garmin and WHOOP logos, Oura as text) on the homepage and sign-up screens, and a 36px Garmin or WHOOP tile on its Devices card. Where a workout came from is plain text ("Thursday · Garmin"); recovery says "From WHOOP". Strava, Garmin, Oura, WHOOP and Apple Health use one small red-outline Connect button; Polar and Suunto say "Coming soon" in muted text (Wahoo too until its keys are set, then Connect). Oura has no logo (its files are only in its brand portal). Files and sources: brand/README.txt; checked by tests/brand.mjs.
 - Weather (Open-Meteo) with city search or your location and your usual run time.
 - Shoes with mileage.
 
 ## 9. Reminders and emails
-- Push reminders, each with its own switch: morning check-in or readiness on waking, recap after each workout, Garmin stress nudge, Monday weekly recap, bedtime, test push.
+- Push reminders, each with its own switch: morning check-in or readiness on waking, recap after each workout, Garmin stress nudge, Monday weekly recap (counted in the plan's own unit: miles for running plans, ride time for cycling, yards for swimming, sessions and minutes for everyday, lifting and own-sport plans), bedtime, test push.
 - "Your first workout is waiting": one push, or an email if notifications are off, 12+ hours after the plan if nothing is done.
 - Welcome email with the Founding Member number.
 - Day-7 email to members with no plan and no activity.
@@ -150,6 +151,7 @@ first workout (below).
 - Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
+- Units (Dec 7): Imperial (mi, min/mi, lb, ft, in, °F, oz) or Metric (km, min/km, kg, m, cm, °C, ml), in Settings > Units and asked at the top of setup ("Miles or kilometers?"). Saved on the account (`settings.units_pref`; missing = imperial, so everyone before Dec 7 stays on miles); a new sign-up gets metric when the device locale isn't US, Liberia or Myanmar. Stored and plan data stay in miles, sec/mile and lb: one shared utility (`units.js`, `HU`) converts at display and input, plan text included. Switching re-renders at once and re-sends the Garmin next 7 days with km step names (distances and pace targets were already meters and m/s); the voice coach calls splits per km; the AI coach is told the unit; pushes and the weekly push follow it. CSV export stays in miles.
 - Install to the Home Screen (Android one tap, iPhone guide); opens a saved copy when the network is slow; updates itself; refreshes on a new day.
 
 ## Not member-facing (for reference)
@@ -193,5 +195,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units
 <!-- scout-have:end -->
