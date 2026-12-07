@@ -2,6 +2,7 @@
 //   node tests/plan_features.mjs
 import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
+import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must parse (a broken // line once stalled #388)
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
@@ -400,4 +401,4 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(gl && gl.actual === 500, "uses the same moving time as the Pace stat");
   t(HP.gradePace(null) === null && HP.gradePace(run({elev_ft: 800, mi: "x"})) === null, "bad input gives null, not NaN");
 }
-bad += unitsBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
