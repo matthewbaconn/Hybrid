@@ -65,7 +65,7 @@ finally { stop(); }
 console.log(failed ? failed + " webhook check(s) failed" : "webhooks: all checks pass");
 // The tests below ride along here because pr-checks.yml is a protected file and can't get new steps from a PR.
 // Dec 6, 2026: run one after another they made this step ~9 minutes and the whole check job brushed its 25-minute
-// limit (#342 was cut off). They now run in three lanes at once. Tests that share a local port (8796, 8797/9917, 8798,
+// limit (#342 was cut off). They now run in four lanes at once (balanced on the Dec 7 timings, ~4.5 min for the longest). Tests that share a local port (8796, 8797/9917, 8798,
 // 8801) are in the same lane, so two never listen on one port together. Each test's output is printed in one block.
 //   [file, what failed, run from api/?]
 const LANES = [
@@ -73,9 +73,9 @@ const LANES = [
    ["visits", "visitor-kind test"], ["clarity", "clarity tag test"]],
   [["food_retry", "food-read retry test"], ["garmin_ping", "Garmin ping test", 1], ["report_kind", "report kind test"],
    ["garmin_short_secret", "short Garmin secret test", 1], ["growth_tools", "growth tools test"], ["domains", "domain move test"]],
-  [["ai_guard", "AI spend guard test", 1], ["domain_mail", "domain mail test", 1], ["garmin_backfill", "garmin backfill test", 1],
-   ["garmin_push_auth", "forged Garmin push test", 1], ["security", "security headers test"], ["garmin_mail", "garmin member email test", 1],
-   ["mail_link_login", "sign-in link screen test"]],
+  [["ai_guard", "AI spend guard test", 1], ["domain_mail", "domain mail test", 1], ["garmin_push_auth", "forged Garmin push test", 1],
+   ["security", "security headers test"], ["garmin_mail", "garmin member email test", 1]],
+  [["garmin_backfill", "garmin backfill test", 1], ["mail_link_login", "sign-in link screen test"]],
 ];
 const runOne = ([file, what, inApi]) => new Promise(done => {
   const t0 = Date.now(), out = [];
