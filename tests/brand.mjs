@@ -97,8 +97,15 @@ t(blIds.length > 0 && blIds.every(i => LIVE.includes(i)), "BRAND_LOGOS only list
 for (const m of bl.matchAll(/"(brand\/[^"]+)"/g)) t(existsSync(join(ROOT, m[1])), "BRAND_LOGOS file exists: " + m[1]);
 t(!/polar|suunto|wahoo|coros|zwift|apple/i.test(logoFiles.join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, Wahoo, COROS, Zwift, Apple)");
 t(/const SOON = \["polar", "suunto", "wahoo"\]/.test(appJs) && !/"coros"|"whoop"/.test((appJs.match(/const SOON = [^;]*;/) || [""])[0]), "Polar, Suunto and Wahoo get a Coming soon label; WHOOP (live) and COROS do not");
+// Dec 7: each brand's minimum size. WHOOP wordmark 200x32, min 100px wide => 16px high. Oura wordmark 2215x697, min 50px wide => 16px high.
+const hts = cls => [...appJs.matchAll(new RegExp("\\." + cls + "\\{height:(\\d+)px", "g"))].map(m => +m[1]);
+t(hts("ww-w").length >= 2 && Math.min(...hts("ww-w")) >= 16 && !/img\.ww-w\{height:1[0-5]px/.test(appJs), "the WHOOP wordmark is never under WHOOP's 100px minimum width (" + hts("ww-w").join(",") + "px high)");
+t(hts("ww-o").length >= 2 && Math.min(...hts("ww-o")) >= 16, "the Oura wordmark is never under Oura's 50px minimum width (" + hts("ww-o").join(",") + "px high)");
+t(/oura: "brand\/oura-logomark-white\.png"/.test(bl) && /\.atile img\.brt-oura\{padding:[^}]*background:#151619\}/.test(appJs), "Oura's tile is its white logomark on Oura Black with clear space");
+t(/<img class="ww-o" src="brand\/oura-white\.svg" alt="Oura"/.test(appJs) && !/<b>Oura<\/b>/.test(wf0()), "the Connects-to row shows Oura's own wordmark, not text");
 t(!/brand\/garmin-(white|black)\.png/.test(appJs + read("home/index.html") + read("sw.js")), "the old unsourced Garmin pictures are gone");
 t(/const FILES = [^;]*garmin-tag-on-black\.png/.test(read("sw.js")), "the service worker caches the logo files");
+function wf0(){ return (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0]; }
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
 for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
 // Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.

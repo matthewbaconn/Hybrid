@@ -925,7 +925,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 /* Devices and apps (Dec 5): compact cards, one quiet button style, logos as footnotes. Tile | text | action; the action sits under the text on a phone and at the right of the row on a wide screen. */
 .icard{grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;padding:14px 16px;border-radius:12px}
 .icard-r{display:contents}.icard-r>.atile{grid-column:1;grid-row:1}.icard-r>div{grid-column:2;grid-row:1}.icard-r>.pill2{grid-column:3;grid-row:1}
-.icard .atile{width:36px;height:36px;border-radius:9px}.icard .atile .ic{width:20px;height:20px}.atile img.brt{padding:0;background:#000}
+.icard .atile{width:36px;height:36px;border-radius:9px}.icard .atile .ic{width:20px;height:20px}.atile img.brt{padding:0;background:#000}.atile img.brt-oura{padding:8px 9px;background:#151619}.atile img.brt-whoop{background:transparent}.atile img.brt-l{display:none}
 .icard-r b{font-size:16px}.icard-r>div span{font-size:13px;margin-top:2px}
 .icx{grid-column:2 / -1;grid-row:2;justify-self:start;display:flex;align-items:center}
 @media (min-width:720px){.icard:not(:has(.pill2)) .icx{grid-column:3;grid-row:1;justify-self:end}}
@@ -959,8 +959,8 @@ button:active,.opt input:active + span{transform:scale(.96)}
 /* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
    are white at .8 (about 12:1) so they stay quieter than the buttons. The opacity is on each logo, not the row: on the row it would
    isolate the group and Garmin's mix-blend-mode would show its black field. */
-.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww img{height:11px}.welcome .ww .ww-s{height:11px}.welcome .ww .ww-w{height:11px}.welcome .ww .ww-g{height:33px;margin:-11px}.welcome .ww b{font-size:13px}
-@media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s,.welcome .ww img.ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
+.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww-row>.ww-w,.welcome .ww-row>.ww-o{opacity:1}.welcome .ww img{height:11px}.welcome .ww .ww-s{height:11px}.welcome .ww .ww-w{height:16px}.welcome .ww .ww-o{height:16px;margin:0 4px}.welcome .ww .ww-g{height:33px;margin:-11px}.welcome .ww b{font-size:13px}
+@media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
 .wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
 .wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
 .wi-run .wi.rise{animation-name:wi-rise}
@@ -975,9 +975,9 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .setup>.ww{margin:6px 0 14px}
 .ww{display:grid;justify-items:center;gap:10px;margin:20px 0 20px;font-size:13px;color:var(--muted);text-align:center}
 .ww-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px;max-width:100%}
-.ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}
+.ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}.ww .ww-o{height:16px;margin:0 4px}
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
-@media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
+@media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-o{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
 
 /* tab bar: Today in the middle, bigger */
 .tabbar{align-items:end}
@@ -2037,6 +2037,7 @@ html[data-theme="light"]{color-scheme:light}
 html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img{content:url(brand/compatible-strava-orange.svg)}
 html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:12px 18px}
 html[data-theme="light"] .ww-row b{color:#fff}
+html[data-theme="light"] .atile img.brt-l{display:block}html[data-theme="light"] .atile img.brt-whoop:not(.brt-l){display:none}
 html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;padding:0}
 html[data-theme="light"] .tc.hero{background:none}
 /* "I did it" as the main button (Dec 6): the old .hub-hero .hcheck tint came back as a pale lavender over the solid red; red with a white label, as in Dark */
@@ -6241,7 +6242,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "193";
+const APP_VERSION = "194";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6329,10 +6330,12 @@ const APPS = [
 /* Official logos (Dec 5): footnotes, not features. Every file's source and guideline is in brand/README.txt.
    BRAND_LOGOS: the card tile. Garmin: the Garmin Connect tile (Garmin API Brand Guidelines, "Authenticating applications": the full
    name "Garmin Connect" with the tile). WHOOP: its Puck, the icon WHOOP provides for small scale. Strava has no square mark and its
-   guidelines bar using a Strava logo as an icon, so it keeps the plain tile. Oura: no downloadable official file (its logo is only
-   in Oura's brand portal), so it stays text. Apple Health: licensed to HealthKit apps only and Mileset uses a Shortcut, so no Apple logo.
+   guidelines bar using a Strava logo as an icon, so it keeps the plain tile. Oura (Dec 7): its white logomark from Oura's public
+   brand portal on Oura Black (#151619) with clear space round it; the white wordmark in the Connects-to row at 16px+ high, so it is
+   never under Oura's 50px digital minimum. WHOOP's wordmark is 16px high everywhere (100px wide, WHOOP's minimum). Apple Health: licensed to HealthKit apps only and Mileset uses a Shortcut, so no Apple logo.
    Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
-const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg"};
+const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg", oura: "brand/oura-logomark-white.png"};
+const BRAND_LOGOS_LIGHT = {whoop: "brand/whoop-puck-black.svg"};   /* light theme: WHOOP's black Puck (WHOOP: white or black only) */
 const SOON = ["polar", "suunto", "wahoo"];
 /* "Connects to" line: a short label, then the bare white logos at one height on their own centred row, so a 360px phone wraps
    them as whole logos under the label rather than mid-line. The label isn't "Works with", so it never reads "Works with ... Compatible
@@ -6343,11 +6346,12 @@ function worksWith(){
     '<img class="ww-s" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
-    '<b>Oura</b></span></p>';
+    '<img class="ww-o" src="brand/oura-white.svg" alt="Oura" width="2215" height="697">' +
+    '</span></p>';
 }
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
-function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36"></span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
+function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt brt-' + x.id + '" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36">' + (BRAND_LOGOS_LIGHT[x.id] ? '<img class="brt brt-' + x.id + ' brt-l" src="' + BRAND_LOGOS_LIGHT[x.id] + '" alt="" width="36" height="36">' : '') + '</span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
 function healthHtml(){
   const pill = (t, cls) => '<em class="pill2 ' + (cls || '') + '">' + t + '</em>';
   const A = id => APPS.find(x => x.id === id);

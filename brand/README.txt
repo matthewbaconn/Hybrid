@@ -1,4 +1,4 @@
-Official partner logos shown in the app and on the website (Dec 5, 2026). Only integrations that are LIVE get a logo (Strava, Garmin, WHOOP; Oura is live but text-only).
+Official partner logos shown in the app and on the website (Dec 5, 2026). Only integrations that are LIVE get a logo (Strava, Garmin, WHOOP, Oura; Wahoo is live but waits on Wahoo's written OK).
 Logos are footnotes: the Works-with row, the 36px card tile, the Strava Connect button. Workout sources are plain text ("Thursday · Garmin"),
 which Garmin accepts ("Garmin [device model]", or just "Garmin"): https://developer.garmin.com/downloads/brand/Garmin-Developer-API-Brand-Guidelines.pdf, "Title-level or primary displays" and "Secondary screens".
 Strava: Mileset does not use the "Connect with Strava" button artwork. Its guideline 1.1 (https://developers.strava.com/guidelines/, revised Sep 29 2025)
@@ -28,14 +28,20 @@ whoop-wordmark-white.svg           WHOOP wordmark, white (Works-with row; min wi
   https://developer.whoop.com/assets/files/WHOOP%20-%20Logos-771dd7bce35d93f93653f2ae3225916a.zip  ("Logo/Wordmark/WHOOP Logo White.svg"),
   from https://developer.whoop.com/docs/developing/design-guidelines
   Guideline: WHOOP Brand & Design Guidelines PDF linked there (use white or black only, 100px min width, keep clear space, say "Data by"/"Imported from"/"Powered by")
-whoop-puck-white.svg               WHOOP Puck, white (card tile on black; min width 30px)
+whoop-puck-white.svg               WHOOP Puck, white (card tile, dark theme; 36px, over the 30px minimum)
   same zip ("Logo/Puck/WHOOP Puck White.svg"), same guideline (the Puck is the icon for app/mobile icons and small scale)
+whoop-puck-black.svg               WHOOP Puck, black (card tile, light theme; Dec 7, so no black square shows round the white Puck on a light card)
+  https://developer.whoop.com/assets/files/WHOOP%20-%20Logos-771dd7bce35d93f93653f2ae3225916a.zip  ("Logo/Puck/WHOOP Puck Black.svg", unchanged)
+
+oura-white.svg                     Oura wordmark (ŌURA), white (Works-with row in the app; 16-17px high = 51-54px wide, over Oura's 50px digital minimum)
+  https://ouraring.bynder.com/share/FAE07896-FC86-47E4-8F3D38865E57E1FD/  (Oura's public "External Oura Brand Assets" collection,
+  "Oura_Logo_White", Original SVG, downloaded Dec 7, 2026, byte-for-byte unchanged)
+  Guideline: https://static.ouraring.com/pdfs/Oura_BrandGuidelines_v1.pdf (the API Brand Guidelines: white logo on dark backgrounds,
+  never recolor, stretch, outline, add effects or add elements; keep clear space round the wordmark; minimum 50px wide on screen)
+oura-logomark-white.png            Oura logomark (the Ō), white, transparent (card tile on Oura Black #151619, with padding as clear space)
+  https://ouraring.bynder.com/share/FAE07896-FC86-47E4-8F3D38865E57E1FD/  ("Logomark-oura-white@2x", Original PNG 789x959, unchanged), same guideline
 
 Not here on purpose:
-  Oura: its logo is only in Oura's brand portal (https://ouraring.bynder.com/share/FAE07896-FC86-47E4-8F3D38865E57E1FD/) and the
-  API Brand Guidelines PDF (https://static.ouraring.com/pdfs/Oura_BrandGuidelines_v1.pdf, which the API agreement points to), with no
-  public download link. Oura stays text-only until someone downloads the white wordmark from the portal: save it as brand/oura-white.svg,
-  then use it in worksWith() in index.html.
   Apple Health: "Works with Apple Health" and the Health icon are licensed to HealthKit apps only; Mileset uses an iPhone Shortcut, so no Apple logo.
   Polar, Suunto (built, waiting on keys): no logo until they are live. COROS and Zwift (only via Strava): no logo.
   Wahoo (checked Dec 7, 2026): keeps the plain bike tile, no logo, until Wahoo says yes in writing. Its logos are in the Wahoo
