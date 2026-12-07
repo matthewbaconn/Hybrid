@@ -117,6 +117,8 @@ async function run(name, ctxOpt, phone){
     server: {cron_last_ok: iso(30), events_24h: [{kind: "push", ok: 12, failed: 0}, {kind: "weekly_email", ok: 1, failed: 0}]},
     vesper: {relay_last_seen: iso(telAge / 60), office_at: iso(1), tel: {id: 9, at: iso(telAge / 60), ...seal(tel(), "mileset-hq-tel-v1")}, state: {id: 8, at: iso(1), ...seal(PRIV, "mileset-hq-v1")}},
     github: {ok: true, pulls: PULLS, runs: RUNS},
+    meta_pixel: {pixel_id: "2638138973279384", website_on: true, server_on: true, server: {sent_24h: 3, failed_24h: 0, sent_7d: 11, failed_7d: 1, last_ok: new Date().toISOString(), last_fail: {at: new Date(Date.now() - 2 * 864e5).toISOString(), code: "http 400"}},
+      meta_d7: {PageView: 412, CompleteRegistration: 12}, meta_why: null, events_manager: "https://business.facebook.com/events_manager2/list/dataset/2638138973279384/overview"},
     not_connected: [{key: "claude_usage", what: "Claude Ultra usage", why: "no live source reaches HQ yet"}, {key: "mrr", what: "MRR", why: "pricing isn't live"}, {key: "meta_ads", what: "Meta Ads", why: "no server access yet"}]}; };
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
   const json = (route, obj, status = 200) => route.fulfill({status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(obj)});
@@ -215,6 +217,13 @@ async function run(name, ctxOpt, phone){
   check(vals.length === 30 && vals.every(v => /^\$\d+\.\d\d$/.test(v)) && vals[29] === "$1.13", T("every bar in the spend chart shows its own number (last day " + vals[29] + ")"));
   check(!/\d{4}-\d\d-\d\d/.test(await txt("#money .axis")), T("chart dates read like Nov 29, not 2026-11-29"));
   check(/GitHub Actions minutes/.test(mo) && /2,000/.test(mo) && /Not connected yet/.test(mo) && /MRR/.test(mo), T("Money & Burn: Actions minutes vs 2,000 and MRR say not connected yet, never a made-up number"));
+  // Dec 7: the Meta Pixel card (api/meta_pixel.mjs metaBlock), counts only
+  { const px = await txt("#pixel");
+    check(/Meta Pixel/.test(px) && /Website and sign-up screens\s*On/.test(px) && /Server copy of each sign-up\s*On/.test(px), T("Meta Pixel card says the website pixel and the server copy are on"));
+    check(/Sign-ups sent by the server\s*3/.test(px) && /11/.test(px) && /1 failed/.test(px) && /http 400/.test(px), T("Meta Pixel card shows sign-ups sent, failures and the last error code"));
+    check(/Page views\s*412/.test(px) && /Sign-ups\s*12/.test(px), T("Meta Pixel card shows Meta's own 7-day totals"));
+    check(await page.evaluate(() => { const a = document.querySelector("#pixel a"); return !!a && a.href.startsWith("https://business.facebook.com/events_manager2/") && a.target === "_blank" && /noopener/.test(a.rel); }), T("Meta Pixel card links Events Manager in a new tab"));
+    if (SHOTS) await page.locator("#pixel").screenshot({path: `${SHOTS}/${name}-pixel.png`}); }
   const so = await txt("#social");
   check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 4 && /\b55\b/.test(so), T("Social channels: Instagram and Facebook use the week's reach; link clicks (no taps read) and TikTok say not connected yet"));
   await page.click("#social [data-gosoc]"); await wait(() => document.querySelector("#socials") && !document.querySelector("#t-growth").hidden);
@@ -307,6 +316,13 @@ async function run(name, ctxOpt, phone){
   // 6a. Dec 1: Meta Ads shows Vesper's real status and the ad he boosted himself; workers show Did today / Next
   const adsBefore = PRIV.hq2.ads, cardsBefore = SC.cards;
   PRIV.hq2.ads = {ready: true, missing: [], blocked: false, cap: 5, pause_at: 10, synced_at: iso(25), last_sync: {at: iso(25), ok: true, error: ""}, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0,
+    card: {mode: "live", at: iso(25), error: "", campaigns: [   // Dec 7: the Meta ads card, with the numbers Meta reported for ad account ...7489 on Dec 7
+      {id: "c_intro", name: "Mileset intro Reel to sign-up (Dec 3)", status: "active", daily_cap: 5, end: "2026-12-11T02:00:00Z", src: ["ig_intro_ad"], signups: 0, cps: null, today: {spend: 1.27, impressions: 135, reach: 128, link_clicks: 13, cpc: 0.1, ctr: 9.63, cpm: 9.41, freq: 1.05}, d7: {spend: 24.77, impressions: 2174, reach: 1830, link_clicks: 133, cpc: 0.19, ctr: 6.12, cpm: 11.39, freq: 1.19}, life: {spend: 26.04, impressions: 2309, reach: 1891, link_clicks: 146, cpc: 0.18, ctr: 6.32, cpm: 11.28, freq: 1.22},
+       ads: [{id: "a_intro", name: "Intro Reel v1", status: "active", src: "ig_intro_ad", signups: 0, cps: null, today: {spend: 1.27, impressions: 135, reach: 128, link_clicks: 13, cpc: 0.1, ctr: 9.63, cpm: 9.41, freq: 1.05}, d7: {spend: 24.77, impressions: 2174, reach: 1830, link_clicks: 133, cpc: 0.19, ctr: 6.12, cpm: 11.39, freq: 1.19}, life: {spend: 26.04, impressions: 2309, reach: 1891, link_clicks: 146, cpc: 0.18, ctr: 6.32, cpm: 11.28, freq: 1.22}}]},
+      {id: "c_leg3", name: "Leg day direct to sign-up v3 (Dec 3)", status: "paused", daily_cap: null, end: "2026-12-08T04:59:00Z", src: [], signups: null, cps: null, today: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, d7: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, life: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null},
+       ads: [{id: "a_leg3", name: "Leg day direct to sign-up v3", status: "campaign_paused", src: "", signups: null, cps: null, today: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, d7: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, life: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}}]},
+      {id: "c_leg", name: "Leg day boost v2 (Dec 1)", status: "paused", daily_cap: null, end: "2026-12-08T04:59:00Z", src: [], signups: null, cps: null, today: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, d7: {spend: 2.43, impressions: 138, reach: 134, link_clicks: 9, cpc: 0.27, ctr: 6.52, cpm: 17.61, freq: 1.03}, life: {spend: 2.43, impressions: 138, reach: 134, link_clicks: 9, cpc: 0.27, ctr: 6.52, cpm: 17.61, freq: 1.03},
+       ads: [{id: "a_leg", name: "Instagram post: Leg day used to wreck my long...", status: "campaign_paused", src: "", signups: null, cps: null, today: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, d7: {spend: 2.43, impressions: 138, reach: 134, link_clicks: 9, cpc: 0.27, ctr: 6.52, cpm: 17.61, freq: 1.03}, life: {spend: 2.43, impressions: 138, reach: 134, link_clicks: 9, cpc: 0.27, ctr: 6.52, cpm: 17.61, freq: 1.03}}]}]},
     outside: [{id: "52551338018998", name: "Instagram post: Leg day used to wreck my long...", status: "active", created: iso(200), today: {spend: 0, impressions: 0, reach: 0, clicks: 0}, total: {spend: 0, impressions: 0, reach: 0, clicks: 0}, signups: null, app_link: false, cta: "view_instagram_profile", error: false}]};
   SC.cards = SC.cards.map(c => ({...c, did: ["re-scored: 1 of 5 sign-ups from social that go on to train (up)", "drafted today's piece of \"lead with the first workout\" (saved for review, not sent)"], did_at: "08:36", model: "plain code, Sonnet",
     next: "this afternoon: check today's draft against its limits and the retired angles", draft: c.key === "social" ? "Leg day used to wreck my long run. Not anymore." : "", draft_check: ""}));
@@ -316,6 +332,24 @@ async function run(name, ctxOpt, phone){
   const chm = await txt("#channels");
   check(/Connected/.test(chm) && /Checked/.test(chm) && /Leg day used to wreck/.test(chm) && /Meta is still getting it ready/.test(chm) && /Instagram profile, not the app/.test(chm) && !/can't reach Meta/.test(chm) && !/\d{12,}/.test(chm),
     T("Meta Ads: connected with the last check, the leg-day boost from Ads Manager with spend, reach, clicks and sign-ups (no ids)"));
+  await wait(() => /intro Reel/.test((document.querySelector("#adscard") || {}).textContent || ""));
+  const adc = await txt("#adscard"), cell = (r, i) => page.locator(`#adscard .adc[data-k=c_intro] > table tr:has(td:text-is("${r}")) td`).nth(i).innerText();
+  check(/Live/.test(adc) && /Last updated/.test(adc) && /Mileset intro Reel to sign-up/.test(adc) && /Intro Reel v1/.test(adc) && /Running/.test(adc) && /Daily cap \$5\.00\/day/.test(adc) && /Never delivered/.test(adc) && /ends /.test(adc) && /Leg day boost v2/.test(adc) && /Paused/.test(adc),
+    T("Meta ads card: live, last updated, each campaign with status, daily cap and end date"));
+  check(await cell("Spend", 1) === "$1.27" && await cell("Spend", 2) === "$24.77" && await cell("Spend", 3) === "$26.04" && await cell("Impressions", 3) === "2,309" && await cell("Reach", 3) === "1,891"
+    && await cell("Frequency", 3) === "1.22" && await cell("Link clicks", 3) === "146" && await cell("CPC", 3) === "$0.18" && await cell("CTR", 3) === "6.32%" && await cell("CPM", 3) === "$11.28",
+    T("Meta ads card: spend today / 7 days / lifetime, impressions, reach, frequency, link clicks, CPC, CTR and CPM"));
+  check(await cell("Sign-ups", 1) === "?src=ig_intro_ad" && await cell("Sign-ups", 2) === "0" && await cell("Cost per sign-up", 2) === "none for $26.04"
+    && await page.locator('#adscard .adc[data-k=c_leg] > table tr:has(td:text-is("CPC")) td').nth(1).innerText() === "–" && await page.locator("#adscard details[data-k=a_intro]:not([open])").count() === 1 && await page.locator("#adscard .adc[data-k=c_leg3] table").count() === 0
+    && !/\d{12,}|NaN|Infinity|undefined/.test(adc), T("Meta ads card: sign-ups from ?src=ig_intro_ad, 'none for $26.04' with no sign-ups, '–' for no clicks, a lone ad folded (same numbers), a never-run campaign as one line, no ids, NaN or Infinity"));
+  const g = (c, r, i) => page.locator(`#adscard .adc[data-k=${c}] > table tr:has(td:text-is("${r}")) td`).nth(i).getAttribute("data-g");
+  check(await g("c_intro", "CPC", 3) === "good" && await g("c_intro", "CTR", 3) === "good" && await g("c_intro", "CPM", 3) === "good" && await g("c_intro", "Frequency", 3) === "good"
+    && await g("c_intro", "Cost per sign-up", 2) === "bad" && await g("c_leg", "CPM", 3) === "okay" && await g("c_leg", "CPC", 1) === null && await g("c_leg", "Cost per sign-up", 2) === null
+    && await g("c_intro", "Spend", 3) === null && await g("c_intro", "Reach", 3) === null && /needs a look/.test(adc),
+    T("Meta ads card: green/yellow/red on CPC, CTR, CPM, frequency and cost per sign-up ($26 with no sign-ups is red), none on spend or reach, none with no data, and a key"));
+  const gc = await page.evaluate(() => [...document.querySelectorAll("#adscard td[data-g]")].map(e => e.dataset.g + "=" + getComputedStyle(e).color));
+  check(gc.some(x => x === "good=rgb(63, 207, 142)") && gc.some(x => x.startsWith("okay=rgb(245, 184, 74)")) && gc.some(x => x.startsWith("bad=rgb(255, 90, 106)")), T("Meta ads card: good is green, okay yellow, needs a look red"));
+  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
   const scw = await txt("#score");
   check(/Did today:/.test(scw) && /Next:/.test(scw) && /Sonnet/.test(scw) && /Draft for review/.test(scw) && /run on their own at 8:35, 14:05, 19:05/.test(scw) && /AI today: \$0\.09 of \$0\.60/.test(scw) && !/on your go|waiting on you/i.test(scw),
     T("Growth workers: each shows Did today and Next, the models used, and the daily runs (never 'waiting on you')"));
@@ -323,7 +357,15 @@ async function run(name, ctxOpt, phone){
   await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#money");
   check(/Your own ad from Ads Manager is running/.test(await txt("#money")), T("Money: an ad made in Ads Manager is mentioned beside the engine's cap"));
   await shot("4c-overview-live");
-  PRIV.hq2.ads = adsBefore; SC.cards = cardsBefore; for (const k of ["slots", "ai_today", "ai_limit", "models_today"]) delete SC[k];
+  PRIV.hq2.ads = {...adsBefore, card: {mode: "reported", at: null, error: "no Meta key on the server", lines: [{t: iso(300), source: "duet", summary: "Claude Code: Intro Reel v1 budget lowered to $5/day, ends Thu Dec 10 9 PM ET"}]}};
+  SC.cards = cardsBefore; for (const k of ["slots", "ai_today", "ai_limit", "models_today"]) delete SC[k];
+  await page.reload(); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#adscard");
+  await wait(() => /Last reported/.test(document.querySelector("#adscard").textContent));
+  const adr = await txt("#adscard");
+  check(/Last reported/.test(adr) && /Not a live read/.test(adr) && /no Meta key/.test(adr) && /budget lowered to \$5\/day/.test(adr) && /5 h ago/.test(adr) && !/Live\b/.test(adr.replace(/live read/i, "")),
+    T("Meta ads card: with no Meta key, the latest ads notes labelled 'last reported' with their time"));
+  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card-reported.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
+  PRIV.hq2.ads = adsBefore;
   await page.reload(); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
 
   // 6b. The office: one desk per agent with live status; paused and retired look calm, not broken

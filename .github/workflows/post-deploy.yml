@@ -8,7 +8,7 @@ name: Post-deploy phone smoke test
 on:
   push:
     branches: [main]
-    paths: ["index.html", "plan.js", "sw.js", "api/**", "home/**"]
+    paths: ["index.html", "plan.js", "units.js", "sw.js", "api/**", "home/**"]
   workflow_dispatch:
 
 concurrency:
