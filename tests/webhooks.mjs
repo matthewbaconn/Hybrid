@@ -120,4 +120,7 @@ catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
 // one-time reset links and OAuth states, and sign-in still works for every existing member.
 try { execFileSync("node", [new URL("./security_hardening.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
 catch(e){ failed++; console.log("::error::security hardening test failed"); }
+// Dec 7: Garmin/Strava/device tokens encrypted at rest when TOKEN_KEY is set (connect, refresh, push check, disconnect).
+try { execFileSync("node", [new URL("./token_crypt.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
+catch(e){ failed++; console.log("::error::token encryption test failed"); }
 process.exit(failed ? 1 : 0);
