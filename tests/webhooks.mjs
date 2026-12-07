@@ -87,6 +87,8 @@ catch(e){ failed++; console.log("::error::visitor-kind test failed"); }
 // The Clarity tag test (Dec 1) rides along for the same reason: website only, off without an ID, never our own browsers.
 try { execFileSync("node", [new URL("./clarity.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::clarity tag test failed"); }
+try { execFileSync("node", [new URL("./meta_pixel.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
+catch(e){ failed++; console.log("::error::meta pixel test failed"); }
 // The PostHog/Sentry test (Dec 1) rides along for the same reason: off without keys, never Strava/Garmin, scrubbed errors.
 try { execFileSync("node", [new URL("./growth_tools.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
 catch(e){ failed++; console.log("::error::growth tools test failed"); }
