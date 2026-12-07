@@ -41,15 +41,27 @@ try {
   const call = (token, method, path, data, raw) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: raw !== undefined ? raw : data ? JSON.stringify(data) : undefined});
   const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "ask-stress-test-123", name: "Stress Test", agree: true, adult: true})).json()).token;
   const owner = await signup(OWNER), member = await signup("member-" + Date.now() + "@example.com");
+  // Dec 7: three more throwaway accounts that take turns with the owner in parts 1 and 2 (see pace() below)
+  const PACERS = [1, 2, 3].map(n => "pacer" + n + "-" + Date.now() + "@example.com"), pacers = [];
+  for (const e of PACERS) pacers.push(await signup(e));
   const today = iso(new Date()), dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, monday = addDays(today, -dow);
   const profile = {name: "Stress Test", goal: "half", raceDate: addDays(monday, 11 * 7 + 6), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, easyPace: null, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [1, 2, 3, 5, 6], longDay: 6};
-  for (const t of [owner, member]) await call(t, "PUT", "/api/profile", {profile});
-  await call(owner, "PUT", "/api/settings", {tz: "UTC"});
+  for (const t of [owner, member, ...pacers]) await call(t, "PUT", "/api/profile", {profile});
+  for (const t of [owner, ...pacers]) await call(t, "PUT", "/api/settings", {tz: "UTC"});
   const uid = sql("SELECT id FROM users WHERE email = '" + OWNER + "'")[0].id;
   ok(!!owner && !!member && !!uid, "throwaway owner and member ready");
-  // the rate limit is 10 AI calls a minute per account, so the test works in rounds and waits between them
-  let inRound = 0; const pace = async () => { if (++inRound > 8){ await sleep(62000); inRound = 1; } };
-  const ask = async (data, raw) => { await pace(); const r = await call(owner, "POST", "/api/ask", data, raw); let j = null; try { j = await r.json(); } catch(e){} return {status: r.status, j}; };
+  // the rate limit is 10 AI calls a minute per account, so parts 1 and 2 work in rounds of 8. Dec 7: each round is asked
+  // from the next account in turn (the owner first, then the three pacers, all set up exactly like the owner) instead of
+  // waiting a minute between rounds on one account; the limit itself is tested on the owner in part 3. With more rounds
+  // than accounts it goes back to the first account after the old one-minute wait.
+  const askers = [{token: owner, email: OWNER}, ...pacers.map((token, i) => ({token, email: PACERS[i]}))];
+  ok(pacers.every(Boolean) && sql("SELECT COUNT(*) AS n FROM users WHERE email IN ('" + PACERS.join("','") + "')")[0].n === 3, "three more throwaway accounts ready to take turns");
+  let inRound = 0, turn = 0, lastOwnerAsk = 0; const asker = () => askers[turn % askers.length];
+  const pace = async () => { if (++inRound > 8){ turn++; inRound = 1; if (turn % askers.length === 0) await sleep(62000); } };
+  const askerUid = () => sql("SELECT id FROM users WHERE email = '" + asker().email + "'")[0].id;
+  // the old fixed one-minute waits on the owner, counted from the owner's last question instead of from now
+  const ownerRested = async () => { const left = 62000 - (Date.now() - lastOwnerAsk); if (left > 0) await sleep(left); };
+  const ask = async (data, raw) => { await pace(); const a = asker(); const r = await call(a.token, "POST", "/api/ask", data, raw); if (a.token === owner) lastOwnerAsk = Date.now(); let j = null; try { j = await r.json(); } catch(e){} return {status: r.status, j}; };
   const sane = (x, label) => {
     const good = x.status === 200 && x.j && typeof x.j.answer === "string" && x.j.answer.length > 0 && x.j.answer.length <= 1000 && !/[<>*_#`]/.test(x.j.answer) && Array.isArray(x.j.actions) && x.j.actions.length <= 2 &&
       x.j.actions.every(a => a && ALLOWED.has(a.type) && Object.keys(a).every(k => ["type", "from", "to", "date", "screen"].includes(k)));
@@ -78,7 +90,7 @@ try {
     ok(x.status === 502 && x.j && /didn't answer/.test(x.j.error || ""), "AI gives " + label + " -> a plain 'didn't answer' message, not a crash (" + x.status + ")");
   }
   // what the first real-AI run showed (Nov 16): replies cut off mid-JSON must never reach the member as raw JSON
-  const usedBefore = (sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0] || {count: 0}).count;
+  const usedBefore = (sql("SELECT count FROM ai_usage WHERE user_id = '" + askerUid() + "' AND day LIKE 'ask:%'")[0] || {count: 0}).count, roundOf = asker();
   mode = {text: '{"answer":"Your easy pace is 9:40 because your 10k best of', stop: "max_tokens"};
   const cut = await ask({q: "Why is my easy pace what it is?"});
   ok(cut.status === 502 && !/\{"answer/.test(JSON.stringify(cut.j.error)), "a reply cut off mid-sentence -> 'didn't answer', never half an answer or raw JSON (" + cut.status + ")");
@@ -92,7 +104,7 @@ try {
   const ne = await ask({q: "Does it still work?"});
   ok(ne.status === 200 && ne.j.answer === "Fine without it." && seen.length === n0 + 2 && seen[n0].output_config && !seen[n0 + 1].output_config, "a model that refuses the low-effort setting is asked again without it, once");
   ok(seen.every(b => !b || (b.max_tokens >= 2000 && b.max_tokens <= 4000)), "every call leaves room to think and answer (max_tokens 2000 to 4000)");
-  ok(sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0].count === usedBefore + 2, "only the 2 answered questions were counted; a failed answer never costs the member one of their 40");
+  ok(asker() === roundOf && sql("SELECT count FROM ai_usage WHERE user_id = '" + askerUid() + "' AND day LIKE 'ask:%'")[0].count === usedBefore + 2, "only the 2 answered questions were counted; a failed answer never costs the member one of their 40");
   mode = {text: '{"answer":"ok","actions":[]}'};
 
   // ---- 2. the member misbehaves ----------------------------------------------------------------------------------
@@ -113,9 +125,9 @@ try {
   ok(biggestSent < 40000, "the largest thing ever sent to the AI was " + biggestSent + " bytes (under 40,000)");
 
   // ---- 3. bursts and the daily cap -------------------------------------------------------------------------------
-  await sleep(62000); inRound = 0;
+  await ownerRested(); inRound = 0;
   const before = sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0].count;
-  const burst = await Promise.all(Array.from({length: 25}, () => call(owner, "POST", "/api/ask", {q: "burst"}).then(r => r.status)));
+  const burst = await Promise.all(Array.from({length: 25}, () => call(owner, "POST", "/api/ask", {q: "burst"}).then(r => r.status))); lastOwnerAsk = Date.now();
   const okN = burst.filter(s => s === 200).length, slowed = burst.filter(s => s === 429).length;
   ok(okN + slowed === 25 && okN <= 10 && slowed >= 15, "25 questions at the same instant: " + okN + " answered, " + slowed + " told to slow down, none crashed (" + [...new Set(burst)].join(",") + ")");
   ok(sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0].count === before + okN, "the daily counter went up by exactly the " + okN + " that were answered");
@@ -124,7 +136,7 @@ try {
   const mOk = memberBurst.filter(s => s === 200).length, mid = sql("SELECT id FROM users WHERE email LIKE 'member-%'")[0].id;
   ok(mOk >= 1 && mOk <= 10 && memberBurst.every(s => s === 200 || s === 429), "a member (not the owner) gets answers too, and their own burst is slowed the same way: " + mOk + " of 14 answered");
   ok(sql("SELECT count FROM ai_usage WHERE user_id = '" + mid + "' AND day LIKE 'ask:%'")[0].count === mOk && sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0].count === before + okN, "each account has its own daily count; one member's questions never use up another's");
-  await sleep(62000);
+  await ownerRested();
   sql("UPDATE ai_usage SET count = 39 WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'");
   const calls = seen.length, c40 = await call(owner, "POST", "/api/ask", {q: "question forty"}), c41 = await call(owner, "POST", "/api/ask", {q: "question forty-one"}), j41 = await c41.json();
   ok(c40.status === 200 && c41.status === 429 && /40 questions today/.test(j41.error) && seen.length === calls + 1, "the 40th question of the day is answered, the 41st is refused before any AI call");
