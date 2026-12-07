@@ -81,6 +81,43 @@ try {
   t((await p.innerText('[data-act="d1save"]')).trim() === "Save my plan", "with no Founding spots left the button never claims 'free for life'");
   await ctx.close();
 
+  // Get fitter (Dec 6; Matthew: "it only gives you activities for your goal options, want if someone wants just to maintain or lose
+  // weight"): offered first, its focus is Lose weight / Maintain and get fitter / Build muscle, no race, no running-miles line,
+  // and saving it saves the same everyday plan question 1 would (goal everyday + bodyGoal)
+  savedProfile = null;
+  ({ctx, p, calls} = await open("/index.html?fr=current"));
+  await p.click('[data-act="d1"]');
+  t((await p.getAttribute('.d1 [data-act="d1pick"][data-k="sport"] >> nth=0', "data-v")) === "fit" && /Get fitter/.test(await p.innerText('.d1 [data-act="d1pick"][data-k="sport"] >> nth=0')), "Get fitter is the first goal on the Day 1 screen");
+  await p.click('[data-act="d1pick"][data-k="sport"][data-v="fit"]');
+  const focus = await p.locator('.d1 [data-act="d1pick"][data-k="goal"]').allInnerTexts();
+  t(focus.join("|") === "Lose weight|Maintain and get fitter|Build muscle" && /Focus/.test(await p.innerText(".d1")), "Get fitter shows its Focus: " + focus.join(", "));
+  await p.click('[data-act="d1pick"][data-k="goal"][data-v="fit-lose"]');
+  t(await p.locator("#d1-date").count() === 0, "Get fitter asks for no race date");
+  t(/longer session day/i.test(await p.innerText(".d1")) && !/long run day/i.test(await p.innerText(".d1")), "question 3 asks for the longer session day, not a long run");
+  await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
+  await shot(p, "after-4-fit-ask-phone");
+  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+  const fitTxt = await p.innerText(".d1");
+  t(await p.locator(".d1day h3").count() >= 1 && await p.locator("#a-preview li").count() === 7, "Lose weight shows a Day 1 and a first week");
+  t(!/15 miles|mile long run/.test(fitTxt) && !/Race day|race/i.test(await p.innerText("#a-preview")), "no race and no running-miles line for Lose weight");
+  await shot(p, "after-5-fit-day1-phone");
+  await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
+  await p.fill("#a-name", "Vis"); await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.click('[data-act="heardpick"][data-v="instagram"]'); await p.check("#a-agree"); await p.click('#authform [type="submit"]');
+  await p.waitForSelector(".hub-hero", {timeout: 15000});
+  t(savedProfile && savedProfile.goal === "everyday" && savedProfile.bodyGoal === "lose" && savedProfile.raceDate == null && savedProfile.fitLevel === "some" && savedProfile.cardio === "walk" && savedProfile.lifts === 2 && savedProfile.longDay === 6,
+    "saving Get fitter + Lose weight saves goal everyday + bodyGoal lose, no race (" + JSON.stringify(savedProfile && {g: savedProfile.goal, b: savedProfile.bodyGoal}) + ")");
+  await ctx.close();
+  // the welcome chips pre-select it: Lose weight -> Get fitter + Lose weight, Get fitter -> Get fitter + Maintain and get fitter
+  for (const [chip, v, lbl] of [["lose", "fit-lose", "Lose weight"], ["fitter", "fit-maintain", "Maintain and get fitter"]]){
+    ({ctx, p} = await open("/index.html?fr=current"));
+    await p.click('.welcome [data-act="intent"][data-v="' + chip + '"]');
+    t((await p.innerText(".wi-hint")).includes(lbl), "welcome '" + chip + "' chip hint names " + lbl);
+    await p.click('[data-act="d1"]');
+    t(await p.locator('[data-act="d1pick"][data-k="sport"][data-v="fit"][aria-pressed="true"]').count() === 1 && await p.locator('[data-act="d1pick"][data-k="goal"][data-v="' + v + '"][aria-pressed="true"]').count() === 1,
+      "welcome '" + chip + "' chip pre-selects Get fitter + " + lbl);
+    await ctx.close();
+  }
+
   // a signed-in member sees nothing new
   ctx = await b.newContext({viewport: {width: 390, height: 844}}); p = await ctx.newPage();
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
