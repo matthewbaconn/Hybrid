@@ -528,6 +528,9 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .ask-chips button:first-child{border-top:0} .ask-chips button:active{background:#1E2129} .ask-chips button:after{content:"";flex:none;width:7px;height:7px;border-top:2px solid #5A6070;border-right:2px solid #5A6070;transform:rotate(45deg)}
 .ask-f{flex:none;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 16px;border-radius:24px;background:#0D0F13;border:1px solid #2A2E3A;transition:border-color .15s ease} .ask-f:focus-within{border-color:#4A505F}
 .ask-f input{flex:1;min-width:0;min-height:40px;border:0;background:none;color:var(--ink);font:16px var(--f-body);outline:none;padding:0}
+/* Dec 6 (Matthew: "for the message your coach box i dont like that outline"): the global input:focus ring drew a red box inside the
+   rounded field, and the Today bar had a hairline ring. The field shows focus by its own edge (.ask-f:focus-within). */
+.ask-f input:focus,html[data-theme="light"] .ask-f input:focus{border-color:transparent;box-shadow:none;outline:none} html[data-theme="light"] .askbar{border:0}
 .ask-f .btn{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center} .ask-f .btn svg{width:18px;height:18px} .ask-f .btn:disabled{opacity:.45}
 /* smoother everywhere (Nov 18) */
 .view.stagger > *{animation:ask-in .32s cubic-bezier(.2,.8,.3,1) both} .view.stagger > :nth-child(2){animation-delay:.03s} .view.stagger > :nth-child(3){animation-delay:.06s} .view.stagger > :nth-child(4){animation-delay:.09s} .view.stagger > :nth-child(5){animation-delay:.12s} .view.stagger > :nth-child(n+6){animation-delay:.15s}
@@ -1463,7 +1466,7 @@ a.scard{text-decoration:none;color:var(--ink)}
   html:not(.mo-done) .tdy .dbar i{animation:d-line .5s .1s ease-out backwards}
 }
 /* phone-first bars: frosted coach bar and tab bar, red only on the active tab and send */
-.askbar{left:16px;right:16px;max-width:none;min-height:44px;height:44px;padding:0 6px 0 16px;gap:8px;border-radius:22px;background:rgba(30,30,33,.9);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#8E8E93;font-size:15px;transition:opacity .15s}
+.askbar{left:16px;right:16px;max-width:none;min-height:44px;height:44px;padding:0 6px 0 16px;gap:8px;border-radius:22px;background:rgba(30,30,33,.9);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:0;box-shadow:0 6px 18px rgba(0,0,0,.28);color:#8E8E93;font-size:15px;transition:opacity .15s}
 .askbar:active{transform:none;opacity:.8;background:rgba(30,30,33,.9)}
 .askbar .go{width:32px;height:32px;border-radius:50%;background:#BE383E;color:#fff}
 /* the coach's mark: flat and calm, no red gradient */
@@ -2898,11 +2901,11 @@ function recapData(a){
   }
   const nextName = next ? (daysBetween(TODAY, next.date) === 0 ? "today's " : recapWhen(next.date).replace(/^Tomorrow$/, "tomorrow") + "'s ") + next.s.title.split(" · ")[0].toLowerCase() : "";
   const race = plan.raceDate && plan.raceDate >= TODAY ? {days: daysBetween(TODAY, plan.raceDate), name: p.raceName || HP.raceName(p)} : null;
-  const hard = sm.rpe >= 7 && (a.minutes || 0) >= 40;
+  const hard = sm.rpe >= 7 && (a.minutes || 0) >= 40, runs = plan.weeks.some(w => w.days.some(d => d.sessions.some(x => x.mi > 0 && x.type !== "bike")));   // a walker or lifter has no runs to protect (Dec 6 journey sweep)
   const recover = sm.lines.find(l => /^That was hard/.test(l))
     || (next && next.date === a.date ? "Another session later today. Eat something with carbs and protein in the next hour."
     : hard ? "Big effort. Carbs and protein within the hour, an easy walk later, and a full night's sleep."
-    : kind === "lift" ? "Get protein in over the next couple of hours. If your legs are heavy tomorrow, keep the run truly easy."
+    : kind === "lift" ? "Get protein in over the next couple of hours." + (runs ? " If your legs are heavy tomorrow, keep the run truly easy." : " Sore tomorrow? Keep moving with an easy walk.")
     : "Refuel and drink some water and you're set" + (nextName ? " for " + nextName + "." : "."));
   let fuel = null;
   if (a.date === TODAY && day){ const f = fuelFor(p, day, TODAY), e = eaten(TODAY); fuel = {cal: f.cal, train: f.train, left: f.cal - e.cal, logged: e.cal > 0}; }
@@ -2913,7 +2916,7 @@ function recapData(a){
     (slots.length ? (doneN >= slots.length ? ", and every planned session is done." : ", and " + doneN + " of " + slots.length + " planned sessions are done.") : ".");
   const qs = [next ? "How should I recover before " + nextName + "?" : "How should I recover from this one?",
     race ? "How does this session fit my " + race.name + " build?" : "How does this fit my plan this week?",
-    kind === "lift" ? "How do I keep lifting from hurting my runs this week?" : kind === "run" ? "What should I focus on in my next run?" : "Should this change anything in my plan?"];
+    kind === "lift" ? (runs ? "How do I keep lifting from hurting my runs this week?" : "How should I progress my lifts next week?") : kind === "run" ? "What should I focus on in my next run?" : "Should this change anything in my plan?"];
   return {a, rv, sm, s, w, weeks: plan.weeks.length, slots, doneN, nth, kind, streak, next, nextName, race, recover, fuel, wkMin, wkMi, headline, you, qs,
     title: s ? s.title : a.name, garmin: a.source === "garmin", strava: a.source === "strava"};
 }
@@ -6003,11 +6006,14 @@ function settingsScreen(k){
   if (k === "set-profile") return profileForm();
   if (k === "set-run") return (plan && planRuns() ? runByHtml() : '') + (plan && planRuns() ? '<section class="card"><div class="card-h"><span class="lbl">Where you usually run</span></div><div class="seg" role="group" aria-label="Where you usually run">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([v, l]) => '<button type="button" data-act="venuedef" data-v="' + v + '" aria-pressed="' + ((plan.profile.venue || "outside") === v) + '">' + l + '</button>').join("") + '</div><p class="sub">Every run uses this unless you change that one run. Treadmill runs show speeds in mph, skip the heat adjustment' + (garmin.connected ? ', and go to your watch labeled Treadmill (still one workout per run)' : '') + '.</p></section>' : '') + '<section class="card form"><label>' + (plan && !planRuns() ? 'Usual workout time<small>Used for the best time to train and the times in your calendar.</small>' : 'Usual run time<small>Used for the heat adjustment and the best time to run.</small>') + '<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label></section>' +
     '<section class="card"><div class="card-h"><span class="lbl">Weather location</span><span class="r">' + esc(wxLoc() ? wxLoc().place || 'Set' : 'Not set') + '</span></div><button class="btn block" type="button" data-act="wxset">Change location</button></section>';
-  if (k === "set-about") return '<section class="card about"><p><b>Your plan</b> is built from your goal race, your recent race time and how much you run now. It builds up for a few weeks, then eases off before race day.</p>' +
-    '<p><b>Readiness</b> comes from your morning check-in (and your watch, if connected). On low days, today\'s run gets shorter or easier, and hard workouts move later in the week.</p>' +
-    '<p><b>Run paces</b> adjust from how your last workouts went, and from the heat when it\'s hot out.</p>' +
-    '<p><b>Calories</b> are a base for your body weight, plus what you burn in workouts, minus a small deficit if you\'re working toward a lower weight.</p>' +
-    '<p><b>Your data</b> is saved to your Mileset account so it\'s on every phone you log in on. Delete your account any time in Settings and it\'s all removed.</p></section><p class="sub" style="text-align:center">Mileset · version ' + APP_VERSION + '</p>';
+  if (k === "set-about"){ const ap = plan ? plan.profile : {}, fit = ap.goal === "everyday", race = plan && plan.raceDate, runs = !plan || plan.weeks.some(w => w.days.some(d => d.sessions.some(x => x.mi > 0 && x.type !== "bike")));
+    return '<section class="card about"><p><b>Your plan</b> is built from ' + (fit ? 'your goal (lose, keep or gain weight), how active you are now, your cardio and the days you can train. Lifting and cardio build gradually, with lighter weeks to recover.'
+      : plan && plan.multi ? 'your event, the hours you train now and the days you can train. It builds up for a few weeks, then eases off before race day.'
+      : 'your goal race, your recent race time and how much you run now. It builds up for a few weeks, then eases off before race day.') + '</p>' +
+    '<p><b>Readiness</b> comes from your morning check-in (and your watch, if connected). On low days, today\'s ' + (runs ? 'run' : 'session') + ' gets shorter or easier' + (fit && !runs ? '' : ', and hard workouts move later in the week') + '.</p>' +
+    (runs ? '<p><b>Run paces</b> adjust from how your last workouts went, and from the heat when it\'s hot out.</p>' : '') +
+    '<p><b>Calories</b> are a base for your body weight, plus what you burn in workouts, ' + (ap.bodyGoal === "gain" ? 'plus a small surplus while you\'re working toward a higher weight' : 'minus a small deficit if you\'re working toward a lower weight') + '.</p>' +
+    '<p><b>Your data</b> is saved to your Mileset account so it\'s on every phone you log in on. Delete your account any time in Settings and it\'s all removed.</p></section><p class="sub" style="text-align:center">Mileset · version ' + APP_VERSION + '</p>'; }
   if (mode !== "account" && k !== "set-report") return '';
   if (k === "set-email") return acctForm("email");
   if (k === "set-password") return acctForm("password");
@@ -6137,7 +6143,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "186";
+const APP_VERSION = "188";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6714,10 +6720,10 @@ function partnerCard(){
    totals (migration 0040). Fixed answers only, no free text. Never alongside the source question or the partner ask. */
 const Q7 = {quit: ["What almost made you quit?", [["hard", "The plan felt too hard"], ["time", "No time some weeks"], ["unsure", "Not sure what to do"], ["sync", "Watch or sync trouble"], ["good", "Nothing, it's going well"]]],
   start: ["What's kept you from starting?", [["time", "Haven't had the time"], ["hard", "The plan looks too hard"], ["unsure", "Not sure how to start"], ["sync", "Waiting to link my watch"], ["good", "Starting this week"]]]};
-const Q7_TIP = {hard: ["Make it lighter: fewer days or fewer miles rebuilds your plan from this week on. Your logs stay.", "edit", "", "Change days or miles"],
+const Q7_TIP = {hard: ["Make it lighter: fewer days or shorter sessions rebuilds your plan from this week on. Your logs stay.", "edit", "", "Change your plan"],
   time: ["Busy stretch? Pause your plan for a few days, or move a workout to a day that works.", "pauseopen", "", "Pause my plan"],
   unsure: ["Every workout has its steps written out, and Start with my phone talks you through runs. No watch needed.", "go", "session", "See today's workout"],
-  sync: ["Link Garmin or Strava and your runs check off on their own.", "go", "set-watch", "Link your watch"],
+  sync: ["Link Garmin or Strava and your workouts check off on their own.", "go", "set-watch", "Link your watch"],
   good: ["Good to hear. Keep stacking the days.", "", "", ""]};
 let q7Now = null, q7Rep = false;
 function q7Card(){
