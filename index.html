@@ -5151,7 +5151,11 @@ function progressHtml(){
   const acts = feedActs(), wk0 = mondayOf(TODAY), N = 12, p = plan.profile, r1 = v => Math.round(v * 10) / 10;
   const weeks = Array.from({length: N}, (_, i) => { const ws = addDays(wk0, -7 * (N - 1 - i)), we = addDays(ws, 6), xs = acts.filter(a => a.date >= ws && a.date <= we), runs = xs.filter(a => a.type === "run");
     return {ws, mi: runs.reduce((t, a) => t + (a.mi || 0), 0), min: runs.reduce((t, a) => t + (a.minutes || 0), 0), all: xs.reduce((t, a) => t + (a.minutes || 0), 0), n: xs.length}; });
-  const isMi = (progM || (plan.multi || p.goal === "swim" || p.goal === "bike" ? "time" : "mi")) === "mi";
+  /* Progress fits what they signed up for (Dec 7, Matthew: "everything should be working towards what they signed up for"): a member
+     who doesn't run (lifting, walking, their own sport, a ride or a swim) gets no Run miles chart, no Running focus and no run records;
+     they see their own mix, their own bests and, when the goal is to lose or gain weight, their weight against the goal. */
+  const ranAny = acts.some(a => a.type === "run") || plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))));
+  const isMi = ranAny && (progM || (plan.multi || p.goal === "swim" || p.goal === "bike" ? "time" : "mi")) === "mi";
   const vals = weeks.map(x => isMi ? r1(x.mi) : r1(x.all / 60)), sel = progSel == null || progSel >= N ? N - 1 : progSel;
   const before = vals.slice(0, N - 1).filter(v => v > 0), avg = before.length >= 2 ? r1(before.reduce((a, b) => a + b, 0) / before.length) : null;
   const cw = plan.weeks[weekOf(TODAY)], planTxt = !cw ? '' : isMi && !plan.multi && cw.miles ? ' · plan ' + cw.miles + ' mi' : !isMi && plan.multi && cw.hours ? ' · plan ' + cw.hours + ' h' : '';
@@ -5159,7 +5163,7 @@ function progressHtml(){
     return {v: isMi ? String(r1(x.mi)) : hmin(x.all), u: isMi ? 'mi' : '', d: 'Week of ' + shortD(x.ws) + (last ? ' · this week' : ''),
       n: (isMi ? (x.min ? hmin(x.min) + ' running · ' : '') : (x.mi ? r1(x.mi) + ' mi run · ' : '')) + w + (last ? planTxt : '')}; };
   let h = '<div class="prog-h"><div><h2>Progress</h2><p class="tsub">Training and recovery, in one place</p></div><button type="button" data-act="go" data-scr="t-miles">View plan</button></div>' +
-    '<div class="pseg"><div class="mseg" role="group" aria-label="What the chart shows">' + [["mi", "Run miles"], ["time", "Training time"]].map(([k, l]) => '<button type="button" data-act="progm" data-k="' + k + '" aria-pressed="' + ((k === "mi") === isMi) + '">' + l + '</button>').join('') + '</div></div>' +
+    (ranAny ? '<div class="pseg"><div class="mseg" role="group" aria-label="What the chart shows">' + [["mi", "Run miles"], ["time", "Training time"]].map(([k, l]) => '<button type="button" data-act="progm" data-k="' + k + '" aria-pressed="' + ((k === "mi") === isMi) + '">' + l + '</button>').join('') + '</div></div>' : '') +
     (weeks.some(x => x.n) ? '' : '<p class="sub">Log or sync a workout and your weeks build up here.</p>') +
     tChart({n: N, kind: "bar", vals, color: "var(--accent-2)", sel, hero: true, rcls: "prog-top", act: "pwk", short: v => v ? String(v) : '', labels: "all", refs: avg ? [{v: avg, name: 'Average of the weeks before: ' + avg + (isMi ? ' mi' : ' h')}] : [],
       yfmt: v => isMi ? String(v) : v + 'h', xl: weeks.map((x, i) => (N - 1 - i) % 2 ? '' : shortD(x.ws)), read: wkRead, aria: (isMi ? "Run miles" : "Training time") + " per week, last 12 weeks"});
@@ -5171,6 +5175,14 @@ function progressHtml(){
   const pc = (to, icon, title, body, isTab) => '<div class="pc wide" data-act="' + (isTab ? 'tab" data-tab2="' : 'go" data-scr="') + to + '" role="button" tabindex="0"><div class="ph">' + ic(icon) + '<span>' + title + '</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div>' + body + '</div>';
   // load and fitness
   const st = loadState(acts), fs_ = fitnessSeries(90, acts), F = fitState(fs_);
+  // the weight goal (lose or gain weight): the 7-day average against the goal, and the change over 4 weeks
+  if (p.goal === "everyday" && (p.bodyGoal === "lose" || p.bodyGoal === "gain")){
+    const aw = avgWeight(TODAY), a4 = avgWeight(addDays(TODAY, -28)), gw = +p.goalWeight || 0, ch = aw && a4 ? r1(aw - a4) : null, lose = p.bodyGoal === "lose";
+    const left = aw && gw ? r1(lose ? aw - gw : gw - aw) : null;
+    h += pc("t-body", "scale", "Body weight", aw ? '<div class="pv">' + aw.toFixed(1) + '<small>lb, 7-day average</small></div>' + (ch != null ? '<p class="pk">' + (ch === 0 ? 'Steady' : (ch < 0 ? 'Down ' : 'Up ') + Math.abs(ch) + ' lb') + ' in 4 weeks.</p>' : '') +
+        (gw ? '<div class="pf"><span>Goal ' + gw + ' lb</span><b' + (left <= 0 ? ' class="up sv-g"' : '') + '>' + (left <= 0 ? 'Reached' : left + ' lb to go') + '</b></div>' : '')
+      : '<div class="pf"><span>Weigh in on a few mornings and your trend' + (gw ? ' toward ' + gw + ' lb' : '') + ' shows here.</span></div>');
+  }
   h += '<h3 class="pgh">Load and fitness</h3>' +
     pc("p-load", "dumbbell", "Training load", '<div class="pv">' + st.load7 + '<small>load in the last 7 days</small></div><p class="pk"><b' + (st.young || !st.load7 ? '' : ' class="sv-' + (st.ratio > 1.5 ? 'b' : st.ratio > 1.3 ? 'w' : st.ratio >= .8 ? 'g' : 'o') + '"') + '>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
       '<div class="pf"><span>' + st.n7 + (st.n7 === 1 ? ' workout' : ' workouts') + ' · this week vs your last 4</span><b>' + (st.ratio && !st.young ? st.ratio.toFixed(2) + '×' : '–') + '</b></div>') +
@@ -5187,7 +5199,11 @@ function progressHtml(){
   const m30 = sumMin(30, 0), mPrev = sumMin(60, 30), diff = m30 - mPrev, mx = Math.max(1, m30, mPrev), FO = focusState(acts), Z = zoneState(acts);
   h += '<h3 class="pgh">Where your time went · 30 days</h3>' +
     pc("p-load", "bars", "Training time", '<div class="pv">' + (diff >= 0 ? '+' : '−') + hmin(Math.abs(diff)) + '<small>vs the 30 days before</small></div><div class="mrows">' + mrow("Last 30 days", '', hmin(m30), '', m30 / mx, "#A8A8AE") + mrow("The 30 days before", '', hmin(mPrev), '', mPrev / mx, "#5B6170") + '</div>') +
-    pc("p-focus", "gauge", "Running focus", '<div class="mrows">' + FO.rows + '</div><p class="pk">' + FO.say + '</p>') +
+    (ranAny ? pc("p-focus", "gauge", "Running focus", '<div class="mrows">' + FO.rows + '</div><p class="pk">' + FO.say + '</p>') : (() => {
+      // no running: where the 30 days went, by kind of workout (their own sport by its name)
+      const own = HP.ownSport(p), K = [["lift", "Strength", "var(--lift)"], ["other", own || "Other sports", "var(--work)"], ["walk", "Walks", "var(--long)"], ["bike", "Rides", "var(--bike)"], ["swim", "Swims", "var(--swim)"]];
+      const by = k => acts.filter(x => x.date > addDays(TODAY, -30) && (k === "other" ? !["lift", "walk", "bike", "swim", "run"].includes(x.type) : x.type === k)).reduce((t, x) => t + (x.minutes || 0), 0), rows = K.map(r => [...r, by(r[0])]).filter(r => r[3] > 0);
+      return pc("activities", "gauge", "Your mix", rows.length ? '<div class="mrows">' + rows.map(r => mrow(r[1], '', hmin(r[3]), '', r[3] / Math.max(1, m30), r[2])).join("") + '</div>' : '<div class="pf"><span>Log or sync a workout and your mix shows up here.</span></div>', true); })()) +
     pc("set-hr", "heart", "Heart rate zones", !Z.z ? '<div class="pf"><span>Set your max or threshold heart rate to see time in each zone.</span><b>Set up</b></div>'
       : !Z.zs ? '<div class="pf"><span>No heart rate in your workouts from the last 30 days.</span></div>'
       : '<div class="zseg" aria-hidden="true">' + Z.zt.map((v, i) => v ? '<i style="flex-grow:' + v + ';background:' + ZC[i] + '"></i>' : '').join("") + '</div><div class="zcols">' + Z.zt.map((v, i) => '<div><span><i style="--c:' + ZC[i] + '"></i>Z' + (i + 1) + '</span><b>' + (v ? hmin(v) : '–') + '</b><small>' + Z.range(i) + '</small></div>').join("") + '</div>' +
@@ -5195,12 +5211,14 @@ function progressHtml(){
   // personal records (from what's synced: about the last 4 months)
   const runs = acts.filter(a => a.type === "run" && a.mi > 0 && a.minutes > 0), best = (arr, f) => arr.reduce((b, a) => !b || f(a) < f(b) ? a : b, null);
   const longest = runs.reduce((b, a) => !b || a.mi > b.mi ? a : b, null), fmile = best(runs.filter(a => a.mi >= 1), a => a.minutes / a.mi), f5 = best(runs.filter(a => a.mi >= 3.1), a => a.minutes / a.mi), f10 = best(runs.filter(a => a.mi >= 6.2), a => a.minutes / a.mi);
-  const bigW = weeks.reduce((b, x) => !b || x.mi > b.mi ? x : b, null);
+  const bigW = weeks.reduce((b, x) => !b || x.mi > b.mi ? x : b, null), farOf = t => acts.filter(a => a.type === t && a.mi > 0).reduce((b, a) => !b || a.mi > b.mi ? a : b, null), bigT = weeks.reduce((b, x) => !b || x.all > b.all ? x : b, null);
   const pr = (label, a, val) => a ? '<div class="pr"><div><b>' + label + '</b><span>' + esc(a.name || '') + ' · ' + shortD(a.date) + '</span></div><em>' + val + '</em></div>' : '';
   const prs = pr("Longest run", longest, longest && r2(longest.mi) + ' mi') + pr("Fastest average pace, 1 mi+", fmile, fmile && fmtPace(fmile.minutes * 60 / fmile.mi) + '/mi') +
     pr("Fastest 5K+ run", f5, f5 && fmtPace(f5.minutes * 60 / f5.mi) + '/mi') + pr("Fastest 10K+ run", f10, f10 && fmtPace(f10.minutes * 60 / f10.mi) + '/mi') +
     (bigW && bigW.mi ? '<div class="pr"><div><b>Biggest week</b><span>Week of ' + shortD(bigW.ws) + '</span></div><em>' + half(bigW.mi) + ' mi</em></div>' : '');
-  h += '<h3 class="pgh">Your bests</h3><div class="pc wide prs"><div class="ph">' + ic("flag") + '<span>Personal records</span></div>' + (prs || '<div class="pf"><span>Log or sync runs and your bests show up here.</span></div>') + '</div>';
+  const lr = farOf("bike"), ls = farOf("swim"), prsX = ranAny ? '' : pr("Longest ride", lr, lr && r2(lr.mi) + ' mi') + pr("Longest swim", ls, ls && comma(ls.mi * 1760) + ' yd') +
+    (bigT && bigT.all ? '<div class="pr"><div><b>Most training in a week</b><span>Week of ' + shortD(bigT.ws) + '</span></div><em>' + hmin(bigT.all) + '</em></div>' : '');
+  h += '<h3 class="pgh">Your bests</h3><div class="pc wide prs"><div class="ph">' + ic("flag") + '<span>Personal records</span></div>' + (prs || prsX || '<div class="pf"><span>Log or sync ' + (ranAny ? 'runs' : 'workouts') + ' and your bests show up here.</span></div>') + '</div>';
   h += strengthHtml();
   return h;
 }
@@ -6118,7 +6136,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "182";
+const APP_VERSION = "183";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
