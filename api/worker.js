@@ -10,6 +10,7 @@ import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
+import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
@@ -1386,29 +1387,6 @@ async function once(env, userId, kind, day){
   return r.meta.changes > 0;
 }
 const inWindow = (hm, at) => { const m = x => +x.slice(0, 2) * 60 + +x.slice(3, 5); const d = m(hm) - m(at); return d >= 0 && d < 15; };
-function weeklySummary(U, today, units){   // units (Dec 7): imperial members get exactly the old text
-  const end = HP.addDays(today, -1), start = HP.addDays(end, -6), fbk = HP.feedback(U.plan, U.acts, today);
-  let plannedMi = 0, doneMi = 0, done = 0, total = 0; const v = {ok: 0, easy: 0, hard: 0};
-  for (let d = start; d <= end; d = HP.addDays(d, 1)){
-    const day = HP.dayOf(U.plan, d); if (!day) continue; const m = HP.dayMatches(U.plan, U.acts, d);
-    day.sessions.forEach((s, i) => { total++; plannedMi += s.mi || 0; if (m[i]){ done++; doneMi += m[i].mi || 0; const a = fbk.assess[d + "-" + i]; if (a && v[a.verdict] != null) v[a.verdict]++; } });
-  }
-  const extraMi = U.acts.filter(a => a.date >= start && a.date <= end && a.type === "run").reduce((t, a) => t + (a.mi || 0), 0);
-  const a1 = HP.avgW(U.weights, end), a0 = HP.avgW(U.weights, HP.addDays(end, -7));
-  const days = []; for (let d = start; d <= end; d = HP.addDays(d, 1)) if (U.eaten[d]) days.push([U.eaten[d], HP.fuel(U.plan, U.weights, U.acts, d).cal]);
-  const ce = days.length ? Math.round(days.reduce((t, x) => t + x[0], 0) / days.length) : null, ct = days.length ? Math.round(days.reduce((t, x) => t + x[1], 0) / days.length) : null;
-  const wk = HP.weekIdx(U.plan, today), w = U.plan.weeks[wk];
-  const key = w ? w.days.flatMap(d => d.sessions.filter(s => s.type === "workout" || s.type === "long" || s.type === "race").map(s => HP.DAYS[HP.dow(d.date)] + " " + s.title)).slice(0, 3) : [];
-  const lines = [
-    done + " of " + total + " sessions done" + (v.ok + v.easy + v.hard ? " · " + v.ok + " on target" + (v.easy ? ", " + v.easy + " fast" : "") + (v.hard ? ", " + v.hard + " too hard" : "") : ""),
-    a1 && a0 ? (HU.isM(units) ? "Weight " + HU.weight(a1, units).toFixed(1) + " kg avg (" + (a1 - a0 <= 0 ? "−" : "+") + HU.weight(Math.abs(a1 - a0), units).toFixed(1) + " this week)"
-      : "Weight " + a1.toFixed(1) + " lb avg (" + (a1 - a0 <= 0 ? "−" : "+") + Math.abs(a1 - a0).toFixed(1) + " this week)") : null,
-    ce ? "Calories " + ce.toLocaleString("en-US") + " avg vs " + ct.toLocaleString("en-US") + " target (" + days.length + " days logged)" : null,
-    w ? "This week: " + (key.length ? HU.text(key.join(", "), units) : HU.isM(units) ? HU.distStr(w.miles, units) : w.miles + " mi") : null
-  ].filter(Boolean);
-  const done1 = HU.isM(units) ? HU.dist(extraMi, units) + " of " + HU.dist(plannedMi, units) + " km" : Math.round(extraMi * 10) / 10 + " of " + Math.round(plannedMi * 10) / 10 + " mi";
-  return {title: "Week done: " + done1, body: lines.join("\n"), tag: "weekly-" + today};
-}
 // Activation funnel, real members only, COUNTS only (audit P1-2). "workout"/"trained" = built a plan and ever trained:
 // a check-off in the app OR a synced/logged workout. "checked_off" counts in-app check-offs alone.
 async function funnelCounts(env){

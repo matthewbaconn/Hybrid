@@ -4944,13 +4944,22 @@ function fitSheets(){
   const log = b.querySelector(".ask-log"); if (log) log.scrollTop = log.scrollHeight;
 }
 if (window.visualViewport){ visualViewport.addEventListener("resize", fitSheets); visualViewport.addEventListener("scroll", fitSheets); }
+/* the coach bar's first suggestion is about what they signed up for (Dec 7, Matthew: "everything should be working towards what they
+   signed up for"): their race by name, their weight goal, or their own sport next to lifting */
+function goalQ(){
+  if (!plan) return "";
+  const p = plan.profile, own = HP.ownSport(p), nm = HP.raceName(p).replace(/ \(.*\)$/, "");
+  if (plan.raceDate) return "Am I on track for my " + (/^[A-Z][a-z]/.test(nm) && !/^Olympic/.test(nm) ? nm[0].toLowerCase() + nm.slice(1) : nm) + "?";
+  if (p.goal !== "everyday") return "";
+  return p.bodyGoal === "lose" ? "Am I on track to lose weight?" : p.bodyGoal === "gain" ? "Am I eating enough to build muscle?" : own ? "How do I fit lifting around " + own + "?" : "What should I focus on to get fitter?";
+}
 function askRender(focus, keep){
   const el = $(".sheet.asks"); if (!el) return;
   const chips = ask.kind === "feel" ? ["Legs feel heavy today", "Slept badly, but I feel fine", "I feel great"]
     : ask.kind === "screen" ? ["Explain this in depth", "How is this worked out?", "What should I do with this?"]
     : ask.about ? ["Why did you say this?", "What numbers is this based on?", "What should I do differently?"]
-    : (feat && feat.rough ? [ROUGH_Q] : []).concat(["Why this workout today?", "How is my readiness score worked out?", "How do you set my calories?", "Move today's workout to tomorrow"]);
-  el.innerHTML = '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span>Knows your plan, runs and recovery</span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+    : (feat && feat.rough ? [ROUGH_Q] : []).concat(goalQ() ? [goalQ()] : [], ["Why this workout today?", "How is my readiness score worked out?", "How do you set my calories?", "Move today's workout to tomorrow"]);
+  el.innerHTML = '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span>Knows your plan, workouts and recovery</span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
     '<div class="ask-log" aria-live="polite">' + (ask.about ? '<p class="ask-about">About: ' + esc(ask.kind === "screen" ? ask.about.replace(/ of the app:.*$/, "") : ask.about) + '</p>' : '') + (ask.msgs.length ? ask.msgs.map(askMsgHtml).join("") : ask.about ? '' : '<p class="ask-hello">' + (ask.kind === "feel" ? 'How do you feel today?' : 'What do you want to know or change?') + '</p>') +
     (ask.busy ? '<p class="ask-m a busy" role="status" aria-label="Coach is typing"><i></i><i></i><i></i></p>' : '') + '</div>' +
     (!ask.busy && (!ask.msgs.length || ask.kind === "feel" || ask.about) ? '<div class="ask-chips">' + chips.map(c => '<button type="button" data-act="askchip">' + esc(c) + '</button>').join("") + '</div>' : '') +
