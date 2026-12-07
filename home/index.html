@@ -200,23 +200,22 @@ section{border-top:1px solid var(--line)}
 .sync{padding:clamp(56px,8vh,96px) var(--g);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
 .sync h2{font-size:clamp(34px,4.2vw,64px);margin-bottom:18px}
 .sync p{color:var(--muted);max-width:32em;font-size:18px}
-.badges{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.gbn{display:inline-flex;align-items:center;gap:7px;background:#000;border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:0 12px;height:34px}
-.gbn img{height:14px;width:auto}.gbn em{font-style:normal;color:#fff;font-weight:600;font-size:13px}
-.cws{display:inline-flex;align-items:center;background:#fff;border-radius:5px;padding:0 11px;height:34px}
-.cws img{height:13px;width:auto}
 .ww{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin:26px 0 0;font-size:14px;color:var(--muted)}
 .ww img{display:block;width:auto;height:14px}.ww .ww-s{height:15px}.ww .ww-w{height:16px}.ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
 @media (prefers-color-scheme:light){.ww{color:#8E8E93;background:#0A0B0F;border-radius:12px;padding:12px 18px;width:fit-content;max-width:100%}}
 .logos{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;margin-top:26px;padding:14px 20px;width:fit-content;max-width:100%;background:#0A0B0F;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
 .logos img{display:block;width:auto;height:15px}.logos img.lg{height:40px;margin:-12px -10px;mix-blend-mode:screen}.logos img:last-child{height:16px}
-.clist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.clist li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 18px;padding:15px 0;border-bottom:1px solid var(--line)}
-.clist b{font-weight:700;letter-spacing:-.02em}.clist span{color:var(--muted);font-size:16.5px}
-.soon{margin-top:14px;color:var(--muted);font-size:15px}
-.connart{grid-column:1/-1;width:100%;height:auto;border-radius:14px;box-shadow:var(--ring);aspect-ratio:1200/630}
-@media (max-width:520px){.clist li{grid-template-columns:1fr}}
+.sy-c{grid-template-columns:minmax(0,1fr) auto;gap:28px clamp(32px,5vw,80px);align-items:start}
+.sy-c .sy-hd .logos{margin-bottom:0}
+.dgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-column:1}
+.dgrid li{background:var(--raise);border-radius:14px;box-shadow:var(--ring);padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px}
+.dgrid b{font-weight:700;letter-spacing:-.02em;font-size:17px}.dgrid span{color:var(--muted);font-size:15px;line-height:1.45}
+.dgrid li.dsoon{background:none;box-shadow:inset 0 0 0 1px var(--line2);border:0}
+.sy-c .sy-ph{grid-column:2;grid-row:1/span 2;align-self:center}
+.sy-c .sy-ph .screen{width:240px;border-radius:42px;padding:7px}.sy-c .sy-ph img{border-radius:35px}
+@media (max-width:860px){.sy-c{grid-template-columns:1fr}.sy-c .sy-ph{grid-column:1;grid-row:auto}.sy-c .sy-ph .screen{width:200px;border-radius:36px;padding:6px}.sy-c .sy-ph img{border-radius:30px}}
+@media (max-width:520px){.dgrid{gap:8px}.dgrid li{padding:13px 13px 15px}.dgrid b{font-size:16px}.dgrid span{font-size:14px}}
 @media (max-width:860px){.sync{grid-template-columns:1fr;gap:24px}}
 
 .amb{background:radial-gradient(60% 80% at 0% 0%,var(--glow),transparent 70%),var(--panel);padding:clamp(64px,10vh,120px) var(--g);border:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,96px)}
@@ -421,23 +420,21 @@ footer a:hover{color:var(--ink)}
  </div>
 </section>
 
-<section class="sync" id="connects" aria-labelledby="sync-h">
- <div>
+<section class="sync sy-c" id="connects" aria-labelledby="sync-h">
+ <div class="sy-hd">
  <h2 id="sync-h">Your workouts come in on their own.</h2>
- <p>Link Garmin or Strava once. Oura and WHOOP link directly, and on iPhone an Apple Health Shortcut runs when your alarm stops. No watch? Your phone is enough. If you wear two trackers, you pick which one sets your sleep and recovery.</p>
+ <p>Link once and your plan adapts to your workouts, sleep and HRV. No watch? Your phone is enough.</p>
  <div class="logos" aria-label="Official logos"><img src="https://app.milesetapp.com/brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37" loading="lazy"><img class="lg" src="https://app.milesetapp.com/brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290" loading="lazy"><img src="https://app.milesetapp.com/brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32" loading="lazy"></div>
  </div>
- <div>
- <ul class="clist">
-<li><b>Garmin</b><span>Workouts, sleep, HRV, resting heart rate and stress come in. Your next 7 days of workouts go to your watch.</span></li>
-<li><b>Strava</b><span>Runs, rides, lifts and routes come in on their own. COROS and Zwift can come in through it.</span></li>
-<li><b>Apple Health</b><span>Sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut. Apple Watch comes in this way too.</span></li>
+ <ul class="dgrid">
+<li><b>Garmin</b><span>Workouts, sleep, HRV, resting heart rate and stress in. Your next 7 days of workouts out to your watch.</span></li>
+<li><b>Strava</b><span>Runs, rides, lifts and routes sync by themselves. COROS and Zwift come in through it.</span></li>
+<li><b>Apple Health</b><span>Sleep, resting heart rate, HRV, weight and steps through an iPhone Shortcut. Apple Watch too.</span></li>
 <li><b>Oura</b><span>Sleep, readiness, resting heart rate, HRV and workouts.</span></li>
 <li><b>WHOOP</b><span>Recovery, sleep, resting heart rate, HRV and workouts.</span></li>
+<li class="dsoon"><b>Coming soon</b><span>Polar, Suunto and Wahoo.</span></li>
 </ul>
-<p class="soon">Polar, Suunto and Wahoo are coming soon.</p>
- </div>
- <img class="connart" src="connects.webp" alt="Settings, Devices and apps: Apple Health, Oura and WHOOP linked, and the choice of which tracker sets your sleep and recovery" width="1200" height="630" loading="lazy" decoding="async">
+ <div class="sy-ph"><div class="screen"><picture><source media="(prefers-color-scheme: light)" srcset="conn-devices-light.webp"><img src="conn-devices.webp" alt="Devices and apps in Mileset" width="640" height="1385" loading="lazy"></picture></div></div>
 </section>
 
 <section class="amb" id="ambassadors" aria-labelledby="amb-h">
