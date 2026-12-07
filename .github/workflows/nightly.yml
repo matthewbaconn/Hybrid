@@ -3,8 +3,13 @@ name: Nightly check
 # Every night at ~1:30 am Eastern: live API test, a real-browser test of every screen on the live
 # site, and a server health report. The nightly Claude maintenance task reads these results.
 on:
+  # GitHub quietly drops scheduled runs now and then (no run on Nov 28 or Dec 1), so the check is scheduled three
+  # times a day (1:33am, 7:13am and 1:49pm ET), like signup-test.yml. Every part only reads or cleans up after itself
+  # (the smoke test deletes its own test account), so running it more than once a day is safe.
   schedule:
     - cron: "33 6 * * *"
+    - cron: "13 12 * * *"
+    - cron: "49 18 * * *"
   workflow_dispatch:
 
 permissions:
