@@ -34,9 +34,9 @@ function needs(C){ const L = [], seen = new Set();
 const RING = [{k: "spend", r: 100, c: "amber"}, {k: "team", r: 84, c: "sky"}, {k: "found", r: 68, c: "pink"}];
 function rings(C, W){ const M = C.M, f = M.hs && M.hs.founding || {}, on = W ? W.filter(w => w.tgt && w.r != null && w.r >= w.tgt).length : null;
   return {
-    spend: {p: M.spPct, l: "Spend today", v: M.sp.known ? money(M.sp.today) + " of " + money(M.spCap) : "Not reported yet", go: "growth#usage"},
+    spend: {p: M.spPct, l: "Spend today", v: M.sp.known ? money(M.sp.today) + " of " + money(M.spCap) : "Not reported yet", go: "growth#money"},
     team: {p: W && W.some(w => w.tgt) ? pc(on, W.filter(w => w.tgt).length) : null, l: "Workers on target", v: W && W.some(w => w.tgt) ? nf(on) + " of " + nf(W.filter(w => w.tgt).length) : "No targets yet", go: "office"},
-    found: {p: f.max ? pc(f.claimed, f.max) : null, l: "Founding spots", v: f.max ? nf(f.claimed) + " of " + nf(f.max) + " claimed" : "Not reported yet", go: "overview#founding"}}; }
+    found: {p: f.max ? pc(f.claimed, f.max) : null, l: "Founding spots", v: f.max ? nf(f.claimed) + " of " + nf(f.max) + " claimed" : "Not reported yet", go: "overview#pulse"}}; }
 function vCore(C, N, W){ const M = C.M, R = rings(C, W), urgent = M.alerts.filter(a => a.h === "bad").length;
   const arc = (x, d) => { const len = 2 * Math.PI * x.r, p = R[x.k].p == null ? 0 : Math.max(0, Math.min(100, R[x.k].p));
     return `<g class="hring" data-r="${x.k}" data-c="${x.c}"><circle class="htrk" r="${x.r}"/><circle class="harc" r="${x.r}" stroke-dasharray="${(len * p / 100).toFixed(1)} ${len.toFixed(1)}" style="--len:${len.toFixed(1)};--d:${d}ms"/></g>`; };
@@ -70,7 +70,7 @@ function stages(C){ const hs = C.M.hs, a = hs.activation || {}, r = hs.retention
       say: `${plural(a.signed_up, "member")} so far${su.d7 != null ? ", " + nf(su.d7) + " of them this week" : ""}.${wkJoin}`},
     {k: "plan", c: "amber", big: nf(a.with_plan), l: "Made a plan", s: mem && a.with_plan != null ? pc(a.with_plan, mem) + "% of members" : "", say: ofM(a.with_plan, "made a plan")},
     {k: "first", c: "cyan", big: nf(a.first_workout), l: "First workout", s: mem && a.first_workout != null ? pc(a.first_workout, mem) + "% of members" : "", note: st != null ? nf(st) + " joined 3+ days ago, not yet" : "",
-      say: ofM(a.first_workout, "did a first workout") + (st ? ` ${plural(st, "member")} joined 3+ days ago and ${st === 1 ? "hasn't" : "haven't"} trained yet.` : "")},
+      say: ofM(a.first_workout, "did a first workout") + (st ? ` ${plural(st, "member")} joined 3+ days ago and ${st === 1 ? "hasn't" : "haven't"} trained yet` + (hs.stalled_72h.with_plan != null ? `; ${nf(hs.stalled_72h.with_plan)} built a plan and ${nf(hs.stalled_72h.app_emailed)} got the app's first-workout email.` : ".") : "")},
     {k: "wk2", c: "pink", big: wk2 == null ? "–" : wk2 + "%", l: "Still training, week 2", s: r.eligible ? nf(r.week2) + " of " + nf(r.eligible) + " with a plan" : "no one 14 days in yet",
       say: r.eligible ? `${nf(r.week2)} of the ${plural(r.eligible, "member")} who are 14+ days in with a plan still trained in week 2.` : "No one with a plan is 14 days in yet, so week 2 has nothing to count."}]; }
 function readout(s){ return `<i aria-hidden="true"></i><b>${esc(s.l)}</b><span>${esc(s.say)}</span>`; }
@@ -82,10 +82,13 @@ function vCourse(C){ const hs = C.M.hs;
     <p class="hread" data-c="${cur.c}" aria-live="polite">${readout(cur)}</p></section>`; }
 
 // ---------- 3. what needs him ----------
-function vNeeds(C, N){ const body = `<p class="hoff">${N.n ? esc(plural(N.n, "item")) + " waiting for your OK. Tap one to open it." : "Nothing is waiting for you."}</p>`
-    + (N.L.length ? `<ul class="hlist">${N.L.slice(0, 4).map(x => `<li><button type="button" class="hrow" data-go="${esc(x.go)}"><span class="hk">${esc(x.kind)}${x.n ? " #" + esc(x.n) : ""}</span><span class="htitle">${esc(cut(x.title, 90))}</span></button></li>`).join("")}</ul>` : "")
+function mailRow(){ const B = HQ.inbox && HQ.inbox.badge ? HQ.inbox.badge() : null; if (!B || !B.ready || !(B.n || B.turn || B.replies)) return "";
+  const t = B.turn ? plural(B.turn, "reply", "replies") + " waiting on you" : B.n ? plural(B.n, "new reply", "new replies") : plural(B.replies, "reply", "replies") + " from people, all answered";
+  return `<li><button type="button" class="hrow" data-mail="1"><span class="hk">Mail desk${B.n ? " · " + esc(B.n) + " new" : ""}</span><span class="htitle">${esc(t)}. Tap to read the threads.</span></button></li>`; }
+function vNeeds(C, N){ const mail = mailRow(), body = `<p class="hoff">${N.n ? esc(plural(N.n, "item")) + " waiting for your OK. Tap one to open it." : "Nothing is waiting for your OK."}</p>`
+    + (N.L.length || mail ? `<ul class="hlist">${N.L.slice(0, 4).map(x => `<li><button type="button" class="hrow" data-go="${esc(x.go)}"><span class="hk">${esc(x.kind)}${x.n ? " #" + esc(x.n) : ""}</span><span class="htitle">${esc(cut(x.title, 90))}</span></button></li>`).join("")}${mail}</ul>` : "")
     + (N.L.length > 4 ? `<p class="hmore">and ${esc(N.L.length - 4)} more</p>` : "");
-  return panel("hneeds", "Needs you", "approvals", "Approvals", body, "hneeds" + (N.n ? " on" : "")); }
+  return panel("hneeds", "Needs you", "approvals", "Approvals", body, "hneeds" + (N.n || (HQ.inbox && HQ.inbox.badge && HQ.inbox.badge().turn) ? " on" : "")); }
 
 // ---------- 4. growth workers, ranked like a leaderboard ----------
 function workers(C){ const sc = C.M.sc; if (!sc || !sc.cards) return null;
@@ -119,30 +122,8 @@ function vToday(C){ const E = events(C), bad = E.filter(e => e.bad).length;
     : none(HQ.keyStr() ? "Nothing reported in the last 24 hours." : "Unlock HQ to see today's work.");
   return panel("htoday", "Today", "office", "Live board", body, "htoday"); }
 
-// ---------- 6. channels: social, Google, Meta ads ----------
-function vChannels(C){ const M = C.M, L = C.social || [], d = M.P && M.P.srch, site = d && (d.sites || []).find(s => s.key === "milesetapp.com") || (d && (d.sites || [])[0]);
-  const page = site && site.tracked && site.pos > 0 ? "Page " + Math.ceil(site.pos / 10) : site && site.tracked ? "Not showing" : null;
-  const tile = (name, big, sub, h, go) => `<button type="button" class="htile" data-go="${go}"${h ? ` data-h="${h}"` : ""}><span class="hl">${esc(name)}</span><b class="hmid">${esc(big)}</b><span class="hsm">${esc(sub)}</span></button>`;
-  const soc = L.map(c => c.reach == null && c.clicks == null && !c.signups ? tile(c.name, "Off", "not connected yet", "off", "growth#socials")
-    : tile(c.name, c.reach != null ? nf(c.reach) : nf(c.signups), (c.reach != null ? "reach, 7 days" : "sign-ups") + (c.reach != null && c.signups != null ? " · " + plural(c.signups, "sign-up") : ""), "", "growth#socials"));
-  soc.push(page ? tile("Google", page, site.clicks != null ? plural(site.clicks, "click") + " · " + site.key : site.key, "", "growth#search") : tile("Google", "–", "waiting for the search worker", "off", "growth#search"));
-  const A = M.h2.ads || null, ads = A && A.ready ? ["ok", "Meta ads are set up. Nothing spends until you approve an ad."] : ["off", "Meta ads are off" + (A && A.missing && A.missing.length ? ": " + plural(A.missing.length, "key") + " still missing." : ".")];
-  return panel("hchannels", "Channels", "growth", "Growth", `<div class="htiles">${soc.join("")}</div><p class="hads" data-h="${ads[0]}"><i></i>${esc(ads[1])}</p>`, "hchannels"); }
-
-// ---------- 7. spend and plan usage ----------
-function vMoney(C){ const M = C.M, sp = M.sp, p = M.spPct;
-  const u = C.usage, today = u && u.rows ? u.rows.reduce((a, r) => [a[0] + r.t[0], a[1] + r.t[1]], [0, 0]) : null, du = M.h2.duet || null, dd = C.duetToday;
-  const body = `<div class="hspend"><div class="hwt"><span class="hl">Spend today</span><b class="hmid">${sp.known ? esc(money(sp.today)) : "–"}</b></div>
-      <div class="hmtr" data-h="${p == null ? "off" : p >= 100 ? "bad" : p >= 80 ? "warn" : "ok"}" role="img" aria-label="${esc(p == null ? "Spend not reported yet" : p + "% of the daily cap")}"><u style="width:${Math.max(2, Math.min(100, p || 0))}%"></u></div>
-      <p class="hsm">${sp.known ? esc("of the " + money(M.spCap) + " daily cap. Vesper pauses paid work at the cap.") : "Arrives with Vesper's heartbeat."}</p></div>
-    <dl class="hkv"><div><dt>Claude jobs today</dt><dd>${today ? esc(plural(today[0], "run")) + ` <span>${esc(nf(today[1]))} min</span>` : "–"}</dd></div>
-      <div><dt>Duet today</dt><dd>${dd != null ? esc(plural(dd, "piece of work", "pieces of work")) : du && du.n24 != null ? esc(plural(du.n24, "update")) : "–"}</dd></div></dl>
-`;
-  return panel("hmoney", "Spend and usage", "growth#usage", "Usage", body, "hmoney"); }
-
 function html(C){ const N = needs(C), W = workers(C);
-  return `<div id="home">${vCore(C, N, W)}${vCourse(C)}<div class="hgrid">${vNeeds(C, N)}${vWorkers(C, W)}${vToday(C)}${vChannels(C)}${vMoney(C)}</div>
-    <h2 class="hmore-h" id="details">The details</h2></div>`; }
+  return `<div id="home">${vCore(C, N, W)}${vCourse(C)}<div class="hgrid">${vNeeds(C, N)}${C.inbox || ""}${vToday(C)}${vWorkers(C, W)}</div></div>`; }
 
 // ---------- motion and taps. Nothing here sends, spends or approves. ----------
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -176,6 +157,7 @@ document.addEventListener("click", e => { const t = e.target.closest && e.target
   // a worker: open or close its detail
   if (t.classList.contains("hwb")){ const k = t.dataset.w, o = !open.has(k); o ? open.add(k) : open.delete(k); t.setAttribute("aria-expanded", String(o)); t.parentElement.classList.toggle("open", o); return; }
   // everything else with data-go opens the tab ("tab" or "tab#section") with the full detail
+  if (t.dataset.mail){ if (HQ.inbox) HQ.inbox.open(t); return; }
   if (!t.dataset.go || !HQ.v2 || !HQ.v2.setTab) return;
   const [tab, sec] = t.dataset.go.split("#"); HQ.v2.setTab(tab);
   if (sec) requestAnimationFrame(() => requestAnimationFrame(() => { const el = document.getElementById(sec); if (el) el.scrollIntoView({block: "start"}); })); });

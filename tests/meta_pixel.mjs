@@ -168,7 +168,7 @@ ok(aSkip && aSkip === wSkip, "the app and the website skip the same time zones")
   ok(blk2.events_manager === "https://business.facebook.com/events_manager2/list/dataset/" + ID + "/overview" && !JSON.stringify(blk2).includes(TOK), "HQ block links Events Manager and never carries the key");
   ok(M2.metaBlock({META_PIXEL_ID: ID}, [], [], null, null, {ok: false, why: "no key"}).server_on === false, "HQ shows the server copy off until the key is set");
   const hs = read("api/hq_state.mjs"); ok(/meta_pixel: metaBlock\(env, mx24, mx7, mxFail, mxOk, mxStats\)/.test(hs) && /kind = 'meta_capi'/.test(hs), "hq-state carries the Meta Pixel block");
-  const v2 = read("hq/v2.js"); ok(/function vPixel\(\)/.test(v2) && /\$\{vSocial\(\)\}\$\{vPixel\(\)\}/.test(v2) && /\^https:\\\/\\\/business\\\.facebook\\\.com\\\//.test(v2), "HQ shows the Meta Pixel card on the overview and only links Events Manager");
+  const v2 = read("hq/v2.js"); ok(/function vPixel\(\)/.test(v2) && /\$\{vChannels\(\)\}\$\{vPixel\(\)\}/.test(v2) && /\^https:\\\/\\\/business\\\.facebook\\\.com\\\//.test(v2), "HQ shows the Meta Pixel card on Growth & Money and only links Events Manager");
 }
 // worker wiring: after the account exists, only for real (non-test) sign-ups, only with the app's px body, never EU/UK
 { const sg = w.slice(w.indexOf('if (M === "POST" && path === "/api/signup"){'), w.indexOf("return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};"));

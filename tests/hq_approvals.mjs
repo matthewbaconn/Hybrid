@@ -153,11 +153,11 @@ async function run(){
     check(!(await page.isDisabled("[data-ap=all]")) && /Approve all 6? ?with passcode|Approve all \d+ with passcode/.test(await txt("[data-ap=all]")), "Approve all is on when a passcode is set"); }
   check(await page.locator("[data-apsel='card:cd34']").count() === 0 && await page.locator("[data-apsel='install:367']").count() === 1, "the money card has no checkbox (never in a batch)");
   await shot("1-list");
-  { const ib = await txt("#t-approvals #inbox"), raw = await page.innerHTML("#t-approvals #inbox").catch(() => "");
-    check(/From Vesper/.test(ib) && /TEST budget stop <b>bold<\/b>/.test(ib) && !/<b>bold/.test(raw) && /Urgent/.test(ib) && /New/.test(ib) && /TEST installed #360/.test(ib),
-      "From Vesper: Vesper's messages show in HQ, urgent and new marked, text never run as HTML");
+  { check(await page.locator("#t-approvals #inbox").count() === 0, "Approvals is only the list to approve: Vesper's messages are not repeated there");
     await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(200);
-    check(/TEST budget stop/.test(await txt("#t-overview")), "From Vesper also shows on Overview");
+    { const ib = await txt("#t-overview #inbox"), raw = await page.innerHTML("#t-overview #inbox").catch(() => "");
+      check(/From Vesper/.test(ib) && /TEST budget stop <b>bold<\/b>/.test(ib) && !/<b>bold/.test(raw) && /Urgent/.test(ib) && /New/.test(ib) && /TEST installed #360/.test(ib),
+        "From Vesper: Vesper's messages show on Home, urgent and new marked, text never run as HTML"); }
     check(await page.evaluate(() => !Object.keys(localStorage).some(k => /TEST budget stop/.test(localStorage.getItem(k) || ""))), "From Vesper is never written to this device's storage");
     await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(200); }
 

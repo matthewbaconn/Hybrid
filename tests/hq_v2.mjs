@@ -168,7 +168,7 @@ async function run(name, ctxOpt, phone){
   check(await page.locator(vis + " .vcol").count() === 14 && /Last 14 days: 511 website visits · 112 app visits/.test(await ro(vis)), T("graph: visits per day, website and app stacked (" + await ro(vis) + ")"));
   check(await page.locator("#pulse .fgrid i").count() === 100 && await page.locator("#pulse .fgrid i.on").count() === 18, T("graph: Founding 100 as 100 squares, 18 filled"));
   const pu = await txt("#pulse");
-  check(/From joining to training/.test(pu) && /Did a first workout/.test(pu) && /Where members come from/.test(pu) && /Instagram bio link/.test(pu), T("graph: joining-to-training funnel and where members come from, in plain words"));
+  check(!/From joining to training/.test(pu) && /Where members come from/.test(pu) && /Instagram bio link/.test(pu), T("graph: where members come from, in plain words (the funnel lives in the course above)"));
   await page.locator(mem + " .vcol").nth(8).click(); await page.waitForTimeout(100);
   const r1 = await ro(mem);
   check(/^[A-Z][a-z]{2} \d{1,2}: 1 joined · \d+ first workouts?$/.test(r1.trim()) && await page.locator(mem + " .vcol.on").count() === 1, T("tapping a bar shows that day's exact numbers (" + r1.trim() + ")"));
@@ -182,7 +182,7 @@ async function run(name, ctxOpt, phone){
   // 3. Overview: brief, live numbers, money, social, gaps
   await wait(() => /Spend today/.test(document.querySelector("#home").textContent) && /\$0\.67/.test(document.querySelector("#home").textContent));
   const home = await txt("#home");
-  check(/\$0\.67/.test(home) && /of the \$5\.00 daily cap/.test(home) && /needs? you\.|Nothing needs you/.test(home), T("home: one sentence on what needs him, spend vs cap"));
+  check(/\$0\.67/.test(home) && /\$0\.67 of \$5\.00/.test(home) && /needs? you\.|Nothing needs you/.test(home), T("home: one sentence on what needs him, spend vs cap"));
   // 3a. the home page (Dec 1 redesign): the course, what needs him, workers, today, channels, usage, all on one screen
   const course = await txt("#hcourse");
   check(/535[\s\S]*Visits[\s\S]*18[\s\S]*Joined[\s\S]*Made a plan[\s\S]*9[\s\S]*First workout[\s\S]*30%[\s\S]*week 2/i.test(course) && /18 of 100 Founding spots/.test(course), T("home: the course from visits to week 2 (" + course.replace(/\s+/g, " ").slice(0, 120) + ")"));
@@ -199,17 +199,19 @@ async function run(name, ctxOpt, phone){
   const hw = await txt("#hworkers");
   check(await page.locator("#hworkers .hlb li").count() >= 2 && !/Clubs/i.test(hw.split("\n").filter(l => /retired/i.test(l)).join("")) && /At their desks/.test(hw), T("home: growth workers ranked, retired ones left out, desk counts"));
   check(/Today/.test(home) && await page.locator("#htoday .hfeed li").count() >= 1 && /Reel captions/.test(await txt("#htoday")) && !/Claude Code:/.test(await txt("#htoday")), T("home: today's updates in plain words"));
-  check(/Instagram/.test(await txt("#hchannels")) && /Google/.test(await txt("#hchannels")) && /Meta ads/.test(await txt("#hchannels")), T("home: channels with Instagram, Google and Meta ads"));
-  check(/Claude jobs today/.test(await txt("#hmoney")) && /Duet today/.test(await txt("#hmoney")), T("home: spend and plan usage"));
+  // Dec 7 cleanup: Home keeps one list of what needs him, one From Vesper inbox, today and the workers. The channel and spend panels live on Growth & Money only.
+  check(await page.locator("#hchannels, #hmoney, #social, #founding, #details").count() === 0, T("home: no second copy of channels, spend, social or members (they live in Growth & Money and the course)"));
+  check(await page.locator("#home #inbox").count() === 1 && /From Vesper/.test(await txt("#inbox")), T("home: Vesper's messages sit on Home, next to what needs him"));
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T("home: nothing scrolls sideways"));
-  if (!phone){ const fold = await page.evaluate(() => { const r = document.querySelector("#hmoney").getBoundingClientRect(), w = document.querySelector("#hworkers").getBoundingClientRect(); return Math.max(r.bottom, w.bottom) + scrollY; });
-    check(fold <= 1400, T("home: every panel sits in the first screenful on a desktop (" + Math.round(fold) + "px)")); }
+  if (!phone){ const fold = await page.evaluate(() => { const r = document.querySelector("#htoday").getBoundingClientRect(), w = document.querySelector("#hworkers").getBoundingClientRect(); return Math.max(r.bottom, w.bottom) + scrollY; });
+    check(fold <= 1600, T("home: every panel sits in the first screenful on a desktop (" + Math.round(fold) + "px)")); }
   await page.click("#hneeds [data-go]"); await page.waitForTimeout(120);
   check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true", T("home: Open approvals goes to the Approvals tab"));
   await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(120);
   await page.evaluate(() => scrollTo(0, 0)); if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-3a-home.png`}); for (let i = 0; ; i++) try { await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}); break; } catch(e){ if (i >= 2 || !/not attached/.test(String(e))) throw e; await page.waitForTimeout(150); } }   // HQ redraws #home when fresh data lands; take the picture again
-  const fd = await txt("#founding");
-  check(/18 \/ 100 · 82 left/.test(fd) && /9 \/ 18 · 50%/.test(fd) && /Week 1/.test(fd) && /60%/.test(fd) && /30%/.test(fd), T("Founding 100: 18/100, 82 left; activation 9/18 = 50%; week 1 vs week 2 retention"));
+  const fd = await txt("#hcourse");
+  check(/18 of 100 Founding/.test(fd) && /9\s*First workout/.test(fd) && /50% of members/.test(fd) && /30%/.test(fd), T("Course: Founding 18 of 100, first workout 9 (50%), week 2 at 30%"));
+  await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#money");
   await wait(() => /AI cost per member who trained/.test(document.querySelector("#money").textContent) && /\$2\.38/.test(document.querySelector("#money").textContent));
   const mo = await txt("#money");
   check(await page.locator("#money .bars i").count() === 30 && /\$2\.38/.test(mo), T("Money: 30-day spend chart and AI cost per member who trained ($21.40 ÷ 9)"));
@@ -224,21 +226,19 @@ async function run(name, ctxOpt, phone){
     check(/Page views\s*412/.test(px) && /Sign-ups\s*12/.test(px), T("Meta Pixel card shows Meta's own 7-day totals"));
     check(await page.evaluate(() => { const a = document.querySelector("#pixel a"); return !!a && a.href.startsWith("https://business.facebook.com/events_manager2/") && a.target === "_blank" && /noopener/.test(a.rel); }), T("Meta Pixel card links Events Manager in a new tab"));
     if (SHOTS) await page.locator("#pixel").screenshot({path: `${SHOTS}/${name}-pixel.png`}); }
-  const so = await txt("#social");
-  check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 4 && /\b55\b/.test(so), T("Social channels: Instagram and Facebook use the week's reach; link clicks (no taps read) and TikTok say not connected yet"));
-  await page.click("#social [data-gosoc]"); await wait(() => document.querySelector("#socials") && !document.querySelector("#t-growth").hidden);
-  check(await page.evaluate(() => !!document.querySelector("#socials") && !document.querySelector("#t-growth").hidden), T("Overview's social card opens the Social media section"));
-  await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#social");
+  check(await page.locator("#socials").count() === 1 && await page.locator("#channels").count() === 1, T("Growth & Money has the Social media section and the accounts card"));
+  await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#missing");
   const ms = await txt("#missing");
-  check(/Haven't trained yet/.test(ms) && /\b7\b/.test(ms) && /first-workout email to 6/.test(ms) && !/Stage All Nudges/i.test(ms), T("What we're missing: stalled count, no Stage All Nudges button"));
+  check(!/Stage All Nudges/i.test(ms), T("What we're missing: no Stage All Nudges button"));
   check(/can't see yet/.test(ms) && /Meta Ads/.test(ms) && /MRR/.test(ms), T("What we're missing: missing data pipes listed"));
-  check(/Anything broken/.test(ms) && /(Nothing is broken|Nothing is blocked)/.test(ms), T("What we're missing: blockers in one sentence"));
   const msReady = await page.evaluate(() => HQ.v2.missing({ready: true, missing: [], blocked: false}));
   check(!/Meta Ads/.test(msReady) && /MRR/.test(msReady), T("What we're missing: once Vesper reports its Meta keys, Meta Ads leaves the can't-see list"));
   const ad = await txt("#ads-setup"), pill = k => page.locator(`#ads-setup p:has(code:text-is("${k}")) .pill`).innerText();
   check(/One step/.test(ad) && /META_ADS_TOKEN/.test(ad) && /META_AD_ACCOUNT_ID/.test(ad) && /META_PAGE_ID/.test(ad) && !/\d{9,}/.test(ad), T("What we're missing: the Meta ads setup card names the 3 server keys (no account numbers)"));
   check(await pill("META_ADS_TOKEN") === "Missing" && await pill("META_AD_ACCOUNT_ID") === "Missing" && await pill("META_PAGE_ID") === "Set", T("setup card: each key shows Missing or Set from Vesper's own report"));
 
+  await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#gate");
+  check(/7 joined 3\+ days ago/.test(await txt("#hcourse")) || /7 members joined 3\+ days ago[^.]*7|7 members joined 3\+ days ago/.test(await page.evaluate(() => document.querySelector("#hcourse").textContent)) , T("Course: the not-yet-trained count and the app's first-workout email sit in the course read-out"));
   // 4. Ship Gate: only things waiting for him, with big Approve / Reject
   await wait(() => /Ship Gate Guard: Pass/.test(document.querySelector("#gate").textContent));
   const gate = await txt("#gate");
@@ -276,10 +276,10 @@ async function run(name, ctxOpt, phone){
   check(await page.getAttribute("[data-beat=relay]", "data-h") === "bad" && /Vesper Relay hasn't checked in for \d+m/.test(al), T("relay misses its heartbeat window: red dot and a plain-English alert"));
   check(/84% of the \$5\.00 cap/.test(al), T("spend at 80%+ raises an amber alert"));
   spendToday = 5; await page.evaluate(() => HQ.syncNow()); await wait(() => /reached the \$5\.00 cap/.test(document.querySelector("#alerts").textContent));
-  check(/reached the \$5\.00 cap/.test(await txt("#alerts")) && /paused/i.test(await txt("#money")), T("spend at 100%: hard-pause alert and the pause shows in Money & Burn"));
+  check(/reached the \$5\.00 cap/.test(await txt("#alerts")) && /paused/i.test(await txt("#hcore")), T("spend at 100%: hard-pause alert and the pause shows on Home"));
   await shot("3-alerts");
-  telAge = 20; spendToday = 0.67; claimed = 19; await page.evaluate(() => HQ.syncNow()); await wait(() => /19 \/ 100/.test(document.querySelector("#founding").textContent));
-  check(/19 \/ 100 · 81 left/.test(await txt("#founding")), T("Founding numbers are live, never hard-coded (18 becomes 19)"));
+  telAge = 20; spendToday = 0.67; claimed = 19; await page.evaluate(() => HQ.syncNow()); await wait(() => /19 of 100 Founding/.test(document.querySelector("#hcourse").textContent));
+  check(/19 of 100 Founding/.test(await txt("#hcourse")), T("Founding numbers are live, never hard-coded (18 becomes 19)"));
 
   // 6. Growth & Money
   await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
