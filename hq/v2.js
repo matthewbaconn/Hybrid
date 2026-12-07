@@ -246,6 +246,22 @@ function vSocial(){ const L = social(), mx = k => Math.max(1, ...L.map(c => c[k]
     <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div>
     <button class="btn small gap" data-gosoc="1">See followers and posts</button></section>`; }
 
+// Meta Pixel (Dec 7, 2026, Matthew: "Should we add something to the hq so we can see the pixels?"). From /api/hq-state
+// meta_pixel (api/meta_pixel.mjs metaBlock): counts only, never a member.
+const PX_EV = {PageView: "Page views", CompleteRegistration: "Sign-ups"};
+function vPixel(){ const P = M.hs && M.hs.meta_pixel;
+  let h = `<section class="card" id="pixel"><h2>Meta Pixel</h2><p class="sub">Tells Meta when someone opens the site and when they sign up, so ads find more people like them. Never names or emails; off in Europe and the UK.</p>`;
+  if (!P) return h + empty(M.hs ? "The server hasn't reported the pixel yet." : "Waiting for the live numbers.") + `</section>`;
+  const sv = P.server || {}, d7 = P.meta_d7, link = /^https:\/\/business\.facebook\.com\//.test(P.events_manager || "") ? P.events_manager : "";
+  h += `<div class="miss"><p class="sm">Website and sign-up screens <span class="pill" data-h="${P.website_on ? "ok" : "off"}">${P.website_on ? "On" : "Off"}</span></p>
+    <p class="sm">Server copy of each sign-up <span class="pill" data-h="${P.server_on ? (sv.failed_24h ? "warn" : "ok") : "off"}">${P.server_on ? (sv.failed_24h ? "Some failed" : "On") : "Off: needs its key"}</span></p></div>`;
+  h += `<div class="kv"><div><span>Sign-ups sent by the server</span><b class="num">${esc(sv.sent_24h || 0)}</b><span>last 24 hours</span></div><div><span>Last 7 days</span><b class="num">${esc(sv.sent_7d || 0)}</b><span>${sv.failed_7d ? esc(sv.failed_7d) + " failed" : "none failed"}</span></div></div>`;
+  if (sv.last_fail) h += `<p class="xs mut" style="margin:6px 0 0">Last failure ${esc(ago(sv.last_fail.at))}: ${esc(sv.last_fail.code || "error")}.</p>`;
+  h += d7 ? `<h3>What Meta counted, last 7 days</h3><table><tbody>${Object.keys(d7).sort((a, b) => (PX_EV[b] ? 1 : 0) - (PX_EV[a] ? 1 : 0) || d7[b] - d7[a]).map(k => `<tr><td>${esc(PX_EV[k] || k)}</td><td class="num">${esc(d7[k])}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="xs mut" style="margin:8px 0 0">${P.server_on ? "Meta's own totals aren't readable with this key (" + esc(P.meta_why || "no answer") + ")." : "Meta's own totals show here once the server copy's key is added."} Events Manager always has them.</p>`;
+  if (link) h += `<a class="btn small gap" href="${esc(link)}" target="_blank" rel="noopener">Open in Events Manager</a>`;
+  return h + `</section>`; }
+
 function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, heldFail = M.gate.filter(it => it.kind === "pr" && S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
   if (f.length) parts.push("the " + f.slice(0, 2).map(r => "“" + words(r.name) + "”").join(" and ") + " check" + (f.length > 1 ? "s" : "") + " failed on the live app");
   if (heldFail) parts.push(heldFail + " change" + (heldFail > 1 ? "s" : "") + " waiting for you " + (heldFail > 1 ? "have" : "has") + " failing checks");
@@ -376,7 +392,7 @@ function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting
   social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
 // Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
 // list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
-function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${apvLive() ? "" : vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
+function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${apvLive() ? "" : vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}${vPixel()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 function vScore(){ const sc = M.sc;
@@ -643,7 +659,10 @@ const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, not
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
 function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) return;
   if (AP.loading){ if (fresh) AP.again = true; return; }          // a refresh asked for mid-read runs right after it, never dropped
-  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 30e3 : 120e3)) return;
+  // Dec 7: no list read while HQ is in the background, and a minute between reads on the tab (it was 30 s). The heartbeat
+  // still brings what's waiting every 10 s, and a new item asks for the full list straight away (apList).
+  if (!fresh && document.visibilityState !== "visible") return;
+  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 60e3 : 120e3)) return;
   AP.loading = true; AP.at = Date.now(); if (!AP.last && !AP.since){ AP.since = AP.at; setTimeout(draw, AP_SHORT_MS + 500); }
   const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
@@ -651,8 +670,14 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
 // shows the gate's phone and desktop pictures of the build it tested. Each is read through the sealed mailbox when the
 // card is drawn and kept in memory only (never on the device); a new head (upd) reads the new pictures.
 const PVW = {mobile: "On a phone", desktop: "On a computer"}, PVIMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
-function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + v; let r = AP.pv[k];
-  if (!r || (r.st === "failed" && Date.now() - (r.at || 0) > 60e3)){
+// Dec 7 (Matthew: "it's showing that vespers mailbox is full"): every picture is one read through Vesper's mailbox, which
+// takes 200 an hour. Every waiting public change used to read both its pictures each time HQ opened, and a failed picture
+// read again every minute, so a long list held the box at 200 all morning and his approvals came back "Mailbox full".
+// Now only the top public change reads its pictures by itself; the others wait for "Show preview", and a failed picture
+// reads again only when he taps "Try again".
+function apShotKey(it, v){ return it.id + "|" + (it.upd || it.at || "") + "|" + v; }
+function apShot(it, v){ const k = apShotKey(it, v); let r = AP.pv[k];
+  if (!r){
     r = AP.pv[k] = {st: "sending", at: Date.now()};
     HQ.ask({t: "read", q: "preview", id: it.id, v}, true).then(x => { if (x) AP.pv[k] = x; else AP.pv[k] = {st: "failed", at: Date.now()}; draw(); },
       () => { AP.pv[k] = {st: "failed", at: Date.now()}; draw(); }); }
@@ -662,7 +687,10 @@ function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + 
 function apShots(it){ if (it.kind !== "golive" || it.st !== "waiting") return "";
   const vs = ["mobile", "desktop"].filter(v => (it.shots || []).includes(v));
   if (!vs.length) return it.noshots ? `<p class="xs mut">Nothing to see on screen: ${esc(cut(it.noshots, 200))}</p>` : "";
-  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>`; }
+  const first = apWaiting().find(i => i.kind === "golive" && (i.shots || []).length), asked = vs.some(v => AP.pv[apShotKey(it, v)]);
+  if (!asked && !(first && first.id === it.id)) return `<button class="btn" data-appv="${esc(it.id)}">Show preview</button>`;
+  const failed = vs.some(v => { const r = AP.pv[apShotKey(it, v)]; return r && /failed|rejected/.test(r.st); });
+  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>${failed ? `<button class="btn" data-appv="${esc(it.id)}" data-again="1">Try again</button>` : ""}`; }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
 function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && apCan(L);
   // Dec 1 (Matthew: "I want a description in plain language to me of what the change is"): a public change shows its
@@ -817,6 +845,9 @@ document.addEventListener("click", e => {
     if (k === "all"){ const L = apList(); return L ? apApprove(apBulk(L, W).map(i => i.id)) : undefined; }
     if (k === "sel") return apApprove(W.filter(i => !i.own_tap && AP.sel.has(i.id)).map(i => i.id));
     if (k === "addkey") return apAddKey(); return; }
+  const pv = e.target.closest("[data-appv]"); if (pv){ const it = apWaiting().find(i => i.id === pv.dataset.appv);
+    if (it && pv.dataset.again) for (const v of ["mobile", "desktop"]){ const k = apShotKey(it, v); if (AP.pv[k] && /failed|rejected/.test(AP.pv[k].st)) delete AP.pv[k]; }
+    if (it) for (const v of (it.shots || [])) if (!AP.pv[apShotKey(it, v)]) apShot(it, v); return draw(); }
   const ay = e.target.closest("[data-apyes]"); if (ay && !ay.disabled) return apApprove([ay.dataset.apyes]);
   const an = e.target.closest("[data-apno]"); if (an && !an.disabled){ const id = an.dataset.apno;
     if (AP.arm === "no|" + id && Date.now() - AP.armT < 5e3){ AP.arm = ""; return apDecline([id]); }

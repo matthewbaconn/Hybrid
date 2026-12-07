@@ -11,6 +11,7 @@
 // actually writing to. That is Matthew's HQ and Vesper's own server; a stranger with a made-up name gets a 404.
 // It only reads: nothing here sends, spends, merges or changes anything.
 import { publicEventsSQL } from "./events_safe.mjs";
+import { metaBlock, metaStats } from "./meta_pixel.mjs";
 import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
 
 export const HQ_STATE_VERSION = 2;
@@ -85,7 +86,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
   const c72 = iso(nowMs - 3 * 864e5), c14 = iso(nowMs - 14 * 864e5), c7 = iso(nowMs - 7 * 864e5), c1 = iso(nowMs - 864e5);
   const safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
 
-  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq] = await Promise.all([
+  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats] = await Promise.all([
     safe(() => d.funnelCounts(env), null),
     safe(() => d.sourceCounts(env), {}),
     safe(() => d.foundingLeft(env), null),
@@ -113,7 +114,13 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     // Dec 3: ambassador applications, counts only (no names)
     safe(() => DB.prepare("SELECT SUM(status = 'new') AS n_new, SUM(created >= ?) AS d7 FROM ambassador_apps").bind(iso(nowMs - 7 * 864e5)).first(), null),
     // Dec 6: unique real visitors per day (site_visitors, migration 0048), by site and source label, last 14 days
-    safe(async () => (await DB.prepare("SELECT day, site, src, SUM(n) AS n FROM site_visitors WHERE day >= ? GROUP BY day, site, src").bind(day(nowMs - 13 * 864e5)).all()).results, [])]);
+    safe(async () => (await DB.prepare("SELECT day, site, src, SUM(n) AS n FROM site_visitors WHERE day >= ? GROUP BY day, site, src").bind(day(nowMs - 13 * 864e5)).all()).results, []),
+    // Dec 7: Meta Pixel card. The server's copies of sign-ups sent to Meta (events kind meta_capi, codes only) and Meta's own totals
+    safe(async () => (await DB.prepare("SELECT ok, COUNT(*) AS n FROM events WHERE kind = 'meta_capi' AND ts > ? GROUP BY ok").bind(c1).all()).results, []),
+    safe(async () => (await DB.prepare("SELECT ok, COUNT(*) AS n FROM events WHERE kind = 'meta_capi' AND ts > ? GROUP BY ok").bind(c7).all()).results, []),
+    safe(() => DB.prepare("SELECT ts, detail FROM events WHERE kind = 'meta_capi' AND ok = 0 ORDER BY ts DESC LIMIT 1").first(), null),
+    safe(async () => (await DB.prepare("SELECT MAX(ts) AS at FROM events WHERE kind = 'meta_capi' AND ok = 1").first()).at, null),
+    safe(() => metaStats(env), null)]);
 
   const n = v => +v || 0, f = funnel || {};
   const v7 = visits.filter(r => r.day >= day(nowMs - 6 * 864e5));
@@ -140,6 +147,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     server: {cron_last_ok: cron, events_24h: events.map(r => ({kind: r.kind, ok: r.ok_24h, failed: n(r.failed_24h)}))},
     vesper: {relay_last_seen: tel ? tel.at : null, office_at: state ? state.at : null, tel: sealed(tel), state: sealed(state)},
     github: gh,
+    meta_pixel: metaBlock(env, mx24, mx7, mxFail, mxOk, mxStats),
     not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
   };
 }
