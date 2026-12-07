@@ -160,18 +160,21 @@ export const DEVICES = {
     name: "Wahoo", group: "watch", ai: false, color: "#14161B",
     brings: "Rides and runs from your Wahoo bike computer, trainer or watch",
     authorize: "https://api.wahooligan.com/oauth/authorize", token: "https://api.wahooligan.com/oauth/token", api: "https://api.wahooligan.com",
-    scope: "user_read workouts_read offline_data", tokenAuth: "body",
+    // Dec 7, 2026, from Wahoo's Cloud API docs (cloud-api.wahooligan.com): space-separated scopes; user_read is required (403
+    // without it), offline_data is what turns on webhooks. plans_write (sending planned workouts to an ELEMNT or KICKR) is
+    // asked for only when WAHOO_PLANS = "1", which is off: nothing sends plans yet.
+    scope: env => "user_read workouts_read offline_data" + (env && String(env.WAHOO_PLANS || "") === "1" ? " plans_write" : ""),
+    tokenAuth: "body",
+    // Sandbox first: Wahoo's Sandbox and Production apps are separate apps with their own keys, on the same api.wahooligan.com.
+    // While WAHOO_ENV isn't "production", only the owner's account can connect (the Sandbox app's limits are 250 calls a day).
+    ownerOnly: env => String((env && env.WAHOO_ENV) || "").toLowerCase() !== "production",
     revoke: async (base, tok, f) => f(base + "/v1/permissions", {method: "DELETE", headers: {Authorization: "Bearer " + tok}}),
     async who(base, tok, get){ const j = await get(base + "/v1/user"); return j && j.id != null ? String(j.id) : null; },
     async pull(base, tok, from, to, get, link){
       const out = [], tz = link && link.tz;
       for (let page = 1; page <= 3; page++){ const j = await get(base + "/v1/workouts?per_page=30&page=" + page); const w = (j && j.workouts) || []; out.push(...w);
         if (w.length < 30 || w.some(x => dateOf(x.starts) < from)) break; }
-      // Wahoo gives start times in UTC only: the member's own time zone makes them local
-      const acts = out.map(w => { const t = Date.parse(w.starts), s = localStamp(t, tzOff(tz, t)), sum = w.workout_summary || {};
-        return act({ext_id: String(w.id || ""), date: dateOf(s), start_local: s, type: WAHOO_TYPE(w.workout_type_id), sport: null, name: String(w.name || "Workout").slice(0, 80),
-          minutes: Math.round((+sum.duration_active_accum || (w.minutes || 0) * 60) / 60), mi: mi(+sum.distance_accum), cal: kcal(+sum.calories_accum), avg_hr: hr(+sum.heart_rate_avg), elev_ft: ft(+sum.ascent_accum)}); })
-        .filter(a => a && a.date >= from && a.date <= to);
+      const acts = out.map(w => wahooAct(w, tz)).filter(a => a && a.date >= from && a.date <= to);
       return {acts, days: []};
     }
   }
@@ -180,8 +183,18 @@ export const DEVICES = {
 const COROS_MODE = {8: "running", 9: "running", 13: "indoor_cycling", 14: "cycling", 15: "running", 16: "trail_running", 18: "swimming", 19: "swimming", 20: "running", 21: "strength", 22: "cycling", 23: "hiking", 24: "walking", 29: "triathlon", 31: "running"};
 // Suunto activity ids (the common ones)
 const SUUNTO_ACT = {1: "walking", 2: "running", 3: "cycling", 5: "other", 6: "swimming", 11: "hiking", 21: "strength", 22: "trail running", 23: "gym", 52: "indoor cycling", 53: "treadmill", 79: "mountain biking", 83: "pool swimming", 84: "open water swimming"};
-// Wahoo workout_type_id: 0 biking, 1 running, 25-30 swimming/strength family; the rest "other"
-const WAHOO_TYPE = id => [0, 11, 12, 13, 14, 15, 16, 17, 61, 62, 63].includes(+id) ? "bike" : [1, 2, 3, 4, 5].includes(+id) ? "run" : [25, 26].includes(+id) ? "swim" : [28, 29].includes(+id) ? "lift" : "other";
+// Wahoo workout_type_id, from the Workout Types table in Wahoo's Cloud API docs (Dec 7, 2026). Motorcycling (17) isn't a
+// workout; multisport, transition, skiing and the rest are "other".
+const WAHOO_BIKE = [0, 11, 12, 13, 14, 15, 16, 21, 49, 61, 64, 68, 70], WAHOO_RUN = [1, 3, 4, 5, 19, 67, 71], WAHOO_SWIM = [25, 26];
+export const WAHOO_TYPE = id => WAHOO_BIKE.includes(+id) ? "bike" : WAHOO_RUN.includes(+id) ? "run" : WAHOO_SWIM.includes(+id) ? "swim" : "other";
+// one Wahoo workout (with its workout_summary, as GET /v1/workouts and GET /v1/workouts/:id give it) -> an activity row.
+// Wahoo gives start times in UTC only: the member's own time zone makes them local. Summary numbers come back as strings.
+export function wahooAct(w, tz){
+  if (!w || w.id == null) return null;
+  const t = Date.parse(w.starts), s = localStamp(t, tzOff(tz, t)), sum = w.workout_summary || {};
+  return act({ext_id: String(w.id), date: dateOf(s), start_local: s, type: WAHOO_TYPE(w.workout_type_id), sport: null, name: String(w.name || "Workout").slice(0, 80),
+    minutes: Math.round((+sum.duration_active_accum || (w.minutes || 0) * 60) / 60), mi: mi(+sum.distance_accum), cal: kcal(+sum.calories_accum), avg_hr: hr(+sum.heart_rate_avg), elev_ft: ft(+sum.ascent_accum)});
+}
 
 // Oura answers 403 to requests without a User-Agent
 const UA = "Mileset/1.0 (+https://app.milesetapp.com)";
@@ -195,15 +208,18 @@ export function available(env, id){ const d = DEVICES[id]; return !!(d && !d.doc
 // sources whose data may never reach the AI (Strava, and every device here until its terms are checked)
 export const NO_AI = new Set(["strava", ...DEVICE_IDS.filter(id => !DEVICES[id].ai)]);
 // what the app shows in Settings > Devices and apps
-export function listFor(env, links){
+// a device this account may connect: set up, and not held to the owner's account (Wahoo while it is on its Sandbox app)
+export const openFor = (env, id, isOwner) => available(env, id) && (!DEVICES[id].ownerOnly || !DEVICES[id].ownerOnly(env) || !!isOwner);
+export function listFor(env, links, isOwner){
   const by = Object.fromEntries((links || []).map(l => [l.provider, l]));
-  return DEVICE_IDS.map(id => ({id, name: DEVICES[id].name, group: DEVICES[id].group, brings: DEVICES[id].brings, sleep: !!DEVICES[id].sleep, available: available(env, id),
+  return DEVICE_IDS.map(id => ({id, name: DEVICES[id].name, group: DEVICES[id].group, brings: DEVICES[id].brings, sleep: !!DEVICES[id].sleep, available: openFor(env, id, isOwner),
     connected: !!by[id], last_sync: by[id] ? by[id].last_sync || null : null, reconnect: !!(by[id] && by[id].status === "reconnect")}));
 }
 
 export function authorizeUrl(env, id, redirect, state){
   const d = DEVICES[id], p = new URLSearchParams({response_type: "code", client_id: env[up(id) + "_CLIENT_ID"], redirect_uri: redirect, state});
-  if (d.scope) p.set("scope", d.scope);
+  const scope = typeof d.scope === "function" ? d.scope(env) : d.scope;
+  if (scope) p.set("scope", scope);
   return authBase(env, id, d.authorize) + "?" + p.toString();
 }
 function tokenRequest(env, id, params){
