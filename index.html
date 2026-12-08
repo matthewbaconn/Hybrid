@@ -4186,7 +4186,7 @@ function fuelCard(f, extra){
   return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Fuel today</span><span class="r">' + (f.brk ? 'Diet break' : f.cut ? f.deficit + ' cal deficit' : f.gain ? '+' + f.surplus + ' cal to build' : 'Maintenance') + '</span></div>' +
     '<div class="left"><div class="big"><b class="' + (left < 0 ? 'over' : '') + '">' + comma(Math.abs(left)) + '</b><span>' + (left < 0 ? 'calories over' : 'calories left') + '</span></div>' +
     '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
-    '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' +
+    '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + esc(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + esc(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + esc(f.why) : '') : f.why ? ' ' + esc(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. With your day ' + esc(f.daily) + ', maintenance is about ' + comma(f.maint) + '.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') + (extra || '') +
@@ -7229,8 +7229,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08.10";
+const NEW_ID = "2026-12-08.11";
 const NEWS = [
+  ["fork", "Protein that fits your goal", "If you're losing a lot of weight, your protein target now comes from your goal weight. See it in Food.", "fuel", null, "2026-12-08.11"],
   ["spark", "A new tab bar and coach bar", "The tabs sit on frosted glass and a red highlight slides to the one you tap; Today wears the Mileset mark. Tap Message your coach and the chat grows out of the bar, then shrinks back into it when you close it.", null, null, "2026-12-08.10"],
   ["check", "Sign in with Google", "Log in or create your account with one tap on Continue with Google. Logging in with your email? Your phone now offers to save your password and fills it in next time.", null, null, "2026-12-08.9"],
   ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-08.2"],
