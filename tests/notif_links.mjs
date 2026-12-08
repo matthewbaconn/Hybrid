@@ -1,0 +1,86 @@
+// Notification links (Dec 8, Matthew: "I wanna make sure every notification people get goes to something in the app and not
+// just to the home stream"). Checks:
+//   1. every member notification the server sends carries its own link (a run's links to its recap through its tag)
+//   2. the service worker opens that link; where the phone can't move the open app (iOS), it tells the app the link
+//   3. the app opens each link: #go=set-notif, #checkin, #recovery, #training, and a link passed on by the service worker
+// Test member; a local copy of the app; every API call answered by a stand-in. Run: node tests/notif_links.mjs
+import fs from "node:fs"; import path from "node:path"; import http from "node:http"; import vm from "node:vm"; import {fileURLToPath} from "node:url";
+import {createRequire} from "node:module";
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const require = createRequire(path.join(ROOT, "package.json")); const {chromium} = require("playwright");
+let fails = 0; const ok = (c, m, d) => { if (c) console.log("ok   " + m); else { fails++; console.log("FAIL " + m + (d !== undefined ? "  " + JSON.stringify(d) : "")); } };
+
+// 1. the server: each member push names where it goes
+const w = fs.readFileSync(path.join(ROOT, "api/worker.js"), "utf8");
+const calls = [...w.matchAll(/pushTo\(env, (\w+(?:\.id)?), /g)].map(m => {
+  let i = m.index + m[0].length, depth = 1, j = i; for (; j < w.length && depth; j++){ if (w[j] === "(") depth++; else if (w[j] === ")") depth--; }
+  return {who: m[1], text: w.slice(i, j)}; });
+const member = calls.filter(c => c.who !== "own" && c.text !== "msg)");   // not the definition itself
+ok(member.length >= 9, "found the member notifications (" + member.length + ")");
+const noLink = member.filter(c => !/url: "\.\/(\?[^"#]*)?#[a-z]/.test(c.text) && !/tag: "run-" \+/.test(c.text));
+ok(!noLink.length, "every member notification has its own link (a run's goes to its recap)", noLink.map(c => c.text.slice(0, 80)));
+const linkOf = re => { const c = member.find(c => re.test(c.text)); return c && (c.text.match(/url: "([^"]+)"/) || [])[1]; };
+ok(linkOf(/stress-/) === "./#recovery", "stress -> Recovery", linkOf(/stress-/));
+ok(linkOf(/bed-/) === "./#recovery", "wind down -> Recovery (sleep)", linkOf(/bed-/));
+ok(linkOf(/weeklySummary/) === "./#training", "Monday recap -> Progress", linkOf(/weeklySummary/));
+ok(linkOf(/tag: "test"/) === "./#go=set-notif", "test notification -> Settings > Notifications", linkOf(/tag: "test"/));
+const morning = member.filter(c => /morning-/.test(c.text)).map(c => c.text);
+ok(morning.length >= 2 && morning.every(t => /readiness|m\.title/.test(t) ? /url: "\.\/#recovery"/.test(t) || /check in/.test(t) : true)
+  && /Tap to check in\.", tag: "morning-" \+ L\.date, url: "\.\/#checkin"/.test(w), "morning: readiness in -> Recovery, check-in asks -> the check-in");
+
+// 2. the service worker
+const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+async function click(client){
+  const ctx = {self: {addEventListener: (k, f) => { ctx["on" + k] = f; }, location: {href: "https://app.test/sw.js"}, registration: {}, skipWaiting(){},
+    clients: {matchAll: () => Promise.resolve([client]), openWindow: () => Promise.resolve()}}, caches: {}, fetch(){}, URL, Promise, setTimeout, clearTimeout};
+  vm.runInNewContext(sw, ctx); let wait; ctx.onnotificationclick({notification: {close(){}, data: {url: "./#go=set-notif"}}, waitUntil: p => { wait = p; }});
+  await wait; await new Promise(r => setTimeout(r, 10)); return client.sent; }
+const mk = nav => { const c = {sent: [], focus(){ return Promise.resolve(c); }, postMessage(m){ c.sent.push(m); }}; if (nav) c.navigate = nav; return c; };
+let sent = await click(mk(null));
+ok(sent.length === 1 && sent[0].hy === "open" && sent[0].url === "https://app.test/#go=set-notif", "no navigate (iOS): the app is told the link", sent);
+sent = await click(mk(() => Promise.reject(new Error("no"))));
+ok(sent.length === 1, "navigate refused: the app is told the link", sent);
+sent = await click(mk(u => Promise.resolve({url: u})));
+ok(sent.length === 0, "navigate worked: nothing extra sent", sent);
+
+// 3. the app
+const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".woff2": "font/woff2"};
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html"; const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); return r.end(); }
+  r.writeHead(200, {"Content-Type": TYPES[path.extname(f)] || "application/octet-stream"}); fs.createReadStream(f).pipe(r); });
+const PORT = 8345; await new Promise(r => srv.listen(PORT, r));
+const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const profile = {name: "Casey", goal: "half", start: day(-9), raceDate: day(70), weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, lifts: 2, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
+const b = await chromium.launch(), errs = [];
+async function open(hash){
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(); p.on("pageerror", e => errs.push(String(e)));
+  await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+  await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => new URL(r.request().url()).pathname === "/api/me"
+    ? r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], health: [], ai: {on: true, asked: true, needs: false, available: true}, strava: {available: true, connected: false}}})
+    : r.fulfill({json: {}}));
+  await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); });
+  await p.goto(`http://localhost:${PORT}/index.html${hash}`); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await p.waitForTimeout(900);
+  return {p, ctx}; }
+const where = p => p.evaluate(() => { const h = document.querySelector("#app .scrbar h1"), s = document.querySelector('.segsw [aria-selected="true"]'), cur = document.querySelector("#tabbar [aria-current]");
+  const ci = document.querySelector(".card.ci") || document.getElementById("d-ready"), r = ci && ci.getBoundingClientRect();
+  return {screen: h ? h.textContent : null, seg: s ? s.textContent : null, tab: cur ? cur.dataset.tab : null, hash: location.hash, ciInView: !!r && r.top < innerHeight && r.bottom > 0}; });
+let {p, ctx} = await open("#go=set-notif"); let at = await where(p);
+ok(at.screen === "Notifications", "cold open #go=set-notif: Settings > Notifications", at);
+await p.evaluate(() => { location.hash = "#recovery"; }); await p.waitForTimeout(700); at = await where(p);
+ok(!at.screen && at.seg === "Recovery", "app open on a screen, #recovery: the Recovery tab", at);
+await p.evaluate(() => { location.hash = "#training"; }); await p.waitForTimeout(700); at = await where(p);
+ok(!at.screen && at.seg === "Progress", "#training: Progress", at);
+await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", {data: {hy: "open", url: location.origin + "/index.html#go=set-notif"}}))); await p.waitForTimeout(700); at = await where(p);
+ok(at.screen === "Notifications", "a link passed on by the service worker opens (iOS)", at);
+await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", {data: {hy: "open", url: location.origin + "/index.html#checkin"}}))); await p.waitForTimeout(900); at = await where(p);
+ok(!at.screen && at.tab === "today" && at.ciInView, "#checkin from a screen: Today, with the check-in on screen", at);
+await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", {data: {hy: "open", url: "javascript:alert(1)"}}))); await p.waitForTimeout(300);
+await p.evaluate(() => { location.hash = "#go=delete-account"; }); await p.waitForTimeout(500); at = await where(p);
+ok(!at.screen, "a link to a screen not on the list opens nothing", at);
+await ctx.close();
+({p, ctx} = await open("#checkin")); at = await where(p);
+ok(at.tab === "today" && at.ciInView && at.hash === "#today", "cold open #checkin: Today, check-in on screen, address back to #today", at);
+await ctx.close();
+ok(!errs.length, "no page errors", errs);
+await b.close(); srv.close();
+console.log(fails ? fails + " notification-link check(s) failed" : "notification links: all checks pass"); process.exit(fails ? 1 : 0);
