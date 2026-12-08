@@ -76,6 +76,9 @@ try {
   ok(r.checked_off === 1, "checked off in the app (" + r.checked_off + ")");
   ok(r.trained === 3, "trained = check-off OR synced workout since joining; a run from BEFORE joining (Strava history) does not count (" + r.trained + ")");
   ok(r.trained_7d === 2, "trained in the last 7 days leaves out the 20-day-old run (" + r.trained_7d + ")");
+  const tc = sql("SELECT workouts_7d, synced_7d FROM funnel_daily")[0] || {};   // Dec 7: the one true workout count (api/trained.mjs)
+  ok(tc.workouts_7d === 2, "workouts_7d = training days in the last 7 days (Checked's check-off, Synced's run); the 9- and 20-day-old runs and the owner and test account are left out (" + tc.workouts_7d + ")");
+  ok(tc.synced_7d === '{"strava":{"members":1,"workouts":1}}', "synced_7d = workouts that came from a linked device in the last 7 days, counts only (" + tc.synced_7d + ")");
   ok(r.returned === 3, "returned = activity on a later day than sign-up: the check-off and the synced run, not the run from before joining (" + r.returned + ")");
   ok(r.via_invite === 1 && r.referrers === 1, "joined through an invite and members who brought someone (" + r.via_invite + ", " + r.referrers + ")");
   const a72 = sql("SELECT act72_eligible, act72 FROM funnel_daily")[0] || {};
