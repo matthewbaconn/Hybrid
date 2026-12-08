@@ -1427,11 +1427,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .dthree{display:grid;grid-template-columns:1fr 1fr 1.2fr;padding:0 16px 16px}
 .tdy .dstat{padding-left:14px;position:relative}
 .tdy .dstat:first-child{padding-left:0}
-.tdy button.dstat{background:none;border:0;margin:0;padding-top:0;padding-bottom:0;padding-right:0;min-height:44px;text-align:left;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:8px}
-.tdy button.dstat:active{opacity:.6}
-.tdy button.dstat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tdy .dstat + .dstat:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:.5px;background:var(--d-sep)}
-.tdy .dstat .v,.tdy .dstat .l{display:block}
 .tdy .dstat .v{font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
 .tdy .dstat .v small{font-size:13px;font-weight:500;color:var(--d-t2);letter-spacing:0}
 .tdy .dstat .up{display:inline-block;vertical-align:1px;margin-left:3px;color:var(--d-t2)}
@@ -2690,12 +2686,9 @@ function readyRing(score, tone, lv){
   const r = 28, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, score)) / 100;
   return '<svg class="rring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="rr-bg dtrack"/><circle cx="32" cy="32" r="' + r + '" class="rr-fg dfill l' + lv + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
 }
-function readyStat(label, val, unit, cmp, norm, up, st, key){   // key: sleep / hrv / rhr, a tap opens that chart on Recovery   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers; st: a status (g/o/w/b) that overrides the colour
-  // Dec 7 (Matthew: "you should be able to tap sleep, HRV, resting hr, and that should show you the stats"): each number
-  // is a button that opens Recovery on its own chart (last 14 or 30 days, average, lowest, highest, your normal)
-  const tag = key ? 'button' : 'div', say = label + ' ' + val + (unit ? ' ' + unit : '') + (norm ? ', your normal ' + norm : '') + (key ? '. Show the last 14 days' : '');
-  return '<' + tag + (key ? ' type="button" data-act="rstat" data-k="' + key + '"' : '') + ' class="dstat ' + (st ? 'st-' + st : cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '"' : '') + (norm || key ? ' aria-label="' + say + '"' : '') + '><span class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
-    (cmp && up !== "none" ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</span><span class="l">' + label + '</span></' + tag + '>';
+function readyStat(label, val, unit, cmp, norm, up, st){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers; st: a status (g/o/w/b) that overrides the colour
+  return '<div class="dstat ' + (st ? 'st-' + st : cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
+    (cmp && up !== "none" ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
 }
 /* Status colour, one meaning everywhere (Dec 5, Matthew: "add slight color throughout the app so it can signify if it's
    good or not"): g good, o ok, w warn, b bad, drawn from --st-good / --st-ok / --st-warn / --st-bad. Colour is the judgement;
@@ -2727,10 +2720,10 @@ function readyCard2(r, sg, fromGarmin, mn){
   /* sleep: against your own normal (the last 14 nights, at least 3 of them), colour and arrow from the same comparison;
      without a normal yet, plain hours (7+ good, under 6 short) and no arrow */
   const slA = sleepNormal(), slS = sleepSt(sg.sleep_h, slA).k;   // colour: the same sleep judgement as the rings on Today
-  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA, slS, "sleep")
-      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none", slS, "sleep")) : '',
-    sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA, "", "hrv") : '',
-    sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA, "", "rhr") : ''].filter(Boolean).join('');
+  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA, slS)
+      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none", slS)) : '',
+    sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA) : '',
+    sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA) : ''].filter(Boolean).join('');
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
     '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone, r.level) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p></div></div>' +
     (stats ? '<div class="dthree">' + stats + '</div>' : '<p class="dp dsub" style="padding-top:0">Waiting for last night\'s watch numbers.</p>') +
@@ -7934,8 +7927,6 @@ document.addEventListener("click", ev => {
   }
   if (act === "wxset"){ wxState = "pick"; wxErr = ""; go("weather"); return; }
   if (act === "pwk" || act === "tcp"){ tcPick(a); return; }
-  if (act === "rstat"){ scr = null; actSel = null; recM = a.dataset.k; tab = "recovery"; render();   // Today's Readiness numbers open their chart
-    const el = document.querySelector(".rtrend"); window.scrollTo(0, el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - 96) : 0); return; }
   if (act === "recm"){ recM = a.dataset.k; render(); return; }
   if (act === "recn"){ recN = +a.dataset.n === 30 ? 30 : 14; render(); return; }
   if (act === "progm"){ progM = a.dataset.k; render(); return; }
