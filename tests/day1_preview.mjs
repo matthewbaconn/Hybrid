@@ -33,8 +33,8 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
 const tomorrow = new Date(Date.now() + 864e5), dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 try {
   let {ctx, p, calls} = await open("/index.html?src=ig_bio");
-  t(await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="next"]').count() === 1 && await p.locator('.welcome [data-act="authsignup"]').count() === 1,
-    "welcome: 'See my Day 1 first' added; Build my free plan, Create account and Log in are still there");
+  t(await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="authlogin"]').count() === 1 && await p.locator('.welcome .btn.primary').count() === 1,
+    "welcome (Dec 8): one primary button to the Day 1 screen, plus Log in");
   await shot(p, "after-1-welcome-phone");
   await p.click('[data-act="d1"]');
   t(await p.locator('.d1 [data-act="d1show"]').isDisabled(), "the Show button waits until goal, lifting days and long-run day are all picked");
@@ -46,12 +46,12 @@ try {
   await shot(p, "after-2-ask-phone");
   await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
   const day = await p.innerText(".d1day");
-  t(/Day 1/.test(day) && /Tomorrow/.test(day) && day.includes(dayNames[tomorrow.getDay()]) || /Day 1/.test(day) && !/Tomorrow/.test(day), "Day 1 card names the day (" + day.split("\n").slice(0, 2).join(" | ") + ")");
+  t(/Tomorrow/.test(day) && day.includes(dayNames[tomorrow.getDay()]) || /Today/.test(day), "Day 1 card names the day (" + day.split("\n").slice(0, 2).join(" | ") + ")");
   t(await p.locator(".d1day h3").count() >= 1 && await p.locator(".d1day .d1steps li").count() >= 1, "Day 1 shows the workout and its steps (an easy run has just one step)");
-  t(await p.locator("#a-preview li").count() === 7 && /3 lifting days/.test(await p.innerText("#a-preview")), "the rest of the first week is shown, with their 3 lifting days");
+  t(await p.locator("#a-preview li").count() === 7 && /3 lifting days/.test(await p.innerText(".d1 .obh")), "the rest of the first week is shown, with their 3 lifting days");
   const btn = (await p.innerText('[data-act="d1save"]')).trim();
   t(btn === "Save my plan, free for life", "button reads 'Save my plan, free for life' when the live count has spots (" + btn + ")");
-  t(/80 spots left/.test(await p.innerText(".d1")), "it shows the live Founding count from the server (80)");
+  t(/80 left/.test(await p.innerText(".d1")), "it shows the live Founding count from the server (80)");
   t(!calls.some(c => /POST \/api\/(signup|login)|PUT \/api\/profile/.test(c)), "seeing Day 1 sends nothing and makes no account");
   await shot(p, "after-3-day1-phone");
   await p.click('[data-act="d1back"]'); await p.waitForSelector('[data-act="d1show"]');
@@ -109,7 +109,7 @@ try {
     "saving Get fitter + Lose weight saves goal everyday + bodyGoal lose, no race (" + JSON.stringify(savedProfile && {g: savedProfile.goal, b: savedProfile.bodyGoal}) + ")");
   await ctx.close();
   // the welcome chips pre-select it: Lose weight -> Get fitter + Lose weight, Get fitter -> Get fitter + Maintain and get fitter
-  for (const [chip, v, lbl] of [["lose", "fit-lose", "Lose weight"], ["fitter", "fit-maintain", "Maintain and get fitter"]]){
+  for (const [chip, v, lbl] of [["lose", "fit-lose", "Lose weight"]]){
     ({ctx, p} = await open("/index.html?fr=current"));
     await p.click('.welcome [data-act="intent"][data-v="' + chip + '"]');
     t((await p.innerText(".wi-hint")).includes(lbl), "welcome '" + chip + "' chip hint names " + lbl);

@@ -639,11 +639,11 @@ input::placeholder{color:var(--muted);opacity:.8}
 .gbox .btn{margin-top:8px}
 .gsaid{margin-top:12px;padding:12px 14px;border-radius:8px;background:color-mix(in srgb,var(--easy) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--easy) 30%,transparent)}
 .gsaid ul{margin:6px 0 0;padding-left:18px}.gsaid li{margin:2px 0}.gsaid .hint{margin:8px 0 0}
-.gor{margin-top:18px}
+.gor{margin-top:18px}.gbox summary{cursor:pointer;color:var(--accent-2);font-size:14px;font-weight:600;list-style:none;padding:4px 0}.gbox summary::-webkit-details-marker{display:none}.gbox[open] summary{margin-bottom:8px}
 .wkgrid{display:grid;gap:6px}.wkd{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:center}.wkd b{color:var(--muted);font-weight:700}
 .wkd .opt span{width:100%;justify-content:center;box-sizing:border-box}
-.wkd .wk-r input:checked + span{background:color-mix(in srgb,var(--easy) 16%,transparent);border-color:var(--easy);color:var(--ink)}
-.wkd .wk-l input:checked + span{background:color-mix(in srgb,var(--lift) 16%,transparent);border-color:var(--lift);color:var(--ink)}
+.wkd .wk-r input:checked + span,.wkd .wk-l input:checked + span{background:var(--accent-soft);border-color:var(--accent-2);color:#F3C9CA}
+.wkd input:checked + span::before{content:"";width:12px;height:7px;margin:-3px 8px 0 0;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg);flex:none}
 .wktips{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:4px}
 .err{color:var(--crit);font-size:13.5px;min-height:1em}
 .nav{display:flex;gap:10px}
@@ -997,6 +997,24 @@ button:active,.opt input:active + span{transform:scale(.96)}
 @keyframes wi-bolt{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.wi-run .wi,.top:has(+ .wi-run) .mark path{animation:none}.wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:1}.wi-chip{transition:none}}
 @media (hover:hover) and (pointer:fine){.welcome .btn.go:hover:not(:disabled){background:#A52F35}}
+/* Onboarding (Dec 8, Matthew: "simpler to navigate ... match the app's aesthetic"): the welcome pick allows run AND lift, one
+   Continue, and the result and save screens share one centred heading block (.obh). Selected = the app's own red-soft style. */
+.wi-chip[aria-pressed="true"]{background:var(--accent-soft);color:#F3C9CA;box-shadow:inset 0 0 0 1.5px var(--accent-2)}
+.wi-pre small{font-size:13px;color:var(--muted);opacity:.8;margin-left:6px}
+.pwrap{position:relative}.pwrap input{width:100%;padding-right:68px}.pwshow{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 13.5px var(--f-body);cursor:pointer}.pwshow:focus-visible{outline:2px solid var(--ink)}
+.welcome .wo-nav{margin-top:26px;gap:4px}.welcome .wo-nav .btn.go{margin-bottom:6px}
+.fline{margin:0 0 16px;text-align:center;font-size:13.5px;color:var(--muted);line-height:1.5}.fline b{color:var(--ink);font-weight:600}.fline span{color:var(--accent-2);font-weight:600;white-space:nowrap}
+.obh{display:grid;gap:8px;justify-items:center;text-align:center}.obh .sec-t{margin:0}.obh .lead,.obh p{margin:0;max-width:34ch;color:var(--muted);font-size:15px;line-height:1.45}
+.ob .q > .ql{display:block;margin-bottom:8px}.ob .ql2{margin-top:12px}
+.ob .nav{margin-top:4px}.ob .oblink{justify-self:center;color:var(--muted)}
+.obsave{display:grid;gap:6px;margin-top:2px}.obsave .linkbtn{justify-self:center;color:var(--muted)}
+.obnote{margin:0;text-align:center;font-size:13.5px;color:var(--muted)}
+.d1day .card-h .lbl{text-transform:none;letter-spacing:0;font-size:13px}
+.pvd{border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.pvd>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;font-size:14px;color:var(--ink)}
+.pvd>summary::-webkit-details-marker{display:none}.pvd>summary span{color:var(--muted);font-size:13px;white-space:nowrap}
+.pvd[open]>summary span{display:none}.pvd .pvw{border:0;border-top:1px solid var(--line);border-radius:0 0 16px 16px;background:none}
+.obf .fline{margin:2px 0 0}.obf .ob-foot{text-align:center;font-size:13px;color:var(--muted);margin:0}
 /* Connects to: a muted label, then the bare white logos at one height on their own centred row (they wrap as whole logos, centred, at 360px).
    mix-blend-mode: screen drops Garmin's own black field on the dark page. */
 .setup>.ww{margin:6px 0 14px}
@@ -5804,27 +5822,38 @@ function optList(name, items, cur, type){ return '<div class="opts' + (name === 
    again clears it. */
 const INTENTS = [["run", "Run"], ["tri", "Triathlon"], ["bike", "Cycling"], ["swim", "Swimming"], ["hyrox", "HYROX"], ["strength", "Build strength"], ["fitter", "Get fitter"], ["lose", "Lose weight"], ["other", "Something else"]];
 const INTENT_SPORT = {run: "run", tri: "tri", bike: "bike", swim: "swim", hyrox: "hyrox", strength: "lift", other: "other"};
+/* Welcome pick (Dec 8; Matthew: "what if someone wants to lift and run ... make this a little simpler", then picked option A of
+   three): tap every sport you do, so run plus lift is two taps. st.picks holds the taps; intentApply turns them into the next step's answers. */
+const PICK_A = [["run", "Running"], ["strength", "Strength"], ["hyrox", "HYROX"], ["bike", "Cycling"], ["swim", "Swimming"], ["tri", "Triathlon"], ["lose", "Lose weight"], ["other", "Something else"]];
+const CARDIO_ORDER = ["hyrox", "tri", "run", "bike", "swim", "other"], CARDIO_NAME = {run: "Running", hyrox: "HYROX", bike: "Cycling", swim: "Swimming", tri: "Triathlon", other: "Your sport"};
+function pickInfo(st){
+  const ps = st.picks || (st.intent ? [st.intent] : []), cardio = CARDIO_ORDER.find(x => ps.includes(x)) || null;
+  const lift = ps.includes("strength"), lose = ps.includes("lose"), fit = ps.includes("fitter");
+  const lifts = lift ? (cardio ? 2 : 3) : cardio ? 0 : null;
+  return {ps, cardio, lift, lose, fit, lifts, any: ps.length > 0};
+}
+function pickSummary(st){
+  const k = pickInfo(st); if (!k.any) return "";
+  const c = k.cardio && CARDIO_NAME[k.cardio], n = k.lifts, days = n ? n + ' lifting day' + (n === 1 ? '' : 's') + ' a week' : '';
+  if (c && k.lift) return '<b>' + c + ' and strength</b> in one week, planned around each other.';
+  if (c) return '<b>' + c + '</b>. You can add lifting days on the next screen.';
+  if (k.lose) return '<b>Lose weight</b>: strength and cardio built for losing fat.';
+  if (k.lift) return '<b>Strength</b>, with easy cardio for your heart.';
+  return "";
+}
 /* The chip pre-selects only an exact match on the step it opens, never advances, and never overwrites an answer the visitor
    picked themselves (it changes a field only while it is still empty or still holds what an earlier chip put there). The first-run
    split, its step names and its counts are untouched. */
 function intentApply(st){
-  const it = st.intent || null, was = st.intentSet || (st.intentSet = {});
-  // "current" variant, Day 1 screen: Get fitter and Lose weight pick Get fitter with "Maintain and get fitter" / "Lose weight" (D1_FIT);
-  // the others leave it unset and a sport chip (Run, Triathlon, Cycling, Swimming, HYROX) picks that sport, with HYROX's one distance
-  const g = it === "fitter" ? "fit-maintain" : it === "lose" ? "fit-lose" : it === "hyrox" ? "hyrox" : null, gs = g ? sportOfGoal(g) : INTENT_SPORT[it] && it !== "strength" ? INTENT_SPORT[it] : null;
-  if (!st.fr){ if (!st.d1) st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)};
-    const key = st.d1.goal + "|" + (st.d1.sport || null), wk = was.d1 === undefined ? null : was.d1;
-    if ((st.d1.goal == null && st.d1.sport == null) || key === wk){ st.d1.goal = g; st.d1.sport = g === "hyrox" ? "hyrox" : gs; was.d1 = st.d1.goal + "|" + (st.d1.sport || null); } }
-  // "week" variant, first-week screen: Build strength is Lifting; Run and HYROX are A race (and HYROX's own distance, if it has one)
-  if (st.fr){ const f = st.fr, s = INTENT_SPORT[it] || null;
-    if (f.sport == null || f.sport === was.fr){
-      if (f.sport !== s){ f.sport = s; f.kind = s ? (s === "lift" ? "lift" : s === "other" ? "other" : "race") : null; f.body = null; f.dist = s === "hyrox" ? "hyrox" : null; }
-      was.fr = s; } }
-  // full plan questions (goal): HYROX, Lose weight and Get fitter ("Maintain and get fitter") have their own answer there
-  const pg = it === "hyrox" ? {goal: "hyrox"} : it === "lose" ? {goal: "everyday", bodyGoal: "lose"} : it === "fitter" ? {goal: "everyday", bodyGoal: "maintain"} : null;
-  const cur = {goal: st.p.goal, bodyGoal: st.p.goal === "everyday" ? st.p.bodyGoal || "maintain" : null}, same = (x, y) => x && y && x.goal === y.goal && (x.bodyGoal || null) === (y.bodyGoal || null);
-  if (!was.p0) was.p0 = cur;
-  if (same(cur, was.p || was.p0)){ const nv = pg || was.p0; st.p.goal = nv.goal; if (nv.bodyGoal) st.p.bodyGoal = nv.bodyGoal; was.p = pg; }
+  const k = pickInfo(st); if (!k.any) return;
+  if (!st.fr && (!st.d1 || !st.d1Touched)){
+    const g = k.cardio === "hyrox" ? "hyrox" : k.cardio === "run" ? "fitness" : k.cardio && SPORT_DISTS[k.cardio] ? SPORT_DISTS[k.cardio][0][0] : k.cardio ? null : k.lose ? "fit-lose" : k.lift ? "fit-gain" : k.fit ? "fit-maintain" : null;
+    st.d1 = Object.assign(st.d1 || {date: addDays(TODAY, 84), longDay: null}, {goal: g, sport: k.cardio || (g ? "fit" : null), lifts: k.lifts}); }
+  if (st.fr && st.fr.sport == null){ const f = st.fr, sp = k.cardio || (k.lift || k.lose ? "lift" : null);
+    f.sport = sp; f.kind = sp ? (sp === "lift" ? "lift" : sp === "other" ? "other" : "race") : null; f.dist = sp === "hyrox" ? "hyrox" : null; if (sp === "lift") f.body = k.lose ? "lose" : null; }
+  if (!st.pTouched){ const p = st.p;
+    if (k.cardio === "hyrox") p.goal = "hyrox"; else if (!k.cardio && (k.lose || k.lift || k.fit)){ p.goal = "everyday"; p.bodyGoal = k.lose ? "lose" : k.lift ? "gain" : "maintain"; }
+    if (k.lifts != null) p.lifts = k.lifts; }
 }
 /* The hint under the chips names only what the next screen really has pre-selected for this chip, worked out by running
    intentApply on a copy, so it can't drift from it. Next screen = the one the main button opens: the Day 1 screen (or the first-week
@@ -5875,18 +5904,20 @@ function renderSetup(){
     /* Quick start intro (Dec 5, approved mockup "3 Quick start"). Every data-act and button label below is unchanged; the chips are
        optional and only pre-select an exact match on the next step (intentApply). Entrance: introMode(). */
     const im = introMode(), run = typeof im === "number", el = run ? ' style="--el:' + Math.round(im) + 'ms"' : '', d = ms => ' style="--d:' + ms + 'ms"';
-    const hint = intentHint(st), hd = header();
+    const hint = pickSummary(st), hd = header(), ps = (st.picks || []), signedOut = API && mode !== "account";
+    const chip = (k, v, l, on, i) => '<button type="button" class="wi-chip wi" data-act="intent" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '"' + d(360 + i * 50) + '>' + l + '</button>';
+    let pick = "";
+    pick = '<span class="wi-pre wi" id="wi-pre"' + d(300) + '>What do you train? <small>Pick all that apply</small></span><div class="wi-chips" role="group" aria-labelledby="wi-pre">' + PICK_A.map(([v, l], i) => chip("a", v, l, ps.includes(v), i)).join("") + '</div>';
     return (run ? hd.replace('<header class="top"', '<header class="top"' + el) : hd) + '<section class="setup view welcome' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '>' +
-      '<h1 class="wi"' + d(100) + '>Your coach for getting fitter.</h1>' +
-      '<p class="lead wi"' + d(200) + '>Strength, cardio, running or your next race. A plan that adapts to how you recover.</p>' +
-      '<div class="wi-pick"><span class="wi-pre wi" id="wi-pre"' + d(300) + '>I\'m here for</span><div class="wi-chips" role="group" aria-labelledby="wi-pre">' +
-      INTENTS.map(([v, l], i) => '<button type="button" class="wi-chip wi" data-act="intent" data-v="' + v + '" aria-pressed="' + (st.intent === v ? "true" : "false") + '"' + d(360 + i * 60) + '>' + l + '</button>').join("") + '</div>' +
-      '<p class="wi-hint" aria-live="polite">' + (hint ? 'We\'ll start you on <b>' + esc(hint) + '</b>.' : '') + '</p></div>' +
-      '<div class="nav" style="flex-direction:column">' + (API && mode !== "account"
-        ? '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(800) + '>See my Day 1 first</button><button class="btn block ghost wi rise" type="button" data-act="next"' + d(870) + '>Build my free plan</button><div class="wel-links wi rise"' + d(940) + '><button class="linkbtn" type="button" data-act="authsignup">Create a free account</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
-        : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button>') +
-      '<button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(1010) + '>Look around with a sample runner</button></div>' +
-      '<div class="wi-foot"><div class="wi"' + d(1150) + '>' + (mode !== "account" ? foundBanner() : '') + '</div>' + worksWith() + '</div></section>';
+      '<h1 class="wi"' + d(100) + '>Training and food, in one plan.</h1>' +
+      '<p class="lead wi"' + d(200) + '>Running, strength or both. It adapts to how you sleep and recover.</p>' +
+      '<div class="wi-pick">' + pick + '<p class="wi-hint" aria-live="polite">' + hint + '</p></div>' +
+      '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
+        ? (pendingProf   // they built a plan, then left before saving it: saving it comes first
+          ? '<button class="btn primary block go wi rise" type="button" data-act="authsignup" data-save="1"' + d(800) + '>Save my plan</button><div class="wel-links wi rise"' + d(870) + '><button class="linkbtn" type="button" data-act="d1">Start a new plan</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
+          : '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(800) + '>Continue</button><div class="wel-links wi rise"' + d(870) + '><button class="linkbtn" type="button" data-act="authlogin">Log in</button><button class="linkbtn" type="button" data-act="sample">See a sample plan</button></div>')
+        : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(870) + '>See a sample plan</button>') + '</div>' +
+      '<div class="wi-foot"><div class="wi"' + d(1000) + '>' + (mode !== "account" ? foundLine() : '') + '</div>' + worksWith() + '</div></section>';
   }
   if (st.step === -2) return st.fr ? renderFrDays(st) : renderD1Ask(st);
   if (st.step === -3) return st.fr ? renderFrWeek(st) : renderD1Show(st);
@@ -5895,8 +5926,8 @@ function renderSetup(){
   let body = "";
   if (st.step === 0){
     const cg = p.goal === "everyday" ? "fit-" + (p.bodyGoal || "maintain") : p.goal, noRace = p.goal === "fitness" || p.goal === "everyday";
-    body = '<h2 class="sec-t">What\'s your goal?</h2>' + goalBox(st) +
-      '<div class="q"><label for="s-name">First name</label><input id="s-name" autocomplete="given-name" maxlength="30" placeholder="Optional" value="' + esc(p.name) + '"></div>' +
+    body = '<h2 class="sec-t">What\'s your goal?</h2>' +
+      '<div class="q"><label for="s-name">First name <small>Optional</small></label><input id="s-name" autocomplete="given-name" maxlength="30" value="' + esc(p.name) + '"></div>' + goalBox(st) +
       '<div class="q"><span class="ql">Get fitter and healthier</span><p class="hint">No race needed. Strength and cardio you can do from home or the gym.</p>' + optList("goal", [["fit-lose","Lose weight"],["fit-maintain","Maintain and get fitter"],["fit-gain","Gain weight and muscle"]], cg) + '</div>' +
       '<div class="q"><span class="ql">Running</span>' + optList("goal", [["5k","5K"],["10k","10K"],["half","Half marathon"],["marathon","Marathon"],["50k","50K trail / ultra"],["fitness","Run fitter, no race"]], cg) + '</div>' +
       '<div class="q"><span class="ql">HYROX and triathlon</span>' + optList("goal", [["hyrox","HYROX"],["tri_sprint","Sprint tri"],["tri_olympic","Olympic tri"],["tri_half","70.3"],["tri_full","140.6 (full)"]], cg) + '</div>' +
@@ -5961,12 +5992,12 @@ function renderSetup(){
    pick is the same setting as Settings > Units: it switches every screen at once, and typed numbers are kept in miles. */
 function unitsAsk(){ return '<div class="q" id="s-units"><span class="ql">Miles or kilometers?</span>' + optList("unitsPick", [["imperial", "Miles"], ["metric", "Kilometers"]], units()) + '<p class="hint" style="margin-top:0">Also sets lb or kg and °F or °C. Change it any time in Settings.</p></div>'; }
 function goalBox(st){
-  return '<div class="q gbox"><label for="s-gtext">Tell your coach what you want <small>Optional</small></label>' +
+  return '<details class="q gbox"' + (st.gtext || st.gsaid || st.gmiss ? ' open' : '') + '><summary>Or describe it in your own words</summary><label for="s-gtext" class="sr">Tell your coach what you want</label>' +
     '<textarea id="s-gtext" rows="2" maxlength="200" placeholder="Like &quot;I want to get strong and get faster&quot; or &quot;' + (uM() ? 'run 15 km a week' : 'run 10 miles a week') + ' and lose weight&quot;">' + esc(st.gtext || "") + '</textarea>' +
     '<button class="btn" type="button" data-act="gread">Fill it in</button>' +
     (st.gsaid ? '<div class="gsaid" role="status"><b>Here\'s what I understood</b><ul>' + st.gsaid.map(x => '<li>' + escU(x) + '</li>').join("") + '</ul><p class="hint">It\'s filled in below and on the next steps. Change anything that\'s off.</p></div>'
       : st.gmiss ? '<p class="hint" role="status">I couldn\'t tell from that. Pick a goal below, or try something like "lift 3 days and run ' + (uM() ? '25 km' : '15 miles') + ' a week".</p>' : '') +
-    '</div><p class="ql gor">Or pick a goal yourself</p>';
+    '</details>';
 }
 function applyGoalText(){
   const st = setup, p = st.p, el = document.getElementById("s-gtext"), ne = document.getElementById("s-name"), txt = el ? el.value.trim().slice(0, 200) : "";
@@ -6139,16 +6170,16 @@ function renderD1Ask(st){
   if (st.d1 && st.d1.longDay == null) st.d1.longDay = 6;
   const d = st.d1 || (st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)}), race = d.goal && !d1NoRace(d), ok = (d.goal || d.sport === "other") && d.lifts != null && d.longDay != null;
   const sp = d.sport || (d.sport = sportOfGoal(d.goal)), dl = d1Dists(sp), ldl = longDayLabel(sp === "hyrox" ? "run" : sp);
-  return header() + '<section class="setup view d1"><h2 class="sec-t">See your Day 1 before you sign up</h2><p class="lead">A few taps. You get tomorrow\'s workout and your first week, built the same way as a member\'s plan.</p>' +
-    '<div class="q"><span class="ql">1. Your goal</span><div class="opts" role="group" aria-label="Your goal">' + D1_SPORTS.map(([v, l]) => d1Chip("sport", v, l, sp === v)).join("") + '</div>' +
+  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Set up your first week</h2><p class="lead">A few quick answers, then you see tomorrow\'s workout and your whole week.</p></div>' +
+    '<div class="q"><span class="ql">Goal</span><div class="opts" role="group" aria-label="Your goal">' + D1_SPORTS.map(([v, l]) => d1Chip("sport", v, l, sp === v)).join("") + '</div>' +
     (sp === "other" ? otherInput("d1-other", d.other) : '') +
-    (dl ? '<p class="hint" style="margin:6px 0 -2px">' + (sp === "fit" ? "Focus" : "Distance") + '</p><div class="opts" role="group" aria-label="' + (sp === "fit" ? "Focus" : sp === "run" ? "Race distance" : "Event distance") + '">' + dl.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' : '') +
+    (dl ? '<span class="ql ql2">' + (sp === "fit" ? "Focus" : "Distance") + '</span><div class="opts" role="group" aria-label="' + (sp === "fit" ? "Focus" : sp === "run" ? "Race distance" : "Event distance") + '">' + dl.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' : '') +
     (race ? '<div class="q d1date"><label for="d1-date">Race date</label><input id="d1-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') + '</div>' +
-    '<div class="q"><span class="ql">2. Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>' +
-    (!d1Long(sp) ? '' : '<div class="q"><span class="ql">3. Your ' + ldl.toLowerCase().replace(/ day$/, "") + ' day <small>Optional</small></span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>') +
+    '<div class="q"><span class="ql">Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>' +
+    (!d1Long(sp) ? '' : '<div class="q"><span class="ql">' + ldl + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>') +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
-    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>Show my Day 1</button></div>' +
-    '<button class="linkbtn" type="button" data-act="d1full" style="justify-self:center">Skip, answer the full plan questions</button></section>';
+    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>Show my week</button></div>' +
+    '<button class="linkbtn oblink" type="button" data-act="d1full">Answer the full questions instead</button></section>';
 }
 function renderD1Show(st){
   const prof = d1Profile(st.d1);
@@ -6157,7 +6188,7 @@ function renderD1Show(st){
     const pl = buildPlan(prof), tm = addDays(TODAY, 1);
     outer: for (const w of pl.weeks) for (const d of (w.days || [])) if (d.date >= tm && (d.sessions || []).length){
       const lbl = d.date === tm ? "Tomorrow, " + DAYF[dow(d.date)] : DAYF[dow(d.date)] + ", " + fmtD(d.date);
-      day1 = '<section class="card d1day" aria-label="Your Day 1"><div class="card-h"><span class="lbl">Day 1 · ' + esc(lbl) + '</span></div>' + d.sessions.map(x => {
+      day1 = '<section class="card d1day" aria-label="Your Day 1"><div class="card-h"><span class="lbl">' + esc(lbl) + '</span></div>' + d.sessions.map(x => {
         const steps = (x.steps || []).slice(0, 6).map(sp => '<li>' + esc(String(Array.isArray(sp) ? sp[0] : sp)) + '</li>').join("");
         return '<h3>' + escU(String(x.title || "")) + '</h3>' + (steps ? '<ul class="d1steps">' + steps + '</ul>' : '');
       }).join("") + '</section>';
@@ -6165,15 +6196,24 @@ function renderD1Show(st){
     }
   } catch(e){}
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
-  return header() + '<section class="setup view d1"><h2 class="sec-t">Here\'s your Day 1</h2>' + day1 + previewWeek(prof) +
-    '<p class="hint">' + (["run", "hyrox"].includes(st.d1.sport) && prof.goal !== "everyday" ? 'Starts from ' + uD(15, 0) + ' a week and a ' + uD(6, 0) + ' long run. ' : '') + 'Change anything after you save it.</p>' + foundBanner() +
-    '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
-    '<button class="linkbtn" type="button" data-act="d1back" style="justify-self:center">Change my answers</button></section>';
+  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Your first week</h2><p>' + esc(weekLine(prof)) + '</p></div>' + day1 + previewWeek(prof, {title: "The whole week", sub: false}) +
+    '<p class="obnote">' + (["run", "hyrox"].includes(st.d1.sport) && prof.goal !== "everyday" ? 'Starts from ' + uD(15, 0) + ' a week and a ' + uD(6, 0) + ' long run. ' : '') + 'You can change anything after you save it.</p>' +
+    '<div class="obsave">' + foundLine() + '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
+    '<button class="linkbtn" type="button" data-act="d1back">Change my answers</button></div></section>';
 }
 /* Preview your hybrid week (Nov 28 leak audit: 409 visits, the account form was the first thing after the plan steps
    and it only said "Your plan is ready"). The visitor sees their real first week, built from the race goal and lifting
    days they just picked, before typing an email. Nothing is sent or saved; any error just hides the preview. */
-function previewWeek(prof){
+/* one plain line about a plan: its goal, lifting days and distance this week (the same numbers previewWeek shows) */
+function weekLine(prof){
+  try { const pl = buildPlan(prof), w = pl.weeks.find(x => addDays(x.start, 6) >= TODAY) || pl.weeks[0]; if (!w) return "";
+    const goal = prof.goal === "everyday" ? (prof.otherSport ? prof.otherSport + " and strength" : (P_GOAL_LABEL["fit-" + (prof.bodyGoal || "maintain")] || "Get fitter")) : prof.goal && prof.goal !== "fitness" ? HP.raceName(prof) + (prof.raceDate ? " on " + fmtD(prof.raceDate) : "") : "Running, no race";
+    const lifts = (w.days || []).filter(d => (d.sessions || []).some(x => x.type === "lift")).length;
+    return goal + ", " + lifts + " lifting day" + (lifts === 1 ? "" : "s") + (w.miles ? ", " + uD(w.miles) : "") + " this week";
+  } catch(e){ return ""; }
+}
+function previewWeek(prof, o){
+  o = o || {};
   try {
     const pl = buildPlan(prof), w = pl.weeks.find(x => addDays(x.start, 6) >= TODAY) || pl.weeks[0]; if (!w) return "";
     const tone = {lift: "--lift", long: "--long", workout: "--work", race: "--race", swim: "--swim", bike: "--bike", walk: "--walk", hyrox: "--hyrox"};
@@ -6182,8 +6222,9 @@ function previewWeek(prof){
     const rows = (w.days || []).map((d, i) => '<li><b>' + DAYS[i] + '</b><span>' + ((d.sessions || []).length
       ? d.sessions.map(x => '<span class="pvs" style="--tc:var(' + (tone[x.type] || "--muted") + ')">' + escU(String(x.title || "")) + '</span>').join("")
       : '<span class="pvr">Rest</span>') + '</span></li>').join("");
-    return '<section class="pvw" id="a-preview" aria-label="Preview your hybrid week"><h3>Preview your hybrid week</h3>' +
-      '<p class="pvw-sub">' + esc(goal) + ' · ' + lifts + ' lifting day' + (lifts === 1 ? '' : 's') + (w.miles ? ' · ' + uD(w.miles) : '') + '</p><ol>' + rows + '</ol></section>';
+    const title = o.title || "Your first week";
+    return '<section class="pvw" id="a-preview" aria-label="' + esc(title) + '"><h3>' + esc(title) + '</h3>' +
+      (o.sub === false ? '' : '<p class="pvw-sub">' + esc(goal) + ' · ' + lifts + ' lifting day' + (lifts === 1 ? '' : 's') + (w.miles ? ' · ' + uD(w.miles) : '') + '</p>') + '<ol>' + rows + '</ol></section>';
   } catch(e){ return ""; }
 }
 /* First run: your week (Dec 4, 2026; the "week" variant of the first run). Screen 1 asks the days you can train this week and a goal
@@ -6206,7 +6247,7 @@ function frChip(act, k, v, label, on){ return '<button type="button" class="chip
 function frReady(f){ return f.days.length >= 3 && f.days.length <= 6 && ((f.kind === "race" && f.dist) || (f.kind === "lift" && f.body) || f.kind === "other"); }
 function renderFrDays(st){
   const f = st.fr, ok = frReady(f);
-  return header() + '<section class="setup view d1 fr"><h2 class="sec-t">Plan your first week</h2><p class="lead">Pick the days you can train and what you are working toward. You see your week before you sign up.</p>' +
+  return header() + '<section class="setup view d1 fr ob"><div class="obh"><h2 class="sec-t">Plan your first week</h2><p class="lead">Pick the days you can train and what you\'re working toward. You see your week before you sign up.</p></div>' +
     '<div class="q"><span class="ql">Which days can you train this week?</span><div class="opts days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => frChip("frday", "day", i, x, f.days.includes(i))).join("") + '</div><p class="hint" style="margin-top:0">Pick 3 to 6.</p></div>' +
     '<div class="q"><span class="ql">What are you training for?</span><div class="opts" role="group" aria-label="Your goal">' + FR_SPORTS.map(([v, l]) => frChip("frpick", "sport", v, l, f.sport === v)).join("") + '</div>' +
     (f.kind === "race" ? (SPORT_DISTS[f.sport] ? '<p class="hint" style="margin:6px 0 -2px">Distance</p><div class="opts" role="group" aria-label="' + (f.sport === "run" ? "Race distance" : "Event distance") + '">' + SPORT_DISTS[f.sport].map(([v, l]) => frChip("frpick", "dist", v, l, f.dist === v)).join("") + '</div>' : '') +
@@ -6216,7 +6257,7 @@ function renderFrDays(st){
     '<div class="q"><span class="ql">When do you start?</span><div class="opts" role="group" aria-label="Start day">' + startChoices({}).map(c => frChip("frpick", "startPick", c[0], c[1], frStartPick(f) === c[0])).join("") + '</div></div>' +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
     '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="frshow"' + (ok ? '' : ' disabled') + '>Show my week</button></div>' +
-    '<button class="linkbtn" type="button" data-act="frfull" style="justify-self:center">Skip, answer the full plan questions</button>' +
+    '<button class="linkbtn oblink" type="button" data-act="frfull">Answer the full questions instead</button>' +
     '<button class="linkbtn" type="button" data-act="authlogin" style="justify-self:center;color:var(--muted)">Already have an account? Log in</button></section>';
 }
 /* the 7 days from the start day with a plain line under each hard day */
@@ -6237,15 +6278,15 @@ function renderFrWeek(st){
   try {
     const pl = buildPlan(prof), w = frWeekHtml(pl, prof), race = prof.goal !== "everyday";
     const goal = f.kind === "other" ? (prof.otherSport || "Your sport") + " + strength" : race ? HP.raceName(prof) + " · " + fmtD(prof.raceDate) : "Lifting: " + (FR_BODY.find(x => x[0] === prof.bodyGoal) || ["", ""])[1].toLowerCase();
-    body = (w.first ? '<p class="lead">Your first workout: <b style="color:var(--ink)">' + DAYF[dow(w.first.dt)] + ', ' + esc(w.first.t) + '</b>.</p>' : '') +
+    body = (w.first ? '<p class="lead" style="text-align:center;margin-top:-12px">Your first workout: <b style="color:var(--ink)">' + DAYF[dow(w.first.dt)] + ', ' + esc(w.first.t) + '</b>.</p>' : '') +
       '<section class="pvw" id="a-preview" aria-label="Your first week"><h3>Your first week</h3><p class="pvw-sub">' + esc(goal) + ' · ' + w.lifts + ' lifting day' + (w.lifts === 1 ? '' : 's') + (w.mi ? ' · ' + uD(w.mi) : '') + '</p><ol>' + w.rows + '</ol></section>' +
       (race ? '<div class="q frlong"><span class="ql">' + longDayLabel(f.sport) + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="' + longDayLabel(f.sport) + '">' + f.days.map(i => frChip("frlong", "longDay", i, DAYS[i], prof.longDay === i)).join("") + '</div></div>' : '');   // lifting and own-sport weeks have no long session to place
   } catch(e){ body = '<p class="lead">Your week is ready. Save it to see it.</p>'; }
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
-  return header() + '<section class="setup view d1 fr"><h2 class="sec-t">Here\'s your week</h2>' + body +
-    '<p class="hint">Change anything after you save it.</p>' + foundBanner() +
-    '<button class="btn primary block" type="button" data-act="frsave">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
-    '<button class="linkbtn" type="button" data-act="frback" style="justify-self:center">Change my answers</button></section>';
+  return header() + '<section class="setup view d1 fr ob"><div class="obh"><h2 class="sec-t">Your first week</h2></div>' + body +
+    '<p class="obnote">You can change anything after you save it.</p>' +
+    '<div class="obsave">' + foundLine() + '<button class="btn primary block" type="button" data-act="frsave">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
+    '<button class="linkbtn" type="button" data-act="frback">Change my answers</button></div></section>';
 }
 /* ============ main render ============ */
 function renderAuth(){
@@ -6260,18 +6301,20 @@ function renderAuth(){
     '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button>' +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Cancel</button></form>';
-  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + (up ? worksWith() : '') +
-    (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' + (up ? previewWeek(pendingProf) : '') : '') +
-    (up ? foundBanner() : '') + (up ? '<div class="q"><label for="a-name">First name</label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || "") + '"></div>' : '') +
-    '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
-    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
+  const seen = pendingSetup && (pendingSetup.d1 || pendingSetup.fr);   // they already saw the week on the screen before: fold it away
+  return header() + '<form class="setup view ob obf" id="authform" novalidate><div class="obh"><h2 class="sec-t">' + (a.save && pendingProf && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
+    (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' +
+    (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
+    (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
+    '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
+    (up ? '<div class="q"><label for="a-name">First name <small>Optional</small></label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></div>' : '') +
     (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
     (up ? '' : '<button class="linkbtn" type="button" data-act="authforgot" style="justify-self:center">Forgot your password?</button>') +
     '<button class="linkbtn" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '" style="justify-self:center">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
-    (up ? '<p class="sub" style="text-align:center">Your plan and food log are saved to your account so they follow you to any phone. You can delete your account and everything in it from Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') +
+    (up ? '<p class="ob-foot">Your plan and food log follow you to any phone. Delete them any time in Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Back</button></form>';
 }
 async function submitAuth(){
@@ -6748,7 +6791,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "213";
+const APP_VERSION = "214";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7618,6 +7661,8 @@ const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' 
 /* owner only: everyone who signed up */
 let mem = null, mailv = {}, founding = null, fspots = null;
 /* Founding 100 promo: spots left, shown to people who haven't signed up yet */
+/* Founding 100 as one quiet line (Dec 8) for the onboarding screens; the same count and fetch as foundBanner */
+function foundLine(){ if (!foundBanner()) return ''; return '<p class="fline"><b>Free for life</b> for the first 100 members. <span>' + fspots + ' left</span></p>'; }
 function foundBanner(){
   if (!API || fspots === 0) return '';
   if (fspots == null){ fspots = -1; api("GET", "/api/founding").then(j => { fspots = typeof (j && j.left) === "number" ? j.left : 0; render(); }).catch(() => { fspots = 0; }); return ''; }
@@ -7823,14 +7868,16 @@ document.addEventListener("click", ev => {
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
   if (/^onb/.test(act || "") && onbAct(act, a)) return;   // post-plan onboarding (Dec 7)
-  if (act === "intent" && setup){ const v = a.dataset.v; setup.intent = setup.intent === v ? null : v; introOff = true; render();
-    const c = document.querySelector('.welcome [data-act="intent"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
+  if (act === "intent" && setup){ const st = setup, k = a.dataset.k || "a", v = a.dataset.v; st.picks = st.picks || [];
+    if (k === "a") st.picks = st.picks.includes(v) ? st.picks.filter(x => x !== v) : st.picks.concat(v);
+    st.intent = st.picks[0] || null; st.d1Touched = false; introOff = true; render();
+    const c = document.querySelector('.welcome [data-act="intent"][data-k="' + k + '"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
   if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
   if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
     const k = a.dataset.k, v = a.dataset.v;
     const o = otherVal("d1-other"); if (o != null) d.other = o;
     if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } } else d[k] = k === "goal" ? v : +v;
-    setup.err = ""; render(); return; }
+    setup.d1Touched = true; setup.err = ""; render(); return; }
   if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value; const o = otherVal("d1-other"); if (o != null) d.other = o;
     if ((!d.goal && d.sport !== "other") || d.lifts == null || d.longDay == null) return;
     if (!d1NoRace(d) && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
@@ -8204,7 +8251,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { L.splice(i, 0, gone); render(); toast(e.message); });
     return;
   }
-  if (act === "authsignup" || act === "authlogin"){ closeMenu(); scr = null; authv = {view: act === "authsignup" ? "signup" : "login", email: authv ? authv.email : "", save: !!(authv && authv.save)}; render(); window.scrollTo(0, 0); return; }
+  if (act === "authsignup" || act === "authlogin"){ closeMenu(); scr = null; authv = {view: act === "authsignup" ? "signup" : "login", email: authv ? authv.email : "", save: !!(authv && authv.save) || (a.dataset.save === "1" && !!pendingProf)}; render(); window.scrollTo(0, 0); return; }
   if (act === "authback"){ const back = authv && authv.save && pendingSetup; authv = null; if (back) setup = pendingSetup; render(); return; }
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
@@ -8422,6 +8469,7 @@ document.addEventListener("click", ev => {
   if (act === "aiset"){ a.disabled = true; setAi(a.dataset.v === "1"); return; }
   if (act === "sleepset"){ a.disabled = true; setSleepSrc(a.dataset.v); return; }
   if (act === "askopen"){ if (askOn()) askOpen(); return; }
+  if (act === "pwshow"){ const i = document.getElementById("a-pass"); if (i){ const on = i.type === "password"; i.type = on ? "text" : "password"; a.textContent = on ? "Hide" : "Show"; a.setAttribute("aria-pressed", String(on)); } return; }
   if (act === "heardpick" && authv){   // sign-up question: mark the pick in place so typed fields keep their values
     authv.heard = authv.heard === a.dataset.v ? "" : a.dataset.v;   // optional: tapping the picked answer again clears it
     a.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === a && !!authv.heard)));
