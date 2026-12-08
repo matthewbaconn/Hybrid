@@ -14,7 +14,8 @@ import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" p
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS } from "./apple_health.mjs";
-import { trainedIn, trainedEver, trained7d, trainedCounts } from "./trained.mjs";
+import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
+import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 const HP = globalThis.HP;
 const HU = globalThis.HU;   // units (Dec 7): stored numbers stay imperial; HU writes them in the member's units
@@ -3356,15 +3357,39 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/admin/members"){
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     const q = seenCol => env.DB.prepare(
-      "SELECT u.name, u.email, u.created, u.no_mail, u.src, " + seenCol + " AS seen_at, p.data AS profile, (SELECT 1 FROM strava_links s WHERE s.user_id = u.id) AS strava, (SELECT 1 FROM garmin_links g WHERE g.user_id = u.id) AS garmin, " +
+      "SELECT u.id, u.name, u.email, u.created, u.no_mail, u.src, u.first_plan_at, " + seenCol + " AS seen_at, p.data AS profile, " +
       "(SELECT name FROM users r WHERE r.id = u.ref) AS ref_name, (SELECT COUNT(*) FROM users c WHERE c.ref = u.id AND " + REAL("c.") + ") AS invited, " +
       "(SELECT v.status FROM plan_reviews v WHERE v.user_id = u.id) AS review, (SELECT v.note FROM plan_reviews v WHERE v.user_id = u.id) AS review_note, " +
-      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act, (SELECT MAX(date) FROM lift_logs l WHERE l.user_id = u.id) AS last_lift " +
+      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act, (SELECT MAX(date) FROM lift_logs l WHERE l.user_id = u.id) AS last_lift, " +
+      "(SELECT COUNT(DISTINCT date) FROM food f WHERE f.user_id = u.id) AS food_days, (SELECT COUNT(*) FROM checkins k WHERE k.user_id = u.id) AS checkins, (SELECT MAX(date) FROM checkins k WHERE k.user_id = u.id) AS last_checkin, " +
+      "(SELECT MAX(sent_at) FROM lifecycle_mail m WHERE m.user_id = u.id AND m.ok = 1) AS last_mail " +
       "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE " + REAL("u.") + " ORDER BY u.created DESC").all();
     let rows;
     try { rows = (await q("u.last_seen")).results; } catch(e){ rows = (await q("NULL")).results; }   // before migration 0028 runs
-    return {members: rows.map(r => { let pr = null; try { pr = r.profile ? JSON.parse(r.profile) : null; } catch(e){}
-      return {name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, no_mail: !!r.no_mail, strava: !!r.strava, garmin: !!r.garmin, ref_name: r.ref_name || null, src: r.src || null, invited: r.invited || 0, review: r.review || null, review_note: r.review_note || null, goal: pr ? HP.raceName(pr) : null, race_date: pr && pr.raceDate || null,
+    // Dec 7: linked apps, training (the ONE definition, api/trained.mjs) and setup per member. Owner only; nothing here goes to Vesper.
+    const all = async sql => { try { return (await env.DB.prepare(sql).all()).results || []; } catch(e){ return []; } };
+    const [strava, waitlist, garmin, apple, devices, train, totals, bulk] = await Promise.all([
+      all("SELECT user_id, last_sync FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
+      all("SELECT user_id, created, last_used FROM import_keys"), all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
+      memberTraining(env, REAL), trainedCounts(env, REAL),
+      // the last email that went to every subscribed member: the weekly email or a one-off from mail/outbox.json
+      all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)")]);
+    const links = linksByMember({strava, waitlist, garmin, apple, devices}, Object.fromEntries(DEVICE_IDS.map(d => [d, DEVICES[d].name])));
+    const lastBulk = bulk[0] && bulk[0].t || null;
+    // Founding number: place among real members by sign-up time (the same count foundingNo makes for one member)
+    const fno = {}; rows.slice().sort((x, y) => x.created < y.created ? -1 : x.created > y.created ? 1 : 0).forEach((r, i) => { if (r.created < FOUNDING_END && i < FOUNDING_MAX) fno[r.id] = i + 1; });
+    const SPORT_OF = g => !g ? null : /^tri_/.test(g) ? "Triathlon" : g === "hyrox" ? "HYROX" : g === "swim" ? "Swim" : g === "bike" ? "Cycling" : g === "everyday" ? "Everyday fitness" : g === "fitness" ? "General fitness" : "Run";
+    return {totals: {members: rows.length, trained_ever: totals.trained_ever, trained_7d: totals.trained_7d, workouts_7d: totals.workouts_7d},
+      members: rows.map(r => { let pr = null; try { pr = r.profile ? JSON.parse(r.profile) : null; } catch(e){}
+      const t = train.get(r.id) || null, L = links[r.id] || [], mails = [r.last_mail, !r.no_mail && lastBulk && lastBulk > r.created ? lastBulk : null].filter(Boolean).sort();
+      return {name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, founding_no: fno[r.id] || null, no_mail: !!r.no_mail,
+        strava: L.some(l => l.app === "strava" && l.health !== "waitlist"), garmin: L.some(l => l.app === "garmin"),
+        ref_name: r.ref_name || null, src: r.src || null, invited: r.invited || 0, review: r.review || null, review_note: r.review_note || null,
+        goal: pr ? HP.raceName(pr) : null, sport: pr ? SPORT_OF(pr.goal) : null, race_name: pr && pr.raceName || null, race_date: pr && pr.raceDate || null,
+        plan: !!pr, plan_at: r.first_plan_at || null, food_days: r.food_days || 0, checkins: r.checkins || 0, last_checkin: r.last_checkin || null,
+        signin: "Email and password",   // the only way to sign in today
+        last_email: mails.pop() || null, links: L,
+        trained: !!(t && t.days), first_workout: t ? t.first : null, workouts_7d: t ? t.days_7d : 0, workouts_total: t ? t.days : 0, last_workout: t ? t.last : null,
         // last_seen: a UTC time (the app last saw them, or their last log-in); last_day: their last logged meal or workout day
         last_seen: [r.seen_at, r.last_login].filter(Boolean).sort().pop() || null,
         last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
