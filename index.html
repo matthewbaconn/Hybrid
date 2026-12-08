@@ -2330,7 +2330,9 @@ let calcPick = (() => { try { const q = new URLSearchParams(location.search), g 
 let startPlan = (() => { try { const q = new URLSearchParams(location.search), src = String(q.get("src") || "").toLowerCase();
   let fromSite = false; try { fromSite = /^https:\/\/(www\.)?milesetapp\.com(\/|$)/.test(document.referrer || ""); } catch(e){}
   // A tap on any milesetapp.com page arrives with that page as the referrer, even when the site's first-touch script swapped the tag for the visitor's own channel (src=instagram).
-  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site|start)([-_]|$)/.test(src); } catch(e){ return false; } })();
+  // Dec 7: a paid ad's tag (?src=ig_intro_ad, any <channel>_ad) opens the same "See your Day 1" picker the site's links use. The
+  // Intro Reel promises a run-and-lift week; 134 people reached the general welcome screen from it and none signed up.
+  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site|start)([-_]|$)/.test(src) || /^[a-z0-9]+(_[a-z0-9]+)*_ad$/.test(src); } catch(e){ return false; } })();
 // ?start=jan1 or ?src=start-jan (the homepage's "Starting in January?" link, Dec 3): the plan builder's start day opens on Jan 1
 const startQ = (() => { try { const q = new URLSearchParams(location.search); return q.get("start") === "jan1" || q.get("src") === "start-jan" ? "jan1" : null; } catch(e){ return null; } })();
 // Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
