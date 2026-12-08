@@ -2883,7 +2883,7 @@ function summaryHtml(a){
 function workoutCard(){
   const list = actsOn(TODAY);
   let h = '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("watch") + '<span class="lbl">Today\'s workouts</span>' +
-    (strava.connected ? '<span class="r">Strava · ' + agoText(strava.last_sync) + '</span>' : '') + '</div>';
+    (strava.connected ? '<span class="r">Strava · ' + (strava.reconnect ? 'sign in again' : agoText(strava.last_sync)) + '</span>' : '') + '</div>';
   const matchedIds = new Set(Object.values(dayMatches(TODAY)).map(a => a.id));
   const extraReviews = list.map(a => reviewFor(a) ? reviewHtml(reviewFor(a), a) + (a.type !== "run" ? summaryHtml(a) : '') : summaryHtml(a)).join("");
   h += list.length ? '<ul class="fl">' + list.map(a => '<li class="act t-' + (a.type === "run" ? "easy" : a.type === "lift" ? "lift" : "long") + '"><div class="fi"><b>' + esc(a.name) + '</b><span>' + actLine(a) + '</span></div>' +
@@ -3644,7 +3644,7 @@ function stravaReturn(){
 let lastAutoSync = 0;
 function autoSync(force){
   deviceSync();
-  if (mode !== "account" || !strava.connected || document.visibilityState === "hidden") return;
+  if (mode !== "account" || !strava.connected || strava.reconnect || document.visibilityState === "hidden") return;
   if (!force && Date.now() - lastAutoSync < 45e3) return;
   lastAutoSync = Date.now(); stravaSync(true);
 }
@@ -4138,7 +4138,7 @@ function syncLine(short){   // short (Today): the first linked source and notifi
     if (!garmin.connected && !strava.connected && !d) return '<p class="syncline">No watch linked</p>';
     return t ? '<p class="syncline' + (Date.now() - new Date(t) > 36 * 36e5 ? ' stale' : '') + '">Updated ' + agoText(t) + '</p>' : '';
   }
-  const parts = [garmin.connected ? '<span class="ok">Garmin linked' + (garmin.last_push ? ' · last data ' + agoText(garmin.last_push) : '') + '</span>' : '', strava.connected ? '<span class="ok">Strava · synced ' + agoText(strava.last_sync) + '</span>' : '',
+  const parts = [garmin.connected ? '<span class="ok">Garmin linked' + (garmin.last_push ? ' · last data ' + agoText(garmin.last_push) : '') + '</span>' : '', strava.connected ? (strava.reconnect ? '<span>Strava needs you to sign in again</span>' : '<span class="ok">Strava · synced ' + agoText(strava.last_sync) + '</span>') : '',
     ...devices.filter(d => d.connected).map(d => '<span class="ok">' + esc(d.name) + ' linked' + (d.last_sync ? ' · synced ' + agoText(d.last_sync) : '') + '</span>'),
     garmin.connected || strava.connected || devices.some(d => d.connected) ? '' : '<span>No watch linked</span>',
     pushState.checked ? (pushState.on ? '<span class="ok">Notifications on</span>' : '<span>Notifications off</span>') : ''];
@@ -7109,12 +7109,16 @@ function healthHtml(){
   const pill = (t, cls) => '<em class="pill2 ' + (cls || '') + '">' + t + '</em>';
   const A = id => APPS.find(x => x.id === id);
   const card = (x, sub, right, extra, act) => '<div class="icard"' + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><div class="icard-r">' + appTile(x) + '<div><b>' + esc(x.id === "garmin" ? "Garmin Connect" : x.name) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + right + '</div>' + (extra ? '<div class="icx">' + extra + '</div>' : '') + '</div>';
-  const st = strava.connected
+  const st = strava.connected && strava.reconnect   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
+    ? card(A("strava"), "Sign in again to keep your workouts syncing", pill("Reconnect", "soon"), '<button class="abtn" type="button" data-act="stconnect" aria-label="Reconnect Strava">Reconnect</button>')
+    : strava.connected
     ? card(A("strava"), strava.name ? "Linked as " + esc(strava.name) : "Workouts, routes and heart rate sync on their own", pill("Linked", "on"), '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>')
     : card(A("strava"), stvWaiting() ? stvWaitLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available && !stvWaiting() ? '<button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button>' : '');
   const ah = healthLink && healthLink.on;
   const direct = st +
-    (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
+    (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5   // Dec 8: Garmin went quiet for 3+ days
+      ? card(A("garmin"), "No data from Garmin in " + Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5) + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect.", pill("Check it", "soon"), mode === "account" ? '<button class="abtn" type="button" data-act="gmconnect" aria-label="Reconnect Garmin">Reconnect</button>' : '')
+      : garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
       : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
     (() => { const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;   // Dec 7: one line per path, the setup screen has the rest
