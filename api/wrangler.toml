@@ -42,6 +42,13 @@ MILESET_DOMAIN = "on"
 # Microsoft Clarity project ID for the public website (Dec 1, 2026; api/clarity.mjs). Empty = off, no tag on any page.
 # Paste the ID from clarity.microsoft.com > Settings > Overview (the short code, e.g. "abc123xyz"). Never on the app.
 CLARITY_ID = "zmaldr5xsv"
+# Meta Pixel ID (Dec 7, 2026; api/meta_pixel.mjs). Base code on the public website; the app fires CompleteRegistration after
+# a confirmed sign-up (index.html PX_ID, keep the two the same). Empty = off on the website. No personal data is ever sent.
+META_PIXEL_ID = "2638138973279384"
+# Meta Conversions API (Dec 7, 2026): the server's copy of each sign-up, same event ID as the browser pixel.
+# Off until the META_CAPI_TOKEN secret exists (GitHub repository secret, copied to Cloudflare by api.yml on deploy;
+# make it in Events Manager > the dataset > Settings > Conversions API > Generate access token). "off" here stops it.
+META_CAPI = "on"
 # Vesper's server signing key, PUBLIC half (Ed25519, raw 32 bytes, base64). Checks signed admin actions such as
 # "Resend welcome" from HQ. The private half never leaves Vesper's server. Same key as keys/owner.pub in the vesper-relay repo.
 VESPER_ADMIN_PUB = "f3dxoMfc47NLascPsXRAnHtjR7W+FUMaEDOTtG74K94="
@@ -60,6 +67,12 @@ AI_PAUSE = ""
 GOOGLE_CLIENT_ID = "369316232487-skj0gve7lopcqtq2u1ijgj6el11gviid.apps.googleusercontent.com"
 # Strava's own cap on connected athletes for this app (README "Connect Strava"). Members past it join the waitlist (Dec 6, 2026).
 STRAVA_CAP = "10"
+# Wahoo (Dec 7, 2026; api/devices.mjs). Keys are the secrets WAHOO_CLIENT_ID, WAHOO_CLIENT_SECRET and WAHOO_WEBHOOK_TOKEN.
+# WAHOO_ENV: "production" = the keys are Wahoo's approved Production app ("Mileset App", approved Dec 7, 2026) and every
+# member sees Connect; "sandbox" = the keys are the Sandbox app ("Mileset") and only the owner's account can connect.
+WAHOO_ENV = "production"
+# WAHOO_PLANS: "1" also asks members for plans_write (planned workouts to an ELEMNT or KICKR). Off: nothing sends plans yet.
+WAHOO_PLANS = "0"
 
 [triggers]
 crons = ["*/15 * * * *"]

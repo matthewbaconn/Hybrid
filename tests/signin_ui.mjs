@@ -96,7 +96,9 @@ for (const theme of ["dark", "light"]){
   await toAuth(p, "signup"); await p.waitForSelector("#fake-g");
   await p.fill("#a-name", "Casey"); await p.click("#fake-g"); await p.waitForTimeout(300);
   t(sent.filter(s => s.path === "/api/auth/google").length === 0 && /18 or older/.test(await p.textContent("#authform .err")), "sign-up with Google, box not ticked: says so and sends nothing");
-  await p.check("#a-agree"); await p.click("#fake-g"); await p.waitForSelector("#tabbar, .setup", {timeout: 8000}).catch(() => {});
+  await p.check("#a-agree"); await p.click("#fake-g");
+  // the tab bar can already show before sign-in (guest Today), so wait for the sign-in itself
+  await p.waitForFunction(() => localStorage.getItem("hp-token") && !document.querySelector("#authform"), null, {timeout: 8000}).catch(() => {});
   const g = sent.filter(s => s.path === "/api/auth/google");
   t(g.length === 1 && g[0].body.agree === true && g[0].body.name === "Casey" && g[0].body.src === "ui-test" && g[0].body.credential === "header.payload.sig", "box ticked: one request with the credential, the box, the name and the source");
   t(await p.evaluate(() => localStorage.getItem("hp-token")) === "a".repeat(64) && await p.locator("#authform").count() === 0, "signed in: token kept, the sign-up screen is gone");

@@ -36,7 +36,7 @@ const dir = mkdtempSync(join(tmpdir(), "gs-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const devs = [];
-const startDev = (port, vars) => { const d = spawn("npx", ["wrangler", "dev", "--port", String(port), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, ...vars.flatMap(v => ["--var", v])], {stdio: "ignore", detached: true}); devs.push(d); return d; };
+const startDev = (port, vars) => { const d = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, ...vars.flatMap(v => ["--var", v])], {stdio: "ignore", detached: true}); devs.push(d); return d; };
 const stopDev = d => { try { process.kill(-d.pid); } catch(e){} };
 const stop = () => { devs.forEach(stopDev); keySrv.close(); rmSync(dir, {recursive: true, force: true}); };
 const up = async base => { for (let i = 0; i < 40; i++){ try { if ((await fetch(base + "/api/health")).ok) return true; } catch(e){} await sleep(1500); } return false; };
