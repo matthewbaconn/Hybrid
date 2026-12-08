@@ -364,6 +364,7 @@ button{cursor:pointer}
 .hill .f{fill:var(--sunk);stroke:var(--muted);stroke-width:2.4;stroke-linejoin:round}
 .hill .t{fill:var(--accent-soft);stroke:var(--accent-2);stroke-width:2.4;stroke-linejoin:round}
 .hill .n{fill:var(--ink)} .hill .nb{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round} .hill .nf{fill:var(--bg)}
+.hpaths{display:grid;grid-template-columns:minmax(0,1fr);gap:22px} .hpart .hstat:last-child{border-bottom:0;padding-bottom:4px} .hpart,.hstep>div{min-width:0} .hpaths .hpath li{white-space:normal;max-width:100%} .hpaths .hpath li span{overflow-wrap:anywhere} .hpart+.hpart{border-top:1px solid var(--line);padding-top:20px} .hph{font-size:18px;font-weight:700;margin:0 0 2px;letter-spacing:-.01em} .hlede{font-size:14px;color:var(--muted);margin:0 0 12px} .hopt{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;vertical-align:middle;margin-left:6px}
 .hpath{display:flex;flex-wrap:wrap;align-items:center;gap:6px 2px;margin:10px 0 0;padding:0;list-style:none}
 .hpath li{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
 .hpath li span{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 9px}
@@ -3567,6 +3568,9 @@ function stravaReturn(){
     else if (stravaWait) setTimeout(() => toast("That spot was taken. You're still on the Strava waitlist (#" + stravaWait.position + ") and we'll notify you when the next one opens."), 300);
   }
   if (q === "connected") setTimeout(() => autoSync(), 300);
+  // started from Apple Health: come back to it, with the Apple Watch path switched on
+  let back = 0; try { back = +localStorage.getItem("hy-ah-back") || 0; localStorage.removeItem("hy-ah-back"); } catch(e){}
+  if (q === "connected" && Date.now() - back < 30 * 60e3) setTimeout(() => { api("POST", "/api/apple/strava").then(j => { strava = {...strava, connected: true, apple_on: true, apple_seen: j.apple_seen}; if (scr === "set-health") safeRender(); }).catch(() => {}); go("set-health"); }, 400);
 }
 let lastAutoSync = 0;
 function autoSync(force){
@@ -4661,6 +4665,10 @@ const IC = {
 };
 const ic = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[n] || "") + '</svg>';
 const TYPE = {easy:"Easy run", long:"Long run", workout:"Workout", race:"Race", lift:"Strength", rest:"Rest", swim:"Swim", bike:"Ride", hyrox:"HYROX", walk:"Walk", cardio:"Circuit"};
+/* a session's own label when plan.js gives one (Dec 7, drills for your sport: "Speed & agility", "Rounds", "Your sport"), else its type's.
+   Real circuits and every other session keep the TYPE name. */
+const typeLab = s => s && s.label ? s.label : TYPE[s && s.type];
+const dayLab = (d, t) => { const s = d.sessions.find(x => x.type === t && x.label); return s ? s.label : TYPE[t]; };
 const dayType = day => { const t = day.sessions.map(s => s.type); return t.includes("race") ? "race" : day.sessions.some(s => s.long && s.type === "bike") ? "bike" : day.sessions.some(s => s.long && s.type === "swim") ? "swim" : t.includes("long") ? "long" : t.includes("hyrox") ? "hyrox" : t.includes("bike") && !t.includes("workout") ? "bike" : t.includes("swim") && !t.includes("workout") && !t.includes("easy") ? "swim" : t.includes("workout") ? "workout" : t.includes("cardio") ? "cardio" : t.includes("easy") ? "easy" : t.includes("walk") ? "walk" : t.includes("lift") ? "lift" : "rest"; };
 
 /* ============ rendering ============ */
@@ -4776,7 +4784,7 @@ function sessHtml(s, key, big){
     : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
       '<div><b>' + headPace(s, offs) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
-  return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(typeName(s)) + '</span>' : '') +
+  return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3><div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (big && ["easy", "long", "workout"].includes(s.type) && !isDone ? venueHtml(s, key) : '') +
@@ -4813,6 +4821,13 @@ function sessionCard(day){
     (day.sessions.length ? day.sessions.map((s, i) => sessHtml(s, TODAY + "-" + i, true)).join("") : '<div class="sess"><h3 class="sess-t">Rest day</h3><p class="muted">An easy walk or mobility is plenty. Sleep and food do the work today.</p></div>') + '</div></article>';
 }
 /* the hello line talks about THIS person's day, like a coach would, not a generic "Hi" */
+/* Drills for your sport (Dec 7): on the day of the weekly sport-support session (plan.js supportSession: speed & agility, rounds...)
+   Today doesn't call it easy. Only when that session is today's and not done, and nothing bigger (race week, rest, readiness) spoke first. */
+function drillGreet(g){
+  const day = dayOf(TODAY), ss = day ? day.sessions : [], i = ss.findIndex(s => s.drill === "support");
+  if (i < 0 || sessDone(TODAY, i) || !/^(Up early|Morning|Afternoon|Evening)\b/.test(g.h) || /Go easy/.test(g.h)) return g;
+  return {h: g.h, sub: "Built for " + esc(HP.ownSport(plan.profile) || "your sport") + ". " + (["field", "court", "ice", "combat"].includes(ss[i].fam) ? "Quality over quantity: rest fully between efforts." : "Smooth, steady work today.")};
+}
 function greeting(p, w){
   const nm = p.name ? esc(p.name) : "", hr = new Date().getHours(), day = dayOf(TODAY), ss = day ? day.sessions : [];
   const tod = hr < 5 ? "Up early" : hr < 12 ? "Morning" : hr < 17 ? "Afternoon" : "Evening", r = readiness(checkins[TODAY], sigOn(TODAY));
@@ -4903,7 +4918,7 @@ function heroSummary(day, sub){
     const d1 = inner && !i ? dayOne() : null;   // never trained: one tap starts Day 1 (Day-1 nudge, Nov 24)
     const unit = v => String(v).replace(/ (mi|km|min|yd)$/, '<small>$1</small>').replace(/\/(mi|km)$/, '<small>/$1</small>');
     return '<article class="hub-hero hero t-' + s.type + (i ? ' hero2' : '') + (isDone ? ' hdn' : '') + '" data-act="go" data-scr="session"' + (inner ? '' : ' role="button" tabindex="0" aria-label="Open today\'s session"') + '>' +
-      (i ? '<div class="hlab">Also today <i class="tw">' + esc(typeName(s)) + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
+      (i ? '<div class="hlab">Also today <i class="tw">' + esc(typeLab(s)) + '</i></div>' : '') + '<h3>' + heroTitle(s.title) + '</h3>' + (!i && sub ? '<p class="hcoach">' + sub + '</p>' : '') +
       (s.back ? '<p class="hadj">Easing back in after your pause: easier and shorter than planned.</p>' : '') +
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (i ? '' : effortBar(s)) +
@@ -5038,7 +5053,7 @@ function openRings(){
    the session as a deep red hero, then grouped sections. Every action keeps its data-act. */
 function renderToday(){
   const p = plan.profile, first = plan.weeks[0].start, last = addDays(plan.weeks[plan.weeks.length - 1].start, 6);
-  const wi = weekOf(TODAY), w = plan.weeks[wi], g = greeting(p, w), NW = plan.weeks.length;
+  const wi = weekOf(TODAY), w = plan.weeks[wi], g = drillGreet(greeting(p, w)), NW = plan.weeks.length;
   const rn = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
   const S = (h, cls) => h ? '<section class="ds' + (cls ? ' ' + cls : '') + '">' + h + '</section>' : '';
   const col = (hd, l, r) => '<div class="tdy">' + hd + '<div class="dcol">' + l + '</div><div class="dcol">' + (r || '') + '</div></div>';   // the title spans both columns on desktop, so both start level
@@ -5070,6 +5085,7 @@ function renderToday(){
     const connect = !linked && mode === "account" ? '<div class="dg"><button class="dr dico" type="button" data-act="go" data-scr="set-watch"><span class="di">' + ic("watch") + '</span><span class="dgrow"><span>Connect a watch</span><span class="dsub">Readiness, sleep and heart rate from Garmin, Oura, WHOOP and more.</span></span>' + D_CHEV + '</button></div>' : '';
     readyS = '<section class="ds" id="d-ready"><div class="dh"><span>Readiness</span>' + (attr && linked && rc ? '<span>' + esc(attr) + '</span>' : '') + '</div>' + syncLine(true) + (connect || rc) + '</section>' + (connect && rc ? S(rc) : '');
   } else readyS = syncLine(true) ? '<section class="ds">' + syncLine(true) + '</section>' : '';   // one quiet line: watch, last data, notifications
+  readyS = appleNudge() + readyS;
   const wt = weights[TODAY], aw7 = avgWeight(TODAY);
   let wskip = null; try { wskip = localStorage.getItem("hy-wskip"); } catch(e){}
   const fuelS = '<section class="ds"><div class="dh"><span>Fuel</span></div><div class="dg"><div class="dp dfuel" data-act="go" data-scr="fuel" role="button" tabindex="0" aria-label="Fuel: ' + comma(Math.abs(left)) + (left < 0 ? ' calories over' : ' calories left') + ', open the food log"><div class="dbig">' + comma(Math.abs(left)) + '<small>' + (left < 0 ? 'cal over' : 'cal left') + '</small></div>' +
@@ -5138,7 +5154,7 @@ function renderPlan(){
       : '<div class="wkstats"><div><span>' + uDC() + '</span><b>' + uDn(w.miles) + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
   w.days.forEach((d, k) => {
     const t = dayType(d);
-    h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + TYPE[t] + '</span></header><div class="day-b">' +
+    h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + esc(dayLab(d, t)) + '</span></header><div class="day-b">' +
       (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
   });
   return h + '</div>';
@@ -6682,7 +6698,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "206";
+const APP_VERSION = "207";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6747,11 +6763,13 @@ let healthKey = null, healthLink = {on: false}, healthView = false;
 const SHORTCUT_URL = "https://www.icloud.com/shortcuts/65aecedd559b48b3a6a529011c45c3a4", SHORTCUT_NAME = "Hybrid Health";
 const hkStore = {get(){ try { return me ? localStorage.getItem("hybrid-hk-" + me.id) : null; } catch(e){ return null; } }, set(v){ try { if (me) localStorage.setItem("hybrid-hk-" + me.id, v); } catch(e){} }, del(){ try { if (me){ localStorage.removeItem("hybrid-hk-" + me.id); localStorage.removeItem("hybrid-hk-added-" + me.id); } } catch(e){} }};
 let healthPending = 0;
+// opens the Shortcuts app (one place, so the screen test can see where it would go)
+function goScheme(u){ if (typeof window.__goScheme === "function") return window.__goScheme(u); location.href = u; }
 async function healthSync(){
   let k = hkStore.get();
   if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
   healthPending = Date.now();
-  location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT_NAME) + "&input=text&text=" + encodeURIComponent(k);
+  goScheme("shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT_NAME) + "&input=text&text=" + encodeURIComponent(k));
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && healthPending && Date.now() - healthPending < 10 * 60e3){ healthPending = 0; [1200, 5000, 12000, 25000].forEach(ms => setTimeout(refreshMe, ms)); } });
 /* Connected apps. Logos: drop the official files from each brand's press/brand kit into brand/<id>.png
@@ -6801,8 +6819,9 @@ function healthHtml(){
     (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
       : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
       : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
-    card(A("apple-health"), ah ? (healthLink.last_used ? "Connected · last sync " + agoText(healthLink.last_used) : "Waiting for your first sync") : "Sleep, heart rate, HRV, weight and steps via iPhone Shortcut", SHORTCUT_URL ? (ah ? (healthLink.last_used ? pill("Linked", "on") : pill("Waiting")) : '') : pill("Coming soon", "soon"),
-      SHORTCUT_URL && !ah ? '<button class="abtn" type="button" data-act="hlsetup" aria-label="Set up Apple Health">Set up</button>' : '', SHORTCUT_URL && ah ? "hlsetup" : "");
+    (() => { const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;   // Dec 7: one line per path, the setup screen has the rest
+      const sub = on ? [ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · ") : "Apple Watch runs through Strava, plus sleep and HRV";
+      return card(A("apple-health"), sub, on ? (appleRecStale() ? pill("Fix it", "soon") : pill("Linked", "on")) : '', on ? '' : '<button class="abtn" type="button" data-act="hlsetup" aria-label="Set up Apple Health">Set up</button>', on ? "hlsetup" : ""); })();
   // Dec 3: a device with its own link (api/devices.mjs) shows here once it's set up, or once it's linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
   const devCard = d => { const x = A(d.id) || {id: d.id, name: d.name};
@@ -6832,7 +6851,7 @@ const HILL = {
   run: '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><rect class="f" x="12" y="5" width="34" height="54" rx="9"/><path class="o" d="M25 10.5h8"/><path class="a" d="M17 35h7l3.5-9 5 15 3.5-6h5"/><circle class="n" cx="48" cy="47" r="11"/><path class="nf" d="M45 41.5v11l9-5.5z"/></svg>',
   auto: '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><circle class="f" cx="29" cy="34" r="20"/><path class="a" d="M29 22v12l8 5"/><path class="o" d="M10 16l8-7M48 16l-8-7M15 53l-4 6M43 53l4 6"/><circle class="n" cx="50" cy="47" r="10.5"/><path class="nb" d="M45.5 47.5l3.2 3.2 5.8-6.2"/></svg>'};
 const HDOT = {off: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>', wait: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', live: '<path d="M20 6 9 17l-5-5"/>'};
-function healthSteps(){
+function healthStepsV1(){
   const why = '<p class="sub">Your iPhone keeps Health locked until you unlock it, so a 6 AM run would find nothing. When your alarm stops, or mid-morning, works every day.</p>';
   if (!SHORTCUT_URL){   // Shortcut not published yet: only the app owner could get here, with the manual steps
     if (!healthKey) return '<p class="sub">This is on. To see the steps again, make a new link (your old one stops working).</p><button class="btn primary block" type="button" data-act="hlmake">New link</button><button class="linkbtn" type="button" data-act="hloff" style="color:var(--crit)">Turn it off</button>';
@@ -6874,6 +6893,69 @@ function healthSteps(){
     '<ol class="hsteps">' + s1 + s2 + s3 + '</ol>' +
     '<p class="hnote">Garmin watch? In Garmin Connect, turn on Apple Health under Connected Apps.</p>' + (st === "wait" ? off : '');
 }
+/* Apple Health v2 (Dec 7, 2026; Matthew: "connected in under 30 seconds with as few taps as possible, and it keeps working").
+   One screen, two paths, each with its own "last synced" line:
+   1. Workouts: Apple Watch runs reach Mileset through Strava. One tap connects Strava (skipped when it already is), then two
+      picture steps turn on Strava's own Apple Health import. The status flips to "Apple Health connected" once a Strava
+      workout recorded on an Apple Watch arrives (api/worker.js appleDevice).
+   2. Recovery (optional): the Apple Health to Mileset Shortcut sends the last 7 days of sleep, HRV and resting heart rate every run.
+      Add Shortcut, then Connect: Mileset opens it with a one-time setup code, so nothing is typed or pasted; tap Allow.
+      Then one picture card for the daily automation. Until the new Shortcut's link is published (SHORTCUT2_URL), this
+      path shows the current Shortcut's steps (healthStepsV1). */
+const SHORTCUT2_URL = "", SHORTCUT2_NAME = "Apple Health to Mileset";
+const APPLE_STALE_H = 48;
+const appleRecLast = () => healthLink && healthLink.on ? healthLink.last_used || null : null;
+const appleRecStale = () => { const l = appleRecLast(); return !!(l && Date.now() - Date.parse(l) > APPLE_STALE_H * 3600e3); };
+HILL.strava = '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><rect class="f" x="12" y="5" width="34" height="54" rx="9"/><path class="o" d="M19 18h20M19 28h20M19 38h12"/><circle class="n" cx="48" cy="46" r="11"/><path class="nb" d="M44 46h8M48 42l4 4-4 4"/></svg>';
+HILL.toggle = '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><path class="t" d="M14 24h36a10 10 0 0 1 0 20H14a10 10 0 0 1 0-20z"/><circle class="n" cx="42" cy="34" r="8"/><path class="a" d="M16 14l5 5 9-9"/></svg>';
+function appleCrumbs(list){ const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; return '<ul class="hpath" aria-label="Where to tap">' + list.map((x, i) => '<li>' + (i ? chev : '') + '<span>' + x + '</span></li>').join('') + '</ul>'; }
+function healthSteps(){
+  const step = (ill, title, body, extra) => '<li class="hstep">' + HILL[ill] + '<div><h3>' + title + '</h3><p>' + body + '</p>' + (extra || '') + '</div></li>';
+  const btn = (primary, act, label) => '<button class="btn' + (primary ? ' primary' : '') + ' block" type="button" data-act="' + act + '">' + label + '</button>';
+  const head = (cls, dot, title, sub, right) => '<div class="hstat ' + cls + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + HDOT[dot] + '</svg></i><div><b>' + title + '</b><span>' + sub + '</span></div>' + (right || '') + '</div>';
+  // 1. workouts through Strava
+  const seen = strava.connected && strava.apple_seen;
+  let w = '<h2 class="hph">Workouts</h2><p class="hlede">Sync your Apple Watch runs through Strava.</p>';
+  if (!strava.available) w += head("", "off", "Strava is unavailable right now", "Try again later.");
+  else if (!strava.connected && stvWaiting()) w += head("", "off", "Strava is full right now", "") + '<p class="sub">' + stvWaitLine() + '</p>';
+  else if (!strava.connected) w += head("", "off", "Not connected yet", "Two steps, about 20 seconds.") +
+    '<ol class="hsteps">' + step("strava", "Connect Strava", "Sign in and tap Authorize. You come straight back here.", btn(true, "stconnect", "Connect Strava")) + '</ol>';
+  else if (seen) w += head("on", "live", "Apple Health connected", "Last synced " + agoText(strava.apple_seen) + ". New Apple Watch workouts come in on their own.", '<button class="linkbtn" type="button" data-act="ahwsync">Sync now</button>');
+  else w += head("", "wait", "Waiting for an Apple Watch workout", "Turn on Strava's Health sync below. This updates once one arrives.", '<button class="linkbtn" type="button" data-act="ahwcheck">Check now</button>') +
+    '<ol class="hsteps">' + step("strava", "Open Strava's settings", "In the Strava app, tap You, then the gear.", appleCrumbs(["Strava app", "Settings", "Applications, Services, and Devices", "Health"])) +
+    step("toggle", "Turn on Health", "Tap Connect, then allow Workouts. Your next Apple Watch workout shows up here.", '<a class="btn block" href="strava://" data-act="ahwopen">Open Strava</a>') + '</ol>';
+  // 2. recovery through the Shortcut (optional)
+  let r = '<h2 class="hph">Recovery <em class="hopt">Optional</em></h2><p class="hlede">Add sleep, HRV and resting heart rate.</p>';
+  if (!SHORTCUT2_URL) r += healthStepsV1();
+  else if (!isIOS) r += healthLink.on && healthLink.v2 ? head(appleRecStale() ? "" : "on", appleRecStale() ? "wait" : "live", appleRecStale() ? "No sync in 2 days" : "Connected", "Last synced " + agoText(appleRecLast()) + ". Open Mileset on your iPhone to fix or change it.")
+    : head("", "off", "Needs an iPhone", "Open Mileset on your iPhone to add it.");
+  else if (healthLink.on && healthLink.v2 && healthLink.last_used){
+    const stale = appleRecStale();
+    r += head(stale ? "" : "on", stale ? "wait" : "live", stale ? "No sync in 2 days" : "Connected",
+      (stale ? "Last synced " + agoText(appleRecLast()) + ". Tap Fix it and Mileset sets it up again in two taps." : "Last synced " + agoText(appleRecLast()) + ". Each run sends the last 7 days, so a missed day fills itself in.") + (healthLink.err ? " " + esc(healthLink.err) : ""),
+      '<button class="linkbtn" type="button" data-act="' + (stale || healthLink.err ? 'ahfix' : 'ahrun') + '">' + (stale || healthLink.err ? 'Fix it' : 'Sync now') + '</button>') +
+      '<details class="hmore"><summary>Run it every day</summary><ol class="hsteps">' + autoStep(step) + '</ol></details>';
+  } else {
+    const added = !!hkAdded.get();
+    r += head("", "off", "Not added yet", "Three taps, then one setting.") + '<ol class="hsteps">' +
+      step("add", "Add the Shortcut", "Tap Add Shortcut when your iPhone asks.", '<a class="btn' + (added ? '' : ' primary') + ' block" data-act="hkadd" href="' + esc(SHORTCUT2_URL) + '" target="_blank" rel="noopener">Add Shortcut</a>') +
+      step("run", "Connect", "Mileset opens the Shortcut with your setup code inside. Tap Allow when your iPhone asks about Health.", btn(added, "ahconnect", "Connect")) +
+      autoStep(step) + '</ol>';
+  }
+  return '<div class="hpaths"><section class="hpart">' + w + '</section><section class="hpart">' + r + '</section></div>' +
+    '<p class="hnote">A workout that comes in from both Strava and the Shortcut is counted once.</p>';
+}
+// Today: one quiet nudge once the recovery Shortcut has gone 48 hours without a sync (hidden for the day with "Not now")
+function appleNudge(){
+  if (mode !== "account" || !appleRecStale()) return '';
+  let skip = null; try { skip = localStorage.getItem("hy-ahnudge"); } catch(e){}
+  if (skip === TODAY) return '';
+  return '<section class="ds" id="d-ahnudge"><div class="dh"><span>Apple Health</span><button class="dact" type="button" data-act="ahnudgeoff">Not now</button></div><div class="dg"><button class="dr dico" type="button" data-act="go" data-scr="set-health"><span class="di">' + ic("heart") + '</span><span class="dgrow"><span>No sleep or HRV in 2 days</span><span class="dsub">Last synced ' + agoText(appleRecLast()) + '. Tap to fix it.</span></span></button></div></section>';
+}
+function autoStep(step){
+  return step("auto", "Run it every day", "Do this once. Pick a time after you're usually up, since Health stays locked until you unlock your iPhone.",
+    appleCrumbs(["Shortcuts app", "Automation", "+", "Time of Day", "Daily", "Run Immediately", SHORTCUT2_NAME]));
+}
 /* ---------- notifications (web push) ---------- */
 const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let pushState = {on: false, checked: false};
@@ -6903,12 +6985,14 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-07.5";
+const NEW_ID = "2026-12-08.2";
 const NEWS = [
-  ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-07.5"],
+  ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-08.2"],
+  ["heart", "Apple Watch runs through Strava", "Settings, Devices and apps, Apple Health: connect Strava, then turn on Health in Strava's settings. Your Apple Watch workouts come in on their own, and the screen shows when each part last synced.", "set-health", null, "2026-12-08"],
   ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
   ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
   ["bike", "Connect Wahoo", "Settings, Devices and apps, Wahoo: tap Connect and sign in to Wahoo. Rides and runs from your Wahoo bike computer, trainer or watch come in on their own a minute or two after you finish, and a ride that also goes to Strava shows up once.", "set-watch", null, "2026-12-07.2"],
+  ["bolt", "Drills for your sport", "Picked Other and typed your sport? Your plan now has a warm-up and optional solo drills on your sport days, one session a week built for your sport (speed and agility, rounds, climber's strength and more), and lift days tilted toward it. Open Plan and tap a day to see it.", "plan", null, "2026-12-07"],
   ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
   ["fork", "Food has its own tab", "Tap Food in the bar (More is now the ••• at the top, next to settings) to see what you ate, how many calories and macros are left, and each day of the last week. Add a meal with a photo, a few words or a barcode, and open meal prep and your grocery list from there.", "food", null, "2026-12-06.6"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
@@ -8009,6 +8093,16 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "hsync"){ healthSync().catch(e => toast(e.message)); return; }
+  if (act === "ahwcheck" || act === "ahwsync"){ a.disabled = true; toast("Checking Strava…");   // Apple Watch via Strava: sync, then look for a workout from an Apple Watch
+    (async () => { try { if (act === "ahwsync") await api("POST", "/api/strava/sync").catch(() => null); const j = await api("POST", "/api/apple/strava"); strava = {...strava, apple_on: true, apple_seen: j.apple_seen};
+      toast(j.apple_seen ? "Apple Health connected." : "No Apple Watch workout on Strava yet. Do a short one, or check again after your next run."); refreshMe(); safeRender(); }
+      catch(e){ toast(e.message); } finally { a.disabled = false; } })(); return; }
+  if (act === "ahwopen"){ if (strava.connected && !strava.apple_on) api("POST", "/api/apple/strava").then(j => { strava = {...strava, apple_on: true, apple_seen: j.apple_seen}; }).catch(() => {}); return; }
+  if (act === "ahconnect" || act === "ahfix"){ a.disabled = true;   // a fresh one-time code goes into the Shortcut's first run; the Shortcut keeps its own key after that
+    api("POST", "/api/apple/setup").then(j => { healthPending = Date.now(); goScheme("shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT2_NAME) + "&input=text&text=" + encodeURIComponent(j.code)); })
+      .catch(e => toast(e.message)).finally(() => { a.disabled = false; }); return; }
+  if (act === "ahnudgeoff"){ try { localStorage.setItem("hy-ahnudge", TODAY); } catch(e){} safeRender(); return; }
+  if (act === "ahrun"){ healthPending = Date.now(); goScheme("shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT2_NAME)); return; }
   if (act === "hkadd"){ hkAdded.set(); setTimeout(() => { if (scr === "set-health") render(); }, 600); return; }
   if (act === "hlcheck"){ refreshMe().then(() => { if (!healthLink.last_used) toast("Nothing yet. Run the Shortcut, then check again."); }); return; }
   if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
@@ -8148,7 +8242,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("DELETE", "/api/activity/" + gone.id).catch(e => { acts.splice(i, 0, gone); render(); toast(e.message); });
     return;
   }
-  if (act === "stconnect"){ a.disabled = true; api("POST", "/api/strava/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "stconnect"){ try { if (scr === "set-health") localStorage.setItem("hy-ah-back", String(Date.now())); } catch(e){} a.disabled = true; api("POST", "/api/strava/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "stsync"){ toast("Syncing Strava…"); stravaSync(false); return; }
   if (act === "stdisc"){
     if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to disconnect"; return; }
