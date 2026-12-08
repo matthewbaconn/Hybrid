@@ -45,3 +45,16 @@ export async function trainedCounts(env, real, nowMs = Date.now()) {
   for (const r of rows) synced[String(r.s).slice(0, 24)] = {members: r.members || 0, workouts: r.workouts || 0};
   return {trained_ever: (h && h.ever) || 0, trained_7d: (h && h.d7) || 0, workouts_7d: (days && days.n) || 0, synced_7d: synced};
 }
+
+// Per member, for the owner's Members screen only (Dec 7): the same training days as workouts_7d above (one per member
+// per day across check-offs, lifts and activities, on or after sign-up), grouped by member. trained = days > 0, so the
+// screen's "trained" count is trained_ever exactly. Returns Map(user id -> {first, last, days, days_7d}); it never leaves
+// the Worker except as the owner's own screen.
+export async function memberTraining(env, real, nowMs = Date.now()){
+  const from = new Date(nowMs - 6 * 864e5).toISOString().slice(0, 10);
+  const rows = (await env.DB.prepare(
+    "SELECT t.m AS id, MIN(t.dd) AS first, MAX(t.dd) AS last, COUNT(*) AS days, SUM(t.dd >= ?1) AS d7 FROM (SELECT d.user_id AS m, substr(d.key, 1, 10) AS dd FROM done d " +
+    "UNION SELECT l.user_id, l.date FROM lift_logs l UNION SELECT a.user_id, a.date FROM activities a) t JOIN users u ON u.id = t.m WHERE " + real("u.") +
+    " AND t.dd >= substr(u.created, 1, 10) GROUP BY t.m").bind(from).all()).results || [];
+  return new Map(rows.map(r => [r.id, {first: r.first, last: r.last, days: r.days || 0, days_7d: r.d7 || 0}]));
+}
