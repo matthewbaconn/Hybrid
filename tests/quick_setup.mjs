@@ -50,8 +50,7 @@ try {
   t(true, "weight alone moves on to the week step");
   await p.click('[data-act="next"]'); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1500);
   t(!!state.saved && state.saved.weight === 160 && state.saved.heightIn == null && state.saved.age == null, "the plan builds and saves weight with no height or age (" + JSON.stringify(state.saved && {w: state.saved.weight, h: state.saved.heightIn, a: state.saved.age}) + ")");
-  await p.click('#tabbar [data-tab="more"]'); await p.click('.scard:has-text("Food log and calorie targets")'); await p.waitForTimeout(400);
-  t(/cal/i.test(await p.innerText("body")), "the Fuel screen still shows a calorie target");
+  t(/cal/i.test(await p.innerText("body")), "Today still shows a calorie target");
   await ctx.close();
   ({p, ctx, state} = await open());
   await p.click('label.opt:has(input[value="fit-lose"])');
