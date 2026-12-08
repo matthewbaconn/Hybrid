@@ -5,6 +5,12 @@ three tabs: **Overview**, **Growth & Money** and **System & Logs**, under a slim
 permanent map for any Claude session working on it. The repo is public: no secrets, keys, member data or account
 numbers belong here.
 
+## Layout (Dec 7 cleanup, Matthew: "not as scattered all over the place")
+Each fact lives in one place. **Home**: the core, the course from visit to week 2 (with the not-yet-trained count), Needs you (approvals + the mail
+desk's replies), From Vesper (Vesper's messages; read every 45 s while HQ is open), Today, Growth workers, then the charts. **Growth & Money**:
+Search, Social media, scorecard, sources, Money, accounts, Meta Pixel, usage. **Approvals**: only the list to approve. **System & Logs**: what HQ
+can't see yet, devices, workers, server, tools, log. The mail desk is read as soon as HQ opens and every 90 s after.
+
 ## The pieces
 
 | Piece | What it is | How HQ sees it |
