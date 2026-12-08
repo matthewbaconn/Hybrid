@@ -4,7 +4,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
-import { pixelId, pixelTag, capiReady, capiSignupEvent, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
+import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
@@ -40,6 +40,7 @@ const n0 = x => { x = Math.round(Number(x)); return Number.isFinite(x) && x >= 0
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must restore under D1's 100 KB statement limit
+const HQ_READS_HR = 600;  // HQ mailbox: tab reads (k = "r") an hour, kept apart from the 200 commands an hour (Dec 8)
 const HQ_BOX_KEEP_MS = 6 * 3600e3;   // Dec 4: how long HQ commands and confirmations are kept (was two days)
 class HttpError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
 // Dec 4: every paid AI call goes through this guard (api/ai_guard.mjs): pause switch, calls in flight, and dollar caps
@@ -2096,8 +2097,10 @@ async function route(req, env, path, ctx){
       // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
       // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
       const px = b.px && typeof b.px === "object" ? b.px : null;
+      // Dec 7 fix: a missing or malformed key no longer skips without a trace: one warning per Worker copy, never the key
+      if (px && !capiReady(env)) capiWarnOnce(env);
       if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
-        const ev = capiSignupEvent({eid: px.eid, fbc: px.fbc, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000});
+        const ev = capiSignupEvent({eid: px.eid, fbc: px.fbc, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000, src});
         if (ev) ctx.waitUntil(sendCapi(env, ev).then(r => logEvent(env, "meta_capi", r.ok, r.code)));
       }
     }
@@ -2330,7 +2333,7 @@ async function route(req, env, path, ctx){
   if (hb && M === "POST"){
     const b = await body(req), d = String(b.d || "");
     await limit(env, "hqbox:" + (req.headers.get("CF-Connecting-IP") || "x") + ":" + d.slice(0, 6));   // per kind: Vesper's minute heartbeat never crowds out its confirmations
-    const iv = String(b.iv || ""), ct = String(b.ct || ""), cid = b.cid == null ? null : String(b.cid);
+    const iv = String(b.iv || ""), ct = String(b.ct || ""), cid = b.cid == null ? null : String(b.cid), k = d === "in" && b.k === "r" ? "r" : null;
     if (!["in", "out", "state", "tel"].includes(d) || !/^[A-Za-z0-9_-]{16}$/.test(iv) || !/^[A-Za-z0-9_-]{24,}$/.test(ct) || ct.length > (d === "state" ? 400000 : d === "in" ? 8000 : 48000)) throw new HttpError(400, "Bad request.");
     // Nov 23: every stored row must fit D1's 100 KB SQL statement limit, or the nightly backup's restore check fails
     // (SQLITE_TOOBIG) and no backup is kept. A state over HQ_STATE_MAX is not stored and the old one goes too (state is
@@ -2348,13 +2351,17 @@ async function route(req, env, path, ctx){
     // A ceiling on everything kept (2,000) keeps a flood from growing the table. Dec 4: reaching it no longer refuses.
     // Rows over an hour old are handled, so this box's old rows of that kind are cleared first and the command goes in.
     // Only a real flood (200 in the last hour) is refused.
-    else { const count = () => env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN created > ? THEN 1 ELSE 0 END) AS hr FROM hq_box WHERE box = ? AND d = ?").bind(new Date(Date.now() - 3600e3).toISOString(), hb[1], d).first();
+    // Dec 8: HQ's own tab reads are marked k = "r" and have their own hourly allowance (HQ_READS_HR), so a busy evening of
+    // refreshes and previews can't fill the 200 an hour that approvals and other commands need (Matthew's approvals came
+    // back "Vesper's mailbox is full" on Dec 7). Each kind counts only its own rows; the 2,000 ceiling still covers both.
+    else { const hour = new Date(Date.now() - 3600e3).toISOString(), cap = k === "r" ? HQ_READS_HR : 200;
+      const count = () => env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN created > ? AND " + (k === "r" ? "k = 'r'" : "k IS NULL") + " THEN 1 ELSE 0 END) AS hr FROM hq_box WHERE box = ? AND d = ?").bind(hour, hb[1], d).first();
       let c = await count();
-      if ((c.hr || 0) < 200 && c.n >= 2000){
-        await env.DB.prepare("DELETE FROM hq_box WHERE box = ? AND d = ? AND created < ?").bind(hb[1], d, new Date(Date.now() - 3600e3).toISOString()).run();
+      if ((c.hr || 0) < cap && c.n >= 2000){
+        await env.DB.prepare("DELETE FROM hq_box WHERE box = ? AND d = ? AND created < ?").bind(hb[1], d, hour).run();
         c = await count(); }
-      if ((c.hr || 0) >= 200 || c.n >= 2000) throw new HttpError(429, "Mailbox full. Try again later."); }
-    try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES (?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid).run();
+      if ((c.hr || 0) >= cap || c.n >= 2000) throw new HttpError(429, "Mailbox full. Try again later."); }
+    try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid, k) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid, k).run();
       return {id: r.meta.last_row_id}; }
     catch(e){ if (cid !== null && /UNIQUE/i.test(String(e && e.message))){ const old = await env.DB.prepare("SELECT id FROM hq_box WHERE box = ? AND d = ? AND cid = ?").bind(hb[1], d, cid).first(); if (old) return {id: old.id, dup: true}; } throw e; } }
   // HQ v2 (Matthew, Nov 29): the whole live state in one read, counts only plus Vesper's sealed rows (api/hq_state.mjs).
