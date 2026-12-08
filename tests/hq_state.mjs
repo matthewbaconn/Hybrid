@@ -44,6 +44,8 @@ try {
        INSERT INTO done (user_id, key) VALUES ('${id.Twoweeks}', '${day(-18)}-0');
        INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-tw-2', '${id.Twoweeks}', 'strava', '${day(-10)}', 'run', 'Run', '${day(-10)}T12:00:00.000Z');
        INSERT INTO done (user_id, key) VALUES ('${id.Robot}', '${day(-19)}-0');
+       INSERT INTO lift_logs (user_id, date, ex, weight, hit, updated) VALUES ('${id.Fresh}', '${day(0)}', 'squat', 100, 1, '${day(0)}T12:00:00.000Z');
+       INSERT INTO activities (id, user_id, source, date, type, name, created) VALUES ('a-fr-1', '${id.Fresh}', 'wahoo', '${day(0)}', 'bike', 'Ride', '${day(0)}T12:00:00.000Z');
        INSERT INTO page_view_kinds (day, path, kind, n) VALUES ('${day(-1)}', '/', 'mobile', 5), ('${day(-1)}', '/terms', 'desktop', 2), ('${day(-1)}', 'app:/', 'in-app', 3),
          ('${day(-1)}', '/', 'bot', 40), ('${day(-1)}', '/', 'cloud', 6), ('${day(-1)}', '/', 'own', 4), ('${day(-1)}', '(scan)', 'scan', 3), ('${day(-1)}', '/wp-json', 'desktop', 5),
          ('${day(-1)}', '/', 'other', 2), ('${day(-30)}', '/', 'mobile', 99);
@@ -54,7 +56,10 @@ try {
   ok(status === 200 && j && j.v === 2, "Vesper's mailbox: 200 with the v2 state");
   ok(j.founding.max === 100 && j.founding.claimed === 5 && j.founding.left === 95, "Founding 100: 5 real members claimed, 95 left (owner and robot not counted): " + JSON.stringify(j.founding));
   ok(j.members.total === 5, "members: 5 real members");
-  ok(j.activation.signed_up === 5 && j.activation.first_workout === 2 && j.activation.rate === 40, "activation: 2 of 5 logged a first workout (40%): " + JSON.stringify(j.activation));
+  ok(j.activation.signed_up === 5 && j.activation.first_workout === 3 && j.activation.rate === 60, "activation: 3 of 5 trained (check-off, lift log or synced workout) (60%): " + JSON.stringify(j.activation));
+  // Dec 7 (one true workout count): HQ's tiles and the live counts come from the one definition in api/trained.mjs
+  ok(j.training && j.training.trained_ever === j.activation.first_workout && j.training.trained_ever === 3 && j.training.trained_7d === 1 && j.training.workouts_7d === 1
+    && JSON.stringify(j.training.synced_7d) === '{"wahoo":{"members":1,"workouts":1}}', "training: trained ever 3 = HQ's first-workout number, 1 trained in the last 7 days, 1 training day (a lift and a synced ride on one day count once), 1 synced Wahoo ride: " + JSON.stringify(j.training));
   ok(j.retention && j.retention.eligible === 2 && j.retention.week1 === 2 && j.retention.week2 === 1, "retention: of 2 plan holders 14+ days in, 2 trained in week 1 and 1 in week 2: " + JSON.stringify(j.retention));
   ok(j.stalled_72h && j.stalled_72h.total === 2 && j.stalled_72h.with_plan === 1, "stalled: 2 members past 72 hours with zero workouts, 1 with a plan (Fresh is too new): " + JSON.stringify(j.stalled_72h));
   ok(j.signups && j.signups.d1 === 1 && j.signups.d7 === 3, "sign-ups: 1 in 24 hours, 3 in 7 days: " + JSON.stringify(j.signups));

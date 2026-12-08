@@ -1,5 +1,5 @@
 // Light mode (Matthew, Dec 5: "fix ... light mode"; "there will be option for system, dark, and light mode right?").
-// The light look is worked out from the dark one when the app loads (#lightgen in index.html). This opens the main screens in
+// The light look is worked out from the dark one the first time Light is on (#lightgen in index.html). This opens the main screens in
 // Light with a fake member (no live data) and fails when any visible text is hard to read on what's behind it (under 3:1),
 // when the page or the tab bar isn't light, or when Dark changes. Run: node tests/light_mode.mjs  (serves this folder itself)
 import {chromium} from "playwright";
@@ -18,7 +18,7 @@ async function open(theme, acts = []){
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url());
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: acts, done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true, ask: true},
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, food: [{id: "f1", date: day(0), meal: "Lunch", name: "Chicken burrito bowl", cal: 640, protein: 42, carbs: 68, fat: 19}, {id: "f2", date: day(-1), meal: "Dinner", name: "Salmon, rice and broccoli", cal: 780, protein: 46, carbs: 74, fat: 30}], activities: acts, done: [], health, weights: [{date: day(-1), lb: 177.6}], features: {ready2: true, ask: true},
       ai: {on: true, asked: true, needs: false, available: true}, coach: true, garmin: {available: true, connected: true, last_push: new Date().toISOString()}, strava: {available: true, connected: true, name: "Tess"}}});
     return r.fulfill({json: {}}); });
   await ctx.addInitScript(th => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); if (th) localStorage.setItem("hy-theme", th); }, theme);
@@ -43,6 +43,20 @@ const lowText = p => p.evaluate(() => {
     if (ratio < 3) out.push(el.textContent.trim().slice(0, 30) + " (" + ratio.toFixed(2) + ":1)");
   }
   return out;
+});
+// More's outer cards (Tinted, Dec 6): the card edge must stay soft. A dark outline came back when the light twin of a border shorthand was
+// lost or re-emitted as a colour alone; judge every drawn side as it looks over white, and fail when it is darker than rgb(200,180,180).
+const cardEdges = p => p.evaluate(() => {
+  const out = [], n = document.querySelectorAll("#app .scards").length;
+  for (const el of document.querySelectorAll("#app .scards")){
+    const cs = getComputedStyle(el);
+    for (const s of ["Top", "Right", "Bottom", "Left"]){
+      if (!(parseFloat(cs["border" + s + "Width"]) > 0) || cs["border" + s + "Style"] === "none") continue;
+      const c = (cs["border" + s + "Color"].match(/[\d.]+/g) || []).map(Number), a = c.length > 3 ? c[3] : 1, v = c.slice(0, 3).map(x => Math.round(x * a + 255 * (1 - a)));
+      if (v[0] < 200 || v[1] < 180 || v[2] < 180) out.push(s.toLowerCase() + " rgb(" + v.join(",") + ")");
+    }
+  }
+  return {n, out};
 });
 // red-filled buttons and pills (solid or gradient): their label and icon must stay white, or reach 4.5:1 (the generator once turned white to near-black)
 const redLabels = p => p.evaluate(() => {
@@ -108,7 +122,7 @@ await R.ctx.close();
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}}), sp = await ctx.newPage();
   await sp.route(/fonts\.|hybrid-api/, r => r.abort()); await ctx.addInitScript(() => localStorage.setItem("hy-theme", "light"));
   await sp.goto("http://localhost:8134/index.html");
-  const c = await sp.evaluate(() => ["#splash .lg-mark path", "#splash .lg-word text", "#splash .lg-tag text"].map(q => { const e = document.querySelector(q), cs = e && getComputedStyle(e); return e ? (q.includes("path") ? cs.stroke : cs.fill) : ""; }));
+  const c = await sp.evaluate(() => ["#splash .lg-mark path", "#splash .lg-word path", "#splash .lg-tag path"].map(q => { const e = document.querySelector(q), cs = e && getComputedStyle(e); return e ? (q.includes("mark") ? cs.stroke : cs.fill) : ""; }));
   t(c.every(x => x && !isGold(x)), "Light, splash: the logo, MILESET and the tagline are not gold", c.join(" | "));
   t(c.every(isRed), "Light, splash: the logo is Mileset red", c.join(" | ")); await ctx.close(); }
 const L = await open("light");
@@ -118,8 +132,12 @@ t(await L.p.evaluate(() => { const c = getComputedStyle(document.getElementById(
 { const c = await L.p.evaluate(() => { const m = document.querySelector("#askbar .cav .mark"), g = document.querySelector("#askbar .go"); return [m ? getComputedStyle(m).color : "", g ? getComputedStyle(g).backgroundColor : ""]; });
   t(isRed(c[0]) && !isGold(c[0]), "Light, coach bar: the coach's logo is red", c[0]); t(isRed(c[1]), "Light, coach bar: the send button is red", c[1]); }
 let redSeen = 0;
-for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => TAB(p, "more")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
+for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Progress", p => TAB(p, "progress")], ["More", p => p.click('.hdr-act [data-tab="more"]')], ["Food", p => TAB(p, "food")], ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")]]){
   await go(L.p); await L.p.waitForTimeout(600);
+  // Tinted (Dec 7): cards stand out from the tinted page by their fill, as in Dark, not by a drawn edge
+  if (name === "Plan"){ const f = await L.p.evaluate(() => { const c = document.querySelector("#app .view .wkstats"); return [getComputedStyle(document.body).backgroundColor, c ? getComputedStyle(c).backgroundColor : ""]; });
+    t(f[0] === "rgb(240, 228, 228)" && f[1] === "rgb(255, 255, 255)", "Light, Plan: a tinted page with white cards that stand out by their fill", f.join(" | ")); }
+  if (name === "More"){ const ce = await cardEdges(L.p); t(ce.n > 0 && !ce.out.length, "Light, More: the outer card edge is soft, not dark (" + ce.n + " cards)", ce.out.slice(0, 4).join(" | ")); }
   if (name === "Today") await L.p.evaluate(() => scrollTo(0, 0));
   if (name === "Plan" || name === "More"){ const ol = await outlined(L.p); t(!ol.length, "Light, " + name + ": cards are filled surfaces, not boxed in with outline strokes", ol.slice(0, 6).join(" | ")); }
   if (name === "Today" || name === "More"){ const dk = await darkBorders(L.p); t(!dk.length, "Light, " + name + ": no row or bar gets a near-black border", dk.slice(0, 6).join(" | ")); }

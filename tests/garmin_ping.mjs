@@ -14,6 +14,7 @@
 //   cd api && node ../tests/garmin_ping.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -41,8 +42,8 @@ const evilSrv = http.createServer((req, res) => { evil.push(req.url); res.end("[
 
 const dir = mkdtempSync(join(tmpdir(), "gpa-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
-execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+freshDb(dir);
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "GARMIN_API:http://127.0.0.1:" + MOCK], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); evilSrv.close(); rmSync(dir, {recursive: true, force: true}); };
 
@@ -122,7 +123,7 @@ try {
   for (let i = 0; i < 30; i++) codes.push((await post({activities: [{userId: "g-real", summaryId: "f" + i, callbackURL: ""}]})).status);
   await sleep(3000);
   ok(codes.every(c => c === 200), "30 forged pings in a row all answered 200");
-  ok(pulls("activities").length - b4 <= 12, "…but cost Garmin at most " + (pulls("activities").length - b4) + " calls (limit 10 a minute per member)");
+  ok(pulls("activities").length - b4 <= 20, "…but cost Garmin at most " + (pulls("activities").length - b4) + " calls (limit 10 a minute per member; 20 if the flood straddles a minute boundary)");
   // Dec 6: what the limit turned away is not silent: one failure per post, counts only
   ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0 AND detail = 'rate limited, dropped 1'")[0].n >= 15, "…and every ping the limit turned away is logged as a failure (rate limited, dropped 1)");
 
@@ -160,7 +161,7 @@ try {
   const b9 = seen.filter(s => s.path === "/wellness-api/rest/user/id").length, c9 = [];
   for (let i = 0; i < 30; i++) c9.push((await post({deregistrations: [{userId: g9}]})).status);
   await sleep(3000);
-  ok(c9.every(c => c === 200) && seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9 <= 12, "30 forged deregistrations all answer 200 and cost Garmin at most " + (seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9) + " checks");
+  ok(c9.every(c => c === 200) && seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9 <= 20, "30 forged deregistrations all answer 200 and cost Garmin at most " + (seen.filter(s => s.path === "/wellness-api/rest/user/id").length - b9) + " checks");
 
   // 10. Dec 5 (incident fail-garmin_push, follow-up): Garmin refuses a pull without its one-time token. That refusal is
   // noted as "missing token"; since Dec 6 it counts as a failed push like every other refused pull (it used to be logged
