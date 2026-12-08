@@ -394,9 +394,15 @@ function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: v
 function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox()) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`) + `<div class="gap">${vPulse()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
+// Dec 1 (Matthew's master directive): the roadmap's Directive checklist, inside the Growth workers card (no new board).
+// Vesper sends it as hq2.directive: [{id, text, done: "YYYY-MM-DD" or ""}], ticked in the relay's ceo/directive.json.
+function vDirective(){ const D = Array.isArray(M.h2 && M.h2.directive) ? M.h2.directive : []; if (!D.length) return "";
+  const n = D.filter(x => x.done).length;
+  return `<h3 id="directive">Directive checklist</h3><p class="xs mut" style="margin:0 0 6px">${esc(n)} of ${esc(D.length)} done. Your Dec 1 directive, from the roadmap.</p>` +
+    D.map(x => `<div class="drow" style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span aria-hidden="true">${x.done ? "✓" : "○"}</span><span${x.done ? ' class="mut"' : ""}>${esc(x.text)}${x.done ? ` <span class="xs dim">· done ${esc(dayLbl(x.done))}</span>` : ""}</span></div>`).join(""); }
 function vScore(){ const sc = M.sc;
   let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number and works on it by itself every day. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
-  if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
+  if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + vDirective() + `</section>`;
   // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number.
   // Growth workers (Vesper #399, Dec 1) carry their number as text in `num` ("5 sign-ups, 2 first workouts"): show it as is.
   const txt = x => typeof x === "string" && x.trim() ? x.trim() : null;
@@ -409,7 +415,7 @@ function vScore(){ const sc = M.sc;
   const mt = sc.models_today || {}, mtl = Object.entries(mt).filter(([, v]) => v && v.runs).map(([k, v]) => v.runs + " " + k + " run" + (v.runs > 1 ? "s" : ""));
   const P2 = (sc.proposals || [])[0];
   return h + (P2 ? `<p class="sm" style="margin:10px 0 0"><span class="pill" data-h="warn">New angle proposed</span> ${esc((L.find(l => l.c.key === P2.worker) || {c: {name: words(P2.worker)}}).c.name)}: ${esc(cut(P2.angle, 160))} <span class="mut">Not used until you say yes.</span></p>` : "")
-    + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.${sc.slots ? " The workers run on their own at " + esc(sc.slots.join(", ")) + " every day." : ""}${sc.ai_limit != null ? " AI today: " + esc(money(sc.ai_today || 0)) + " of " + esc(money(sc.ai_limit)) + (mtl.length ? " (" + esc(mtl.join(", ")) + ")" : "") + "." : ""}</p>` : ""}</section>`; }
+    + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.${sc.slots ? " The workers run on their own at " + esc(sc.slots.join(", ")) + " every day." : ""}${sc.ai_limit != null ? " AI today: " + esc(money(sc.ai_today || 0)) + " of " + esc(money(sc.ai_limit)) + (mtl.length ? " (" + esc(mtl.join(", ")) + ")" : "") + "." : ""}</p>` : ""}${vDirective()}</section>`; }
 // Dec 1 (Matthew: "Every day it should constantly be working on its own"): what each worker did today and does next,
 // from Vesper's workday.py. Before Vesper sends it, the card's own "doing" line shows instead.
 function workDay(c){ const did = (c.did || []).filter(Boolean);

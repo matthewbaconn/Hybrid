@@ -45,7 +45,7 @@ const PRIV = {v: 1, t: iso(1),
   use: {days: [-6, -5, -4, -3, -2, -1, 0].map(day), duet: {today: 14, from: iso(60 * 40), days: [null, null, null, 31, 44, 52, 14], full: 4},
         roles: {worker: [[24, 96], [24, 53], [25, 144], [11, 5], [16, 314], [24, 214], [11, 222]], audit: [[1, 18], [1, 13], [1, 29], [1, 12], [1, 20], [1, 30], [1, 16]],
                 "growth-sprint": [[1, 5], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]}},
-  hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}, mac: {ts: Date.now() / 1000 - 3 * 86400}}, duet: {t: iso(12), n24: 5}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
+  hq2: {mode: "normal", holds: [], approved: [], scorecard: SC, directive: [{id: "D1", text: "Directive checklist in HQ", done: "2026-12-02"}, {id: "D2", text: "Retention email off", done: ""}], dev: {stark: {ts: Date.now() / 1000 - 120, busy: false, mic_ok: true}, mac: {ts: Date.now() / 1000 - 3 * 86400}}, duet: {t: iso(12), n24: 5}, social: {ig_followers: [412, day(-1)], queue: [[iso(-300), "ig", "TEST post"]]},
         brief: {lines: ["TEST overnight: the ship gate shipped one fix."]},
         ads: {ready: false, missing: ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID"], blocked: false, cap: 5, pause_at: 10, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0}},
   // Dec 1: HQ's Social section (Vesper's social.py, read only)
@@ -288,6 +288,9 @@ async function run(name, ctxOpt, phone){
   const scv = await page.$$eval("#score .hbar", L => Object.fromEntries(L.map(h => [h.querySelector("b").textContent, h.querySelector(".v").textContent])));
   check(scv["Retention"] === "9 / 18" && scv["Organic social"] === "5 sign-ups, 1 first workout" && scv["Search & app store"] === "0 sign-ups, 0 first workouts" && !/\bof\b|None|undefined|null|NaN/.test(Object.values(scv).join(" ")), T("scorecard numbers: growth workers show their sign-ups text, Retention keeps value / of (" + JSON.stringify(scv) + ")"));
   if (SHOTS) await page.locator("#score").screenshot({path: `${SHOTS}/${name}-4b-score.png`, style: "#bar, #toast { visibility: hidden !important; }"});
+  const dir = await page.$$eval("#score .drow", L => L.map(r => r.textContent.trim()));
+  check(dir.length === 2 && /^✓\s*Directive checklist in HQ · done Dec 2/.test(dir[0]) && /^○\s*Retention email off$/.test(dir[1]) && /1 of 2 done/.test(sc + await txt("#score")),
+    T("directive checklist: shown inside the Growth workers card, ticks and done dates (" + JSON.stringify(dir) + ")"));
   check(await page.getAttribute('#score .row:has-text("Run clubs") .meter', "data-h") === "off" && await page.getAttribute('#score .row:has-text("Organic social") .meter', "data-h") === "ok", T("scorecard colors: winners green, auto-retired gray"));
   check(/Instagram followers/.test(await txt("#channels")) && /\b73\b/.test(await txt("#channels")) && /Not connected yet/.test(await txt("#channels")), T("channel breakdown with Meta Ads and TikTok marked not connected"));
   const soc = await txt("#socials");
