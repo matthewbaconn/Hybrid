@@ -451,7 +451,14 @@ async function appleSync(env, req){
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
   const code = String(b.code || "").trim(), auth0 = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim(), key = String(b.key || auth0 || "").trim();
   let userId = null, newKey = null;
-  if (code){
+  /* A working key wins over a setup code (Dec 8, from checking the real Shortcut): a Shortcut can keep sending the code it
+     was opened with on every post of its first run, after the first post already traded it for the key. */
+  const kh = key.length >= 20 && key.length <= 80 ? await sha256(key) : null;
+  const krow = kh ? await env.DB.prepare("SELECT user_id FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
+  if (krow){
+    userId = krow.user_id;
+    await limit(env, "apple-sync:" + kh.slice(0, 16));   // per Shortcut, so many members on one network never block each other
+  } else if (code){
     await limit(env, "apple-code:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const row = code.length >= 20 && code.length <= 80 ? await env.DB.prepare("DELETE FROM apple_setup WHERE code_hash = ? RETURNING user_id, created").bind(await sha256(code)).first() : null;   // used up as it is read
     if (!row || Date.parse(row.created) < Date.now() - APPLE_CODE_MIN * 60e3){
@@ -461,12 +468,8 @@ async function appleSync(env, req){
     userId = row.user_id; newKey = "hk_" + rand(24);
     await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = excluded.key_hash, created = excluded.created, last_used = NULL, last_err = NULL").bind(userId, await sha256(newKey), now()).run();
   } else {
-    const kh = key.length >= 20 && key.length <= 80 ? await sha256(key) : null;
-    const row = kh ? await env.DB.prepare("SELECT user_id FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
-    if (!row){ await limit(env, "apple-key:" + (req.headers.get("CF-Connecting-IP") || "x")); await logEvent(env, "health_apple_sync", false, "bad token");
-      throw new HttpError(401, "Mileset doesn't recognise this Shortcut anymore. Open Mileset, go to Apple Health and tap Connect again."); }
-    userId = row.user_id;
-    await limit(env, "apple-sync:" + kh.slice(0, 16));   // per Shortcut, so many members on one network never block each other
+    await limit(env, "apple-key:" + (req.headers.get("CF-Connecting-IP") || "x")); await logEvent(env, "health_apple_sync", false, "bad token");
+    throw new HttpError(401, "Mileset doesn't recognise this Shortcut anymore. Open Mileset, go to Apple Health and tap Connect again.");
   }
   const st = await settingsOf(env, userId), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
   let tzOk = true; try { new Intl.DateTimeFormat("en-US", {timeZone: tz}); } catch(e){ tzOk = false; }

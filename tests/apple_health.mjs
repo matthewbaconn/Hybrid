@@ -33,7 +33,7 @@ async function open(o){
   const st = {link: o.link || {on: false}, strava: {available: true, connected: false, ...(o.strava || {})}};
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()), m = r.request().method(); calls.push(m + " " + u.pathname);
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], done: [], health: [], features: {}, ai: {on: true, asked: true, needs: false, available: true}, health_link: st.link, strava: st.strava, ...(o.wait ? {strava_wait: o.wait} : {}), garmin: {available: true, connected: false}}});
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], done: o.trained ? [day(-2) + "-0"] : [], health: [], features: {}, ai: {on: true, asked: true, needs: false, available: true}, health_link: st.link, strava: st.strava, ...(o.wait ? {strava_wait: o.wait} : {}), garmin: {available: true, connected: false}}});
     if (u.pathname === "/api/import-key") return r.fulfill({json: m === "POST" ? {key: KEY} : {ok: true}});
     if (u.pathname === "/api/apple/setup") return r.fulfill({json: {code: CODE, minutes: 30}});
     if (u.pathname === "/api/apple/strava"){ if (o.seenOnCheck) st.strava = {...st.strava, apple_on: true, apple_seen: new Date().toISOString()}; return r.fulfill({json: {apple_on: true, apple_seen: st.strava.apple_seen || null, checked: 1}}); }
@@ -133,15 +133,18 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
   const s = await txt(p, R + " .hstat");
   t(/Nothing readable came in/.test(s) && !!(await p.$(R + ' [data-act="ahfix"]')), "v2: the last run's problem is shown, with Fix it", s); await ctx.close(); }
 
-// 6. Today: one nudge after 48 h with no recovery sync, gone for the day with Not now; none when recent
-{ const {p, ctx} = await open({link: {on: true, v2: true, last_used: ago(60)}, screen: "today"});
+// 6. Today: one nudge after 48 h with no recovery sync, gone for the day with Not now; none when recent.
+//    The member has trained once: before a first workout, Today shows only that workout (#367), so no nudge there at all.
+{ const {p, ctx} = await open({link: {on: true, v2: true, last_used: ago(60)}, screen: "today", trained: true});
   t(/No sleep or HRV in 2 days/.test(await txt(p, "#d-ahnudge")), "Today nudges after 48 h without a recovery sync", await txt(p, "#d-ahnudge"));
   await p.click('#d-ahnudge [data-act="ahnudgeoff"]'); await p.waitForTimeout(300);
   t(!(await p.$("#d-ahnudge")), "Not now hides it for the day"); await ctx.close(); }
-{ const {p, ctx} = await open({link: {on: true, last_used: ago(20)}, screen: "today"});
+{ const {p, ctx} = await open({link: {on: true, last_used: ago(20)}, screen: "today", trained: true});
   t(!(await p.$("#d-ahnudge")), "no nudge when it synced recently"); await ctx.close(); }
-{ const {p, ctx} = await open({screen: "today"});
+{ const {p, ctx} = await open({screen: "today", trained: true});
   t(!(await p.$("#d-ahnudge")), "no nudge for a member who never set it up"); await ctx.close(); }
+{ const {p, ctx} = await open({link: {on: true, v2: true, last_used: ago(60)}, screen: "today"});
+  t(!(await p.$("#d-ahnudge")), "day one (no workout yet): Today stays just the first workout, no nudge"); await ctx.close(); }
 
 // 7. Devices and apps card: one line per path
 { const {p, ctx} = await open({strava: {connected: true, apple_seen: ago(3)}, link: {on: true, last_used: ago(5)}, screen: "set-watch"});

@@ -127,6 +127,9 @@ try {
     ok(j.health_link && j.health_link.on && j.health_link.v2 && !!j.health_link.last_used && !j.health_link.err, "status: connected, last synced just now", j.health_link);
     const again = await call("/api/apple/sync", {body: {...body, code: c.j.code}});
     ok(again.status === 401 && /expired or was already used/.test(again.j.error || ""), "a setup code works once", again.j);
+    // the real Shortcut keeps sending its used code next to the new key on the rest of its first run: the key wins
+    const both = await call("/api/apple/sync", {body: {...body, key: r.j.key, code: c.j.code}});
+    ok(both.status === 200 && both.j.ok && !both.j.key, "key plus an already-used code: the key works, no new key", both.j);
 
     // ---------- 3. the same post 5x at once is stored once ----------
     const before = count(`SELECT COUNT(*) AS n FROM health_samples WHERE user_id = '${m.id}'`);
