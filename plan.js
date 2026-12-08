@@ -132,7 +132,9 @@ function workoutFor(goal, phase, i, P){
   return w;
 }
 
-function buildPlan(p, today){
+// The member's own paces (Dec 8) sit on top of whatever builds the plan: buildPlan0 makes it, planZones applies them
+function buildPlan(p, today){ return planZones(buildPlan0(p, today)); }
+function buildPlan0(p, today){
   today = today || isoLocal(new Date());
   p = cleanTimes(p);
   // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
@@ -762,8 +764,8 @@ function workPace(a, P){
   return {pace: t / d, n: w.length, hr: Math.round(hr) || null};
 }
 function paceRange(P, k){ return k === "E" || k === "L" ? fmtPace(P[k][0]) + "–" + fmtPace(P[k][1]) : fmtPace(P[k] - 5) + "–" + fmtPace(P[k] + 5); }
-function assess(plan, s, a, offs){
-  const P = plan.P, pace = a.mi > 0 && a.minutes > 0 ? a.minutes * 60 / a.mi : null;
+function assess(plan, s, a, offs, P){
+  P = P || plan.P; const pace = a.mi > 0 && a.minutes > 0 ? a.minutes * 60 / a.mi : null;
   if (s.type === "easy" || s.type === "long"){
     if (!pace) return {verdict: "unknown", why: "No distance and time to check against."};
     if (pace < P.E[0] - 20) return {verdict: "hard", pace, why: "Averaged " + fmtPace(pace) + "/mi, faster than your easy range (" + paceRange(P, "E") + "/mi)."};
@@ -783,7 +785,7 @@ function assess(plan, s, a, offs){
 }
 function feedback(plan, acts, today){
   const offs = {}, out = {assess: {}, offs, notes: {}, extra: {}};
-  let pendingExtra = false, easyHot = 0, longOk = false;
+  let pendingExtra = false, easyHot = 0, longOk = false, zoneKey = "";
   const all = [];
   plan.weeks.forEach(w => w.days.forEach(d => d.sessions.forEach((s, i) => all.push({date: d.date, i, s}))));
   const matchCache = {};
@@ -792,7 +794,10 @@ function feedback(plan, acts, today){
     if (x.date > today) break;
     const a = matchOf(x.date)[x.i]; if (!a) continue;
     if (x.s.own || a.sub) continue;                       // a workout the athlete wrote has no plan paces to grade against
-    const as = assess(plan, x.s, a, offs), key = x.date + "-" + x.i; as.offsBefore = {...offs}; out.assess[key] = as;
+    // a new set of the member's own paces starts the nudges from zero (they were earned against the old targets)
+    const z = zoneOn(plan.profile, x.date), zk = z ? z.from : "";
+    if (zk !== zoneKey){ zoneKey = zk; for (const k in offs) delete offs[k]; pendingExtra = false; }
+    const as = assess(plan, x.s, a, offs, paceAt(plan, x.date)), key = x.date + "-" + x.i; as.offsBefore = {...offs}; out.assess[key] = as;
     // no watch, no pace data: how hard it felt (1-10) adapts the plan instead
     if (as.verdict === "unknown" && a.rpe > 0){
       const r = a.rpe, t = x.s.type;
@@ -807,6 +812,7 @@ function feedback(plan, acts, today){
     if (x.s.type === "easy" || x.s.type === "long"){ easyHot = as.verdict === "hard" ? easyHot + 1 : as.verdict === "ok" ? 0 : easyHot; }
     if (x.s.type === "long") longOk = as.verdict === "ok";
   }
+  { const z = zoneOn(plan.profile, today); if ((z ? z.from : "") !== zoneKey){ for (const k in offs) delete offs[k]; pendingExtra = false; } }   // paces just set: upcoming sessions start clean
   const upcoming = all.filter(x => x.date >= today && !matchOf(x.date)[x.i]);
   if (pendingExtra){ const nx = upcoming.find(x => x.s.type === "workout" && !x.s.base); if (nx){ out.extra[nx.date + "-" + nx.i] = true; out.notes[nx.date + "-" + nx.i] = "Extra rep today: your last workout came in faster than target."; } }
   if (easyHot >= 2) upcoming.filter(x => x.s.type === "easy" && daysBetween(today, x.date) <= 7).forEach(x => { out.notes[x.date + "-" + x.i] = "Your last two easy runs were too fast. Hold it to " + paceRange(plan.P, "E") + "/mi."; });
@@ -945,12 +951,13 @@ function autoPaces(plan, acts, today){
   return out;
 }
 // plan.P and plan.pred follow autoPaces; plan.P0 / plan.pred0 keep the profile's. Safe to call again with new runs.
+// plan.Pauto is what the app would set on its own (setup + runs); plan.P adds the member's own paces on top (planZones).
 function applyAuto(plan, acts, today){
   if (!plan || !plan.P) return plan;
   if (!plan.P0){ plan.P0 = plan.P; plan.pred0 = plan.pred; }
   const p = plan.profile || {};
   plan.P = plan.P0; plan.pred = plan.pred0;
-  if (p.autoPace === false || p.sample){ plan.auto = {on: false, changes: [], last: null}; return plan; }
+  if (p.autoPace === false || p.sample){ plan.auto = {on: false, changes: [], last: null}; return planZones(plan, true); }
   const A = autoPaces(plan, acts, today || isoLocal(new Date()));
   plan.auto = A;
   if (A.pM !== A.pM0){
@@ -958,7 +965,111 @@ function applyAuto(plan, acts, today){
     const G = plan.multi ? f.pace.T : goal !== "fitness" && p.goalSec ? plan.P0.G : R && R.mi && goal !== "fitness" ? f.pred[goal] / R.mi : f.pace.T;
     plan.P = {...plan.P0, ...f.pace, G}; plan.pred = f.pred;
   }
+  return planZones(plan, true);
+}
+
+/* ---------- your own training paces (Dec 8, Matthew: "let members set their own training paces") ----------
+   profile.paceZones is a short history, newest last: [{from: "YYYY-MM-DD", E, M, T, I, R, race}]. Each value is seconds per
+   mile the member set (E is the fast end of easy; the range runs 50 s/mi slower). A missing value means "auto": the pace the
+   plan sets itself (setup answers + autoPaces). An entry with no values is a reset. An entry applies to sessions dated on or
+   after its `from`, so sessions before it, and anything already done, keep the paces they had (paceAt). Readiness, heat and
+   the "came in fast / too hard" nudges still work on top exactly as before (max ±15 s/mi from feedback, heat by %).
+   race: {d: "5k"|"10k"|"half"|"marathon", t: seconds} when the zones were filled from a race time (VDOT below). */
+const ZONE_KEYS = ["E", "M", "T", "I", "R"];
+const ZONE_NAME = {E: "Easy", M: "Steady / marathon", T: "Threshold / tempo", I: "Interval / 5K", R: "Repetition / mile"};
+const ZONE_LIM = {E: [300, 1200], M: [270, 1080], T: [240, 960], I: [210, 900], R: [195, 840]};   // s/mi: 3:15 to 20:00
+const ZONE_GAP = 3, ZONE_HIST = 8;
+const zoneVal = (k, v) => { v = Math.round(Number(v)); return isFinite(v) && v > 0 ? Math.min(ZONE_LIM[k][1], Math.max(ZONE_LIM[k][0], v)) : null; };
+// clean one entry: clamp absurd values, drop anything else
+function cleanZone(z){
+  if (!z || typeof z !== "object") return null;
+  const o = {from: /^\d{4}-\d{2}-\d{2}$/.test(z.from || "") ? z.from : null};
+  for (const k of ZONE_KEYS){ const v = zoneVal(k, z[k]); if (v) o[k] = v; }
+  if (z.race && RACES[z.race.d] && RACES[z.race.d].mi && !RACES[z.race.d].kind){ const t = raceTime(z.race.t, RACES[z.race.d].mi); if (t) o.race = {d: z.race.d, t}; }
+  return o.from ? o : null;
+}
+const zoneList = p => (Array.isArray(p && p.paceZones) ? p.paceZones.map(cleanZone).filter(Boolean) : []).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0).slice(-ZONE_HIST);
+const zoneSet = z => !!z && ZONE_KEYS.some(k => z[k]);
+// the entry in force on a date (null = all auto)
+function zoneOn(p, date){ const L = zoneList(p); let z = null; for (const x of L) if (!date || x.from <= date) z = x; return zoneSet(z) ? z : null; }
+// one number per zone, as the settings screen shows it
+const zoneAuto = P => ({E: Math.round(P.E[0]), M: Math.round(P.M), T: Math.round(P.T), I: Math.round(P.I), R: Math.round(P.R)});
+// the order check: every zone faster than the one before it. Returns a plain sentence, or "" when it's fine.
+function zoneOrder(vals){
+  for (let i = 1; i < ZONE_KEYS.length; i++){
+    const a = ZONE_KEYS[i - 1], b = ZONE_KEYS[i];
+    if (!(vals[b] <= vals[a] - ZONE_GAP)) return ZONE_NAME[b] + " (" + fmtPace(vals[b]) + ") has to be faster than " + ZONE_NAME[a].toLowerCase() + " (" + fmtPace(vals[a]) + ").";
+  }
+  return "";
+}
+// the plan's paces with the member's own on top
+function withZones(P, z, goal, goalSec){
+  if (!zoneSet(z)) return P;
+  const Q = {...P};
+  if (z.E){ Q.E = [z.E, z.E + 50]; Q.L = [z.E - 15, z.E + 40]; }
+  for (const k of ["M", "T", "I", "R"]) if (z[k]) Q[k] = z[k];
+  if (z.M || z.T) Q.H = Math.round(Q.T + (Q.M - Q.T) * .35);              // half pace sits between marathon and threshold, as fitnessFrom has it
+  if (!goalSec){                                                          // a goal time the member typed stays their goal pace
+    const g = {"5k": Q.I + 5, "10k": 2 * Q.T - Q.H, half: Q.H, marathon: Q.M}[goal];
+    if (g && (z.I || z.T || z.M)) Q.G = g; else if (goal === "fitness" && z.T) Q.G = Q.T;
+  }
+  return Q;
+}
+// race predictions that match the zones: from the race they came from, else the interval (≈ 5K) pace, else marathon pace
+function zonePred(z, pred){
+  if (!zoneSet(z)) return pred;
+  const at = z.race ? {d: RACES[z.race.d].mi, t: z.race.t} : z.I ? {d: 3.107, t: (z.I + 5) * 3.107} : z.M ? {d: MAR_MI, t: z.M * MAR_MI} : null;
+  if (!at) return pred;
+  const o = {}; for (const k of AUTO_RACES) o[k] = riegel(at.t, at.d, RACES[k].mi); return o;
+}
+// sets plan.Pauto (the app's own) and plan.P (with the member's current zones). Called last by buildPlan and applyAuto.
+function planZones(plan, fromAuto){
+  if (!plan || !plan.P) return plan;
+  if (!fromAuto && !plan.P0){ plan.P0 = plan.P; plan.pred0 = plan.pred; }
+  plan.Pauto = plan.P; plan.predAuto = plan.pred; plan._pz = {};
+  const p = plan.profile || {}, z = zoneOn(p, null);
+  if (z){ plan.P = withZones(plan.Pauto, z, plan.multi ? null : p.goal, p.goalSec); plan.pred = plan.multi ? plan.pred : zonePred(z, plan.pred); }
   return plan;
+}
+// the paces a session on `date` uses: the entry in force that day (sessions before any entry keep the plan's own)
+function paceAt(plan, date){
+  if (!plan || !plan.Pauto || !date) return plan && plan.P;
+  const p = plan.profile || {}, z = zoneOn(p, date), cur = zoneOn(p, null);
+  if (z === cur || (z && cur && z.from === cur.from)) return plan.P;
+  if (!z) return plan.Pauto;
+  const c = plan._pz || (plan._pz = {});
+  return c[z.from] || (c[z.from] = withZones(plan.Pauto, z, plan.multi ? null : p.goal, p.goalSec));
+}
+// add an entry to the history (newer entries from the same day replace it). vals: {E..R} numbers or null for auto.
+function setZones(p, vals, from, race){
+  const e = cleanZone({...(vals || {}), from, race});
+  if (!e) return p;
+  const L = zoneList(p).filter(x => x.from < from);
+  const prev = L.length ? L[L.length - 1] : null;
+  if (!zoneSet(e) && !zoneSet(prev)) return L.length || p.paceZones ? {...p, paceZones: L.length ? L : undefined} : p;   // nothing set before: no reset entry needed
+  return {...p, paceZones: L.concat([e]).slice(-ZONE_HIST)};
+}
+
+/* VDOT (Daniels & Gilbert, 1979): oxygen cost of running at a speed, and the fraction of VO2max a runner holds for a race
+   of a given length. A race time gives a VDOT; training paces are the speeds at set fractions of it (easy 70%, threshold
+   88%, interval 97.5%, repetition 105%) and marathon pace is the predicted marathon. Rule-based, no AI. */
+const vo2At = v => -4.60 + .182258 * v + .000104 * v * v;                 // v in m/min
+const pctMax = m => .8 + .1894393 * Math.exp(-.012778 * m) + .2989558 * Math.exp(-.1932605 * m);   // m = race minutes
+function vdotOf(meters, sec){ const m = sec / 60; return m > 0 && meters > 0 ? vo2At(meters / m) / pctMax(m) : null; }
+const speedAt = x => (-.182258 + Math.sqrt(.182258 * .182258 + 4 * .000104 * (x + 4.6))) / (2 * .000104);
+const secMiAt = v => 1609.344 / v * 60;
+function vdotRace(V, meters){ let lo = 60, hi = 60 * 900; for (let i = 0; i < 60; i++){ const m = (lo + hi) / 2; if (vdotOf(meters, m) > V) lo = m; else hi = m; } return (lo + hi) / 2; }
+function vdotZones(V){
+  if (!(V >= 15 && V <= 90)) return null;
+  return {E: Math.round(secMiAt(speedAt(.70 * V))), M: Math.round(vdotRace(V, 42195) / MAR_MI), T: Math.round(secMiAt(speedAt(.88 * V))),
+    I: Math.round(secMiAt(speedAt(.975 * V))), R: Math.round(secMiAt(speedAt(1.05 * V)))};
+}
+// all five zones from a recent race: {vdot, zones} or null when the time doesn't fit the distance
+function zonesFromRace(d, sec){
+  const R = RACES[d]; if (!R || !R.mi || R.kind) return null;
+  const t = raceTime(sec, R.mi); if (!t) return null;
+  const V = vdotOf(R.mi * 1609.344, t), z = vdotZones(V);
+  return z ? {vdot: Math.round(V * 10) / 10, t, zones: z} : null;
 }
 
 /* ---------- calories ----------
@@ -1203,7 +1314,7 @@ function garminWorkout(plan, s, offs, extra, date, units){
 }
 function garminWorkout0(plan, s, offs, extra, date){
   if (!s || s.type === "lift" || s.type === "walk" || (s.type === "race" && s.multi)) return null;
-  const P = plan.P, off = offs || {};
+  const P = paceAt(plan, date) || plan.P, off = offs || {};
   const steps0 = extra ? withExtraRep(s.steps || []) : (s.steps || []);
   let order = 0;
   const speed = sec => Math.round(MI_M / sec * 1000) / 1000;
@@ -1722,7 +1833,7 @@ function calIcs(plan, o){
       if (o.skip && o.skip(d + "-" + i)) return;
       const min = Math.max(20, Math.round(sessionMinutes(plan, s) / 5) * 5 || 45), short = String(s.title || "Workout").split(" ·")[0];
       const steps = (s.steps || []).filter(st => Array.isArray(st) && st[0]).map(st => {
-        const k2 = st[2], P = plan.P || {}, pc = k2 && P[k2] != null ? (k2 === "E" || k2 === "L" ? pace(P, k2) : fmtPace(P[k2] + (st[3] || 0))) + "/mi" : "";
+        const k2 = st[2], P = paceAt(plan, d) || {}, pc = k2 && P[k2] != null ? (k2 === "E" || k2 === "L" ? pace(P, k2) : fmtPace(P[k2] + (st[3] || 0))) + "/mi" : "";
         return "- " + st[0] + (pc ? " (" + pc + ")" : ""); });
       const desc = (steps.length ? steps.join("\n") + "\n\n" : "") + (s.why ? s.why + "\n\n" : "") + "Open Mileset for the full workout: " + url;
       lines.push("BEGIN:VEVENT", "UID:" + (o.uid || "") + d + "-" + i + "@milesetapp.com", "DTSTAMP:" + stamp);
@@ -1737,5 +1848,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, ZONE_KEYS, ZONE_NAME, ZONE_LIM, cleanZone, zoneList, zoneOn, zoneAuto, zoneOrder, zoneVal, withZones, planZones, paceAt, setZones, vdotOf, vdotZones, vdotRace, zonesFromRace, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);

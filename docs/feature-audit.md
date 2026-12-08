@@ -72,6 +72,7 @@ first workout (below).
 - Heat: outdoor paces slowed for temperature and dew point.
 - Pace feedback: paces adjust from how recent workouts went; an extra rep when they came in fast.
 - Paces that follow your runs (Dec 2): every Monday the fitness behind all paces is re-scored from logged and synced runs (workouts vs target and effort, easy runs pace x heart rate or typed effort), max 1.5% faster / 2% slower a week and 8% overall; a race or time trial resets it right away; treadmill, trail, hilly, walk and glitch runs left out; Today card and Training paces note when they move; switch on Training paces.
+- Your own training paces (Dec 8): Settings > Coaching and training > Training paces. Easy, steady/marathon, threshold/tempo, interval/5K and repetition/mile, each showing its auto value; type one to override it, Reset to auto (one or all); order and range checked; fill all five from a recent 5K/10K/half/marathon with VDOT (preview before saving). Used by every run from the day they are saved (past and finished sessions keep theirs), Garmin workouts, the calendar feed and the voice coach. `profile.paceZones` (docs/pace-zones.md).
 - Run by pace, heart rate or feel; treadmill per run or as the default.
 - Move a day within a week, put it back, move a missed day forward, skip.
 - Pause the plan for 3 days to 2 weeks, then an easier week back.
