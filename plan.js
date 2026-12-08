@@ -62,6 +62,12 @@ const LOWVOL_FROM = "2026-11-16";   // first week with the low-mileage run-day c
 // what they run now (week 1 at most +20% or +2 mi), with shorter runs and walk breaks, instead of a flat 8-9 mi week.
 // Plans built before keep their shape (members' check-offs are keyed to their sessions) until they rebuild.
 const PLAN_V = 2;
+// Shorter base for seasoned runners (Dec 8, 2026). A runner who gave a race time and already runs 20+ mi a week spends the
+// first 15% of the build in base weeks (at least one) instead of 40%, so real workouts start in week 2 or 3, not week 4 or 5.
+// Only weeks starting on or after SHORT_BASE_FROM follow it, so no week that has already started changes for anyone.
+const SHORT_BASE_FROM = "2026-12-14";
+const seasoned = p => !!(p && p.prDist && p.prSec && (p.weekly || 0) >= 20);
+const baseShare = (p, ws) => seasoned(p) && ws >= SHORT_BASE_FROM ? .15 : .4;
 const LONG_CAP = {"5k":9, "10k":11, "half":13, "marathon":20, "50k":22, "fitness":10};
 const LONG_GOAL = {"5k":7, "10k":9, "half":12, "marathon":20, "50k":22, "fitness":7};   // longest run reached at peak
 const PEAK = {"5k":[1.25,18,40], "10k":[1.3,22,45], "half":[1.35,28,50], "marathon":[1.4,35,55], "50k":[1.45,38,60], "fitness":[1.2,15,35]};
@@ -165,13 +171,14 @@ function buildPlan(p, today){
   const cands = runDays.filter(d => d !== longDay && gap(d, longDay) >= 2).sort((a, b) => (Math.abs(a - 2) - Math.abs(b - 2)) || (gap(b, longDay) - gap(a, longDay)));
   const q1 = cands.length ? cands[0] : runDays.find(d => d !== longDay);
   const q2c = cands.filter(d => d !== q1 && gap(d, q1) >= 2);
-  const q2 = runDays.length >= 5 && q2c.length ? q2c[0] : null;
+  // a second workout in Build and Peak weeks: 5+ run days, or 4 for a seasoned runner (Dec 8), so their week is not mostly easy miles
+  const q2 = (runDays.length >= 5 || (runDays.length === 4 && seasoned(p))) && q2c.length ? q2c[0] : null;
   const weeks = []; let prevLong = Math.max(3, p.longest || 3), wIdx = {q:0, b:0};
   for (let i = 0; i < N; i++){
     const ws = addDays(start, i * 7);
     let phase, miles;
     if (i < B){
-      phase = i < B * .4 ? "Base" : i < B * .85 ? "Build" : "Peak";
+      phase = i < Math.max(1, B * baseShare(p, ws)) ? "Base" : i < B * .85 ? "Build" : "Peak";
       miles = s0 + (peak - s0) * (B === 1 ? (lowStart ? 0 : 1) : i / (B - 1));
       if (lowStart && prevM != null) miles = Math.min(miles, Math.max(prevM * 1.15, prevM + 1.5));   // gentle climb from what was planned
       if (lowStart) topM = Math.max(topM, miles);

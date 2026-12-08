@@ -77,6 +77,10 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const pm = HP.buildPlan({goal, raceDate: goal === "everyday" ? null : "2027-03-07", days: [0, 1, 3, 4, 6], longDay: 6, weekly: 15, longest: 6, hours: 6, lifts: 2, fitLevel: "some", liftDays: [1, 4]}, today);
   t(pm.weeks.slice(0, 4).every(w => [1, 4].every(d => w.days[d].sessions.some(s => s.type === "lift"))), goal + ": lifts land on the pinned Tue + Fri");
 }
+{ // Shorter base for seasoned runners (Dec 8): tests/short_base.mjs runs here too, so the pull-request checks cover it
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./short_base.mjs", import.meta.url).pathname], {encoding: "utf8"});
+  t(r.status === 0, "short base: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
+}
 // Picked cardio days on everyday strength plans (Nov 29: a member couldn't change his cardio days). One cardio session on
 // each picked day and none on the others; lifts go to the other days first; no pick = the plan exactly as before.
 { const cardioOn = w => w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0);
