@@ -221,8 +221,13 @@ button{cursor:pointer}
 .chart text{fill:var(--muted);font:500 10px var(--f-body)}
 .chart text.v{fill:var(--ink);font:600 10.5px var(--f-body)} .chart text.cur{fill:var(--ink);font-weight:700} .chart text.d{font-size:9px;opacity:.8}
 .chart line.base{stroke:var(--line);stroke-width:1}
-.wm-now{margin:2px 0 10px;font-size:14px;color:var(--muted)} .wm-now b{color:var(--ink);font-size:20px;margin-right:2px}
-.wm-now span{display:block;font-size:12px;margin-top:2px} .wm-key{margin:8px 0 0;font-size:11.5px;color:var(--muted)}
+.wm-now{margin:2px 0 6px} .wm-now p{margin:0;display:flex;align-items:baseline;gap:2px;color:var(--muted);font-size:14px}
+.wm-now b{color:var(--ink);font:700 34px/1 var(--f-head,var(--f-body));letter-spacing:-.02em;font-variant-numeric:tabular-nums} .wm-now .of{font-weight:500}
+.wm-bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--c) 18%,transparent);margin:10px 0 7px;overflow:hidden} .wm-bar i{display:block;height:100%;border-radius:3px;background:var(--c);min-width:0}
+.wm-now .sub{display:block;font-size:12.5px;color:var(--muted)} .wm-key{margin:10px 0 0;font-size:11.5px;color:var(--muted)}
+.wm-c{margin-top:4px} .chart line.grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4} .chart text.ax{font-size:9.5px;opacity:.75}
+.chart text.v.soft{fill:var(--muted);font-weight:500} .chart rect.pill{fill:var(--ink)} .chart text.pv{fill:var(--surface);font:700 10.5px var(--f-body)}
+.wm-ov{margin-top:12px} .wm-ov rect.win{fill:var(--ink);fill-opacity:.06;stroke:var(--ink);stroke-opacity:.28;stroke-width:1} .wm-ov text{font-size:9.5px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:3px;background:var(--c)}
@@ -447,7 +452,18 @@ button{cursor:pointer}
 .d1day{border-color:var(--accent)}.d1day h3{margin:4px 0 6px;font-size:19px}.d1steps{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
 .fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--accent);padding:4px 9px;border-radius:999px}.fbadge svg{width:13px;height:13px}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
-#app.swiping{will-change:transform;box-shadow:-18px 0 30px rgba(0,0,0,.45)} #app.swipe-settle{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
+/* swipe-back (Dec 8, Matthew: "it should be smooth and it should not feel like it's glitchy or laggy"): the screen you came
+   from waits underneath (#swipe-under, a still copy kept when you went forward) and slides in from a little to the left while
+   this one follows your finger; only transforms and one opacity change move, so every frame stays on the GPU */
+#app.swiping{position:relative;z-index:2;will-change:transform;background:var(--swbg,#0B0C10);min-height:100vh}
+#app.swipe-settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
+#swipe-under{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:var(--swbg,#0B0C10);will-change:transform}
+#swipe-under > .wrap{position:absolute;left:0;right:0;top:0;margin:0 auto}
+#swipe-under *{animation:none!important;transition:none!important}
+#swipe-under .sw-dim{position:absolute;inset:0;background:#000;opacity:.28;will-change:opacity}
+#swipe-under.settle,#swipe-under.settle .sw-dim{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1),opacity var(--swd,.28s) cubic-bezier(.2,.8,.2,1)!important}
+#swipe-edge{position:fixed;top:0;bottom:0;left:0;width:16px;z-index:3;pointer-events:none;background:linear-gradient(to left,rgba(0,0,0,.28),transparent);will-change:transform}
+#swipe-edge.settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
 
 /* opening animation, "wordmark reveal" (Dec 5, option 3, Matthew: "This is the one I wanted"): on the dark app canvas the
    MILESET letters rise one by one out of a mask, the cream line mark is revealed top to bottom, the tagline fades in, the logo
@@ -3614,33 +3630,65 @@ addEventListener("focus", checkVersion);
 setInterval(checkVersion, 4 * 60e3);
 document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 
-/* swipe from the left edge to go back, like Instagram: the screen follows your finger */
+/* swipe from the left edge to go back, like Instagram: the screen follows your finger, and the screen you came from
+   slides in underneath it (Dec 8). Moves are batched to one per frame. On release the screen finishes its slide at your
+   finger's speed, then Back runs in that same frame and the copy underneath is swapped for the real screen, which looks
+   the same and sits at the same scroll, so nothing jumps or slides in twice. No copy (a link opened the screen): the plain
+   background shows underneath instead. */
 (function(){
   const appEl = document.getElementById("app"), EDGE = 28;
-  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null;
+  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false;
   const backBtn = () => document.querySelector('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"]');
+  const paint = () => { raf = 0; const w = innerWidth, f = Math.min(1, dx / w);
+    appEl.style.transform = "translate3d(" + dx + "px,0,0)";
+    if (under){ under.style.transform = "translate3d(" + (-30 * (1 - f)).toFixed(2) + "%,0,0)"; under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
+    if (edge) edge.style.transform = "translate3d(" + (dx - 16) + "px,0,0)"; };
+  const build = () => {
+    const bg = getComputedStyle(document.body).backgroundColor; document.documentElement.style.setProperty("--swbg", bg);
+    under = document.createElement("div"); under.id = "swipe-under"; under.setAttribute("aria-hidden", "true"); under.inert = true;
+    const dim = document.createElement("div"); dim.className = "sw-dim"; under.appendChild(dim);
+    // the copy is used only when it is the screen this Back lands on, at the scroll it will land at
+    const snap = swipeSnaps[swipeSnaps.length - 1], act = btn && btn.dataset.act, up = act === "back" ? upOf(scr) : null;
+    const to = act === "actback" ? "tab:activities" : act === "back" ? (up ? "scr:" + up : "tab:" + tab + (tab === "activities" && actSel ? ":" + actSel : "")) : null;
+    if (snap && to && snap.key === to){ const c = snap.el.cloneNode(true); c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)"; under.appendChild(c); }
+    edge = document.createElement("div"); edge.id = "swipe-edge";
+    document.body.append(under, edge);
+    appEl.classList.add("swiping"); paint();
+  };
+  const clear = () => { if (under) under.remove(); if (edge) edge.remove(); under = edge = null;
+    appEl.classList.remove("swiping", "swipe-settle"); appEl.style.transform = ""; appEl.style.removeProperty("--swd"); };
   addEventListener("touchstart", e => {
-    x0 = null; if (e.touches.length !== 1 || $(".back")) return;
+    x0 = null; if (busy || e.touches.length !== 1 || $(".back")) return;
     const t = e.touches[0]; if (t.clientX > EDGE) return;
     btn = backBtn(); if (!btn) return;
-    x0 = t.clientX; y0 = t.clientY; dx = 0; on = false; t0 = performance.now();
+    x0 = lastX = t.clientX; y0 = t.clientY; dx = 0; v = 0; on = false; t0 = lastT = performance.now();
   }, {passive: true});
   addEventListener("touchmove", e => {
     if (x0 == null) return;
-    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
-    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; appEl.classList.add("swiping"); }
-    dx = Math.max(0, mx); appEl.style.transform = "translateX(" + dx + "px)";
+    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0, now = performance.now();
+    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; build(); }
+    if (now > lastT) v = .7 * ((t.clientX - lastX) / (now - lastT)) + .3 * v;   // px per ms, smoothed
+    lastX = t.clientX; lastT = now;
+    dx = Math.max(0, mx); if (!raf) raf = requestAnimationFrame(paint);
     if (e.cancelable) e.preventDefault();
   }, {passive: false});
+  const settle = (to, ms) => { appEl.style.setProperty("--swd", ms + "ms"); document.documentElement.style.setProperty("--swd", ms + "ms");
+    appEl.classList.add("swipe-settle"); if (under) under.classList.add("settle"); if (edge) edge.classList.add("settle");
+    dx = to; if (raf){ cancelAnimationFrame(raf); raf = 0; } paint(); };
   const end = cancelled => {
     if (x0 == null) return; x0 = null; if (!on) return; on = false;
-    const w = innerWidth, fast = dx > 40 && dx / (performance.now() - t0) > .5;
-    appEl.classList.remove("swiping"); appEl.classList.add("swipe-settle");
-    if (!cancelled && (dx > w * .33 || fast)){
-      appEl.style.transform = "translateX(" + w + "px)";
-      setTimeout(() => { appEl.classList.remove("swipe-settle"); noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
-        appEl.style.transform = "translateX(-24px)"; appEl.style.opacity = ".6"; requestAnimationFrame(() => { appEl.classList.add("swipe-settle"); appEl.style.transform = ""; appEl.style.opacity = ""; setTimeout(() => appEl.classList.remove("swipe-settle"), 220); }); }, 170);
-    } else { appEl.style.transform = ""; setTimeout(() => appEl.classList.remove("swipe-settle"), 220); }
+    const w = innerWidth, fast = dx > 40 && v > .45;
+    if (!cancelled && (dx > w * .33 || fast) && v > -.2){
+      busy = true; const left = w - dx, ms = Math.round(Math.max(140, Math.min(300, left / Math.max(v, .9))));
+      settle(w, ms);
+      setTimeout(() => {
+        noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
+        clear(); busy = false;   // the real screen, at the copy's scroll, replaces the copy in the same frame
+      }, ms + 20);
+    } else {
+      busy = true; settle(0, 220);
+      setTimeout(() => { clear(); busy = false; }, 240);
+    }
   };
   addEventListener("touchend", () => end(false)); addEventListener("touchcancel", () => end(true));
 })();
@@ -4745,6 +4793,8 @@ function stepHtml(st, offs){
   return '<li><span>' + escU(text) + (main ? ' ' + main : '') + '</span></li>';
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
+// Dec 8: today's heat adjustment on top of the plan offsets, the same one the opened workout card applies
+function heatOffs(s, date, offs){ const heat = date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0; if (!hp) return offs; const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; return o; }
 // Headline pace (Dec 7): from the workout's main step, its extra s/mi included, as the steps and Garmin have it. A progression
 // run (easy, then a steady finish) shows easy → finish, not the finish pace as if the whole run were at it.
 function headPace(s, offs){
@@ -4755,8 +4805,10 @@ function headPace(s, offs){
   const fin = uPn(P[k] + ((offs && offs[k]) || 0) + plus);
   return plus && sts.length === 2 && sts[0][2] === "E" && st === sts[1] ? uPn(P.E[0]) + ' → ' + fin : fin;
 }
-function estTime(s){
+function estTime(s, offs){
   if (minOnly(s)) return s.min ? s.min * 60 : null;
+  const ws = HP.workoutSecs(plan.P, s, offs);   // Dec 8: a workout's time adds up its own steps
+  if (ws) return ws;
   const k = s.k && plan.P[s.k] != null ? (Array.isArray(plan.P[s.k]) ? (plan.P[s.k][0] + plan.P[s.k][1]) / 2 : plan.P[s.k]) : plan.P.E[0];
   const avg = s.type === "workout" ? (plan.P.E[0] + k) / 2 : k;
   return s.mi * avg;
@@ -4795,7 +4847,7 @@ function sessHtml(s, key, big){
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
   if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
-  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s);
+  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs);
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
@@ -4928,8 +4980,8 @@ function heroSummary(day, sub){
     '<div class="hgo"><button class="hbtn pri hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hbtn glass hsee" type="button" data-act="pauseopen">More days</button></div></article>';
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
-    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s), adj = r && r.level && ADJ[r.level][s.type];
-    const kp = headPace(s, F.offs);
+    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s, heatOffs(s, TODAY, F.offs)), adj = r && r.level && ADJ[r.level][s.type];
+    const kp = headPace(s, heatOffs(s, TODAY, F.offs));
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
       : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([[s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
@@ -5501,27 +5553,45 @@ function renderTraining(part){
     return r1(plan.multi ? xs.reduce((t, a) => t + (a.minutes || 0), 0) / 60 : uDn(xs.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), 3)); };
   const n = plan.weeks.length, cur = weekOf(TODAY), dn = plan.weeks.map(done);
   const max = Math.max(...plan.weeks.map(vol)), top = Math.max(max, ...dn.map(v => v || 0)) || 1;
-  const W = 340, H = n <= 6 ? 190 : 172, T = 18, B = n <= 6 ? 34 : 22, ch = H - T - B, slot = W / n, bw = Math.min(44, slot * (n > 20 ? .78 : .62));
+  // Dec 7 (Matthew: "make this look better, more aesthetic and easier to read, like Endorphins or Strava/Runna, dark and
+  // light"): a 52-week plan crammed 52 outlined bars and overlapping labels into one row. Now: a focus chart of at most 12
+  // weeks around this week (16 or fewer: every week; soft planned bars, solid done, quiet gridlines, one value per bar, "Now" under this week, a
+  // phase line under the bars), and for longer plans a small overview of every week with the shown weeks bracketed.
   const ph = w => /Race|Taper/.test(w.phase) ? "race" : /Peak|Push/.test(w.phase) ? "work" : /Build/.test(w.phase) ? "easy" : "long";
-  const every = n <= 10 ? 1 : Math.ceil(n / 8), peakI = plan.weeks.findIndex(w => vol(w) === max);
-  const bars = plan.weeks.map((w, i) => {
-    const cx = slot * i + slot / 2, x = (cx - bw / 2).toFixed(1), c = 'var(--' + ph(w) + ')', hp = vol(w) / top * ch, d = dn[i];
-    const hd = d == null ? 0 : Math.min(d, top) / top * ch, isCur = i === cur, lab = isCur || i === peakI || n <= 10 || i === 0 || i === n - 1;
-    const hw = Math.max(20, ((d != null && d > 0 ? r1(d) + '/' : '') + vol(w)).length * 3.4 + 4), lx = Math.min(W - hw, Math.max(hw, cx)).toFixed(1);   // keep a long label ("95.7/112") inside the chart
-    let o = '<rect x="' + x + '" y="' + (T + ch - hp + .75).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(hp - .75, 2).toFixed(1) + '" rx="4" fill="' + c + '" fill-opacity="' + (d == null ? .22 : .18) + '" stroke="' + c + '" stroke-opacity="' + (d == null ? .9 : .45) + '" stroke-width="1.5"/>';
-    if (hd > 0) o += '<rect x="' + x + '" y="' + (T + ch - hd).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hd.toFixed(1) + '" rx="4" fill="' + c + '"/>';
-    if (lab) o += '<text x="' + lx + '" y="' + (T + ch - Math.max(hp, hd) - 6).toFixed(1) + '" text-anchor="middle" class="' + (isCur ? 'v cur' : 'v') + '">' + (d != null && d > 0 ? r1(d) + '/' : '') + vol(w) + '</text>';
-    if (isCur || i === n - 1 || (i % every === 0 && n - 1 - i >= every && (cur < 0 || Math.abs(i - cur) >= every))) o += '<text x="' + lx + '" y="' + (T + ch + 14) + '" text-anchor="middle"' + (isCur ? ' class="cur"' : '') + '>' + (isCur ? 'This wk' : 'W' + w.n) + '</text>' +
-      (n <= 6 ? '<text x="' + lx + '" y="' + (T + ch + 27) + '" text-anchor="middle" class="d">' + fmtD(w.start) + '</text>' : '');
-    return o; }).join("");
-  const phases = [["long", "Base"], ["easy", "Build"], ["work", "Peak"], ["race", "Taper / race"]].filter(p => plan.weeks.some(w => ph(w) === p[0]));
-  const cw = cur >= 0 ? plan.weeks[cur] : null, cd = cur >= 0 ? dn[cur] || 0 : 0, total = r1(plan.weeks.reduce((t, w) => t + vol(w), 0));
+  const F = n <= 16 ? n : 12, ws = n <= F ? 0 : cur < 0 ? (plan.weeks[0].start > TODAY ? 0 : n - F) : Math.max(0, Math.min(cur - 1, n - F));
+  const fw = plan.weeks.slice(ws, ws + F), fTop = Math.max(...fw.map(vol), ...dn.slice(ws, ws + F).map(v => v || 0)) || 1;
+  const step = (x => { const m = Math.pow(10, Math.floor(Math.log10(x))), f = x / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; })(fTop / 3);
+  const yTop = fTop * 1.16, ticks = []; for (let v = step; v <= yTop + 1e-9; v += step) ticks.push(r1(v));   // headroom over the tallest bar for its label
+  const W = 340, T = 14, ch = 122, H = T + ch + 34, LW = 26, cw0 = W - LW, slot = cw0 / F, bw = Math.min(30, slot * .58), y = v => T + ch - v / yTop * ch;
+  let svg = ticks.map(v => '<line x1="0" x2="' + cw0 + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="grid"/><text x="' + W + '" y="' + (y(v) + 3.5).toFixed(1) + '" text-anchor="end" class="ax">' + v + '</text>').join("") +
+    '<line x1="0" x2="' + cw0 + '" y1="' + (T + ch + .5) + '" y2="' + (T + ch + .5) + '" class="base"/>';
+  const fPk = fw.reduce((b, w, k) => vol(w) > vol(fw[b]) ? k : b, 0);
+  fw.forEach((w, k) => { const i = ws + k, cx = slot * k + slot / 2, x = (cx - bw / 2).toFixed(1), c = 'var(--' + ph(w) + ')', d = dn[i], isCur = i === cur, pv = vol(w);
+    const hp = Math.max(pv / yTop * ch, 3), hd = d ? Math.min(d, yTop) / yTop * ch : 0, r = Math.min(7, bw / 2);
+    svg += '<rect x="' + x + '" y="' + (T + ch - hp).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hp.toFixed(1) + '" rx="' + r + '" fill="' + c + '" fill-opacity="' + (isCur ? .34 : i < cur ? .16 : .24) + '"' + (isCur ? ' stroke="' + c + '" stroke-width="1.5"' : '') + '/>';
+    if (hd > 0) svg += '<rect x="' + x + '" y="' + (T + ch - hd).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(hd, 3).toFixed(1) + '" rx="' + r + '" fill="' + c + '"/>';
+    const lab = isCur ? (d ? r1(d) + '/' : '') + pv : d ? String(r1(d)) : String(pv), ly = T + ch - Math.max(hp, hd) - 7;
+    if (isCur){ const pw = lab.length * 6.2 + 12, px = Math.min(cw0 - pw, Math.max(0, cx - pw / 2));
+      svg += '<rect x="' + px.toFixed(1) + '" y="' + (ly - 11).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="16" rx="8" class="pill"/><text x="' + (px + pw / 2).toFixed(1) + '" y="' + (ly + 1).toFixed(1) + '" text-anchor="middle" class="pv">' + lab + '</text>'; }
+    else if (Math.abs(k - (cur - ws)) === 1 && slot < 40) {}   // beside the pill: no room for a second number
+    else if (d || k === fPk || (k > 0 && pv !== vol(fw[k - 1]) && k > cur - ws + 1 && Math.abs(k - fPk) > 1)) svg += '<text x="' + cx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" class="' + (d ? 'v' : 'v soft') + '">' + lab + '</text>';   // done weeks, the peak and where the plan steps up or down: not the same number on every bar
+    svg += '<rect x="' + (slot * k + .5).toFixed(1) + '" y="' + (T + ch + 5) + '" width="' + (slot - 1).toFixed(1) + '" height="3" rx="1.5" fill="' + c + '" fill-opacity=".85"/>';
+    if (F <= 8 || isCur || k % 2 === (cur - ws) % 2 || k === F - 1 && cur < 0) svg += '<text x="' + cx.toFixed(1) + '" y="' + (T + ch + 22) + '" text-anchor="middle"' + (isCur ? ' class="cur"' : '') + '>' + (isCur ? 'Now' : 'W' + w.n) + '</text>'; });
+  // the whole plan, small, with the 12 shown weeks bracketed (plans longer than 12 weeks)
+  let ov = "";
+  if (n > F){ const OH = 30, os = W / n, ob = Math.max(1.6, os * .62), oTop = Math.max(...plan.weeks.map(vol), ...dn.map(v => v || 0)) || 1;
+    ov = '<svg class="chart wm-ov" viewBox="0 0 ' + W + ' ' + (OH + 16) + '" aria-hidden="true"><rect x="' + (ws * os).toFixed(1) + '" y="0" width="' + (F * os).toFixed(1) + '" height="' + (OH + 2) + '" rx="6" class="win"/>' +
+      plan.weeks.map((w, i) => { const h = Math.max(2, vol(w) / oTop * (OH - 6)), c = 'var(--' + ph(w) + ')', x = (os * i + (os - ob) / 2).toFixed(1);
+        return '<rect x="' + x + '" y="' + (OH - 2 - h).toFixed(1) + '" width="' + ob.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (ob / 2).toFixed(1) + '" fill="' + c + '" fill-opacity="' + (dn[i] ? 1 : i === cur ? .9 : .38) + '"/>'; }).join("") +
+      '<text x="0" y="' + (OH + 14) + '">W1</text><text x="' + W + '" y="' + (OH + 14) + '" text-anchor="end">W' + n + '</text><text x="' + (W / 2) + '" y="' + (OH + 14) + '" text-anchor="middle">Weeks ' + fw[0].n + '–' + fw[F - 1].n + ' shown above</text></svg>'; }
+  const phases = [["long", plan.multi === "fit" ? "Foundation" : "Base"], ["easy", "Build"], ["work", plan.multi === "fit" ? "Push" : "Peak"], ["race", "Taper / race"]].filter(p => plan.weeks.some(w => ph(w) === p[0]));
+  const cwk = cur >= 0 ? plan.weeks[cur] : null, cd = cur >= 0 ? dn[cur] || 0 : 0, total = r1(plan.weeks.reduce((t, w) => t + vol(w), 0)), pct = cwk ? Math.min(100, Math.round(100 * cd / (vol(cwk) || 1))) : 0;
   S.miles = '<section class="card wmiles" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">' + (plan.multi ? 'Weekly hours' : 'Weekly ' + uDW()) + '</span><span class="r">peak ' + max + unit + '</span></div>' +
-    (cw ? '<p class="wm-now"><b>' + r1(cd) + '</b> of ' + vol(cw) + unit + ' this week<span>' + esc(cw.phase) + ' · week ' + cw.n + ' of ' + n + '</span></p>' : '') +
-    '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + plan.weeks.map((w, i) => 'Week ' + w.n + ': ' + vol(w) + unit + ' planned' + (dn[i] != null ? ', ' + dn[i] + ' done' : '')).join('; ') + '">' +
-    '<line x1="0" x2="' + W + '" y1="' + (T + ch + .5) + '" y2="' + (T + ch + .5) + '" class="base"/>' + bars + '</svg>' +
+    (cwk ? '<div class="wm-now"><p><b>' + r1(cd) + '</b><span class="of"> / ' + vol(cwk) + unit + ' this week</span></p><div class="wm-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" style="--c:var(--' + ph(cwk) + ')"><i style="width:' + pct + '%"></i></div>' +
+      '<span class="sub">' + esc(cwk.phase) + ' · week ' + cwk.n + ' of ' + n + '</span></div>' : '') +
+    '<svg class="chart wm-c" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + plan.weeks.map((w, i) => 'Week ' + w.n + ': ' + vol(w) + unit + ' planned' + (dn[i] != null ? ', ' + dn[i] + ' done' : '')).join('; ') + '">' + svg + '</svg>' + ov +
     '<div class="legend">' + phases.map(p => '<span><i style="--c:var(--' + p[0] + ')"></i>' + p[1] + '</span>').join("") + '</div>' +
-    '<p class="wm-key">Solid = done · outline = planned · ' + total + unit + ' over ' + n + ' week' + (n === 1 ? '' : 's') + '</p></section>';
+    '<p class="wm-key">Solid = done · light = planned · ' + total + unit + ' over ' + n + ' week' + (n === 1 ? '' : 's') + '</p></section>';
   S.body = bodyCards() + calCheckCard();
   S.setup = '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("dumbbell") + '<span class="lbl">Your setup</span></div><dl class="kv">' +
     '<dt>Goal</dt><dd>' + esc(HP.raceName(p)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + '</dd>' +
@@ -6344,25 +6414,28 @@ function countUp(){   /* big numbers count up once, on the first Today render af
    Steps expand into timed blocks (distances use your target pace), a voice calls each one, the screen
    stays on, GPS counts distance outside if you allow it. At the end the log form opens prefilled. */
 let PL = null;
-function plPace(k){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v; }
-function playerSteps(s){
-  const out = [], push = (label, sec, k, kind, plus) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", plus: plus || 0});
+/* Dec 8: each step's pace is the one its card line shows (plan offsets, heat and the step's own seconds), not plain plan pace */
+let plOffs = null;
+function plPace(k, plus){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v + ((plOffs || {})[k] || 0) + (plus || 0); }
+function playerSteps(s, offs){
+  plOffs = offs || null;
+  const out = [], push = (label, sec, k, kind, c) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", c: k ? (c != null ? c : plPace(k)) : null});
   (s.steps || []).forEach(st => {
     const [L, mi, k, plus] = st, rm = /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i.exec(String(L));
     if (rm){
       const n = Math.min(30, +rm[1]), v = +rm[2], u = rm[3].toLowerCase();
-      const work = u === "min" ? v * 60 : u === "s" ? v : u === "m" ? v / 1609.34 * plPace(k) : v * plPace(k);
+      const work = u === "min" ? v * 60 : u === "s" ? v : u === "m" ? v / 1609.34 * plPace(k, plus) : v * plPace(k, plus);
       const restTxt = (/,\s*(.+?) between/.exec(L) || /\/\s*(.+)$/.exec(L) || [])[1] || "";
       const rM = /(\d+)\s*m\b/.exec(restTxt), rT = /(\d+(?:\.\d+)?)\s*(min|s)\b/.exec(restTxt);
       const rest = rM ? +rM[1] / 1609.34 * plPace("E") * 1.15 : rT ? +rT[1] * (rT[2] === "min" ? 60 : 1) : 90;
-      for (let r = 1; r <= n; r++){ push("Rep " + r + " of " + n + (k ? " · " + (HP.PNAME[k] || "") : ""), work, k); if (r < n) push("Recover" + (restTxt ? ": " + uX(restTxt) : ""), rest, "E", "rest"); }
+      for (let r = 1; r <= n; r++){ push("Rep " + r + " of " + n + (k ? " · " + (HP.PNAME[k] || "") : ""), work, k, "work", plPace(k, plus)); if (r < n) push("Recover" + (restTxt ? ": " + uX(restTxt) : ""), rest, "E", "rest"); }
       return;
     }
     const m = /(\d+)\s*(?:–\d+\s*)?min\b/.exec(L);
     // units (Dec 7): the step is read in miles above; what's shown and spoken is in the member's units
-    if (mi > 0) push(uX(L), mi * (plPace(k) + (plus || 0)), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work", plus);
-    else if (m) push(uX(L), +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work");
-    else push(uX(L), null, k, "open");
+    if (mi > 0) push(uX(L), mi * plPace(k, plus), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work", plPace(k, plus));
+    else if (m) push(uX(L), +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work", k ? plPace(k, plus) : null);
+    else push(uX(L), null, k, "open", k ? plPace(k, plus) : null);
   });
   if (!out.length && s.min) push(uX(s.title), s.min * 60, "E");
   return out;
@@ -6373,7 +6446,7 @@ function plSay(t, queue){ try { if (!PL || !PL.voice || !window.speechSynthesis)
 function plFmt(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
-  const steps = playerSteps(s); if (!steps.length) return toast("This session has no steps to play.");
+  const steps = playerSteps(s, key && key.slice(0, 10) === TODAY ? heatOffs(s, TODAY, fb().offs) : fb().offs); if (!steps.length) return toast("This session has no steps to play.");
   PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: true, gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0};
   const el = document.createElement("div"); el.id = "player"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Phone coach"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-pl]"); if (b) plAct(b.dataset.pl); });
@@ -6457,7 +6530,7 @@ function plDraw(light){
   el.style.setProperty("--pt", tone);
   el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
     '<div class="pl-now"><small>' + (st.kind === "rest" ? "Recover" : st.kind === "warm" ? "Warm up" : st.kind === "cool" ? "Cool down" : "Now") + '</small><h2>' + esc(st.label) + '</h2>' +
-    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(plan.P[st.k] + (st.plus || 0))) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
+    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(st.c != null ? st.c : plan.P[st.k])) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
     '<div class="pl-big" aria-live="off">' + big + '</div><div class="pl-mi">' + (PL.gps != null ? uD(PL.mi, 2) : '') + '</div>' +
     (st.sec ? '' : '<p class="pl-pace">Open step: tap Next when you finish it.</p>') + '</div>' +
     (nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
@@ -6699,7 +6772,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "210";
+const APP_VERSION = "214";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6794,12 +6867,12 @@ const APPS = [
    Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
 const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg"};
 const SOON = ["polar", "suunto", "wahoo"];
-/* "Connects to" line: a short label, then the bare white logos at one height on their own centred row, so a 360px phone wraps
+/* Logo row (Matthew, Dec 8: no label, it read "Works with Compatible with Strava"): the bare white logos at one height on their own centred row, so a 360px phone wraps
    them as whole logos under the label rather than mid-line. The label isn't "Works with", so it never reads "Works with ... Compatible
    with Strava"; Strava's "Compatible with Strava" logo is its required wording and stays as it is. Garmin's tag only ships on its own
    black field, so it is shown with mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
 function worksWith(){
-  return '<p class="ww"><span class="ww-l">Connects to</span><span class="ww-row">' +
+  return '<p class="ww"><span class="ww-row">' +
     '<img class="ww-s" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
@@ -6989,6 +7062,7 @@ async function pushOn(){
 const NEW_ID = "2026-12-08.3";
 const NEWS = [
   ["run", "Treadmill speeds and incline", "On a run day, tap Treadmill under the workout: each step shows the belt speed and incline to set.", "session", null, "2026-12-08.3"],
+  ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-08.2"],
   ["heart", "Apple Watch runs through Strava", "Settings, Devices and apps, Apple Health: connect Strava, then turn on Health in Strava's settings. Your Apple Watch workouts come in on their own, and the screen shows when each part last synced.", "set-health", null, "2026-12-08"],
   ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
   ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
@@ -7415,7 +7489,21 @@ let noVT = false;
    the same fade and slide curves), not a view transition. A view transition waits a frame to photograph the old screen, then
    blocks taps until its animation ends: with a 4x slower CPU a tab took ~170 ms to show and ~440 ms to answer again; this
    way ~20-110 ms and it answers at once (tests/app_speed.mjs). */
+/* a still copy of the screen you leave going forward, for the swipe-back to show underneath (at most 4 deep; a tab switch
+   starts over, going back drops the top one) */
+const swipeSnaps = [];
+function snapKeep(dir){
+  if (dir === "fwd"){ const a = document.getElementById("app"); if (!a || !a.firstChild) return;
+    const el = document.createElement("div"); el.className = a.className.replace(/\b(swiping|swipe-settle|pulling)\b/g, "").trim() || "wrap";
+    for (const n of a.childNodes) el.appendChild(n.cloneNode(true));
+    el.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); el.querySelectorAll("[data-act]").forEach(n => n.removeAttribute("data-act"));
+    el.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").trim(); });
+    swipeSnaps.push({el, key: viewKey()}); if (swipeSnaps.length > 4) swipeSnaps.shift(); }
+  else if (dir === "back") swipeSnaps.pop();
+  else swipeSnaps.length = 0;
+}
 function nav(dir, fn){
+  snapKeep(dir);
   if (reduceMotion || noVT){ fn(); return; }
   navDir = dir; try { fn(); } finally { navDir = null; }
 }
@@ -8461,7 +8549,25 @@ document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; });
 document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); askSend(q ? q.value : ""); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
-window.addEventListener("hashchange", () => { const rc = recapHash(location.hash); if (rc){ if (!loading) recapOpen(rc); return; } if (location.hash.slice(1) === tab) return; if (!setup && plan) setTab(location.hash.slice(1), true); });
+/* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
+   stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
+   check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
+function notifLink(h){
+  const g = /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";
+  if (!(g && ASK_SCREENS.includes(g[1])) && !ckin) return false;
+  try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
+  if (!plan || setup || authv || loading || needsConsent()) return true;
+  if ($(".back")) closeMenu();
+  if (g){ if (scr !== g[1]) go(g[1]); return true; }
+  if (tab !== "today" || scr) setTab_("today", true);
+  requestAnimationFrame(() => { const c = $(".card.ci") || $("#d-ready"); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); });
+  return true;
+}
+function hashRoute(force){ if (notifLink(location.hash)) return; const rc = recapHash(location.hash); if (rc){ if (!loading) recapOpen(rc); return; } if (location.hash.slice(1) === tab && !(force && scr)) return; if (!setup && plan) setTab(location.hash.slice(1), true); }
+window.addEventListener("hashchange", () => hashRoute());
+// a tapped notification when the phone can't move the open app itself (iOS): the service worker passes the link here
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => { const d = e.data || {}; if (d.hy !== "open" || typeof d.url !== "string") return;
+  let h = ""; try { h = new URL(d.url, location.href).hash; } catch(err){ return; } if (!h) return; if (h !== location.hash) location.hash = h; else hashRoute(true); });
 
 tab = ["today","plan","activities","recovery","training","more","food"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 render();
@@ -8514,7 +8620,7 @@ function hideSplash(){
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
 if (pendingMove) setTimeout(moveFlow, 300);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
