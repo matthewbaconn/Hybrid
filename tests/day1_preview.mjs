@@ -114,8 +114,24 @@ try {
     await p.click('.welcome [data-act="intent"][data-v="' + chip + '"]');
     t((await p.innerText(".wi-hint")).includes(lbl), "welcome '" + chip + "' chip hint names " + lbl);
     await p.click('[data-act="d1"]');
-    t(await p.locator('[data-act="d1pick"][data-k="sport"][data-v="fit"][aria-pressed="true"]').count() === 1 && await p.locator('[data-act="d1pick"][data-k="goal"][data-v="' + v + '"][aria-pressed="true"]').count() === 1,
-      "welcome '" + chip + "' chip pre-selects Get fitter + " + lbl);
+    // Dec 8 (Matthew: "keep out irrelevant boxes"): they already said Lose weight, so no goal or focus row is asked again
+    t(await p.locator('[data-act="d1pick"][data-k="sport"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="goal"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="lifts"]').count() === 5,
+      "welcome '" + chip + "' chip: no goal or focus row, just lifting days");
+    await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+    t((await p.innerText(".d1 .obh")).includes(lbl), "welcome '" + chip + "' chip builds a " + lbl + " week");
+    await ctx.close();
+  }
+
+  // Dec 8: the Day 1 screen asks only what fits the welcome taps (sport row, distance/focus, lifting days)
+  for (const [picks, want] of [[["run"], {sport: 0, goal: 5, lifts: 0, add: 1}], [["run", "strength"], {sport: 0, goal: 5, lifts: 5, add: 0}], [["strength"], {sport: 0, goal: 3, lifts: 5, add: 0}],
+      [["hyrox"], {sport: 0, goal: 0, lifts: 5, add: 0}], [["tri"], {sport: 0, goal: 4, lifts: 0, add: 1}], [["run", "bike", "strength"], {sport: 2, goal: 5, lifts: 5, add: 0}]]){
+    ({ctx, p} = await open("/index.html?fr=current"));
+    for (const v of picks) await p.click('.welcome [data-act="intent"][data-v="' + v + '"]');
+    await p.click('[data-act="d1"]'); await p.waitForSelector(".d1");
+    const got = {sport: await p.locator('[data-act="d1pick"][data-k="sport"]').count(), goal: await p.locator('[data-act="d1pick"][data-k="goal"]').count(),
+      lifts: await p.locator('[data-act="d1pick"][data-k="lifts"]').count(), add: await p.locator('[data-act="d1lift"]').count()};
+    t(JSON.stringify(got) === JSON.stringify(want) && await p.locator('.d1 [data-act="d1show"]').isEnabled(), picks.join(" + ") + ": only its own questions, ready to show (" + JSON.stringify(got) + ")");
+    if (got.add){ await p.click('[data-act="d1lift"]'); t(await p.locator('[data-act="d1pick"][data-k="lifts"]').count() === 5, picks.join(" + ") + ": Add strength days opens the lifting row"); }
     await ctx.close();
   }
 

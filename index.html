@@ -1009,7 +1009,18 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .ob .nav{margin-top:4px}.ob .oblink{justify-self:center;color:var(--muted)}
 .obsave{display:grid;gap:6px;margin-top:2px}.obsave .linkbtn{justify-self:center;color:var(--muted)}
 .obnote{margin:0;text-align:center;font-size:13.5px;color:var(--muted)}
-.d1day .card-h .lbl{text-transform:none;letter-spacing:0;font-size:13px}
+.d1stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:14px 0;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:center}
+.d1stats div{display:grid;gap:2px}.d1stats div+div{border-left:1px solid var(--line)}
+.d1stats b{font:700 26px/1.1 var(--f-num);font-stretch:78%;color:var(--ink)}.d1stats span{font-size:12.5px;color:var(--muted)}
+.ob .d1day{text-align:center;padding:20px 18px 12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:linear-gradient(180deg,var(--accent-soft),var(--surface) 75%)}
+.ob .d1day .lbl{display:block;font-size:13px;color:var(--muted)}
+.ob .d1day h3{margin:6px 0 10px;font:700 30px/1.08 var(--f-display);font-stretch:78%;letter-spacing:-.02em}.ob .d1day h3+.d1steps{margin-top:0}
+.ob .d1day .d1steps+h3{margin-top:18px}
+.d1day h3 em,.pvw .pvs em{font-style:normal;font-weight:500;color:var(--muted)}
+.ob .d1steps{list-style:none;margin:0 0 6px;padding:0;color:var(--ink);font-size:14.5px;line-height:1.4}.ob .d1steps li{padding:10px 4px;border-top:1px solid var(--line)}
+.ob #a-preview{padding:16px 16px 6px !important}   /* beats the .view child padding reset */.ob .pvw>h3{text-align:center;margin-bottom:8px;font:700 20px/1.15 var(--f-display);font-stretch:78%}
+.ob .pvw li{grid-template-columns:48px 1fr;padding:11px 0}.ob .pvw li b{padding-top:2px}
+.ob .obnote{text-align:center}
 .pvd{border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 .pvd>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;font-size:14px;color:var(--ink)}
 .pvd>summary::-webkit-details-marker{display:none}.pvd>summary span{color:var(--muted);font-size:13px;white-space:nowrap}
@@ -5825,11 +5836,11 @@ const INTENT_SPORT = {run: "run", tri: "tri", bike: "bike", swim: "swim", hyrox:
 /* Welcome pick (Dec 8; Matthew: "what if someone wants to lift and run ... make this a little simpler", then picked option A of
    three): tap every sport you do, so run plus lift is two taps. st.picks holds the taps; intentApply turns them into the next step's answers. */
 const PICK_A = [["run", "Running"], ["strength", "Strength"], ["hyrox", "HYROX"], ["bike", "Cycling"], ["swim", "Swimming"], ["tri", "Triathlon"], ["lose", "Lose weight"], ["other", "Something else"]];
-const CARDIO_ORDER = ["hyrox", "tri", "run", "bike", "swim", "other"], CARDIO_NAME = {run: "Running", hyrox: "HYROX", bike: "Cycling", swim: "Swimming", tri: "Triathlon", other: "Your sport"};
+const CARDIO_ORDER = ["hyrox", "tri", "run", "bike", "swim", "other"], CARDIO_NAME = {run: "Running", hyrox: "HYROX", bike: "Cycling", swim: "Swimming", tri: "Triathlon", other: "Your own sport"};
 function pickInfo(st){
   const ps = st.picks || (st.intent ? [st.intent] : []), cardio = CARDIO_ORDER.find(x => ps.includes(x)) || null;
   const lift = ps.includes("strength"), lose = ps.includes("lose"), fit = ps.includes("fitter");
-  const lifts = lift ? (cardio ? 2 : 3) : cardio ? 0 : null;
+  const lifts = lift ? (cardio ? 2 : 3) : cardio === "hyrox" ? 2 : cardio ? 0 : lose || fit ? 2 : null;   // HYROX always has strength
   return {ps, cardio, lift, lose, fit, lifts, any: ps.length > 0};
 }
 function pickSummary(st){
@@ -6170,12 +6181,22 @@ function renderD1Ask(st){
   if (st.d1 && st.d1.longDay == null) st.d1.longDay = 6;
   const d = st.d1 || (st.d1 = {goal: null, lifts: null, longDay: null, date: addDays(TODAY, 84)}), race = d.goal && !d1NoRace(d), ok = (d.goal || d.sport === "other") && d.lifts != null && d.longDay != null;
   const sp = d.sport || (d.sport = sportOfGoal(d.goal)), dl = d1Dists(sp), ldl = longDayLabel(sp === "hyrox" ? "run" : sp);
-  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Set up your first week</h2><p class="lead">A few quick answers, then you see tomorrow\'s workout and your whole week.</p></div>' +
-    '<div class="q"><span class="ql">Goal</span><div class="opts" role="group" aria-label="Your goal">' + D1_SPORTS.map(([v, l]) => d1Chip("sport", v, l, sp === v)).join("") + '</div>' +
+  /* Only what fits the welcome taps (Dec 8; Matthew: "customized to whatever the user says ... keep out irrelevant boxes"): one sport
+     picked asks no sport row, Lose weight asks no focus, no Strength tap hides lifting days behind "Add strength days". Nothing tapped
+     (or a phone that skipped the welcome) still shows every row. */
+  const k = pickInfo(st), cards = k.ps.filter(x => CARDIO_ORDER.includes(x));
+  const sportOpts = !k.any ? D1_SPORTS : cards.length > 1 ? D1_SPORTS.filter(([v]) => cards.includes(v) || v === sp) : null;
+  const showDist = dl && !(sp === "fit" && k.lose);
+  const showLift = !k.any || k.lift || k.lose || sp === "fit" || sp === "hyrox" || d.liftOpen || d.lifts > 0;
+  const wl = cards.map(c => CARDIO_NAME[c]).concat(k.lift ? ["strength"] : [], k.lose ? ["losing weight"] : []).map((x, i) => i ? x.toLowerCase() : x[0].toUpperCase() + x.slice(1));
+  const what = wl.length > 1 ? wl.slice(0, -1).join(", ") + " and " + wl[wl.length - 1] : wl[0] || "";
+  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Set up your first week</h2><p class="lead">' + (what ? esc(what) + '. A few quick answers, then you see your week.' : 'A few quick answers, then you see tomorrow\'s workout and your whole week.') + '</p></div>' +
+    '<div class="q">' + (sportOpts ? '<span class="ql">' + (k.any ? 'Main sport' : 'Goal') + '</span><div class="opts" role="group" aria-label="' + (k.any ? 'Main sport' : 'Your goal') + '">' + sportOpts.map(([v, l]) => d1Chip("sport", v, l, sp === v)).join("") + '</div>' : '') +
     (sp === "other" ? otherInput("d1-other", d.other) : '') +
-    (dl ? '<span class="ql ql2">' + (sp === "fit" ? "Focus" : "Distance") + '</span><div class="opts" role="group" aria-label="' + (sp === "fit" ? "Focus" : sp === "run" ? "Race distance" : "Event distance") + '">' + dl.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' : '') +
+    (showDist ? '<span class="ql' + (sportOpts ? ' ql2' : '') + '">' + (sp === "fit" ? "Focus" : "Distance") + '</span><div class="opts" role="group" aria-label="' + (sp === "fit" ? "Focus" : sp === "run" ? "Race distance" : "Event distance") + '">' + dl.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' : '') +
     (race ? '<div class="q d1date"><label for="d1-date">Race date</label><input id="d1-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') + '</div>' +
-    '<div class="q"><span class="ql">Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>' +
+    (showLift ? '<div class="q"><span class="ql">Lifting days a week</span><div class="opts" role="group" aria-label="Lifting days a week">' + [0, 1, 2, 3, 4].map(n => d1Chip("lifts", n, n === 0 ? "None" : String(n), d.lifts === n)).join("") + '</div></div>'
+      : '<button class="linkbtn oblink d1addlift" type="button" data-act="d1lift">Add strength days</button>') +
     (!d1Long(sp) ? '' : '<div class="q"><span class="ql">' + ldl + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>') +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
     '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>Show my week</button></div>' +
@@ -6188,16 +6209,16 @@ function renderD1Show(st){
     const pl = buildPlan(prof), tm = addDays(TODAY, 1);
     outer: for (const w of pl.weeks) for (const d of (w.days || [])) if (d.date >= tm && (d.sessions || []).length){
       const lbl = d.date === tm ? "Tomorrow, " + DAYF[dow(d.date)] : DAYF[dow(d.date)] + ", " + fmtD(d.date);
-      day1 = '<section class="card d1day" aria-label="Your Day 1"><div class="card-h"><span class="lbl">' + esc(lbl) + '</span></div>' + d.sessions.map(x => {
+      day1 = '<section class="card d1day" aria-label="Your Day 1"><span class="lbl">' + esc(lbl) + '</span>' + d.sessions.map(x => {
         const steps = (x.steps || []).slice(0, 6).map(sp => '<li>' + esc(String(Array.isArray(sp) ? sp[0] : sp)) + '</li>').join("");
-        return '<h3>' + escU(String(x.title || "")) + '</h3>' + (steps ? '<ul class="d1steps">' + steps + '</ul>' : '');
+        return '<h3>' + titleSplit(x.title) + '</h3>' + (steps ? '<ul class="d1steps">' + steps + '</ul>' : '');
       }).join("") + '</section>';
       break outer;
     }
   } catch(e){}
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
-  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Your first week</h2><p>' + esc(weekLine(prof)) + '</p></div>' + day1 + previewWeek(prof, {title: "The whole week", sub: false}) +
-    '<p class="obnote">' + (["run", "hyrox"].includes(st.d1.sport) && prof.goal !== "everyday" ? 'Starts from ' + uD(15, 0) + ' a week and a ' + uD(6, 0) + ' long run. ' : '') + 'You can change anything after you save it.</p>' +
+  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Your first week</h2><p>' + esc(weekLine(prof)) + '</p></div>' + weekStats(prof) + day1 + previewWeek(prof, {title: "The whole week", sub: false}) +
+    '<p class="obnote">You can change anything after you save it.</p>' +
     '<div class="obsave">' + foundLine() + '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
     '<button class="linkbtn" type="button" data-act="d1back">Change my answers</button></div></section>';
 }
@@ -6205,11 +6226,25 @@ function renderD1Show(st){
    and it only said "Your plan is ready"). The visitor sees their real first week, built from the race goal and lifting
    days they just picked, before typing an email. Nothing is sent or saved; any error just hides the preview. */
 /* one plain line about a plan: its goal, lifting days and distance this week (the same numbers previewWeek shows) */
+/* Your first week (Dec 8; Matthew: "make sure everything is centered and ... matches the app"): the Plan tab's stat row,
+   then the Day 1 card in the Today card's look (title, then its distance in grey), then the week. */
+const titleSplit = t => { const m = String(t || "").split(" · "); return escU(m[0]) + (m[1] ? ' <em>' + escU(m.slice(1).join(" · ")) + '</em>' : ''); };
+function weekStats(prof){
+  try { const pl = buildPlan(prof), w = pl.weeks.find(x => addDays(x.start, 6) >= TODAY) || pl.weeks[0]; if (!w) return "";
+    const ss = (w.days || []).flatMap(d => d.sessions || []), lifts = (w.days || []).filter(d => (d.sessions || []).some(x => x.type === "lift")).length;
+    const isRun = /^(5k|10k|half|marathon|50k|fitness|hyrox)$/.test(prof.goal || ""), other = ss.filter(x => x.type !== "lift").length;
+    const runs = ss.filter(x => ["easy", "long", "workout", "race"].includes(x.type)).length;
+    const cells = [isRun && w.miles ? [String(Math.round(uM() ? w.miles * 1.609 : w.miles)), uM() ? "Kilometers" : "Miles"] : null,
+      isRun && runs ? [String(runs), runs === 1 ? "Run" : "Runs"] : other ? [String(other), other === 1 ? "Session" : "Sessions"] : null, lifts ? [String(lifts), lifts === 1 ? "Lift" : "Lifts"] : null].filter(Boolean);
+    return '<div class="d1stats">' + cells.map(([b, l]) => '<div><b>' + b + '</b><span>' + l + '</span></div>').join("") + '</div>';
+  } catch(e){ return ""; }
+}
 function weekLine(prof){
   try { const pl = buildPlan(prof), w = pl.weeks.find(x => addDays(x.start, 6) >= TODAY) || pl.weeks[0]; if (!w) return "";
     const goal = prof.goal === "everyday" ? (prof.otherSport ? prof.otherSport + " and strength" : (P_GOAL_LABEL["fit-" + (prof.bodyGoal || "maintain")] || "Get fitter")) : prof.goal && prof.goal !== "fitness" ? HP.raceName(prof) + (prof.raceDate ? " on " + fmtD(prof.raceDate) : "") : "Running, no race";
     const lifts = (w.days || []).filter(d => (d.sessions || []).some(x => x.type === "lift")).length;
-    return goal + ", " + lifts + " lifting day" + (lifts === 1 ? "" : "s") + (w.miles ? ", " + uD(w.miles) : "") + " this week";
+    const bits = [lifts ? lifts + " lifting day" + (lifts === 1 ? "" : "s") : "", w.miles ? uD(w.miles) : ""].filter(Boolean);
+    return goal + (bits.length ? ", " + bits.join(", ") + " this week" : "");
   } catch(e){ return ""; }
 }
 function previewWeek(prof, o){
@@ -6220,7 +6255,7 @@ function previewWeek(prof, o){
     const goal = prof.goal && prof.goal !== "fitness" ? HP.raceName(prof) + (prof.raceDate ? " · " + fmtD(prof.raceDate) : "") : "General fitness";
     const lifts = (w.days || []).filter(d => (d.sessions || []).some(x => x.type === "lift")).length;
     const rows = (w.days || []).map((d, i) => '<li><b>' + DAYS[i] + '</b><span>' + ((d.sessions || []).length
-      ? d.sessions.map(x => '<span class="pvs" style="--tc:var(' + (tone[x.type] || "--muted") + ')">' + escU(String(x.title || "")) + '</span>').join("")
+      ? d.sessions.map(x => '<span class="pvs" style="--tc:var(' + (tone[x.type] || "--muted") + ')">' + titleSplit(x.title) + '</span>').join("")
       : '<span class="pvr">Rest</span>') + '</span></li>').join("");
     const title = o.title || "Your first week";
     return '<section class="pvw" id="a-preview" aria-label="' + esc(title) + '"><h3>' + esc(title) + '</h3>' +
@@ -7872,6 +7907,7 @@ document.addEventListener("click", ev => {
     if (k === "a") st.picks = st.picks.includes(v) ? st.picks.filter(x => x !== v) : st.picks.concat(v);
     st.intent = st.picks[0] || null; st.d1Touched = false; introOff = true; render();
     const c = document.querySelector('.welcome [data-act="intent"][data-k="' + k + '"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
+  if (act === "d1lift" && setup && setup.d1){ setup.d1.liftOpen = true; setup.d1Touched = true; render(); const f = document.querySelector('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); if (f) f.focus(); return; }
   if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
   if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
     const k = a.dataset.k, v = a.dataset.v;
