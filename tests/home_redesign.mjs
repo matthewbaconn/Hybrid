@@ -22,9 +22,7 @@ t(chips.length >= 12 && chips.every(u => ok.test(u.searchParams.get("goal") || "
 // api/worker.js sends /icon-*, /apple-touch-icon*, /brand/ and /privacy.html on milesetapp.com to the app's folder, not
 // home/, so a homepage file at one of those paths shows broken on the live site (the logo did, Dec 2).
 const local = [...H.matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => m[1].replace(/^\.?\//, "")).filter(x => !/^mailto/.test(x));
-// Dec 7: the shared app icons (apple-touch-icon.png, icon-*.png at the repo root) may be linked on purpose; only a file that
-// exists in home/ but not at the root would show broken
-const shared = local.map(x => x.replace(/\?.*$/, "")).filter(x => /^(brand\/|icon-|apple-touch-icon)/.test(x) && !fs.existsSync(path.join(root, "..", x)));
+const shared = local.filter(x => /^(brand\/|icon-|apple-touch-icon)/.test(x));
 t(shared.length === 0, "no homepage file sits at a path the live site serves from the app folder (" + shared.join(", ") + ")");
 t(local.filter(x => /\.(png|webp|jpg|svg|woff2)$/.test(x)).every(x => fs.existsSync(path.join(root, x))), "every homepage image and font file exists in home/");
 t(!/hybrdrunning\.com/i.test(H), "no hybrdrunning.com link");
