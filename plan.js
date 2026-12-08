@@ -169,7 +169,8 @@ function buildPlan(p, today){
   const cands = runDays.filter(d => d !== longDay && gap(d, longDay) >= 2).sort((a, b) => (Math.abs(a - 2) - Math.abs(b - 2)) || (gap(b, longDay) - gap(a, longDay)));
   const q1 = cands.length ? cands[0] : runDays.find(d => d !== longDay);
   const q2c = cands.filter(d => d !== q1 && gap(d, q1) >= 2);
-  const q2 = runDays.length >= 5 && q2c.length ? q2c[0] : null;
+  // a second workout in Build and Peak weeks: 5+ run days, or 4 for a seasoned runner (Dec 8), so their week is not mostly easy miles
+  const q2 = (runDays.length >= 5 || (runDays.length === 4 && seasoned(p))) && q2c.length ? q2c[0] : null;
   const weeks = []; let prevLong = Math.max(3, p.longest || 3), wIdx = {q:0, b:0};
   for (let i = 0; i < N; i++){
     const ws = addDays(start, i * 7);

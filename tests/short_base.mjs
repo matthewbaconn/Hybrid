@@ -35,6 +35,13 @@ t(m.weeks.some(w => w.start >= FROM && w.phase.startsWith("Build")) && o[m.weeks
 // done and past workouts: every session in a week before Dec 14 is identical to the old rule's
 t(m.weeks.filter(w => w.start < FROM).every(w => w.days.flatMap(d => d.sessions).filter(s => s.type === "workout").every(s => s.base)), "the early weeks still hold their base sessions");
 
+// four run days: a seasoned runner gets a second workout in Build and Peak weeks, others keep one
+const four = {...fit, days: [1, 3, 5, 0], longDay: 0}, wk = pl => pl.weeks.map(w => w.days.flatMap(d => d.sessions).filter(s => s.type === "workout").length);
+const f4 = HP.buildPlan(four, "2026-12-14"), f4p = phases(f4), n4 = wk(f4), o4 = wk(HP.buildPlan({...four, weekly: 18}, "2026-12-14"));
+t(f4.weeks.some((w, i) => /^(Build|Peak)$/.test(w.phase) && n4[i] === 2) && f4.weeks.every((w, i) => /^(Build|Peak)$/.test(w.phase) || n4[i] <= 1), "4 days, seasoned: two workouts in full Build and Peak weeks, one otherwise (" + n4.join(",") + ")");
+t(o4.every(n => n <= 1), "4 days, 18 mi a week: one workout a week as before (" + o4.join(",") + ")");
+t(wk(a).every(n => n <= 1), "3 days: still one workout a week");
+
 // a short build still gets one base week
 const short = HP.buildPlan({...fit, raceDate: "2027-01-24"}, "2026-12-14"), ps = phases(short);
 t(ps[0] === "Base", "a short build keeps at least one base week (" + ps.join(", ") + ")");
