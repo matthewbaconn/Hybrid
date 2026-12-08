@@ -6793,12 +6793,12 @@ const APPS = [
    Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
 const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg"};
 const SOON = ["polar", "suunto", "wahoo"];
-/* "Connects to" line: a short label, then the bare white logos at one height on their own centred row, so a 360px phone wraps
+/* Logo row (Matthew, Dec 8: no label, it read "Works with Compatible with Strava"): the bare white logos at one height on their own centred row, so a 360px phone wraps
    them as whole logos under the label rather than mid-line. The label isn't "Works with", so it never reads "Works with ... Compatible
    with Strava"; Strava's "Compatible with Strava" logo is its required wording and stays as it is. Garmin's tag only ships on its own
    black field, so it is shown with mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
 function worksWith(){
-  return '<p class="ww"><span class="ww-l">Connects to</span><span class="ww-row">' +
+  return '<p class="ww"><span class="ww-row">' +
     '<img class="ww-s" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
