@@ -12,7 +12,7 @@ scan read this file and the scout-have block at the bottom, and never pitch what
 makes one of those better, simpler or easier to start; everything listed outside them stays, but isn't grown or put up front.
 Good ideas outside the two can still go to him, labelled "Outside focus" and listed after the rest; never built without his yes.
 
-**In short: 110 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+**In short: 112 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
 ## 1. Sign-up and setup
@@ -40,6 +40,8 @@ first workout (below).
 - The start day is also asked on the first screen of the new first run (above).
 - Pick your start day on the last step: Today, Tomorrow, Next Monday or Jan 1 (Jan 1 shows from mid-November). Days before it stay empty, Today shows "Your plan starts <date>" with what's first, and morning, bedtime and weekly pushes wait until then. `?start=jan1` or `?src=start-jan` pre-picks Jan 1. Change it in Settings > Race, training days and lifting.
 - Building your plan screen, then "Your plan is saved. Day 1 is on Today."
+- Setup guide after the plan (Dec 7): three full-screen steps, one tap each, all skippable, with progress dots and slide transitions. 1 Connect your gear (Garmin, Strava for COROS and Zwift, Apple Health; Oura and WHOOP for recovery; Wahoo, Polar and Suunto shown as coming soon), the existing connect flows, each marked Connected when done; a connect that leaves for Strava or Garmin comes back to the same screen. 2 When do you start (Today, Tomorrow, Jan 1, each showing what's first that day; shifts the plan like the start-day picker). 3 Your first workout: name, goal, a week preview and the session with one button (Start opens the phone coach for a run, Mark done for anything else, Add to calendar for a later start; on a rest day the next workout moves up to today). Opens on its own after a first plan, mid-flow (resumes where they stopped, any phone), and once for members who joined in the last 14 days without a workout; never after it is finished or closed. `?src=meta_day1` sign-ups land on screen 3. Settings > Setup guide opens it any time. Progress in settings.onb; `onboarding_step` events (POST /api/onboarding). Haptics on iPhone.
+- Day 1 done (Dec 7): the first workout ever (Mark done, I did it, or the phone coach) shows a short "Day 1 done." screen with what's next.
 - First-plan reminder sheet ("Day 1 is today" with Start Day 1 now, or "Want a reminder?"), with the iPhone Add to Home Screen guide.
 - Day-1 card on Today with Start Day 1 now, See the workout, I did it, Link your watch.
 - First-workout card on rest days (See it in your plan, Link your watch).
@@ -90,7 +92,7 @@ first workout (below).
 - Check-off by tap; Strava and Garmin workouts check off on their own.
 - Change workout: pick from the library, swap exercises or make your own; syncs to Garmin.
 - Edit workout: name, how it went, sport, tag, feel, private notes, shoes.
-- Workout recap after each workout: streak, the week so far, coach's note, what's next, effort, ask your coach, share.
+- Workout recap after each workout: centred hero with the session's numbers, streak, the week as one segment per planned session, coach's note, what's next, effort, ask your coach, share, then Done and Back to my week (Plan tab).
 
 ## 5. Activities, progress and recovery
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
@@ -113,6 +115,7 @@ first workout (below).
 - Manual entry and barcode scan (Open Food Facts).
 - Meal prep and grocery list: 2 AI preps a week sized to your targets, for your eating style.
 - More menu shortcuts (Dec 4): Food log and calorie targets (the Fuel screen), Meal prep and grocery list, and the HYROX calculator (opens milesetapp.com/hyrox-pace-calculator in a new tab). None of them is part of the first run.
+- Food tab (Dec 6, `food` in the bottom bar): one place for everything food. A 7-day strip (tap a day to see its meals, each bar is how much of that day's target was eaten), calories left as a ring with protein, carbs and fat bars, what training adds to that day's target ("Long run day · +480 cal", from the plan's planned burn until a workout is logged), the day's meals by Breakfast, Lunch, Dinner and Snacks with remove, one Add food button (a sheet with photo, describe, scan a barcode, recent foods, or type the numbers; photo and describe are hidden when the AI coach is off), a 7-day average of calories and protein against the targets, and Plan ahead rows to Meal prep, Grocery list and Race fueling. It reads the same food log, targets and plan as the Fuel screen and adds no AI calls, endpoints or data. The bar is Plan, Food, Today (dead centre), Progress, Activities; More is the ••• button next to the settings gear in the header (bare icons, a dot under it while More is open).
 - Race fueling and hydration plan (carbs, fluid and sodium per hour, gels and bottles).
 - Sweat test.
 - Weigh-ins with a 7-day average, body weight chart, calories over the last 7 days, 14-day calorie check.
@@ -127,15 +130,16 @@ first workout (below).
 
 ## 8. Watches and apps
 - Strava: connect, auto-sync, sync now; COROS, Polar, Suunto, Wahoo and Zwift come through Strava.
+- Strava waitlist (Dec 6, 2026): Strava caps the app at 10 connected athletes. A member who hits the cap is put on a waitlist, sees "On the Strava waitlist · #n" instead of a Connect button, and gets one push (and a Connect button) when a spot opens. One tap connects; Strava's own approval screen still needs them.
 - Garmin: connect; workouts, sleep, HRV, resting HR and stress come in; the next 7 days of workouts go to your watch with targets, updated when the plan changes.
 - Apple Health through an iPhone Shortcut (sleep, resting HR, HRV, weight, steps); Apple Watch comes through it too. Dec 6, 2026: Settings, Devices and apps, Apple Health is three steps with a drawing each (add the Shortcut, "Run it now" hands your key over so nothing is pasted, then a one-time "when my alarm stops" automation with "Copy my key"), and a status line at the top: not connected, waiting for your first sync, or connected with the last sync time. Non-iPhone visitors see one line saying it needs an iPhone.
-- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (Oura and WHOOP are live since Dec 5; Polar, Suunto and Wahoo wait on keys and show "Coming soon"): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now.
-- Official partner logos (Dec 5, 2026), kept quiet: one muted "Works with" line (white Strava, Garmin and WHOOP logos, Oura as text) on the homepage and sign-up screens, and a 36px Garmin or WHOOP tile on its Devices card. Where a workout came from is plain text ("Thursday · Garmin"); recovery says "From WHOOP". Strava, Garmin, Oura, WHOOP and Apple Health use one small red-outline Connect button; Polar, Suunto and Wahoo say "Coming soon" in muted text. Oura has no logo (its files are only in its brand portal). Files and sources: brand/README.txt; checked by tests/brand.mjs.
+- Direct device links, built Dec 3, 2026 and hidden until each maker's keys are set (Oura and WHOOP are live since Dec 5; Wahoo goes live on its Production keys; Polar and Suunto wait on keys and show "Coming soon"): Oura, WHOOP, Polar, Suunto, Wahoo, plus COROS once its docs are checked. Connect and disconnect in Settings; workouts, sleep, resting HR, HRV, sleep score and recovery/readiness come in (14 days on connect, then every 2 hours). Garmin wins over a device, a device over Strava; device data never goes to the AI coach or crew boards for now. Wahoo (Dec 7, 2026): also a webhook (<worker>/api/wahoo/webhook, checked against WAHOO_WEBHOOK_TOKEN) brings a finished ride or run in within moments; WAHOO_ENV "production" (live for every member once the keys are set; "sandbox" would limit it to the owner); WAHOO_PLANS "1" would also ask for plans_write (off, nothing sends plans yet). tests/wahoo.mjs.
+- Official partner logos (Dec 5, 2026), kept quiet: one muted "Works with" line (white Strava, Garmin and WHOOP logos, Oura as text) on the homepage and sign-up screens, and a 36px Garmin or WHOOP tile on its Devices card. Where a workout came from is plain text ("Thursday · Garmin"); recovery says "From WHOOP". Strava, Garmin, Oura, WHOOP and Apple Health use one small red-outline Connect button; Polar and Suunto say "Coming soon" in muted text (Wahoo too until its keys are set, then Connect). Oura has no logo (its files are only in its brand portal). Files and sources: brand/README.txt; checked by tests/brand.mjs.
 - Weather (Open-Meteo) with city search or your location and your usual run time.
 - Shoes with mileage.
 
 ## 9. Reminders and emails
-- Push reminders, each with its own switch: morning check-in or readiness on waking, recap after each workout, Garmin stress nudge, Monday weekly recap, bedtime, test push.
+- Push reminders, each with its own switch: morning check-in or readiness on waking, recap after each workout, Garmin stress nudge, Monday weekly recap (counted in the plan's own unit: miles for running plans, ride time for cycling, yards for swimming, sessions and minutes for everyday, lifting and own-sport plans), bedtime, test push.
 - "Your first workout is waiting": one push, or an email if notifications are off, 12+ hours after the plan if nothing is done.
 - Welcome email with the Founding Member number.
 - Day-7 email to members with no plan and no activity.
@@ -154,6 +158,7 @@ first workout (below).
 - Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
+- Units (Dec 7): Imperial (mi, min/mi, lb, ft, in, °F, oz) or Metric (km, min/km, kg, m, cm, °C, ml), in Settings > Units and asked at the top of setup ("Miles or kilometers?"). Saved on the account (`settings.units_pref`; missing = imperial, so everyone before Dec 7 stays on miles); a new sign-up gets metric when the device locale isn't US, Liberia or Myanmar. Stored and plan data stay in miles, sec/mile and lb: one shared utility (`units.js`, `HU`) converts at display and input, plan text included. Switching re-renders at once and re-sends the Garmin next 7 days with km step names (distances and pace targets were already meters and m/s); the voice coach calls splits per km; the AI coach is told the unit; pushes and the weekly push follow it. CSV export stays in miles.
 - Install to the Home Screen (Android one tap, iPhone guide); opens a saved copy when the network is slow; updates itself; refreshes on a new day.
 
 ## Not member-facing (for reference)
@@ -197,5 +202,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units
 <!-- scout-have:end -->

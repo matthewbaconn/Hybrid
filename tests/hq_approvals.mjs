@@ -39,7 +39,9 @@ function freshItems(){ const t = now() - 600;
     "card:cd34": {id: "card:cd34", kind: "card", what: "spend $20 on a TEST ad", details: "", sha: "ddd", title: "spend $20 on a TEST ad", st: "waiting", at: t + 3},
     "ship:192": {id: "ship:192", kind: "ship", n: 192, sha: "eee192", title: "TEST gate change", st: "waiting", at: t + 4},
     "golive:300": {id: "golive:300", kind: "golive", n: 300, sha: "fff300", title: "TEST rest-day card", st: "waiting", at: t + 5,
-      details: "TEST The Today screen shows a rest-day card. Members see it on rest days. To undo it, say undo 300.", shots: ["mobile", "desktop"]}}; }
+      details: "TEST The Today screen shows a rest-day card. Members see it on rest days. To undo it, say undo 300.", shots: ["mobile", "desktop"]},
+    "golive:301": {id: "golive:301", kind: "golive", n: 301, sha: "fff301", title: "TEST food tab", st: "waiting", at: t + 6,
+      details: "TEST A second public change. To undo it, say undo 301.", shots: ["mobile", "desktop"]}}; }
 const PVJPG = "data:image/jpeg;base64," + fs.readFileSync(here("label.jpg")).toString("base64");   // stands in for the gate's preview
 const ownTap = it => it.kind === "card" && OWN.test((it.what || "") + "\n" + (it.details || ""));
 const lineOf = it => it.id + "|" + (it.sha || "");
@@ -135,7 +137,7 @@ async function run(){
   await wait(() => /TEST Vesper upgrade/.test(document.querySelector("#t-approvals").textContent));
   const t0 = await txt("#t-approvals");
   check(apReads() >= 1 && /TEST Vesper upgrade/.test(t0) && /restart the Mac worker/.test(t0) && /Its own tap/i.test(t0), "the list shows installs, changes and cards; the money card is marked its own tap");
-  check(/Approvals( \(6\)|\s*6\b)/.test(await txt("#tabs")) && await page.locator("#tabs [data-tab=approvals] b.tn").getAttribute("aria-label") === "6 waiting", "the tab shows how many wait (a corner badge on a phone)");
+  check(/Approvals( \(7\)|\s*7\b)/.test(await txt("#tabs")) && await page.locator("#tabs [data-tab=approvals] b.tn").getAttribute("aria-label") === "7 waiting", "the tab shows how many wait (a corner badge on a phone)");
   check(/Goes live when you approve #300/i.test(t0) && await page.isVisible("[data-apid='golive:300'] p.live")
     && /To undo it, say undo 300/.test(await txt("[data-apid='golive:300'] p.live")) && await page.locator("[data-apid='golive:300'] details").count() === 0,
     "a public change shows its plain-language description in full, with how to undo it");
@@ -145,6 +147,15 @@ async function run(){
     check(alts.length === 2 && alts.every(a => /\|true\|data:image\/jpeg;base64,/.test(a)) && /phone/.test(alts[0]) && /computer/.test(alts[1])
       && pvReads.length === 2 && pvReads.every(c => c.id === "golive:300") && await page.locator("[data-apid='ship:190'] .shots").count() === 0,
       "a public change shows its phone and desktop previews next to the description (read through the mailbox)");
+    // Dec 7 (Matthew: "it's showing that vespers mailbox is full"): only the top public change reads its pictures by
+    // itself; the next one waits for "Show preview", and nothing is read again on its own over time
+    await page.waitForTimeout(2500);
+    check(cmds.filter(c => c.t === "read" && c.q === "preview").length === 2 && await page.locator("[data-apid='golive:301'] .shots").count() === 0
+      && /Show preview/.test(await txt("[data-apid='golive:301'] [data-appv]")),
+      "a second public change shows a Show preview button and reads nothing from Vesper's mailbox until tapped");
+    await page.click("[data-apid='golive:301'] [data-appv]");
+    await wait(() => document.querySelectorAll("[data-apid='golive:301'] .shots img").length === 2, null, 8000);
+    check(cmds.filter(c => c.t === "read" && c.q === "preview" && c.id === "golive:301").length === 2, "tapping Show preview reads that change's two pictures once");
     const stored = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
     check(!/data:image\/jpeg/.test(stored), "the preview pictures are never stored on the device"); }
   { const ap = await page.innerText("#t-approvals");
@@ -187,16 +198,19 @@ async function run(){
 
   // 4. Approve all: one prompt, one pw, installs + changes + ordinary cards, never the money card
   await page.waitForTimeout(2500); await sync(); await wait(() => !document.querySelector("[data-ap=all]").disabled);
+  // Dec 7: the earlier single approval leaves "Approved 1." on the tab, so wait for a NEW answer, not any "Approved n"
+  // (on a slow runner the old line matched at once and the check below read it before Vesper's answer landed)
+  const apSay = () => ((document.querySelector("#apres") || {}).textContent || "").split(" · ")[0].trim(), r0 = await page.evaluate(apSay);
   const b0 = cmds.length; await page.click("[data-ap=all]");
   check(await prompt(), "Approve all opens one passcode prompt"); await answer(PASS);
-  await settle(() => /Approved \d/.test((document.querySelector("#apres") || {}).textContent || ""));
+  await settle(r0 => { const t = ((document.querySelector("#apres") || {}).textContent || "").split(" · ")[0].trim(); return /Approved \d/.test(t) && t !== r0; }, r0);
   { const all = cmds.slice(b0).filter(c => c.t === "approve");
     check(all.length === 1 && hasPc(all[0]) && !all[0].ids.includes("card:cd34") && all[0].ids.includes("ship:190") && all[0].ids.includes("card:ab12"), "Approve all sends ONE approve command with ONE passcode answer, money card left out (" + all.map(c => c.ids.join(", ")).join(" | ") + ")");
-    check(all[0] && all[0].ids.join() === "ship:190,ship:192,card:ab12,golive:300", "Approve all sends app changes first, then Vesper upgrades, then asks, then go-lives (" + (all[0] ? all[0].ids.join(", ") : "none") + ")");
+    check(all[0] && all[0].ids.join() === "ship:190,ship:192,card:ab12,golive:300,golive:301", "Approve all sends app changes first, then Vesper upgrades, then asks, then go-lives (" + (all[0] ? all[0].ids.join(", ") : "none") + ")");
     check(items["card:cd34"].st === "waiting" && items["ship:190"].st === "approved", "Vesper accepted it; the money card still waits");
     check(await clean("all", PASS), "nothing of the passcode is left after Approve all"); }
   check(/Settled in the last two days/i.test(await txt("#apv")) && /HQ, passcode/.test(await txt("#apv")), "settled items show who approved and how");
-  check(/Approved 4/.test(await txt("#apres")), "Vesper's answer stays on the tab after Approve all (" + (await txt("#apres")).slice(0, 60) + ")");
+  check(/Approved 5/.test(await txt("#apres")), "Vesper's answer stays on the tab after Approve all (" + (await txt("#apres")).slice(0, 60) + ")");
 
   // 5. the money card on its own; then Decline needs the passcode too (Dec 4: approving OR rejecting)
   await page.click("[data-apyes='card:cd34']"); await answer(PASS); await page.waitForTimeout(900);
@@ -343,6 +357,34 @@ async function run(){
   PC.locked = 0; PC.set = false; await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Not set/.test((document.querySelector("#pcstate") || {}).textContent || ""));
   check(/Not set: set it over SSH, see docs/.test(await txt("#pcstate")) && await page.isDisabled("[data-ap=all]") && await page.isDisabled("[data-apyes='ship:230']"), "not set: the status line says to set it over SSH, and nothing can be approved");
   await shot("5-notset"); PC.set = true;
+
+  // 9b. Dec 7 (Matthew: his Approvals list was empty, read_waiting returned nothing, and Home still said something needed him):
+  // Home's "Needs you" count is exactly the Approvals list (what read_waiting returns). The owner queue's "SHIP IT" line for a
+  // change he already approved, a staged-ad card, a backlog item and the held change itself in GitHub's list are not on that
+  // list, so they never count; the change he approved shows in Home's Ship gate box as "Approved, going live" with its state.
+  { const needsN = () => page.evaluate(() => ({home: HQ.home.needs ? HQ.home.needs(HQ.v2.homeCtx()).n : +((document.querySelector("#hneeds .hoff") || {}).textContent || "0").replace(/\D.*/, ""), list: (HQ.v2.approvals() || {items: []}).items.filter(i => i.st === "waiting").length,
+      core: +((document.querySelector("#hcore .hbig") || {}).dataset || {}).n}));
+    const before = JSON.parse(JSON.stringify(items));                       // put back afterwards: the layout checks below need waiting items
+    for (const it of Object.values(items)) if (it.st === "waiting") Object.assign(it, {st: "declined", upd: now(), via: "HQ"});
+    items["ship:192"].st = "approved";
+    PRIV.a = [{k: "backlog", n: "SHIP IT 192", tag: "SHIP IT 192", title: "TEST gate change", url: "", why: "Reply SHIP IT 192 · held by the ship gate"},
+              {k: "ad", id: "ad9", title: "Run your top post as a $5.00/day Meta ad", cost: 5, url: "", why: "TEST staged ad"},
+              {k: "backlog", n: "backlog 4", tag: "backlog 4", title: "TEST backlog item", url: "", why: "Decide or reply"}];
+    noList = false; await page.evaluate(() => HQ.v2.refreshApprovals());
+    await settle(() => { const L = HQ.v2.approvals(); return !!L && !L.items.some(i => i.st === "waiting") && L.items.some(i => i.id === "ship:192" && i.st === "approved"); });
+    await page.click("#tabs [data-tab=overview]"); await settle(() => /Nothing needs you/.test((document.querySelector("#hneeds") || {}).textContent || "") && !!document.querySelector("#hgoing"));
+    const z = await needsN();
+    check(z.list === 0 && z.home === z.list && z.core === z.list, `Needs you count == the Approvals list (read_waiting) when nothing waits (home ${z.home}, core ${z.core}, list ${z.list})`);
+    check(/Nothing needs you/.test(await txt("#hneeds")) && /Nothing needs you/.test(await txt("#hcore")) && !/needs? you\.|wait only for your OK|waits only for your OK/.test((await txt("#hcore")).replace(/Nothing needs you\./, "")),
+      "with nothing waiting, Home says \"Nothing needs you\" and nothing else on Home claims he's needed");
+    check(/Approved, going live #192/.test(await txt("#hgoing")) && /waiting for the ship gate|in line|Next to go live|Re-testing|Sent back/.test(await txt("#hgoing")) && !/#192/.test(await txt("#hneeds")),
+      "the change he already approved shows in the Ship gate box as \"Approved, going live\" with its state, never in Needs you");
+    items["install:470"] = {id: "install:470", kind: "install", n: 470, sha: "nnn470", title: "TEST one real ask", st: "waiting", at: now() - 5};
+    await page.evaluate(() => HQ.v2.refreshApprovals());
+    await settle(() => (HQ.v2.approvals() || {items: []}).items.some(i => i.id === "install:470" && i.st === "waiting" && i.title) && /1 item waiting/.test((document.querySelector("#hneeds") || {}).textContent || ""));
+    const o = await needsN();
+    check(o.list === 1 && o.home === o.list && o.core === o.list && /Vesper upgrade #470/.test(await txt("#hneeds")), `Needs you count == the Approvals list with one item waiting (home ${o.home}, core ${o.core}, list ${o.list})`);
+    items = before; PRIV.a = []; await page.evaluate(() => HQ.v2.refreshApprovals()); }
 
   // 10. layout, and the passcode never travelled in the clear
   await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Passcode set/.test((document.querySelector("#pcstate") || {}).textContent || ""));

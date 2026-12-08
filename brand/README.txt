@@ -37,4 +37,13 @@ Not here on purpose:
   public download link. Oura stays text-only until someone downloads the white wordmark from the portal: save it as brand/oura-white.svg,
   then use it in worksWith() in index.html.
   Apple Health: "Works with Apple Health" and the Health icon are licensed to HealthKit apps only; Mileset uses an iPhone Shortcut, so no Apple logo.
-  Polar, Suunto, Wahoo (built, waiting on keys): no logo until they are live. COROS and Zwift (only via Strava): no logo.
+  Polar, Suunto (built, waiting on keys): no logo until they are live. COROS and Zwift (only via Strava): no logo.
+  Wahoo (checked Dec 7, 2026): keeps the plain bike tile, no logo, until Wahoo says yes in writing. Its logos are in the Wahoo
+  Fitness Media Kit (https://wahoo.widencollective.com/portals/tzof9c0s/WahooFitnessMediaKit, "Wahoo Logos", 6 files), behind its
+  "Wahoo Digital Asset Library Terms and Conditions": the license is "solely for the purpose of marketing and promoting Wahoo's
+  products", assets may not be "cropped, altered, manipulated, added to, or deformed ... without the written consent of the Wahoo
+  Marketing Department", and "If you are uncertain as to where or how a particular image may be used, you must contact Wahoo prior
+  to any use." The Wahoo API Agreement (https://www.wahoofitness.com/wahoo-api-agreement, "Attribution and Publicity") says to use
+  "the links and logos Wahoo gives to you and in the format set out in Wahoo's Media Kit" and "you must not use Wahoo Data or Wahoo
+  Marks in any advertisements without Wahoo's express written consent." Neither publishes size, clear-space or light/dark rules.
+  Ask wahooapi@wahoofitness.com before adding a Wahoo logo anywhere.

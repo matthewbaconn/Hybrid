@@ -36,6 +36,9 @@ Events, all sent by the Worker (nothing runs in the browser but one small POST o
   distance or lift focus picked), `fr_week_seen` (the week shown), `fr_save` (Save my plan tapped), `fr_signed_up` (account created). Steps for
   `current` (the welcome page and questions): `door`, `q1` to `q4`, `d1_ask`, `d1_show`, `form`, `made`. The funnel to compare is
   `fr_days` to `fr_signed_up` against `door` to `made`, then `signed_up` to `first_workout` by `variant`.
+- `onboarding_step` (Dec 7): one per step of the post-plan setup guide, props `step` (gear, start, first, day1, flow), `act` (seen, connect, connected,
+  skip, next, today, tomorrow, jan1, monday, keep, start, done, cal, open, resume, close), `dev` for a connect (strava, garmin, apple, oura, whoop) and `via`
+  (auto, settings, meta_day1). Codes only. The same line goes to the events table (kind `onboarding_step`). Test accounts (@example.com) are not sent.
 - `$identify` (Dec 4): sent once at sign-up. It ties the visitor's anonymous id to the member's id and sets the person property
   `first_run_variant`.
 The person is a one-way hash of the member id. The anonymous visitor is a random 32-character code the browser keeps in
@@ -46,6 +49,21 @@ signed-out visitor `week` or `current` once (`FR_SPLIT = 0.5` in `index.html`, s
 `/api/guest-step` and drops unknown steps, variants and ids. `tests/growth_tools.mjs` checks all of it. Workers will read it through PostHog's
 hosted MCP once a read-only personal API key exists; making that key is an account-security step, so it waits for Matthew.
 A `first_workout` can repeat if a member un-checks their only check-off and checks one again; count people, not events.
+
+### Meta Pixel (Dec 7, 2026), what it receives
+Pixel `2638138973279384` (dataset "Mileset Webite"), so Meta ads can optimize for sign-ups. Code: `api/meta_pixel.mjs`
+(website, added by the Worker like Clarity) and the `px` block in index.html (app). Test: `tests/meta_pixel.mjs`.
+- Website pages: base code + one `PageView`. Not on `/embed/` pages or our own browsers (`ms_own`, `?me=1`).
+- App: only while signed out, one `PageView` on a clean address (link tags like `?src=` only), and `CompleteRegistration`
+  once after `/api/signup` returns the new account, with a random `eventID` (also kept per browser in `ms-px-cr`). For a
+  later Conversions API copy, send the same ID from the server to dedupe. Never for automated browsers.
+- Server copy (Conversions API, Dec 7): `/api/signup` sends the same `CompleteRegistration` with the app's event ID
+  (`px` in the sign-up body: eid, fbc from `?fbclid=`, trimmed url), the user agent, `action_source: website`. Never the
+  IP. Needs the `META_CAPI_TOKEN` GitHub secret (api.yml copies it to Cloudflare; `REFRESH_KEYS` to replace it later).
+  `META_TEST_CODE` (TEST + digits) sends to Events Manager > Test events. Logged as events kind `meta_capi`.
+- HQ: Overview > Meta Pixel card (hq-state `meta_pixel`): on/off, server copies sent/failed, Meta's own 7-day totals.
+- Never: email, name, phone, member IDs, invite codes or sign-in/reset links. `autoConfig` is off, `disableConfigLoading`
+  stops the remote settings (form-field matching), and automatic advanced matching is off on the dataset.
 
 ## Strava: workers stay off Strava data
 Checked Strava's own pages on Dec 1, 2026 (API Agreement and API Policy, both effective June 1, 2026):
