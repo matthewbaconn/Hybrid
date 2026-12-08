@@ -17,13 +17,13 @@ async function open(query){
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/workers\.dev|api\.milesetapp\.com|\/api\//, r => new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({json: {left: 76}}) : r.fallback());
   await p.goto("http://localhost:" + PORT + "/index.html" + query); await p.waitForTimeout(900);
-  const out = {picker: !!(await p.$('[data-act="d1pick"]')), welcome: !!(await p.$('[data-act="authsignup"]')), src: await p.evaluate(() => localStorage.getItem("hp-src")),
+  const out = {picker: !!(await p.$('[data-act="d1pick"]')), welcome: !!(await p.$('.welcome [data-act="d1"]')), src: await p.evaluate(() => localStorage.getItem("hp-src")),
     text: (await p.innerText("body")).replace(/\s+/g, " "), errs};
-  if (out.picker){ await p.click('[data-act="prev"]'); await p.waitForTimeout(250); out.backToSignup = !!(await p.$('[data-act="authsignup"]')); }
+  if (out.picker){ await p.click('[data-act="prev"]'); await p.waitForTimeout(250); out.backToSignup = !!(await p.$('.welcome [data-act="authlogin"]')); }
   await ctx.close(); return out;
 }
 const ad = await open("?src=ig_intro_ad&fbclid=IwTEST");
-t(ad.picker && /See your Day 1/.test(ad.text) && /Lifting days/.test(ad.text), "?src=ig_intro_ad opens the See your Day 1 picker (goal, lifting days, long run day)");
+t(ad.picker && /Set up your first week/.test(ad.text) && /Lifting days/.test(ad.text), "?src=ig_intro_ad opens the See your Day 1 picker (goal, lifting days, long run day)");
 t(ad.src === "ig_intro_ad", "the ad's tag is kept for the sign-up");
 t(ad.backToSignup, "Back from the picker reaches the welcome screen's sign-up");
 t(!ad.errs.length, "no page errors" + (ad.errs.length ? ": " + ad.errs[0] : ""));
