@@ -452,7 +452,18 @@ button{cursor:pointer}
 .d1day{border-color:var(--accent)}.d1day h3{margin:4px 0 6px;font-size:19px}.d1steps{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
 .fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--accent);padding:4px 9px;border-radius:999px}.fbadge svg{width:13px;height:13px}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
-#app.swiping{will-change:transform;box-shadow:-18px 0 30px rgba(0,0,0,.45)} #app.swipe-settle{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
+/* swipe-back (Dec 8, Matthew: "it should be smooth and it should not feel like it's glitchy or laggy"): the screen you came
+   from waits underneath (#swipe-under, a still copy kept when you went forward) and slides in from a little to the left while
+   this one follows your finger; only transforms and one opacity change move, so every frame stays on the GPU */
+#app.swiping{position:relative;z-index:2;will-change:transform;background:var(--swbg,#0B0C10);min-height:100vh}
+#app.swipe-settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
+#swipe-under{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:var(--swbg,#0B0C10);will-change:transform}
+#swipe-under > .wrap{position:absolute;left:0;right:0;top:0;margin:0 auto}
+#swipe-under *{animation:none!important;transition:none!important}
+#swipe-under .sw-dim{position:absolute;inset:0;background:#000;opacity:.28;will-change:opacity}
+#swipe-under.settle,#swipe-under.settle .sw-dim{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1),opacity var(--swd,.28s) cubic-bezier(.2,.8,.2,1)!important}
+#swipe-edge{position:fixed;top:0;bottom:0;left:0;width:16px;z-index:3;pointer-events:none;background:linear-gradient(to left,rgba(0,0,0,.28),transparent);will-change:transform}
+#swipe-edge.settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
 
 /* opening animation, "wordmark reveal" (Dec 5, option 3, Matthew: "This is the one I wanted"): on the dark app canvas the
    MILESET letters rise one by one out of a mask, the cream line mark is revealed top to bottom, the tagline fades in, the logo
@@ -3611,33 +3622,65 @@ addEventListener("focus", checkVersion);
 setInterval(checkVersion, 4 * 60e3);
 document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 
-/* swipe from the left edge to go back, like Instagram: the screen follows your finger */
+/* swipe from the left edge to go back, like Instagram: the screen follows your finger, and the screen you came from
+   slides in underneath it (Dec 8). Moves are batched to one per frame. On release the screen finishes its slide at your
+   finger's speed, then Back runs in that same frame and the copy underneath is swapped for the real screen, which looks
+   the same and sits at the same scroll, so nothing jumps or slides in twice. No copy (a link opened the screen): the plain
+   background shows underneath instead. */
 (function(){
   const appEl = document.getElementById("app"), EDGE = 28;
-  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null;
+  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false;
   const backBtn = () => document.querySelector('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"]');
+  const paint = () => { raf = 0; const w = innerWidth, f = Math.min(1, dx / w);
+    appEl.style.transform = "translate3d(" + dx + "px,0,0)";
+    if (under){ under.style.transform = "translate3d(" + (-30 * (1 - f)).toFixed(2) + "%,0,0)"; under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
+    if (edge) edge.style.transform = "translate3d(" + (dx - 16) + "px,0,0)"; };
+  const build = () => {
+    const bg = getComputedStyle(document.body).backgroundColor; document.documentElement.style.setProperty("--swbg", bg);
+    under = document.createElement("div"); under.id = "swipe-under"; under.setAttribute("aria-hidden", "true"); under.inert = true;
+    const dim = document.createElement("div"); dim.className = "sw-dim"; under.appendChild(dim);
+    // the copy is used only when it is the screen this Back lands on, at the scroll it will land at
+    const snap = swipeSnaps[swipeSnaps.length - 1], act = btn && btn.dataset.act, up = act === "back" ? upOf(scr) : null;
+    const to = act === "actback" ? "tab:activities" : act === "back" ? (up ? "scr:" + up : "tab:" + tab + (tab === "activities" && actSel ? ":" + actSel : "")) : null;
+    if (snap && to && snap.key === to){ const c = snap.el.cloneNode(true); c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)"; under.appendChild(c); }
+    edge = document.createElement("div"); edge.id = "swipe-edge";
+    document.body.append(under, edge);
+    appEl.classList.add("swiping"); paint();
+  };
+  const clear = () => { if (under) under.remove(); if (edge) edge.remove(); under = edge = null;
+    appEl.classList.remove("swiping", "swipe-settle"); appEl.style.transform = ""; appEl.style.removeProperty("--swd"); };
   addEventListener("touchstart", e => {
-    x0 = null; if (e.touches.length !== 1 || $(".back")) return;
+    x0 = null; if (busy || e.touches.length !== 1 || $(".back")) return;
     const t = e.touches[0]; if (t.clientX > EDGE) return;
     btn = backBtn(); if (!btn) return;
-    x0 = t.clientX; y0 = t.clientY; dx = 0; on = false; t0 = performance.now();
+    x0 = lastX = t.clientX; y0 = t.clientY; dx = 0; v = 0; on = false; t0 = lastT = performance.now();
   }, {passive: true});
   addEventListener("touchmove", e => {
     if (x0 == null) return;
-    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
-    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; appEl.classList.add("swiping"); }
-    dx = Math.max(0, mx); appEl.style.transform = "translateX(" + dx + "px)";
+    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0, now = performance.now();
+    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; build(); }
+    if (now > lastT) v = .7 * ((t.clientX - lastX) / (now - lastT)) + .3 * v;   // px per ms, smoothed
+    lastX = t.clientX; lastT = now;
+    dx = Math.max(0, mx); if (!raf) raf = requestAnimationFrame(paint);
     if (e.cancelable) e.preventDefault();
   }, {passive: false});
+  const settle = (to, ms) => { appEl.style.setProperty("--swd", ms + "ms"); document.documentElement.style.setProperty("--swd", ms + "ms");
+    appEl.classList.add("swipe-settle"); if (under) under.classList.add("settle"); if (edge) edge.classList.add("settle");
+    dx = to; if (raf){ cancelAnimationFrame(raf); raf = 0; } paint(); };
   const end = cancelled => {
     if (x0 == null) return; x0 = null; if (!on) return; on = false;
-    const w = innerWidth, fast = dx > 40 && dx / (performance.now() - t0) > .5;
-    appEl.classList.remove("swiping"); appEl.classList.add("swipe-settle");
-    if (!cancelled && (dx > w * .33 || fast)){
-      appEl.style.transform = "translateX(" + w + "px)";
-      setTimeout(() => { appEl.classList.remove("swipe-settle"); noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
-        appEl.style.transform = "translateX(-24px)"; appEl.style.opacity = ".6"; requestAnimationFrame(() => { appEl.classList.add("swipe-settle"); appEl.style.transform = ""; appEl.style.opacity = ""; setTimeout(() => appEl.classList.remove("swipe-settle"), 220); }); }, 170);
-    } else { appEl.style.transform = ""; setTimeout(() => appEl.classList.remove("swipe-settle"), 220); }
+    const w = innerWidth, fast = dx > 40 && v > .45;
+    if (!cancelled && (dx > w * .33 || fast) && v > -.2){
+      busy = true; const left = w - dx, ms = Math.round(Math.max(140, Math.min(300, left / Math.max(v, .9))));
+      settle(w, ms);
+      setTimeout(() => {
+        noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
+        clear(); busy = false;   // the real screen, at the copy's scroll, replaces the copy in the same frame
+      }, ms + 20);
+    } else {
+      busy = true; settle(0, 220);
+      setTimeout(() => { clear(); busy = false; }, 240);
+    }
   };
   addEventListener("touchend", () => end(false)); addEventListener("touchcancel", () => end(true));
 })();
@@ -4742,6 +4785,8 @@ function stepHtml(st, offs){
   return '<li><span>' + escU(text) + (main ? ' ' + main : '') + '</span></li>';
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
+// Dec 8: today's heat adjustment on top of the plan offsets, the same one the opened workout card applies
+function heatOffs(s, date, offs){ const heat = date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0; if (!hp) return offs; const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; return o; }
 // Headline pace (Dec 7): from the workout's main step, its extra s/mi included, as the steps and Garmin have it. A progression
 // run (easy, then a steady finish) shows easy → finish, not the finish pace as if the whole run were at it.
 function headPace(s, offs){
@@ -4752,8 +4797,10 @@ function headPace(s, offs){
   const fin = uPn(P[k] + ((offs && offs[k]) || 0) + plus);
   return plus && sts.length === 2 && sts[0][2] === "E" && st === sts[1] ? uPn(P.E[0]) + ' → ' + fin : fin;
 }
-function estTime(s){
+function estTime(s, offs){
   if (minOnly(s)) return s.min ? s.min * 60 : null;
+  const ws = HP.workoutSecs(plan.P, s, offs);   // Dec 8: a workout's time adds up its own steps
+  if (ws) return ws;
   const k = s.k && plan.P[s.k] != null ? (Array.isArray(plan.P[s.k]) ? (plan.P[s.k][0] + plan.P[s.k][1]) / 2 : plan.P[s.k]) : plan.P.E[0];
   const avg = s.type === "workout" ? (plan.P.E[0] + k) / 2 : k;
   return s.mi * avg;
@@ -4776,7 +4823,7 @@ function sessHtml(s, key, big){
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
   if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
-  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s);
+  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs);
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
@@ -4909,8 +4956,8 @@ function heroSummary(day, sub){
     '<div class="hgo"><button class="hbtn pri hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hbtn glass hsee" type="button" data-act="pauseopen">More days</button></div></article>';
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
-    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s), adj = r && r.level && ADJ[r.level][s.type];
-    const kp = headPace(s, F.offs);
+    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s, heatOffs(s, TODAY, F.offs)), adj = r && r.level && ADJ[r.level][s.type];
+    const kp = headPace(s, heatOffs(s, TODAY, F.offs));
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
       : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([[s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
@@ -6343,25 +6390,28 @@ function countUp(){   /* big numbers count up once, on the first Today render af
    Steps expand into timed blocks (distances use your target pace), a voice calls each one, the screen
    stays on, GPS counts distance outside if you allow it. At the end the log form opens prefilled. */
 let PL = null;
-function plPace(k){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v; }
-function playerSteps(s){
-  const out = [], push = (label, sec, k, kind, plus) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", plus: plus || 0});
+/* Dec 8: each step's pace is the one its card line shows (plan offsets, heat and the step's own seconds), not plain plan pace */
+let plOffs = null;
+function plPace(k, plus){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v + ((plOffs || {})[k] || 0) + (plus || 0); }
+function playerSteps(s, offs){
+  plOffs = offs || null;
+  const out = [], push = (label, sec, k, kind, c) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", c: k ? (c != null ? c : plPace(k)) : null});
   (s.steps || []).forEach(st => {
     const [L, mi, k, plus] = st, rm = /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i.exec(String(L));
     if (rm){
       const n = Math.min(30, +rm[1]), v = +rm[2], u = rm[3].toLowerCase();
-      const work = u === "min" ? v * 60 : u === "s" ? v : u === "m" ? v / 1609.34 * plPace(k) : v * plPace(k);
+      const work = u === "min" ? v * 60 : u === "s" ? v : u === "m" ? v / 1609.34 * plPace(k, plus) : v * plPace(k, plus);
       const restTxt = (/,\s*(.+?) between/.exec(L) || /\/\s*(.+)$/.exec(L) || [])[1] || "";
       const rM = /(\d+)\s*m\b/.exec(restTxt), rT = /(\d+(?:\.\d+)?)\s*(min|s)\b/.exec(restTxt);
       const rest = rM ? +rM[1] / 1609.34 * plPace("E") * 1.15 : rT ? +rT[1] * (rT[2] === "min" ? 60 : 1) : 90;
-      for (let r = 1; r <= n; r++){ push("Rep " + r + " of " + n + (k ? " · " + (HP.PNAME[k] || "") : ""), work, k); if (r < n) push("Recover" + (restTxt ? ": " + uX(restTxt) : ""), rest, "E", "rest"); }
+      for (let r = 1; r <= n; r++){ push("Rep " + r + " of " + n + (k ? " · " + (HP.PNAME[k] || "") : ""), work, k, "work", plPace(k, plus)); if (r < n) push("Recover" + (restTxt ? ": " + uX(restTxt) : ""), rest, "E", "rest"); }
       return;
     }
     const m = /(\d+)\s*(?:–\d+\s*)?min\b/.exec(L);
     // units (Dec 7): the step is read in miles above; what's shown and spoken is in the member's units
-    if (mi > 0) push(uX(L), mi * (plPace(k) + (plus || 0)), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work", plus);
-    else if (m) push(uX(L), +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work");
-    else push(uX(L), null, k, "open");
+    if (mi > 0) push(uX(L), mi * plPace(k, plus), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work", plPace(k, plus));
+    else if (m) push(uX(L), +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work", k ? plPace(k, plus) : null);
+    else push(uX(L), null, k, "open", k ? plPace(k, plus) : null);
   });
   if (!out.length && s.min) push(uX(s.title), s.min * 60, "E");
   return out;
@@ -6372,7 +6422,7 @@ function plSay(t, queue){ try { if (!PL || !PL.voice || !window.speechSynthesis)
 function plFmt(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
-  const steps = playerSteps(s); if (!steps.length) return toast("This session has no steps to play.");
+  const steps = playerSteps(s, key && key.slice(0, 10) === TODAY ? heatOffs(s, TODAY, fb().offs) : fb().offs); if (!steps.length) return toast("This session has no steps to play.");
   PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: true, gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0};
   const el = document.createElement("div"); el.id = "player"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Phone coach"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-pl]"); if (b) plAct(b.dataset.pl); });
@@ -6456,7 +6506,7 @@ function plDraw(light){
   el.style.setProperty("--pt", tone);
   el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
     '<div class="pl-now"><small>' + (st.kind === "rest" ? "Recover" : st.kind === "warm" ? "Warm up" : st.kind === "cool" ? "Cool down" : "Now") + '</small><h2>' + esc(st.label) + '</h2>' +
-    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(plan.P[st.k] + (st.plus || 0))) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
+    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(st.c != null ? st.c : plan.P[st.k])) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
     '<div class="pl-big" aria-live="off">' + big + '</div><div class="pl-mi">' + (PL.gps != null ? uD(PL.mi, 2) : '') + '</div>' +
     (st.sec ? '' : '<p class="pl-pace">Open step: tap Next when you finish it.</p>') + '</div>' +
     (nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
@@ -7414,7 +7464,21 @@ let noVT = false;
    the same fade and slide curves), not a view transition. A view transition waits a frame to photograph the old screen, then
    blocks taps until its animation ends: with a 4x slower CPU a tab took ~170 ms to show and ~440 ms to answer again; this
    way ~20-110 ms and it answers at once (tests/app_speed.mjs). */
+/* a still copy of the screen you leave going forward, for the swipe-back to show underneath (at most 4 deep; a tab switch
+   starts over, going back drops the top one) */
+const swipeSnaps = [];
+function snapKeep(dir){
+  if (dir === "fwd"){ const a = document.getElementById("app"); if (!a || !a.firstChild) return;
+    const el = document.createElement("div"); el.className = a.className.replace(/\b(swiping|swipe-settle|pulling)\b/g, "").trim() || "wrap";
+    for (const n of a.childNodes) el.appendChild(n.cloneNode(true));
+    el.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); el.querySelectorAll("[data-act]").forEach(n => n.removeAttribute("data-act"));
+    el.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").trim(); });
+    swipeSnaps.push({el, key: viewKey()}); if (swipeSnaps.length > 4) swipeSnaps.shift(); }
+  else if (dir === "back") swipeSnaps.pop();
+  else swipeSnaps.length = 0;
+}
 function nav(dir, fn){
+  snapKeep(dir);
   if (reduceMotion || noVT){ fn(); return; }
   navDir = dir; try { fn(); } finally { navDir = null; }
 }
