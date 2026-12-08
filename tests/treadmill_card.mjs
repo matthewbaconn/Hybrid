@@ -35,6 +35,10 @@ const {prof, pl, s} = member();
   t(/^Treadmill · /.test(wt.workoutName) && notes(wt).filter(n => / · belt [\d.–]+ mph, \d%$/.test(n)).length >= s.steps.filter(st => st[2]).length, "watch: treadmill steps say the belt speed and incline (" + notes(wt)[0] + ")");
   t(notes(wm).some(n => /belt [\d.–]+ km\/h, 1%/.test(n)), "watch: metric members get km/h");
   t(!/^Treadmill/.test(wo.workoutName) && notes(wo).every(n => !/belt/.test(n)), "watch: an outside run has no belt notes");
+  const tg = w => { const o = []; const walk = st => { if (st.type === "WorkoutStep") o.push(st.targetType); (st.steps || []).forEach(walk); }; w.segments[0].steps.forEach(walk); return o; };
+  t(tg(wt).every(x => x === "OPEN") && tg(wo).some(x => x === "PACE"), "watch: no pace alerts on the treadmill, pace targets outside as before");
+  const hrp = {...pl, profile: {...pl.profile, target: "hr", age: 30}}, wh = HP.garminWorkout(hrp, s, {}, false, today, "imperial");
+  t(tg(wh).some(x => x === "HEART_RATE"), "watch: heart-rate targets still go to treadmill runs");
 }
 const want = s.steps.map(st => st[2] && !Array.isArray(pl.P[st[2]]) && pl.P[st[2]] != null ? String(HP.mph(pl.P[st[2]] + (st[3] || 0))) : null);
 
