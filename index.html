@@ -447,7 +447,18 @@ button{cursor:pointer}
 .d1day{border-color:var(--accent)}.d1day h3{margin:4px 0 6px;font-size:19px}.d1steps{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
 .fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--accent);padding:4px 9px;border-radius:999px}.fbadge svg{width:13px;height:13px}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
-#app.swiping{will-change:transform;box-shadow:-18px 0 30px rgba(0,0,0,.45)} #app.swipe-settle{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
+/* swipe-back (Dec 8, Matthew: "it should be smooth and it should not feel like it's glitchy or laggy"): the screen you came
+   from waits underneath (#swipe-under, a still copy kept when you went forward) and slides in from a little to the left while
+   this one follows your finger; only transforms and one opacity change move, so every frame stays on the GPU */
+#app.swiping{position:relative;z-index:2;will-change:transform;background:var(--swbg,#0B0C10);min-height:100vh}
+#app.swipe-settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
+#swipe-under{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:var(--swbg,#0B0C10);will-change:transform}
+#swipe-under > .wrap{position:absolute;left:0;right:0;top:0;margin:0 auto}
+#swipe-under *{animation:none!important;transition:none!important}
+#swipe-under .sw-dim{position:absolute;inset:0;background:#000;opacity:.28;will-change:opacity}
+#swipe-under.settle,#swipe-under.settle .sw-dim{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1),opacity var(--swd,.28s) cubic-bezier(.2,.8,.2,1)!important}
+#swipe-edge{position:fixed;top:0;bottom:0;left:0;width:16px;z-index:3;pointer-events:none;background:linear-gradient(to left,rgba(0,0,0,.28),transparent);will-change:transform}
+#swipe-edge.settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
 
 /* opening animation, "wordmark reveal" (Dec 5, option 3, Matthew: "This is the one I wanted"): on the dark app canvas the
    MILESET letters rise one by one out of a mask, the cream line mark is revealed top to bottom, the tagline fades in, the logo
@@ -3606,33 +3617,65 @@ addEventListener("focus", checkVersion);
 setInterval(checkVersion, 4 * 60e3);
 document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 
-/* swipe from the left edge to go back, like Instagram: the screen follows your finger */
+/* swipe from the left edge to go back, like Instagram: the screen follows your finger, and the screen you came from
+   slides in underneath it (Dec 8). Moves are batched to one per frame. On release the screen finishes its slide at your
+   finger's speed, then Back runs in that same frame and the copy underneath is swapped for the real screen, which looks
+   the same and sits at the same scroll, so nothing jumps or slides in twice. No copy (a link opened the screen): the plain
+   background shows underneath instead. */
 (function(){
   const appEl = document.getElementById("app"), EDGE = 28;
-  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null;
+  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false;
   const backBtn = () => document.querySelector('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"]');
+  const paint = () => { raf = 0; const w = innerWidth, f = Math.min(1, dx / w);
+    appEl.style.transform = "translate3d(" + dx + "px,0,0)";
+    if (under){ under.style.transform = "translate3d(" + (-30 * (1 - f)).toFixed(2) + "%,0,0)"; under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
+    if (edge) edge.style.transform = "translate3d(" + (dx - 16) + "px,0,0)"; };
+  const build = () => {
+    const bg = getComputedStyle(document.body).backgroundColor; document.documentElement.style.setProperty("--swbg", bg);
+    under = document.createElement("div"); under.id = "swipe-under"; under.setAttribute("aria-hidden", "true"); under.inert = true;
+    const dim = document.createElement("div"); dim.className = "sw-dim"; under.appendChild(dim);
+    // the copy is used only when it is the screen this Back lands on, at the scroll it will land at
+    const snap = swipeSnaps[swipeSnaps.length - 1], act = btn && btn.dataset.act, up = act === "back" ? upOf(scr) : null;
+    const to = act === "actback" ? "tab:activities" : act === "back" ? (up ? "scr:" + up : "tab:" + tab + (tab === "activities" && actSel ? ":" + actSel : "")) : null;
+    if (snap && to && snap.key === to){ const c = snap.el.cloneNode(true); c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)"; under.appendChild(c); }
+    edge = document.createElement("div"); edge.id = "swipe-edge";
+    document.body.append(under, edge);
+    appEl.classList.add("swiping"); paint();
+  };
+  const clear = () => { if (under) under.remove(); if (edge) edge.remove(); under = edge = null;
+    appEl.classList.remove("swiping", "swipe-settle"); appEl.style.transform = ""; appEl.style.removeProperty("--swd"); };
   addEventListener("touchstart", e => {
-    x0 = null; if (e.touches.length !== 1 || $(".back")) return;
+    x0 = null; if (busy || e.touches.length !== 1 || $(".back")) return;
     const t = e.touches[0]; if (t.clientX > EDGE) return;
     btn = backBtn(); if (!btn) return;
-    x0 = t.clientX; y0 = t.clientY; dx = 0; on = false; t0 = performance.now();
+    x0 = lastX = t.clientX; y0 = t.clientY; dx = 0; v = 0; on = false; t0 = lastT = performance.now();
   }, {passive: true});
   addEventListener("touchmove", e => {
     if (x0 == null) return;
-    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
-    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; appEl.classList.add("swiping"); }
-    dx = Math.max(0, mx); appEl.style.transform = "translateX(" + dx + "px)";
+    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0, now = performance.now();
+    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; build(); }
+    if (now > lastT) v = .7 * ((t.clientX - lastX) / (now - lastT)) + .3 * v;   // px per ms, smoothed
+    lastX = t.clientX; lastT = now;
+    dx = Math.max(0, mx); if (!raf) raf = requestAnimationFrame(paint);
     if (e.cancelable) e.preventDefault();
   }, {passive: false});
+  const settle = (to, ms) => { appEl.style.setProperty("--swd", ms + "ms"); document.documentElement.style.setProperty("--swd", ms + "ms");
+    appEl.classList.add("swipe-settle"); if (under) under.classList.add("settle"); if (edge) edge.classList.add("settle");
+    dx = to; if (raf){ cancelAnimationFrame(raf); raf = 0; } paint(); };
   const end = cancelled => {
     if (x0 == null) return; x0 = null; if (!on) return; on = false;
-    const w = innerWidth, fast = dx > 40 && dx / (performance.now() - t0) > .5;
-    appEl.classList.remove("swiping"); appEl.classList.add("swipe-settle");
-    if (!cancelled && (dx > w * .33 || fast)){
-      appEl.style.transform = "translateX(" + w + "px)";
-      setTimeout(() => { appEl.classList.remove("swipe-settle"); noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
-        appEl.style.transform = "translateX(-24px)"; appEl.style.opacity = ".6"; requestAnimationFrame(() => { appEl.classList.add("swipe-settle"); appEl.style.transform = ""; appEl.style.opacity = ""; setTimeout(() => appEl.classList.remove("swipe-settle"), 220); }); }, 170);
-    } else { appEl.style.transform = ""; setTimeout(() => appEl.classList.remove("swipe-settle"), 220); }
+    const w = innerWidth, fast = dx > 40 && v > .45;
+    if (!cancelled && (dx > w * .33 || fast) && v > -.2){
+      busy = true; const left = w - dx, ms = Math.round(Math.max(140, Math.min(300, left / Math.max(v, .9))));
+      settle(w, ms);
+      setTimeout(() => {
+        noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
+        clear(); busy = false;   // the real screen, at the copy's scroll, replaces the copy in the same frame
+      }, ms + 20);
+    } else {
+      busy = true; settle(0, 220);
+      setTimeout(() => { clear(); busy = false; }, 240);
+    }
   };
   addEventListener("touchend", () => end(false)); addEventListener("touchcancel", () => end(true));
 })();
@@ -6675,7 +6718,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "206";
+const APP_VERSION = "209";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7390,7 +7433,21 @@ let noVT = false;
    the same fade and slide curves), not a view transition. A view transition waits a frame to photograph the old screen, then
    blocks taps until its animation ends: with a 4x slower CPU a tab took ~170 ms to show and ~440 ms to answer again; this
    way ~20-110 ms and it answers at once (tests/app_speed.mjs). */
+/* a still copy of the screen you leave going forward, for the swipe-back to show underneath (at most 4 deep; a tab switch
+   starts over, going back drops the top one) */
+const swipeSnaps = [];
+function snapKeep(dir){
+  if (dir === "fwd"){ const a = document.getElementById("app"); if (!a || !a.firstChild) return;
+    const el = document.createElement("div"); el.className = a.className.replace(/\b(swiping|swipe-settle|pulling)\b/g, "").trim() || "wrap";
+    for (const n of a.childNodes) el.appendChild(n.cloneNode(true));
+    el.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); el.querySelectorAll("[data-act]").forEach(n => n.removeAttribute("data-act"));
+    el.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").trim(); });
+    swipeSnaps.push({el, key: viewKey()}); if (swipeSnaps.length > 4) swipeSnaps.shift(); }
+  else if (dir === "back") swipeSnaps.pop();
+  else swipeSnaps.length = 0;
+}
 function nav(dir, fn){
+  snapKeep(dir);
   if (reduceMotion || noVT){ fn(); return; }
   navDir = dir; try { fn(); } finally { navDir = null; }
 }
