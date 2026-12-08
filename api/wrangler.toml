@@ -61,6 +61,10 @@ AI_ALERT_PCT = "80"
 AI_USER_INFLIGHT = "2"
 AI_INFLIGHT = "20"
 AI_PAUSE = ""
+# Sign in with Google (Dec 7, 2026): the OAuth Web client ID from Google Cloud project mileset-search. It is public (it is
+# in every sign-in page), not a secret. Empty or missing = Google sign-in off. Allowed origins in Google Cloud:
+# app.milesetapp.com, app.hybrdrunning.com, app.hybridrunnin.com.
+GOOGLE_CLIENT_ID = "369316232487-skj0gve7lopcqtq2u1ijgj6el11gviid.apps.googleusercontent.com"
 # Strava's own cap on connected athletes for this app (README "Connect Strava"). Members past it join the waitlist (Dec 6, 2026).
 STRAVA_CAP = "10"
 # Wahoo (Dec 7, 2026; api/devices.mjs). Keys are the secrets WAHOO_CLIENT_ID, WAHOO_CLIENT_SECRET and WAHOO_WEBHOOK_TOKEN.
