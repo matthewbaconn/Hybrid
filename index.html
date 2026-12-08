@@ -22,7 +22,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1290x2796.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1179x2556.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1206x2622.png">
@@ -36,7 +36,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-750x1334.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1242x2208.png">
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-640x1136.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.ico?v=2" sizes="48x48"><link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the font file no longer holds up the first paint (Nov 18: white screen on open with a slow connection) -->
@@ -508,7 +508,7 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .cav{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#BE383E,#800000);color:#FFF4EC;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)} .cav .mark{width:auto;height:58%} .cav.sm{width:24px;height:24px}
 .back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .22s ease both} .back.askback.out{animation:ask-fade .16s ease reverse both;pointer-events:none}
 .sheet.asks,.sheet.asks-out{max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:22px 22px 0 0;border:1px solid #262A35;border-bottom:0;background:#121419;padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:ask-up .34s cubic-bezier(.2,.9,.25,1) both}
-.back.askback.out .sheet{animation:ask-down .16s ease-in both}
+.back.askback.out .sheet{animation:ask-down .16s ease-in both} .sheet.sdrag{will-change:transform} .sheet.asks{touch-action:none} .ask-log{touch-action:pan-y}
 .sheet.asks:before,.sheet.asks-out:before{content:"";flex:none;align-self:center;width:38px;height:4px;border-radius:4px;background:#363B48;margin-bottom:2px}
 @keyframes ask-up{from{transform:translateY(100%)}to{transform:none}} @keyframes ask-down{to{transform:translateY(100%)}} @keyframes ask-fade{from{opacity:0}to{opacity:1}}
 @keyframes ask-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} @keyframes ask-dot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-3px)}}
@@ -1190,31 +1190,46 @@ a.scard{text-decoration:none;color:var(--ink)}
 .zcols div{display:grid;gap:3px;min-width:0}
 .zcols span{display:flex;align-items:center;gap:5px;font:600 12px var(--f-body);color:var(--muted)} .zcols span i{width:8px;height:8px;border-radius:2px;background:var(--c)}
 .zcols b{font:700 13.5px/1.1 var(--f-display);white-space:nowrap} .zcols small{font-size:10.5px;color:var(--muted);white-space:nowrap}
-/* Workout recap (Nov 29): the screen the workout-complete notification opens */
-.rc-hero{position:relative;overflow:hidden;display:grid;gap:12px;padding:22px 20px 18px;border-radius:18px;border:1px solid #3A2026;
-  background:radial-gradient(130% 85% at 0% 0%,rgba(190,56,62,.34),transparent 62%),radial-gradient(90% 70% at 100% 100%,color-mix(in srgb,var(--tone) 12%,transparent),transparent 70%),var(--surface);box-shadow:var(--sh)}
-.rc-kick{font:700 12px/1.3 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#F08A8E;overflow-wrap:anywhere}
-.rc-h{font:800 34px/1.04 var(--f-display);letter-spacing:-.03em;color:#fff;overflow-wrap:anywhere}
-.rc-you{font-size:16px;line-height:1.45;color:#DADDE6}
-.rc-chips{display:flex;flex-wrap:wrap;gap:6px} .rc-chips:empty{display:none}
-.rc-chips span{font:600 12.5px/1 var(--f-body);padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:#E7E9F0}
-.rc-chips .hot{background:linear-gradient(135deg,#BE383E,#800000);border-color:transparent;color:#fff}
-.rc-nums{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin-top:4px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
-.rc-nums span{display:block;font-size:12px;color:var(--muted)} .rc-nums b{display:block;font:800 22px/1.15 var(--f-display);letter-spacing:-.02em;color:#fff;overflow-wrap:anywhere}
-.rc-wk{display:flex;gap:5px} .rc-wk i{flex:1;height:10px;border-radius:5px;background:var(--sunk)}
-.rc-wk i.d{background:#8E2A2F} .rc-wk i.me{background:linear-gradient(90deg,#BE383E,#F0686D);box-shadow:0 0 12px rgba(240,104,109,.55)}
-.rc-wk i.x{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.rc-wkl{font-size:14px;color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
-.rc-coach p{color:#DADDE6} .rc-coach .card-h .r{font-size:12px}
+/* Workout recap (Nov 29; redesigned Dec 7): the screen the workout-complete notification opens. Centred hero with one even red
+   wash, three stat columns, the week as segments, the coach's note, then Done and Back to my week. Only theme tokens, so the
+   light look works it out from the same rules (the hero is a .card so the full-width rule doesn't strip its padding). */
+.rc-hero,html .view > .card.rc-hero{position:relative;overflow:hidden;display:grid;justify-items:center;gap:10px;text-align:center;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--d-red) 16%,var(--surface)) 0%,color-mix(in srgb,var(--d-red) 5%,var(--surface)) 55%,var(--surface) 100%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d-red) 24%,transparent)}
+.view > .card.rc-hero,.rc-hero{padding:28px 22px 22px!important;border-radius:18px}
+.rc-hero > *{max-width:34ch} .rc-hero > .rc-nums,.rc-hero > .rc-chips{max-width:none}
+.rc-kick{font:700 11.5px/1.4 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--d-tint);overflow-wrap:anywhere}
+.rc-h{font:800 34px/1.05 var(--f-display);letter-spacing:-.03em;color:var(--ink);overflow-wrap:anywhere;margin-top:2px}
+.rc-you{font-size:15.5px;line-height:1.45;color:var(--muted);text-wrap:balance}
+.rc-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px} .rc-chips:empty{display:none}
+.rc-chips span{font:600 12.5px/1 var(--f-body);padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.rc-chips .hot{background:color-mix(in srgb,var(--d-red) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d-red) 35%,transparent);color:var(--d-tint)}
+.rc-nums{justify-self:stretch;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:10px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.rc-nums > div{display:grid;justify-items:center;gap:4px;min-width:0;padding:0 6px}
+.rc-nums > div + div{border-left:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.rc-nums b{order:-1;display:block;font:800 clamp(18px,5.4vw,24px)/1.1 var(--f-display);letter-spacing:-.02em;color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rc-nums span{display:block;font:600 12px/1.2 var(--f-body);color:var(--muted)}
+.rc-week{justify-items:center;text-align:center}
+.rc-week .rc-wl{font:700 11.5px/1.4 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.rc-wk{display:flex;gap:6px;width:100%;max-width:300px} .rc-wk i{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.rc-wk i.d,.rc-wk i.me{background:var(--d-red)} .rc-wk i.me{box-shadow:0 0 0 3px color-mix(in srgb,var(--d-red) 28%,transparent)}
+.rc-wk i.x{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
+.rc-wkl{font-size:15px;color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
+.rc-coach p{color:var(--ink)} .rc-coach .card-h .r{font-size:12px;color:var(--muted)}
+.rc-coach .gattr{font-size:11px;line-height:1.4;color:var(--muted);margin:2px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .rc-row{display:flex;gap:12px;align-items:center;min-width:0} .rc-row > div{min-width:0;flex:1}
 .rc-row b{display:block;font-weight:700} .rc-row span:not(.rc-ic){display:block;font-size:14px;color:var(--muted);line-height:1.45}
-.rc-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:#F08A8E} .rc-ic .ic{width:19px;height:19px;display:block}
+.rc-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--d-red) 14%,transparent);color:var(--d-tint)} .rc-ic .ic{width:19px;height:19px;display:block}
 .rc-log{flex:none;min-height:38px;padding:0 14px}
 .rc-ask{display:grid;gap:8px} .rc-ask h3{font:700 18px/1.2 var(--f-display)}
 .rc-q{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:600 15px/1.35 var(--f-body);color:var(--ink)}
-.rc-q span{flex:1;min-width:0} .rc-q i{font-style:normal;color:#F08A8E;font-size:17px} .rc-q:active{transform:scale(.99);background:var(--sunk)}
-.rc-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px} .rc-b:empty{display:none} .rc-b .ic{width:17px;height:17px}
-.rc-full{justify-self:center}
+.rc-q span{flex:1;min-width:0} .rc-q i{font-style:normal;color:var(--d-tint);font-size:17px} .rc-q:active{transform:scale(.99);background:color-mix(in srgb,var(--ink) 6%,var(--surface))}
+.rc-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 18px}
+.rc-links .linkbtn{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--muted)} .rc-links .ic{width:16px;height:16px}
+.rc-acts{display:grid;gap:10px;width:100%;max-width:360px;justify-self:center;margin:4px auto 28px}
+.rc-acts .btn{min-height:50px;border-radius:12px;font-size:16px}
+.rc-acts .btn.primary{background:var(--d-red)}
+.rc-acts .rc-out{background:transparent;box-shadow:inset 0 0 0 1.5px var(--d-red);color:var(--d-tint)}
 /* ===== Dec 5: the Today redesign (Matthew approved the iOS inset-grouped mockup). Matte surfaces, hairlines, grey sentence-case headers, red only on the hero tint, I did it, Save, progress fills, the active tab and send. Everything is scoped to .tdy, plus the shared tab bar and coach bar. ===== */
 .view > .tdy{padding-inline:0!important}
 .wrap:has(.tdy){gap:0}
@@ -2155,7 +2170,9 @@ try { const sp = new URLSearchParams(location.search), rh = (() => { try { retur
    for automated browsers; tests turn it on with localStorage "ms-px-test" = "1" (tests/meta_pixel.mjs). */
 const PX_ID = "2638138973279384";
 const px = (() => {
-  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/, DONE = "ms-px-cr", fired = new Set();
+  // link tags only. Dec 7 fix: Meta adds its own tags to every ad click (utm_id beside the usual utm_ tags, campaign_id,
+  // adset_id, ad_id, placement, site_source_name; Instagram's igsh/brid). Before, any of them cost the PageView.
+  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term|id)|campaign_id|adset_id|ad_id|placement|site_source_name|igsh|igshid|brid|mibextid)$/, DONE = "ms-px-cr", fired = new Set();
   let loaded = false;
   // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
   // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
@@ -3006,8 +3023,8 @@ function recapData(a){
   const wkMin = wk.reduce((t, x) => t + (x.minutes || 0), 0), wkMi = wk.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
   const doneN = slots.filter(x => x.done).length;
   const headline = rv && rv.headline ? rv.headline : s ? "Checked off" : day && !day.sessions.length ? "Bonus session" : "Extra session";
-  const you = (first ? first + ", that's" : "That's") + " your " + ordN(nth) + " " + RC_KIND[kind][0] + " this week" +
-    (slots.length ? (doneN >= slots.length ? ", and every planned session is done." : ", and " + doneN + " of " + slots.length + " planned sessions are done.") : ".");
+  // the week's count of planned sessions is said once, under the week's segments (Dec 7 redesign)
+  const you = (first ? first + ", that's" : "That's") + " your " + ordN(nth) + " " + RC_KIND[kind][0] + " this week.";
   const qs = [next ? "How should I recover before " + nextName + "?" : "How should I recover from this one?",
     race ? "How does this session fit my " + race.name + " build?" : "How does this fit my plan this week?",
     kind === "lift" ? (runs ? "How do I keep lifting from hurting my runs this week?" : "How should I progress my lifts next week?") : kind === "run" ? "What should I focus on in my next run?" : "Should this change anything in my plan?"];
@@ -3017,24 +3034,25 @@ function recapData(a){
 function recapHtml(){
   const a = recapId && feedActs().find(x => x.id === recapId);
   if (!a || !plan) return '<section class="card"><p class="sub">This workout isn\'t in Mileset anymore.</p><button class="btn block" type="button" data-act="back">Back to Today</button></section>';
-  const R = recapData(a), stats = actStats(a).concat(a.rpe > 0 ? [["Effort", a.rpe + '/10']] : []).slice(0, 4);
-  let h = '<section class="rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + escU(R.title) + '</p>' +
+  const R = recapData(a), stats = actStats(a).concat(a.rpe > 0 ? [["Effort", a.rpe + '/10']] : []).slice(0, 3);   // three even columns
+  let h = '<section class="card rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + escU(R.title) + '</p>' +
     '<h2 class="rc-h" id="rc-h">' + esc(R.headline) + '</h2><p class="rc-you">' + esc(R.you) + '</p>' +
     '<div class="rc-chips">' + (R.streak >= 3 ? '<span class="hot">' + R.streak + ' planned sessions in a row</span>' : '') +
       (R.w ? '<span>Week ' + R.w.n + ' of ' + R.weeks + ' · ' + esc(R.w.phase) + '</span>' : '') +
       (R.race ? '<span>' + (R.race.days === 0 ? 'Race day' : R.race.days + ' day' + (R.race.days === 1 ? '' : 's') + ' to ' + esc(R.race.name)) + '</span>' : '') + '</div>' +
     (stats.length ? '<div class="rc-nums" style="--n:' + stats.length + '">' + stats.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' : '') + '</section>';
-  if (R.slots.length) h += '<section class="card rc-week"><div class="card-h"><span class="lbl">This week</span><span class="r">' + R.doneN + ' of ' + R.slots.length + ' sessions</span></div>' +
+  // the week against the plan, said once: one segment per planned session, done ones filled red, this one ringed
+  if (R.slots.length) h += '<section class="card rc-week"><p class="rc-wl">This week</p>' +
     '<div class="rc-wk" role="img" aria-label="' + R.doneN + ' of ' + R.slots.length + ' planned sessions done this week">' + R.slots.map(x => '<i class="' + (x.me ? 'me' : x.done ? 'd' : x.miss ? 'x' : '') + '" title="' + escU(x.title) + '"></i>').join("") + '</div>' +
-    '<p class="rc-wkl"><b>' + durTxt(R.wkMin) + '</b> trained' + (!plan.multi && R.w && R.w.miles > 0 ? ' · <b>' + uDn(R.wkMi, 2) + '</b> of ' + uDn(R.w.miles) + ' run ' + uDW() : '') + '</p></section>';
+    '<p class="rc-wkl"><b>' + R.doneN + ' of ' + R.slots.length + '</b> sessions done</p></section>';
   // the coach's note: the review saved with this workout (AI when the member has the coach on, fixed rules otherwise)
   const rv = R.rv;
   if (rv && rv.askFeel) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div>' +
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (mode === "account" && coachOn ? '<p class="feelq">How did it feel? Your coach takes it from there.</p><div class="feel" role="group" aria-label="How did it feel">' +
       [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(a.id) + '" data-f="' + k + '"' + (feelBusy === a.id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
       '<input class="feelnote" id="fn-' + esc(a.id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept (optional)">' : '') + '</section>';
-  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' + gAttr(R.garmin) +
-    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + '</section>';
+  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
+    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gAttr(R.garmin) + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
   else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + esc(l) + '</p>').join("") + '</section>';
   // what's next: the next session, recovery, and food for the rest of today
@@ -3049,9 +3067,12 @@ function recapHtml(){
   if (mode !== "sample") h += '<section class="card rc-feel"><div class="card-h"><span class="lbl">How hard did it feel?</span>' + (a.rpe > 0 ? '<span class="r">Saved</span>' : '') + '</div>' + effortPicker("ar-" + a.id, a.rpe || 0) + '</section>';
   if (askOn()) h += '<section class="rc-ask" aria-label="Ask your coach"><h3>Ask your coach</h3>' + R.qs.map(q => '<button class="rc-q" type="button" data-act="recapq" data-id="' + esc(a.id) + '"><span>' + esc(q) + '</span><i aria-hidden="true">↗</i></button>').join("") + '</section>';
   const shareOk = a.mi > 0 || ((ptsOf(a) || []).length > 1);
-  h += '<div class="rc-b">' + (canEdit(a) ? '<button class="btn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') +
-    (shareOk ? '<button class="btn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') + '</div>' +
-    '<button class="linkbtn rc-full" type="button" data-act="recapfull" data-id="' + esc(a.id) + '">See the full workout</button>';
+  // the workout's own actions as quiet links, then Done (back to where they were, usually Today) and the week on the Plan tab
+  h += '<div class="rc-links">' + (canEdit(a) ? '<button class="linkbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') +
+    (shareOk ? '<button class="linkbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') +
+    '<button class="linkbtn rc-full" type="button" data-act="recapfull" data-id="' + esc(a.id) + '">See the full workout</button></div>' +
+    '<div class="rc-acts"><button class="btn primary" type="button" data-act="back">Done</button>' +
+    '<button class="btn rc-out" type="button" data-act="gotab" data-tab="plan">Back to my week</button></div>';
   return h;
 }
 function recapOpen(id, tries){
@@ -3183,30 +3204,43 @@ function aplFlush(){
 }
 /* pull any card down to close it (Dec 5: every sheet, like Strava and Oura): it follows your finger, and a long or quick pull closes it.
    A tap outside already closes every sheet, so a pull never closes one that could not be closed before. */
-{ let y0 = null, x0 = 0, dy = 0, t0 = 0, sh = null, on = false;
+/* Dec 7 (Matthew: "swiping down the coachs bar felt laggy"): the drag moves a GPU layer (translate3d, made at touchstart) once
+   per frame, takes the first move down from the browser so its own scroll/bounce never fights the drag, closes on a quick flick
+   (speed at release, not the average), and on letting go the keyboard goes down WITH the sheet in ~220 ms (it used to wait ~370 ms
+   for the sheet to be removed). tests/coach_swipe.mjs */
+{ let y0 = null, x0 = 0, dy = 0, sh = null, on = false, raf = 0, bg = null, pts = [];
   const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable],.nodrag");
   const scrolled = (t, top) => { for (let n = t; n && n !== top.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
+  const EASE = "cubic-bezier(.32,.72,0,1)", dim = k => bg ? "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + (bg[3] * k).toFixed(3) + ")" : "";
+  const paint = () => { raf = 0; if (!sh) return; sh.style.transform = "translate3d(0," + dy + "px,0)"; const b = sh.parentElement; if (b) b.style.backgroundColor = dim(Math.max(0, 1 - dy / 400)); };
   document.addEventListener("touchstart", e => {
     sh = e.target.closest && e.target.closest(".back > .sheet");
-    if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh)){ y0 = null; return; }
-    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = performance.now(); on = false;
+    if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh) || sh.parentElement.dataset.gone){ y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; on = false; pts = []; sh.classList.add("sdrag");   // its own GPU layer before the first move, not during it
   }, {passive: true});
   document.addEventListener("touchmove", e => {
     if (y0 == null || !sh) return;
-    const y = e.touches[0].clientY - y0, x = Math.abs(e.touches[0].clientX - x0);
-    if (!on){ if (y > 8 && y > x && !scrolled(e.target, sh)){ on = true; y0 = e.touches[0].clientY; sh.style.transition = "none"; } else { if (y < -4 || x > 10) y0 = null; return; } }
-    dy = Math.max(0, e.touches[0].clientY - y0); e.preventDefault();
-    sh.style.transform = "translateY(" + dy + "px)";
-    const b = sh.closest(".back"); if (b) b.style.backgroundColor = "rgba(0,0,0," + (.66 * Math.max(0, 1 - dy / 400)).toFixed(3) + ")";
+    const cy = e.touches[0].clientY, y = cy - y0, x = Math.abs(e.touches[0].clientX - x0);
+    if (!on){ if (y > 2 && y > 2 * x && e.cancelable) e.preventDefault();   // claim a downward start, or the browser begins its own scroll/bounce
+      if (y > 8 && y > x){ on = true; y0 = cy; sh.style.transition = "none"; const m = (getComputedStyle(sh.parentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number); bg = m.length >= 3 ? [m[0], m[1], m[2], m.length > 3 ? m[3] : 1] : null; }
+      else { if (y < -4 || x > 10){ y0 = null; sh.classList.remove("sdrag"); } return; } }
+    dy = Math.max(0, cy - y0); if (e.cancelable) e.preventDefault();
+    const now = performance.now(); pts.push([now, dy]); while (pts.length > 2 && now - pts[0][0] > 100) pts.shift();
+    if (!raf) raf = requestAnimationFrame(paint);
   }, {passive: false});
   const end = () => {
-    if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (!on) return; on = false;
-    const s = sh, b = s.closest(".back"), fast = dy / Math.max(1, performance.now() - t0) > .6;
-    s.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
-    if (dy > Math.min(140, s.offsetHeight * .25) || (fast && dy > 40)){
-      s.style.transform = "translateY(" + (s.offsetHeight + 40) + "px)"; if (b){ b.style.transition = "background-color .22s"; b.style.backgroundColor = "rgba(0,0,0,0)"; }
-      setTimeout(() => { if (s.isConnected) closeMenu(); }, 200);
-    } else { s.style.transform = ""; if (b) b.style.backgroundColor = ""; setTimeout(() => { s.style.transition = ""; }, 240); }
+    if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (raf){ cancelAnimationFrame(raf); raf = 0; }
+    const s = sh; if (!on){ s.classList.remove("sdrag"); return; } on = false; paint();
+    const b = s.parentElement, q1 = pts[pts.length - 1] || [0, dy], q0 = pts.find(q => q1[0] - q[0] <= 100) || q1, v = performance.now() - q1[0] < 60 && q1[0] - q0[0] > 8 ? (q1[1] - q0[1]) / (q1[0] - q0[0]) : 0;   // px/ms over the last ~0.1 s of the finger
+    if ((dy > Math.min(140, s.offsetHeight * .25) && v > -.2) || (v > .4 && dy > 24)){
+      const a = document.activeElement; if (a && s.contains(a) && a.blur) a.blur();   // the keyboard goes down with the sheet, not after it
+      if (reduceMotion){ closeMenu(); return; }
+      b.dataset.gone = "1"; const ms = v > 1 ? 200 : 240;
+      s.style.transition = "transform " + ms + "ms " + EASE; s.style.transform = "translate3d(0," + (s.offsetHeight + 40) + "px,0)";
+      b.style.transition = "background-color " + ms + "ms " + EASE; b.style.backgroundColor = dim(0);
+      setTimeout(() => { if (b.isConnected){ if ($(".back:not(.out)") === b) closeMenu(); else b.remove(); } }, ms);
+    } else { s.style.transition = reduceMotion ? "none" : "transform .24s " + EASE; s.style.transform = ""; if (b){ b.style.transition = s.style.transition.replace("transform", "background-color"); b.style.backgroundColor = ""; }
+      setTimeout(() => { s.style.transition = ""; s.classList.remove("sdrag"); if (b) b.style.transition = ""; }, 260); }
     dy = 0;
   };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true});
@@ -3595,7 +3629,8 @@ function renderRecovery(){
   h += (r && !c || (!r && watchLinked() && watchFeeding()) ? feelBtn() : '') + '</section>' + recTrends();
   h += '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">How the plan adapts</span></div><ul class="rules">' +
     '<li><i style="--c:var(--good)"></i><span><b>Green (70+):</b> train as planned.</span></li>' +
-    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.</span></li>' +
+    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> ' + (plan && !plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))))
+      ? 'lifts drop a set, and ' + (HP.ownSport(plan.profile) ? esc(HP.ownSport(plan.profile)) + ', ' : '') + 'walks, rides and swims get shorter and easier.' : 'workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.') + '</span></li>' +
     '<li><i style="--c:var(--crit)"></i><span><b>Red (under 50, or under 5 h sleep):</b> today becomes easy or rest and the workout moves later in the week.</span></li></ul>' +
     '<p class="sub">Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
   return h;
@@ -4376,8 +4411,11 @@ function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks
 const TALK = {E: "talk in full sentences · effort 3 of 10", L: "talk in full sentences · effort 3–4 of 10", M: "a few sentences at a time · effort 5 of 10", H: "short phrases · effort 6 of 10", T: "a few words at a time · effort 7 of 10", I: "one or two words · effort 8 of 10", R: "fast but relaxed, no talking · effort 9 of 10", G: "race effort"};
 /* strength: swap one exercise for another that works the same muscles, from a dropdown right on the exercise.
    Same sets and reps. The planned exercise is always first in the list, so it's easy to put back. */
+/* the planned exercises, only when this strength session is the planned one with exercises swapped (Dec 7): a run or another
+   session swapped for strength has its own exercises, so the replaced session's steps ("Easy, you should be able to talk") never show */
+const exWas = s => s.wasSteps && (s.wasType == null || s.wasType === "lift") && s.was === s.title && s.wasSteps.length === s.steps.length ? s.wasSteps : null;
 function exStepHtml(s, st, i, key){
-  const now = exName(st[0]), planned = s.wasSteps && s.wasSteps[i] ? exName(s.wasSteps[i]) : now, al = HP.exAlts(planned);
+  const was = exWas(s), now = exName(st[0]), planned = was && was[i] ? exName(was[i]) : now, al = HP.exAlts(planned);
   if (!al.list.length && planned === now) return '<li><span>' + escU(st[0]) + '</span></li>';
   const opts = [planned].concat(al.list).filter((x, j, a) => a.indexOf(x) === j);
   return '<li class="exl"><span>' + escU(st[0]) + (now !== planned ? '<em class="exwas">instead of ' + esc(planned) + '</em>' : '') + '</span>' +
@@ -4390,7 +4428,7 @@ function swapExercise(key, i, name){
   const d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || !s.o) return;
   if (name === "__other"){ openChange(key); if (chg){ chg.tab = "ex"; chg.ex = i; chgRender(); } return; }
   const scheme = exScheme(s.steps[i][0]), steps = s.steps.map((st, j) => j === i ? [name + (scheme ? " " + scheme : ""), null, null] : st);
-  const back = s.wasSteps && steps.every((st, j) => st[0] === s.wasSteps[j]);
+  const was = exWas(s), back = was && steps.every((st, j) => st[0] === was[j]);
   chg = {key};
   setCustom(back ? null : {...s, steps}, back ? exName(s.steps[i][0]) + " is back to " + name + "." : exName(s.steps[i][0]) + " swapped for " + name + ".");
 }
@@ -4428,7 +4466,7 @@ function sessHtml(s, key, big){
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
   if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
   const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s);
-  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && ADJ[r.level][s.type];
+  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
@@ -4790,7 +4828,10 @@ function renderPlan(){
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
   let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>' +
-    (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section><div class="days">'
+    (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>'
+      // a ride or swim plan has no running (Dec 7): its third number is the week's longest ride, or its swim yards
+      : plan.multi === "bike" ? '<div><span>Long ride</span><b>' + ((lr => lr ? durTxt(lr) : '–')(Math.max(0, ...w.days.flatMap(d => d.sessions.filter(x => x.type === "bike").map(x => x.min || 0))))) + '</b></div>'
+      : plan.multi === "swim" ? '<div><span>Swim yd</span><b>' + comma(w.days.reduce((t, d) => t + d.sessions.reduce((u, x) => u + (x.yd || 0), 0), 0)) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section><div class="days">'
       : '<div class="wkstats"><div><span>' + uDC() + '</span><b>' + uDn(w.miles) + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
   w.days.forEach((d, k) => {
     const t = dayType(d);
@@ -4934,7 +4975,7 @@ function askOpen(hint, kind, about){
    so a sheet pinned to the bottom ends up behind it. While a sheet is open, its backdrop follows the visible area
    (visualViewport) and --vvh tells the coach's message list how much room is left. */
 function fitSheets(){
-  const vv = window.visualViewport, b = $(".back:not(.out)"); if (!vv) return;
+  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv) return;
   document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
   if (!b) return;
   b.style.top = Math.round(vv.offsetTop) + "px"; b.style.height = Math.round(vv.height) + "px"; b.style.bottom = "auto";
@@ -5215,6 +5256,14 @@ function loadGauge(st){
   const z = st.ratio > 1.5 ? 3 : st.ratio > 1.3 ? 2 : st.ratio >= .8 ? 1 : 0, on = i => i === z ? ' class="on"' : '';
   return '<div class="lgauge" aria-hidden="true"><div class="lg-bar">' + [0, 1, 2, 3].map(i => '<i' + on(i) + '></i>').join('') + '<u style="left:' + Math.max(1, Math.min(99, st.ratio / 2 * 100)).toFixed(1) + '%"></u></div>' +
     '<div class="lg-t">' + ["Low", "Sweet spot", "High", "Too much"].map((l, i) => '<span' + on(i) + '>' + l + '</span>').join('') + '</div></div>';
+}
+/* What a low-readiness day changes in a session (Dec 7, Matthew: "everything should be working towards what they signed up for"):
+   the member's own sport (soccer, CrossFit, a class) gets advice for that sport, not the circuit's "2–3 rounds" or "skip the circuit" */
+function adjOf(level, s){
+  const own = plan && plan.profile.cardio === "own" && s.type === "cardio" && !/^Circuit/.test(s.title) ? s.title.split(" ·")[0] : "";
+  const nm = own === "Your sport" ? "your sport" : own;
+  if (own) return level === 1 ? "Easier today: go easy at " + nm + ", or keep it shorter than usual." : "Recovery day: skip " + nm + " today, or an easy walk instead.";
+  return ADJ[level][s.type];
 }
 function fitState(fs_){
   const cur = fs_[fs_.length - 1], form = cur.ctl - cur.atl, ago = fs_[fs_.length - 29] || fs_[0], trend = cur.ctl - ago.ctl;
@@ -6301,7 +6350,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "198";
+const APP_VERSION = "201";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6522,8 +6571,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-07.2";
+const NEW_ID = "2026-12-07.3";
 const NEWS = [
+  ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
   ["bike", "Connect Wahoo", "Settings, Devices and apps, Wahoo: tap Connect and sign in to Wahoo. Rides and runs from your Wahoo bike computer, trainer or watch come in on their own a minute or two after you finish, and a ride that also goes to Strava shows up once.", "set-watch", null, "2026-12-07.2"],
   ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
@@ -6693,7 +6743,7 @@ function firstRemind(){
   setTimeout(() => { if (pushOK()) checkPush().then(() => askNotif(true)); else askNotif(true); }, 1200);
 }
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  if (b && b.classList.contains("askback") && !reduceMotion){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
+  if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
@@ -6820,7 +6870,26 @@ function renderMore(){
   d += card("go", "Settings", "Account, devices and apps, notifications", "gear", "settings");
   d += card("go", "Help and support", "Report a problem, health and safety, terms and privacy", "heart", "set-help");
   d += mailCard();
-  return h + grp("Training", a) + grp("Community", c) + grp("App", d);
+  return h + redSplashTip() + grp("Training", a) + grp("Community", c) + grp("App", d);
+}
+/* Re-add the Home Screen icon (Dec 7, 2026). Two leftovers only a fresh icon fixes:
+   1. Red flash at launch (Matthew: "people who had the old intro animation are still seeing red when opening the app"). Until Dec 5
+      the iPhone launch pictures were red; iOS keeps the one it saved when the icon was added and never refreshes it.
+   2. The old name (Matthew: "when it asked to allow location can you make sure it says mileset and not hybrid"). The phone writes
+      that question itself with the address the app opens from, and an icon added before Nov 21 still opens app.hybrdrunning.com.
+   Shown once in More, only in the Home Screen app: on any phone still on the old address, or on an iPhone for accounts made
+   before Dec 5. "Got it" hides it for good. */
+const OLD_APP_HOST = "app.hybrdrunning.com";
+function redSplashTip(){
+  if (!isStandalone || mode !== "account" || !me) return '';
+  const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
+  if (!oldHost && !oldPic) return '';
+  try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
+  const how = isIOS ? 'open app.milesetapp.com in Safari and tap Share, then Add to Home Screen' : 'open app.milesetapp.com in Chrome and tap the menu, then Add to Home screen';
+  const why = oldHost ? 'Your Home Screen icon still opens Mileset\'s old address. That\'s why your phone says "hybrdrunning" when it asks for your location' + (isIOS ? ' and still flashes the old red launch screen.' : '.')
+    : 'Your iPhone kept the old launch screen from when you added Mileset.';
+  return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("spark") + '<span class="lbl">' + (oldHost ? 'Get the new Mileset icon' : 'Seeing red when Mileset opens?') + '</span><button class="linkbtn r" type="button" data-act="redtipok">Got it</button></div>' +
+    '<p class="sub">' + why + ' To fix it, delete the Mileset icon, then ' + how + '. You\'ll sign in once more. Your plan and history stay.</p></section>';
 }
 const CONTACT = "milesetapp@gmail.com";
 const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' + encodeURIComponent("Mileset question") + '"><i class="mi">' + ic("mail") + '</i><div><b>Email us</b><span>' + CONTACT + ' · questions, ideas, anything</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
@@ -7189,6 +7258,7 @@ document.addEventListener("click", ev => {
     else toast(url);
     return;
   }
+  if (act === "redtipok"){ try { localStorage.setItem("hy-redtip", TODAY); } catch(e){} render(); return; }
   if (act === "invskip"){ try { localStorage.setItem("hy-invskip", TODAY); } catch(e){} render(); return; }
   if (act === "revopen"){ revOpen = true; render(); return; }
   if (act === "revsend"){
@@ -7586,7 +7656,9 @@ document.addEventListener("click", ev => {
     if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = uM() ? "Distance should be 0 to 95 km." : "Distance should be 0 to 60 miles."; chgRender(); return; }
     if (o.min !== "" && !(min > 0 && min <= 600)){ chg.err = "Time should be 1 to 600 minutes."; chgRender(); return; }
     if (o.type !== "lift" && !mi && !min){ chg.err = "Add a distance or a time so your week adds up."; chgRender(); return; }
-    const run = ["easy", "long", "workout"].includes(o.type), lines = o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12);
+    const isRun = x => ["easy", "long", "workout", "race"].includes(x), s0 = chgSess(), pre = s0 ? s0.steps.map(x => x[0]).join("\n").trim() : null;
+    const run = isRun(o.type), kept = !(s0 && pre === o.steps && run !== isRun(s0.type));   // the planned run's steps don't carry over to a strength or ride (or back)
+    const lines = kept ? o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12) : [];
     setCustom({type: o.type, title: o.title, mi: run ? mi : 0, min, k: o.type === "long" ? "L" : o.type === "workout" ? "T" : "E", own: 1, why: "Your own workout.",
       steps: (lines.length ? lines : [o.title]).map((t, i) => [t, run && lines.length <= 1 && mi ? mi : null, run && o.type !== "workout" && lines.length <= 1 ? (o.type === "long" ? "L" : "E") : null])}, "Your workout is set.");
     return;
