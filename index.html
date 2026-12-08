@@ -1014,7 +1014,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .day-h{background:#16181E;border-bottom:1px solid #22252E} .day-h b{color:var(--ink)} .day-h b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:9px;vertical-align:2px}
 .day.t-rest .day-h b{color:var(--muted)} .day.today .day-h{background-color:#16181E;background-image:linear-gradient(90deg,color-mix(in srgb,var(--accent) 22%,#16181E),#16181E 70%)}
 .day.past{opacity:.6} .day.past:has(:focus-visible){opacity:1}   /* days already behind you this week step back (Nov 18) */
-.weekhead-card{touch-action:pan-y}   /* the rest-day grey was 4.1:1 on its own header */
+.weekhead-card,#app:has(.weekhead-card) > .view{touch-action:pan-y}.wk-ghost{z-index:1;will-change:transform}#app:has(.weekhead-card){overflow-x:clip}   /* the rest-day grey was 4.1:1 on its own header */
 .verdict{background:color-mix(in srgb,var(--good) 10%,#14161C)} .verdict.v1{background:color-mix(in srgb,var(--work) 10%,#14161C)} .verdict.v2{background:color-mix(in srgb,var(--race) 10%,#14161C)}
 .inst{background:color-mix(in srgb,var(--accent) 12%,#14161C)}
 .scard{background:var(--surface)} .scard.hi{background:color-mix(in srgb,var(--accent) 14%,var(--surface))} .icard{background:var(--surface)}
@@ -6675,7 +6675,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "206";
+const APP_VERSION = "211";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7723,10 +7723,54 @@ function setTab_(t, scroll, bar){
   if (!keep && !reduceMotion && !navDir){ const v = app.querySelector(".view"); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
   if (toPlan && plan && !scroll){ const el = document.getElementById("d-" + TODAY); if (el && el.getBoundingClientRect().top > innerHeight * .6) requestAnimationFrame(() => el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"})); }
 }
-{ let sx = null, sy = 0;   // swipe the week card (Nov 18: "swipe between weeks")
-  document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".weekhead-card"); sx = c && e.touches.length === 1 ? e.touches[0].clientX : null; sy = sx == null ? 0 : e.touches[0].clientY; }, {passive: true});
-  document.addEventListener("touchend", e => { if (sx == null || tab !== "plan" || scr) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
-    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6){ const b = document.querySelector('.weekhead [data-act="wk"][data-dir="' + (dx < 0 ? 1 : -1) + '"]'); if (b && !b.disabled) b.click(); } }, {passive: true}); }
+/* Plan weeks follow your finger (Dec 8, Matthew: "a smooth transition when swiping back and forth"). Drag sideways anywhere on the
+   Plan tab (not the left edge, which is Back) and the week moves with you; let go past a quarter of the screen, or flick, and it
+   slides away while the next week slides in beside it, like cards. Past the first or last week it only gives a little and
+   springs back. The arrows slide the same way. Reduced motion: the week just changes. tests/plan_swipe.mjs */
+const WK_MS = 280, WK_EASE = "cubic-bezier(.2,.8,.2,1)";
+function wkTo(dir, from){   // from: how far (px) the finger had already pulled the week
+  const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), nx = Math.max(0, Math.min(plan.weeks.length - 1, cur + dir));
+  if (nx === cur) return false;
+  const v = app.querySelector(".view");
+  if (!v || reduceMotion){ wkSel = nx; render(); return true; }
+  v.classList.remove("nav-fwd", "nav-back", "nav-fade", "stagger");
+  const r = v.getBoundingClientRect(), W = innerWidth, old = v.cloneNode(true);
+  old.removeAttribute("id"); old.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  old.setAttribute("aria-hidden", "true"); old.classList.remove("nav-fwd", "nav-back", "nav-fade", "stagger"); old.classList.add("wk-ghost");
+  Object.assign(old.style, {position: "fixed", top: r.top + "px", left: r.left + "px", width: r.width + "px", margin: "0", pointerEvents: "none", transform: "translate3d(" + (from || 0) + "px,0,0)"});
+  wkSel = nx; render(); document.body.appendChild(old);
+  const n = app.querySelector(".view"); n.style.transform = "translate3d(" + (dir * W + (from || 0)) + "px,0,0)";
+  n.getBoundingClientRect();
+  const tr = "transform " + WK_MS + "ms " + WK_EASE;
+  old.style.transition = tr + ", opacity " + WK_MS + "ms"; n.style.transition = tr;
+  old.style.transform = "translate3d(" + (-dir * W) + "px,0,0)"; old.style.opacity = ".4"; n.style.transform = "";
+  setTimeout(() => { old.remove(); n.style.transition = ""; }, WK_MS + 40);
+  return true;
+}
+{ let x0 = null, y0 = 0, t0 = 0, dx = 0, lock = null, v = null;
+  const off = t => !t || !t.closest || t.closest("input, textarea, select, .seg, [data-noswipe], .sheet, .askbar, #tabbar");
+  document.addEventListener("touchstart", e => {
+    x0 = null; if (tab !== "plan" || scr || !plan || e.touches.length !== 1 || e.touches[0].clientX <= 28 || off(e.target) || !e.target.closest("#app .view")) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dx = 0; lock = null; v = app.querySelector(".view");
+    if (v) v.classList.remove("nav-fwd", "nav-back", "nav-fade", "stagger");   // the tab's own entrance holds transform with fill "both", which would pin the week in place
+  }, {passive: true});
+  document.addEventListener("touchmove", e => {
+    if (x0 == null || !v) return;
+    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+    if (!lock){ if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; lock = Math.abs(mx) > Math.abs(my) * 1.2 ? "x" : "y"; if (lock === "x") v.style.willChange = "transform"; }
+    if (lock !== "x") return;
+    const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), edge = (mx > 0 && cur === 0) || (mx < 0 && cur === plan.weeks.length - 1);
+    dx = edge ? mx * .25 : mx;   // at either end it only gives a little
+    v.style.transition = ""; v.style.transform = "translate3d(" + dx + "px,0,0)";
+  }, {passive: true});
+  const end = () => {
+    if (x0 == null || !v){ x0 = null; return; }
+    const was = lock, d = dx, el = v, fast = Math.abs(d) / Math.max(1, performance.now() - t0) > .45; x0 = null; lock = null; v = null; el.style.willChange = "";
+    if (was !== "x") return;
+    if ((Math.abs(d) > innerWidth * .25 || (fast && Math.abs(d) > 30)) && wkTo(d < 0 ? 1 : -1, d)) return;
+    el.style.transition = "transform 240ms " + WK_EASE; el.style.transform = ""; setTimeout(() => { el.style.transition = ""; }, 260);
+  };
+  document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 
 document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.getAttribute && ev.target.getAttribute("role") === "button" && ev.target.dataset.act){ ev.preventDefault(); ev.target.click(); } });
 document.addEventListener("click", ev => {
@@ -8086,7 +8130,7 @@ document.addEventListener("click", ev => {
   if (act === "hlsetup"){ go("set-health"); return; }
   if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
-  if (act === "wk"){ const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)); wkSel = Math.max(0, Math.min(plan.weeks.length - 1, cur + +a.dataset.dir)); render(); return; }
+  if (act === "wk"){ wkTo(+a.dataset.dir, 0); return; }
   if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }
   if (act === "fwsee"){ const d = a.dataset.date, wi = weekOf(d); wkSel = wi >= 0 ? wi : null; setTab("plan", true); setTimeout(() => { const el = document.getElementById("d-" + d); if (el) el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"}); }, 450); return; }
   if (act === "goday"){ const el = document.getElementById("d-" + a.dataset.date); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); return; }
