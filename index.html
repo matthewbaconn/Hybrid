@@ -513,7 +513,7 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .cav{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#BE383E,#800000);color:#FFF4EC;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)} .cav .mark{width:auto;height:58%} .cav.sm{width:24px;height:24px}
 .back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .22s ease both} .back.askback.out{animation:ask-fade .16s ease reverse both;pointer-events:none}
 .sheet.asks,.sheet.asks-out{max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:22px 22px 0 0;border:1px solid #262A35;border-bottom:0;background:#121419;padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:ask-up .34s cubic-bezier(.2,.9,.25,1) both}
-.back.askback.out .sheet{animation:ask-down .16s ease-in both}
+.back.askback.out .sheet{animation:ask-down .16s ease-in both} .sheet.sdrag{will-change:transform} .sheet.asks{touch-action:none} .ask-log{touch-action:pan-y}
 .sheet.asks:before,.sheet.asks-out:before{content:"";flex:none;align-self:center;width:38px;height:4px;border-radius:4px;background:#363B48;margin-bottom:2px}
 @keyframes ask-up{from{transform:translateY(100%)}to{transform:none}} @keyframes ask-down{to{transform:translateY(100%)}} @keyframes ask-fade{from{opacity:0}to{opacity:1}}
 @keyframes ask-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} @keyframes ask-dot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-3px)}}
@@ -3209,30 +3209,43 @@ function aplFlush(){
 }
 /* pull any card down to close it (Dec 5: every sheet, like Strava and Oura): it follows your finger, and a long or quick pull closes it.
    A tap outside already closes every sheet, so a pull never closes one that could not be closed before. */
-{ let y0 = null, x0 = 0, dy = 0, t0 = 0, sh = null, on = false;
+/* Dec 7 (Matthew: "swiping down the coachs bar felt laggy"): the drag moves a GPU layer (translate3d, made at touchstart) once
+   per frame, takes the first move down from the browser so its own scroll/bounce never fights the drag, closes on a quick flick
+   (speed at release, not the average), and on letting go the keyboard goes down WITH the sheet in ~220 ms (it used to wait ~370 ms
+   for the sheet to be removed). tests/coach_swipe.mjs */
+{ let y0 = null, x0 = 0, dy = 0, sh = null, on = false, raf = 0, bg = null, pts = [];
   const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable],.nodrag");
   const scrolled = (t, top) => { for (let n = t; n && n !== top.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
+  const EASE = "cubic-bezier(.32,.72,0,1)", dim = k => bg ? "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + (bg[3] * k).toFixed(3) + ")" : "";
+  const paint = () => { raf = 0; if (!sh) return; sh.style.transform = "translate3d(0," + dy + "px,0)"; const b = sh.parentElement; if (b) b.style.backgroundColor = dim(Math.max(0, 1 - dy / 400)); };
   document.addEventListener("touchstart", e => {
     sh = e.target.closest && e.target.closest(".back > .sheet");
-    if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh)){ y0 = null; return; }
-    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = performance.now(); on = false;
+    if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh) || sh.parentElement.dataset.gone){ y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; on = false; pts = []; sh.classList.add("sdrag");   // its own GPU layer before the first move, not during it
   }, {passive: true});
   document.addEventListener("touchmove", e => {
     if (y0 == null || !sh) return;
-    const y = e.touches[0].clientY - y0, x = Math.abs(e.touches[0].clientX - x0);
-    if (!on){ if (y > 8 && y > x && !scrolled(e.target, sh)){ on = true; y0 = e.touches[0].clientY; sh.style.transition = "none"; } else { if (y < -4 || x > 10) y0 = null; return; } }
-    dy = Math.max(0, e.touches[0].clientY - y0); e.preventDefault();
-    sh.style.transform = "translateY(" + dy + "px)";
-    const b = sh.closest(".back"); if (b) b.style.backgroundColor = "rgba(0,0,0," + (.66 * Math.max(0, 1 - dy / 400)).toFixed(3) + ")";
+    const cy = e.touches[0].clientY, y = cy - y0, x = Math.abs(e.touches[0].clientX - x0);
+    if (!on){ if (y > 2 && y > 2 * x && e.cancelable) e.preventDefault();   // claim a downward start, or the browser begins its own scroll/bounce
+      if (y > 8 && y > x){ on = true; y0 = cy; sh.style.transition = "none"; const m = (getComputedStyle(sh.parentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number); bg = m.length >= 3 ? [m[0], m[1], m[2], m.length > 3 ? m[3] : 1] : null; }
+      else { if (y < -4 || x > 10){ y0 = null; sh.classList.remove("sdrag"); } return; } }
+    dy = Math.max(0, cy - y0); if (e.cancelable) e.preventDefault();
+    const now = performance.now(); pts.push([now, dy]); while (pts.length > 2 && now - pts[0][0] > 100) pts.shift();
+    if (!raf) raf = requestAnimationFrame(paint);
   }, {passive: false});
   const end = () => {
-    if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (!on) return; on = false;
-    const s = sh, b = s.closest(".back"), fast = dy / Math.max(1, performance.now() - t0) > .6;
-    s.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
-    if (dy > Math.min(140, s.offsetHeight * .25) || (fast && dy > 40)){
-      s.style.transform = "translateY(" + (s.offsetHeight + 40) + "px)"; if (b){ b.style.transition = "background-color .22s"; b.style.backgroundColor = "rgba(0,0,0,0)"; }
-      setTimeout(() => { if (s.isConnected) closeMenu(); }, 200);
-    } else { s.style.transform = ""; if (b) b.style.backgroundColor = ""; setTimeout(() => { s.style.transition = ""; }, 240); }
+    if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (raf){ cancelAnimationFrame(raf); raf = 0; }
+    const s = sh; if (!on){ s.classList.remove("sdrag"); return; } on = false; paint();
+    const b = s.parentElement, q1 = pts[pts.length - 1] || [0, dy], q0 = pts.find(q => q1[0] - q[0] <= 100) || q1, v = performance.now() - q1[0] < 60 && q1[0] - q0[0] > 8 ? (q1[1] - q0[1]) / (q1[0] - q0[0]) : 0;   // px/ms over the last ~0.1 s of the finger
+    if ((dy > Math.min(140, s.offsetHeight * .25) && v > -.2) || (v > .4 && dy > 24)){
+      const a = document.activeElement; if (a && s.contains(a) && a.blur) a.blur();   // the keyboard goes down with the sheet, not after it
+      if (reduceMotion){ closeMenu(); return; }
+      b.dataset.gone = "1"; const ms = v > 1 ? 200 : 240;
+      s.style.transition = "transform " + ms + "ms " + EASE; s.style.transform = "translate3d(0," + (s.offsetHeight + 40) + "px,0)";
+      b.style.transition = "background-color " + ms + "ms " + EASE; b.style.backgroundColor = dim(0);
+      setTimeout(() => { if (b.isConnected){ if ($(".back:not(.out)") === b) closeMenu(); else b.remove(); } }, ms);
+    } else { s.style.transition = reduceMotion ? "none" : "transform .24s " + EASE; s.style.transform = ""; if (b){ b.style.transition = s.style.transition.replace("transform", "background-color"); b.style.backgroundColor = ""; }
+      setTimeout(() => { s.style.transition = ""; s.classList.remove("sdrag"); if (b) b.style.transition = ""; }, 260); }
     dy = 0;
   };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true});
@@ -3621,7 +3634,8 @@ function renderRecovery(){
   h += (r && !c || (!r && watchLinked() && watchFeeding()) ? feelBtn() : '') + '</section>' + recTrends();
   h += '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">How the plan adapts</span></div><ul class="rules">' +
     '<li><i style="--c:var(--good)"></i><span><b>Green (70+):</b> train as planned.</span></li>' +
-    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.</span></li>' +
+    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> ' + (plan && !plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))))
+      ? 'lifts drop a set, and ' + (HP.ownSport(plan.profile) ? esc(HP.ownSport(plan.profile)) + ', ' : '') + 'walks, rides and swims get shorter and easier.' : 'workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.') + '</span></li>' +
     '<li><i style="--c:var(--crit)"></i><span><b>Red (under 50, or under 5 h sleep):</b> today becomes easy or rest and the workout moves later in the week.</span></li></ul>' +
     '<p class="sub">Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
   return h;
@@ -4402,8 +4416,11 @@ function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks
 const TALK = {E: "talk in full sentences · effort 3 of 10", L: "talk in full sentences · effort 3–4 of 10", M: "a few sentences at a time · effort 5 of 10", H: "short phrases · effort 6 of 10", T: "a few words at a time · effort 7 of 10", I: "one or two words · effort 8 of 10", R: "fast but relaxed, no talking · effort 9 of 10", G: "race effort"};
 /* strength: swap one exercise for another that works the same muscles, from a dropdown right on the exercise.
    Same sets and reps. The planned exercise is always first in the list, so it's easy to put back. */
+/* the planned exercises, only when this strength session is the planned one with exercises swapped (Dec 7): a run or another
+   session swapped for strength has its own exercises, so the replaced session's steps ("Easy, you should be able to talk") never show */
+const exWas = s => s.wasSteps && (s.wasType == null || s.wasType === "lift") && s.was === s.title && s.wasSteps.length === s.steps.length ? s.wasSteps : null;
 function exStepHtml(s, st, i, key){
-  const now = exName(st[0]), planned = s.wasSteps && s.wasSteps[i] ? exName(s.wasSteps[i]) : now, al = HP.exAlts(planned);
+  const was = exWas(s), now = exName(st[0]), planned = was && was[i] ? exName(was[i]) : now, al = HP.exAlts(planned);
   if (!al.list.length && planned === now) return '<li><span>' + escU(st[0]) + '</span></li>';
   const opts = [planned].concat(al.list).filter((x, j, a) => a.indexOf(x) === j);
   return '<li class="exl"><span>' + escU(st[0]) + (now !== planned ? '<em class="exwas">instead of ' + esc(planned) + '</em>' : '') + '</span>' +
@@ -4416,7 +4433,7 @@ function swapExercise(key, i, name){
   const d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || !s.o) return;
   if (name === "__other"){ openChange(key); if (chg){ chg.tab = "ex"; chg.ex = i; chgRender(); } return; }
   const scheme = exScheme(s.steps[i][0]), steps = s.steps.map((st, j) => j === i ? [name + (scheme ? " " + scheme : ""), null, null] : st);
-  const back = s.wasSteps && steps.every((st, j) => st[0] === s.wasSteps[j]);
+  const was = exWas(s), back = was && steps.every((st, j) => st[0] === was[j]);
   chg = {key};
   setCustom(back ? null : {...s, steps}, back ? exName(s.steps[i][0]) + " is back to " + name + "." : exName(s.steps[i][0]) + " swapped for " + name + ".");
 }
@@ -4454,7 +4471,7 @@ function sessHtml(s, key, big){
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
   if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
   const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s);
-  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && ADJ[r.level][s.type];
+  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
@@ -4816,7 +4833,10 @@ function renderPlan(){
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
   let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>' +
-    (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section><div class="days">'
+    (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>'
+      // a ride or swim plan has no running (Dec 7): its third number is the week's longest ride, or its swim yards
+      : plan.multi === "bike" ? '<div><span>Long ride</span><b>' + ((lr => lr ? durTxt(lr) : '–')(Math.max(0, ...w.days.flatMap(d => d.sessions.filter(x => x.type === "bike").map(x => x.min || 0))))) + '</b></div>'
+      : plan.multi === "swim" ? '<div><span>Swim yd</span><b>' + comma(w.days.reduce((t, d) => t + d.sessions.reduce((u, x) => u + (x.yd || 0), 0), 0)) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section><div class="days">'
       : '<div class="wkstats"><div><span>' + uDC() + '</span><b>' + uDn(w.miles) + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
   w.days.forEach((d, k) => {
     const t = dayType(d);
@@ -4960,7 +4980,7 @@ function askOpen(hint, kind, about){
    so a sheet pinned to the bottom ends up behind it. While a sheet is open, its backdrop follows the visible area
    (visualViewport) and --vvh tells the coach's message list how much room is left. */
 function fitSheets(){
-  const vv = window.visualViewport, b = $(".back:not(.out)"); if (!vv) return;
+  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv) return;
   document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
   if (!b) return;
   b.style.top = Math.round(vv.offsetTop) + "px"; b.style.height = Math.round(vv.height) + "px"; b.style.bottom = "auto";
@@ -5259,6 +5279,14 @@ function loadGauge(st){
   const z = st.ratio > 1.5 ? 3 : st.ratio > 1.3 ? 2 : st.ratio >= .8 ? 1 : 0, on = i => i === z ? ' class="on"' : '';
   return '<div class="lgauge" aria-hidden="true"><div class="lg-bar">' + [0, 1, 2, 3].map(i => '<i' + on(i) + '></i>').join('') + '<u style="left:' + Math.max(1, Math.min(99, st.ratio / 2 * 100)).toFixed(1) + '%"></u></div>' +
     '<div class="lg-t">' + ["Low", "Sweet spot", "High", "Too much"].map((l, i) => '<span' + on(i) + '>' + l + '</span>').join('') + '</div></div>';
+}
+/* What a low-readiness day changes in a session (Dec 7, Matthew: "everything should be working towards what they signed up for"):
+   the member's own sport (soccer, CrossFit, a class) gets advice for that sport, not the circuit's "2–3 rounds" or "skip the circuit" */
+function adjOf(level, s){
+  const own = plan && plan.profile.cardio === "own" && s.type === "cardio" && !/^Circuit/.test(s.title) ? s.title.split(" ·")[0] : "";
+  const nm = own === "Your sport" ? "your sport" : own;
+  if (own) return level === 1 ? "Easier today: go easy at " + nm + ", or keep it shorter than usual." : "Recovery day: skip " + nm + " today, or an easy walk instead.";
+  return ADJ[level][s.type];
 }
 function fitState(fs_){
   const cur = fs_[fs_.length - 1], form = cur.ctl - cur.atl, ago = fs_[fs_.length - 29] || fs_[0], trend = cur.ctl - ago.ctl;
@@ -6345,7 +6373,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "200";
+const APP_VERSION = "202";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6739,7 +6767,7 @@ function firstRemind(){
   setTimeout(() => { if (pushOK()) checkPush().then(() => askNotif(true)); else askNotif(true); }, 1200);
 }
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  if (b && b.classList.contains("askback") && !reduceMotion){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
+  if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
@@ -7652,7 +7680,9 @@ document.addEventListener("click", ev => {
     if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = uM() ? "Distance should be 0 to 95 km." : "Distance should be 0 to 60 miles."; chgRender(); return; }
     if (o.min !== "" && !(min > 0 && min <= 600)){ chg.err = "Time should be 1 to 600 minutes."; chgRender(); return; }
     if (o.type !== "lift" && !mi && !min){ chg.err = "Add a distance or a time so your week adds up."; chgRender(); return; }
-    const run = ["easy", "long", "workout"].includes(o.type), lines = o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12);
+    const isRun = x => ["easy", "long", "workout", "race"].includes(x), s0 = chgSess(), pre = s0 ? s0.steps.map(x => x[0]).join("\n").trim() : null;
+    const run = isRun(o.type), kept = !(s0 && pre === o.steps && run !== isRun(s0.type));   // the planned run's steps don't carry over to a strength or ride (or back)
+    const lines = kept ? o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12) : [];
     setCustom({type: o.type, title: o.title, mi: run ? mi : 0, min, k: o.type === "long" ? "L" : o.type === "workout" ? "T" : "E", own: 1, why: "Your own workout.",
       steps: (lines.length ? lines : [o.title]).map((t, i) => [t, run && lines.length <= 1 && mi ? mi : null, run && o.type !== "workout" && lines.length <= 1 ? (o.type === "long" ? "L" : "E") : null])}, "Your workout is set.");
     return;
