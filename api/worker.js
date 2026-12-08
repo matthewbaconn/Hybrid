@@ -53,7 +53,7 @@ async function aiAlert(env, a){
   const body = usd(a.spent) + " of " + usd(a.cap) + " used today (UTC). " + (a.kind === "cap" ? "New AI calls are refused until midnight UTC." : "AI calls stop at the cap.") +
     " Pause a feature with AI_PAUSE (coach, food, mail or all).";
   const own = await ownerId(env).catch(() => null);
-  if (own) await pushTo(env, own, {title, body, tag: "ai-spend"}).catch(() => {});
+  if (own) await pushTo(env, own, {title, body, tag: ownTag("ai-spend")}).catch(() => {});
   if (env.RESEND_API_KEY) await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: title, text: body}).catch(() => {});
 }
 
@@ -124,6 +124,60 @@ async function limit(env, key){
   if (!success) throw new HttpError(429, "Too many tries. Wait a minute and try again.");
 }
 
+/* After a new account is made (email or Google): who invited them, the link source, "where did you hear", the welcome
+   email, the owner's notice and the first-run variant. None of it ever blocks the sign-up. */
+async function afterSignup(env, ctx, id, name, email, b){
+  const ref = String(b.ref || "").toLowerCase();
+  if (/^[a-f0-9]{8}$/.test(ref)){   // invited by a member: remember who (never blocks the sign-up)
+    try { await env.DB.prepare("UPDATE users SET ref = (SELECT id FROM users WHERE substr(id, 1, 8) = ? AND id != ? LIMIT 1) WHERE id = ?").bind(ref, id, id).run(); } catch(e){ console.log("ref", e && e.message); }
+  }
+  // ?src=ambassador-<instagram handle> (Founding Ambassador links): same clean-up as the app ("." -> "-", no "@"), up to 48 chars
+  // No ?src=/utm tag and no invite (typed the address, a Home Screen install, a link app that strips referrers):
+  // "direct", so every sign-up has a source and none land in "unknown" (Nov 27 tracking audit). A malformed tag is still dropped.
+  const src = String(b.src || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-").slice(0, 48) || (/^[a-f0-9]{8}$/.test(ref) ? "invite" : "direct");
+  if (/^[a-z0-9_-]{1,48}$/.test(src)){   // first link source (?src=), for sign-ups by channel; never blocks the sign-up
+    try { await env.DB.prepare("UPDATE users SET src = ? WHERE id = ?").bind(src, id).run(); } catch(e){ console.log("src", e && e.message); }
+  }
+  // "Where did you hear about Mileset?" from the sign-up form (Nov 29): kept beside the tag; a missing or unknown answer never blocks the sign-up
+  const heard = String(b.heard || "");
+  if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
+    try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
+  }
+  if (ctx && !/@example\.com$/.test(email)){
+    ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
+    // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
+    const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
+    ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
+    if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
+  }
+  return src;   // /api/signup sends it with the Meta Conversions API event (it stays inline there)
+}
+/* A Google ID token (a JWT from Google Identity Services), checked the way Google's docs say: RS256 signature against
+   Google's published keys, issuer accounts.google.com, audience = our client ID, not expired, and a verified email.
+   Returns the token's claims; anything wrong is the same plain 401. GOOGLE_CERTS_URL is for tests only. */
+let googleKeys = {at: 0, keys: []};
+const gUnb64 = x => Uint8Array.from(atob(String(x).replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(String(x).length / 4) * 4, "=")), c => c.charCodeAt(0));
+async function googleIdToken(env, cred){
+  const bad = new HttpError(401, "Google sign-in didn't go through. Try again, or use your email and password.");
+  const parts = String(cred || "").split(".");
+  if (parts.length !== 3 || String(cred).length > 4096) throw bad;
+  let head, claims;
+  try { head = JSON.parse(new TextDecoder().decode(gUnb64(parts[0]))); claims = JSON.parse(new TextDecoder().decode(gUnb64(parts[1]))); } catch(e){ throw bad; }
+  if (head.alg !== "RS256" || typeof head.kid !== "string") throw bad;
+  if (!googleKeys.keys.some(k => k.kid === head.kid) || Date.now() - googleKeys.at > 3600e3){
+    try { const r = await fetch(env.GOOGLE_CERTS_URL || "https://www.googleapis.com/oauth2/v3/certs"); if (r.ok){ const j = await r.json(); if (Array.isArray(j.keys)) googleKeys = {at: Date.now(), keys: j.keys}; } } catch(e){ console.log("google certs", e && e.message); }
+  }
+  const jwk = googleKeys.keys.find(k => k.kid === head.kid && k.kty === "RSA");
+  if (!jwk) throw bad;
+  let ok = false;
+  try { const key = await crypto.subtle.importKey("jwk", {kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true}, {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"}, false, ["verify"]);
+    ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, gUnb64(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1])); } catch(e){ ok = false; }
+  const t = Date.now() / 1000;
+  if (!ok || !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) || claims.aud !== env.GOOGLE_CLIENT_ID
+    || !(claims.exp > t) || !(claims.iat < t + 300) || claims.email_verified !== true || typeof claims.email !== "string") throw bad;
+  return claims;
+}
 async function newSession(env, userId){
   const token = rand(32), t = new Date();
   const exp = new Date(t.getTime() + SESSION_DAYS * 864e5).toISOString();
@@ -1250,7 +1304,7 @@ function askContext(U, L){
     const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (!dy) continue;
     const m = HP.dayMatches(plan, U.acts, d) || {};
     cal.push({date: d, weekday: HP.DAYF[HP.dow(d)], ...(k === 0 ? {when: "today"} : k === 1 ? {when: "tomorrow"} : k === -1 ? {when: "yesterday"} : {}),
-      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(m[i] ? {logged: true} : {})}))});
+      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = HP.readiness(U.checkins[today], sig), c = U.checkins[today];
   let fuel = null; try { const f = HP.fuel(plan, U.weights, U.acts, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
@@ -1438,7 +1492,7 @@ async function wakeUp(env, userId, date){
     if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
     // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
     const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: HU.text(sessionsText(U, L.date, fbk), st.units_pref), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId});
-    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
+    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date, url: "./#recovery"});   // the watch already sent the numbers: no "check in" ask
     await once(env, userId, "morning", L.date);   // no second morning reminder
   }
 }
@@ -1455,9 +1509,14 @@ async function stressCheck(env, userId, date, today){
   const n = HP.stressNudge(today, usual, level); if (!n) return;
   if (!(await once(env, userId, "stress", L.date))) return;
   await logEvent(env, "stress_nudge", true, n.kind);
-  await pushTo(env, userId, {title: n.title, body: n.body, tag: "stress-" + L.date});
+  await pushTo(env, userId, {title: n.title, body: n.body, tag: "stress-" + L.date, url: "./#recovery"});
 }
 /* ---------- push notifications ---------- */
+/* Matthew's own alerts (Dec 8: "two signups over night and heard nothing from mileset at all"): each one gets its own tag.
+   A notification with the same tag as one still on the phone replaces it without a sound or banner, and the push service
+   collapses pushes that share a topic (made from the tag), so with one fixed "signup" tag every sign-up after the first
+   unread one arrived silently. */
+const ownTag = kind => kind + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 async function pushTo(env, userId, msg){
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return 0;
   const subs = (await env.DB.prepare("SELECT * FROM push_subs WHERE user_id = ?").bind(userId).all()).results;
@@ -1487,11 +1546,14 @@ const inWindow = (hm, at) => { const m = x => +x.slice(0, 2) * 60 + +x.slice(3, 
 async function funnelCounts(env){
   const d7 = "date(u.created, '+7 days')", cut = new Date(Date.now() - 7 * 864e5).toISOString(), wk = cut.slice(0, 10);
   const P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
+  // Logged lift sets count as training (Dec 7, Matthew approved "Count lifting as training"): read from lift_logs as stored,
+  // on or after the sign-up day like synced workouts, so members who logged weights without tapping I did it count too.
+  const LIFT = c => "EXISTS(SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND " + c + ")";
   // came back: any activity (check-off, food, check-in, workout, login) on a later day than sign-up
   const BACK = "(EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM food x WHERE x.user_id = u.id AND x.date > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date > " + D0 + ") OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " + LIFT("l.date > " + D0) + " OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) > " + D0 + "))";
   const S = "(" + P + " AND NOT " + trainedEver("u") + ")";
   const f = await env.DB.prepare(
@@ -1519,7 +1581,7 @@ async function funnelCounts(env){
     "SUM(" + P + " AND " + trained7d("?2", "u") + ") AS trained_7d, " +
     "SUM(u.created <= ?1) AS d7_eligible, SUM(u.created <= ?1 AND (" +
     "EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= " + d7 + ") OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " + LIFT("l.date >= " + d7) + " OR " +
     "EXISTS(SELECT 1 FROM food x WHERE x.user_id = u.id AND x.date >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) >= " + d7 + "))) AS active_d7, " +
@@ -1653,17 +1715,17 @@ async function cron(env, ctx){
           // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
           const landed = HP.sleepLanded(u.dev, L.date);
           const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);
-          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + todayS + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
-            : watch ? {title: "Good morning", body: "Today: " + todayS + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date}
-            : {title: "Morning check-in · 20 seconds", body: "Today: " + todayS + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date}); }
+          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + todayS + ". Your readiness and sleep are in.", tag: "morning-" + L.date, url: "./#recovery"}
+            : watch ? {title: "Good morning", body: "Today: " + todayS + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date, url: "./#checkin"}
+            : {title: "Morning check-in · 20 seconds", body: "Today: " + todayS + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date, url: "./#checkin"}); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
-          await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + HU.text(sessionsText(u, tm, fbk), st.units_pref) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date}); }
+          await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + HU.text(sessionsText(u, tm, fbk), st.units_pref) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date, url: "./#recovery"}); }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
-        const u = await U(); if (u && !HP.preStart(u.plan, L.date)) await pushTo(env, id, weeklySummary(u, L.date, st.units_pref));
+        const u = await U(); if (u && !HP.preStart(u.plan, L.date)) await pushTo(env, id, {...weeklySummary(u, L.date, st.units_pref), url: "./#training"});
       }
     } catch(e){ console.log("cron user", id, e && e.stack || e); await logEvent(env, "cron_user", false, errName(e)); }
   }
@@ -1674,7 +1736,7 @@ async function cron(env, ctx){
 async function tellOwnerSignup(env, name, email){
   const own = await ownerId(env), total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
   const who = (name ? name + " · " : "") + email;
-  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: "signup", url: "./#members"}).catch(() => {});
+  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: ownTag("signup"), url: "./#members"}).catch(() => {});
   if (env.RESEND_API_KEY){
     const esc2 = x => String(x).replace(/[<>&"]/g, "");
     const r = await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: "New sign-up: " + (name || email),
@@ -1809,6 +1871,7 @@ async function firstWorkoutNudges(env){
     // a Strava/Garmin history import of runs from BEFORE sign-up is not a first workout (same rule as funnelCounts):
     // linking a watch used to switch the reminder off for good (Nov 26, incident activation-none-trained)
     "AND NOT EXISTS (SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= substr(u.created, 1, 10)) " +
+    "AND NOT EXISTS (SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND l.date >= substr(u.created, 1, 10)) " +   // logged lift sets are a workout too (Dec 7)
     "AND NOT EXISTS (SELECT 1 FROM lifecycle_mail l WHERE l.user_id = u.id AND l.kind = 'first_workout') LIMIT 20"
   ).bind(iso(0.5), iso(2 / 24)).all()).results;   // 12+ hours a member, plan unchanged for 2 hours (Nov 28: was 3 days and 1 day)
   if (!rows.length) return;
@@ -1830,7 +1893,7 @@ async function firstWorkoutNudges(env){
     }
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO lifecycle_mail (user_id, kind, sent_at) VALUES (?, 'first_workout', ?)").bind(u.id, now()).run();
     if (!claim.meta.changes) continue;   // already sent once
-    const ok = push ? (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout"})) > 0
+    const ok = push ? (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout", url: "./#today"})) > 0
       : await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
     await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = 'first_workout'").bind(ok ? 1 : 0, u.id).run();
     await logEvent(env, "first_workout", ok, push ? "push" : "mail");
@@ -2169,29 +2232,8 @@ async function route(req, env, path, ctx){
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "That email already has an account. Log in instead.");
     const id = rand(12), salt = rand(16), t = now();
     await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
-    const ref = String(b.ref || "").toLowerCase();
-    if (/^[a-f0-9]{8}$/.test(ref)){   // invited by a member: remember who (never blocks the sign-up)
-      try { await env.DB.prepare("UPDATE users SET ref = (SELECT id FROM users WHERE substr(id, 1, 8) = ? AND id != ? LIMIT 1) WHERE id = ?").bind(ref, id, id).run(); } catch(e){ console.log("ref", e && e.message); }
-    }
-    // ?src=ambassador-<instagram handle> (Founding Ambassador links): same clean-up as the app ("." -> "-", no "@"), up to 48 chars
-    // No ?src=/utm tag and no invite (typed the address, a Home Screen install, a link app that strips referrers):
-    // "direct", so every sign-up has a source and none land in "unknown" (Nov 27 tracking audit). A malformed tag is still dropped.
-    const src = String(b.src || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-").slice(0, 48) || (/^[a-f0-9]{8}$/.test(ref) ? "invite" : "direct");
-    if (/^[a-z0-9_-]{1,48}$/.test(src)){   // first link source (?src=), for sign-ups by channel; never blocks the sign-up
-      try { await env.DB.prepare("UPDATE users SET src = ? WHERE id = ?").bind(src, id).run(); } catch(e){ console.log("src", e && e.message); }
-    }
-    // "Where did you hear about Mileset?" from the sign-up form (Nov 29): kept beside the tag; a missing or unknown answer never blocks the sign-up
-    const heard = String(b.heard || "");
-    if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
-      try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
-    }
+    const src = await afterSignup(env, ctx, id, name, email, b);
     if (ctx && !/@example\.com$/.test(email)){
-      ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
-      ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
-      // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
-      const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
-      ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
-      if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
       // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
       // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
       const px = b.px && typeof b.px === "object" ? b.px : null;
@@ -2203,6 +2245,25 @@ async function route(req, env, path, ctx){
       }
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
+  }
+  /* Dec 7 (Matthew: "can we also add signing in Apple and google?"; Apple skipped, it needs a paid developer account):
+     Sign in with Google. The app gets a signed ID token from Google (Google Identity Services) and sends it here; it is
+     checked against Google's published keys (signature, issuer, audience = our client ID, expiry) and only a verified
+     email is used. That email signs into its Mileset account, or, on the sign-up screen with the 18+ / terms box ticked,
+     creates one (no password: "Forgot your password?" sets one). Off until GOOGLE_CLIENT_ID is set. tests/google_signin.mjs */
+  if (M === "GET" && path === "/api/auth/google/config") return {client_id: env.GOOGLE_CLIENT_ID || null};
+  if (M === "POST" && path === "/api/auth/google"){
+    if (!env.GOOGLE_CLIENT_ID) throw new HttpError(404, "Sign in with Google isn't switched on yet. Use your email and password.");
+    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), g = await googleIdToken(env, b.credential);
+    const u = (await emailFind(env, "*", g.email)).user;
+    if (u) return {token: await newSession(env, u.id), user: userOut(u)};
+    if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + g.email + " yet. Tick the 18+ and terms box, then continue with Google to create one.");
+    const email = newEmail(g.email), name = cleanText(b.name || g.given_name || "", 30), id = rand(12), salt = rand(16), t = now();
+    // no password yet: a random one nobody knows, so email-and-password login stays closed until they set one
+    await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t).run();
+    await afterSignup(env, ctx, id, name, email, b);
+    return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
   }
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
   if (M === "GET" && devCb && isDevice(devCb[1])){
@@ -2642,7 +2703,7 @@ async function route(req, env, path, ctx){
     // the hourly smoke test files its own report: log it apart so member reports stand out (tools/signals.py, Nov 17)
     await logEvent(env, text.startsWith("Nightly test report.") ? "report_test" : "report", true, who ? "signed in" : "not signed in");
     const own = await ownerId(env);
-    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: "report"}).catch(() => {}));
+    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: ownTag("report")}).catch(() => {}));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/apply"){
@@ -2665,7 +2726,7 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO ambassador_apps (id, name, email, instagram, sport, about, src, created, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, name, email, ig, sport, aboutC, src, now()).run();
     await logEvent(env, "amb_apply", true);
     const own = await ownerId(env);
-    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: "amb"}).catch(() => {}));
+    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: ownTag("amb")}).catch(() => {}));
     if (env.RESEND_API_KEY && ctx){
       const text = "New ambassador application\n\nName: " + name + "\nEmail: " + email + "\nInstagram: " + (ig ? "@" + ig : "(none)") + "\nSport: " + sport + (src ? "\nFrom: " + src : "") + "\n\n" + aboutC + "\n\nReply to this email to answer them.";
       ctx.waitUntil(sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], reply_to: email, subject: "New ambassador application: " + name.replace(/[\r\n]/g, " "), text}).then(r => logEvent(env, "amb_apply_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net")).catch(() => {}));
@@ -2810,7 +2871,8 @@ async function route(req, env, path, ctx){
     if (!/^\d{4}-\d{2}-\d{2}-\d{1,2}$/.test(key)) throw new HttpError(400, "Bad session.");
     if (b.done){
       // first workout checked off in the app (Dec 4): one PostHog event with the first-run variant, nothing else (api/growth_tools.mjs)
-      const first = ctx && !/@example\.com$/.test(user.email || "") ? !(await env.DB.prepare("SELECT 1 AS n FROM done WHERE user_id = ? LIMIT 1").bind(user.id).first()) : false;
+      // lift sets logged on another day already were the first workout (Dec 7); the same day's sets are this workout
+      const first = ctx && !/@example\.com$/.test(user.email || "") ? !(await env.DB.prepare("SELECT 1 AS n FROM done WHERE user_id = ? UNION ALL SELECT 1 FROM lift_logs l JOIN users u ON u.id = l.user_id WHERE l.user_id = ? AND l.date != ? AND l.date >= substr(u.created, 1, 10) LIMIT 1").bind(user.id, user.id, key.slice(0, 10)).first()) : false;
       await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(user.id, key).run();
       if (first) ctx.waitUntil(track(env, "first_workout", user.id, {variant: b.variant}));
     }
@@ -2899,8 +2961,15 @@ async function route(req, env, path, ctx){
     const x = {id: rand(10), source: "manual", date: b.date, type, name: String(b.name || "").trim().slice(0, 80) || String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[type],
       mi: Math.round(mi * 100) / 100, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
       sport: String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || null, rpe: n0(b.rpe) >= 1 && n0(b.rpe) <= 10 ? n0(b.rpe) : null, venue: ["treadmill", "outside"].includes(b.venue) ? b.venue : null};
-    await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created) VALUES (?, ?, 'manual', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(x.id, user.id, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
+    // Dec 8: a run saved from the phone coach carries its own id (cid) and may be sent again from the phone's offline outbox.
+    // It's kept in ext_id (unique per member and source), so a second send returns the first workout instead of adding another.
+    const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : null;
+    const ins = await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created) VALUES (?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
+      .bind(x.id, user.id, cid, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
+    if (cid && !(ins.meta && ins.meta.changes)){
+      const had = await env.DB.prepare("SELECT id, source, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue FROM activities WHERE user_id = ? AND source = 'manual' AND ext_id = ?").bind(user.id, cid).first();
+      if (had) return {activity: had};
+    }
     if (x.type === "run") ctx.waitUntil(afterNewActivities(env, user.id, [x.id], "manual").catch(e => console.log("manual review", e && e.stack || e)));
     // PostHog (off until POSTHOG_KEY): the type only, hand-logged workouts only, never Strava or Garmin (api/growth_tools.mjs)
     if (ctx && !/@example\.com$/.test(user.email || "")) ctx.waitUntil(track(env, "workout_logged", user.id, {type: x.type, source: "manual"}));
@@ -3038,7 +3107,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/push/test"){
     await limit(env, "push:" + user.id);
-    const n = await pushTo(env, user.id, {title: "Notifications are on", body: "You'll get your morning check-in, run summaries, a Monday recap and a bedtime reminder.", tag: "test"});
+    const n = await pushTo(env, user.id, {title: "Notifications are on", body: "You'll get your morning check-in, run summaries, a Monday recap and a bedtime reminder.", tag: "test", url: "./#go=set-notif"});
     return {sent: n};
   }
   if (M === "POST" && path === "/api/review/feel"){
@@ -3290,7 +3359,7 @@ async function route(req, env, path, ctx){
       "SELECT u.name, u.email, u.created, u.no_mail, u.src, " + seenCol + " AS seen_at, p.data AS profile, (SELECT 1 FROM strava_links s WHERE s.user_id = u.id) AS strava, (SELECT 1 FROM garmin_links g WHERE g.user_id = u.id) AS garmin, " +
       "(SELECT name FROM users r WHERE r.id = u.ref) AS ref_name, (SELECT COUNT(*) FROM users c WHERE c.ref = u.id AND " + REAL("c.") + ") AS invited, " +
       "(SELECT v.status FROM plan_reviews v WHERE v.user_id = u.id) AS review, (SELECT v.note FROM plan_reviews v WHERE v.user_id = u.id) AS review_note, " +
-      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act " +
+      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act, (SELECT MAX(date) FROM lift_logs l WHERE l.user_id = u.id) AS last_lift " +
       "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE " + REAL("u.") + " ORDER BY u.created DESC").all();
     let rows;
     try { rows = (await q("u.last_seen")).results; } catch(e){ rows = (await q("NULL")).results; }   // before migration 0028 runs
@@ -3298,7 +3367,7 @@ async function route(req, env, path, ctx){
       return {name: r.name, email: r.email, created: r.created, founding: r.created < FOUNDING_END, no_mail: !!r.no_mail, strava: !!r.strava, garmin: !!r.garmin, ref_name: r.ref_name || null, src: r.src || null, invited: r.invited || 0, review: r.review || null, review_note: r.review_note || null, goal: pr ? HP.raceName(pr) : null, race_date: pr && pr.raceDate || null,
         // last_seen: a UTC time (the app last saw them, or their last log-in); last_day: their last logged meal or workout day
         last_seen: [r.seen_at, r.last_login].filter(Boolean).sort().pop() || null,
-        last_day: [r.last_food, r.last_act].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
+        last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
   }
   if (M === "DELETE" && path === "/api/account"){
     const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
