@@ -2,18 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Race Pace Calculator: Pace, Splits and Finish Time for 5K to Marathon · Mileset</title>
-<meta name="description" content="Free race pace calculator for 5K, 10K, half marathon and marathon. Turn a goal time into pace per mile and km, mile-by-mile splits, and equivalent times at other distances.">
+<title>Race Pace Calculator: Pace and Splits, 5K to Marathon</title>
+<meta name="description" content="Free race pace calculator for 5K, 10K, half and full marathon. Turn a goal time into pace per mile and km, mile splits and equal times at other distances.">
 <meta property="og:title" content="Race pace calculator · Mileset">
 <meta property="og:description" content="Goal time to pace, splits and equivalent race times. Free.">
-<meta property="og:image" content="https://milesetapp.com/plan.jpg">
+<meta property="og:image" content="https://milesetapp.com/og-plan.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://milesetapp.com/og-plan.jpg">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://milesetapp.com/race-pace-calculator">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Race Pace Calculator", "url": "https://milesetapp.com/race-pace-calculator", "description": "Free race pace calculator for 5K, 10K, half and full marathon. Turn a goal time into pace per mile and km, mile splits and equal times at other distances.", "applicationCategory": "SportsApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "Mileset", "url": "https://milesetapp.com/"}}]}</script>
 <link rel="icon" href="icon.png">
 <style>
 :root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
-  --easy:#22D3EE;--long:#34D399;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;--bike:#A3E635;
+  --easy:#22D3EE;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;
   --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -67,9 +73,14 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
 .splits{max-height:360px;overflow:auto}
 .hide{display:none}
 </style>
+<meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="">Mileset</a><a class="btn sm" href="https://app.milesetapp.com/?src=pace">Open the app</a></div></header>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div><a class="btn sm" href="https://app.milesetapp.com/?src=pace"><span>Open <span class="tsw-the">the </span>app</span></a></div></header>
 <main class="wrap">
 <span class="tag">Free tool</span>
 <h1>What <em>pace</em> do you need for your goal?</h1>

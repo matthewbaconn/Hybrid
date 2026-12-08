@@ -5,6 +5,7 @@
 //   cd api && node ../tests/garmin_backfill.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -28,9 +29,19 @@ const mock = http.createServer((req, res) => {
 }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "bf-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
-execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+// The test reads the dev server's SQLite file from a second wrangler process while the server is still writing
+// backfill events, so a read can briefly fail (the file is busy). Try a few times, and keep wrangler's own error
+// so a real failure says why instead of only "Command failed".
+const sql = q => {
+  let last;
+  for (let i = 0; i < 5; i++){
+    try { return JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}))[0].results; }
+    catch(e){ last = e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000); }
+  }
+  throw new Error((last && last.message || "wrangler d1 execute failed") + " :: " + String(last && last.stderr || "").trim().slice(-400));
+};
+freshDb(dir);
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "GARMIN_API:http://127.0.0.1:" + MOCK, "--var", "GARMIN_TOKEN_URL:http://127.0.0.1:" + MOCK + "/token"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 
@@ -41,7 +52,9 @@ async function connect(uid, n){
   sql(`DELETE FROM events WHERE kind = 'garmin_backfill'; INSERT INTO oauth_states (state, user_id, created, verifier) VALUES ('${st}', '${uid}', '${new Date().toISOString()}', 'v')`);
   const r = await fetch(API + "/api/garmin/callback?state=" + st + "&code=c", {redirect: "manual"});
   ok(r.status === 302 && /garmin=connected/.test(r.headers.get("location") || ""), "connect " + n + " redirects back connected");
-  for (let i = 0; i < 20; i++){ await sleep(500); const e = sql("SELECT ok, detail FROM events WHERE kind = 'garmin_backfill' ORDER BY rowid"); if (e.length && e.length === sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_backfill'")[0].n && i > 3) return e; }
+  // one read per poll: each read starts a wrangler process (a few seconds on CI), and a second COUNT(*) read of
+  // the same rows only doubled that time for no extra check
+  for (let i = 0; i < 20; i++){ await sleep(500); if (i <= 3) continue; const e = sql("SELECT ok, detail FROM events WHERE kind = 'garmin_backfill' ORDER BY rowid"); if (e.length) return e; }
   return sql("SELECT ok, detail FROM events WHERE kind = 'garmin_backfill' ORDER BY rowid");
 }
 

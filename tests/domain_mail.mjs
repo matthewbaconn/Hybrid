@@ -1,11 +1,12 @@
 // milesetapp.com move (Nov 21, 2026): the Worker side. Runs its own local API twice on throwaway databases with a fake
 // Resend (no live data, no real mail):
-//   1. switch off, Resend hasn't verified milesetapp.com yet: mail tries hello@milesetapp.com, falls back to the verified
-//      hybrdrunning.com sender, and stops trying the new one for an hour; links still point at app.hybrdrunning.com.
+//   1. switch off, Resend refuses the sender: mail is sent ONCE, from hello@milesetapp.com, and never again from another
+//      domain (Dec 6: everything Mileset sends comes from milesetapp.com so nothing lands in spam).
 //   2. switch on, domain verified: mail goes from hello@milesetapp.com with app.milesetapp.com links; /api/home says live.
 // Also: CORS for both domains, a password reset link on the right address, pushes open in the app they came from.
 //   cd api && node ../tests/domain_mail.mjs
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync, readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -19,12 +20,12 @@ async function withApi({port, mailPort, live, verified}, fn){
   const mails = [];
   const fake = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d); q.on("end", () => {
     const m = JSON.parse(b), list = Array.isArray(m) ? m : [m], from = list[0] && list[0].from || "";
-    mails.push({path: q.url, from, list});
+    if (!list.some(x => x && x.headers && x.headers["X-Mileset-Copy"])) mails.push({path: q.url, from, list});   // Dec 7: sent copies: tests/sent_copy.mjs
     if (!verified && /milesetapp\.com/.test(from)){ s.writeHead(403, {"Content-Type": "application/json"}); s.end('{"statusCode":403,"message":"The milesetapp.com domain is not verified."}'); return; }
     s.writeHead(200, {"Content-Type": "application/json"}); s.end('{"id":"x"}'); }); }).listen(mailPort);
   const dir = mkdtempSync(join(tmpdir(), "dm-"));
-  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
+  freshDb(dir);
+  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
     "--var", "MILESET_DOMAIN:" + (live ? "on" : "off"), "--var", "APP_URL:https://app." + (live ? "milesetapp" : "hybrdrunning") + ".com/", "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + mailPort + "/emails"],
     {stdio: process.env.DM_DEBUG ? "inherit" : "ignore", detached: true});
   const API = "http://127.0.0.1:" + port;
@@ -52,14 +53,15 @@ await withApi({port: 8801, mailPort: 8802, live: false, verified: false}, async 
   await signup(API, "https://app.milesetapp.com", "ana-" + t + "@dm.test", "Ana");
   await sleep(2500);
   const welcome = mails.filter(m => m.list.some(x => /Welcome to Mileset/.test(x.subject || "")));
-  ok(welcome.length === 2 && /hello@milesetapp\.com/.test(welcome[0].from) && /no-reply@hybrdrunning\.com/.test(welcome[1].from),
-     "unverified: welcome tried hello@milesetapp.com, then went out from the verified sender (" + welcome.map(m => m.from).join(" → ") + ")");
-  ok(welcome[1] && /https:\/\/app\.hybrdrunning\.com\//.test(html(welcome[1])) && !/app\.milesetapp\.com/.test(html(welcome[1])), "off: email links still point at app.hybrdrunning.com");
+  ok(welcome.length === 1 && /^Mileset <hello@milesetapp\.com>$/.test(welcome[0].from),
+     "refused: welcome sent once, from hello@milesetapp.com, no second send (" + welcome.map(m => m.from).join(" → ") + ")");
+  ok(!mails.some(m => /hybrdrunning/.test(m.from)), "refused: nothing is ever sent from a hybrdrunning.com address");
+  ok(welcome[0] && /https:\/\/app\.milesetapp\.com\//.test(html(welcome[0])) && !/app\.hybrdrunning\.com/.test(html(welcome[0])), "off: email links and images are on app.milesetapp.com");
   const n = mails.length;
   await fetch(API + "/api/password/forgot", {method: "POST", headers: {"Content-Type": "application/json", Origin: "https://app.hybrdrunning.com"}, body: JSON.stringify({email: "ana-" + t + "@dm.test"})});
   await sleep(1500);
   const after = mails.slice(n);
-  ok(after.length >= 1 && after.every(m => /no-reply@hybrdrunning\.com/.test(m.from)), "after one refusal the new sender is skipped for an hour (no double sends)");
+  ok(after.length >= 1 && after.every(m => /^Mileset <hello@milesetapp\.com>$/.test(m.from)), "still only hello@milesetapp.com after a refusal (no fallback domain)");
   const reset = after.find(m => m.list.some(x => /Reset your Mileset password/.test(x.subject || "")));
   ok(!reset || /https:\/\/app\.hybrdrunning\.com\/#reset=[a-f0-9]{64}/.test(html(reset)), "off: password reset link on the current app address");
 });
@@ -87,7 +89,15 @@ await withApi({port: 8803, mailPort: 8804, live: true, verified: true}, async (A
 // pushes open inside whichever app (old or new address) the member installed, never bounce them to another address
 const w = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
 ok(/url: "\.\/#today", \.\.\.msg/.test(w) && /url: "\.\/#members"/.test(w) && !/url: \(env\.APP_URL/.test(w), "push links are relative to the app that received them");
-ok(!/from: env\.MAIL_FROM \|\| "Mileset <no-reply@hybrdrunning\.com>"/.test(w) && (w.match(/sendMail\(env, /g) || []).length >= 6, "every email goes through the one sender with the fallback");
+ok(!/no-reply@hybrdrunning|MAIL_OLD|mailNewSkipUntil|env\.MAIL_FROM\b(?!_)/.test(w) && (w.match(/sendMail\(env, /g) || []).length >= 6, "every email goes through the one sender, no fallback domain");
+ok(!/https:\/\/app\.hybrdrunning\.com/.test(w), "no email body or image points at app.hybrdrunning.com");
+// Dec 6 (Matthew: "ALL emails should go out from the resend, make sure EVERYBODY knows this"): every sendMail call
+// in the Worker goes from hello@milesetapp.com, and the instructions every session reads never let the Gmail connector send.
+ok(/const MAIL_NEW = "Mileset <hello@milesetapp\.com>"/.test(w) && !/sendMail\(env, \{[^\n]*\bfrom:/.test(w) && (w.match(/api\.resend\.com/g) || []).length === 1
+  && !/gmail\.googleapis|smtp|nodemailer/i.test(w), "the Worker sends only through Resend, from hello@milesetapp.com (no caller sets another sender)");
+const rules = readFileSync(new URL("../CLAUDE.md", import.meta.url), "utf8");
+ok(/Every email goes out from hello@milesetapp\.com through Resend/.test(rules) && /Never send, reply, forward or draft from milesetapp@gmail\.com or the Gmail connector/.test(rules)
+  && !/Gmail connector is only for one-to-one\s+replies/.test(rules), "CLAUDE.md: every email goes through Resend, Gmail is read-only");
 
 console.log(failed ? failed + " failed" : "all domain mail checks pass");
 process.exit(failed ? 1 : 0);

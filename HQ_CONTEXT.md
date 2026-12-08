@@ -37,6 +37,25 @@ A tool shows Ready while Vesper Relay's heartbeat is healthy, or Vesper can repo
   and `tel.run` (workers mid-run: `[role, started]`) from Vesper's minute heartbeat, plus Approvals' waiting list,
   the office desks and the worker run feed. Built once and patched in place (keyed rows, counted numbers), so it never
   flickers; when the heartbeat is old it says so and dims. Read-only. Tested in `tests/hq_v2.mjs` (6c).
+- `hq/office.js`: the live office above the live board (Dec 1). A canvas scene with a room per team (your corner
+  office, front office, growth floor, engineering, strategy, machine room) joined by a red running track. Every agent
+  is a person at a desk (Stark and the Mac are robots): typing while working, coffee when idle, head down when asleep,
+  an empty chair when paused, a red ring when stuck. Bubbles show what each is doing (desk status, `tel.run` and the
+  shared feed via `HQ.board.events()`); new finished work pops a bubble. Waiting approvals are a paper stack and flag on
+  your desk, and the agent who asked walks over the track with the paper. Tap anyone for the board's day sheet, your
+  desk for Approvals. "Full screen" (or `/hq/?office`) opens `#ao-amb`, a desk-monitor display: the scene, a ticker
+  (members, first workouts, Founding spots left, sign-ups in 24 h from `/api/hq-state`), the waiting strip, a running
+  activity line, the clock, and a screen wake lock. Sign-in is untouched (the device's key, as everywhere in HQ).
+  Hooks in by wrapping `HQ.board.draw`, so v2.js and board.js stay as they are. About 30 frames a second, paused when
+  the tab is hidden or the scene is off screen; reduced motion stops walking and swaying. Read-only. `HQ.office` has
+  test hooks. Tested in `tests/hq_v2.mjs` (6d).
+- `hq/inbox.js`: the mail desk (Dec 3). A desk in the front office (and a mail button on the office controls) opens a
+  sheet with real people's replies to our emails first, "Your turn" when the last word is theirs, every email we sent
+  as replied / waiting (under 7 days) / no answer / bounced, filters by status and outreach batch (`?src=` tag), and
+  the whole thread on tap (ours, theirs, ours after). "Reply in Gmail" opens the thread in Gmail; nothing sends,
+  drafts or changes mail from HQ. Data is the sealed Tier 1 read `q:"mail"` (vesper-relay `vesper/hqmail.py`, built on
+  the server's read-only inbox archive), held in memory only; the device keeps just which thread ids were opened
+  (`hq-mail-seen`) for the new-reply badge on the desk. `HQ.inbox` has test hooks. Tested in `tests/hq_v2.mjs` (6e).
 - `hq/core.js`: shared data layer (key handling, sealing, mailbox, sync loop, plain-English helpers). Used by v2 and the old floor.
 - `hq/floor/`: the v1 "command floor", kept as a fallback (`hq/ui.js`).
 - `api/hq_state.mjs`: the `/api/hq-state` endpoint. `api/worker.js` routes it.
@@ -119,8 +138,7 @@ He picked these on Nov 29 ("Yes, go with your picks"). Keep every HQ change in l
    day). Replies stay on cards. Every other outbound email waits for his Approve in HQ.
 2. **72-hour stalled-member check-ins: off.** The app's own first-workout email covers it; nothing extra is sent.
 3. **One brain:** Claude Duet decides; Vesper computes and carries out. Vesper stops its own planning alongside Duet.
-4. **The HQ approval is the final OK.** No second confirmation in Telegram. HQ's approvals are signed with his Face ID
-   passkey (vesper-relay #367), because the HQ key alone also sits in a browser profile Stark drives.
+4. **The HQ approval is the final OK.** No second confirmation in Telegram. HQ's approvals need his owner passcode (Dec 3; it replaced Face ID/passkeys), typed for each action and set only over SSH, because the HQ key alone also sits in a browser profile Stark drives. Since Dec 4 it is asked ONLY on approvals (approving or rejecting installs, SHIP ITs and approval cards, plus saving a key, a member action or a higher spend cap); lights, device controls, refreshes, views and typed requests never ask, and anything they'd need his OK for lands on the Approvals list instead (vesper/hqbox.py needs_pw, hq/core.js needsPw).
 5. **Old member emails:** new ones stop going into the repo and the current files are cleaned; git history is not
    rewritten.
 

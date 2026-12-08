@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const kp = crypto.generateKeyPairSync("ed25519"), other = crypto.generateKeyPairSync("ed25519");
 const pub = kp.publicKey.export({format: "der", type: "spki"}).subarray(-32).toString("base64");
 const mails = [];
-const fake = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d); q.on("end", () => { mails.push(JSON.parse(b)); s.writeHead(200, {"Content-Type": "application/json"}); s.end('{"id":"x"}'); }); }).listen(MAILP);
+const fake = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d); q.on("end", () => { const m = JSON.parse(b); if (!(m.headers && m.headers["X-Mileset-Copy"])) mails.push(m);   /* Dec 7: sent copies: tests/sent_copy.mjs */ s.writeHead(200, {"Content-Type": "application/json"}); s.end('{"id":"x"}'); }); }).listen(MAILP);
 const dir = mkdtempSync(join(tmpdir(), "aw-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});

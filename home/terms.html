@@ -2,26 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Terms of Use – Mileset</title>
 <meta name="description" content="Mileset's terms of use and its health and safety notice: who can use the app, what it is and isn't, and how its numbers should be read.">
 <meta name="robots" content="noindex, follow">
 <link rel="canonical" href="https://milesetapp.com/terms">
 <link rel="icon" href="icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* Dec 6, 2026: the app's new look. Dark by default, light when html[data-theme="light"] (the device's setting or the Light/Dark/System switch, theme.js). Instrument Sans text, Archivo numbers. */
+  @font-face { font-family: "Instrument Sans"; src: url(/fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
   :root {
-    --bg: #171213;
-    --surface: #211a1b;
-    --line: #3a2d2e;
-    --text: #efe7e5;
-    --muted: #b3a5a3;
-    --maroon: #800000;
-    --maroon-light: #d9746f;
     color-scheme: dark;
+    --bg: #0A0B0F; --surface: #1A1A1C; --line: rgba(255,255,255,.09); --text: #F5F6FA; --muted: #8E8E93;
+    --maroon: #800000; --maroon-light: #E8545A; --ring: inset 0 0 0 1px rgba(255,255,255,.05); --navbg: rgba(10,11,15,.88);
   }
+  :root[data-theme="light"] {
+    color-scheme: light; --bg: #F3F3F5; --surface: #FFFFFF; --line: rgba(0,0,0,.1); --text: #1B1B1F; --muted: #5E5E63; --maroon-light: #B02A30; --ring: 0 0 0 1px rgba(0,0,0,.06); }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 24px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -29,39 +27,43 @@
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
-    font-variation-settings: "wdth" 100;
+    font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 17px;
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
     padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   }
-  .bar { height: 10px; background: var(--maroon); }
   header, main, footer { max-width: 720px; margin: 0 auto; padding: 0 22px; }
-  header { padding-top: 56px; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
+  header { padding-top: 48px; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
   .brand {
-    display: inline-block;
-    font-weight: 800;
-    font-variation-settings: "wdth" 115;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: Archivo, "Instrument Sans", sans-serif;
+    font-weight: 700;
+    font-stretch: 125%;
+    font-size: 17px;
+    text-transform: uppercase;
     color: var(--text);
     text-decoration: none;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.08em;
     margin-bottom: 40px;
   }
-  .brand span { display: inline-block; width: 12px; height: 12px; background: var(--maroon); margin-right: 8px; vertical-align: 1px; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
   h1 {
-    font-size: clamp(3.2rem, 14vw, 6rem);
-    line-height: 0.92;
-    font-weight: 900;
-    font-variation-settings: "wdth" 62;
+    font-size: clamp(2.6rem, 10vw, 4.4rem);
+    line-height: 1;
+    font-weight: 700;
     margin: 0 0 18px;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
   }
   .meta { color: var(--muted); margin: 0; }
   .summary {
     margin: 36px 0 0;
     background: var(--surface);
-    border-left: 4px solid var(--maroon);
-    border-radius: 3px;
+    border-radius: 14px;
+    box-shadow: var(--ring);
     padding: 20px 22px;
   }
   .summary p { margin: 0; }
@@ -70,33 +72,34 @@
   nav ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
   nav a {
     display: inline-block;
-    padding: 6px 12px;
-    border: 1px solid var(--line);
-    border-radius: 3px;
+    padding: 8px 14px;
+    background: var(--surface);
+    box-shadow: var(--ring);
+    border-radius: 999px;
     color: var(--text);
     text-decoration: none;
     font-size: 15px;
   }
-  nav a:hover { border-color: var(--maroon-light); }
+  nav a:hover { box-shadow: 0 0 0 1px var(--muted); }
   section { padding: 36px 0 8px; }
   h2 {
     font-size: 1.6rem;
     line-height: 1.15;
-    font-weight: 800;
-    font-variation-settings: "wdth" 75;
+    font-weight: 700;
+    letter-spacing: -0.03em;
     margin: 0 0 14px;
   }
-  h3 { font-size: 1.05rem; font-weight: 700; margin: 22px 0 6px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 22px 0 6px; }
   p, li { color: var(--text); }
   ul.list { padding-left: 20px; margin: 10px 0; }
   ul.list li { margin-bottom: 8px; }
-  ul.list li::marker { color: var(--maroon-light); }
+  ul.list li::marker { color: var(--muted); }
   a { color: var(--maroon-light); }
   a:focus-visible { outline: 2px solid var(--maroon-light); outline-offset: 3px; }
   .provider {
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 3px;
+    box-shadow: var(--ring);
+    border-radius: 14px;
     padding: 16px 18px;
     margin-bottom: 10px;
   }
@@ -104,12 +107,14 @@
   .provider p { margin: 0; color: var(--muted); }
   footer { padding-top: 40px; padding-bottom: 60px; margin-top: 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
 </style>
+<meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
 </head>
 <body>
-<div class="bar"></div>
 
 <header>
-  <a class="brand" href="/"><span></span>Mileset</a>
+  <div class="tsw-row"><a class="brand" href="/"><img src="icon.png" alt="" width="96" height="96"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div></div>
   <h1>Terms<br>of Use</h1>
   <p class="meta">Updated November 12, 2026</p>
   <div class="summary">

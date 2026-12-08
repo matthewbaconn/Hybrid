@@ -18,6 +18,8 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
+// Dec 3: a Garmin post is only a ping unless it carries the Worker's own secret; this test sends the full data in the post, so it carries it
+const PUSH_KEY = "one-push-secret-0123456789";
 const PORT = 8794, MOCK = 9914, API = "http://127.0.0.1:" + PORT, OWNER = "owner-onep@mileset-test.dev";
 let failed = 0, aiCalls = 0, list = [], lastAI = "";
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
@@ -33,10 +35,12 @@ const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b
 }); }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "onep-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+// The dev server may still be writing (a review saved in the background), so a read can hit a brief
+// database lock. Retry a few times, and show wrangler's own error if it still fails (it used to be hidden).
+const sql = q => { for (let i = 1; ; i++){ try { return JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}))[0].results; } catch(e){ if (i >= 4){ console.log("wrangler said: " + String(e.stderr || e.stdout || e.message).slice(-600)); throw e; } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500 * i); } } };
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
-  "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK + "/v1/messages", "--var", "ANTHROPIC_API_KEY:test-key", "--var", "OWNER_EMAIL:" + OWNER], {stdio: "ignore", detached: true});
+  "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK + "/v1/messages", "--var", "ANTHROPIC_API_KEY:test-key", "--var", "GARMIN_PUSH_SECRET:" + PUSH_KEY, "--var", "OWNER_EMAIL:" + OWNER], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 const iso = d => d.toISOString().slice(0, 10), addDays = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 
@@ -60,7 +64,7 @@ try {
 
   // 1. the watch sends the run to Garmin first: stored, reviewed by the coach (one AI call)
   const start = Math.floor(Date.now() / 1000) - 600, startLocal = new Date(start * 1000).toISOString().slice(0, 19);
-  const g = await fetch(API + "/api/garmin/push", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga1", activityType: "RUNNING", activityName: "Evening Run",
+  const g = await fetch(API + "/api/garmin/push?k=" + PUSH_KEY, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga1", activityType: "RUNNING", activityName: "Evening Run",
     startTimeInSeconds: start, startTimeOffsetInSeconds: 0, durationInSeconds: 3840, distanceInMeters: 13003, averageHeartRateInBeatsPerMinute: 165}]})});
   ok(g.status === 200, "Garmin push accepted");
   for (let i = 0; i < 12 && !n("SELECT COUNT(*) AS n FROM reviews WHERE user_id = '" + uid + "'"); i++) await sleep(1000);
@@ -100,7 +104,7 @@ try {
   ok(m3 && m3.name === "Sunday long run with Dad", "rename: a later sync does not undo it");
   ok(sql("SELECT name, title FROM activities WHERE ext_id = 'ga1'")[0].name === "Evening Run", "rename: the original name is still stored underneath");
   // a second Garmin push of the same run (Garmin re-sends activities) writes Garmin's name again: the member's name stays
-  await fetch(API + "/api/garmin/push", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga1", activityType: "RUNNING", activityName: "Evening Run",
+  await fetch(API + "/api/garmin/push?k=" + PUSH_KEY, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga1", activityType: "RUNNING", activityName: "Evening Run",
     startTimeInSeconds: start, startTimeOffsetInSeconds: 0, durationInSeconds: 3840, distanceInMeters: 13003, averageHeartRateInBeatsPerMinute: 165}]})});
   await sleep(1500);
   ok((await mine("ga1")).name === "Sunday long run with Dad" && aiCalls === 1, "rename: Garmin sending the run again does not undo it, and does not review it again");
@@ -119,7 +123,7 @@ try {
   ok(!!s880 && JSON.parse(sql("SELECT data FROM reviews WHERE activity_id = '" + s880.id + "'")[0].data).askFeel === true, "Strava first: the run is stored and gets the no-AI review");
   await rename(token, s880.id, "Lunch miles"); await call(token, "PUT", "/api/activity/" + s880.id + "/effort", {rpe: 7});
   const ai2 = aiCalls;
-  await fetch(API + "/api/garmin/push", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga2", activityType: "RUNNING", activityName: "Lunch Run",
+  await fetch(API + "/api/garmin/push?k=" + PUSH_KEY, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga2", activityType: "RUNNING", activityName: "Lunch Run",
     startTimeInSeconds: start2, startTimeOffsetInSeconds: 0, durationInSeconds: 2702, distanceInMeters: 8047, averageHeartRateInBeatsPerMinute: 150}]})});
   for (let i = 0; i < 12 && aiCalls === ai2; i++) await sleep(1000);
   await sleep(1500);
@@ -134,8 +138,8 @@ try {
 
   // 3d. AI coach switched off: a new Garmin run still gets the fixed-rule review, and nothing goes to the AI
   await call(token, "PUT", "/api/settings", {ai: false});
-  const ai3 = aiCalls, start3 = start - 2 * 86400;
-  await fetch(API + "/api/garmin/push", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga3", activityType: "RUNNING", activityName: "Morning Run",
+  const ai3 = aiCalls, start3 = start - 36 * 3600;   // 1.5 days back: always inside the 2-day review window, even just after UTC midnight
+  await fetch(API + "/api/garmin/push?k=" + PUSH_KEY, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga3", activityType: "RUNNING", activityName: "Morning Run",
     startTimeInSeconds: start3, startTimeOffsetInSeconds: 0, durationInSeconds: 1800, distanceInMeters: 4828, averageHeartRateInBeatsPerMinute: 140}]})});
   for (let i = 0; i < 12 && !n("SELECT COUNT(*) AS n FROM reviews r JOIN activities a ON a.id = r.activity_id WHERE a.ext_id = 'ga3'"); i++) await sleep(1000);
   const rv3 = sql("SELECT r.data FROM reviews r JOIN activities a ON a.id = r.activity_id WHERE a.ext_id = 'ga3'");

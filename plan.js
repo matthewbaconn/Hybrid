@@ -67,6 +67,22 @@ const LONG_GOAL = {"5k":7, "10k":9, "half":12, "marathon":20, "50k":22, "fitness
 const PEAK = {"5k":[1.25,18,40], "10k":[1.3,22,45], "half":[1.35,28,50], "marathon":[1.4,35,55], "50k":[1.45,38,60], "fitness":[1.2,15,35]};
 const TAPER = {"5k":[.65], "10k":[.65], "half":[.75,.55], "marathon":[.75,.6,.45], "50k":[.75,.6,.45], "fitness":[.7]};
 const riegel = (t, d1, d2) => t * Math.pow(d2 / d1, 1.06);
+// Dec 8: no 50K prediction is made, so a 50K plan with no goal time had goal pace NaN (its Sharpener showed "NaN"). Riegel from the marathon.
+const predOf = (pred, goal) => pred[goal] != null ? pred[goal] : RACES[goal] && RACES[goal].mi && pred.marathon ? riegel(pred.marathon, 26.219, RACES[goal].mi) : NaN;
+// Race times that would mean a pace faster than any human (Dec 2). The time box fills colons from the right, so a
+// marathon typed "330" or "3:30" reads as 3 min 30 s (210 s), giving 1:08/mi easy runs. A time under 3:30/mi is read as
+// hours:minutes when that gives a real pace, otherwise dropped; over 30:00/mi is dropped. Same for a typed easy pace.
+const PACE_FAST = 210, PACE_SLOW = 1800;
+const raceTime = (sec, mi) => { sec = Number(sec); if (!(sec > 0) || !(mi > 0)) return null; const ok = x => x / mi >= PACE_FAST && x / mi <= PACE_SLOW;
+  return ok(sec) ? Math.round(sec) : sec / mi < PACE_FAST && ok(sec * 60) ? Math.round(sec * 60) : null; };
+function cleanTimes(p){
+  if (!p || typeof p !== "object") return p;
+  const fix = {}, mi = k => RACES[k] && !RACES[k].kind ? RACES[k].mi : 0;
+  if (p.goalSec && mi(p.goal)){ const t = raceTime(p.goalSec, mi(p.goal)); if (t !== p.goalSec) fix.goalSec = t; }
+  if (p.prSec && mi(p.prDist)){ const t = raceTime(p.prSec, mi(p.prDist)); if (t !== p.prSec) fix.prSec = t; }
+  if (p.easyPace != null && !(p.easyPace >= 240 && p.easyPace <= PACE_SLOW)) fix.easyPace = null;
+  return Object.keys(fix).length ? {...p, ...fix} : p;
+}
 
 function fitnessFrom(p){
   // seconds per mile at each effort, from a recent race (Riegel) or a typical easy pace
@@ -120,10 +136,13 @@ function workoutFor(goal, phase, i, P){
 
 function buildPlan(p, today){
   today = today || isoLocal(new Date());
-  if (isMulti(p.goal)) return applyVenues(applyPause(applySwaps(applyCustom(buildMulti(p, today)))));
+  p = cleanTimes(p);
+  // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
+  if (p && p.longDay == null && Array.isArray(p.days) && p.days.length) p = {...p, longDay: p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : Math.max(...p.days)};
+  if (isMulti(p.goal)) return applyVenues(applyStart(applyPause(applySwaps(applyCustom(frTidy(buildMulti(p, today)))))));
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
-  P.G = goalSec ? goalSec / RACES[goal].mi : (goal !== "fitness" ? fit.pred[goal] / RACES[goal].mi : P.T);
+  P.G = goalSec ? goalSec / RACES[goal].mi : (goal !== "fitness" ? predOf(fit.pred, goal) / RACES[goal].mi : P.T);
   let start = p.start || mondayOf(today), N, raceDate = null;
   if (goal !== "fitness" && p.raceDate){
     raceDate = p.raceDate;
@@ -189,11 +208,15 @@ function buildPlan(p, today){
         if (isLight) L = Math.max(3, Math.round(L * .8));
         if (lowWeek) L = Math.max(1.5, fl(Math.min(L, miles * .45)));
         L = half(L); if (!isLight && ph !== "Taper") prevLong = Math.max(prevLong, L);
-        const mpFinish = goal === "marathon" && (ph === "Build" || ph === "Peak") && i % 2 === 1;
-        const halfFinish = goal === "half" && ph === "Peak";
+        // race-pace finish (4 mi marathon, 3 mi half). A long run too short to keep 1 mi easy before it (low weekly
+        // mileage) gets a finish of half the run instead, and under 2 mi it is simply easy (Dec 5: "Easy -1 mi" bug).
+        const finFor = f => L - f >= 1 ? f : fl(L / 2) >= 1 ? fl(L / 2) : 0;
+        const mpFin = goal === "marathon" && (ph === "Build" || ph === "Peak") && i % 2 === 1 ? finFor(4) : 0;
+        const halfFin = goal === "half" && ph === "Peak" ? finFor(3) : 0;
+        const mpFinish = mpFin > 0, halfFinish = halfFin > 0;
         const steps = goal === "50k" && ph !== "Taper" && !isLight ? [["Easy on trails or hills if you can, walk the steep climbs", L, "L"], ["Practise eating every 30–40 min (what you'll use on race day)", null, null]]
-          : mpFinish ? [["Easy " + half(L - 4) + " mi", L - 4, "L"], ["Last 4 mi at marathon pace", 4, "M"]]
-          : halfFinish ? [["Easy " + half(L - 3) + " mi", L - 3, "L"], ["Last 3 mi at half pace", 3, "H"]]
+          : mpFinish ? [["Easy " + half(L - mpFin) + " mi", L - mpFin, "L"], ["Last " + mpFin + " mi at marathon pace", mpFin, "M"]]
+          : halfFinish ? [["Easy " + half(L - halfFin) + " mi", L - halfFin, "L"], ["Last " + halfFin + " mi at half pace", halfFin, "H"]]
           : [["Easy, conversational the whole way", L, "L"]];
         days[longDay].sessions.push({type:"long", title:"Long run · " + L + " mi", mi: L, k:"L", steps,
           why: mpFinish || halfFinish ? "Practising race pace on tired legs is the most race-specific thing you can do." : "Builds the aerobic engine and leg durability. Slow is correct here."});
@@ -299,7 +322,7 @@ function buildPlan(p, today){
     if (lowStart && i < B && !isLight) prevM = wkMi;   // the next week grows from what this week really planned
     weeks.push({n: i + 1, start: ws, phase, miles: wkMi, days});
   }
-  return applyVenues(applyPause(applySwaps(applyCustom({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today}))));
+  return applyVenues(applyStart(applyPause(applySwaps(applyCustom(frTidy({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today}))))));
 }
 
 
@@ -323,7 +346,220 @@ const liftPins = p => { const l = Array.isArray(p.liftDays) ? [...new Set(p.lift
    distance asked to keep their mileage). Only with Running as the cardio. 0 = off, so every plan without it builds exactly as before. */
 const KEEP_MI = [6, 50];
 const keepMiOf = p => p && p.goal === "everyday" && p.cardio === "run" && +p.keepMi > 0 ? Math.max(KEEP_MI[0], Math.min(KEEP_MI[1], Math.round(+p.keepMi))) : 0;
+/* Your own sport (Dec 6, 2026; Matthew: "add a 'other' box and then you can type in what you do whether its crossfit, orange theory,
+   pilates, etc"): an everyday plan whose cardio is p.cardio "own" schedules the member's own sport, by the name they typed
+   (p.otherSport, plain text, 30 characters), on the cardio days, with lifting and rest planned around it. */
+const ownSport = p => p && p.goal === "everyday" && p.cardio === "own" ? String(p.otherSport || "").replace(/[<>"`\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 30) : "";
 const cardioPins = p => Array.isArray(p.cardioDays) ? [...new Set(p.cardioDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b) : [];
+/* Drills for your sport (Dec 7, 2026; Matthew: "the soccer players and anything else should get like drills or stuff in their plan, im
+   not the biggest soccer fan so dont base everything off of that but just in general"). The sport an own-sport member typed
+   (ownSport) maps to a family by keyword (sportFamily). Each family gives three things, all inside the week the plan already has:
+   1. practice days: a short warm-up, "Your <sport> practice or game", and an optional 10-15 min block of simple solo drills that
+      changes with the phase (Foundation, Build, Push); lighter weeks drop the extra block
+   2. one sport-support session a week (speed & agility, rounds, climber's strength...), in place of the last of their sport sessions:
+      same day, same minutes. Only when the week has 2 or more sport sessions, so nobody loses their only one
+   3. lift days tilted toward the sport: one or two exercises swapped for ones in EX_GROUPS (so the swap sheet still offers
+      alternatives), with a line in the why
+   Conservative by design: full recovery between sprints, no max sprints or deep jumps for beginners (p.fitLevel "new" or
+   liftExp "New"), no fingerboard for climbers. Unknown sports get a general athletic version. Members' check-offs are keyed by day
+   and slot, and every session stays on the day and slot it had, so existing plans keep their shape (PLAN_V unchanged). */
+const SPORT_FAM = [
+  ["field", /\b(soccer|futsal|football|footy|rugby|lacrosse|field hockey|hurling|camogie|gaelic|gaa|ultimate|frisbee|aussie rules|afl|australian rules)\b/],
+  ["court", /\b(basketball|bball|hoops|tennis|pickleball|padel|volleyball|badminton|squash|racquetball|racketball|table tennis|ping pong|netball|handball|dodgeball)\b/],
+  ["ice", /\b(ice hockey|hockey|ringette|bandy)\b/],
+  ["combat", /\b(boxing|boxer|mma|bjj|jiu ?-?jitsu|ju ?-?jitsu|jujitsu|wrestling|wrestler|judo|karate|muay thai|kick ?boxing|taekwondo|tae kwon do|krav maga|grappling|sambo|martial arts?|kung fu|capoeira|sparring)\b/],
+  ["climb", /\b(climb|climbing|climber|bouldering|boulder)\b/],
+  ["func", /\b(crossfit|cross fit|f45|orangetheory|orange theory|otf|boot ?camp|hiit|barry'?s|functional fitness|kettlebells?|group fitness|body ?pump|les mills)\b/],
+  ["mind", /\b(yoga|pilates|reformer|barre|tai chi|stretching|mobility)\b/],
+  ["dance", /\b(dance|dancing|dancer|zumba|ballet|hip ?hop|salsa|ballroom|cheer|cheerleading|tango|bachata)\b/],
+  ["snow", /\b(ski|skis|skiing|snowboard|snowboarding|skate|skating|skater|rollerblading|inline skating)\b/],
+  ["paddle", /\b(rowing|row|rower|crew|kayak|kayaking|canoe|canoeing|paddle|paddling|paddleboard|paddleboarding|sup|dragon ?boat|surf|surfing)\b/],
+  ["golf", /\b(golf|golfing|disc golf)\b/],
+  ["hike", /\b(hike|hikes|hiking|ruck|rucking|backpacking|trek|trekking|mountaineering|walking)\b/]
+];
+const SPORT_FAMS = ["field", "court", "ice", "combat", "climb", "func", "mind", "dance", "snow", "paddle", "golf", "hike", "general"];
+const sportFamily = name => { const t = String(name || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " "); const f = SPORT_FAM.find(([, re]) => re.test(t)); return f ? f[0] : "general"; };
+const FOOT_RE = /\b(soccer|futsal)\b/, GRAPPLE_RE = /\b(bjj|jiu ?-?jitsu|ju ?-?jitsu|jujitsu|wrestling|wrestler|judo|grappling|sambo)\b/;
+/* practice-day text per family: [warm-up, practice label, [Base A, Base B], [Build A, Build B], [Push A, Push B], why] */
+const PRACTICE = {
+  field: ["Warm-up 10 min: easy jog, leg swings, skips, side shuffles and 3 build-ups", "practice or game",
+    [["Ball mastery: toe taps, sole rolls, inside-outside touches, 30 s each, both feet", "Ball skills: 5 min of the basic catch, pass or stick work for your sport, both sides"], "Wall passing: pass against a wall and control it, 50 with each foot or hand"],
+    [["First touch: pass against a wall, take it across your body with one touch, 3 × 3 min", "Catch on the move: pass to a wall, move, receive, 3 × 3 min"], "Change of direction: 4 cones 5 m apart, weave and cut at each, 6 goes, walk back"],
+    [["One-touch wall passes with both feet, 3 × 2 min, then 5 finishes at a target", "Game-speed skill work: 3 × 2 min of your main skill at full focus, 1 min rest"], "Reactive cuts: 6 × 10 m, change direction on a cue (a clap or a phone timer), walk back"],
+    "Your practice or game is the main event. A proper warm-up gets your legs ready to sprint and change direction, and the solo drills sharpen your touch on days you train alone."],
+  court: ["Warm-up 8–10 min: easy movement, leg swings, side shuffles, a few split steps and quick starts", "practice or game",
+    ["Footwork: a ladder or a line on the floor, quick in-and-outs and side steps, 4 × 30 s", "Skill reps: your basic touch on your own (form shooting close in, or hitting against a wall), 8 min, slow and clean"],
+    ["Split step and first step: 8 × split step, then 2 quick steps left or right, walk back", "Lateral shuffles: 6 × 5 m out and back, stay low, chest up"],
+    ["Reactive footwork: 8 × split step, go on a cue (a clap or a timer), recover to the middle", "Skill on tired legs: 30 s shuffles, then 1 min of skill reps, 4 rounds"],
+    "Your games and practices are the main event. Quick feet, a sharp split step and clean landings are what the drills build."],
+  ice: ["Warm-up off the ice 8–10 min: easy cardio, leg swings, hip openers, lateral lunges", "practice or game",
+    ["Stickhandling: a ball and your stick on a smooth floor, 4 × 1 min, eyes up", "Single-leg balance: 3 × 30 s each leg, knee bent like your skating stance"],
+    ["Skater hops: 3 × 6 each side, stick each landing", "Stickhandling through cones or shoes, 4 × 1 min"],
+    ["Quick hands: 6 × 20 s stickhandling as fast as you stay clean, 40 s rest", "Lateral bounds: 3 × 5 each side, push off strong, land soft"],
+    "Your ice time is the main event. Off the ice, balance and side-to-side power carry straight into your stride."],
+  combat: ["Warm-up 8–10 min: skipping rope or bouncing on your toes, arm circles, hip openers, light shadowboxing", "class or session",
+    ["Shadowboxing: 3 × 2 min, slow and sharp, jab and cross, back to guard every time", "Footwork: 3 × 2 min stepping in, out and to the sides, always in stance"],
+    ["Technique rounds: 3 × 3 min of jab-cross combinations, add a slip after each", "Footwork angles: 3 × 2 min, step off the line after every combination"],
+    ["Shadow rounds at pace: 4 × 3 min, 1 min rest, crisp, not wild", "Defense rounds: 3 × 2 min, slip, roll and counter"],
+    "Your classes are the main event. Solo technique rounds build clean habits that hold up when you're tired."],
+  grapple: ["Warm-up 8–10 min: easy cardio, neck and shoulder circles, hip escapes (shrimps), bridges", "class or rolling",
+    ["Solo movement: shrimps, bridges and technical stand-ups, 3 × 1 min each", "Sprawls and level changes: 3 × 8, controlled"],
+    ["Solo drill rounds: 4 × 2 min of shrimps, sit-outs and sprawls", "Grip: dead hang from a bar, 3 × 20–30 s"],
+    ["Flow rounds: 4 × 2 min of your solo movements at match pace, 1 min rest", "Hip escapes and stand-ups: 3 × 1 min, smooth and quick"],
+    "Your classes are the main event. Solo movement drills build clean habits that hold up when you're tired."],
+  climb: ["Warm-up 10 min: easy cardio, arm circles, band pull-aparts, then a few climbs well below your limit", "session",
+    ["Quiet feet: climb 4 easy routes or problems placing each foot without a sound", "Down-climbing: climb down 3 easy ones, slow and controlled"],
+    ["Route reading: look through each climb before you start, then climb it without stopping", "Easy laps: 3 × 3 min on easy terrain, stay relaxed"],
+    ["Work your project in pieces, rest 3 min between goes", "4 easy problems back to back, 4 rounds, rest 4 min"],
+    "Climbing is the main event. Quiet feet and easy volume build skill without overloading your fingers."],
+  func: ["Warm-up 5–10 min before class: easy row or bike, then hips, ankles and shoulders", "class or workout",
+    ["Movement quality: 3 × 5 slow air squats with a pause, 3 × 5 slow push-ups", "Mobility: ankles, hips and upper back, 2 min each"],
+    ["Skill practice at a light weight: 10 min on a lift or gymnastics move you want to clean up", "Mobility: ankles, hips and upper back, 2 min each"],
+    ["Pacing practice: 3 × 3 min at a pace you could hold for 20 min, 1 min rest", "Mobility: ankles, hips and upper back, 2 min each"],
+    "Your class is the main event. A real warm-up and a little skill work keep you moving well as the intensity climbs."],
+  mind: ["Arrive a few minutes early: 5 min of easy movement (cat-cow, hip circles, slow squats)", "class or session",
+    ["Breathing: 3 min of slow nasal breathing with a slow exhale", "Balance: single-leg stand, 3 × 30 s each side"],
+    ["Hold practice: 3 × 30 s of the pose or position you find toughest", "Balance with your eyes closed, 3 × 20 s each side"],
+    ["Flow: a 10 min sequence you know, smooth and continuous", "Core control: 3 × 8 slow dead bugs each side"],
+    "Your class is the main event. A short focus block builds the balance and control you use in it."],
+  dance: ["Warm-up 8–10 min: easy movement, ankle circles, calf raises, leg swings, a few small jumps", "class, rehearsal or session",
+    ["Ankles: 2 × 15 slow single-leg calf raises each side", "Balance: relevé or single-leg hold, 3 × 30 s each side"],
+    ["Turns and spotting: 5 min practising your turns slowly", "Landings: 3 × 5 small jumps, land soft and quiet"],
+    ["Stamina: dance your routine twice through at full energy, rest 2 min", "Jump and stick: 3 × 5, then 2 × 30 s quick feet"],
+    "Dancing is the main event. Strong ankles and soft landings keep your feet and knees happy as the hours add up."],
+  snow: ["Warm-up 8–10 min: easy movement, leg swings, hip circles, 10 bodyweight squats", "session",
+    ["Single-leg balance: 3 × 30 s each leg, knee soft", "Wall sit: 3 × 30 s"],
+    ["Skater hops: 3 × 6 each side, stick each landing", "Balance on a pillow or folded towel, 3 × 30 s each leg"],
+    ["Side-to-side hops over a line, 4 × 20 s, 40 s rest", "Wall sit: 3 × 45 s"],
+    "Your time out there is the main event. Leg stamina and balance let you stay sharp to the end of the day."],
+  paddle: ["Warm-up 8–10 min: easy paddling or rowing machine, arm circles, band pull-aparts, trunk rotations", "session",
+    ["Technique: 5 min of slow, full strokes, power from your legs and trunk", "Mobility: hips, upper back and hamstrings, 2 min each"],
+    ["Rate steps: 3 × 3 min, a little quicker each one, stay smooth", "Mobility: hips, upper back and hamstrings, 2 min each"],
+    ["Starts: 6 × 10 quick strokes from still, full rest", "Steady 10 min at the pace you would race"],
+    "Time on the water is the main event. Smooth technique and a strong trunk carry you further for the same effort."],
+  golf: ["Warm-up 8–10 min: arm circles, trunk turns, hip openers, then easy half swings", "round or range session",
+    ["Putting: 10 putts from 3 ft, then 10 from 6 ft", "Rotation: 2 × 8 open books each side"],
+    ["Short game: 10 chips to a target, then 10 pitches", "Balance: 3 × 30 s single-leg stand each side, in your golf posture"],
+    ["Pressure putts: make 5 in a row from 4 ft before you leave", "Rhythm: 10 slow-motion swings, hold the finish 3 s"],
+    "Golf is the main event. Turning freely and staying balanced through the swing is what the extra work builds."],
+  hike: ["Warm-up 5–10 min: easy walking, ankle circles, leg swings", "outing",
+    ["Step-ups on a stair: 2 × 10 each leg", "Ankles: 2 × 15 calf raises, slow on the way down"],
+    ["Stairs: 10 min up and down steadily, a light pack if you like", "Slow step-downs: 3 × 8 each leg"],
+    ["Stairs with your pack: 15 min steady", "Slow step-downs: 3 × 10 each leg"],
+    "Time on your feet is the main event. Strong calves and slow step-downs make the downhills easier on your knees."],
+  general: ["Warm-up 5–10 min: easy movement, then a few stretches for what you'll use most", "session, whatever the class or workout is",
+    ["Balance: single-leg stand, 3 × 30 s each side", "Mobility: hips, ankles and upper back, 2 min each"],
+    ["Quick feet: 4 × 20 s side to side, 40 s rest", "Core: 3 × 30 s side plank each side"],
+    ["Skill practice: 10 min on the part of your sport you want to get better at", "Quick feet: 4 × 20 s side to side, 40 s rest"],
+    "Doing what you enjoy keeps you consistent. Your lifting and rest days are planned around it."]
+};
+const famKey = (fam, sport) => fam === "combat" && GRAPPLE_RE.test(String(sport).toLowerCase()) ? "grapple" : fam;
+function practiceSteps(fam, sport, ph, light, newbie, k){
+  const P = PRACTICE[famKey(fam, sport)] || PRACTICE.general, sp = sport ? sport : "own";
+  const set = P[ph === "Peak" ? 4 : ph === "Build" ? 3 : 2], pick = d => Array.isArray(d) ? d[fam === "field" && FOOT_RE.test(String(sport).toLowerCase()) ? 0 : 1] : d;
+  const JUMPY = /Skater hops|Lateral bounds|Side-to-side hops|Jump and stick/;   // beginners get the other drill (or a Foundation one)
+  let drill = pick(set[k % 2]); if (newbie && JUMPY.test(drill)){ drill = pick(set[(k + 1) % 2]); if (JUMPY.test(drill)) drill = pick(P[2][k % 2]); }
+  const steps = [P[0], "Your " + sp + " " + P[1]];
+  if (light) steps.push("Lighter week: an easier session or a shorter one, and skip the extra drills");
+  else steps.push("Optional, " + (newbie ? "10 min" : "10–15 min") + " on your own: " + drill, "Go by feel. Keep at least one session a week a little easier");
+  return {steps, why: P[5]};
+}
+/* the weekly sport-support session: [title, steps, why] for the family at this phase. n(b, bu, pk) picks a number by phase
+   (lighter weeks use the Foundation number); beginners get fewer reps and no all-out efforts. */
+/* the short name the Plan day label and the session chip show for a support session (in place of the cardio type's "Circuit") */
+const SUPPORT_LABEL = {"Speed & agility": "Speed & agility", "Rounds conditioning": "Rounds", "Climber's strength": "Climber's strength", "Easy cardio + mobility": "Easy cardio + mobility",
+  "Strength & cardio balance": "Strength & cardio", "Jumps, ankles & stamina": "Jumps & ankles", "Legs & balance": "Legs & balance", "Paddler's engine & trunk": "Paddler's engine",
+  "Rotation & mobility": "Rotation & mobility", "Hill legs": "Hill legs", "Athletic base": "Athletic base"};
+function supportSession(fam, sport, ph, light, newbie){
+  const n = (b, bu, pk) => light || ph === "Base" ? b : ph === "Build" ? bu : pk, nb = (x, y) => newbie ? y : x;
+  const cool = "Cool down: easy walk, then stretch hips, hamstrings and calves", lt = light ? ["Lighter week: keep every rep smooth"] : [];
+  const f = famKey(fam, sport);
+  if (f === "field" || f === "court" || f === "ice"){
+    const sprint = newbie ? n(4, 5, 6) + " × 15 m build-ups to about 80%, walk back" : ph === "Base" || light ? n(6, 6, 6) + " × 20 m build-ups to about 90%, walk back" : n(6, 6, 8) + " × 20 m sprints, fast and relaxed (effort 7–8 of 10), walk back for full recovery";
+    const cod = f === "field" ? (newbie ? "Change of direction: 4 × 5-10-5 shuttle at a steady speed, walk 60 s between" : "Change of direction: " + n(4, 6, 6) + " × 5-10-5 shuttle, walk 60 s between")
+      : f === "court" ? "Lateral: " + nb(n(4, 6, 8), 4) + " × shuffle 5 m and back, then 5 m forward, walk back"
+      : "Crossover steps: " + nb(n(4, 6, 6), 4) + " × 5 m each way, then 10 m forward, walk back";
+    const plyo = newbie || light || ph === "Base" ? "Landings: 3 × 5 low pogo hops, then 3 × 5 squat jumps, stick each landing"
+      : f === "ice" ? "Skater bounds: 3 × " + n(5, 5, 6) + " each side, stick each landing"
+      : ph === "Build" ? (f === "court" ? "Plyo: 3 × 5 split step into a lateral jump each side, stick the landing" : "Plyo: 3 × 5 lateral bounds each side, stick the landing")
+      : "Plyo: 3 × 4 tuck jumps or box jumps, full rest";
+    return ["Speed & agility", ["Warm-up 10 min: easy jog, leg swings, skips, side shuffles", "Footwork 5 min: quick feet on a ladder or a line, in-and-outs and side steps", sprint, cod, plyo, ...lt, cool],
+      "Short sprints with full rest, quick changes of direction and clean landings build the speed your games need. Full rest keeps every rep sharp."];
+  }
+  if (f === "combat" || f === "grapple"){
+    const move = f === "grapple" ? "shrimps, sprawls, bear crawls and technical stand-ups" : "shadowboxing, or skipping rope";
+    const rounds = newbie ? n(3, 4, 4) + " × 2 min rounds, 1 min rest: steady " + move
+      : ph === "Base" || light ? n(4, 5, 6) + " × 3 min rounds, 1 min rest: steady " + move
+      : ph === "Build" ? n(4, 5, 6) + " × 3 min rounds, 1 min rest: 2 min steady, then 1 min fast (effort 7–8 of 10). " + move.replace(/^./, c => c.toUpperCase())
+      : n(4, 5, 6) + " × 3 min rounds, 1 min rest: a 10 s burst at the top of every minute (effort 7–8 of 10), steady between. " + move.replace(/^./, c => c.toUpperCase());
+    return ["Rounds conditioning", ["Warm-up 8 min: skipping rope or bouncing on your toes, arm circles, hip openers", rounds,
+      "Core: 3 × 20 s hollow hold, then 3 × 8 dead bugs each side", "Neck: 2 × 10 s gentle holds, pushing your head into your hand front, back and each side", ...lt, "Cool down: easy walk, stretch shoulders and hips"],
+      "Your sport comes in rounds. Training in rounds with short rests builds the kind of stamina it uses, and a strong trunk and neck help you take contact."];
+  }
+  if (f === "climb") return ["Climber's strength", ["Warm-up 5 min: easy cardio, arm circles, band pull-aparts",
+      "Push to balance your pulling: push-ups 3 × " + nb(n(8, 10, 12), 8) + (newbie ? " (on your knees is fine)" : ""), "Shoulders: band external rotations 3 × 12 each side, then face pulls or band pull-aparts 3 × 15",
+      "Wrists: reverse wrist curls with a light weight, 2 × 15", newbie ? "Core: dead bugs 3 × 8 each side" : "Core: hanging knee raises 3 × " + n(6, 8, 8) + " (or dead bugs 3 × 8 each side)",
+      ...(newbie ? ["No fingerboard for now: climbing itself is plenty of finger training at first"] : []), ...lt, "Easy cardio " + n(15, 20, 20) + " min to finish: bike, rower or a brisk walk"],
+    "Climbing is almost all pulling. Pushing and shoulder work keep things balanced, which is kinder to your shoulders and elbows."];
+  if (f === "func") return ["Easy cardio + mobility", ["Easy cardio " + n(20, 25, 30) + " min: bike, rower or a brisk walk, you can talk in sentences", "Mobility 10 min: ankles, hips, upper back and shoulders",
+      "Core: 3 × 30 s side plank each side, 3 × 8 dead bugs each side", ...lt, "Cool down: easy stretch"],
+    "Your classes already bring the intensity. One easy session builds the aerobic base that helps you recover between rounds and between classes."];
+  if (f === "mind") return ["Strength & cardio balance", ["Warm-up 5 min: easy movement", "Easy cardio " + n(20, 20, 25) + " min: brisk walk, bike or rower, you can talk in sentences",
+      "Pull and carry: band or dumbbell row 3 × 12, then farmer's carry 3 × 30 m", "Balance: single-leg stand 3 × 30 s each side, eyes on a fixed point", ...lt, "Cool down: easy stretch"],
+    "Yoga and Pilates build mobility and control. This adds steady cardio, pulling and carrying to round you out."];
+  if (f === "dance") return ["Jumps, ankles & stamina", ["Warm-up 5 min: easy movement, ankle circles", "Ankles: 3 × " + nb(15, 10) + " single-leg calf raises each side, slow on the way down",
+      newbie ? "Landings: 3 × 5 small pogo hops, quiet landings" : "Landings: 3 × 5 pogo hops, then 3 × 5 jump and stick, quiet landings", "Balance: 3 × 30 s single-leg stand each side (eyes closed to make it harder)",
+      "Stamina: " + n(15, 20, 20) + " min of steady cardio or nonstop dancing at a pace you can talk at", ...lt, "Cool down: easy stretch, calves and hips"],
+    "Strong ankles, soft landings and steady stamina help you dance for hours with less wear on your feet and knees."];
+  if (f === "snow") return ["Legs & balance", ["Warm-up 5 min: easy cardio", "Wall sit: 3 × " + nb(n(30, 45, 60), 30) + " s", "Lateral lunges: 3 × 8 each side",
+      "Single-leg balance: 3 × 30 s each leg, then again on a folded towel", ...(newbie ? [] : ["Skater hops: 3 × " + n(5, 6, 8) + " each side, stick each landing"]),
+      "Easy cardio " + n(15, 20, 20) + " min: a bike is ideal", ...lt, "Cool down: easy stretch, thighs and hips"],
+    "Skiing, boarding and skating ask your thighs to hold a bent-knee position for minutes at a time. Wall sits, side lunges and balance work train exactly that."];
+  if (f === "paddle") return ["Paddler's engine & trunk", ["Easy cardio " + n(20, 25, 30) + " min: rowing machine, bike or paddling, you can talk in sentences",
+      "Trunk: Pallof press 3 × 10 each side, side plank 3 × 30 s each side", "Shoulders: band external rotations 3 × 12, face pulls 3 × 15", ...lt, "Mobility 5 min: hips, hamstrings and upper back"],
+    "A strong trunk and healthy shoulders turn more of each stroke into speed, and steady cardio builds the engine behind it."];
+  if (f === "golf") return ["Rotation & mobility", ["Warm-up 5 min: easy movement", "Upper back: 2 × 8 open books each side", "Hips: 2 × 8 90/90 switches",
+      "Rotation: Pallof press 3 × 10 each side, then band woodchops 3 × 10 each side", "Balance: 3 × 30 s single-leg stand each side", ...lt, "Brisk walk " + n(15, 20, 20) + " min"],
+    "A free-turning upper back, mobile hips and a steady base are what a repeatable swing is built on."];
+  if (f === "hike") return ["Hill legs", ["Warm-up 5 min: easy walking", "Step-ups: 3 × " + nb(n(8, 10, 12), 8) + " each leg, add a pack as it gets easy", "Slow step-downs: 3 × 8 each leg",
+      "Calf raises: 3 × 15, slow on the way down", ...lt, "Stairs or an incline walk: " + n(15, 20, 25) + " min, steady"],
+    "Uphills need strong legs and lungs, downhills need control. Step-ups, step-downs and incline walking train both."];
+  return ["Athletic base", ["Warm-up 5 min: easy movement", "Quick feet: 4 × 20 s side to side, 40 s rest", "Easy cardio " + n(20, 25, 25) + " min: bike, rower or a brisk walk",
+      "Core: 3 × 30 s side plank each side, 3 × 8 dead bugs each side", ...lt, "Mobility 5 min: hips, ankles and upper back"],
+    "Quick feet, steady cardio and a strong trunk carry over to almost any sport."];
+}
+/* lift days tilted toward the sport: [exercise at the start of a step, replacement, beginner replacement (null = leave it)], at most 2 a
+   session, and only where the replacement isn't already in it. Replacements are names in EX_GROUPS, so the swap sheet still works. */
+const LIFT_BIAS = {
+  field: [[/^Romanian deadlift/, ph => "Nordic hamstring curl 3 × " + (ph === "Peak" ? 5 : ph === "Build" ? 4 : 3) + ", lower slowly", null], [/^Goblet squat/, "Bulgarian split squat 3 × 8 / leg", "Split squat 3 × 8 / leg"],
+    [/^(Plank|Side plank)\b/, "Copenhagen plank 3 × 15 s / side", "Short-lever Copenhagen plank 3 × 15 s / side"], [/^Glute bridge/, "Single-leg glute bridge 3 × 8 / leg", "Single-leg glute bridge 3 × 8 / leg"]],
+  court: [[/^Calf raise/, "Single-leg calf raise 3 × 12 / leg", "Single-leg calf raise 3 × 10 / leg"], [/^(Walking|Reverse) lunge/, "Lateral lunge 3 × 8 / side", "Lateral lunge 3 × 8 / side"],
+    [/^(Curls \+ triceps|Arms superset)/, "Face pull 3 × 15", "Face pull 3 × 15"], [/^Glute bridge/, "Single-leg glute bridge 3 × 8 / leg", "Single-leg glute bridge 3 × 8 / leg"]],
+  ice: [[/^(Walking|Reverse) lunge/, "Lateral lunge 3 × 8 / side", "Lateral lunge 3 × 8 / side"], [/^(Plank|Side plank)\b/, "Copenhagen plank 3 × 15 s / side", "Short-lever Copenhagen plank 3 × 15 s / side"]],
+  combat: [[/^(Curls \+ triceps|Arms superset)/, "Farmer's carry 3 × 30 m", "Farmer's carry 3 × 30 m"], [/^Plank\b/, "Pallof press 3 × 10 / side", "Pallof press 3 × 10 / side"]],
+  climb: [[/^Pull-ups/, "Dips 3 × 8", null], [/^(Curls \+ triceps|Arms superset)/, "Face pull 3 × 15", "Face pull 3 × 15"], [/^Lat pulldown or band row/, "Face pull 3 × 15", "Face pull 3 × 15"]],
+  dance: [[/^Calf raise/, "Single-leg calf raise 3 × 12 / leg", "Single-leg calf raise 3 × 10 / leg"], [/^Glute bridge/, "Single-leg glute bridge 3 × 8 / leg", "Single-leg glute bridge 3 × 8 / leg"]],
+  snow: [[/^(Walking|Reverse) lunge/, "Lateral lunge 3 × 8 / side", "Lateral lunge 3 × 8 / side"], [/^Glute bridge/, "Single-leg glute bridge 3 × 8 / leg", "Single-leg glute bridge 3 × 8 / leg"]],
+  paddle: [[/^(Curls \+ triceps|Arms superset)/, "Face pull 3 × 15", "Face pull 3 × 15"], [/^Plank\b/, "Pallof press 3 × 10 / side", "Pallof press 3 × 10 / side"]],
+  golf: [[/^Plank\b/, "Pallof press 3 × 10 / side", "Pallof press 3 × 10 / side"], [/^(Walking|Reverse) lunge/, "Lateral lunge 3 × 8 / side", "Lateral lunge 3 × 8 / side"]],
+  hike: [[/^(Walking|Reverse) lunge/, "Step-ups 3 × 8 / leg", "Step-ups 3 × 8 / leg"], [/^(Curls \+ triceps|Arms superset)/, "Farmer's carry 3 × 30 m", "Farmer's carry 3 × 30 m"]]
+};
+const LIFT_FOCUS = {field: "single-leg work, hamstrings and the inner thigh", court: "calves, side-to-side legs and shoulder health", ice: "side-to-side legs and the inner thigh",
+  combat: "grip and a trunk that resists twisting", climb: "more pushing and shoulder work to balance all the pulling", dance: "single-leg strength and calves",
+  snow: "side-to-side and single-leg strength", paddle: "shoulder health and a trunk that resists twisting", golf: "side-to-side legs and a trunk that resists twisting", hike: "step-ups and carries"};
+function liftBias(steps, fam, newbie, ph){
+  const rules = LIFT_BIAS[fam]; if (!rules) return {steps, n: 0};
+  const out = steps.slice(); let n = 0;
+  rules.forEach(([re, rep, nrep]) => {
+    if (n >= 2) return;
+    const r = newbie ? nrep : rep; if (!r) return;
+    const txt = typeof r === "function" ? r(ph) : r, name = txt.split(/ \d/)[0];
+    if (out.some(x => x.indexOf(name) === 0)) return;
+    const i = out.findIndex(x => re.test(x)); if (i < 0) return;
+    out[i] = txt; n++;
+  });
+  return {steps: out, n};
+}
 function buildMulti(p, today){
   const goal = p.goal, R = RACES[goal], kind = R.kind, fit = fitnessFrom(p), P = {...fit.pace};
   P.G = P.T;
@@ -360,6 +596,7 @@ function buildMulti(p, today){
     const wk = Array.from({length: 7}, (_, d) => ({date: addDays(ws, d), sessions: []}));
     const raceIdx = raceDate && raceDate >= ws && raceDate <= addDays(ws, 6) ? dow(raceDate) : null;
     const mins = H * 60, list = [];
+    let drills = null;   // own-sport plans (Dec 7): which practice sessions could become the week's sport-support session
     const runEasy = (mi, title, why) => ({type:"easy", title:(title || "Easy run") + " · " + mi + " mi", mi, k:"E", min: runMin(mi), steps:[["Easy, you should be able to talk", mi, "E"]], why: why || "Easy running builds your engine without adding much fatigue."});
     const runQual = () => {
       const t = ph === "Base" ? null : Math.max(2, Math.min(5, Math.round(mins / 60 * .4)));
@@ -430,13 +667,19 @@ function buildMulti(p, today){
       const nL = own ? ownL : Math.max(1, Math.min(days.length - 1, 4, Math.max(p.lifts === 0 ? 1 : 2, p.lifts || 0) + (bg === "gain" && days.length >= 5 ? 1 : 0)));
       const LK = newbie ? Array.from({length: Math.max(4, nL)}, (_, k) => k % 2 ? "easyB" : "easyA") : nL >= 4 ? Array.from({length: nL}, (_, k) => k % 2 ? "lower" : "upper") : nL === 3 ? ["full", "upper", "lower"] : ["full", "lower"];
       const liftMin = newbie ? 40 : 50;
-      for (let k = 0; k < nL; k++){ const L = LIFTS[LK[k]]; list.push({s: S("lift", L.title + (light ? " · light" : ""), liftMin, light ? L.steps.map(x => x.replace(/^(.*?)(\d) ×/, (m, a, n) => a + Math.max(2, n - 1) + " ×")) : L.steps,
-        bg === "gain" ? "Lifting is what turns extra food into muscle instead of fat. Add a little weight or a rep each week." : bg === "lose" ? "Lifting keeps your muscle while you lose fat, so the weight that comes off is the right kind." : "Strength keeps you capable, protects your joints and raises the calories you burn at rest."), hard: !newbie && k === 0}); }
+      // own sport (Dec 7): the lift days lean toward what the sport needs (liftBias), with a line saying so
+      const mine0 = ownSport(p), fam = cardio === "own" ? sportFamily(mine0) : null;
+      if (fam) drills = {fam, sport: mine0, newbie, light, ph, first: null, cands: []};
+      for (let k = 0; k < nL; k++){ const L = LIFTS[LK[k]], B = fam ? liftBias(L.steps, fam, newbie, ph) : {steps: L.steps, n: 0};
+        const why0 = bg === "gain" ? "Lifting is what turns extra food into muscle instead of fat. Add a little weight or a rep each week." : bg === "lose" ? "Lifting keeps your muscle while you lose fat, so the weight that comes off is the right kind." : "Strength keeps you capable, protects your joints and raises the calories you burn at rest.";
+        list.push({s: S("lift", L.title + (light ? " · light" : ""), liftMin, light ? B.steps.map(x => x.replace(/^(.*?)(\d) ×/, (m, a, n) => a + Math.max(2, n - 1) + " ×")) : B.steps,
+        B.n ? why0 + " Tilted for " + (mine0 || "your sport") + ": " + LIFT_FOCUS[fam] + "." : why0, B.n ? {focus: fam} : null), hard: !newbie && k === 0}); }
       // picked cardio days: one cardio session on each of them, no more, no fewer (the weekly cardio minutes stay the same)
       const cPick = cardioPins(p).filter(d => days.includes(d)).length;
       const nC = own ? cPick : cPick || Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
-      const mods = cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
-      const circuit = bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
+      const mine = ownSport(p) || (cardio === "own" ? "Your sport" : "");
+      const mods = mine ? ["own"] : cardio === "mix" ? ["walk", "bike", "run"] : [cardio];
+      const circuit = !mine && bg !== "gain" && nC >= 2 && ph !== "Base" && !light;
       // keep my running mileage: the cardio is runs that add up to the miles picked (80% in a lighter week), one longer run
       // on the long day and the rest easy, with strides on one. More runs than cardio days share a lifting day, so none gets too long.
       const keepMi = own && !cPick ? 0 : keepMiOf(p);
@@ -455,9 +698,15 @@ function buildMulti(p, today){
         }
         let m = Math.round(cMins / nC * (isLong && nC > 1 ? 1.35 : nC > 1 ? .85 : 1));
         m = Math.max(20, Math.min(isLong ? 120 : 60, m));
+        // "Long" only when the session really is long (Dec 7: a lone 20 min walk, or 25 min next to a 20 min one, was a "Long walk"):
+        // 30 min or more as the longer of several cardio sessions, an hour or more when it's the week's only one
+        const lng = isLong && m >= (nC > 1 ? 30 : 60);
         let ss;
-        if (mode === "walk") ss = S("walk", (isLong ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [isLong ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
-        else if (mode === "bike") ss = S("bike", (isLong ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", isLong ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
+        if (mode === "own"){ const om = Math.max(45, Math.min(75, m));
+          const pr = practiceSteps(fam, mine0, ph, light, newbie, k); ss = S("cardio", mine + " · " + hm(om), om, pr.steps, pr.why, {drill: "practice", fam, label: "Your sport"});
+          if (drills){ if (k === 0) drills.first = ss; else drills.cands.push(ss); } }
+        else if (mode === "walk") ss = S("walk", (lng ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [lng ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
+        else if (mode === "bike") ss = S("bike", (lng ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", lng ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
         else if (lvl === "regular"){ const mi = half(Math.max(2, Math.min(isLong ? 8 : 5, m * 60 / easyPace))); ss = {...runEasy(mi, isLong ? "Long easy run" : "Easy run", "Easy running builds your engine. Keep it conversational."), ...(isLong ? {long: true} : {})}; }
         else { const wk_ = Math.min(8, 1 + Math.floor(i / 2)), run = Math.min(5, Math.max(1, Math.round(wk_ * .6))), walk = Math.max(1, 3 - Math.floor(wk_ / 3)), rounds = Math.max(4, Math.round((m - 10) / (run + walk)));
           ss = {type: "easy", title: "Walk-run · " + hm(m), mi: 0, k: "E", min: m, steps: [["Warm up: 5 min brisk walk", null, null], [rounds + " × (run " + run + " min easy, walk " + walk + " min)", null, null], ["Cool down: 5 min walk", null, null]], why: "Short runs with walking breaks build up your running safely. The runs get longer every couple of weeks.", ...(isLong ? {long: true} : {})}; }
@@ -526,6 +775,14 @@ function buildMulti(p, today){
         if (li > -1 && o != null && o > -1){ const oi = wk[o].sessions.findIndex(s => s.type === "lift" && !legs(s)), t = wk[eve].sessions[li]; wk[eve].sessions[li] = wk[o].sessions[oi]; wk[o].sessions[oi] = t; }
       }
     }
+    // own sport with 2+ sessions a week: one practice session (not the first, longer one) becomes the sport-support session, in the same
+    // slot with the same minutes. It takes the one furthest from the main session, so sprints or rounds don't sit next to the game.
+    if (drills && drills.cands.length){
+      const at = s => wk.findIndex(d => d.sessions.includes(s)), d0 = drills.first ? at(drills.first) : -1;
+      const c = drills.cands.filter(s => at(s) > -1).sort((a, b) => (d0 < 0 ? 0 : gap(at(b), d0) - gap(at(a), d0)) || at(a) - at(b))[0];
+      if (c){ const [t, st, why] = supportSession(drills.fam, drills.sport, drills.ph, drills.light, drills.newbie), d = wk[at(c)], j = d.sessions.indexOf(c);
+        d.sessions[j] = S("cardio", t + " · " + hm(c.min), c.min, st, why, {drill: "support", fam: drills.fam, label: SUPPORT_LABEL[t] || t}); }
+    }
     const totMin = wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.min || 0), 0), 0);
     weeks.push({n: i + 1, start: ws, phase: kind === "fit" ? phase.replace("Base", "Foundation").replace("Peak", "Push") : phase, miles: half(wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), hours: Math.round(totMin / 6) / 10, days: wk});
   }
@@ -570,6 +827,13 @@ function sleepOutlier(dev, date){
    does"). Input: today's Garmin daily summary so far (high-stress seconds, average, Garmin's own qualifier), the member's
    usual average stress (median of earlier days, or null) and today's readiness level (0 good .. 2 low). At most one
    nudge a day is sent by the worker; this only says whether and what. */
+/* Has last night really come in? (Dec 6, Matthew: a morning push said "your readiness and sleep are in" while nothing had
+   synced.) True only when the member's own day row for that date holds last night's sleep (hours or a sleep score), from any
+   tracker (Garmin, Apple Health, Oura, WHOOP...): the same condition readiness() needs, so the app has a score to show.
+   HRV, steps or stress alone don't count. */
+function sleepLanded(dev, date){
+  const d = dev && dev[date]; return !!d && (d.sleep_h > 0 || d.sleep_score != null);
+}
 function stressNudge(t, usualAvg, readinessLevel){
   if (!t) return null;
   const high = (t.high_s || 0) / 60, avg = t.avg, q = String(t.qualifier || "").toLowerCase();
@@ -580,6 +844,28 @@ function stressNudge(t, usualAvg, readinessLevel){
     return {kind: "rest", title: "Big stress day", body: "Your watch shows a very stressful day and your readiness is low. Your body counts all stress the same, so today is a good day to rest: swap the run for an easy walk or take it off."};
   const mins = high >= 45 ? `about ${high >= 90 ? Math.round(high / 60 * 10) / 10 + " hours" : Math.round(high / 5) * 5 + " minutes"} of high stress so far today` : "a stressful stretch today";
   return {kind: "breathe", title: "Take a breath", body: `Your watch shows ${mins}. Take two minutes: breathe in for 4, out for 6, ten times.` + (veryHard ? " If it keeps up, make today's run easy." : "")};
+}
+/* Morning readiness push (Matthew, Dec 3: "more personality and personal ... something different for the client even if
+   the readiness isn't the same"). Tiers: primed, ready (hard days only), calm (good readiness but an easy or lift day: no push-hard words), go easier, recovery, off; three lines each. The pick moves one
+   step every day, offset per member, so nobody gets the same line two days running and members don't all get the same one.
+   The why is real data only: an unusual night (sleepOutlier) or the first watch note (devSignals). Never invent numbers. */
+const MORNING = {
+  primed: [["You're primed{,n}", "{s} today. Put some weight on the bar."], ["Big day energy", "Everything's lined up{,n}. Go have a day: {s}."], ["{n:You're} cooking", "Recovery's dialed in. {s} is on deck, so go after it."]],
+  ready: [["Green light{,n}", "You're recovered. {s} is on deck, so make it count."], ["Good to go{,n}", "Your body bounced back overnight. {s} today, as planned."], ["We're on{,n}", "Numbers look solid. {s} is the move. Stack another day."]],
+  easy: [["Easy does it{,n}", "{s} today, trimmed down. Cap the effort."], ["Dial it back{,n}", "Your body's still catching up. {s}: smooth, not hard."], ["Not a PR day", "Recovery's lagging{,n}. Do {s} lighter and don't dig a hole."]],
+  calm: [["Good to go{,n}", "You're recovered. {s} today, keep it smooth."], ["Feeling good{,n}", "Your body bounced back overnight. {s} today, easy does it."], ["All set{,n}", "Numbers look solid. {s} is on the plan. Enjoy it."]],
+  rest: [["Sit this one out{,n}", "Easy or rest today: walk, stretch, eat. We hit it tomorrow."], ["Recovery day{,n}", "Your body's asking for a break. Give it one. Tomorrow's better."], ["Couch is the workout", "Seriously{,n}, keep today easy or off. One rest day beats losing three."]],
+  off: [["Rest day{,n}", "Nothing on the plan today. Enjoy it, you earned it."], ["Day off{,n}", "Rest day on the plan. Walk, eat well, sleep early."], ["Recharge day{,n}", "No training today. Let it all soak in."]]
+};
+function morningPush(o){
+  const n = String(o.name || "").trim(), r = o.r, rest = !o.sessions || o.sessions === "Rest day";
+  const tier = r.level === 2 ? "rest" : rest ? "off" : r.level === 1 ? "easy" : !o.hard ? "calm" : r.score >= 85 ? "primed" : "ready";
+  let h = 0; for (const ch of String(o.seed || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const v = (Math.floor(Date.parse(o.date + "T12:00:00Z") / 864e5) + h) % 3;
+  const fill = x => x.replace("{,n}", n ? ", " + n : "").replace(/\{n:([^}]*)\}/, (m, d) => n ? n + ", you're" : d).replace("{s}", o.sessions || "");
+  const [t, b] = MORNING[tier][v], odd = o.odd, bad = x => /% below|bpm above|sleep score/.test(x), note = (r.watch || []).find(x => r.level ? bad(x) : !bad(x));
+  const why = odd ? `You slept ${odd.hours} h, ${Math.abs(odd.diff)} h ${odd.dir === "short" ? "under" : "over"} your usual.` : note ? note[0].toUpperCase() + note.slice(1) + "." : "";
+  return {title: fill(t) + " · " + r.score, body: (why ? why + " " : "") + fill(b), tier, v};
 }
 function readiness(c, sig){
   // no check-in yet: a first read from the watch alone (sleep, sleep score, HRV, resting HR); the check-in refines it
@@ -760,6 +1046,149 @@ function withExtraRep(steps){
   return steps.map(st => { if (done) return st; const m = /^(\d+) × /.exec(st[0]); if (!m) return st; done = true; return [st[0].replace(/^\d+/, String(+m[1] + 1))].concat(st.slice(1)); });
 }
 
+/* ---------- paces that keep up with fitness (Dec 2, Matthew: "Build it") ----------
+   Paces start from the profile (fitnessFrom: a recent race, a typed easy pace or a mileage guess). autoPaces replays
+   the last 8 weeks of runs, never before the day those answers were set (profile.fitAt, else built, else start), and
+   moves one number, the marathon-pace equivalent every pace is built from:
+   - a race or time trial (tagged race, the plan's race day or 5K time trial, or named race / time trial / parkrun) at
+     5K, 10K, half or marathon distance resets it right away: a faster result is taken whole, a slower one moves it half
+     way (at most 5%); more than 20% off the current estimate is treated as bad data
+   - plan workouts: rep pace against the pace the model gives that effort, weighted by how hard it felt
+   - easy and long runs: pace x heart rate against the member's own first runs in the window (so a wrong max HR cancels
+     out), or with no watch a typed effort (easy at a quick pace = fitter, hard at an easy pace = tired)
+   Training evidence lands once a week (Monday) and needs a workout or two qualifying easy runs. It moves paces at most
+   1.5% faster or 2% slower a week, and 8% from the last race or the profile; under 0.4% is left alone. Ignored:
+   treadmill, trail and hilly runs (over 50 ft/mi), walks and stop-start runs, impossible paces, the second copy of a run
+   synced from both Garmin and Strava. profile.autoPace === false keeps the profile's paces. Rule-based, no AI. */
+const AUTO_LOOK = 56, AUTO_UP = .015, AUTO_DOWN = .02, AUTO_MAX = .08, AUTO_MIN = .004, MAR_MI = 26.219;
+const AUTO_RACES = ["5k", "10k", "half", "marathon"];
+const paceSet = pM => fitnessFrom({prDist: "marathon", prSec: pM * MAR_MI});
+const isRunAct = a => !!a && a.type === "run" && a.mi > 0 && a.minutes > 0;
+const flatOk = a => !(a.elev_ft > 0 && a.elev_ft / a.mi > 50) && a.venue !== "treadmill" && a.tag !== "treadmill" && !/treadmill|indoor|virtual|trail/i.test((a.name || "") + " " + (a.sport || ""));
+const actRpe = a => a.rpe > 0 ? Math.round(a.rpe) : a.feel && FEEL_RPE[a.feel] ? FEEL_RPE[a.feel] : 0;
+const median = xs => { const s = xs.slice().sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+function dedupeRuns(acts){                        // one copy of a run synced from both Garmin and Strava (the Garmin one, as the server keeps)
+  const out = [];
+  for (const a of acts.filter(isRunAct).slice().sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : (x.source === "garmin" ? -1 : 1))){
+    if (out.some(b => b.date === a.date && Math.abs(b.mi - a.mi) <= .15 && Math.abs(b.minutes - a.minutes) <= 3)) continue;
+    out.push(a);
+  }
+  return out;
+}
+function lapsOf(a){ let l = a.laps; if (typeof l === "string"){ try { l = JSON.parse(l); } catch(e){ l = null; } } return Array.isArray(l) ? l.filter(x => Array.isArray(x) && x[0] > 0 && x[1] > 0) : []; }
+// a race or time trial: {key, d, t} at its official distance, or null
+function raceOf(a, s){
+  const named = a.tag === "race" || (s && s.type === "race" && !s.multi) || /\brace\b|time ?trial|parkrun|\bTT\b/i.test(a.name || "");
+  if (!named || !flatOk(a)) return null;
+  let key = AUTO_RACES.find(k => Math.abs(a.mi - RACES[k].mi) <= RACES[k].mi * .05), t = key ? runSecs(a) : 0;
+  if (!key && s && /time trial/i.test(s.title || "")){       // the plan's 5K time trial is recorded with its warm-up: find the 5K in the laps
+    key = "5k"; const L = lapsOf(a); let best = 0;
+    for (let i = 0; i < L.length; i++){ let d = 0, x = 0; for (let j = i; j < L.length; j++){ d += L[j][0] / 1609.34; x += L[j][1]; if (d >= 3.05 && d <= 3.3){ const tt = x * 3.107 / d; if (!best || tt < best) best = tt; } if (d > 3.3) break; } }
+    t = best || (a.work_pace > 0 ? a.work_pace * 3.107 : 0);
+  }
+  if (!key || !t) return null;
+  t = raceTime(t, RACES[key].mi);
+  return t ? {key, d: RACES[key].mi, t: Math.round(t)} : null;
+}
+function autoPaces(plan, acts, today){
+  const p = plan.profile || {}, P0 = plan.P0 || plan.P, pM0 = P0.M;
+  const anchor = [p.fitAt, p.built, p.start].find(x => /^\d{4}-\d{2}-\d{2}$/.test(x || "")) || addDays(today, -AUTO_LOOK);
+  const from = anchor > addDays(today, -AUTO_LOOK) ? anchor : addDays(today, -AUTO_LOOK);
+  const out = {on: true, pM0, pM: pM0, from, changes: [], used: {race: 0, workout: 0, easy: 0}, skipped: 0};
+  const runs = dedupeRuns((acts || []).filter(a => a.date >= from && a.date <= today));
+  if (!runs.length || !(pM0 > 0)) return out;
+  const Pplan = plan.P; plan.P = P0;               // match runs to sessions against the plan as built (dayMatches reads plan.P)
+  const matchCache = {}, matched = new Map();
+  for (const a of runs){
+    const m = matchCache[a.date] || (matchCache[a.date] = dayMatches(plan, acts, a.date)), day = dayOf(plan, a.date);
+    const i = Object.keys(m).find(k => m[k] && m[k].id === a.id && !m[k].sub);
+    if (i != null && day) matched.set(a, day.sessions[i]);
+  }
+  plan.P = Pplan;
+  const maxHr = maxHrFor(p);
+  let pM = pM0, pA = pM0, hrBase = null, hrSeed = [];
+  const say = (date, to, why) => { if (Math.abs(to / pM - 1) < AUTO_MIN) return; out.changes.push({date, from: pM, to, why}); pM = to; };
+  let ws = mondayOf(from);
+  while (ws <= today){
+    const we = addDays(ws, 6), wk = runs.filter(a => a.date >= ws && a.date <= we), ev = [];
+    for (const a of wk){
+      const s = matched.get(a), P = paceSet(pM).pace, secs = runSecs(a), pc = secs / a.mi;
+      if (pc < PACE_FAST || pc > PACE_SLOW){ out.skipped++; continue; }
+      const r = raceOf(a, s);
+      if (r){                                       // races land the day they happen, workouts and easy runs at week's end
+        const imp = riegel(r.t, r.d, MAR_MI) / MAR_MI, ch = imp / pM - 1;
+        if (Math.abs(ch) > .2){ out.skipped++; continue; }
+        const to = ch < 0 ? imp : pM * (1 + Math.min(ch / 2, .05));
+        out.used.race++; say(addDays(a.date, 1), to, "From your " + RACES[r.key].name + " in " + fmtTime(r.t) + " on " + fmtD(a.date) + "."); pA = pM;
+        continue;
+      }
+      if (!flatOk(a)){ out.skipped++; continue; }
+      const rpe = actRpe(a);
+      if (s && s.type === "workout" && !s.base && !s.own && PACE_KEYS.includes(s.k) && s.k !== "G"){
+        const w = workPace(a, P), tgt = P[s.k];
+        if (w){
+          const ratio = w.pace / tgt;
+          if (w.pace < P.R - 40 || Math.abs(ratio - 1) > .1){ out.skipped++; continue; }   // a GPS glitch or a different workout
+          const wt = ratio < 1 ? (rpe >= 9 ? .1 : rpe === 8 ? .25 : rpe ? .35 : .25) : (rpe && rpe <= 5 ? .1 : rpe && rpe <= 7 ? .25 : .35);
+          ev.push({kind: "workout", w: wt, x: pM * Math.min(1.06, Math.max(.94, ratio))});
+        } else if (rpe){                            // no watch: how hard the session felt
+          const ch = rpe <= 4 ? -.025 : rpe >= 9 ? .03 : 0;
+          if (ch) ev.push({kind: "feelW", w: .25, x: pM * (1 + ch)});
+        }
+        continue;
+      }
+      if (s && (s.type === "workout" || s.type === "race")) continue;
+      // easy, long and extra runs at a steady effort
+      if (a.mi < 2 || secs < 900 || pc < P.T + 10 || pc > P.E[1] + 90){ out.skipped++; continue; }
+      const hr = +a.avg_hr || 0;
+      if (hr >= 90 && hr <= 205 && (!maxHr || (hr / maxHr >= .6 && hr / maxHr <= .84))){
+        if (!hrBase){ hrSeed.push({e: pc * hr, hr, pM}); if (hrSeed.length >= 3) hrBase = {e: median(hrSeed.map(x => x.e)), hr: median(hrSeed.map(x => x.hr)), pM: hrSeed.reduce((t, x) => t + x.pM, 0) / hrSeed.length}; continue; }
+        if (Math.abs(hr / hrBase.hr - 1) > .1) continue;   // a different effort than the baseline runs
+        const imp = hrBase.pM * pc * hr / hrBase.e;
+        if (Math.abs(imp / pM - 1) > .06){ out.skipped++; continue; }
+        if (ev.filter(e => e.kind === "hr").length < 4) ev.push({kind: "hr", w: .1, x: imp});
+      } else if (rpe && !hr){
+        if (rpe <= 3 && pc < pM + 75) ev.push({kind: "feelE", w: .08, x: Math.max(pM * .95, pc - 75)});
+        else if (rpe >= 7 && pc > pM + 70) ev.push({kind: "feelE", w: .08, x: Math.min(pM * 1.05, pc - 60)});
+      }
+    }
+    const W = ev.reduce((t, e) => t + e.w, 0);
+    if (we < today && W >= .2){
+      const target = (pM + ev.reduce((t, e) => t + e.w * e.x, 0)) / (1 + W);
+      let to = Math.min(pM * (1 + AUTO_DOWN), Math.max(pM * (1 - AUTO_UP), target));
+      to = Math.min(pA * (1 + AUTO_MAX), Math.max(pA * (1 - AUTO_MAX), to));
+      const faster = to < pM, pull = {};
+      ev.forEach(e => { const d = (e.x - pM) * e.w; if (faster ? d < 0 : d > 0) pull[e.kind] = (pull[e.kind] || 0) + Math.abs(d); });
+      const top = Object.keys(pull).sort((a, b) => pull[b] - pull[a])[0];
+      const WHY = {workout: faster ? "Your workouts came in faster than target." : "Your workouts came in slower than target.",
+        feelW: faster ? "Your workouts felt easier than planned." : "Your workouts felt very hard.",
+        hr: faster ? "Your easy runs got quicker at the same heart rate." : "Your easy runs took a higher heart rate at the same pace.",
+        feelE: faster ? "Your easy runs felt easy at a quicker pace." : "Your easy runs felt hard."};
+      ev.forEach(e => out.used[e.kind === "workout" || e.kind === "feelW" ? "workout" : "easy"]++);
+      if (top) say(addDays(we, 1), to, WHY[top]);
+    }
+    ws = addDays(ws, 7);
+  }
+  out.pM = pM; out.last = out.changes.length ? out.changes[out.changes.length - 1] : null;
+  return out;
+}
+// plan.P and plan.pred follow autoPaces; plan.P0 / plan.pred0 keep the profile's. Safe to call again with new runs.
+function applyAuto(plan, acts, today){
+  if (!plan || !plan.P) return plan;
+  if (!plan.P0){ plan.P0 = plan.P; plan.pred0 = plan.pred; }
+  const p = plan.profile || {};
+  plan.P = plan.P0; plan.pred = plan.pred0;
+  if (p.autoPace === false || p.sample){ plan.auto = {on: false, changes: [], last: null}; return plan; }
+  const A = autoPaces(plan, acts, today || isoLocal(new Date()));
+  plan.auto = A;
+  if (A.pM !== A.pM0){
+    const f = paceSet(A.pM), goal = p.goal, R = RACES[goal];
+    const G = plan.multi ? f.pace.T : goal !== "fitness" && p.goalSec ? plan.P0.G : R && R.mi && goal !== "fitness" ? predOf(f.pred, goal) / R.mi : f.pace.T;
+    plan.P = {...plan.P0, ...f.pace, G}; plan.pred = f.pred;
+  }
+  return plan;
+}
+
 /* ---------- calories ----------
    Base from the 7-day average weight (about 13 cal/lb covers an active day before training).
    Cutting (7-day average above the goal weight): deficit starts at 400. After each full week:
@@ -856,7 +1285,38 @@ function bestWindow(hours, fromKey, lastDay){
 }
 
 /* ---------- fuel tips around sessions (guidance only) ---------- */
-function sessionMinutes(plan, s){ if (s.min) return s.min; if (s.type === "lift") return 50; const P = plan.P; const avg = s.type === "workout" ? (P.E[0] + (P[s.k] && !Array.isArray(P[s.k]) ? P[s.k] : P.E[0])) / 2 : s.type === "race" ? P.G : (P.E[0] + P.E[1]) / 2; return Math.round((s.mi || 0) * avg / 60); }
+/* Dec 8 (Victoria's progression run): the workout card's header said "Target pace 7:48, about 51 min" over steps of
+   9:19–10:09 for 4.5 mi and 8:03 for the last 1.5 mi. The header used the plan's threshold pace without the step's own +15 s,
+   and the time guessed half easy, half threshold. Now both come from the steps themselves:
+   keyPace = the fastest paced step, exactly as that step shows it (plan offsets and the step's own seconds included);
+   workoutSecs = every step's miles at its own pace (easy steps at the middle of their range), and any miles the steps
+   don't cover (jogs between reps) at easy pace. Sessions without step miles keep the old estimate. */
+function keyPace(P, s, offs){
+  let best = null;
+  for (const st of (s && s.steps) || []){
+    const k = Array.isArray(st) ? st[2] : null;
+    if (!k || k === "E" || k === "L" || P[k] == null || Array.isArray(P[k])) continue;
+    const c = P[k] + ((offs || {})[k] || 0) + (st[3] || 0);
+    if (best == null || c < best) best = c;
+  }
+  if (best != null) return best;
+  const k = s && s.k;
+  return k && P[k] != null && !Array.isArray(P[k]) ? P[k] + ((offs || {})[k] || 0) : null;
+}
+function workoutSecs(P, s, offs){
+  if (!s || s.type !== "workout" || !(s.mi > 0)) return null;
+  const mid = k => (P[k][0] + P[k][1]) / 2, ez = mid("E");
+  let t = 0, known = 0;
+  for (const st of s.steps || []){
+    if (!Array.isArray(st) || !(+st[1] > 0)) continue;
+    const k = st[2], mi = +st[1];
+    const c = !k || P[k] == null ? ez : Array.isArray(P[k]) ? mid(k) : P[k] + ((offs || {})[k] || 0) + (st[3] || 0);
+    t += mi * c; known += mi;
+  }
+  if (!known) return null;
+  return t + Math.max(0, s.mi - known) * ez;
+}
+function sessionMinutes(plan, s){ if (s.min) return s.min; if (s.type === "lift") return 50; const P = plan.P; const ws = workoutSecs(P, s); if (ws) return Math.round(ws / 60); const avg = s.type === "workout" ? (P.E[0] + (P[s.k] && !Array.isArray(P[s.k]) ? P[s.k] : P.E[0])) / 2 : s.type === "race" ? P.G : (P.E[0] + P.E[1]) / 2; return Math.round((s.mi || 0) * avg / 60); }
 function fuelTip(plan, s){
   const m = sessionMinutes(plan, s);
   if (s.type === "walk") return {before: "No special food needed. Water if it's hot.", during: "", after: "", gels: 0, grams: 0, minutes: m};
@@ -874,11 +1334,17 @@ function fuelTip(plan, s){
   return {before, during, after, gels, grams, minutes: m};
 }
 /* goal splits for race day: even pace */
-function raceSplits(plan){
+// units (Dec 7): metric members get km marks; rows keep miles in mi (for the time) and the mark as shown in label
+function raceSplits(plan, units){
   const p = plan.profile, r = RACES[p.goal]; if (!r || !r.mi || r.kind) return null;
-  const goal = p.goalSec || plan.pred[p.goal], pace = goal / r.mi;
+  const goal = p.goalSec || (plan.pred || {})[p.goal], pace = goal / r.mi;
+  if (units === "metric"){
+    const km = r.mi * 1.609344, end = Math.round(km * 10) / 10;
+    const kmarks = {"5k": [1, 2, 3, 4], "10k": [2, 4, 5, 6, 8], "half": [5, 10, 15, 20], "marathon": [5, 10, 15, 20, 21.1, 25, 30, 35, 40]}[p.goal];
+    return {goal, pace, unit: "km", rows: kmarks.map(k => ({mi: k / 1.609344, label: String(k), time: k / 1.609344 * pace})).concat([{mi: r.mi, label: String(end), time: goal}])};
+  }
   const marks = {"5k": [1, 2, 3, r.mi], "10k": [1, 2, 3, 4, 5, 6, r.mi], "half": [1, 3, 5, 8, 10, r.mi], "marathon": [5, 10, 13.1, 15, 20, r.mi]}[p.goal];
-  return {goal, pace, rows: marks.map(mi => ({mi: Math.round(mi * 100) / 100, time: mi * pace}))};
+  return {goal, pace, unit: "mi", rows: marks.map(mi => ({mi: Math.round(mi * 100) / 100, label: String(Math.round(mi * 100) / 100), time: mi * pace}))};
 }
 
 /* ---------- Garmin watch workouts (Training API V2) ----------
@@ -967,8 +1433,34 @@ function runSecs(a){
   let mt = 0, sec = 0; for (const l of laps){ if (!Array.isArray(l)) return m; mt += +l[0] || 0; sec += +l[1] || 0; }
   return sec > 0 && Math.abs(sec - m) <= 60 && Math.abs(mt / 1609.34 - a.mi) <= Math.max(.05, a.mi * .03) ? sec : m;
 }
+/* Grade-adjusted pace (Dec 5, Matthew: "let's do the app upgrade"): what a run's pace would have been on flat ground.
+   Synced runs carry only the total climb (elev_ft), not the grade mile by mile, so this assumes the run finishes about
+   where it started (a loop or out-and-back, most runs): half the distance climbs that much at an even grade, half comes
+   back down. Each half is weighed with Minetti's energy cost of running at a grade (J/kg/m, J Appl Physiol 2002), so the
+   uphill costs more than the downhill gives back. Null when there's no climb to speak of, on a treadmill or indoors, or
+   when the numbers don't hold up; then the app shows plain pace only. */
+const minettiCost = i => 155.4 * i ** 5 - 30.4 * i ** 4 - 43.3 * i ** 3 + 46.3 * i ** 2 + 19.5 * i + 3.6;
+function gradePace(a){
+  if (!a || a.type !== "run" || !(+a.mi >= .5) || !(+a.minutes > 0) || !(+a.elev_ft >= 30)) return null;
+  if (a.venue === "treadmill" || a.tag === "treadmill" || /treadmill|indoor|virtual/i.test((a.name || "") + " " + (a.sport || ""))) return null;
+  const ftPerMi = a.elev_ft / a.mi; if (ftPerMi > 800) return null;                  // a glitchy altimeter, not a run
+  const pace = runSecs(a) / a.mi; if (!(pace >= 180 && pace <= 1800)) return null;
+  const g = Math.min(.3, ftPerMi / 2640);                                             // the climb spread over half the run
+  const f = (minettiCost(g) + minettiCost(-g)) / (2 * minettiCost(0));
+  const gap = pace / f;
+  return pace - gap >= 3 ? {pace: Math.round(gap), actual: Math.round(pace), ftPerMi: Math.round(ftPerMi)} : null;
+}
 const mph = secPerMi => Math.round(3600 / secPerMi * 10) / 10;
-function garminWorkout(plan, s, offs, extra, date){
+// units (Dec 7): "metric" turns the step names, title and notes into km and min/km wording (HU.text). Distances and pace
+// targets are already meters and m/s, so the watch gets the same workout either way and shows it in its own units.
+function garminWorkout(plan, s, offs, extra, date, units){
+  const w = garminWorkout0(plan, s, offs, extra, date), HU = root.HU;
+  if (!w || units !== "metric" || !HU) return w;
+  const tx = v => typeof v === "string" ? HU.text(v, "metric") : v, fix = st => { st.description = tx(st.description); if (st.steps) st.steps.forEach(fix); };
+  w.workoutName = tx(w.workoutName).slice(0, 80); w.description = tx(w.description).slice(0, 1024);
+  w.segments.forEach(g => g.steps.forEach(fix)); return w;
+}
+function garminWorkout0(plan, s, offs, extra, date){
   if (!s || s.type === "lift" || s.type === "walk" || (s.type === "race" && s.multi)) return null;
   const P = plan.P, off = offs || {};
   const steps0 = extra ? withExtraRep(s.steps || []) : (s.steps || []);
@@ -1060,7 +1552,7 @@ function applyCustom(plan){
     let changed = false;
     w.days.forEach(d => { d.sessions = d.sessions.map((s, i) => {
       const o = d.date + "-" + i, c = cu && s.type !== "race" ? cleanSession(cu[o]) : null;
-      if (c){ changed = true; return {...c, o, was: s.title, wasSteps: s.steps.map(x => x[0])}; }
+      if (c){ changed = true; return {...c, o, was: s.title, wasType: s.type, wasSteps: s.steps.map(x => x[0])}; }
       return {...s, o};
     }); });
     if (changed) weekTotals(w);
@@ -1114,6 +1606,138 @@ function easeBack(s, back){
   }
   const tip = String((ADJ[1] && ADJ[1][s.type]) || "Keep it all easy and cut it by about a third.").replace(/^Easier today: /, "");
   return {...s, back: 1, why: why + " " + tip.charAt(0).toUpperCase() + tip.slice(1)};
+}
+/* Pick your start day (Dec 3, Matthew: "Build it"): a visitor can claim a Founding spot now and choose when Day 1 is
+   (tomorrow, next Monday, Jan 1). p.startOn holds that date. Week 1 is the week it falls in (the app sets p.start to its
+   Monday), and every day before it is empty and marked pre, so nothing before it reads as missed or gets a reminder.
+   No startOn: the plan is exactly as before. */
+const startOnOf = p => p && /^\d{4}-\d{2}-\d{2}$/.test(p.startOn || "") ? p.startOn : null;
+const preStart = (plan, date) => { const so = startOnOf(plan && plan.profile); return !!so && date < so; };
+function applyStart(plan){
+  const so = startOnOf(plan.profile); if (!so) return plan;
+  plan.weeks.forEach(w => { if (w.start > so) return; let changed = false;
+    w.days.forEach(d => { if (d.date >= so) return; d.pre = 1; if (d.sessions.length){ d.sessions = []; changed = true; } });
+    if (changed) weekTotals(w); });
+  return plan;
+}
+
+/* ============ First run: your week (Dec 4, 2026) ============
+   The new first run asks which days you can train and whether the goal is a race or a lift, then shows the week. Profiles it
+   builds carry fr: "week", and only those get the two rules below, so nobody's existing plan moves:
+   1. hard days are spaced out: where the picked days allow it, no two hard sessions (the long run, a workout) sit back to
+      back; a quality session trades places with an easy one on a day that is not next to a hard one.
+   2. no heavy leg or full-body lift the day before the long run; it trades with an upper-body lift, or becomes one.
+   Both run on the finished plan, shared by the app and the API, so the week a visitor saw is the plan they get.
+   frReasons writes the one plain line under each hard day. frProfile turns the picked days and goal into a profile. */
+const FR_LEGS = s => s.type === "lift" && /lower|legs|full body/i.test(s.title || "") && !/light/i.test(s.title || "");
+const FR_Q = s => isHard(s) || s.type === "workout";   // a hard day: the long run, a hard workout (base-week quality work counts here)
+function frTidy(plan){
+  if (!plan || !plan.profile || plan.profile.fr !== "week") return plan;
+  const days = plan.weeks.flatMap(w => w.days), at = i => days[i], hard = i => !!at(i) && at(i).sessions.some(FR_Q);
+  const raceWk = plan.weeks.map(w => w.days.some(d => d.sessions.some(s => s.type === "race"))), wkOf = i => Math.floor(i / 7);
+  const movable = s => !FR_Q(s) && s.type !== "lift" && s.type !== "race" && !isLong(s);
+  for (let i = 0; i < days.length; i++){
+    if (raceWk[wkOf(i)] || !hard(i) || !(hard(i - 1) || hard(i + 1))) continue;
+    const si = at(i).sessions.findIndex(s => FR_Q(s) && !isLong(s) && s.type !== "race" && s.type !== "hyrox");
+    if (si < 0) continue;
+    const wk = wkOf(i), cands = [];
+    for (let e = wk * 7; e < wk * 7 + 7; e++){
+      if (e === i || hard(e)) continue;
+      const ei = at(e).sessions.findIndex(movable); if (ei < 0) continue;
+      if ((hard(e - 1) && e - 1 !== i) || (hard(e + 1) && e + 1 !== i)) continue;   // the new home must not touch a hard day either
+      cands.push({e, ei});
+    }
+    if (!cands.length) continue;
+    const far = e => Math.min(9, ...days.map((d, j) => j !== i && j !== e && hard(j) ? Math.abs(j - e) : 9));
+    cands.sort((a, b) => far(b.e) - far(a.e) || a.e - b.e);
+    const c = cands[0], t = at(i).sessions[si]; at(i).sessions[si] = at(c.e).sessions[c.ei]; at(c.e).sessions[c.ei] = t;
+  }
+  // lifts: leg days not back to back, and never the day before the long run. Trade a leg lift with an upper-body lift in the same
+  // week while it lowers the count of clashes; a leg lift still the day before the long run becomes an upper-body lift.
+  const legs = i => !!at(i) && at(i).sessions.some(FR_LEGS), eveOf = i => !!at(i + 1) && at(i + 1).sessions.some(isLong);
+  const cost = w => { let c = 0; for (let i = w * 7; i < w * 7 + 7; i++) if (legs(i)){ if (eveOf(i)) c += 10; if (legs(i + 1)) c += 1; } return c; };
+  plan.weeks.forEach((wk, w) => {
+    for (let guard = 0; guard < 12 && cost(w) > 0; guard++){
+      let best = null, bc = cost(w);
+      for (let a = w * 7; a < w * 7 + 7; a++){
+        const ai = at(a).sessions.findIndex(FR_LEGS); if (ai < 0) continue;
+        for (let b = w * 7; b < w * 7 + 7; b++){
+          if (b === a) continue; const bi = at(b).sessions.findIndex(s => s.type === "lift" && !FR_LEGS(s) && !/light/i.test(s.title || "")); if (bi < 0) continue;
+          const t = at(a).sessions[ai]; at(a).sessions[ai] = at(b).sessions[bi]; at(b).sessions[bi] = t;
+          const c = cost(w); if (c < bc){ bc = c; best = [a, ai, b, bi]; }
+          const u = at(a).sessions[ai]; at(a).sessions[ai] = at(b).sessions[bi]; at(b).sessions[bi] = u;
+        }
+      }
+      if (!best) break;
+      const [a, ai, b, bi] = best, t = at(a).sessions[ai]; at(a).sessions[ai] = at(b).sessions[bi]; at(b).sessions[bi] = t;
+    }
+  });
+  for (let i = 0; i < days.length - 1; i++){
+    if (!eveOf(i)) continue; const li = at(i).sessions.findIndex(FR_LEGS); if (li < 0) continue;
+    const s = at(i).sessions[li], L = LIFTS.upper; at(i).sessions[li] = {...s, title: L.title, steps: L.steps.map(x => [x, null, null])};
+  }
+  return plan;
+}
+const FR_NUM = ["no", "one", "two", "three", "four", "five", "six", "seven"];
+const frName = s => String(s.title || "").split(" ·")[0];
+/* One short, plain line for each hard day of week wi (a day with the long run, a hard workout or a lift), written from where
+   the neighbouring days really are. Pure: reads the plan, changes nothing. [{date, dow, kind: "long"|"hard"|"lift", text}] */
+function frReasons(plan, wi){
+  const w = plan && plan.weeks[wi]; if (!w) return [];
+  const all = plan.weeks.flatMap(x => x.days), base = wi * 7, out = [];
+  const day = i => all[i], has = (i, f) => !!day(i) && day(i).sessions.some(f);
+  const dn = i => DAYF[dow(day(i).date)];
+  const near = (i, dir, f, max) => { for (let k = 1; k <= max; k++) if (has(i + dir * k, f)) return k; return 0; };
+  for (let d = 0; d < 7; d++){
+    const i = base + d, x = day(i); if (!x || !x.sessions.length) continue;
+    const lg = x.sessions.find(isLong), hd = x.sessions.find(s => FR_Q(s) && !isLong(s)), lf = x.sessions.find(s => s.type === "lift");
+    let text = "", kind = "";
+    if (lg){
+      kind = "long"; const pv = day(i - 1), pl = pv ? pv.sessions : [];
+      const how = pv && !pl.length ? "a rest day" : pl.length && pl.every(s => s.type === "lift") && !pl.some(FR_LEGS) ? "upper body only" : pl.length && !pl.some(FR_Q) && !pl.some(FR_LEGS) ? "an easy day" : "";
+      text = frName(lg) + " " + dn(i) + ": " + (how ? dn(i - 1) + " is " + how + ", so you start with fresh legs." : "your longest session of the week, kept easy-paced.");
+    } else if (hd){
+      kind = "hard"; const since = near(i, -1, FR_Q, 7), until = near(i, 1, FR_Q, 7), pj = since ? i - since : -1;
+      const prev = pj >= 0 ? (has(pj, isLong) ? "your long run" : "your " + frName(day(pj).sessions.find(FR_Q)).toLowerCase()) : "";
+      const t = since >= 2 ? FR_NUM[Math.min(since, 7)] + " days after " + prev + ", so your legs are fresh." : since === 1 ? "straight after " + prev + ": your picked days leave no gap, so keep it controlled." : until >= 2 ? FR_NUM[Math.min(until, 7)] + " days before " + (has(i + until, isLong) ? "your long run" : "your next hard day") + ", with easy days around it." : !until ? "your hard day of the week, with easy days around it." : "next to another hard day: keep it controlled.";
+      text = frName(hd) + " " + dn(i) + ": " + t;
+    } else if (lf){
+      kind = "lift"; const legs = x.sessions.some(FR_LEGS), nm = legs ? (/full body/i.test(lf.title) ? "Full-body" : "Lower-body") : "Upper-body";
+      const nx = day(i + 1), nl = nx && nx.sessions.find(isLong), nh = nx && !nl && nx.sessions.find(isHard), toLong = near(i, 1, isLong, 3);
+      let t;
+      if (!legs && nl) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s " + frName(nl).toLowerCase() + ".";
+      else if (!legs && nh) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s " + frName(nh).toLowerCase() + ".";
+      else if (!legs) t = "upper body only, so your legs stay fresh for " + (all.some(z => z.sessions.some(s => s.mi > 0 && !["bike", "walk"].includes(s.type))) ? "running." : "your next workout.");
+      else if (toLong >= 2) t = FR_NUM[toLong] + " days before " + DAYF[dow(day(i + toLong).date)] + "'s " + frName(day(i + toLong).sessions.find(isLong)).toLowerCase() + ", so your legs recover in time.";
+      else if (has(i - 1, isLong)) t = "the day after your " + frName(day(i - 1).sessions.find(isLong)).toLowerCase() + ", so your legs get the most time before the next one.";
+      else t = has(i - 1, FR_LEGS) || has(i + 1, FR_LEGS) ? "your leg days sit close together this week." : "kept away from your longest session, so your legs recover in time.";
+      text = nm + " lift " + dn(i) + ": " + t;
+    }
+    if (text) out.push({date: x.date, dow: d, kind, text});
+  }
+  return out;
+}
+/* The picked days and goal as a plan profile (fr: "week"). a: {days, kind: "race"|"lift", goal (5k|10k|half|marathon), date,
+   body (gain|maintain|lose, for a lift focus), longDay (optional), startOn (optional)}. Long day: the last weekend day picked,
+   else the last day picked. Lifting days: picked days away from the long run (never the day before it), spread out. */
+function frProfile(a, today){
+  today = today || isoLocal(new Date());
+  const days = [...new Set((a.days || []).map(Number).filter(d => d >= 0 && d <= 6))].sort((x, y) => x - y).slice(0, 6);
+  const longDay = a.longDay != null && days.includes(+a.longDay) ? +a.longDay : days.includes(6) ? 6 : days.includes(5) ? 5 : days[days.length - 1];
+  const lift = a.kind === "lift", n = days.length, body = ["gain", "maintain", "lose"].includes(a.body) ? a.body : "gain", eve = (longDay + 6) % 7;
+  const wantL = n <= 3 ? 2 : n === 4 ? 3 : 3, nL = lift ? Math.max(1, Math.min(n - 1, 4, wantL + (body === "gain" && n >= 5 ? 1 : 0))) : n >= 4 ? 2 : 1;   // a lift focus: as many lifts as the plan builder will place
+  const gap = (x, y) => Math.min(Math.abs(x - y), 7 - Math.abs(x - y));
+  let pool = days.filter(d => d !== longDay && d !== eve); if (pool.length < nL) pool = days.filter(d => d !== longDay);
+  const picks = [];
+  while (picks.length < nL && pool.length){
+    const best = pool.slice().sort((x, y) => (Math.min(9, ...picks.map(q => gap(y, q))) - Math.min(9, ...picks.map(q => gap(x, q)))) || (gap(y, longDay) - gap(x, longDay)) || x - y)[0];
+    picks.push(best); pool = pool.filter(d => d !== best);
+  }
+  const p = {name: "", goal: lift ? "everyday" : a.goal, raceDate: lift ? null : a.date || addDays(today, 84), goalSec: null, weekly: 15, longest: 6, prDist: "none", prSec: null,
+    easyPace: null, weight: null, goalWeight: null, lifts: lift ? wantL : Math.min(2, nL), liftExp: "Some", days, longDay, liftDays: picks.sort((x, y) => x - y), fr: "week"};
+  if (lift){ p.bodyGoal = body; p.fitLevel = "some"; p.cardio = "walk"; }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(a.startOn || "") && a.startOn > today) p.startOn = a.startOn;
+  return Object.assign(p, {start: mondayOf(p.startOn || today), built: today, pv: PLAN_V});
 }
 function applyPause(plan){
   const ps = cleanPauses(plan.profile && plan.profile.pauses); if (!ps.length) return plan;
@@ -1203,15 +1827,16 @@ function library(plan){
 /* exercise swaps: same movement, different equipment. exAlts("Back squat") lists the others in its group. */
 const EX_GROUPS = [
   ["Squat", ["Back squat", "Front squat", "Goblet squat", "Leg press", "Box squat", "Bodyweight squat"]],
-  ["Hinge", ["Romanian deadlift", "Dumbbell Romanian deadlift", "Trap-bar deadlift", "Deadlift", "Single-leg RDL", "Hip thrust", "Glute bridge", "Kettlebell swing"]],
+  ["Hinge", ["Romanian deadlift", "Dumbbell Romanian deadlift", "Trap-bar deadlift", "Deadlift", "Single-leg RDL", "Hip thrust", "Glute bridge", "Single-leg glute bridge", "Kettlebell swing", "Nordic hamstring curl"]],
   ["Single leg", ["Walking lunge", "Reverse lunge", "Bulgarian split squat", "Split squat", "Step-ups", "Lateral lunge"]],
   ["Push", ["Bench press", "Dumbbell bench press", "Incline dumbbell press", "Push-ups", "Incline push-ups", "Machine chest press", "Dips"]],
   ["Overhead push", ["Overhead press", "Dumbbell shoulder press", "Landmine press", "Pike push-ups"]],
   ["Pull down", ["Pull-ups", "Chin-ups", "Assisted pull-ups", "Negative pull-ups", "Lat pulldown", "Band pulldown", "Inverted row"]],
   ["Row", ["Dumbbell row", "Single-arm row", "Cable row", "Barbell row", "Band row", "Inverted row", "Lat pulldown or band row"]],
   ["Calves", ["Calf raise", "Single-leg calf raise", "Seated calf raise"]],
-  ["Core", ["Plank", "Side plank", "Copenhagen plank", "Dead bug", "Bird dog", "Pallof press", "Hollow hold"]],
+  ["Core", ["Plank", "Side plank", "Copenhagen plank", "Short-lever Copenhagen plank", "Dead bug", "Bird dog", "Pallof press", "Hollow hold"]],
   ["Shoulders", ["Lateral raise", "Cable lateral raise", "Face pull", "Rear-delt fly"]],
+  ["Carry", ["Farmer's carry", "Suitcase carry", "Dead hang"]],
   ["Arms", ["Curls + triceps", "Arms superset", "Dumbbell curl", "Hammer curl", "Triceps pushdown", "Overhead triceps extension"]]
 ];
 const exNorm = x => String(x).toLowerCase().replace(/[^a-z]+/g, " ").replace(/\b(dumbbell|db|barbell|weighted)\b/g, " ").replace(/s\b/g, "").replace(/\s+/g, " ").trim();
@@ -1291,5 +1916,86 @@ const goalFromText = raw => {
   out.said = said; return out;
 };
 
-root.HP = {goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+/* CSV export of a member's own workouts (Dec 3): one row per workout (runs, lifts, rides, swims, anything logged or synced),
+   then one row per logged strength exercise. Distances in miles. Spreadsheet-safe: a field that starts with = + - @ gets a
+   leading ' so Excel or Sheets never runs it as a formula, and the file starts with a BOM so Excel reads it as UTF-8. */
+const CSV_COLS = ["Date", "Start time", "Type", "Sport", "Name", "Original name", "Distance (mi)", "Duration (h:mm:ss)", "Pace (min/mi)",
+  "Avg HR (bpm)", "Max HR (bpm)", "Elevation (ft)", "Calories", "Effort (1-10)", "Treadmill or outside", "Tag", "Description", "Private note", "Shoes", "Source",
+  "Exercise", "Weight (lb)", "Sets", "Reps", "Hit target"];
+const CSV_TYPE = {run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Other"};
+const CSV_SRC = {manual: "Logged", strava: "Strava", garmin: "Garmin"};
+const csvCell = v => { if (v == null) return ""; let s = String(v); if (s === "") return ""; if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function activityCsv(acts, lifts, gear){
+  const nz = x => +x > 0 ? x : "", shoes = {}; (gear || []).forEach(g => { if (g && g.id) shoes[g.id] = g.name; });
+  const rows = (acts || []).filter(a => a && a.date && a.source !== "sample").slice()
+    .sort((x, y) => (x.start_local || x.date + "T99").localeCompare(y.start_local || y.date + "T99")).map(a => {
+      const secs = runSecs(a), mi = +a.mi > 0 ? Math.round(a.mi * 100) / 100 : "";
+      return [a.date, (a.start_local || "").slice(11, 16), CSV_TYPE[a.type] || "Other", a.sport || "", a.name || "", a.src_name || "", mi,
+        secs > 0 ? fmtTime(secs) : "", a.type === "run" && mi && secs > 0 ? fmtPace(secs / a.mi) : "", nz(a.avg_hr), nz(a.max_hr), nz(a.elev_ft), nz(a.cal),
+        nz(a.rpe), a.venue || "", a.tag || "", a.descr || "", a.note || "", (a.gear_id && shoes[a.gear_id]) || "", CSV_SRC[a.source] || "Logged", "", "", "", "", ""];
+    });
+  const lrows = (lifts || []).filter(x => x && x.date && x.ex).slice().sort((x, y) => x.date.localeCompare(y.date) || String(x.ex).localeCompare(String(y.ex))).map(x =>
+    [x.date, "", "Strength exercise", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Logged",
+      x.ex, x.weight == null ? "" : x.weight, x.sets == null ? "" : x.sets, x.reps == null ? "" : x.reps, x.hit === 0 || x.hit === false ? "No" : "Yes"]);
+  return "﻿" + [CSV_COLS].concat(rows, lrows).map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+/* Calendar file of a member's planned workouts (RFC 5545), shared by the app's one-time download (Dec 1) and the
+   Worker's live calendar link /api/cal/<token>.ics (Dec 6, Matthew: "every member's planned workouts show in Apple
+   Calendar, Google Calendar and Outlook and keep updating when the plan changes"). Only the member's own plan goes in:
+   titles, steps, paces and the why. Never a synced workout, a Strava field or anything about another member.
+   o: {from, days, stamp (ms), time "HH:MM" or null (all-day events), tz (IANA: times in UTC for that zone; none: floating
+   local time, for the phone's own file), skip(key) -> true to leave a session out, uid (prefix for the event ids),
+   name (calendar name), refresh (true: ask calendar apps to check every 6 hours), alarm (minutes before, or 0), url} */
+const icsEsc = t => String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n").replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+// fold a content line at 75 octets (UTF-8), never inside a character; each continuation starts with one space
+function icsFold(line){
+  const enc = s => unescape(encodeURIComponent(s)).length;   // UTF-8 byte length without TextEncoder (old Safari)
+  if (enc(line) <= 75) return line;
+  const out = []; let cur = "", n = 0, lim = 75;
+  for (const ch of line){ const b = enc(ch); if (n + b > lim){ out.push(cur); cur = " "; n = 1; lim = 75; } cur += ch; n += b; }
+  out.push(cur); return out.join("\r\n");
+}
+// UTC "YYYYMMDDTHHMMSSZ" for a wall-clock time in an IANA zone (two passes, so a DST change day lands right)
+function zonedUtc(date, minutes, tz){
+  const y = +date.slice(0, 4), mo = +date.slice(5, 7) - 1, d = +date.slice(8, 10), want = Date.UTC(y, mo, d, 0, minutes);
+  const off = t => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"}).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - t; };
+  let t = want - off(want); t = want - off(t);
+  return new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+}
+function calIcs(plan, o){
+  o = o || {};
+  const from = o.from, days = o.days || 14, url = o.url || "https://app.milesetapp.com/#today";
+  const tm = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(o.time || ""), base = tm ? +tm[1] * 60 + +tm[2] : null;
+  const stamp = new Date(o.stamp || Date.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const local = (date, m) => { const x = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), 0, m)); return x.toISOString().slice(0, 16).replace(/[-:]/g, "") + "00"; };
+  const at = (date, m) => o.tz ? zonedUtc(date, m, o.tz) : local(date, m);
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mileset//Workouts//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + icsEsc(o.name || "Mileset workouts")];
+  if (o.refresh) lines.push("X-WR-CALDESC:" + icsEsc("Your Mileset training plan. Updates on its own when your plan changes."), "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H");
+  if (o.tz && base != null) lines.push("X-WR-TIMEZONE:" + icsEsc(o.tz));
+  let n = 0;
+  for (let k = 0; k < days; k++){
+    const d = addDays(from, k), day = dayOf(plan, d); if (!day || day.paused) continue;
+    (day.sessions || []).forEach((s, i) => {
+      if (o.skip && o.skip(d + "-" + i)) return;
+      const min = Math.max(20, Math.round(sessionMinutes(plan, s) / 5) * 5 || 45), short = String(s.title || "Workout").split(" ·")[0];
+      const steps = (s.steps || []).filter(st => Array.isArray(st) && st[0]).map(st => {
+        const k2 = st[2], P = plan.P || {}, pc = k2 && P[k2] != null ? (k2 === "E" || k2 === "L" ? pace(P, k2) : fmtPace(P[k2] + (st[3] || 0))) + "/mi" : "";
+        return "- " + st[0] + (pc ? " (" + pc + ")" : ""); });
+      const desc = (steps.length ? steps.join("\n") + "\n\n" : "") + (s.why ? s.why + "\n\n" : "") + "Open Mileset for the full workout: " + url;
+      lines.push("BEGIN:VEVENT", "UID:" + (o.uid || "") + d + "-" + i + "@milesetapp.com", "DTSTAMP:" + stamp);
+      if (base == null){ const nx = addDays(d, 1); lines.push("DTSTART;VALUE=DATE:" + d.replace(/-/g, ""), "DTEND;VALUE=DATE:" + nx.replace(/-/g, ""), "TRANSP:TRANSPARENT"); }
+      else { const st0 = base + i * (min + 15); lines.push("DTSTART:" + at(d, st0), "DTEND:" + at(d, st0 + min)); }
+      lines.push("SUMMARY:" + icsEsc(short + " (Mileset)"), "DESCRIPTION:" + icsEsc(desc), "URL:" + url);
+      if (o.alarm && base != null) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(short), "TRIGGER:-PT" + o.alarm + "M", "END:VALARM");
+      lines.push("END:VEVENT"); n++;
+    });
+  }
+  lines.push("END:VCALENDAR");
+  return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
+}
+
+root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);

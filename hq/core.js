@@ -143,7 +143,7 @@ const offlineCount = () => S.out.filter(r => r.st === "offline").length;
 async function ask(cmd, fresh){ const key = JSON.stringify(cmd), old = S.reads.find(r => r.key === key && r.st !== "failed" && r.st !== "offline");
   if (old && !fresh && Date.now() - old.at < 90e3) return old;
   if (S.box.on === false || !(await keys())) return null;
-  const id = uuid(), rec = {id, key, at: Date.now(), label: "read " + (cmd.q || ""), st: "sending", tier: 1, silent: true};
+  const id = uuid(), rec = {id, key, at: Date.now(), label: "read " + (cmd.q || ""), st: "sending", tier: 1, silent: true};   // silent = a read: posted with k "r", its own mailbox allowance (Dec 8)
   rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd}; S.reads.unshift(rec); S.reads = S.reads.slice(0, 24);
   emit(); await post(rec); if (rec.st === "manual") rec.st = "failed"; emit(); tick(); return rec; }
 /** A status from Vesper about one command: awaiting_telegram_approval, running, completed, rejected or failed. */
@@ -166,18 +166,30 @@ async function post(rec){
   const K = await keys(); if (!K){ rec.st = "locked"; return; }
   if (S.box.on === false){ rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); return; }
   try { rec.env = rec.env || await seal(rec.cmd, "mileset-hq-cmd-v1");        // a retry resends the same sealed command and id
-    const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...rec.env})});
+    if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; }   // the passcode answer is gone from this page the moment it is sealed
+    const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...(rec.silent ? {k: "r"} : {}), ...rec.env})});
     if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); }
-    else if (!r.ok) throw new Error("http " + r.status); else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
-  catch(e){ rec.st = "offline"; } }
+    else if (!r.ok){ rec.code = r.status; throw new Error("http " + r.status); } else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
+  catch(e){ rec.st = "offline"; if (!rec.code) rec.code = 0; }
+  finally { if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; } } }
 /** Send Vesper a command. The screen updates at once (optimistic); Vesper's confirmation follows. */
 async function send(cmd, label){
   if (blocked(cmd)){ toast("Paused: today's spend cap is reached, so changes from HQ wait. Hold still works; lift the pause in Telegram.", "warn"); return null; }
-  const id = uuid(), rec = {id, at: Date.now(), label: label || phrase(cmd), st: "sending", tier: tier(cmd)};
-  rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd}; S.out.unshift(rec); S.out = S.out.slice(0, 40);   // "id" too: the Vesper installed before tiers still answers
+  let pw = null;      // a change that needs the passcode asks for it inside the tap, is never queued offline, and is never kept on this device
+  if (needsPw(cmd)){
+    if (!keyStr() || !crypto.subtle){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
+    if (S.box.on === false){ toast("HQ's command link is off right now, so this can't go through yet.", "warn"); return null; }
+    if (navigator.onLine === false){ toast("You're offline. Changes that need your passcode aren't queued: try again when you're back.", "warn"); return null; }
+    if (!pcKdf()){ toast(PC_WAIT, "warn"); return null; }
+    pw = await askPasscode(label || phrase(cmd)); if (pw === null){ toast("Cancelled. Nothing was sent.", "warn"); return null; } }
+  const id = uuid(), rec = {id, at: Date.now(), label: label || phrase(cmd), st: "sending", tier: tier(cmd), ...(pw !== null ? {mem: true} : {})};
+  rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd};   // "id" too: the Vesper installed before tiers still answers
+  if (pw !== null){ const pc = await pcAnswer(pw, rec.cmd); pw = null; if (!pc){ toast(PC_WAIT, "warn"); return null; } rec.cmd.pc = pc; }
+  S.out.unshift(rec); S.out = S.out.slice(0, 40);
   if (cmd.t === "focus") opt("mode", cmd.mode); if (cmd.t === "ship") opt("ship:" + cmd.n, 1); if (cmd.t === "hold") opt("hold:" + cmd.n, 1); if (cmd.t === "unhold") opt("hold:" + cmd.n, 0);
   if (cmd.t === "defer") opt("defer:" + cmd.key, Date.now() + 864e5); if (cmd.t === "greenlight") opt("green:" + cmd.n, 1);
-  emit(); await post(rec); ls.set("hq-out", S.out.map(r => ({...r, env: r.st === "offline" ? r.env : undefined}))); emit();
+  emit(); await post(rec); ls.set("hq-out", S.out.filter(r => !r.mem).map(r => ({...r, env: r.st === "offline" ? r.env : undefined}))); emit();
+  if (rec.mem && (rec.st === "offline" || rec.st === "manual" || rec.st === "locked")){ rec.st = "failed"; rec.env = undefined; toast("That didn't reach Vesper. Nothing was changed; try again.", "warn"); emit(); }
   if (rec.st === "manual") toast("Copied \"" + phrase(rec.cmd) + "\". Paste it to Vesper in Telegram: HQ's command link isn't switched on yet.", "warn");
   else if (rec.st === "offline") toast("You're offline. I'll send it the moment you're back.", "warn");
   else if (rec.st === "locked") toast("Open HQ from Vesper's private link first.", "warn");
@@ -190,90 +202,106 @@ const optv = k => { const o = S.opt[k]; if (!o) return undefined; if (k.startsWi
 function copy(t){ try { navigator.clipboard.writeText(t).catch(() => {}); } catch(e){} }
 let toastFn = () => {}; const toast = (t, kind) => toastFn(t, kind);
 
-// ---------- Approvals with Face ID (Nov 29): HQ can say yes, but only with his face or finger ----------
-// Stark drives his signed-in Chrome, which holds the HQ key, so the key alone must never approve anything. An approval,
-// a new passkey, removing one, or a new key for Vesper carries a passkey assertion (WebAuthn, user verification
-// required) over a challenge naming this command's id, its time, the operation and every item with its exact head.
-// Vesper checks it against the passkeys it holds (vesper/passkey.py). These commands live in memory only: never written
-// to this device's storage, never queued offline, never copied for Telegram (a key's value is dropped once it is sent).
-const faceIdHere = () => !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
-const sha256 = async x => new Uint8Array(await crypto.subtle.digest("SHA-256", typeof x === "string" ? enc.encode(x) : x));
-const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
-/** Dec 1 (Matthew, 2:49pm: "It's not letting me approve on my phone"): an iPhone only shows Face ID when it is asked
- *  inside the tap itself. Hashing with crypto.subtle waits on the browser, so the challenge is hashed here, in plain JS,
- *  and navigator.credentials.get runs before anything else is awaited. Same bytes as crypto.subtle (tested). */
-function sha256Sync(x){ const m = typeof x === "string" ? enc.encode(x) : new Uint8Array(x), K = sha256Sync.K || (sha256Sync.K = (() => {
-    const k = [], p = []; for (let n = 2; p.length < 64; n++){ if (p.every(q => n % q)) p.push(n); }
-    for (const q of p) k.push((Math.cbrt(q) % 1) * 4294967296 >>> 0); return k; })());
-  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-  const L = m.length, n = ((L + 9 + 63) >> 6) << 6, b = new Uint8Array(n); b.set(m); b[L] = 0x80;
-  const dv = new DataView(b.buffer); dv.setUint32(n - 8, Math.floor(L / 536870912)); dv.setUint32(n - 4, (L * 8) >>> 0);
-  const w = new Uint32Array(64), r = (v, c) => (v >>> c) | (v << (32 - c));
-  for (let o = 0; o < n; o += 64){
-    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
-    for (let i = 16; i < 64; i++) w[i] = (w[i - 16] + (r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10))) >>> 0;
-    let [a, bb, c, d, e, f, g, h] = H;
-    for (let i = 0; i < 64; i++){ const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) >>> 0;
-      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = bb; bb = a; a = (t1 + t2) >>> 0; }
-    [a, bb, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; }); }
-  const out = new Uint8Array(32), od = new DataView(out.buffer); H.forEach((v, i) => od.setUint32(i * 4, v)); return out; }
-const challengeText = (cid, ts, op, lines) => ["mileset-hq-approve-v1", String(cid), String(Math.trunc(ts)), String(op), ...lines.map(String)].join("\n");
-/** the six digits HQ and Vesper's one-time Telegram card both show for a new passkey (same as passkey.code_of) */
-async function codeOf(spki){ const h = await sha256(spki), v = (h[0] * 16777216 + h[1] * 65536 + h[2] * 256 + h[3]) % 1e6, s = String(v).padStart(6, "0");
-  return s.slice(0, 3) + " " + s.slice(3); }
-/** Nov 30: this phone remembers the passkeys it made for HQ, and Face ID asks only for one Vesper actually holds (S.pkIds,
- *  the first 16 characters of each id from the Approvals list). Repeated setup tries leave extra "Mileset HQ approvals"
- *  passkeys in iCloud Keychain, and without this the phone could offer one Vesper never added. */
-const myKeys = () => ls.get("hq-pk", []).filter(id => typeof id === "string" && (S.pkIds || []).includes(id.slice(0, 16)));
-async function faceId(challenge){ const mine = myKeys();
-  const c = await navigator.credentials.get({publicKey: {challenge, rpId: location.hostname, userVerification: "required", timeout: 60000,
-    ...(mine.length ? {allowCredentials: mine.map(id => ({type: "public-key", id: b64(id)}))} : {})}});
-  const r = c.response; return {id: c.id, cdj: b64u(r.clientDataJSON), ad: b64u(r.authenticatorData), sig: b64u(r.signature)}; }
-/** Send one Approvals command. op = what Face ID signs (approve | enroll | remove | addkey), or "" for one that needs
- *  none (decline, and the first passkey, which Vesper confirms with one Telegram card). Resolves to the record or null. */
-// Dec 1: every check before Face ID is synchronous, so Face ID is asked inside his tap (an iPhone drops it otherwise).
-// S.faceErr keeps the last reason Face ID didn't run, in plain words, for the Approvals tab to show.
-const FACE_WHY = {NotAllowedError: "Face ID was cancelled, timed out, or this phone has no HQ passkey for this address",
-  SecurityError: "this address isn't one HQ's passkeys are for", InvalidStateError: "this phone's passkey isn't usable here",
-  AbortError: "Face ID was interrupted", NotSupportedError: "this browser can't do passkeys"};
-async function sendSigned(cmd, label, op, lines){
+// ---------- Owner passcode (Dec 3): HQ can say yes, but only with the passcode he typed for that one action ----------
+// Stark drives his signed-in Chrome, which holds the HQ key, so the key alone must never approve anything. Approving,
+// saving a key for Vesper, and every Tier 2 change carries an answer made from the owner passcode INSIDE the sealed command.
+// Dec 3 (second review): the passcode itself never leaves this page. pcAnswer derives two keys from it in the browser
+// (PBKDF2-SHA256 with the public salts Vesper publishes) and sends only `pc: {m, r}`, two HMACs of this exact command (its
+// id, time, action and values), so an answer can't be reused for another command or replayed later. It is asked for each
+// action: never remembered, never kept in storage, and dropped as soon as the answer is made.
+// Vesper checks it (vesper/passcode.py) and says plainly when it is wrong or locked. These commands live in memory only:
+// never written to this device's storage, never queued offline, never copied for Telegram (a key's value is dropped once sent).
+// Dec 4 narrowed it to approvals; Dec 6 (Matthew: "make sure the only thing that needs my passcode in the hq is the
+// approvals, nothing else"): HQ asks for the passcode ONLY on the Approvals list, when he approves or declines there.
+// Everything else (SHIP IT and a hold release in the Ship Gate, greenlights, the staged ad, a member action, raising the
+// spend cap, saving a key, an Approved/Rejected echo) is sent without it, and Vesper (vesper/hqbox.py to_approvals) puts
+// it on the Approvals list as a card, where his passcode is asked. The HQ key alone still approves nothing.
+/** true only for approving or declining on the Approvals list. */
+const needsPw = cmd => cmd.t === "approve" || cmd.t === "decline";
+const PC_TAG = "mileset-hq-approve-v1", PC_WAIT = "Vesper hasn't sent its passcode settings yet (or the passcode isn't set). Try again in a minute.";
+const PC_FIELDS = ["act", "budget", "day", "end", "id", "key", "mode", "n", "name", "op", "start", "text", "title", "uid", "v", "val", "what", "who"];   // = vesper/hqbox.py PC_FIELDS
+const pcOk = k => !!(k && k.alg === "PBKDF2-SHA256" && Number.isInteger(k.it) && k.it >= 100000 && k.it <= 5e6 && typeof k.vs === "string" && typeof k.rs === "string" && k.vs && k.rs);
+/** Vesper's public passcode settings (salts and rounds, nothing secret): from the minute heartbeat, else the last full
+ *  Approvals list. null when none (passcode not set, or a Vesper from before Dec 3). */
+function pcKdf(){ const t = S.tel && S.tel.pc_kdf; if (pcOk(t)) return t;
+  const a = S.tel && S.tel.apv && S.tel.apv.kdf; if (pcOk(a)) return a;
+  for (const r of S.reads){ const k = r && r.result && r.result.passcode && r.result.passcode.kdf; if (pcOk(k)) return k; }
+  return null; }
+const pcHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, "0")).join("");
+const pcEnc = t => new TextEncoder().encode(t);
+/** the exact text Vesper checks for this command (vesper/approvals.py challenge_text + hqbox.py pc_text) */
+async function pcText(c){ let lines;
+  if (c.t === "approve") lines = (Array.isArray(c.signs) ? c.signs : []).map(String).sort();
+  else if (c.t === "decline") lines = (Array.isArray(c.ids) ? c.ids : []).slice(0, 50).map(String).sort();   // Dec 4: rejecting needs it too
+  else if (c.t === "addkey") lines = [String(c.name || "").trim().toUpperCase() + "|" + pcHex(await crypto.subtle.digest("SHA-256", pcEnc(String(c.value))))];
+  else lines = PC_FIELDS.filter(k => typeof c[k] === "string" || (typeof c[k] === "number" && Number.isFinite(c[k]))).map(k => k + "=" + c[k]).sort();   // a decimal as String(7.5) == Python repr(7.5)
+  return [PC_TAG, String(c.command_id || c.id || ""), String(Math.trunc(+c.ts || 0)), String(c.t || "")].concat(lines).join("\n"); }
+async function pcMac(pw, salt, it, text){
+  const base = await crypto.subtle.importKey("raw", pcEnc(pw.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: Uint8Array.from(atob(salt), x => x.charCodeAt(0)), iterations: it}, base, 256);
+  const k = await crypto.subtle.importKey("raw", bits, {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
+  return pcHex(await crypto.subtle.sign("HMAC", k, pcEnc(text))); }
+/** {m, r} for this command from the typed passcode, or null when Vesper's settings aren't here or the browser can't. */
+async function pcAnswer(pw, cmd){ const k = pcKdf(); if (!k || !pw || !crypto.subtle) return null;
+  try { const t = await pcText(cmd); const [m, r] = await Promise.all([pcMac(pw, k.vs, k.it, t), pcMac(pw, k.rs, k.it, t)]); return {m, r, k: k.vs}; }   // k: which salts it was made with, so an answer from before a reset is refused without counting
+  catch(e){ return null; } }
+let pwBox = null;
+/** The passcode prompt: a modal that asks for the passcode for ONE action. Resolves to the typed text, or null when he
+ *  cancels. The field is emptied and the whole prompt removed from the page before the answer is handed back. Opened
+ *  synchronously (nothing is awaited first), so a phone keeps the keyboard that opens with his tap. */
+function askPasscode(what){
+  if (pwBox) pwBox.close(null);
+  return new Promise(resolve => {
+    if (!document.getElementById("pw-css")){ const st = document.createElement("style"); st.id = "pw-css";
+      st.textContent = "#pw-ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px}" +
+        "@media(min-width:640px){#pw-ov{align-items:center}}" +
+        "#pw-ov form{box-sizing:border-box;width:min(440px,100%);background:#121217;color:#f3f3f6;border:1px solid #30303c;border-radius:16px;padding:18px;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.6);font:16px/1.4 system-ui,sans-serif}" +
+        "#pw-ov h2{margin:0;font-size:19px} #pw-ov p{margin:0;color:#a3a6b4;font-size:15px;overflow-wrap:anywhere}" +
+        "#pw-ov input{box-sizing:border-box;width:100%;min-height:52px;padding:10px 14px;border-radius:12px;border:1px solid #30303c;background:#18181f;color:#f3f3f6;font-size:18px}" +
+        "#pw-ov .pw-b{display:grid;grid-template-columns:1fr 1fr;gap:10px} #pw-ov button{min-height:52px;border-radius:12px;border:1px solid #30303c;background:#18181f;color:#f3f3f6;font-size:17px;font-weight:650;cursor:pointer}" +
+        "#pw-ov button.pw-go{background:#E5484D;border-color:#E5484D;color:#fff} #pw-ov .pw-e{color:#f5b84a;min-height:1.2em;font-size:14.5px}";
+      document.head.appendChild(st); }
+    const ov = document.createElement("div"); ov.id = "pw-ov";
+    ov.innerHTML = '<form role="dialog" aria-modal="true" aria-labelledby="pw-t" aria-describedby="pw-d" autocomplete="off"><h2 id="pw-t">Enter your passcode</h2><p id="pw-d"></p>' +
+      '<input id="pw-in" name="owner-code" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" maxlength="200" aria-label="Owner passcode" placeholder="Passcode">' +
+      '<div class="pw-e" id="pw-e" role="alert"></div><div class="pw-b"><button type="button" class="pw-no" aria-label="Cancel, send nothing">Cancel</button><button type="submit" class="pw-go" aria-label="Confirm with passcode">Confirm</button></div></form>';
+    ov.querySelector("#pw-d").textContent = String(what || "This change") + ". The passcode is asked every time and never saved on this device.";
+    const inp = ov.querySelector("#pw-in"), form = ov.querySelector("form");
+    const close = v => { if (pwBox !== api) return; pwBox = null; inp.value = ""; ov.remove(); document.removeEventListener("keydown", onKey, true); resolve(v); };
+    const api = {close}; pwBox = api;
+    const onKey = e => { if (e.key === "Escape"){ e.preventDefault(); close(null); } };
+    document.addEventListener("keydown", onKey, true);
+    form.addEventListener("submit", e => { e.preventDefault(); const v = inp.value; if (!v){ ov.querySelector("#pw-e").textContent = "Type your passcode first."; inp.focus(); return; } close(v); });
+    ov.querySelector(".pw-no").addEventListener("click", () => close(null));
+    ov.addEventListener("click", e => { if (e.target === ov) close(null); });
+    document.body.appendChild(ov); inp.focus(); }); }
+/** Send one Approvals command (approve or decline: the passcode, asked inside the tap; addkey: no prompt, Vesper lists it for his passcode). It lives in memory only. The passcode is asked inside the tap and
+ *  rides inside the sealed command. Resolves to the record, or null when nothing was sent (cancelled, offline, no link). */
+async function sendSigned(cmd, label){
   if (!keyStr() || !crypto.subtle){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
-  if (S.box.on === false){ toast("HQ's command link is off right now, so this still goes through Telegram.", "warn"); return null; }
+  if (S.box.on === false){ toast("HQ's command link is off right now, so this can't go through yet.", "warn"); return null; }
   if (navigator.onLine === false){ toast("You're offline. Approvals aren't queued: try again when you're back.", "warn"); return null; }
-  const id = uuid(), ts = Date.now(), rec = {id, at: ts, label, st: "sending", tier: 2, mem: true, op: op || cmd.t};
-  let pk = null;
-  if (op){ if (!faceIdHere()){ S.faceErr = {at: Date.now(), why: "this browser can't do Face ID"}; toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
-    try { pk = await faceId(sha256Sync(challengeText(id, ts, op, lines || []))); S.faceErr = null; }
-    catch(e){ const n = (e && e.name) || "Error"; S.faceErr = {at: Date.now(), name: n, why: FACE_WHY[n] || "the phone said " + n};
-      toast(n === "NotAllowedError" ? "Face ID didn't finish. Nothing was sent." : "Face ID didn't work here (" + S.faceErr.why + "). Nothing was sent.", "warn"); emit(); return null; } }
-  if (!(await keys())){ toast("Open HQ from Vesper's private link first.", "warn"); return null; }
-  rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd, ...(pk ? {pk} : {})};
+  let pw = null;
+  if (needsPw(cmd)){ if (!pcKdf()){ toast(PC_WAIT, "warn"); return null; }
+    pw = await askPasscode(label); if (pw === null){ toast("Cancelled. Nothing was sent.", "warn"); return null; } }
+  const id = uuid(), ts = Date.now(), rec = {id, at: ts, label, st: "sending", tier: 2, mem: true, op: cmd.t};
+  if (!(await keys())){ pw = null; toast("Open HQ from Vesper's private link first.", "warn"); return null; }
+  rec.cmd = {command_id: id, id, ts, origin: "hq", ...cmd};
+  if (pw !== null){ const pc = await pcAnswer(pw, rec.cmd); pw = null; if (!pc){ toast(PC_WAIT, "warn"); return null; } rec.cmd.pc = pc; }
   S.sig.unshift(rec); S.sig = S.sig.slice(0, 20); emit();
-  await post(rec);
+  // Dec 6 (Matthew: "i tried to approve 447 and it said That didn't reach Vesper"): one dropped request (a phone switching
+  // networks, the mailbox busy for a moment) no longer loses his tap. The same sealed command, with the same id, is sent
+  // again twice (the mailbox stores an id once and Vesper runs it once), before HQ says it didn't get through.
+  for (const wait of [1500, 5000]){ await post(rec); if (rec.st !== "offline" || rec.code === 400 || rec.code === 413) break;
+    await new Promise(r => setTimeout(r, rec.code === 429 ? wait * 4 : wait)); rec.code = undefined; }
+  if (rec.st === "offline" && rec.code !== 400 && rec.code !== 413) await post(rec);
   if (rec.cmd.value != null) rec.cmd = {...rec.cmd, value: undefined};          // a key's value never stays on this device
   rec.env = undefined;
-  if (rec.st === "offline" || rec.st === "manual" || rec.st === "locked"){ rec.st = "failed"; toast("That didn't reach Vesper. Nothing was approved; try again.", "warn"); }
+  if (rec.st === "offline" || rec.st === "manual" || rec.st === "locked"){ rec.st = "failed";
+    toast(rec.code === 429 ? "Vesper's mailbox is busy right now. Nothing was approved; try again in a minute."
+      : rec.code ? "Vesper's mailbox refused it (error " + rec.code + "). Nothing was approved; try again."
+      : "That didn't reach Vesper (no connection). Nothing was approved; try again.", "warn"); }
   emit(); tick(); return rec; }
-/** Make a passkey on this device for HQ's own site (Face ID, Touch ID or the device PIN). {rec, code} or null.
- *  The first one is confirmed by one Telegram card showing the same code, or by his typed "faceid <code>" to Vesper in
- *  Telegram (Nov 30); a later one needs Face ID from one already set up. */
-async function enroll(name, already){
-  if (!faceIdHere()){ toast("This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone.", "warn"); return null; }
-  let c;
-  try { c = await navigator.credentials.create({publicKey: {rp: {id: location.hostname, name: "Mileset HQ"},
-      user: {id: crypto.getRandomValues(new Uint8Array(16)), name: "Mileset HQ approvals", displayName: "Mileset HQ approvals"},
-      challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}],
-      authenticatorSelection: {residentKey: "required", requireResidentKey: true, userVerification: "required"}, attestation: "none", timeout: 60000}}); }
-  catch(e){ toast(e && e.name === "NotAllowedError" ? "Face ID setup was cancelled." : "This device couldn't make a passkey for HQ.", "warn"); return null; }
-  const R = c.response, raw = R.getPublicKey && R.getPublicKey();
-  if (!raw){ toast("This browser is too old to set up Face ID for HQ. Update iOS or use Safari.", "warn"); return null; }
-  ls.set("hq-pk", [...ls.get("hq-pk", []).filter(x => x !== c.id), c.id].slice(-6));
-  const spki = new Uint8Array(raw), cred = {id: c.id, spki: b64u(spki), alg: R.getPublicKeyAlgorithm(), rp: location.hostname, name: String(name || "My device").slice(0, 40)};
-  const code = await codeOf(spki);
-  const rec = already ? await sendSigned({t: "passkey", op: "enroll", cred}, "Add " + cred.name + " for Face ID approvals", "enroll", [c.id + "|" + hex(await sha256(spki))])
-                      : await sendSigned({t: "passkey", op: "enroll", cred}, "Set up Face ID approvals", "", []);
-  if (rec) rec.code = code;
-  return rec ? {rec, code} : null; }
 
 // ---------- sync engine: fast while you're looking, silent when you're not ----------
 const due = {}, every = (k, ms) => { if (Date.now() - (due[k] || 0) >= ms){ due[k] = Date.now(); return true; } return false; };
@@ -351,6 +379,6 @@ function model(){
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
           feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, enroll, faceIdHere, challengeText, codeOf, sha256, sha256Sync, hex, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, askPasscode, needsPw, pcText, pcAnswer, pcKdf, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();

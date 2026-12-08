@@ -134,7 +134,7 @@ details.pv summary{cursor:pointer;color:#8fd0ff;font-size:14.5px} details.pv div
 .miss{display:grid;gap:12px} .miss p{margin:0}
 
 /* system */
-table{width:100%;border-collapse:collapse;font-size:14.5px} th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top} th{color:var(--mut);font-weight:650;font-size:13px;border-top:0}
+.adt{font-size:13.5px;margin:0 0 8px} .adt td,.adt th{padding:5px 6px} .adt th:not(:first-child),.adt td.num{text-align:right} .adad summary{cursor:pointer;padding:6px 0} [data-g=good]{color:#3fcf8e;font-weight:650} [data-g=okay]{color:var(--warn);font-weight:650} [data-g=bad]{color:var(--bad);font-weight:650} .adkey [data-g]{margin-right:8px} table{width:100%;border-collapse:collapse;font-size:14.5px} th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top} th{color:var(--mut);font-weight:650;font-size:13px;border-top:0}
 th:first-child,td:first-child{padding-left:0}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 input[type=search],input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0d0d11;border:1px solid var(--line2);border-radius:14px;padding:12px 14px}
@@ -147,14 +147,26 @@ input[type=search],input[type=text]{width:100%;font:inherit;font-size:16px;color
 #toast.warn{border-color:rgba(245,184,74,.5)} #toast.ok{border-color:rgba(71,184,255,.5)}
 footer{max-width:1200px;margin:8px auto 0;padding:0 16px;color:var(--dim);font-size:12.5px}
 
-/* approvals (Face ID) */
+/* approvals (passcode) */
 .bulk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
 .pick{display:flex;gap:10px;align-items:flex-start;cursor:pointer} .pick input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--brand)}
 .code{display:grid;gap:4px;padding:14px;border-radius:12px;background:var(--card2);border:1px solid rgba(242,181,74,.5);margin:0 0 12px}
 .code span{color:var(--mut);font-size:13px} .code b{font:750 32px/1.1 var(--mono);letter-spacing:.08em} .code em{font-style:normal;color:var(--mut);font-size:14px}
 .steps{margin:0 0 4px;padding-left:20px;color:var(--mut);font-size:14.5px} .steps li{margin:4px 0}
 .say.ok{color:var(--ok)} .say.warn{color:var(--warn)}
-.msgs{display:grid;gap:10px} .msg{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .msg.urgent{border-color:var(--bad)} .msg p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere} .msg .k{font-size:12px;color:var(--mut)} #faceid .say{margin:0 0 12px;font-weight:650}
+.msgs{display:grid;gap:10px} .msg{border:1px solid var(--line);border-radius:12px;padding:10px 12px} .msg.urgent{border-color:var(--bad)} .msg p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere} .msg .k{font-size:12px;color:var(--mut)} #passcode .say{margin:0;font-weight:650}
+/* Approvals on a phone and a computer (Dec 2, Matthew: "It was buggy and not mobile friendly"). Scoped to #apv. */
+.apv{display:flex;flex-direction:column;gap:12px} .apv > h2,.apv > .sub,.apv > p{margin:0} .apv > h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.apv .bulk{order:1;margin:0;grid-template-columns:3fr 2fr} .apv .gate,.apv > .empty{order:2} .apv .apdone{order:4} .apv .apdone h3{margin:6px 0 10px}
+.apv .bulk:has(> :only-child){grid-template-columns:1fr} .apres{font-weight:650;overflow-wrap:anywhere} .apback{color:var(--warn);font-weight:650}
+.apdev input{flex:1;min-width:0}
+@media (max-width:700px){
+  .apv .gate{gap:10px} .apv .item{padding:14px;gap:8px} .apv .item .t{font-size:16px;line-height:1.35} .apv .acts .btn{min-height:46px;font-size:15px}
+  .apv .bulk{order:3;position:sticky;bottom:calc(var(--sb,0px) + 10px);z-index:6;grid-template-columns:1fr;gap:8px;padding:10px;border-radius:18px;
+    background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line2);box-shadow:0 10px 30px rgba(0,0,0,.55)}
+  .apv .bulk .btn{min-height:50px} .apv .bulk [data-ap=sel]:disabled{display:none}
+  .apv .pick input{width:24px;height:24px}
+}
 input[type=password]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0d0d11;border:1px solid var(--line2);border-radius:14px;padding:12px 14px}
 @media (max-width:520px){ nav#tabs{gap:4px;padding:0 10px} nav#tabs button{font-size:13.5px;padding:6px 4px} }
 
@@ -293,12 +305,14 @@ a.so{flex:none;align-self:center;min-height:36px;display:inline-flex;align-items
   <section id="t-approvals" role="tabpanel" hidden></section>
   <section id="t-system" role="tabpanel" hidden></section>
 </main>
-<footer>Approve and Reject only pass your decision to Vesper's approval path; nothing is sent, spent, merged or changed from this page by itself. In Approvals, only Face ID on your device says yes: the HQ key alone can't approve anything. <a href="floor/">Old command floor</a></footer>
+<footer>Approve and Reject only pass your decision to Vesper's approval path; nothing is sent, spent, merged or changed from this page by itself. In Approvals, only your passcode says yes or no, typed each time: the HQ key alone can't approve anything. Nothing else in HQ asks for it. <a href="floor/">Old command floor</a></footer>
 <div id="toast" role="status" hidden></div>
-<script src="core.js?v=7"></script>
-<script src="signup-test.js?v=1"></script>
-<script src="v2.js?v=23"></script>
-<script src="home.js?v=2"></script>
+<script src="core.js?v=13"></script>
+<script src="signup-test.js?v=2"></script>
+<script src="v2.js?v=29"></script>
+<script src="home.js?v=5"></script>
 <script src="board.js?v=1"></script>
 <script src="search.js?v=1"></script>
+<script src="inbox.js?v=2"></script>
+<script src="office.js?v=3"></script>
 </body></html>

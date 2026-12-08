@@ -9,8 +9,15 @@ import { fileURLToPath } from "node:url";
 import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";
+import { testKdf, pcIs } from "./hq_pc.mjs";
 import { SRCH } from "./hq_search_fixture.mjs";   // Search on Google (hq/search.js)
+// "Today" on the live board is the browser's local day. Pin this test (Node and the browser) to a fixed-offset zone where
+// it is about midday now, so a run just after midnight doesn't push the last hour's fixture activity into "yesterday".
+const TZ_OFF = (o => o > 12 ? o - 24 : o)(12 - new Date().getUTCHours()), TZID = TZ_OFF === 0 ? "Etc/UTC" : `Etc/GMT${TZ_OFF > 0 ? "-" : "+"}${Math.abs(TZ_OFF)}`;
+process.env.TZ = TZID;
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
+// Mail desk pictures also go into the CI log as JPEG text (test data only), so a session that can't download artifacts can still show them.
+const logShot = async (page, name, el) => { if (!process.env.GITHUB_ACTIONS) return; const b = await (el ? page.locator(el).screenshot({type: "jpeg", quality: 72}) : page.screenshot({type: "jpeg", quality: 72})); console.log(`SHOT ${name}.jpg ${b.toString("base64")}`); };
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
 const KEYB = crypto.randomBytes(32), KEY = KEYB.toString("base64url"), BOX = crypto.createHash("sha256").update("mileset-hq-box-v1:" + KEY).digest("hex");
@@ -50,6 +57,21 @@ const PRIV = {v: 1, t: iso(1),
     fb: {ok: true, name: "Mileset", followers: 0, likes: 0, read: iso(30), d7: {views: 5, engaged: 1}, view_days: [[day(-1), 4]],
       posts: [{t: iso(2 * 1440), kind: "Post", cap: "TEST Founding 100 is open", url: "https://www.facebook.com/test3", views: 7, likes: 2, comments: 1}]}}};
 PRIV.srch = SRCH;   // Vesper's search worker block: the "Search on Google" section on Growth & Money (tests/hq_search.mjs has the rest)
+// Dec 3: the mail desk (hq/inbox.js), Vesper's q "mail" read (vesper-relay vesper/hqmail.py). TEST people, example.com only.
+const ts = h => Math.round(Date.now() / 1000 - h * 3600);
+const MSG = (k, h, t, by) => ({k, ts: ts(h), by: by || (k === "us" ? "Us" : "Ana Ruiz"), t});
+const MAIL = {title: "Mail desk", lines: ["2 replies to our emails, 1 waiting on us."], counts: {replied: 2, inbound: 1, waiting: 1, no_answer: 1, bounced: 1}, turn: 1,
+  synced: ts(0.05), tracker: "https://docs.google.com/spreadsheets/d/TESTSHEET/edit", wait_days: 7, tags: ["gyms-dec1", "runclub-dec1"], rows: [
+  {id: "g101", s: "TEST Mileset for your run club", who: "Ana Ruiz", dom: "example.com", st: "replied", turn: true, unread: 1, n: 3, lp: ts(2), ts: ts(2), tag: "runclub-dec1", snip: "Love this, can we get a group code for the club?",
+   gm: "https://mail.google.com/mail/u/0/#all/18c0ffee", msgs: [MSG("us", 50, "Hi Ana, TEST invite: https://milesetapp.com/?src=runclub-dec1"), MSG("them", 30, "Sounds great, who is it for?"), MSG("us", 28, "Hybrid athletes who run and lift."), MSG("auto", 27, "Automatic reply (out of office or similar).", "Ana Ruiz"), MSG("them", 2, "Love this, can we get a group code for the club?")]},
+  {id: "g102", s: "TEST Quick idea for your gym", who: "Ben Ito", dom: "example.org", st: "replied", turn: false, unread: 0, n: 2, lp: ts(30), ts: ts(20), tag: "gyms-dec1", snip: "Thanks, we'll share it.",
+   gm: "https://mail.google.com/mail/u/0/#all/18c0ffef", msgs: [MSG("us", 60, "Hi Ben, TEST"), MSG("them", 30, "Thanks, we'll share it.", "Ben Ito"), MSG("us", 20, "Great, thank you!")]},
+  {id: "g103", s: "TEST Question about my plan", who: "Cy Moss", dom: "example.net", st: "inbound", turn: false, unread: 0, n: 2, lp: ts(40), ts: ts(39), tag: "", snip: "How do I move my long run?", gm: "",
+   msgs: [MSG("them", 40, "How do I move my long run?", "Cy Moss"), MSG("us", 39, "Tap the run, then Move.")]},
+  {id: "g104", s: "TEST Quick idea for your gym", who: "Dee", dom: "example.com", st: "waiting", turn: false, unread: 0, n: 1, lp: 0, ts: ts(48), tag: "gyms-dec1", snip: "Hi Dee, TEST", gm: ""},
+  {id: "g105", s: "TEST Quick idea for your gym", who: "Eli", dom: "example.com", st: "no_answer", turn: false, unread: 0, n: 1, lp: 0, ts: ts(300), tag: "gyms-dec1", snip: "Hi Eli, TEST", gm: ""},
+  {id: "g106", s: "TEST Quick idea for your gym", who: "Fay", dom: "example.com", st: "bounced", turn: false, unread: 0, n: 2, lp: 0, ts: ts(70), tag: "gyms-dec1", snip: "Hi Fay, TEST", gm: ""}]};
+const MAILTH = {g106: {...MAIL.rows[5], msgs: [MSG("us", 72, "Hi Fay, TEST"), MSG("bounce", 70, "Delivery failed: this email never reached them.", "Mail Delivery")]}};
 const pull = (n, t, ref, o) => ({n, t, url: "https://github.com/matthewbaconn/Hybrid/pull/" + n, ref, sha: "sha" + n, draft: false, open: true, c: iso(5000 - n), m: null, b: "Plain summary of change " + n + ".", ...(o || {})});
 const PULLS = [pull(2, "TEST feature change", "claude/feature"), pull(1, "TEST held change", "claude/smoke", {b: "NEEDS MATTHEW: adds a workflow.\n\nRuns a phone test."}),
   pull(5, "TEST shipped change", "claude/done", {open: false, m: iso(120)})];
@@ -57,17 +79,37 @@ const RUNS = [{name: "Nightly check", st: "success", at: iso(600), url: "", titl
 const PUB = {v: 1, t: iso(1), ok: true, r: [["worker", "i", iso(20), iso(-37), 7], ["growth-sprint", "i", iso(200), iso(-600), 1], ["instagram", "p", iso(5000), "", 0], ["graphics", "p", iso(12000), "", 0]],
   tl: [[new Date(todayAt(1)).toISOString(), "worker", true], [new Date(todayAt(2)).toISOString(), "audit", true], [new Date(todayAt(3)).toISOString(), "growth-sprint", false]]};
 
+// Passcode stand-in (Dec 3): a change sent from HQ now asks for the owner passcode in a prompt. This init script answers
+// that prompt like a person would (types the throwaway passcode below, taps Confirm); window.__pwNo = true makes the next
+// prompt get Cancel instead. window.__pwAsks counts prompts; tests/hq_approvals.mjs covers the prompt itself in depth.
+const PW = "test-only-passcode-Zq81", KDF = testKdf();
+const FACE = pw => { window.__pwAsks = 0; window.__pwSeen = [];
+  new MutationObserver(() => { const ov = document.getElementById("pw-ov"); if (!ov || ov.dataset.seen) return; ov.dataset.seen = "1"; window.__pwAsks++;
+    const i = ov.querySelector("input"); window.__pwSeen.push(i.type + "|" + i.autocomplete);
+    setTimeout(() => { if (window.__pwNo){ window.__pwNo = false; ov.querySelector(".pw-no").click(); } else { i.value = pw; ov.querySelector(".pw-go").click(); } }, 20); })
+    .observe(document, {childList: true, subtree: true}); };
+// Dec 3: HQ never sends the passcode: a change carries pc = {m, r}, made in the browser from the passcode and Vesper's
+// public salts (pc_kdf in the heartbeat). faceCheck checks every sealed command the way Vesper does (tests/hq_pc.mjs).
+// Dec 4: only approvals (HQ.needsPw) carry it; every other command (lights, devices, reads, hold, focus...) carries none.
+const faceCheck = async (page, cs, pw) => { const need = await page.evaluate(cs => cs.map(c => HQ.needsPw(c)), cs);
+  const ch = cs.filter((c, i) => need[i]), fr = cs.filter((c, i) => !need[i]), seen = await page.evaluate(() => ({ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}));
+  return {n: ch.length, free: fr.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
+    reads: fr.filter(c => "pw" in c || "pc" in c || c.pk).length, ...seen}; };
+
 async function run(name, ctxOpt, phone){
-  const browser = await chromium.launch(), ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
+  PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
+  const browser = await chromium.launch(), ctx = await browser.newContext({timezoneId: TZID, ...ctxOpt}), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
+  await page.addInitScript(FACE, PW);
   let telAge = 20, spendToday = 0.67, claimed = 18, checksGuard = "success", hsCalls = 0;
   const say = (c, st, extra) => box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + box.length, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")});
   const FIN = {range: "30d", burn: 21.4, revenue: 0, revenue_note: "TEST no paid plans yet.", net: -21.4, run30: 26.6, days: Array.from({length: 30}, (_, i) => [day(i - 29), i % 7 ? 0.4 + i / 40 : 0]), by_job: {chat: 9.1, "growth-sprint": 6.0, worker: 3.3}, by_model: {}, cap: 5, warn_pct: 80};
-  const vesper = c => { if (c.t === "read"){ say(c, "completed", {ok: true, result: {title: "Finance", lines: ["burn"], fin: FIN}}); return; }
+  const vesper = c => { if (c.t === "read" && c.q === "mail"){ say(c, "running", {tier: 1}); setTimeout(() => say(c, "completed", {ok: true, result: c.tid ? {title: "Mail desk", lines: ["x"], thread: MAILTH[c.tid] || null} : MAIL}), 250); return; }
+    if (c.t === "read"){ say(c, "completed", {ok: true, result: {title: "Finance", lines: ["burn"], fin: FIN}}); return; }
     say(c, "awaiting_telegram_approval", {say: "Waiting for your OK.", tier: 2}); };
   let evs = [[iso(4), "duet", "content", "Claude Code: wrote this week's Reel captions"], [iso(5), "stark", "browser", "Instagram post failed: upload didn't go through"],
     [iso(30), "vesper", "outreach", "Sent 3 founding invites, one to test.runner@example.com"], [iso(50), "mac", "research", "Checked run club pages for new sign-up links"],
     [iso(70), "vesper", "member_email", "Day 1 nudge went to 2 new members"]];
-  const tel = () => ({ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
+  const tel = () => ({pc_kdf: KDF, ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
   const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed, active_d7: 7},
     activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
     stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
@@ -75,6 +117,8 @@ async function run(name, ctxOpt, phone){
     server: {cron_last_ok: iso(30), events_24h: [{kind: "push", ok: 12, failed: 0}, {kind: "weekly_email", ok: 1, failed: 0}]},
     vesper: {relay_last_seen: iso(telAge / 60), office_at: iso(1), tel: {id: 9, at: iso(telAge / 60), ...seal(tel(), "mileset-hq-tel-v1")}, state: {id: 8, at: iso(1), ...seal(PRIV, "mileset-hq-v1")}},
     github: {ok: true, pulls: PULLS, runs: RUNS},
+    meta_pixel: {pixel_id: "2638138973279384", website_on: true, server_on: true, server: {sent_24h: 3, failed_24h: 0, sent_7d: 11, failed_7d: 1, last_ok: new Date().toISOString(), last_fail: {at: new Date(Date.now() - 2 * 864e5).toISOString(), code: "http 400"}},
+      meta_d7: {PageView: 412, CompleteRegistration: 12}, meta_why: null, events_manager: "https://business.facebook.com/events_manager2/list/dataset/2638138973279384/overview"},
     not_connected: [{key: "claude_usage", what: "Claude Ultra usage", why: "no live source reaches HQ yet"}, {key: "mrr", what: "MRR", why: "pricing isn't live"}, {key: "meta_ads", what: "Meta Ads", why: "no server access yet"}]}; };
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
   const json = (route, obj, status = 200) => route.fulfill({status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(obj)});
@@ -163,7 +207,7 @@ async function run(name, ctxOpt, phone){
   await page.click("#hneeds [data-go]"); await page.waitForTimeout(120);
   check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true", T("home: Open approvals goes to the Approvals tab"));
   await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(120);
-  await page.evaluate(() => scrollTo(0, 0)); if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-3a-home.png`}); await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}); }
+  await page.evaluate(() => scrollTo(0, 0)); if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-3a-home.png`}); for (let i = 0; ; i++) try { await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}); break; } catch(e){ if (i >= 2 || !/not attached/.test(String(e))) throw e; await page.waitForTimeout(150); } }   // HQ redraws #home when fresh data lands; take the picture again
   const fd = await txt("#founding");
   check(/18 \/ 100 · 82 left/.test(fd) && /9 \/ 18 · 50%/.test(fd) && /Week 1/.test(fd) && /60%/.test(fd) && /30%/.test(fd), T("Founding 100: 18/100, 82 left; activation 9/18 = 50%; week 1 vs week 2 retention"));
   await wait(() => /AI cost per member who trained/.test(document.querySelector("#money").textContent) && /\$2\.38/.test(document.querySelector("#money").textContent));
@@ -173,6 +217,13 @@ async function run(name, ctxOpt, phone){
   check(vals.length === 30 && vals.every(v => /^\$\d+\.\d\d$/.test(v)) && vals[29] === "$1.13", T("every bar in the spend chart shows its own number (last day " + vals[29] + ")"));
   check(!/\d{4}-\d\d-\d\d/.test(await txt("#money .axis")), T("chart dates read like Nov 29, not 2026-11-29"));
   check(/GitHub Actions minutes/.test(mo) && /2,000/.test(mo) && /Not connected yet/.test(mo) && /MRR/.test(mo), T("Money & Burn: Actions minutes vs 2,000 and MRR say not connected yet, never a made-up number"));
+  // Dec 7: the Meta Pixel card (api/meta_pixel.mjs metaBlock), counts only
+  { const px = await txt("#pixel");
+    check(/Meta Pixel/.test(px) && /Website and sign-up screens\s*On/.test(px) && /Server copy of each sign-up\s*On/.test(px), T("Meta Pixel card says the website pixel and the server copy are on"));
+    check(/Sign-ups sent by the server\s*3/.test(px) && /11/.test(px) && /1 failed/.test(px) && /http 400/.test(px), T("Meta Pixel card shows sign-ups sent, failures and the last error code"));
+    check(/Page views\s*412/.test(px) && /Sign-ups\s*12/.test(px), T("Meta Pixel card shows Meta's own 7-day totals"));
+    check(await page.evaluate(() => { const a = document.querySelector("#pixel a"); return !!a && a.href.startsWith("https://business.facebook.com/events_manager2/") && a.target === "_blank" && /noopener/.test(a.rel); }), T("Meta Pixel card links Events Manager in a new tab"));
+    if (SHOTS) await page.locator("#pixel").screenshot({path: `${SHOTS}/${name}-pixel.png`}); }
   const so = await txt("#social");
   check(/Instagram/.test(so) && /Facebook/.test(so) && /TikTok/.test(so) && (so.match(/Not connected yet/g) || []).length === 4 && /\b55\b/.test(so), T("Social channels: Instagram and Facebook use the week's reach; link clicks (no taps read) and TikTok say not connected yet"));
   await page.click("#social [data-gosoc]"); await wait(() => document.querySelector("#socials") && !document.querySelector("#t-growth").hidden);
@@ -201,7 +252,7 @@ async function run(name, ctxOpt, phone){
   check(/Tap again to approve/.test(await txt('#gate .item:has-text("TEST held change")')) && !cmds.some(c => c.t === "ship"), T("one tap arms Approve; nothing is sent yet"));
   await page.locator('#gate .item:has-text("TEST held change") [data-dec=yes]').click();
   await wait(() => !/TEST held change/.test(document.querySelector("#gate .gate").textContent.split("Approved")[0]));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
   check(cmds.some(c => c.t === "ship" && c.n === 1), T("second tap hands Approve to Vesper as a sealed ship command (Vesper's own approval path)"));
   check(/Approved app change #1/.test(await txt("#gate")), T("the decision shows as sent, and the card leaves the gate"));
   const em = page.locator('#gate .item:has-text("Email to Ana") [data-dec=no]'); await em.click(); await page.waitForTimeout(100); await page.locator('#gate .item:has-text("Email to Ana") [data-dec=no]').click();
@@ -268,6 +319,13 @@ async function run(name, ctxOpt, phone){
   // 6a. Dec 1: Meta Ads shows Vesper's real status and the ad he boosted himself; workers show Did today / Next
   const adsBefore = PRIV.hq2.ads, cardsBefore = SC.cards;
   PRIV.hq2.ads = {ready: true, missing: [], blocked: false, cap: 5, pause_at: 10, synced_at: iso(25), last_sync: {at: iso(25), ok: true, error: ""}, live: null, staged: [], recent: [], today: 0, spend_total: 0, clicks_total: 0, signups_total: 0,
+    card: {mode: "live", at: iso(25), error: "", campaigns: [   // Dec 7: the Meta ads card, with the numbers Meta reported for ad account ...7489 on Dec 7
+      {id: "c_intro", name: "Mileset intro Reel to sign-up (Dec 3)", status: "active", daily_cap: 5, end: "2026-12-11T02:00:00Z", src: ["ig_intro_ad"], signups: 0, cps: null, today: {spend: 1.27, impressions: 135, reach: 128, link_clicks: 13, cpc: 0.1, ctr: 9.63, cpm: 9.41, freq: 1.05}, d7: {spend: 24.77, impressions: 2174, reach: 1830, link_clicks: 133, cpc: 0.19, ctr: 6.12, cpm: 11.39, freq: 1.19}, life: {spend: 26.04, impressions: 2309, reach: 1891, link_clicks: 146, cpc: 0.18, ctr: 6.32, cpm: 11.28, freq: 1.22},
+       ads: [{id: "a_intro", name: "Intro Reel v1", status: "active", src: "ig_intro_ad", signups: 0, cps: null, today: {spend: 1.27, impressions: 135, reach: 128, link_clicks: 13, cpc: 0.1, ctr: 9.63, cpm: 9.41, freq: 1.05}, d7: {spend: 24.77, impressions: 2174, reach: 1830, link_clicks: 133, cpc: 0.19, ctr: 6.12, cpm: 11.39, freq: 1.19}, life: {spend: 26.04, impressions: 2309, reach: 1891, link_clicks: 146, cpc: 0.18, ctr: 6.32, cpm: 11.28, freq: 1.22}}]},
+      {id: "c_leg3", name: "Leg day direct to sign-up v3 (Dec 3)", status: "paused", daily_cap: null, end: "2026-12-08T04:59:00Z", src: [], signups: null, cps: null, today: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, d7: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, life: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null},
+       ads: [{id: "a_leg3", name: "Leg day direct to sign-up v3", status: "campaign_paused", src: "", signups: null, cps: null, today: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, d7: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, life: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}}]},
+      {id: "c_leg", name: "Leg day boost v2 (Dec 1)", status: "paused", daily_cap: null, end: "2026-12-08T04:59:00Z", src: [], signups: null, cps: null, today: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, d7: {spend: 2.43, impressions: 138, reach: 134, link_clicks: 9, cpc: 0.27, ctr: 6.52, cpm: 17.61, freq: 1.03}, life: {spend: 2.43, impressions: 138, reach: 134, link_clicks: 9, cpc: 0.27, ctr: 6.52, cpm: 17.61, freq: 1.03},
+       ads: [{id: "a_leg", name: "Instagram post: Leg day used to wreck my long...", status: "campaign_paused", src: "", signups: null, cps: null, today: {spend: 0, impressions: 0, reach: 0, link_clicks: 0, cpc: null, ctr: null, cpm: null, freq: null}, d7: {spend: 2.43, impressions: 138, reach: 134, link_clicks: 9, cpc: 0.27, ctr: 6.52, cpm: 17.61, freq: 1.03}, life: {spend: 2.43, impressions: 138, reach: 134, link_clicks: 9, cpc: 0.27, ctr: 6.52, cpm: 17.61, freq: 1.03}}]}]},
     outside: [{id: "52551338018998", name: "Instagram post: Leg day used to wreck my long...", status: "active", created: iso(200), today: {spend: 0, impressions: 0, reach: 0, clicks: 0}, total: {spend: 0, impressions: 0, reach: 0, clicks: 0}, signups: null, app_link: false, cta: "view_instagram_profile", error: false}]};
   SC.cards = SC.cards.map(c => ({...c, did: ["re-scored: 1 of 5 sign-ups from social that go on to train (up)", "drafted today's piece of \"lead with the first workout\" (saved for review, not sent)"], did_at: "08:36", model: "plain code, Sonnet",
     next: "this afternoon: check today's draft against its limits and the retired angles", draft: c.key === "social" ? "Leg day used to wreck my long run. Not anymore." : "", draft_check: ""}));
@@ -277,6 +335,24 @@ async function run(name, ctxOpt, phone){
   const chm = await txt("#channels");
   check(/Connected/.test(chm) && /Checked/.test(chm) && /Leg day used to wreck/.test(chm) && /Meta is still getting it ready/.test(chm) && /Instagram profile, not the app/.test(chm) && !/can't reach Meta/.test(chm) && !/\d{12,}/.test(chm),
     T("Meta Ads: connected with the last check, the leg-day boost from Ads Manager with spend, reach, clicks and sign-ups (no ids)"));
+  await wait(() => /intro Reel/.test((document.querySelector("#adscard") || {}).textContent || ""));
+  const adc = await txt("#adscard"), cell = (r, i) => page.locator(`#adscard .adc[data-k=c_intro] > table tr:has(td:text-is("${r}")) td`).nth(i).innerText();
+  check(/Live/.test(adc) && /Last updated/.test(adc) && /Mileset intro Reel to sign-up/.test(adc) && /Intro Reel v1/.test(adc) && /Running/.test(adc) && /Daily cap \$5\.00\/day/.test(adc) && /Never delivered/.test(adc) && /ends /.test(adc) && /Leg day boost v2/.test(adc) && /Paused/.test(adc),
+    T("Meta ads card: live, last updated, each campaign with status, daily cap and end date"));
+  check(await cell("Spend", 1) === "$1.27" && await cell("Spend", 2) === "$24.77" && await cell("Spend", 3) === "$26.04" && await cell("Impressions", 3) === "2,309" && await cell("Reach", 3) === "1,891"
+    && await cell("Frequency", 3) === "1.22" && await cell("Link clicks", 3) === "146" && await cell("CPC", 3) === "$0.18" && await cell("CTR", 3) === "6.32%" && await cell("CPM", 3) === "$11.28",
+    T("Meta ads card: spend today / 7 days / lifetime, impressions, reach, frequency, link clicks, CPC, CTR and CPM"));
+  check(await cell("Sign-ups", 1) === "?src=ig_intro_ad" && await cell("Sign-ups", 2) === "0" && await cell("Cost per sign-up", 2) === "none for $26.04"
+    && await page.locator('#adscard .adc[data-k=c_leg] > table tr:has(td:text-is("CPC")) td').nth(1).innerText() === "–" && await page.locator("#adscard details[data-k=a_intro]:not([open])").count() === 1 && await page.locator("#adscard .adc[data-k=c_leg3] table").count() === 0
+    && !/\d{12,}|NaN|Infinity|undefined/.test(adc), T("Meta ads card: sign-ups from ?src=ig_intro_ad, 'none for $26.04' with no sign-ups, '–' for no clicks, a lone ad folded (same numbers), a never-run campaign as one line, no ids, NaN or Infinity"));
+  const g = (c, r, i) => page.locator(`#adscard .adc[data-k=${c}] > table tr:has(td:text-is("${r}")) td`).nth(i).getAttribute("data-g");
+  check(await g("c_intro", "CPC", 3) === "good" && await g("c_intro", "CTR", 3) === "good" && await g("c_intro", "CPM", 3) === "good" && await g("c_intro", "Frequency", 3) === "good"
+    && await g("c_intro", "Cost per sign-up", 2) === "bad" && await g("c_leg", "CPM", 3) === "okay" && await g("c_leg", "CPC", 1) === null && await g("c_leg", "Cost per sign-up", 2) === null
+    && await g("c_intro", "Spend", 3) === null && await g("c_intro", "Reach", 3) === null && /needs a look/.test(adc),
+    T("Meta ads card: green/yellow/red on CPC, CTR, CPM, frequency and cost per sign-up ($26 with no sign-ups is red), none on spend or reach, none with no data, and a key"));
+  const gc = await page.evaluate(() => [...document.querySelectorAll("#adscard td[data-g]")].map(e => e.dataset.g + "=" + getComputedStyle(e).color));
+  check(gc.some(x => x === "good=rgb(63, 207, 142)") && gc.some(x => x.startsWith("okay=rgb(245, 184, 74)")) && gc.some(x => x.startsWith("bad=rgb(255, 90, 106)")), T("Meta ads card: good is green, okay yellow, needs a look red"));
+  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
   const scw = await txt("#score");
   check(/Did today:/.test(scw) && /Next:/.test(scw) && /Sonnet/.test(scw) && /Draft for review/.test(scw) && /run on their own at 8:35, 14:05, 19:05/.test(scw) && /AI today: \$0\.09 of \$0\.60/.test(scw) && !/on your go|waiting on you/i.test(scw),
     T("Growth workers: each shows Did today and Next, the models used, and the daily runs (never 'waiting on you')"));
@@ -284,7 +360,15 @@ async function run(name, ctxOpt, phone){
   await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#money");
   check(/Your own ad from Ads Manager is running/.test(await txt("#money")), T("Money: an ad made in Ads Manager is mentioned beside the engine's cap"));
   await shot("4c-overview-live");
-  PRIV.hq2.ads = adsBefore; SC.cards = cardsBefore; for (const k of ["slots", "ai_today", "ai_limit", "models_today"]) delete SC[k];
+  PRIV.hq2.ads = {...adsBefore, card: {mode: "reported", at: null, error: "no Meta key on the server", lines: [{t: iso(300), source: "duet", summary: "Claude Code: Intro Reel v1 budget lowered to $5/day, ends Thu Dec 10 9 PM ET"}]}};
+  SC.cards = cardsBefore; for (const k of ["slots", "ai_today", "ai_limit", "models_today"]) delete SC[k];
+  await page.reload(); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#adscard");
+  await wait(() => /Last reported/.test(document.querySelector("#adscard").textContent));
+  const adr = await txt("#adscard");
+  check(/Last reported/.test(adr) && /Not a live read/.test(adr) && /no Meta key/.test(adr) && /budget lowered to \$5\/day/.test(adr) && /5 h ago/.test(adr) && !/Live\b/.test(adr.replace(/live read/i, "")),
+    T("Meta ads card: with no Meta key, the latest ads notes labelled 'last reported' with their time"));
+  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card-reported.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
+  PRIV.hq2.ads = adsBefore;
   await page.reload(); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
 
   // 6b. The office: one desk per agent with live status; paused and retired look calm, not broken
@@ -335,12 +419,116 @@ async function run(name, ctxOpt, phone){
   await page.click("#tabs [data-tab=office]"); await page.waitForSelector("#live");
   await shot("4c-live-board");
 
+  // 6d. The live office (Matthew, Dec 1: "each little agent ... as a person, animated obviously, working like a whole office",
+  //     "a very cool layout on my desktop while it's just chilling", "maximized, to its highest potential ... and live")
+  await page.waitForSelector("#ao canvas"); await wait(() => typeof HQ !== "undefined" && HQ.office && HQ.office.agents().length >= 7 && HQ.office.layout());
+  const ag = await page.evaluate(() => HQ.office.agents()), byId = Object.fromEntries(ag.map(a => [a.id, a]));
+  check(["duet", "vesper", "worker", "growth-sprint", "instagram", "stark", "mac"].every(id => byId[id]) && !byId.clubs, T("live office: a person at a desk for every agent, Stark and the Mac included (" + ag.length + ")"));
+  check(new Set(ag.map(a => a.team)).size >= 4 && (await page.evaluate(() => HQ.office.layout().rooms)).includes("boss"), T("live office: a room per team plus your corner office"));
+  check(byId.duet.st === "work" && /Reel captions/.test(byId.duet.task) && !/Claude Code:/.test(byId.duet.task), T("live office: Claude Duet is typing, its bubble says what it's on in plain words"));
+  check(byId.instagram.st === "paused" && byId.mac.st === "asleep" && byId.stark.task !== undefined, T("live office: paused and asleep agents sit still, not working"));
+  check(await page.evaluate(() => HQ.office.waiting()) >= 1, T("live office: your desk counts what waits on your yes"));
+  const sz = await page.evaluate(() => { const c = document.querySelector("#ao canvas"), r = c.getBoundingClientRect(); return {w: r.width, h: r.height, box: document.querySelector("#ao").clientWidth}; });
+  check(sz.w >= sz.box - 2 && sz.h >= 480, T("live office: the scene fills the width and most of the screen (" + Math.round(sz.w) + "x" + Math.round(sz.h) + ")"));
+  check(/working/.test(await page.getAttribute("#ao canvas", "aria-label")) && await page.locator("#ao .ao-sr [data-ao-who]").count() === ag.length, T("live office: screen readers get a summary and a button per person"));
+  await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+  // Matthew, Dec 1 evening: "more detailed, as much as possible and interactive, like seriously, cool"
+  const tap = async id => { const p = await page.evaluate(async i => { let p = HQ.office.where(i); if (p.y < 90 || p.y > innerHeight - 60){ scrollBy(0, p.y - innerHeight / 2); await new Promise(r => setTimeout(r, 150)); p = HQ.office.where(i); } return p; }, id); await page.mouse.click(p.x, p.y); };
+  await tap("duet"); await wait(() => !document.querySelector("#ao .ao-pop").hidden);
+  const pop1 = await txt("#ao .ao-pop");
+  check(/Claude Duet/.test(pop1) && /Reel captions/.test(pop1) && /Last result/.test(pop1) && /Model/.test(pop1) && !/@/.test(pop1), T("live office: tapping a person shows what they're doing now, their last result and model"));
+  await page.click("#ao .ao-pop [data-ao-day]"); await wait(() => document.querySelector("#lb-sheet.in"));
+  check(/Claude Duet/.test(await txt("#lb-sheet .lbs")) && await page.isHidden("#ao .ao-pop"), T("live office: 'Their full day' opens the teammate sheet"));
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#lb-sheet").hidden);
+  await tap("obj:clock"); await wait(() => !document.querySelector("#ao .ao-pop").hidden);
+  check(/wait/.test(await txt("#ao .ao-pop")) && await page.evaluate(() => HQ.office.objects().length) >= 12, T("live office: objects are tappable too, the clock says what waits on you (" + await page.evaluate(() => HQ.office.objects().length) + " objects)"));
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao .ao-pop").hidden);
+  await tap("boss"); await wait(() => !document.querySelector("#ao .ao-pop").hidden);
+  check(/Your desk/.test(await txt("#ao .ao-pop")) && await page.locator("#ao .ao-pop [data-ao-apv]").count() === 1, T("live office: your desk lists what waits, with Open Approvals"));
+  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4c-office-pop.png`});
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao .ao-pop").hidden);
+  await page.click('#ao [data-ao-z="in"]'); await page.waitForTimeout(500);
+  check((await page.evaluate(() => HQ.office.cam().s)) > 1.4 && await page.isVisible('#ao [data-ao-z="fit"]'), T("live office: zoom in works, with a way back to the whole office"));
+  await page.click('#ao [data-ao-z="fit"]'); await wait(() => HQ.office.cam().s === 1);
+  check(await page.evaluate(() => HQ.office.cam().s) === 1, T("live office: 'Whole office' zooms back out"));
+  await tap("room:eng"); await wait(() => HQ.office.focus() === "eng" && !document.querySelector("#ao .ao-room").hidden);
+  check(/Engineering/.test(await txt("#ao .ao-room")) && /working/.test(await txt("#ao .ao-room")), T("live office: tapping a room steps inside and says who's there"));
+  await page.waitForTimeout(700); if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-4f-office-room.png`});
+  await page.keyboard.press("Escape"); await wait(() => HQ.office.focus() === null && document.querySelector("#ao .ao-room").hidden);
+  check(await page.evaluate(() => HQ.office.focus()) === null, T("live office: Escape steps back out of the room"));
+  check(await page.getAttribute("#ao [data-ao-snd]", "aria-pressed") === "false" && await page.evaluate(() => HQ.office.sound()) === false, T("live office: sound starts off"));
+  await page.waitForTimeout(500);
+  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4d-office.png`});
+  await page.click("#ao [data-ao-full]"); await wait(() => !document.querySelector("#ao-amb").hidden && document.querySelector("#ao-amb .aa-stage canvas"));
+  await wait(() => [...document.querySelectorAll("#ao-amb .aa-tick dd")].map(d => d.textContent).join() === "19,9,81,1");
+  check([...await page.locator("#ao-amb .aa-tick dd").allInnerTexts()].join() === "19,9,81,1" && /Members[\s\S]*First workouts[\s\S]*Founding spots left[\s\S]*Sign-ups/.test(await txt("#ao-amb .aa-tick")), T("full screen: live ticker with members, first workouts, Founding spots left and sign-ups"));
+  check(/waits? for your yes/.test(await txt("#ao-amb .aa-w")) && await page.locator("#ao-amb .aa-w li").count() >= 1, T("full screen: what waits on your yes is pinned at the top"));
+  check(/Reel captions/.test(await page.textContent("#ao-amb .aa-run")) && !/@/.test(await page.textContent("#ao-amb .aa-run")), T("full screen: the latest activity runs along the bottom, no email addresses"));
+  check(await page.evaluate(() => { const c = document.querySelector("#ao-amb canvas").getBoundingClientRect(); return c.width <= innerWidth && document.documentElement.scrollWidth <= innerWidth + 1; }), T("full screen: nothing spills sideways"));
+  await page.waitForTimeout(1200); if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-4e-ambient.png`});
+  await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao-amb").hidden);
+  check(await page.isHidden("#ao-amb") && await page.locator("#ao .ao-home canvas").count() === 1, T("full screen: Escape puts the office back on the tab"));
+
+  // 6e. The mail desk (Matthew, Dec 3: "an interactive email inbox in the office ... see if there are any actuall people
+  //     responses to our outreach emails and ... the thread of messages you reply with")
+  await wait(() => HQ.inbox && HQ.inbox.badge().ready, null, 12000);
+  const mb = await page.evaluate(() => HQ.inbox.badge()), mailReads = cmds.filter(c => c.t === "read" && c.q === "mail");
+  check(mb.ready && mb.n === 3 && mb.turn === 1 && mailReads.length >= 1 && mailReads.every(c => !c.pk && !c.pkw), T("mail desk: the office reads the inbox quietly (no Face ID) and counts 3 new replies, 1 waiting on us"));
+  const deskId = await page.evaluate(() => (HQ.office.objects().find(o => o.k === "mail" && o.room === "front") || {}).id || "");
+  check(deskId && await page.evaluate(() => HQ.office.mailDesk()), T("mail desk: a mail desk stands in the front office (" + (deskId || await page.evaluate(() => HQ.office.objects().map(o => o.k + "@" + o.room).join(" "))) + ")"));
+  check(/^3$/.test((await txt('#ao [data-ao-mail] .ao-mn')).trim()) && /3 new replies/.test(await page.getAttribute('#ao [data-ao-mail]', "aria-label")), T("mail desk: the mail button carries the new-reply count"));
+  if (SHOTS){ await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4g-office-mail-desk.png`}); await logShot(page, `${name}-4g-office-mail-desk`, "#ao"); }
+  await tap("obj:" + deskId); await wait(() => HQ.inbox.isOpen() && document.querySelectorAll("#mi-sheet [data-mi-open]").length);
+  const mi = await txt("#mi-sheet");
+  check(await page.evaluate(() => HQ.inbox.isOpen()) && /Mail desk/.test(mi) && /2 people have replied to our emails, 1 waiting on us \(3 new\)/.test(mi), T("mail desk: tapping the desk opens the inbox with a plain summary"));
+  check(await page.locator("#mi-sheet [data-mi-open]").count() === 3 && /Ana Ruiz[\s\S]*Your turn/.test(mi) && !/Dee|Eli|Fay/.test(await txt("#mi-sheet .mi-l")), T("mail desk: replies only by default, the one waiting on us first and marked Your turn"));
+  check(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(mi) && /example\.com/.test(mi), T("mail desk: names and domains, never an email address"));
+  if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-4h-mail-desk.png`}); await logShot(page, `${name}-4h-mail-desk`); }
+  await page.click('#mi-sheet [data-mi-open="g101"]'); await wait(() => document.querySelectorAll("#mi-sheet .mi-g").length >= 4);
+  const th = await txt("#mi-sheet .mi-v"), kinds = await page.evaluate(() => [...document.querySelectorAll("#mi-sheet .mi-msgs > *")].map(e => e.classList.contains("us") ? "us" : e.classList.contains("them") ? "them" : "sys").join(","));
+  check(kinds === "us,them,us,sys,them" && /We wrote/.test(th) && /group code/.test(th) && /Automatic reply/.test(th), T("mail desk: a thread shows what we sent, their reply, what we sent after, and auto-replies as a small note (" + kinds + ")"));
+  check(await page.getAttribute('#mi-sheet .mi-foot a', "href") === "https://mail.google.com/mail/u/0/#all/18c0ffee" && /Nothing sends from HQ/.test(th), T("mail desk: Reply in Gmail opens the thread in Gmail; nothing sends from HQ"));
+  check(await page.evaluate(() => HQ.inbox.badge().n) === 2 && await page.evaluate(() => localStorage.getItem("hq-mail-seen") || "").then(s => /g101/.test(s) && !/Ana|example|group code/.test(s)), T("mail desk: an opened thread stops counting as new; the device keeps only thread ids, no names or mail text"));
+  if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-4i-mail-thread.png`}); await logShot(page, `${name}-4i-mail-thread`); }
+  if (phone){ await page.click("#mi-sheet [data-mi-back]"); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length); }
+  await page.click('#mi-sheet [data-mi-f="bounced"]'); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length === 1);
+  await page.click('#mi-sheet [data-mi-open="g106"]'); await wait(() => /never reached them/.test((document.querySelector("#mi-sheet .mi-v") || {}).innerText || ""));
+  check(/never reached them/.test(await txt("#mi-sheet .mi-v")) && cmds.some(c => c.q === "mail" && c.tid === "g106"), T("mail desk: Bounced filter, and an older thread loads on tap (bounce as a plain notice)"));
+  if (phone){ await page.click("#mi-sheet [data-mi-back]"); await wait(() => document.querySelectorAll("#mi-sheet [data-mi-open]").length); }
+  await page.click('#mi-sheet [data-mi-f="all"]'); await page.selectOption("#mi-sheet [data-mi-tag]", "gyms-dec1"); await page.waitForTimeout(150);
+  check(await page.evaluate(() => HQ.inbox.rows().length) === 4 && await page.evaluate(() => HQ.inbox.rows().every(r => r.tag === "gyms-dec1")), T("mail desk: All sent plus the batch filter shows one outreach batch"));
+  check(await page.getAttribute("#mi-sheet [data-mi-tracker]", "href") === "https://docs.google.com/spreadsheets/d/TESTSHEET/edit", T("mail desk: a link to the outreach tracker"));
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll("#mi-sheet .mi-p, #mi-sheet .mi-h > *, #mi-sheet .mi-sum, #mi-sheet .mi-f, #mi-sheet .mi-l li button")].every(e => e.getBoundingClientRect().right <= document.querySelector("#mi-sheet .mi-p").getBoundingClientRect().right + 1)), T("mail desk: nothing spills sideways, the close button and summary stay on screen"));
+  await page.keyboard.press("Escape"); if (phone && await page.evaluate(() => HQ.inbox.isOpen())) await page.keyboard.press("Escape");
+  await wait(() => !HQ.inbox.isOpen());
+  check(!(await page.evaluate(() => HQ.inbox.isOpen())) && await page.evaluate(() => HQ.office.focus()) === null, T("mail desk: Escape closes it and leaves the office as it was"));
+  await page.click('#ao [data-ao-mail]'); await wait(() => HQ.inbox.isOpen());
+  check(await page.evaluate(() => HQ.inbox.isOpen()), T("mail desk: the mail button opens it too"));
+  await page.click("#mi-sheet [data-mi-close]"); await wait(() => !HQ.inbox.isOpen());
+
   // 7. System & Logs
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#tools");
   check(await page.locator("#tools .row").count() === 22 && /Count members with no first workout/.test(await txt("#tools")) && /Stage the \$5\.00\/day Meta ad/.test(await txt("#tools")) && /Ready/.test(await txt("#tools")) && !/_/.test(await txt("#tools")), T("System: every Vesper tool in plain words with a live status"));
   check(/Mac/.test(await txt("#devices")) && /Stark/.test(await txt("#devices")) && /Govee/.test(await txt("#devices")) && /Live/.test(await txt("#mailbox")), T("System: device controls and the encrypted mailbox"));
-  const n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(400);
+  // Dec 4 (Matthew: the passcode is ONLY for Approvals): the lights and device controls never ask for it
+  const a00 = await page.evaluate(() => window.__pwAsks), n0 = cmds.length; await page.click('[data-govee=on]'); await page.waitForTimeout(1200);
   check(cmds.length === n0 + 1 && /control_govee/.test(cmds[cmds.length - 1].text), T("a device button only asks Vesper (which confirms before anything runs)"));
+  check(await page.evaluate(() => window.__pwAsks) === a00 && !("pc" in cmds[cmds.length - 1]) && !("pw" in cmds[cmds.length - 1]) && !(await page.$("#pw-ov")),
+        T("Govee lights on: sent at once with no passcode prompt and no passcode answer"));
+  { const a1 = await page.evaluate(() => window.__pwAsks), n1 = cmds.length; await page.click('[data-govee=off]'); await page.waitForTimeout(1200);
+    check(cmds.length === n1 + 1 && /control_govee/.test(cmds[n1].text) && await page.evaluate(() => window.__pwAsks) === a1, T("Govee lights off: no passcode prompt either")); }
+  { const f = await faceCheck(page, cmds, PW);
+    check(f.free >= 2 && f.bad === 0 && f.reads === 0, T(`only approvals carry an answer made from the owner passcode; lights, devices, reads and hold send none (${f.n} approvals, ${f.free} others, ${f.bad} wrong)`));
+    check(f.ok, T("every passcode prompt from HQ is a password field with autocomplete off"));
+    const a0 = await page.evaluate(() => window.__pwAsks), n1 = cmds.length;
+    await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.waitForTimeout(1200);
+    check(cmds.length === n1 + 1 && !("pc" in cmds[n1]) && await page.evaluate(() => window.__pwAsks) === a0,
+          T("Dec 6: a SHIP IT outside Approvals asks for no passcode (Vesper puts it on the Approvals list, where it's asked)"));
+    await page.evaluate(() => { window.__pwNo = true; }); const n2 = cmds.length;
+    await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4")); await page.waitForTimeout(400);
+    check(cmds.length === n2 && await page.evaluate(() => window.__pwAsks) === a0 + 1, T("declining on Approvals asks for the passcode, and cancelling the prompt sends nothing"));
+    const st = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(HQ.S.out) + document.documentElement.outerHTML);
+    check(!st.includes("test-only-passcode-Zq81"), T("the passcode is not left in the page or in storage")); }
   await page.click("#rawfeed summary"); await page.fill("#q", "timeout"); await page.waitForTimeout(100);
   const feed = await txt("#feedlist"); check(/growth-sprint/.test(feed) && !/#118 live/.test(feed), T("raw activity feed is searchable"));
   check(/status\/growth\.json/.test(feed), T("raw technical text stays in System & Logs"));

@@ -53,7 +53,9 @@ async function buildFirstPlan(p){
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-long");
   // no session today, so the plain reminder ask shows (a run today leads with "Day 1 is today": tests/day1_start.mjs)
   const td = (new Date().getDay() + 6) % 7;
-  await p.evaluate(pick => document.querySelectorAll('input[name="days"]').forEach(x => { x.checked = pick.includes(+x.value); }), [(td + 1) % 7, (td + 3) % 7, (td + 5) % 7]);
+  // no session today: run days skip today, and lifting days (seeded by the #198 week grid) stay on the run days
+  await p.evaluate(pick => { document.querySelectorAll('input[name="days"]').forEach(x => { x.checked = pick.includes(+x.value); });
+    document.querySelectorAll('input[name="liftDays"]').forEach(x => { x.checked = x.checked && pick.includes(+x.value); }); }, [(td + 1) % 7, (td + 3) % 7, (td + 5) % 7]);
   await p.click('[data-act="next"]');
   await p.waitForSelector("#tabbar", {timeout: 15000});
   await p.waitForTimeout(2600);   // 900 ms build wait + 1200 ms before the ask + the service worker check

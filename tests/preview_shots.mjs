@@ -5,6 +5,7 @@
 //   ROOT=<checkout> OUT=<folder> SCENES=today,setup,calendar node tests/preview_shots.mjs
 // Run it once on main (the "before") and once on the change's branch (the "after"). Add a scene here for new screens.
 import {chromium} from "playwright";
+import {listFor} from "../api/devices.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(process.env.ROOT || path.join(path.dirname(new URL(import.meta.url).pathname), ".."));
 const out = path.resolve(process.env.OUT || "previews"); fs.mkdirSync(out, {recursive: true});
@@ -24,7 +25,7 @@ const me = profile => ({user: USER, profile, activities: [], done: [], features:
 const VIEWS = {phone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, desktop: {viewport: {width: 1280, height: 860}, deviceScaleFactor: 1}};
 const b = await chromium.launch(); let bad = 0; const saved = [];
 async function page(view, j, init = {}){
-  const ctx = await b.newContext(VIEWS[view]);
+  const ctx = await b.newContext(VIEWS[view] || view);
   await ctx.addInitScript(init => { try { localStorage.setItem("hp-token", "preview"); localStorage.setItem("hy-new", "9999"); for (const k in init) localStorage.setItem(k, init[k]); } catch(e){}
     try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){} }, init);
   const p = await ctx.newPage();
@@ -34,7 +35,7 @@ async function page(view, j, init = {}){
   await p.goto("http://localhost:" + PORT + "/"); await p.waitForTimeout(2200);
   return {p, ctx};
 }
-const shot = async (p, name) => { const f = path.join(out, name + ".png"); await p.screenshot({path: f}); saved.push(f); };
+const shot = async (p, name, o) => { const f = path.join(out, name + ".png"); fs.mkdirSync(path.dirname(f), {recursive: true}); await p.screenshot({path: f, ...(o || {})}); saved.push(f); };
 const click = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) throw new Error("missing " + sel); e.click(); }, sel);
 // scroll so el sits just under the fixed header
 const show = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }, sel).then(() => p.waitForTimeout(300));
@@ -44,7 +45,28 @@ async function wizard(p, toBody){   // a new member building a 10K plan; stops a
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
   if (toBody) return;
   await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "30"); await p.fill("#s-w", "160");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000}); await p.click('[data-act="next"]');
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000});
+  if (toBody === "week") return;   // stop on the last step (Lay out your week, start day)
+  await p.click('[data-act="next"]');
+}
+// a half-marathon member whose plan workouts came in about 5% faster than target at 6/10 effort, with a pace update in the
+// last 6 days so the Today card shows (paces scene; the same member as tests/auto_paces.mjs)
+async function fastMember(){
+  await import(path.join(root, "plan.js")); const HP = globalThis.HP, mon = HP.mondayOf(today); let best = null;
+  for (const bw of [4, 3, 5, 6]) for (const f of [.95, .96, .94]){
+    const prof = {name: "Casey", goal: "half", raceDate: HP.addDays(mon, 7 * 6 + 6), days: [1, 3, 5, 6], longDay: 6, weekly: 25, longest: 9, prDist: "10k", prSec: 3000,
+      lifts: 0, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * (bw + 4)), built: HP.addDays(mon, -7 * bw), pv: 2, age: 30};
+    const pl = HP.buildPlan(prof, today), acts = []; let n = 0;
+    for (const w of pl.weeks) for (const d of w.days){ if (d.date >= today || d.date < prof.built) continue; d.sessions.forEach(s => {
+      if (s.type === "workout" && !s.base && HP.PACE_KEYS.includes(s.k)){ const tg = Math.round(pl.P[s.k] * f), e = Math.round(pl.P.E[0]);
+        acts.push({id: "w" + n++, source: "garmin", date: d.date, type: "run", name: s.title, mi: 4, minutes: Math.round((2 * e + 2 * tg) / 60), laps: JSON.stringify([[1609.34, e], [1609.34, tg], [1609.34, tg], [1609.34, e]]), rpe: 6, avg_hr: 158}); }
+      else if (s.type === "easy" || s.type === "long"){ const mi = s.mi || 4; acts.push({id: "e" + n++, source: "garmin", date: d.date, type: "run", name: "Easy run", mi, minutes: Math.round(mi * (pl.P.E[0] + pl.P.E[1]) / 120), avg_hr: 142}); }
+    }); }
+    best = best || {prof, acts};
+    const last = HP.applyAuto ? HP.applyAuto(HP.buildPlan(prof, today), acts, today).auto.last : null;   // main has no auto paces: first try
+    if (!HP.applyAuto || last && last.to < last.from && HP.daysBetween(last.date, today) <= 6){ best = {prof, acts}; break; }
+  }
+  return {...me(best.prof), user: {...USER, created: best.prof.built}, activities: best.acts, garmin: {available: true, connected: true}};
 }
 const SCENES = {
   // Today for a brand-new member whose first day is a rest day; then what "Do it today" leads to, where the button exists
@@ -62,6 +84,23 @@ const SCENES = {
     await shot(p, "setup-your-body-" + view);
     await ctx.close();
   },
+  // the sign-up path of a signed-out visitor (Dec 3, Day 1 preview). On main: the welcome page, then the plan questions, then the account form.
+  // On the change: the welcome page with "See my Day 1 first", the three taps, and tomorrow's workout before any account. Test data only.
+  async visitor(view){
+    const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage();
+    await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/founding" ? {left: 80} : {ok: true}}); });
+    await p.goto("http://localhost:" + PORT + "/?src=preview"); await p.waitForSelector(".welcome h1"); await p.waitForTimeout(800);
+    await shot(p, "visitor-welcome-" + view);
+    if (await p.$('[data-act="d1"]')){
+      await click(p, '[data-act="d1"]'); await click(p, '[data-act="d1pick"][data-k="sport"][data-v="run"]'); await click(p, '[data-act="d1pick"][data-k="goal"][data-v="half"]'); await click(p, '[data-act="d1pick"][data-k="lifts"][data-v="3"]'); await click(p, '[data-act="d1pick"][data-k="longDay"][data-v="5"]');
+      await shot(p, "visitor-three-taps-" + view);
+      await click(p, '[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(700); await shot(p, "visitor-day1-" + view);
+    } else {
+      await click(p, '[data-act="next"]'); await p.waitForSelector("#s-date", {timeout: 8000}); await shot(p, "visitor-first-question-" + view);
+    }
+    await ctx.close();
+  },
   // the reminder sheet right after a first plan is built, and Settings > Notifications
   async calendar(view){
     const n = await page(view, {...me(null), profile: null});
@@ -71,6 +110,179 @@ const SCENES = {
     await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700);
     if (await p.$("[data-act=calics]")) await show(p, "[data-act=calics]");
     await shot(p, "calendar-settings-notifications-" + view);
+    await ctx.close();
+  },
+  // Dec 3: Settings > Devices and apps with direct device links set up (made-up keys) but none linked, then Oura linked
+  // with last night's readiness on Today
+  async devices(view){
+    const env = {OURA_CLIENT_ID: "x", OURA_CLIENT_SECRET: "x", WHOOP_CLIENT_ID: "x", WHOOP_CLIENT_SECRET: "x", POLAR_CLIENT_ID: "x", POLAR_CLIENT_SECRET: "x"};
+    const ago = new Date(Date.now() - 40 * 60e3).toISOString();
+    const before = {...me(REST), devices: listFor(env, [])};
+    const after = {...me(REST), devices: listFor(env, [{provider: "oura", last_sync: ago, status: "ok"}]),
+      health: [{date: today, sleep_h: 7.6, rhr: 49, hrv: 68, sleep_score: 86, recovery: 82, source: "oura"}, {date: add(today, -1), sleep_h: 7.1, rhr: 50, hrv: 64, sleep_score: 80, recovery: 77, source: "oura"}]};
+    for (const [name, j] of [["devices-to-connect", before], ["devices-oura-linked", after]]){
+      const {p, ctx} = await page(view, j, {"hy-nask": String(Date.now())});
+      if (name === "devices-oura-linked"){
+        await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, "devices-today-" + view);
+        await click(p, '.tabbar [data-tab="training"]'); await p.waitForTimeout(500); await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(600);
+        await show(p, ".rrows"); await shot(p, "devices-recovery-" + view);
+      }
+      await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+      await show(p, ".devbtn, .icard:nth-of-type(4)"); await shot(p, name + "-" + view);
+      await ctx.close();
+    }
+  },
+  // Strava waitlist (Dec 6): More > Connections (Settings, Devices and apps) for a member waiting for a Strava spot, then once a spot is open
+  async stravawait(view){
+    for (const [name, wait] of [["strava-waitlist", {position: 3, open: false}], ["strava-spot-open", {position: 1, open: true}]]){
+      const {p, ctx} = await page(view, {...me(REST), strava_wait: wait}, {"hy-nask": String(Date.now())});
+      await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+      await show(p, ".icard"); await shot(p, name + "-" + view);
+      await ctx.close();
+    }
+  },
+  // Workout recap (Dec 7 redesign): the screen the after-workout notification opens, for a strength session and a run, in
+  // Light and Dark, at the top and scrolled to the bottom (Done and Back to my week). A Garmin workout with its coach's note.
+  async recap(view){
+    const prof = {...REST, goal: "half", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 3};
+    const W = {lift: [{id: "r-lift", source: "garmin", date: today, start_local: today + "T15:30:00", type: "lift", name: "Strength", minutes: 22, avg_hr: 112, cal: 148},
+        {headline: "Strength done", meaning: "A short full-body session: enough to keep the habit and the strength without taking anything from your runs.", next: "Keep tomorrow's run easy and conversational.", verdict: "ok", title: "Strength"}],
+      run: [{id: "r-run", source: "garmin", date: today, start_local: today + "T07:05:00", type: "run", name: "Morning Run", mi: 3.1, minutes: 27, avg_hr: 148},
+        {headline: "Right on target", meaning: "Easy pace held all the way, which is what builds your aerobic base.", next: "Keep tomorrow easy too.", verdict: "ok", title: "Easy run"}]};
+    for (const [k, [a, rv]] of Object.entries(W)) for (const th of ["light", "dark"]){
+      const {p, ctx} = await page(view, {...me(prof), activities: [a], reviews: {[a.id]: rv}, coach: true, features: {ask: true}, ai: {on: true, asked: true, needs: false, available: true}},
+        {"hy-theme": th, "hy-nask": String(Date.now()), "hy-actpop": JSON.stringify([a.id])});
+      await p.evaluate(id => { location.hash = "#recap=" + id; }, a.id); await p.waitForTimeout(1200);
+      await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, "recap-" + k + "-" + th + "-top-" + view);
+      await p.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await p.waitForTimeout(400); await shot(p, "recap-" + k + "-" + th + "-bottom-" + view);
+      await ctx.close();
+    }
+  },
+  // Activities with a few workouts, scrolled to Export workouts as CSV (Dec 3), then the toast after tapping it (export mocked)
+  async export(view){
+    const A = [{id: "a1", source: "strava", date: add(today, -1), start_local: add(today, -1) + "T06:40:00", type: "run", name: "Easy run", mi: 4.12, minutes: 38, avg_hr: 142},
+      {id: "a2", source: "manual", date: add(today, -2), type: "lift", name: "Leg day", minutes: 52},
+      {id: "a3", source: "garmin", date: add(today, -3), start_local: add(today, -3) + "T17:30:00", type: "run", name: "Tempo", mi: 5.01, minutes: 40, avg_hr: 161}];
+    const {p, ctx} = await page(view, {...me(REST), activities: A}, {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(A.map(x => x.id))});   // no after-workout sheet over the list
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev\/api\/activities\/export/, r => r.fulfill({json: {activities: A, lifts: [{date: add(today, -2), ex: "Back squat", weight: 225, sets: 4, reps: 5, hit: 1}], gear: []}}));
+    await click(p, '#tabbar [data-tab="activities"]'); await p.waitForTimeout(800);
+    const has = !!(await p.$("[data-act=actcsv]"));
+    await p.evaluate(has => { const e = has && document.querySelector("[data-act=actcsv]"); if (e) e.scrollIntoView({block: "center"}); else window.scrollTo(0, document.body.scrollHeight); }, has); await p.waitForTimeout(400);
+    await shot(p, "activities-export-" + view);
+    if (has){ await p.evaluate(() => { try { Object.defineProperty(navigator, "canShare", {value: undefined, configurable: true}); } catch(e){} });
+      await click(p, "[data-act=actcsv]"); await p.waitForTimeout(900); await shot(p, "activities-export-done-" + view); }
+    await ctx.close();
+  },
+  // Pick your start day (Dec 3): Today and the Plan tab for a member whose plan starts Jan 1, then the start question on the
+  // last step of changing the plan
+  async startday(view){
+    const j1 = (+today.slice(0, 4) + 1) + "-01-01", m1 = add(j1, -dw(j1));
+    const prof = {...REST, raceDate: add(j1, 70), days: [1, 3, 5], longDay: 5, start: m1, startOn: j1};
+    const {p, ctx} = await page(view, me(prof), {"hy-nask": String(Date.now())});
+    if (await p.$(".startcard")) await show(p, ".startcard");
+    await shot(p, "start-today-" + view);
+    await click(p, '#tabbar [data-tab="plan"]'); await p.waitForTimeout(800); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
+    await shot(p, "start-plan-tab-" + view);
+    // Settings > Race, training days and lifting: Next through the saved answers to the last step and its start question
+    await click(p, '#tabbar [data-tab="today"]'); await p.waitForTimeout(500);
+    await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "edit"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(600);
+    for (let k = 0; k < 4 && !(await p.$("#s-start")) && !(await p.$("#s-week")); k++){ await click(p, '[data-act="next"]'); await p.waitForTimeout(600); }
+    await p.evaluate(() => { const e = document.getElementById("s-start") || document.getElementById("s-week"); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }); await p.waitForTimeout(300);
+    await shot(p, "start-question-" + view);
+    await ctx.close();
+  },
+  // the new first run (Dec 4): a signed-out visitor on "Plan your first week", then "Here's your week", for a race and a lift focus.
+  // Phone 390x844 and desktop 1440x900, both at 2x. API mocked, nobody signed in, no real member data; the Founding count is mocked as 0.
+  async firstrun(view){
+    const size = view === "phone" ? {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true} : {viewport: {width: 1440, height: 900}, deviceScaleFactor: 2};
+    for (const ex of [{k: "race", days: [0, 1, 3, 5, 6], pick: [["sport", "run"], ["dist", "half"]]}, {k: "lift", days: [0, 1, 3, 4, 5], pick: [["sport", "lift"], ["body", "gain"]]}, {k: "tri", days: [0, 1, 3, 5, 6], pick: [["sport", "tri"], ["dist", "tri_olympic"]]}, {k: "bike", days: [1, 3, 5, 6], pick: [["sport", "bike"], ["dist", "bike:62"]]}]){
+      const ctx = await b.newContext(size), p = await ctx.newPage();
+      p.on("pageerror", e => { console.log("page error: " + e.message); bad++; });
+      await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
+      await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 0}}));
+      await p.goto("http://localhost:" + PORT + "/?fr=week"); await p.waitForSelector('[data-act="frday"]'); await p.waitForTimeout(3500);
+      for (const d of ex.days) await click(p, '[data-act="frday"][data-v="' + d + '"]');
+      for (const [k, v] of ex.pick) await click(p, '[data-act="frpick"][data-k="' + k + '"][data-v="' + v + '"]');
+      await p.waitForTimeout(400); await shot(p, "first-run-week/screen1-" + ex.k + "-" + view, {fullPage: true});
+      await click(p, '[data-act="frshow"]'); await p.waitForSelector("#a-preview"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(400);
+      await shot(p, "first-run-week/screen2-" + ex.k + "-" + view, {fullPage: true});
+      await ctx.close();
+    }
+  },
+  // a member whose workouts came in faster than target: Today, then Plan details > Training paces
+  async paces(view){
+    const j = await fastMember(), {p, ctx} = await page(view, j, {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(j.activities.map(a => a.id))});
+    if (await p.$(".autoc")) await show(p, ".autoc");
+    await shot(p, "paces-today-" + view);
+    await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = "t-paces"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(700);
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, "paces-training-paces-" + view);
+    if (await p.$(".autop")){ await show(p, ".autop"); await shot(p, "paces-what-changed-" + view); }
+    await ctx.close();
+  },
+  // Light, dark or system (Dec 4): the main screens in the light look (main has no light look, so its pictures are the dark
+  // look as it is today), then Settings > Appearance with the picker. A member with a few weeks of runs, so charts fill in.
+  async theme(view){
+    const j = await fastMember(), init = {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(j.activities.map(a => a.id)), "hy-theme": "light"};
+    const {p, ctx} = await page(view, j, init), top = () => p.evaluate(() => window.scrollTo(0, 0)).then(() => p.waitForTimeout(300));
+    const tab = async (t, n) => { if (await p.$('#tabbar [data-tab="' + t + '"]')){ await click(p, '#tabbar [data-tab="' + t + '"]'); await p.waitForTimeout(800); await top(); await shot(p, "theme-" + n + "-" + view); } };
+    await top(); await shot(p, "theme-today-" + view);
+    await tab("plan", "plan"); await tab("training", "training");
+    if (await p.$('[data-tab2="recovery"]')){ await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(600); await shot(p, "theme-recovery-" + view); }
+    await tab("activities", "activities"); await tab("more", "more");
+    await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "go"; x.dataset.scr = "settings"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(700);
+    if (await p.$(".thm")) await show(p, ".thm"); await shot(p, "theme-settings-" + view);
+    await ctx.close();
+    const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now()), "hy-theme": "light"});
+    await wizard(n.p, true); await show(n.p, 'label[for="s-ft"]'); await shot(n.p, "theme-setup-" + view); await n.ctx.close();
+  },
+  // The Food tab (Dec 6): a member with three days of logged meals, targets and a plan with a long run today.
+  // Phone and desktop of the tab, a past day, the add sheet, light
+  // mode, then close-ups of the tab bar at 320 and 390 and Today.
+  async food(view){
+    const L = "five", mon = add(today, -dw(today)), fid = n => "f" + n;
+    const prof = {name: "Casey", goal: "half", raceDate: add(today, 70), weekly: 25, longest: 9, prDist: "10k", prSec: 3000, days: [0, 1, 2, 3, 4, 5, 6], longDay: dw(today), lifts: 1, liftExp: "Some", weight: 160, start: add(mon, -14), built: add(today, -14), pv: 2, age: 30, height: 70};
+    const meal = (date, meal, name, cal, protein, carbs, fat) => ({id: fid(date + name), date, meal, name, cal, protein, carbs, fat});
+    const foodRows = [meal(today, "Breakfast", "3 eggs and 2 slices of toast", 420, 27, 32, 20), meal(today, "Breakfast", "Greek yogurt with honey", 210, 17, 24, 5), meal(today, "Lunch", "Chicken burrito bowl", 640, 42, 68, 19), meal(today, "Snack", "Banana and peanut butter", 280, 8, 36, 12),
+      meal(add(today, -1), "Breakfast", "Oatmeal with berries", 360, 12, 62, 7), meal(add(today, -1), "Lunch", "Turkey sandwich", 520, 34, 52, 17), meal(add(today, -1), "Dinner", "Salmon, rice and broccoli", 780, 46, 74, 30), meal(add(today, -1), "Snack", "Protein shake", 190, 30, 8, 3),
+      meal(add(today, -2), "Breakfast", "Bagel with egg", 450, 21, 55, 15), meal(add(today, -2), "Lunch", "Pasta with chicken", 820, 48, 96, 22), meal(add(today, -2), "Dinner", "Beef stir fry", 690, 40, 58, 28)];
+    const j = {...me(prof), food: foodRows, user: {...USER, created: add(today, -14)}, ai: {on: true, asked: true, needs: false, available: true}, coach: true, weights: [{date: add(today, -1), lb: 160.2}],
+      activities: [{id: "a1", date: add(today, -1), type: "run", name: "Easy run", mi: 5, minutes: 48, source: "garmin", avg_hr: 143}, {id: "a2", date: add(today, -3), type: "run", name: "Tempo run", mi: 6, minutes: 52, source: "garmin", avg_hr: 156}]};
+    const init = {"hy-nask": String(Date.now()), "hy-nonew": "1", "hy-ftour": "1", "hy-actpop": JSON.stringify(["a1", "a2"])}, top = (p) => p.evaluate(() => window.scrollTo(0, 0)).then(() => p.waitForTimeout(300)), tag = view + "-" + L;
+    const {p, ctx} = await page(view, j, init);
+    await top(p); await shot(p, "today-" + tag);
+    await click(p, '#tabbar [data-tab="food"]'); await p.waitForTimeout(900); await top(p); await shot(p, "food-top-" + tag);
+    await p.evaluate(() => window.scrollTo(0, innerHeight * .9)); await p.waitForTimeout(300); await shot(p, "food-scrolled-" + tag);
+    await p.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await p.waitForTimeout(300); await shot(p, "food-bottom-" + tag);
+    await top(p); await click(p, '.fd-d:nth-child(6)'); await p.waitForTimeout(500); await shot(p, "food-past-day-" + tag);
+    await click(p, '.fd-d:nth-child(7)'); await p.waitForTimeout(300); await top(p);
+    await click(p, '[data-act="faddopen"]'); await p.waitForTimeout(500); await shot(p, "food-add-sheet-" + tag);
+    await click(p, '.sheet.fadd [data-v="recent"]'); await p.waitForTimeout(400); await shot(p, "food-add-recent-" + tag);
+    await ctx.close();
+    const lt = await page(view, j, {...init, "hy-theme": "light"});
+    await click(lt.p, '#tabbar [data-tab="food"]'); await lt.p.waitForTimeout(900); await top(lt.p); await shot(lt.p, "food-light-" + tag);
+    await lt.p.evaluate(() => window.scrollTo(0, innerHeight * .9)); await lt.p.waitForTimeout(300); await shot(lt.p, "food-light-scrolled-" + tag);
+    await lt.ctx.close();
+    if (view !== "phone") return;
+    for (const w of [320, 390]){   // the tab bar up close, on Today and on Food
+      const t = await page({viewport: {width: w, height: 700}, deviceScaleFactor: 3, isMobile: true, hasTouch: true}, j, init), bar = {clip: {x: 0, y: 700 - 96, width: w, height: 96}};
+      await shot(t.p, "tabbar-today-" + w + "-" + L, bar);
+      await click(t.p, '#tabbar [data-tab="food"]'); await t.p.waitForTimeout(700); await shot(t.p, "tabbar-food-" + w + "-" + L, bar);
+      await t.p.evaluate(() => window.scrollTo(0, 0)); await shot(t.p, "food-" + w + "-" + L);
+      await t.ctx.close();
+    }
+  },
+  // milesetapp.com homepage proof section (Dec 6): the press line under the main button, the live Founding count (test number
+  // from a mocked API, no live data), then the 5 questions with the first one open. Quotes stay hidden (quotes.json is []). On main: none of these.
+  async homeproof(view){
+    const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage();
+    await p.route(/fonts\.googleapis|fonts\.gstatic|app\.milesetapp\.com|the5krunner/, r => r.abort());
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 70, max: 100, ends: "2027-01-01"}, headers: {"Access-Control-Allow-Origin": "*"}}));
+    // the site serves home/ at its root: map /fonts, /founding and the images there
+    await p.route(u => { const x = new URL(u); return x.port === String(PORT) && !x.pathname.startsWith("/home/") && x.pathname !== "/" && fs.existsSync(path.join(root, "home", x.pathname)); },
+      r => r.fulfill({path: path.join(root, "home", new URL(r.request().url()).pathname)}));
+    await p.goto("http://localhost:" + PORT + "/home/index.html"); await p.waitForTimeout(1200);
+    await shot(p, "homeproof-top-" + view);
+    if (await p.$("#faq")){ await p.evaluate(() => { const d = document.querySelector("#faq details"); if (d) d.open = true; document.getElementById("faq").scrollIntoView(); }); await p.waitForTimeout(500); await shot(p, "homeproof-faq-" + view); }
     await ctx.close();
   },
 };

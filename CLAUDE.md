@@ -13,18 +13,46 @@ Top formats, Bottlenecks, Recent decisions. It is gitignored. Never commit it.
 
 ## What Mileset is
 Training plans and AI nutrition/coaching for runners, triathletes, HYROX and hybrid athletes.
-Plans adapt to sleep, HRV and workouts from Garmin, Strava and Apple Health.
+Plans adapt to sleep, HRV and workouts from the athlete's watch and apps. Never describe Mileset as "Garmin and Apple
+Health" only (Matthew, Dec 7, 2026: "I want everyone to know in my business that we connect to more than just Garmin
+and Apple Health"). What it connects to today (source of truth: docs/feature-audit.md section 8):
+- Direct: Garmin, Strava, Oura, WHOOP, and Apple Health via an iPhone Shortcut (sleep, resting HR, HRV, weight, steps;
+  not workouts yet; Apple Watch comes through it).
+- Through Strava: COROS, Polar, Suunto, Wahoo and Zwift.
+- Coming soon as direct links (not live, never say they are): Polar, Suunto, Wahoo.
+**Focus (Matthew, Dec 7, 2026: "i want everyone in the business to really know that mileset is mainly for hybrid
+training+nutrition/nutrition tracking. i dont want to focus on many other things because then the app gets too confusing"):**
+Mileset is mainly two things: hybrid training (running and strength in one plan, HYROX-style) and nutrition, including
+food tracking. Build, pitch and write copy around those two. A feature that doesn't make one of them better, simpler or
+easier to start is not built unless he says yes; improving what exists beats adding. He still wants to hear good ideas
+outside the two ("if theres any ideas outside of that scope i dont mind hearing them, though"): pitch them labelled
+"Outside focus", after the in-focus ones. Watch and ring syncs support training
+and recovery, not a separate direction. Runners and triathletes can still use it, but they aren't the headline. Existing
+features stay as they are (never remove something members use without his yes); just don't grow them or put them up front.
 - App: https://app.milesetapp.com · Site: https://milesetapp.com · IG: @hybrdrunning
   (moved from hybrdrunning.com on Nov 21, 2026: the old website 301s; the old app address keeps serving Home Screen installs. api/domains.mjs)
 - Contact/replies: milesetapp@gmail.com · Emails are signed "Matthew" (never "Matt")
+- Email deliverability (Dec 5, 2026, Matthew: "Fix it, so we don't end up in people's spam folders"): an email to
+  members goes out through the Worker (Resend, `mail/outbox.json` or the weekly email), never through the Gmail
+  connector from milesetapp@gmail.com. The Dec 4 Oura/WHOOP email went to ~20 members from Gmail in one minute with
+  every link rewritten into a google.com/url redirect, and a Yahoo member never saw it. Resend sends with SPF + DKIM,
+  an unsubscribe link and List-Unsubscribe headers, and links stay direct.
+- Every email goes out from hello@milesetapp.com through Resend (Matthew, Dec 6, 2026: "ALL emails should go out from
+  the resend, make sure EVERYBODY knows this"): the app, Vesper and its workers, outreach, member nudges and one-to-one
+  replies alike. Never send, reply, forward or draft from milesetapp@gmail.com or the Gmail connector. Gmail is for
+  reading the inbox and watching for replies only (replies to our mail still come back there via reply_to).
 - Promo: Founding 100. The first 100 members before Jan 1, 2027 are free for life.
 
 ## Stack and where things live
 - `index.html`: the whole app, about 3k lines. **Never read it whole.** `grep -n` first, then read ranges.
 - `plan.js`: plan, readiness and calorie logic, shared by the app and the API.
 - `api/worker.js`: Cloudflare Worker (API, cron, Strava/Garmin, Resend email, web push, site proxy).
+- AI spend guard (Dec 4): EVERY call on Mileset's Anthropic key goes through `AI.paidFetch` (`api/ai_guard.mjs`), never a
+  raw fetch. It reserves the worst-case price against a per-account and a whole-app daily dollar cap before calling,
+  caps calls in flight, and pauses per group with `AI_PAUSE` (wrangler.toml vars). Count quotas use `AI.takeQuota`
+  (atomic). Tested with a mocked AI in `tests/ai_guard.mjs`.
   D1 database `hybrid`, migrations in `api/migrations/` (numbered, add only, never edit old ones).
-- `brand/ig/`: Instagram images (public URLs Buffer can fetch). `home/`: website. `mail/outbox.json`: a one-off member email (the API cron sends it once per id). The weekly member email is written and sent by the Worker itself (`weeklyAuto` in api/worker.js, Nov 23): Mondays 10:00 ET it drafts from the What's new list, Matthew gets a [Test] copy with a cancel link, members get it 2 hours later. `WEEKLY_AUTO="0"` turns it off; `tests/weekly_auto.mjs`.
+- `brand/ig/`: Instagram images (public URLs Buffer can fetch). `home/`: website. `mail/outbox.json`: a one-off member email (the API cron sends it once per id). The weekly member email is written and sent by the Worker itself (`weeklyAuto` in api/worker.js, Nov 23): Fridays 10:00 ET (Mondays until Dec 4, 2026; first Friday Dec 11) it drafts from the What's new list, Matthew gets a [Test] copy with a cancel link, members get it 2 hours later, and Matthew always gets the members' copy too. `WEEKLY_AUTO="0"` turns it off; `tests/weekly_auto.mjs`.
 - `tests/e2e.mjs` (Playwright), `tests/health.sh`. GitHub Actions: `nightly.yml`, `api.yml` (deploys
   the Worker on push to main), `events.yml` (reads the live event log: use it, not raw DB queries).
 - Merging to `main` deploys: Pages serves the app/site, `api.yml` deploys the Worker and runs migrations.
@@ -95,7 +123,9 @@ Then report what you did in one line.
 - `.github/workflows/ship-gate-guard.yml` turns red on any app commit that reaches `main` another way, and Vesper
   alerts Matthew. A red guard is never "fixed" by changing the guard.
 - No "SHIP IT" for normal work (Matthew, Nov 18, 2026: "1" = drop it). Internal claude/ PRs (HQ, tests, docs,
-  tools) go live once the gate's independent test passes. Public changes go live on his yes in HQ (next section).
+  tools) go live once the gate's independent test passes. So do bug fixes, app or server (Matthew, Dec 6, 2026:
+  "Bugs should ALWAYS be fixed without my approval and out live asap"; see "Bug fixes go live on their own" below).
+  Other public changes go live on his yes in HQ (next section).
   A HOLD item (spends money or adds a paid service, changes existing member data, security/auth/secrets/DNS/
   .github/infrastructure, first contact or a new kind of bulk email, anything irreversible) still starts its body
   with "NEEDS MATTHEW: <why>".
@@ -106,7 +136,8 @@ what the change is, and then when I say yes, it should go right away ... I want 
 - Public = anything members or the public see, or that goes out under his name: the app (`index.html`, `plan.js`,
   `sw.js`), the website (`home/`, `privacy.html`), member emails (`mail/`), the API (`api/`) and brand files. Internal =
   only `hq/`, `tests/`, `docs/`, `tools/`, `vesper-hud/`, `.claude/` or root `*.md` files. One public file makes the
-  whole PR public. Undo and revert PRs (`claude/undo-<n>`, `claude/revert-<n>`) keep the hourly path.
+  whole PR public. Undo and revert PRs (`claude/undo-<n>`, `claude/revert-<n>`) keep the hourly path, and so do bug
+  fixes (below).
 - Every PR body has a section headed exactly `## For Matthew`: 2 to 4 plain sentences, no jargon, saying what changes,
   what members or the public will see, and how to undo it ("say undo <n>" or Rollback in HQ). Name any HOLD reason
   there too (money, member data, emails). Describe only what the diff does; never a member's details. Example:
@@ -124,12 +155,32 @@ what the change is, and then when I say yes, it should go right away ... I want 
   main) but does not merge it; it leaves a "Ship gate: pre-checked" comment. Vesper then shows it on HQ Approvals with
   that description, only once every check on that exact commit is green. Anything red never reaches him: it goes back
   to the product lead.
-- His Face ID in HQ merges it straight away. If main moved since the test, Vesper brings it up to date and every
+- His owner passcode in HQ merges it straight away. If main moved since the test, Vesper brings it up to date and every
   check runs again first; a failure goes back to the worker with a PR comment and an HQ note, nothing deploys. After
   the deploy, the live smoke test, the nightly check and the daily sign-up test run; if one fails, Vesper asks for the
   rollback at once and tells him in HQ.
 - A new commit after the pre-check takes it off his list until the gate tests it again. Never write a "Ship gate:"
   comment yourself.
+- Bug fixes go live on their own (Matthew, Dec 2, 2026: "I shouldn't have to approve things I just asked for";
+  Dec 6, 2026: "Bugs should ALWAYS be fixed without my approval and out live asap"; vesper-relay tools/ship_gate.py
+  `asked_fix` and `server_fix_problem`). A fix merges at the next hourly run once its checks are green and the gate's
+  independent test, review and live check pass, like an undo, with no HQ yes. It must:
+  - be on a `claude/fix-` branch, titled "Fix: ...", and not say NEEDS MATTHEW;
+  - carry either `Matthew asked: "<his words>"` (only when he really asked, in his own words) or, for a bug a worker
+    found, `Broken behavior: <what was broken and how it was confirmed>` (reproduced, a failing test, a member report,
+    an error log; at least a full sentence, and no feature or design words such as "new layout", "redesign", "feature");
+  - edit only the app (`index.html`, `plan.js`, `sw.js`) and/or the server (`api/worker.js`, `api/*.mjs`; a new helper
+    module is fine), plus internal files such as tests. Beside a server fix, a new add-only migration and a narrow
+    workflow edit are fine too;
+  - stay small: at most 200 changed lines for an app-only fix, 400 when it touches the server;
+  - touch no `NEW_ID`/`NEWS`/`PREVIEW` line and add no new API endpoint (those are features).
+- Still waits for his yes in HQ, even as a "Fix:": a changed server line (comments aside) touching sign-in, sessions,
+  passwords, keys, secrets, a token check, CORS, admin or owner checks, permissions, 401/403, prices or payments, paid
+  AI calls, email sending, or `DELETE FROM` / `DROP TABLE`; any change to `api/security.mjs`, `api/ai_guard.mjs` or
+  `api/domains.mjs`; a migration that isn't a new add-only file; `.github/` beyond a narrow workflow edit; the
+  website, member emails, brand or pricing copy; and new features he didn't ask for. If a fix truly needs one of
+  those (a security trade-off, a data repair), say so: "NEEDS MATTHEW: <why>" and a `## For Matthew` description.
+- Write every fix's `## For Matthew` section anyway: it is what "What went live today" and his undo use.
 
 **Going live: tell Matthew, and let him undo it (Matthew, Nov 18, 2026: "I should be notified when things go live
 and what they are and I should be allowed to say something like 'I don't like that' or take that back or undo that")**
@@ -156,7 +207,8 @@ have to do this constantly ... only ask me when you need to spend money or you'r
      of an existing workflow (a backup, a check, a schedule). Never "NEEDS MATTHEW". The gate worker is the second
      worker that reviews and tests it, and it goes live at the next run; "undo <n>" takes it back.
   2. Public: anything members or the public see, or that goes out under his name (app, website, SEO pages, member
-     emails, brand files). One plain description and previews, then his yes (Matthew, Dec 1).
+     emails, brand files). One plain description and previews, then his yes (Matthew, Dec 1). A bug fix that meets
+     "Bug fixes go live on their own" above, app or server, isn't one of these: it goes live at the next run.
   3. Hold: money, security/auth/sessions/secrets (including HQ's signing and keys), existing member data, DNS, a new
      kind of email, anything irreversible. "NEEDS MATTHEW: <why>", with the why being one of these.
 - This narrows the HOLD list in the ship gate section above: a narrow workflow edit (below) is internal, not a
@@ -170,13 +222,13 @@ have to do this constantly ... only ask me when you need to spend money or you'r
   safely on its own, it's internal and ships alone. If it needs the upgrade first, put a line
   `Waits for vesper-relay #<n>` in its body instead of NEEDS MATTHEW; the gate holds it until #<n> is installed (his
   install tap is the one yes), then ships it.
-- Protected Vesper installs and security code keep his Face ID exactly as before.
+- Protected Vesper installs and security code keep his owner passcode (asked per approval in HQ) in place of the old Face ID.
 
 **Still ask first** for:
 - anything that spends money (Meta Ads budgets, new ad spend, paid plans or services)
 - deleting data, changing DNS, Cloudflare secrets or Resend domain settings
 - anything that cannot be undone and could reasonably go either way
-Existing scheduled tasks keep running as approved: daily 10:47 health check/auto-fix, Monday member
+Existing scheduled tasks keep running as approved: daily 10:47 health check/auto-fix, Friday member
 email (now sent by the Worker, see above). Instagram posts are scheduled in Buffer (free plan: max 10 queued).
 
 ## Stay caught up (Matthew, Nov 29, 2026: "i want everyone to always be caught up with each other")
@@ -188,28 +240,6 @@ Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one time
   scheduled task paused, upgrade installed): call `log_event` with one plain line (source duet, prefix "Claude Code:").
 - Vesper logs installs, scorecard refreshes, device results and every team report there on its own.
 - Site visit counts include Matthew's own visits unless they're filtered; never draw conversion rates from them.
-
-## Master directive (Dec 1, 2026): shared rules for every worker
-Matthew's master directive of Dec 1. Every worker, scheduled routine and Vesper job follows these, on top of the rules
-above; they never loosen them. The roadmap's "Directive checklist" (Vesper read_roadmap, also in HQ's Growth workers
-card) tracks what's done. Same text in vesper-relay `vesper/CLAUDE.md`.
-1. Duet is Matthew's one front door; Vesper is the engine. No duplicate workers, memory, boards, dashboards or assistants.
-2. Zero added spend: no paid hosting, subscriptions, API credits or hardware. Use the cheapest capable method:
-   conventional automation first, then Haiku for routine work, Sonnet for drafting and analysis, Opus only for strategy.
-3. Before building, check the tools already connected (Windsor, vidIQ, Meta Ads read-only, Canva, Buffer, Claude Docs,
-   skills). Log tool use so its benefit can be measured.
-4. No new worker unless there is a real capability gap. Workers are measured by results on the scorecard. Every test has
-   a pass line and a stop line before it starts.
-5. Lessons go into Vesper; retired angles are never repeated; read the roadmap and recent events instead of old build lists.
-6. Never ask Matthew twice about something he already decided. Quote his original yes in briefs. Consolidate approvals
-   in HQ. Use second-worker review where his rules allow it.
-7. Nothing reaches Matthew through Telegram or Vesper's alert tool. Post in Duet or the HQ inbox, only when he's needed.
-8. Keep every safeguard: his yes first for spending, public posts, accepting terms, new accounts, installs or settings on
-   his devices, account security, and sending unreleased information outside. Never weaken your own permissions. Never
-   use the Meta ad account he ruled out (see the private vesper-relay notes). Never paste secrets or member emails.
-9. Real growth beats infrastructure: sign-ups, first workouts and retention come before new tooling. Report through the
-   7:30 brief and Sunday review.
-Member emails stay paused: no worker drafts or sends member mail.
 
 ## How you work
 - You (Opus/Sonnet) own strategy, architecture and real feature work with Matthew.
@@ -225,6 +255,15 @@ Member emails stay paused: no worker drafts or sends member mail.
 - Background checks with `/loop` go to Haiku agents (usually `vesper-infra`), never the main session.
 - Hygiene: suggest `/clear` when switching between coding and marketing work, and `/mcp` to switch off
   Buffer/Meta Ads while coding.
+
+## Master directive (Dec 1): shared worker rules
+The full shared rules live in vesper-relay vesper/CLAUDE.md "Master directive (Dec 1, 2026)" (the single copy: read it there, never
+a list from memory). The roadmap's "Directive checklist" (Vesper read_roadmap; ticked in the relay's ceo/directive.json) tracks
+what's done, and HQ shows it inside the Growth workers card (Growth & Money). One rule that applies to the nightly audit
+(Matthew, Dec 4, 2026: "build upgrades only on Sundays (ET) or after a night where the audit found a failure; other nights just add
+ranked ideas to ceo/improvements.md"): it overrides item 11 UPGRADES in the audit's own prompt. The audit still fixes failures every
+night, but builds new upgrades only on Sundays (America/New_York) or after a night where it found a failure. Other nights it adds its
+ideas, ranked, to ceo/improvements.md and builds nothing.
 
 ## Feature audit and previews (Matthew, Dec 1, 2026)
 - `docs/feature-audit.md` lists every feature Mileset has. Read it before pitching or building anything: never pitch

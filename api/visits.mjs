@@ -57,16 +57,18 @@ export function isCloud(asn, org){
 
 // The website's real pages (home/*.html) and the app's front door. A path that isn't one of these is never a visit.
 // tests/visits.mjs fails if a page is added to home/ without being listed here, or listed without a file.
-export const SITE_PAGES = new Set(["/", "/5k-plan-for-beginners", "/ambassadors", "/fueling-calculator",
+export const SITE_PAGES = new Set(["/", "/5k-plan-for-beginners", "/ambassadors", "/calorie-calculator-for-runners", "/carb-loading-calculator", "/fueling-calculator",
   "/half-marathon-plan-for-lifters", "/hyrox-pace-calculator", "/hyrox-training-plan", "/links",
-  "/marathon-plan-that-adapts-to-sleep", "/race-pace-calculator", "/runna-alternative-with-food-tracking",
+  "/marathon-plan-that-adapts-to-sleep", "/marathon-plan-with-lifting", "/race-pace-calculator", "/running-and-strength-training-plan", "/runna-alternative-with-food-tracking",
   "/strava-plus-nutrition", "/terms", "/train-together", "/training-app-with-food-tracking", "/training-load-check",
   "/triathlon-training-plan", "/privacy", "app:/"]);
 export function isSitePage(p){ return SITE_PAGES.has(p) || /^\/founding\/[a-z0-9][a-z0-9-]{0,59}$/.test(String(p || "")); }
 
 // ctx (Dec 1, optional): {asn, org, page}. page === false means the path isn't one of the site's pages.
+// ctx.auto (Dec 6): the load carries one of our automation markers (isAutomation below), so it is ours, whatever it looks like.
 export function visitKind(ua, purpose, own, ctx){
   if (own) return "own";
+  if (ctx && ctx.auto) return "test";
   if (/prefetch|prerender/i.test(String(purpose || ""))) return "prefetch";
   const s = String(ua || "");
   if (!s) return "none";
@@ -79,3 +81,73 @@ export function visitKind(ua, purpose, own, ctx){
   return kind;
 }
 export const isRealKind = k => REAL_KINDS.includes(k);
+
+// ---------- Real visitors (Dec 6, 2026, Matthew: "make the site visit count show real people only ... Count unique
+// visitors per day, not page loads") ----------
+// Our own automation marks itself in one of two ways, and either one keeps a load out of every count:
+//   1. its user agent contains "Mileset" or "Vesper" (VISIT_KINDS "test" above: "Playwright MilesetTest", "MilesetVesper/1.0",
+//      "MilesetCheck/1"), or it is a headless browser ("HeadlessChrome", "Playwright", "Lighthouse");
+//   2. it sends the header  X-Mileset-Automation: <anything>  (for a real browser driven by a worker, such as Stark's or
+//      the Mac's, where changing the user agent isn't practical). A headless Chrome that hides it in the user agent but
+//      still says so in its Sec-CH-UA brand list is caught too.
+export const AUTOMATION_HEADER = "X-Mileset-Automation";
+export function isAutomation(headers){
+  try {
+    if (!headers || typeof headers.get !== "function") return false;
+    if (headers.get(AUTOMATION_HEADER) != null) return true;
+    return /headless/i.test(headers.get("Sec-CH-UA") || "");
+  } catch(e){ return false; }
+}
+
+// One unique visitor per browser per day: the first real page load of the day sets  ms_seen=<today's date>  and is
+// counted; later loads that day carry the cookie and are page views only. The cookie holds the date and nothing else,
+// the same value for every visitor that day, so it can't tell one person from another; it expires after two days.
+export const SEEN_COOKIE = "ms_seen";
+export function seenToday(cookieHeader, day){
+  const m = new RegExp("(?:^|;\\s*)" + SEEN_COOKIE + "=([0-9-]{10})(?:;|$)").exec(String(cookieHeader || ""));
+  return !!m && m[1] === day;
+}
+export const seenCookie = day => SEEN_COOKIE + "=" + day + "; Max-Age=172800; Path=/; Secure; HttpOnly; SameSite=Lax";
+
+// Where a visitor came from: ONE label from this fixed list, never the tag, the referring address or anything typed.
+// Order: ad signals (click ids, a paid utm_medium, an ad tag), then the ?src= / utm_source tag, then the referring
+// site's domain, then an in-app browser (Instagram, Facebook, TikTok), else direct.
+export const VISIT_SOURCES = ["google", "instagram", "facebook", "tiktok", "reddit", "ads", "email", "search", "ai", "friends", "site", "other", "direct"];
+const TAG_SOURCES = [
+  ["ads", /^(meta_?ad|ads?\b|ads?[-_]|paid|ppc|cpc)/],
+  ["email", /^(em|email|mail|newsletter|weekly|member|resend)(\b|[-_]|$)/],
+  ["instagram", /^(ig|insta|instagram|cp)(\b|[-_]|$)/],
+  ["facebook", /^(fb|facebook|meta)(\b|[-_]|$)/],
+  ["tiktok", /^(tiktok|tt)(\b|[-_]|$)/],
+  ["reddit", /^reddit/],
+  ["google", /^(google|gsc|seo)(\b|[-_]|$)/],
+  ["friends", /^(said|ref|invite|together|friends?|groupchat|gc|club|amb|ambassador|creator|cr|share)(\b|[-_]|$)/],
+  ["site", /^(home|site|links|calc|load|race|hyrox|fuel|carb|pace|health)(\b|[-_]|$)/],
+];
+const REF_SOURCES = [   // matched against the referring domain only (no path ever reaches here)
+  ["email", /(^|\.)(mail\.google\.com|outlook\.(live|office)\.com|mail\.yahoo\.com|mail\.aol\.com|mail\.proton\.me)$/],
+  ["ai", /(^|\.)(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|you\.com)$/],
+  ["google", /(^|\.)google\.[a-z.]{2,6}$|^com\.google\.android\.googlequicksearchbox$/],
+  ["instagram", /(^|\.)instagram\.com$/],
+  ["facebook", /(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/],
+  ["tiktok", /(^|\.)tiktok\.com$/],
+  ["reddit", /(^|\.)reddit\.com$/],
+  ["search", /(^|\.)(bing\.com|duckduckgo\.com|yahoo\.com|ecosia\.org|search\.brave\.com|yandex\.[a-z]+|baidu\.com|startpage\.com|qwant\.com)$/],
+  ["site", /(^|\.)(milesetapp\.com|hybrdrunning\.com|hybridrunnin\.com|mileset-site\.pages\.dev)$/],
+];
+export function visitSource(params, referer, ua){
+  const q = k => { try { return String((params && params.get(k)) || "").toLowerCase().trim(); } catch(e){ return ""; } };
+  const tag = q("src") || q("utm_source"), medium = q("utm_medium");
+  if (q("gclid") || q("gbraid") || q("wbraid") || q("msclkid") || q("ttclid") || /^(cpc|ppc|paid|paid[-_]?social|ads?|display|cpm)$/.test(medium)) return "ads";
+  if (medium === "email" || medium === "newsletter") return "email";
+  if (tag) for (const [s, re] of TAG_SOURCES) if (re.test(tag)) return s;
+  let host = "";
+  try { const r = String(referer || ""); host = r ? (r.startsWith("android-app://") ? r.slice(14).split("/")[0] : new URL(r).hostname).toLowerCase() : ""; } catch(e){ host = ""; }
+  if (host){ for (const [s, re] of REF_SOURCES) if (re.test(host)) return s; }
+  if (tag || host) return "other";
+  const u = String(ua || "");
+  if (/instagram/i.test(u)) return "instagram";
+  if (/fban|fbav/i.test(u)) return "facebook";
+  if (/tiktok|musical_ly/i.test(u)) return "tiktok";
+  return "direct";
+}

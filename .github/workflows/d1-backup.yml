@@ -4,7 +4,13 @@ name: Member database backup (encrypted, off-server, restore-tested)
 # table's row count matches the live database. 3. Encrypts the dump to Matthew's backup key (age; only the private key
 # he holds can open it) and keeps it as a 30-day artifact. Nothing readable is printed or uploaded: the repo is public.
 on:
-  schedule: [{cron: "23 8 * * *"}]   # 3:23am ET
+  # GitHub quietly drops scheduled runs now and then (no run on Nov 28 or Dec 1) and starts others hours late, so the
+  # backup is scheduled three times a night (11:29pm, 3:23am and 5:41am ET), like signup-test.yml. Each run only reads
+  # the live database and keeps its own encrypted copy, so a second or third run in a day is safe.
+  schedule:
+    - cron: "29 4 * * *"
+    - cron: "23 8 * * *"
+    - cron: "41 10 * * *"
   workflow_dispatch:
   pull_request:
     paths: [".github/workflows/d1-backup.yml"]
@@ -30,6 +36,16 @@ jobs:
           id=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s).find(d=>d.name==="hybrid");process.stdout.write(x?x.uuid:"")})')
           test -n "$id"
           sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/$id/" wrangler.toml
+      - name: Count live rows just before the export (read-only)
+        working-directory: api
+        run: |
+          # Members keep writing while the backup runs, so a count taken only after the restore can be a row or two
+          # ahead of the dump (Dec 1: hq_box live 808, restored 807). These counts bracket the export window.
+          npx wrangler d1 execute hybrid --remote --json --command "SELECT name FROM sqlite_master WHERE type='table' AND substr(name,1,4)<>'_cf_' AND substr(name,1,7)<>'sqlite_' ORDER BY name" > "$RUNNER_TEMP/names.json"
+          tables=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/names.json"))[0].results.map(r => r.name).join(" "))')
+          test -n "$tables"
+          q="SELECT "$(for t in $tables; do printf '(SELECT COUNT(*) FROM "%s") AS "%s", ' "$t" "$t"; done | sed 's/, $//')
+          npx wrangler d1 execute hybrid --remote --json --command "$q" > "$RUNNER_TEMP/before.json"
       - name: Export the live database (read-only)
         working-directory: api
         run: |
@@ -83,8 +99,17 @@ jobs:
             const fs = require("fs");
             const L = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/local.json"));
             const R = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/remote.json"))[0].results[0];
+            const B = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/before.json"))[0].results[0];
             let bad = 0;
-            for (const t of Object.keys(R)) { const ok = L[t] === R[t]; if (!ok) bad++; console.log((ok ? "ok  " : "DIFF") + " " + t + ": live " + R[t] + ", restored " + L[t]); }
+            for (const t of Object.keys(R)) {
+              const b = t in B ? B[t] : R[t], lo = Math.min(b, R[t]), hi = Math.max(b, R[t]);
+              // exact match, or the table changed while the export ran and the dump sits inside that window
+              const ok = L[t] === R[t] || (b !== R[t] && L[t] >= lo && L[t] <= hi);
+              if (!ok) bad++;
+              const tag = !ok ? "DIFF" : L[t] === R[t] ? "ok  " : "ok* ";
+              console.log(tag + " " + t + ": live " + b + " before / " + R[t] + " after, restored " + L[t]);
+              if (ok && L[t] !== R[t]) console.log("::notice::" + t + " changed during the export (live writes); the dump matches the export moment");
+            }
             console.log(bad ? "::error::restore check: " + bad + " table(s) differ" : "restore check: all " + Object.keys(R).length + " tables match");
             process.exit(bad ? 1 : 0);'
           shred -u "$RUNNER_TEMP/restore.sqlite"

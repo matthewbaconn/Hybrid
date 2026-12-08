@@ -10,12 +10,14 @@
 
 const WORDS = new Set(`
   api net HTTP error unreadable reply chars refresh confirmed ignored says still accepts the link by rate limited
-  seen new already reviewed from create schedule sent removed failed cron connect profile outbox expired subscription
+  seen new already reviewed dropped from create schedule sent removed failed cron connect profile outbox expired subscription
   push mail test signed in not found token user id stopped after permissions fields types other ok
   Strava Garmin apple garmin activity athlete update delete
   dailies sleeps hrv activities activityDetails deregistrations userPermissionsChange epochs stressDetails bodyComps
   userMetrics pulseox respiration skinTemp healthSnapshot moveiq allDayRespiration manuallyUpdatedActivities activityFiles
-  move open change photo text history shared skipped
+  move open change photo text history shared skipped pull secret too short
+  strava gear start first day1 flow seen skip next connected today tomorrow jan1 monday keep done cal close resume auto settings meta_day1
+  oura whoop coros polar suunto wahoo workouts days auth busy http register
   draft ai template cancelled bad shape subject frame length instagram words name founding number
   end_turn max_tokens stop_sequence tool_use refusal pause_turn undefined null missing parts bad json
   GET POST PUT PATCH DELETE OPTIONS HEAD
@@ -52,7 +54,7 @@ export const GARMIN_TYPES = new Set(["dailies", "sleeps", "hrv", "activities", "
   "manuallyUpdatedActivities", "activityFiles"]);
 
 // kinds whose success counts would describe what members did (Strava/Garmin/Apple activity, sleep, food)
-export const SENSITIVE_SQL = "(kind LIKE 'strava%' OR kind LIKE 'garmin%' OR kind LIKE 'health%' OR kind LIKE 'wake%' OR kind IN ('ai_food', 'ai_meal'))";
+export const SENSITIVE_SQL = "(kind LIKE 'strava%' OR kind LIKE 'garmin%' OR kind LIKE 'health%' OR kind LIKE 'wake%' OR kind LIKE 'device%' OR kind IN ('ai_food', 'ai_meal'))";
 export const PUBLIC_COLUMNS = ["kind", "ok_24h", "failed_24h", "ok_3d", "failed_3d"];
 export function publicEventsSQL(kinds){
   const pats = String(kinds || "").split(",").map(k => k.replace(/[^a-z_%]/g, "")).filter(Boolean).slice(0, 20);

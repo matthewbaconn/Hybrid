@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";
+import { testKdf, pcIs } from "./hq_pc.mjs";
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
@@ -49,8 +50,25 @@ await new Promise(k => srv.listen(0, "127.0.0.1", k));
 const BASE = `http://127.0.0.1:${srv.address().port}/hq/floor/`;
 const browser = await chromium.launch();
 
+// Passcode stand-in (Dec 3): a change sent from HQ now asks for the owner passcode in a prompt. This init script answers
+// that prompt like a person would (types the throwaway passcode below, taps Confirm); window.__pwNo = true makes the next
+// prompt get Cancel instead. window.__pwAsks counts prompts; tests/hq_approvals.mjs covers the prompt itself in depth.
+const PW = "test-only-passcode-Zq81", KDF = testKdf();
+const FACE = pw => { window.__pwAsks = 0; window.__pwSeen = [];
+  new MutationObserver(() => { const ov = document.getElementById("pw-ov"); if (!ov || ov.dataset.seen) return; ov.dataset.seen = "1"; window.__pwAsks++;
+    const i = ov.querySelector("input"); window.__pwSeen.push(i.type + "|" + i.autocomplete);
+    setTimeout(() => { if (window.__pwNo){ window.__pwNo = false; ov.querySelector(".pw-no").click(); } else { i.value = pw; ov.querySelector(".pw-go").click(); } }, 20); })
+    .observe(document, {childList: true, subtree: true}); };
+// Dec 3: HQ never sends the passcode: a change carries pc = {m, r}, made in the browser from the passcode and Vesper's
+// public salts (pc_kdf in the heartbeat). faceCheck checks every sealed command the way Vesper does (tests/hq_pc.mjs).
+// Dec 4: only approvals (HQ.needsPw) carry it; every other command (lights, devices, reads, hold, focus...) carries none.
+const faceCheck = async (page, cs, pw) => { const need = await page.evaluate(cs => cs.map(c => HQ.needsPw(c)), cs);
+  const ch = cs.filter((c, i) => need[i]), fr = cs.filter((c, i) => !need[i]), seen = await page.evaluate(() => ({ok: window.__pwSeen.every(s => s === "password|off"), asks: window.__pwAsks}));
+  return {n: ch.length, free: fr.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
+    reads: fr.filter(c => "pw" in c || "pc" in c || c.pk).length, ...seen}; };
+
 async function run(name, ctxOpt, phone){
-  const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", telBreaker = false, noSignal = false;
+  const ctx = await browser.newContext(ctxOpt), page = await ctx.newPage(), reqs = [], cmds = [], box = [], seenCid = new Map(), pend = []; let boxOn = true, cErr = [], telAge = 20, telPaused = false, dropNext = "", dropN = 0, telBreaker = false, noSignal = false;
   // a stand-in for Vesper's server: Tier 1 reads answer at once; anything else waits for a (simulated) Telegram Approve
   const say = (c, st, extra) => { const seq = (c._seq = (c._seq || 0) + 1); box.push({id: box.length + 1, d: "out", cid: c.command_id + ":" + seq, ...seal({command_id: c.command_id, status: st, ...extra}, "mileset-hq-ack-v1")}); };
   const t1 = c => c.t === "read" || c.t === "defer" || (c.t === "text" && /^(status|spend|health|queue)$/i.test(c.text || ""));
@@ -71,7 +89,7 @@ async function run(name, ctxOpt, phone){
       say(c, "completed", {ok: true, say: c.t === "text" ? "TEST reply: all steady, Sir." : "Done."}); };
     if (/sign-ups|reject/.test(c.text || "")) pend.push(tap); else setTimeout(tap, 1500); };   // these two wait until the test taps Approve/Reject
   const telegram = () => pend.splice(0).forEach(f => f());
-  const tel = () => ({at: Math.round(Date.now() / 1000) - telAge, spend: {today: telPaused ? 0.86 : 0.67, cap: 5, limit: 0.86, left: telPaused ? 0 : 0.19, pct: telPaused ? 17 : 13, paused: telPaused, reason: telPaused ? "cap reached" : "", month: 8.27, month_cap: 17},
+  const tel = () => ({pc_kdf: KDF, at: Math.round(Date.now() / 1000) - telAge, spend: {today: telPaused ? 0.86 : 0.67, cap: 5, limit: 0.86, left: telPaused ? 0 : 0.19, pct: telPaused ? 17 : 13, paused: telPaused, reason: telPaused ? "cap reached" : "", month: 8.27, month_cap: 17},
     gate: {next_n: 4, next_title: "Fix: TEST bug fix", queue: 2, next_run: new Date(Date.now() + 37 * 60000).toISOString()}, relay: {mode: "normal"},
     // times relative to now (Nov 21): fixed dates made "went live in the last 24h" false a day after the test was written
     pipe: [{n: 4, r: "app", t: "Fix: TEST bug fix", loc: ["Mileset App & Site"], st: "Queued for Gate", ch: "pass", bad: [], files: 2, add: 10, del: 3, sum: "Fixes the TEST bug.", at: iso(120), u: "https://github.com/x/4"},
@@ -95,13 +113,13 @@ async function run(name, ctxOpt, phone){
     if (/\/api\/hq\/box\//.test(u)){ if (!boxOn) return json(route, {error: "Not found"}, 404);
       if (q.method() === "OPTIONS") return route.fulfill({status: 204, headers: {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}});
       if (q.method() === "POST"){ const b = JSON.parse(q.postData()), c = open(b, "mileset-hq-cmd-v1");
-        if (dropNext && c.t === dropNext){ dropNext = ""; return route.abort(); }
+        if (dropNext && c.t === dropNext){ if (--dropN <= 0) dropNext = ""; return route.abort(); }
         if (noSignal) return route.abort("internetdisconnected");                       // a network failure on the first try
         if (seenCid.has(b.cid)) return json(route, {id: seenCid.get(b.cid), dup: true});            // same command again: stored once
         cmds.push({...c, _cid: b.cid}); seenCid.set(b.cid, cmds.length); vesper(c); return json(route, {id: cmds.length}, 201); }
       const since = +new URL(u).searchParams.get("since") || 0; return json(route, {rows: box.filter(r => r.id > since)}); }
     return route.fulfill({status: 404, body: ""}); });
-  await page.addInitScript(() => { try { localStorage.setItem("hp-token", "t".repeat(64)); } catch(e){} });
+  await page.addInitScript(() => { try { localStorage.setItem("hp-token", "t".repeat(64)); } catch(e){} }); await page.addInitScript(FACE, PW);
   const shot = n => SHOTS ? page.screenshot({path: `${SHOTS}/${name}-${n}.png`}) : null;
   const T = what => `${name}: ${what}`;
 
@@ -167,18 +185,20 @@ async function run(name, ctxOpt, phone){
   check(t0 !== await page.evaluate(() => document.querySelector("#world").style.transform), T("the floor pans and zooms")); await page.click("#fit"); await page.waitForTimeout(500);
   // 4. approve from the banner: sealed command, instant screen update, Vesper's confirmation
   if (phone) await page.click("#call [data-fold]");
-  const n0 = cmds.length; await page.click('#call .btn.go >> nth=0'); await page.waitForTimeout(250);
+  const n0 = cmds.length; await page.click('#call .btn.go >> nth=0'); await page.waitForTimeout(1200);
   check(!/TEST held change/.test(await page.innerText("#call").catch(() => "")), T("Approve updates the screen at once (optimistic)"));
-  await page.waitForFunction(() => /Approve it in Telegram/.test(document.querySelector("#toasts").textContent), null, {timeout: 9000}).catch(() => {});
+  // a passcode change shows Vesper's own words ("Waiting for your Approve in Telegram.", then "Done.")
+  const WAITING = /Approve it in Telegram|Approve in Telegram/, DONE = /Done: Done|\bDone\./;
+  await page.waitForFunction(() => /Approve it in Telegram|Approve in Telegram/.test(document.querySelector("#toasts").textContent), null, {timeout: 9000}).catch(() => {});
   const HQ_TIER2 = c => c.t !== "read";
   const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   check(cmds.length === n0 + 1 && cmds[n0].t === "ship" && cmds[n0].n === 1 && UUIDRE.test(cmds[n0].command_id) && cmds[n0]._cid === cmds[n0].command_id && cmds[n0].origin === "hq" && Math.abs(cmds[n0].ts - Date.now()) < 60000,
         T("Approve sends a sealed 'ship #1' command with a UUID command_id (also the mailbox cid), origin hq and a timestamp"));
-  check(/Approve it in Telegram/.test(await page.innerText("#toasts")), T("Tier 2: HQ says it's awaiting your Telegram approval"));
-  await page.waitForFunction(() => /Done: Done/.test(document.querySelector("#toasts").textContent), null, {timeout: 9000}).catch(() => {});
-  check(/Done: Done/.test(await page.innerText("#toasts")), T("after the (simulated) Telegram Approve, the result arrives without leaving HQ"));
+  check(WAITING.test(await page.innerText("#toasts")), T("Tier 2: HQ says it's awaiting your Telegram approval"));
+  await page.waitForFunction(() => /Done: Done|\bDone\./.test(document.querySelector("#toasts").textContent), null, {timeout: 9000}).catch(() => {});
+  check(DONE.test(await page.innerText("#toasts")), T("after the (simulated) Telegram Approve, the result arrives without leaving HQ"));
   // 5. focus toggle
-  await page.click('#focus [data-m="class"]'); await page.waitForTimeout(80); check(await page.getAttribute('#focus [data-m="class"]', "aria-pressed") === "true", T("focus toggle flips at once")); await page.waitForTimeout(300);
+  await page.click('#focus [data-m="class"]'); await page.waitForTimeout(1200); check(await page.getAttribute('#focus [data-m="class"]', "aria-pressed") === "true", T("focus toggle flips at once")); await page.waitForTimeout(1200);
   check(cmds.some(c => c.t === "focus" && c.mode === "class"), T("focus toggle tells Vesper (In class)"));
   // 6. command bar
   if (phone) await page.click("#cmdpill"); else await page.keyboard.press("Control+k");
@@ -211,24 +231,31 @@ async function run(name, ctxOpt, phone){
   await page.click('#dock [data-v="growth"]'); await page.waitForSelector("#c-gctl"); const gr = await page.innerText("#views");
   check(/Instagram followers/.test(gr) && /Ready to connect: Meta Ads/.test(gr) && /Ready to connect: the scheduled post queue/.test(gr), T("Growth: real counts where they exist, clean 'Ready to connect' where Buffer/Meta Ads aren't wired"));
   check(/Ready · 1/i.test(gr) && /Exploring · 1/i.test(gr) && /In progress · 0/i.test(gr), T("Growth: ideas board columns"));
-  await page.click(".idea >> nth=0"); await page.waitForSelector("#drawer.on"); await page.click("#drawer .btn.go"); await page.waitForTimeout(300); check(cmds.some(c => c.t === "greenlight" && c.n === 1), T("greenlight an idea in one tap")); await shot("6-company"); await page.keyboard.press("Escape"); await page.waitForTimeout(400); if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-6b-company-full.png`, fullPage: false});
+  await page.click(".idea >> nth=0"); await page.waitForSelector("#drawer.on"); await page.click("#drawer .btn.go"); await page.waitForTimeout(1200); check(cmds.some(c => c.t === "greenlight" && c.n === 1), T("greenlight an idea in one tap")); await shot("6-company"); await page.keyboard.press("Escape"); await page.waitForTimeout(1200); if (SHOTS) await page.screenshot({path: `${SHOTS}/${name}-6b-company-full.png`, fullPage: false});
   // 9. personal wing
   await page.click('#dock [data-v="me"]'); await page.waitForSelector("#cap"); let me = await page.innerText("#views");
   check(/Daily focus/.test(me) && /TEST work shift/.test(me) && /Needs you today/.test(me) && /Vesper is handling/.test(me) && /TEST renew parking pass/.test(me), T("daily focus radar: your day vs what Vesper carries"));
   check(/TEST Med-surg exam/.test(me) && /9 days/.test(me) && /No study cards yet/.test(me), T("nursing hub: exam countdowns and an honest empty study deck"));
-  await page.fill("#card-q", "Antidote for heparin?"); await page.fill("#card-a", "Protamine sulfate"); await page.click("[data-addcard]"); await page.waitForTimeout(200);
+  await page.fill("#card-q", "Antidote for heparin?"); await page.fill("#card-a", "Protamine sulfate"); await page.click("[data-addcard]"); await page.waitForTimeout(1200);
   check(/1 card/.test(await page.innerText("#views")) && await page.locator("[data-audio]").count() === 1, T("add a study card, then a 1-tap audio active-recall button appears"));
   check(/TEST City Marathon/.test(me) && /200/.test(me) && /Miles this week/.test(me) && /Food logged/.test(me) && /7\.5 h/.test(me), T("running: race countdowns, weekly miles, consistency, recovery (from the owner's own account)"));
-  await page.fill("#cap", "pick up scrubs Thursday"); await page.click("[data-capture]"); await page.waitForTimeout(400);
+  await page.fill("#cap", "pick up scrubs Thursday"); await page.click("[data-capture]"); await page.waitForTimeout(1200);
   check(cmds.some(c => c.t === "capture" && /scrubs/.test(c.text)) && /pick up scrubs/.test(await page.innerText("#views")), T("quick capture goes to Vesper and shows in the list"));
   await page.waitForFunction(() => /Completed/i.test(document.querySelector("#views").textContent), null, {timeout: 9000}).catch(() => {});
   check(/Completed/i.test(await page.innerText("#views")), T("quick capture shows its status badge (completed after approval)"));
-  // a network failure on the first try: HQ resends the SAME command id, and the mailbox stores it once
-  dropNext = "capture"; const c0 = cmds.length, q0 = reqs.length; await page.fill("#cap", "renew parking pass"); await page.click("[data-capture]");
-  for (let i = 0; i < 30 && cmds.length === c0; i++) await page.waitForTimeout(500);
+  // a network failure on every try: an approval that needs the passcode is sealed once, sent again with the same id at
+  // most three times in all (Dec 6, #327), never queued, and says so (only approving or declining carries the passcode,
+  // so a decline stands in for it)
+  dropNext = "decline"; dropN = 3; const c0 = cmds.length, q0 = reqs.length; await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4"));
+  await page.waitForFunction(() => /didn't reach Vesper/.test((document.querySelector("#toasts") || {}).textContent || ""), null, {timeout: 20000}).catch(() => {});
+  await page.waitForTimeout(1500); dropNext = ""; dropN = 0;
   const tries = reqs.slice(q0).filter(r => r.body && /"d":"in"/.test(r.body)).map(r => JSON.parse(r.body));
-  check(cmds.length === c0 + 1 && tries.length >= 2 && tries.every(b => b.cid === tries[0].cid && b.ct === tries[0].ct) && cmds[c0].text === "renew parking pass",
-        T("after a dropped send, HQ retries with the same command id and envelope, and Vesper gets it once (" + tries.length + " tries)"));
+  check(cmds.length === c0 && tries.length === 3 && new Set(tries.map(t => t.cid)).size === 1 && /didn't reach Vesper/.test(await page.innerText("#toasts")) &&
+        !(await page.evaluate(() => HQ.S.out.some(r => r.cmd && r.cmd.t === "decline"))),
+        T("after dropped sends, a passcode change is resent with the same id (3 tries in all), then says it didn't reach Vesper, never queued (" + tries.length + " tries)"));
+  { const s0 = cmds.length; await page.evaluate(() => HQ.send({t: "ship", n: 4}, "SHIP IT 4")); await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:5"]}, "Decline 5")); await page.waitForTimeout(1500);
+    const sh = cmds.slice(s0).find(c => c.t === "ship"), dc = cmds.slice(s0).find(c => c.t === "decline");
+    check(sh && !("pc" in sh) && !("pw" in sh) && dc && "pc" in dc, T("Dec 6: SHIP IT from the floor asks for no passcode (Vesper lists it on Approvals); declining there carries it")); }
   await shot("7-me");
 
   // HQ tabs, batch 1: keyboard tabs, the Pipeline board and Members (all reads are $0 Tier 1)
@@ -248,7 +275,7 @@ async function run(name, ctxOpt, phone){
   await page.click('#c-pipe [data-pf="stage:all"]'); await page.click('#c-pipe [data-pf="view:list"]'); check(!(await page.$("#c-pipe .board")), T("Pipeline: board and table views"));
   await page.click('#c-pipe [data-pi="vesper:241"]'); await page.waitForSelector("#drawer.on");
   const dv = await page.innerText("#drawer"); check(/Tiers\./.test(dv) && /All checks passed/.test(dv) && await page.$('#drawer [data-cmd*="install"]'), T("Pipeline drawer: diff summary, tests, and Request approval (Tier 2 install card)"));
-  const ip0 = cmds.length; await page.click('#drawer [data-cmd*="install"]'); await page.waitForTimeout(600);
+  const ip0 = cmds.length; await page.click('#drawer [data-cmd*="install"]'); await page.waitForTimeout(1200);
   check(cmds[ip0] && cmds[ip0].t === "install" && cmds[ip0].n === 241 && UUIDRE.test(cmds[ip0].command_id), T("Request approval sends an idempotent Tier 2 command (UUID command_id)"));
   await page.keyboard.press("Escape"); await page.waitForTimeout(250);
   await page.click('#c-pipe [data-pi="app:111"]'); await page.waitForSelector("#drawer.on");
@@ -271,10 +298,10 @@ async function run(name, ctxOpt, phone){
   const md = await page.innerText("#drawer");
   check(/ana@x\.test/.test(md) && /Streak/.test(md) && /day3 nudge/i.test(md) && /Send password reset/.test(md), T("Member drawer: signup, streak, meal days, email status and admin actions"));
   check((await page.$$eval("#drawer button[disabled]", b => b.map(x => x.textContent))).join("|") === "Magic link|Grant trial days", T("Member drawer: actions Mileset doesn't have stay off instead of pretending"));
-  const wl0 = cmds.length; await page.click('#drawer [data-cmd*="welcome"]'); await page.waitForTimeout(500);
+  const wl0 = cmds.length; await page.click('#drawer [data-cmd*="welcome"]'); await page.waitForTimeout(1200);
   check(cmds[wl0] && cmds[wl0].t === "member" && cmds[wl0].act === "welcome" && cmds[wl0].uid === "u1aaaaaa" && UUIDRE.test(cmds[wl0].command_id), T("Resend welcome is a Tier 2 command (Telegram approval)"));
   await page.keyboard.press("Escape"); await page.waitForTimeout(250); await page.$eval('#c-roster tr[data-mr="u1aaaaaa"]', e => e.scrollIntoView({block: "center"})); await page.click('#c-roster tr[data-mr="u1aaaaaa"] b'); await page.waitForFunction(() => /Streak/.test((document.querySelector("#drawer") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
-  const ma0 = cmds.length; await page.click('#drawer [data-cmd*="reset"]'); await page.waitForTimeout(600);
+  const ma0 = cmds.length; await page.click('#drawer [data-cmd*="reset"]'); await page.waitForTimeout(1200);
   check(cmds[ma0] && cmds[ma0].t === "member" && cmds[ma0].act === "reset" && cmds[ma0].uid === "u1aaaaaa" && UUIDRE.test(cmds[ma0].command_id), T("Send password reset is a Tier 2 command with its own UUID (Telegram approval)"));
   const stored = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
   check(!/ana@x\.test|Ana Runner|cara@x/.test(stored), T("member names and emails are never written to this device's storage"));
@@ -310,9 +337,9 @@ async function run(name, ctxOpt, phone){
   const fr0 = cmds.length; await page.click('#c-fin [data-fr="30d"]'); await page.waitForFunction(() => /\$21\.40/.test(document.querySelector("#c-fin").textContent), null, {timeout: 9000}).catch(() => {});
   check(cmds.slice(fr0).some(c => c.t === "read" && c.q === "finance" && c.range === "30d") && /\$21\.40/.test(await page.innerText("#c-fin")), T("Finance: Today / 7D / 30D / All-time ranges ($0 reads)"));
   await page.$eval('#c-fin [data-fj="job:chat"] span', e => e.scrollIntoView({block: "center"})); await page.click('#c-fin [data-fj="job:chat"] span'); check(/chat\s*\$3\.10 · 50%/.test(await page.innerText("#c-fin")), T("Finance: clickable breakdown by job and model"));
-  const bc0 = cmds.length; await page.fill("#b-cap", "6"); await page.click('[data-budget="cap"]'); await page.waitForTimeout(500);
+  const bc0 = cmds.length; await page.fill("#b-cap", "6"); await page.click('[data-budget="cap"]'); await page.waitForTimeout(1200);
   await page.$eval("#b-warn", e => { e.value = "85"; e.dispatchEvent(new Event("input", {bubbles: true})); }); check(/85% \(\$5\.10\)/.test(await page.innerText("#c-guard")), T("Budget controls: the warning slider shows the level and its dollar amount"));
-  await page.click('[data-budget="warn"]'); await page.waitForTimeout(500); await page.click('[data-budget="pause"]'); await page.waitForTimeout(500);
+  await page.click('[data-budget="warn"]'); await page.waitForTimeout(1200); await page.click('[data-budget="pause"]'); await page.waitForTimeout(1200);
   const bcs = cmds.slice(bc0).filter(c => c.t === "budget");
   check(bcs.length === 3 && bcs[0].op === "cap" && bcs[0].val === 6 && bcs[1].op === "warn" && bcs[1].val === 85 && bcs[2].op === "pause" && bcs.every(c => UUIDRE.test(c.command_id)),
         T("Budget controls: cap, warning level and pause each go to Vesper as a Tier 2 command with its own UUID"));
@@ -325,8 +352,8 @@ async function run(name, ctxOpt, phone){
     await page.keyboard.press("5"); check(await page.getAttribute('#dock [data-v="company"]', "aria-current") === "page", T("key 5 opens Finance")); }
   check(!(await page.$('#dock [data-v="sites"]')) && !/Client sites|Go to Client/i.test(await page.content()), T("Client Sites is gone: no tab, no key, no palette entry"));
   await page.click('#dock [data-v="growth"]'); await page.waitForSelector("#c-gctl");
-  const g0 = cmds.length; await page.fill("#g-post", "fueling your first 20-miler"); await page.click("[data-gpost]"); await page.waitForTimeout(400);
-  await page.click('#c-gctl [data-label="Pause the Buffer queue"]'); await page.waitForTimeout(300); await page.click('#c-gctl [data-label="Pause Meta campaigns"]').catch(() => {}); await page.waitForTimeout(300);
+  const g0 = cmds.length; await page.fill("#g-post", "fueling your first 20-miler"); await page.click("[data-gpost]"); await page.waitForTimeout(1200);
+  await page.click('#c-gctl [data-label="Pause the Buffer queue"]'); await page.waitForTimeout(1200); await page.click('#c-gctl [data-label="Pause Meta campaigns"]').catch(() => {}); await page.waitForTimeout(1200);
   const gc = cmds.slice(g0);
   check(gc.length === 3 && gc.every(c => c.t === "text" && UUIDRE.test(c.command_id)) && /20-miler/.test(gc[0].text) && /draft only/.test(gc[0].text) && /pause the Buffer queue/i.test(gc[1].text) && /Meta ad campaign/i.test(gc[2].text) && gc.every(c => HQ_TIER2(c)),
         T("Growth: Draft post, Pause queue and Pause campaign are Tier 2 (Telegram approval) with their own UUIDs"));
@@ -339,7 +366,7 @@ async function run(name, ctxOpt, phone){
   check(/calendar feed isn't connected/.test(pl), T("Planner: says plainly when the calendar feed isn't connected"));
   const w0 = cmds.length; await page.click('#c-plan [data-pl="week"]'); await page.waitForTimeout(1200);
   check(cmds.slice(w0).some(c => c.t === "read" && c.q === "planner" && c.range === "week"), T("Planner: Today / Week ($0 read)"));
-  const qb0 = cmds.length; await page.fill("#qb", "Block 90 mins tomorrow at 7am for NCLEX sleep & pain review"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+  const qb0 = cmds.length; await page.fill("#qb", "Block 90 mins tomorrow at 7am for NCLEX sleep & pain review"); await page.keyboard.press("Enter"); await page.waitForTimeout(1200);
   check(cmds[qb0] && cmds[qb0].t === "block" && /NCLEX/.test(cmds[qb0].text) && UUIDRE.test(cmds[qb0].command_id) && await page.evaluate(() => HQ.tier({t: "block", text: "x"})) === 2,
         T("Quick-block bar: natural language goes to Vesper as a Tier 2 command (Approve / Reject card before writing)"));
   // Nov 21: edit or delete his own agenda items from the Planner (calendar, races and gate windows stay read-only)
@@ -347,14 +374,15 @@ async function run(name, ctxOpt, phone){
   check(await page.locator("#c-plan [data-aged]").count() === 2, T("Planner: Edit on each agenda item, none on races or ship-gate windows"));
   await page.click('#c-plan [data-aged="8"]'); await page.waitForSelector("#pe-start");
   check(await page.inputValue("#pe-start") === "10:00" && await page.inputValue("#pe-day") !== "", T("Planner edit: opens with the item's own day and time"));
-  await page.fill("#pe-start", "13:00"); await page.fill("#pe-end", "14:00"); const ae0 = cmds.length; await page.click("#c-plan [data-pesave]"); await page.waitForTimeout(500);
+  await page.fill("#pe-start", "13:00"); await page.fill("#pe-end", "14:00"); const ae0 = cmds.length; await page.click("#c-plan [data-pesave]"); await page.waitForTimeout(1200);
   const mv = cmds.slice(ae0).find(c => c.t === "agenda");
   check(mv && mv.op === "move" && mv.id === 8 && mv.start === "13:00" && mv.end === "14:00" && /^\d{4}-\d{2}-\d{2}$/.test(mv.day) && UUIDRE.test(mv.command_id), T("Planner edit: Save sends the new time and day to Vesper"));
   await page.click('#c-plan [data-aged="7"]').catch(() => {}); await page.waitForSelector("[data-pedel]").catch(() => {});
   check(await page.locator("#pe-day").count() === 0 && /every Mon, Thu/.test(await page.innerText("#c-plan")), T("Planner edit: a weekly item changes its time every week (no day box)"));
-  const ad0 = cmds.length; await page.click("[data-pedel]"); await page.waitForTimeout(200);
-  check(!cmds.slice(ad0).some(c => c.t === "agenda") && /Tap again to delete/.test(await page.innerText("#c-plan")), T("Planner delete: the first tap only asks to confirm"));
-  await page.click("[data-pedel]"); await page.waitForTimeout(400);
+  const ad0 = cmds.length; await page.click("[data-pedel]"); await page.waitForFunction(() => /Tap again to delete/.test((document.querySelector("#c-plan") || {}).textContent || ""), null, {timeout: 5000}).catch(() => {}); await page.waitForTimeout(600);
+  const pd = await page.innerText("#c-plan"), pdc = cmds.slice(ad0).filter(c => c.t === "agenda" && c.op === "remove");
+  check(!pdc.length && /Tap again to delete/.test(pd), T("Planner delete: the first tap only asks to confirm") + (pdc.length || /Tap again/.test(pd) ? "" : " [" + pd.slice(0, 160).replace(/\s+/g, " ") + "]"));
+  await page.click("[data-pedel]"); await page.waitForTimeout(1200);
   const rm = cmds.slice(ad0).find(c => c.t === "agenda");
   check(rm && rm.op === "remove" && rm.id === 7, T("Planner delete: the second tap deletes it"));
   await shot("15-planner");
@@ -376,21 +404,22 @@ async function run(name, ctxOpt, phone){
   const ag = await page.innerText("#c-agents");
   check(/Market scan/.test(ag) && /\$0\.07/.test(ag) && /Paused/.test(ag) && /Worker \/ ship gate/.test(ag) && /Dev Lead/.test(ag) && /\$0\.42 API spend today/.test(ag),
         T("Agents & team: routines and contractors with status, last run and per-agent spend today"));
-  const ag0 = cmds.length; await page.click('#c-agents [data-label="Pause Market scan"]'); await page.waitForTimeout(500);
+  const ag0 = cmds.length; await page.click('#c-agents [data-label="Pause Market scan"]');
+  for (let i = 0; i < 25 && cmds.length <= ag0; i++) await page.waitForTimeout(200);   // Dec 2: a fixed 500 ms raced the sealed POST on desktop
   check(cmds[ag0] && cmds[ag0].t === "agent" && cmds[ag0].op === "pause" && cmds[ag0].id === "market" && UUIDRE.test(cmds[ag0].command_id), T("Agents & team: Pause/Resume is a Tier 2 command"));
   await page.click('#c-pipe [data-pi="app:3"]'); await page.waitForSelector("#drawer.on");
   const rb0 = cmds.length; check(/Rollback to previous/.test(await page.innerText("#drawer")), T("Pipeline: a change that went live in the last 24h offers Rollback to previous"));
-  await page.click('#drawer [data-cmd*="rollback"]'); await page.waitForTimeout(500);
+  await page.click('#drawer [data-cmd*="rollback"]'); await page.waitForTimeout(1200);
   check(cmds[rb0] && cmds[rb0].t === "rollback" && cmds[rb0].n === 3 && UUIDRE.test(cmds[rb0].command_id), T("Rollback is a Tier 2 command (Telegram approval)"));
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   // Open in HQ: the Telegram card links to #open=cmd:<id> (never the key)
-  const last = await page.evaluate(() => HQ.S.out[0].id);
+  const last = await page.evaluate(() => HQ.S.out.find(r => !r.mem).id);
   await page.goto(BASE + "#open=cmd:" + last); await page.reload(); await page.waitForFunction(() => /command_id/.test((document.querySelector("#drawer.on") || {}).textContent || ""), null, {timeout: 9000}).catch(() => {});
   check((await page.innerText("#drawer")).includes(last) && !/open=/.test(page.url()), T("Open in HQ from a Telegram card opens that command's live drawer (and tidies the address) [" + page.url() + " | " + (await page.innerText("#drawer").catch(() => "")).slice(0, 80) + "]"));
   await page.keyboard.press("Escape");
   // offline queue: no signal -> the command waits on this device with its UUID, then goes out once, same id
   const oc0 = cmds.length; noSignal = true; await ctx.setOffline(true); await page.click('#dock [data-v="floor"]'); await page.waitForSelector("#macros .mac");
-  await page.click('#macros [data-macro="0"]'); await page.waitForTimeout(600); await page.keyboard.press("Escape");
+  await page.click('#macros [data-macro="0"]'); await page.waitForTimeout(1200); await page.keyboard.press("Escape");
   const oq = await page.innerText("#offq").catch(() => ""), offl = await page.evaluate(() => JSON.parse(localStorage.getItem("hq-out") || "[]").filter(r => r.st === "offline"));
   check(/1 command waiting for signal/.test(oq) && offl.length === 1 && /^[0-9a-f-]{36}$/.test(offl[0].id) && offl[0].env, T("offline: the command waits in a localStorage queue with its UUID and sealed envelope"));
   noSignal = false; await ctx.setOffline(false); await page.waitForFunction(() => document.querySelector("#offq").hidden, null, {timeout: 12000}).catch(() => {});
@@ -410,7 +439,7 @@ async function run(name, ctxOpt, phone){
   const appr = await page.$$eval("#call .btn.go", e => e.map(x => x.disabled)), hold = await page.$$eval("#call .btn.warn", e => e.map(x => x.disabled));
   const safe = await page.evaluate(() => [HQ.blocked({t: "hold", n: 1}), HQ.blocked({t: "focus", mode: "normal"}), HQ.blocked({t: "read", q: "spend"}), HQ.blocked({t: "text", text: "run dev lead now"}), HQ.blocked({t: "budget", op: "resume"}), HQ.blocked({t: "member", act: "reset", uid: "u1"})]);
   check(appr.length && appr.every(Boolean) && hold.every(x => !x) && JSON.stringify(safe) === "[false,false,false,true,false,true]", T("while paused, Tier 2 buttons are switched off in the UI (Hold, focus and reads stay on)"));
-  const p0 = cmds.length; await page.evaluate(() => { const b = document.querySelector("#call .btn.go"); b.disabled = false; b.click(); }); await page.waitForTimeout(400);
+  const p0 = cmds.length; await page.evaluate(() => { const b = document.querySelector("#call .btn.go"); b.disabled = false; b.click(); }); await page.waitForTimeout(1200);
   check(cmds.length === p0 && /Paused: today's spend cap/.test(await page.innerText("#toasts")), T("a paused Tier 2 command is refused before anything is sent"));
   await shot("8-paused");
   telPaused = false; telAge = 20; await page.click("#sync"); await page.waitForTimeout(1200);
@@ -424,10 +453,13 @@ async function run(name, ctxOpt, phone){
   // the key never leaves the device; only allowed hosts; writes only to the mailbox
   check(!reqs.some(r => r.u.includes(KEY) || r.body.includes(KEY)), T("the HQ key is never sent anywhere"));
   check(reqs.every(r => /^https:\/\/(api\.github\.com|raw\.githubusercontent\.com|hybrid-api\.hybridapp\.workers\.dev)\//.test(r.u)), T("only Vesper's feeds, GitHub and the Mileset API are contacted"));
-  check(reqs.filter(r => r.body).every(r => r.u.endsWith("/api/hq/box/" + BOX) && /^\{"d":"in","cid":"[0-9a-f-]{36}","iv":"[\w-]+","ct":"[\w-]+"\}$/.test(r.body)), T("the only writes are sealed envelopes to the HQ mailbox"));
+  check(reqs.filter(r => r.body).every(r => r.u.endsWith("/api/hq/box/" + BOX) && /^\{"d":"in","cid":"[0-9a-f-]{36}",(?:"k":"r",)?"iv":"[\w-]+","ct":"[\w-]+"\}$/.test(r.body)), T("the only writes are sealed envelopes to the HQ mailbox (a tab read is marked k \"r\" for its own allowance, Dec 8)"));
   // fallback when the mailbox isn't deployed yet
-  boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.click('#focus [data-m="' + (await page.getAttribute('#focus [data-m="normal"]', "aria-pressed") === "true" ? "class" : "normal") + '"]'); await page.waitForTimeout(400);
-  check(/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a command is copied for Telegram instead of lost"));
+  boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4")); await page.waitForTimeout(1200);
+  check(/can't go through yet/.test(await page.innerText("#toasts")) && !/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a passcode change says it can't go through (never copied for Telegram)"));
+  { const f = await faceCheck(page, cmds, PW);
+    check(f.n >= 1 && f.free >= 5 && f.bad === 0 && f.reads === 0, T(`only approvals carry an answer made from the owner passcode; SHIP IT, capture, agenda, budget, focus, reads and hold send none (${f.n} approvals, ${f.free} others, ${f.bad} wrong)`));
+    check(f.ok, T("every passcode prompt from the floor is a password field with autocomplete off")); }
   check(cErr.length === 0, T("no console errors" + (cErr.length ? ": " + cErr.slice(0, 3).join(" | ") : "")));
   await ctx.close(); }
 

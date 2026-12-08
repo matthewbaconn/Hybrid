@@ -2,18 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Triathlon Training Plan Week Builder: Sprint, Olympic, 70.3, 140.6 · Mileset</title>
-<meta name="description" content="Free triathlon week builder. Pick your distance, training days and phase and see a real triathlon training week: swims, bike intervals, a long ride with a brick run, a long run and strength, placed so hard days don't stack.">
+<title>Triathlon Training Plan: Sprint, Olympic, 70.3, 140.6</title>
+<meta name="description" content="Free triathlon week builder. Pick distance, days and phase for a real week of swims, bike intervals, a brick, a long run and strength, so hard days don't stack.">
 <meta property="og:title" content="Triathlon training plan week builder · Mileset">
 <meta property="og:description" content="Three sports, one week, a life outside training. See where each session goes and why.">
-<meta property="og:image" content="https://milesetapp.com/plan.jpg">
+<meta property="og:image" content="https://milesetapp.com/og-plan.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://milesetapp.com/og-plan.jpg">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://milesetapp.com/triathlon-training-plan">
 <link rel="icon" href="icon.png">
 <style>
 :root{--bg:#0A0B0F;--surface:#14161C;--sunk:#1E212B;--ink:#F5F6FA;--muted:#9CA3B4;--line:#262A35;--accent:#800000;--accent-2:#E0464C;
-  --easy:#22D3EE;--long:#34D399;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;--bike:#A3E635;--hyrox:#FB7185;--race:#FF4D5E;
+  --easy:#22D3EE;--work:#FACC15;--lift:#FF6FB5;--swim:#60A5FA;--hyrox:#FB7185;--race:#FF4D5E;
   --f-display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -71,9 +76,14 @@ details.s{width:100%}details.s summary{list-style:none;cursor:pointer;display:in
 details.s ul{margin:6px 0 2px;padding-left:18px;color:var(--muted);font-size:14px}details.s ul li{margin:2px 0}
 .chip i{font-style:normal;font-weight:600;opacity:.75}
 </style>
+<meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="">Mileset</a><a class="btn sm" href="https://app.milesetapp.com/?src=tri">Open the app</a></div></header>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div><a class="btn sm" href="https://app.milesetapp.com/?src=tri"><span>Open <span class="tsw-the">the </span>app</span></a></div></header>
 <main class="wrap">
 <span class="tag">Triathlon · swim, bike, run + strength</span>
 <h1>A <em>triathlon</em> week that fits three sports into real life.</h1>

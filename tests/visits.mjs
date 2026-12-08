@@ -5,7 +5,7 @@ import {readFileSync, readdirSync, existsSync} from "node:fs";
 import {join, dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 const API = join(dirname(fileURLToPath(import.meta.url)), "..", "api");
-const {visitKind, KIND_LABELS, SITE_PAGES, isSitePage, isCloud, isRealKind, REAL_KINDS} = await import(join(API, "visits.mjs"));
+const {visitKind, KIND_LABELS, SITE_PAGES, isSitePage, isCloud, isRealKind, REAL_KINDS, isAutomation, seenToday, seenCookie, visitSource, VISIT_SOURCES, AUTOMATION_HEADER} = await import(join(API, "visits.mjs"));
 const {siteKind} = await import(join(API, "domains.mjs"));
 let failed = 0;
 const ok = (c, m) => { console.log((c ? "ok " : "::error::") + "visit kinds: " + m); if (!c) failed++; };
@@ -39,7 +39,7 @@ const cols = [...mig.matchAll(/^\s+(\w+)\s+(TEXT|INTEGER)/gm)].map(m => m[1]);
 ok(cols.join() === "day,path,kind,n", "page_view_kinds has only day, path, kind, n (" + cols.join() + ")");
 const W = readFileSync(join(API, "worker.js"), "utf8");
 const ins = W.match(/INSERT INTO page_view_kinds[^"]*"\)\s*\.bind\(([^)]*)\)/);
-ok(ins && ins[1].replace(/\s/g, "") === "day,p,kind" && /const kind = visitKind\(ua, purpose, own, \{asn: cf\.asn, org: cf\.asOrganization, page\}\)/.test(W), "the worker stores only day, page and the label (" + (ins ? ins[1] : "not found") + ")");
+ok(ins && ins[1].replace(/\s/g, "") === "day,p,kind" && /const kind = visitKind\(ua, purpose, own, \{asn: cf\.asn, org: cf\.asOrganization, page, auto: isAutomation\(req\.headers\)\}\)/.test(W), "the worker stores only day, page and the label (" + (ins ? ins[1] : "not found") + ")");
 ok((W.match(/page_view_kinds/g) || []).length === 2 && !/CF-Connecting-IP|cf-connecting-ip/.test(W.slice(W.indexOf("function countView"), W.indexOf("async function stravaToken"))), "no other use of the table, and no IP read in the visit counter");
 const CV = W.slice(W.indexOf("function countView"), W.indexOf("async function stravaToken"));
 ok(/if \(own \|\| !ua/.test(CV) && /const own = isOwn\(req\)/.test(CV), "own browsers are never counted as visits (page_views skipped)");
@@ -74,9 +74,9 @@ for (const p of ["/wp-json", "/phpinfo", "/login", "/secure", "/en", "/home", "/
 ok(visitKind(mac, "", false, {page: false}) === "scan" && visitKind(iphone, "", false, {asn: 7922, page: false}) === "scan", "a browser loading a page the site doesn't have is labelled scan");
 ok(visitKind(mac, "", true, {asn: 16509, page: false}) === "own", "own beats every other label");
 ok(REAL_KINDS.join() === "in-app,mobile,desktop" && ["other", "cloud", "scan", "own", "test", "agent", "bot", "tool", "none", "prefetch"].every(k => !isRealKind(k)), "only phone, computer and in-app browsers are real visits");
-// every page in home/ is a site page, and every listed page has its file (a new SEO page can't be silently uncounted)
+// every page in home/ is a site page (404.html is the not-found page, so not one), and every listed page has its file (a new SEO page can't be silently uncounted)
 const HOME = join(API, "..", "home");
-const files = readdirSync(HOME).filter(f => f.endsWith(".html") && !/^google[0-9a-f]+\.html$/.test(f)).map(f => f === "index.html" ? "/" : "/" + f.replace(/\.html$/, ""));
+const files = readdirSync(HOME).filter(f => f.endsWith(".html") && !/^google[0-9a-f]+\.html$/.test(f) && f !== "404.html").map(f => f === "index.html" ? "/" : "/" + f.replace(/\.html$/, ""));
 ok(files.every(p => isSitePage(p)), "every page in home/ is counted (" + files.filter(p => !isSitePage(p)).join(", ") + ")");
 const missing = [...SITE_PAGES].filter(p => p !== "app:/" && p !== "/privacy" && !files.includes(p));
 ok(!missing.length && existsSync(join(API, "..", "privacy.html")), "every listed page has its file (" + missing.join(", ") + ")");
@@ -84,16 +84,17 @@ ok(isSitePage("/founding/vero-run-club") && !isSitePage("/founding/") && !isSite
 // run the worker's own countView on fake requests and see which counters it writes
 const fnSrc = name => { const i = W.indexOf("function " + name); return W.slice(i, W.indexOf("\n}\n", i) + 2); };
 const BOT = W.match(/const BOT_UA = (\/.*\/i);/)[1];
-const makeCV = new Function("siteKind", "visitKind", "isSitePage", "isRealKind",
+const makeCV = new Function("siteKind", "visitKind", "isSitePage", "isRealKind", "isAutomation", "seenToday", "seenCookie", "visitSource",
   "const OWN_COOKIE = 'ms_own'; const BOT_UA = " + BOT + ";\n" + fnSrc("isOwn") + fnSrc("viewPath") + fnSrc("countView") + "\nreturn countView;");
-const countView = makeCV(siteKind, visitKind, isSitePage, isRealKind);
-function load({host = "milesetapp.com", path = "/", ua = mac, asn = 7922, org = "Comcast Cable Communications, LLC", cookie = "", status = 200, type = "text/html; charset=utf-8"} = {}){
+const countView = makeCV(siteKind, visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource);
+function load({host = "milesetapp.com", path = "/", ua = mac, asn = 7922, org = "Comcast Cable Communications, LLC", cookie = "", status = 200, type = "text/html; charset=utf-8", referer = "", headers = {}} = {}){
   const writes = [];
-  const env = {DB: {prepare: q => ({bind: (...a) => ({run: async () => { writes.push({table: /page_view_kinds/.test(q) ? "kinds" : "views", a}); }})})}};
+  const env = {DB: {prepare: q => ({bind: (...a) => ({run: async () => { writes.push({table: /page_view_kinds/.test(q) ? "kinds" : /site_visitors/.test(q) ? "visitors" : "views", a}); }})})}};
   const ctx = {waitUntil: p => p};
-  const req = {method: "GET", headers: new Headers({"User-Agent": ua, Cookie: cookie}), cf: {asn, asOrganization: org}};
-  countView(env, ctx, req, host, new URL("https://" + host + path), {status, headers: new Headers({"Content-Type": type})});
-  return {kinds: writes.filter(w => w.table === "kinds").map(w => w.a.slice(1).join(" ")), views: writes.filter(w => w.table === "views").map(w => w.a[1])};
+  const req = {method: "GET", headers: new Headers({"User-Agent": ua, Cookie: cookie, ...(referer ? {Referer: referer} : {}), ...headers}), cf: {asn, asOrganization: org}};
+  const set = countView(env, ctx, req, host, new URL("https://" + host + path), {status, headers: new Headers({"Content-Type": type})});
+  return {kinds: writes.filter(w => w.table === "kinds").map(w => w.a.slice(1).join(" ")), views: writes.filter(w => w.table === "views").map(w => w.a[1]),
+          visitors: writes.filter(w => w.table === "visitors").map(w => w.a.slice(1).join(" ")), cookie: set || ""};
 }
 await new Promise(r => setTimeout(r, 0));
 const L = (o) => { const r = load(o); return r; };
@@ -128,5 +129,81 @@ ok(/function markOwnBrowser\(\)[^]*fetch\("\/\?count=off"/.test(APP) && /isOwner
     ok(own && clarityTag({id: "abc123xyz", host: "milesetapp.com", method: "GET", status: 200, contentType: "text/html", own}) === "",
       "a browser marked from " + from + " gets no Clarity tag on milesetapp.com"); }
 }
+
+// ---- Dec 6: real visitors (Matthew: "make the site visit count show real people only ... Count unique visitors per day,
+// not page loads. Keep page views as a second number") ----
+const today = new Date().toISOString().slice(0, 10);
+// a real person: one page view, one visitor, and the date-only cookie so the rest of today is page views only
+r = L({path: "/fueling-calculator", referer: "https://www.google.com/"});
+ok(r.views.join() === "/fueling-calculator" && r.visitors.join() === "site google" && r.cookie === "ms_seen=" + today + "; Max-Age=172800; Path=/; Secure; HttpOnly; SameSite=Lax",
+  "a person's first load today: one page view, one visitor from Google, and the date-only cookie (" + JSON.stringify(r) + ")");
+r = L({path: "/terms", cookie: "ms_seen=" + today});
+ok(r.views.join() === "/terms" && !r.visitors.length && !r.cookie, "the same browser later today: a page view, not a second visitor");
+r = L({path: "/", cookie: "ms_seen=2000-01-01"}); ok(r.visitors.length === 1 && r.cookie, "yesterday's cookie: a visitor again today");
+r = L({host: "app.milesetapp.com", path: "/?src=ig_bio", ua: iphone}); ok(r.visitors.join() === "app instagram", "the app's front door is counted apart from the website (app)");
+ok(seenCookie(today).split(";")[0] === "ms_seen=" + today && !/Domain=/i.test(seenCookie(today)), "the visitor cookie holds only the date, on the one host");
+ok(!seenToday("ms_seen=" + today + "x", today) && !seenToday("xms_seen=" + today, today) && seenToday("a=1; ms_seen=" + today + "; b=2", today), "only an exact ms_seen=<today> counts as already seen");
+// every skip rule: none of these is a visitor, none gets the cookie, and none is a page view
+const skips = [
+  ["the ship gate's live tests and the daily sign-up test (Playwright MilesetTest)", {ua: iphone + " Playwright MilesetTest"}],
+  ["a headless browser (HeadlessChrome)", {ua: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.0.0 Safari/537.36"}],
+  ["a headless browser that only says so in Sec-CH-UA", {headers: {"Sec-CH-UA": '"HeadlessChrome";v="141", "Chromium";v="141"'}}],
+  ["a worker's real browser with the automation header (Stark, the Mac)", {ua: mac, headers: {[AUTOMATION_HEADER]: "stark"}}],
+  ["the automation header, any value", {ua: iphone, headers: {[AUTOMATION_HEADER]: ""}}],
+  ["Vesper's server checks (MilesetVesper)", {ua: "MilesetVesper/1.0 (+https://milesetapp.com)"}],
+  ["Hey Vesper on the Mac (HeyVesper)", {ua: "HeyVesper/1"}],
+  ["the smoke, health and nightly curl checks", {ua: "curl/8.5.0"}],
+  ["a python script", {ua: "python-httpx/0.27.0"}],
+  ["Googlebot", {ua: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"}],
+  ["Bingbot", {ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0 Safari/537.36"}],
+  ["an Instagram link preview", {ua: "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"}],
+  ["an AI agent's browser", {ua: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"}],
+  ["a cloud browser (GitHub's test machines, our cloud agents)", {asn: 8075, org: "Microsoft Corporation"}],
+  ["a scanner probing a page the site doesn't have", {path: "/wp-login"}],
+  ["Matthew's marked browser (?me=1, ?count=off, or signed in as the owner)", {cookie: "ms_own=1"}],
+  ["Matthew's marked browser, even with no visitor cookie yet", {cookie: "ms_own=1; ms_seen=2000-01-01", referer: "https://l.instagram.com/"}],
+  ["no user agent at all", {ua: ""}],
+];
+for (const [what, o] of skips){ r = L({path: "/", ...o}); ok(!r.visitors.length && !r.cookie && !r.views.length, "not a visitor: " + what + " (" + JSON.stringify(r) + ")"); }
+r = L({path: "/", ua: mac, headers: {Purpose: "prefetch"}}); ok(!r.visitors.length && !r.views.length, "not a visitor: a browser prefetch");
+ok(isAutomation(new Headers({[AUTOMATION_HEADER]: "1"})) && !isAutomation(new Headers({"User-Agent": mac})) && !isAutomation(null), "isAutomation reads the marker header");
+ok(visitKind(mac, "", false, {auto: true}) === "test" && visitKind(mac, "", true, {auto: true}) === "own", "the automation marker labels a load test (own still first)");
+// the "this is me" link: ?me=1 sets the same own-browser mark as ?count=off, ?me=0 takes it off, and the tag is dropped
+ok(/if \(me === "1" \|\| me === "0"\) return ownSwitch\(host, u, me === "1"\)/.test(W), "?me=1 / ?me=0 switch the own-browser mark");
+{ const on = ownSwitchFn("milesetapp.com", new URL("https://milesetapp.com/?me=1"), true), off = ownSwitchFn("milesetapp.com", new URL("https://milesetapp.com/links?me=0&src=ig"), false);
+  ok(on.headers.get("Location") === "/" && /^ms_own=1; Max-Age=63072000/.test(on.headers.get("Set-Cookie")) && /Domain=milesetapp\.com/.test(on.headers.get("Set-Cookie")),
+    "?me=1 marks the browser for the website and the app for two years and drops the tag (" + on.headers.get("Location") + ")");
+  ok(off.headers.get("Location") === "/links?src=ig" && /^ms_own=; Max-Age=0/.test(off.headers.get("Set-Cookie")), "?me=0 removes the mark and keeps the page and its other tags"); }
+// the site hands the visitor cookie back on the page itself
+ok(/const seen = countView\(env, ctx, req, host, u, r\); if \(seen\) h\.append\("Set-Cookie", seen\)/.test(W), "the page response carries the visitor cookie");
+const VI = W.match(/INSERT INTO site_visitors[^"]*"\)\s*\.bind\(([^)]*\)[^)]*)\)/);
+ok(VI && VI[1].replace(/\s/g, "") === 'day,p.startsWith("app:")?"app":"site",src', "site_visitors stores only the day, website/app and the source label (" + (VI ? VI[1] : "not found") + ")");
+{ const m2 = readFileSync(join(API, "migrations", "0048_site_visitors.sql"), "utf8");
+  ok([...m2.matchAll(/^\s+(\w+)\s+(TEXT|INTEGER)/gm)].map(m => m[1]).join() === "day,site,src,n" && !/DROP|DELETE|ALTER|UPDATE/i.test(m2.replace(/--.*$/gm, "")), "migration 0048 adds day, site, src, n only"); }
+// sources: Google, Instagram, ads, email, direct (and a few more), from the ?src= tag, the referring site or the in-app browser
+const P = q => new URLSearchParams(q);
+const srcCases = [
+  ["direct", "", "", mac], ["google", "", "https://www.google.com/", mac], ["google", "", "https://www.google.co.uk/", iphone], ["google", "", "android-app://com.google.android.googlequicksearchbox/", iphone],
+  ["google", "src=google", "", mac], ["instagram", "src=ig", "", iphone], ["instagram", "src=ig_bio", "", iphone], ["instagram", "src=cp-fuel-long-runs", "", iphone],
+  ["instagram", "", "https://l.instagram.com/", iphone], ["instagram", "fbclid=IwAR0abc", "", cases[2][1]],
+  ["ads", "src=meta_ad_1", "", iphone], ["ads", "utm_source=meta&utm_medium=paid&utm_campaign=auto_winner", "", iphone], ["ads", "gclid=abc", "https://www.google.com/", mac],
+  ["ads", "src=ig&utm_medium=cpc", "", iphone], ["email", "src=em-weekly", "", iphone], ["email", "utm_medium=email", "", mac], ["email", "", "https://mail.google.com/", mac],
+  ["facebook", "src=fb", "", iphone], ["facebook", "", "https://l.facebook.com/", iphone], ["facebook", "", "", cases[3][1]], ["tiktok", "", "https://www.tiktok.com/", iphone],
+  ["reddit", "src=reddit-r-running", "", mac], ["search", "", "https://duckduckgo.com/", mac], ["search", "", "https://www.bing.com/", mac], ["ai", "", "https://chatgpt.com/", mac],
+  ["ai", "", "https://www.perplexity.ai/", mac], ["friends", "src=said-text", "", iphone], ["friends", "src=invite-share", "", iphone], ["friends", "src=together", "", iphone],
+  ["friends", "src=club-fleetfeet", "", iphone], ["site", "src=home-goal", "", iphone], ["site", "", "https://milesetapp.com/fueling-calculator", iphone],
+  ["other", "src=producthunt", "", mac], ["other", "", "https://news.ycombinator.com/", mac], ["direct", "src=", "", mac]];
+for (const [want, q, ref, ua] of srcCases){ const got = visitSource(P(q), ref, ua); ok(got === want, want + " <- ?" + q + " " + ref + " (got " + got + ")"); }
+const evil = ["jane@example.com", "<script>", "x".repeat(4000), "'; DROP TABLE users; --", "javascript:alert(1)", "\u0000"];
+ok(evil.every(e => VISIT_SOURCES.includes(visitSource(P("src=" + encodeURIComponent(e)), e, e)) && VISIT_SOURCES.includes(visitSource(P("utm_medium=" + encodeURIComponent(e)), "https://" + e, ""))),
+  "only one of " + VISIT_SOURCES.length + " fixed source labels can come out, whatever the tag or referrer");
+// HQ state: unique visitors over 7 days, by source, website and app apart, page views kept as the second number
+{ const {visitorsBlock} = await import(join(API, "hq_state.mjs"));
+  const b = visitorsBlock([{day: "2026-12-01", site: "site", src: "google", n: 4}, {day: "2026-12-06", site: "site", src: "google", n: 2}, {day: "2026-12-06", site: "site", src: "instagram", n: 3},
+    {day: "2026-12-06", site: "app", src: "direct", n: 9}, {day: "2026-12-05", site: "site", src: "direct", n: 1}], "2026-12-02");
+  ok(b.real_visitors_7d === 6 && b.app_visitors_7d === 9 && JSON.stringify(b.real_visitors_by_source_7d) === '{"google":2,"instagram":3,"direct":1}' &&
+     JSON.stringify(b.visitor_days) === '[["2026-12-01",4,0],["2026-12-05",1,0],["2026-12-06",5,9]]', "HQ: real visitors 7d, by source, app apart, per day (" + JSON.stringify(b) + ")");
+  const H = readFileSync(join(API, "hq_state.mjs"), "utf8");
+  ok(/site_7d: v7\.reduce/.test(H) && /\.\.\.visitorsBlock\(uniq, day\(nowMs - 6 \* 864e5\)\)/.test(H), "HQ keeps page views (site_7d) next to the new visitor counts"); }
 console.log(failed ? failed + " visit-kind check(s) failed" : "visit kinds: all checks pass");
 process.exit(failed ? 1 : 0);

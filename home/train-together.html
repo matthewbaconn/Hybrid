@@ -2,43 +2,55 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Start Mileset with a training partner</title>
-<meta name="description" content="The first four weeks decide whether a training habit sticks. Start your Mileset plan with one friend: same weeks, your own plans, free for the first 100 members.">
+<meta name="description" content="The first four weeks decide whether training sticks. Start your Mileset plan with one friend: same weeks, your own plans, free for the first 100 members.">
 <meta property="og:title" content="Start Mileset with a training partner">
 <meta property="og:description" content="Four weeks, two people, one plan each. Free for life for the first 100 members.">
-<meta property="og:image" content="https://milesetapp.com/plan.jpg">
+<meta property="og:image" content="https://milesetapp.com/og-home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://milesetapp.com/og-home.jpg">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://milesetapp.com/train-together">
+<meta name="theme-color" content="#0A0B0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3F5" media="(prefers-color-scheme: light)">
+<script src="/theme.js" defer></script>
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icon.png">
 <style>
-:root{--bg:#F8F7F4;--panel:#FFFFFF;--line:#E8E5DF;--ink:#1C1C1E;--muted:#6B6863;
-  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,sans-serif}
+@font-face{font-family:"Instrument Sans";src:url(/fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+/* Dec 6, 2026: the app's new look. Dark by default, light when html[data-theme="light"] (the device's setting or the Light/Dark/System switch, theme.js). */
+:root{color-scheme:dark;--bg:#0A0B0F;--panel:#1A1A1C;--line:rgba(255,255,255,.09);--ink:#F5F6FA;--muted:#8E8E93;--ring:inset 0 0 0 1px rgba(255,255,255,.05);
+  --f:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--fn:Archivo,"Instrument Sans",sans-serif}
+:root[data-theme="light"]{color-scheme:light;--bg:#F3F3F5;--panel:#FFFFFF;--line:rgba(0,0,0,.1);--ink:#1B1B1F;--muted:#5E5E63;--ring:0 0 0 1px rgba(0,0,0,.06)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--f);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .wrap{width:min(620px,100% - 32px);margin:0 auto;padding:44px 0 30px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;letter-spacing:.02em;margin-bottom:40px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 17px/1 var(--fn);font-stretch:125%;letter-spacing:.08em;text-transform:uppercase;margin-bottom:40px}
 .brand img{width:30px;height:30px;border-radius:8px}
-.eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
-h1{font-weight:600;font-size:clamp(32px,8vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 16px}
-h2{font-weight:600;font-size:22px;letter-spacing:-.01em;margin:44px 0 12px}
+.eyebrow{font-size:15px;color:var(--muted);margin:0 0 12px}
+h1{font-weight:700;font-size:clamp(34px,8vw,52px);line-height:1.04;letter-spacing:-.04em;margin:0 0 16px;text-wrap:balance}
+h2{font-weight:700;font-size:24px;letter-spacing:-.03em;margin:44px 0 12px}
 p{margin:0 0 14px}
 .lead{font-size:19px;color:var(--muted)}
 ol{padding:0;margin:0;list-style:none;counter-reset:s}
 ol li{counter-increment:s;padding:16px 0 16px 46px;border-top:1px solid var(--line);position:relative}
 ol li:last-child{border-bottom:1px solid var(--line)}
-ol li::before{content:counter(s);position:absolute;left:0;top:15px;width:30px;height:30px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:14px}
+ol li::before{content:counter(s);position:absolute;left:0;top:15px;width:30px;height:30px;border:1px solid var(--line);background:var(--panel);border-radius:50%;display:grid;place-items:center;font:500 14px var(--fn)}
 ol b{display:block;font-weight:600}
-.btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 22px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 16px/1 var(--f);text-decoration:none;border:0;cursor:pointer;width:100%}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink);margin-top:10px}
-.note{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:18px 0}
+.btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 22px;border-radius:999px;background:linear-gradient(160deg,#BE383E,#800000);color:#fff;font:600 16px/1 var(--f);text-decoration:none;border:0;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:0;box-shadow:inset 0 0 0 1.5px var(--line);margin-top:10px}
+.note{background:var(--panel);box-shadow:var(--ring);border-radius:14px;padding:20px 22px;margin:18px 0}
 .msg{white-space:pre-wrap;font-size:16px}
 .small{font-size:14px;color:var(--muted)}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
 .fields label{font-size:13px;color:var(--muted);display:block}
-.fields input{width:100%;margin-top:4px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:400 16px var(--f)}
+.fields input{width:100%;margin-top:4px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:400 16px var(--f)}
 @media(max-width:420px){.fields{grid-template-columns:1fr}}
 .cta{margin-top:48px;padding-top:28px;border-top:1px solid var(--line)}
 footer{color:var(--muted);font-size:13px;padding:34px 0 40px}
@@ -47,7 +59,7 @@ footer a{color:var(--muted)}
 </head>
 <body>
 <main class="wrap">
-<a class="brand" href="/"><img src="icon.png" alt="">Mileset</a>
+<div class="tsw-row"><a class="brand" href="/"><img src="icon.png" alt="" width="192" height="192"><span class="bw">Mileset</span></a><div class="tsw" data-tsw></div></div>
 
 <p class="eyebrow">Train together</p>
 <h1>The first four weeks decide it. Don't do them alone.</h1>

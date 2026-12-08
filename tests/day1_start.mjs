@@ -101,7 +101,7 @@ try {
     t(o.fw != null && o.ci != null && o.fw < o.ci, "8am rest day, never trained: 'Your first workout' card is above the check-in (" + JSON.stringify(o) + ")");
     await ctx.close(); }
   { const {p, ctx} = await open(me(runToday, {done: [add(today, -1) + "-0"]}), {morning: true}); const o = await order(p);
-    t(o.ci != null && o.ci < o.hero, "8am, trained before: the check-in stays above today's card, as before (" + JSON.stringify(o) + ")");
+    t(o.ci != null && o.hero < o.ci, "8am, trained before: today's workout leads and the check-in follows it (Today redesign, Dec 5: the workout comes first for everyone) (" + JSON.stringify(o) + ")");
     await ctx.close(); }
   // 5. the first-plan sheet, driven through plan setup like a new member (same steps as tests/first_remind.mjs)
   async function buildFirstPlan(p, withToday){
@@ -114,7 +114,10 @@ try {
     await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "27"); await p.fill("#s-w", "160");
     await p.click('[data-act="next"]'); await p.waitForSelector("#s-long");
     const td = dw(today), pick = withToday ? [td, (td + 2) % 7, (td + 4) % 7] : [(td + 1) % 7, (td + 3) % 7, (td + 5) % 7];
-    await p.evaluate(pick => document.querySelectorAll('input[name="days"]').forEach(x => { x.checked = pick.includes(+x.value); }), pick);
+    // lifting days start ticked with the plan's own picks (#198 week grid); keep them on the run days so "no session
+    // today" really has none (Dec 2: a seeded lift on today made this check fail on Wednesdays)
+    await p.evaluate(pick => { document.querySelectorAll('input[name="days"]').forEach(x => { x.checked = pick.includes(+x.value); });
+      document.querySelectorAll('input[name="liftDays"]').forEach(x => { x.checked = x.checked && pick.includes(+x.value); }); }, pick);
     await p.click('[data-act="next"]');
     await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(2600);
   }
@@ -123,7 +126,7 @@ try {
     const sh = await txt(p, ".sheet.nask");
     t(/Day 1 is today/.test(sh) && /about \d+ min\. Start it now, or turn on reminders/.test(sh), "first plan with a run today: the sheet says 'Day 1 is today' with the session (" + sh.replace(/\s+/g, " ").slice(0, 90) + ")");
     const labels = await p.$$eval(".sheet.nask button", bs => bs.map(x => x.textContent.trim()));
-    t(labels.join("|") === "Start Day 1 now|Turn on reminders|Not now", "sheet buttons: Start Day 1 now, Turn on reminders, Not now (" + labels.join(", ") + ")");
+    t(labels.join("|") === "Start Day 1 now|Turn on reminders|Not now|Add workouts to my calendar", "sheet buttons: Start Day 1 now, Turn on reminders, Not now, then the calendar option from #215 (" + labels.join(", ") + ")");
     if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/day1-sheet.png"});
     if (labels.length) await p.click('.sheet.nask [data-act="d1start"]'); await p.waitForTimeout(400);
     t(!(await p.$(".back .sheet.nask")) && !!(await p.$("#player")), "Start Day 1 now closes the sheet and opens the phone coach");

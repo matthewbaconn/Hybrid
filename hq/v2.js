@@ -3,7 +3,7 @@
    /api/hq-state (api/hq_state.mjs). Plain English up top, raw logs only in System & Logs.
    Guardrail: no button here sends, spends, merges or changes anything by itself. Approve and Reject hand his decision
    to Vesper through the encrypted mailbox (HQ.send), and Vesper's own approval path does the rest. The Approvals tab
-   (Nov 29, "I don't ever want to do anything on telegram anymore") says yes only with Face ID on his device. */
+   (Nov 29, "I don't ever want to do anything on telegram anymore") says yes only with his owner passcode, asked for each action (Dec 3). */
 (() => {
 const {S, plain, ago, when, money} = HQ;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -16,6 +16,28 @@ const DAY_CAP = 5, ACTIONS_CAP = 2000;
 function dur(ms){ if (!(ms > 0)) return "now"; const m = Math.round(ms / 60e3), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
   return d ? d + "d " + h + "h" : h ? h + "h " + mm + "m" : mm + "m"; }
 function agoS(sec){ return sec < 60 ? Math.round(sec) + "s ago" : sec < 3600 ? Math.round(sec / 60) + " min ago" : sec < 86400 ? Math.round(sec / 3600) + " h ago" : Math.round(sec / 86400) + " days ago"; }
+// Dec 2, 5:54 PM (Matthew: "every time I scroll on the app it just moves me and refreshes"): a tab used to be rebuilt
+// from scratch whenever any of its text changed, and "seen 12s ago" changes every second, so every few seconds the whole
+// page under his thumb was thrown away and drawn again (a swiped strip snapped back, pictures reloaded, a scroll in
+// progress stopped or jumped). morph() changes only what is different and keeps every other element as it is.
+// Kept as they are: a canvas, anything marked data-live (a clock that ticks by itself), the state a script sets at run
+// time (data-on, data-hi, data-c, and a style that only sets --custom properties), and what is typed in a field.
+const MKEEP = new Set(["data-on", "data-hi", "data-c"]);
+function morph(el, html){ const t = document.createElement("template"); t.innerHTML = html; mKids(el, t.content); }
+function mSame(a, b){ return a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.tagName === b.tagName && (a.id || "") === (b.id || "") && (a.getAttribute("data-k") || "") === (b.getAttribute("data-k") || "")
+  && (a.getAttribute("data-apid") || "") === (b.getAttribute("data-apid") || ""))); }
+function mKids(a, b){ const B = [...b.childNodes];
+  for (let i = 0; i < B.length; i++){ const n = B[i], o = a.childNodes[i];
+    if (!o) a.appendChild(n); else if (mSame(o, n)) mNode(o, n); else a.replaceChild(n, o); }
+  while (a.childNodes.length > B.length) a.removeChild(a.lastChild); }
+function mNode(o, n){
+  if (o.nodeType !== 1){ if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  if (o.tagName === "CANVAS") return;
+  for (const {name} of [...o.attributes]) if (!n.hasAttribute(name) && !MKEEP.has(name) && !(name === "style" && /^\s*(--[\w-]+\s*:[^;]*;?\s*)+$/.test(o.getAttribute("style") || ""))) o.removeAttribute(name);
+  for (const {name, value} of [...n.attributes]) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+  if (o.tagName === "INPUT" && (o.type === "checkbox" || o.type === "radio")) o.checked = n.hasAttribute("checked");
+  if (o.tagName === "TEXTAREA" || o.hasAttribute("data-live")) return;      // typed text, or a clock that ticks by itself
+  mKids(o, n); }
 function nextMonday(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d.getTime(); }
 // plain words for anything that arrives as a raw key (snake_case, short codes, ISO dates)
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -132,9 +154,9 @@ function bars(days, valIdx, cls, what){ const v = days.map(d => +d[valIdx] || 0)
       `<div class="col" title="${esc(lbl(i) + ": " + fmt(x))}"><span class="val${x ? "" : " z"}">${esc(fmt(x))}</span><i class="${x ? "" : "zero"}" style="height:${x ? Math.max(3, Math.round(top * x / mx)) : 1.5}%"></i></div>`).join("")}</div>
     <div class="axis"><span>${esc(lbl(0))}</span>${n > 4 ? `<span>${esc(lbl(mid))}</span>` : ""}<span>${esc(lbl(n - 1))}</span></div></figure>`; }
 
-function drawBar(){ $("#beats").innerHTML = M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join("");
+function drawBar(){ morph($("#beats"), M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join(""));
   const a = S.hsAt || S.telAt || S.at; $("#synced").textContent = S.busy ? "Syncing…" : a ? "Updated " + ago(a) : "";
-  $("#alerts").innerHTML = M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join(""); }
+  morph($("#alerts"), M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join("")); }
 
 // ---------- Tab 1: Overview ----------
 function vBrief(){ const g = M.gate.length, urgent = M.alerts.filter(a => a.h === "bad").length, night = new Date(); night.setHours(-3, 0, 0, 0);
@@ -142,12 +164,12 @@ function vBrief(){ const g = M.gate.length, urgent = M.alerts.filter(a => a.h ==
   const runBad = runs.filter(r => r[2] === false || r[2] === 0).length;
   const parts = [];
   parts.push(urgent ? urgent + " urgent issue" + (urgent > 1 ? "s" : "") + " below." : "Everything that reports to HQ is running.");
-  parts.push(g ? g + " thing" + (g > 1 ? "s need" : " needs") + " your OK in the Ship Gate." : "Nothing needs your OK.");
+  parts.push(g ? g + " thing" + (g > 1 ? "s need" : " needs") + " your OK in " + (apvLive() ? "Approvals." : "the Ship Gate.") : "Nothing needs your OK.");
   if (M.sp.known) parts.push("Spend today is " + money(M.sp.today) + " of " + money(M.spCap) + ".");
   const lines = M.h2.brief && Array.isArray(M.h2.brief.lines) ? M.h2.brief.lines : [];
   return `<section class="card" id="brief"><p class="say">${esc(parts.join(" "))}</p><div class="tiles">
     <div class="tile"><span>Overnight</span><b class="num">${shipped + runs.length}</b><em>${esc(shipped + " change" + (shipped === 1 ? "" : "s") + " went live, " + runs.length + " background run" + (runs.length === 1 ? "" : "s") + (runBad ? " (" + runBad + " failed)" : ""))}</em></div>
-    <div class="tile" data-h="${g ? "warn" : "ok"}"><span>Waiting for your OK</span><b class="num">${g}</b><em>${g ? "in the Ship Gate below" : "all clear"}</em></div>
+    <div class="tile" data-h="${g ? "warn" : "ok"}"><span>Waiting for your OK</span><b class="num">${g}</b><em>${g ? (apvLive() ? "in Approvals" : "in the Ship Gate below") : "all clear"}</em></div>
     <div class="tile" data-h="${M.spPct == null ? "off" : hOf(M.spPct)}"><span>Spend today</span><b class="num">${M.sp.known ? esc(money(M.sp.today)) : "–"}</b><em>${M.sp.known ? "of the " + esc(money(M.spCap)) + " cap (" + M.spPct + "%)" : "arrives with Vesper's heartbeat"}</em></div>
     <div class="tile" data-h="${urgent ? "bad" : "ok"}"><span>Urgent issues</span><b class="num">${urgent}</b><em>${urgent ? "see the red notes above" : "none"}</em></div>
   </div>${lines.length ? `<p class="mut sm" style="margin:12px 0 0">${esc(lines.slice(0, 2).map(plain).join(" "))}</p>` : ""}</section>`; }
@@ -224,7 +246,27 @@ function vSocial(){ const L = social(), mx = k => Math.max(1, ...L.map(c => c[k]
     <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div>
     <button class="btn small gap" data-gosoc="1">See followers and posts</button></section>`; }
 
-function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, heldFail = M.gate.filter(it => it.kind === "pr" && S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
+// Meta Pixel (Dec 7, 2026, Matthew: "Should we add something to the hq so we can see the pixels?"). From /api/hq-state
+// meta_pixel (api/meta_pixel.mjs metaBlock): counts only, never a member.
+const PX_EV = {PageView: "Page views", CompleteRegistration: "Sign-ups"};
+function vPixel(){ const P = M.hs && M.hs.meta_pixel;
+  let h = `<section class="card" id="pixel"><h2>Meta Pixel</h2><p class="sub">Tells Meta when someone opens the site and when they sign up, so ads find more people like them. Never names or emails; off in Europe and the UK.</p>`;
+  if (!P) return h + empty(M.hs ? "The server hasn't reported the pixel yet." : "Waiting for the live numbers.") + `</section>`;
+  const sv = P.server || {}, d7 = P.meta_d7, link = /^https:\/\/business\.facebook\.com\//.test(P.events_manager || "") ? P.events_manager : "";
+  h += `<div class="miss"><p class="sm">Website and sign-up screens <span class="pill" data-h="${P.website_on ? "ok" : "off"}">${P.website_on ? "On" : "Off"}</span></p>
+    <p class="sm">Server copy of each sign-up <span class="pill" data-h="${P.server_on ? (sv.failed_24h ? "warn" : "ok") : "off"}">${P.server_on ? (sv.failed_24h ? "Some failed" : "On") : "Off: needs its key"}</span></p></div>`;
+  h += `<div class="kv"><div><span>Sign-ups sent by the server</span><b class="num">${esc(sv.sent_24h || 0)}</b><span>last 24 hours</span></div><div><span>Last 7 days</span><b class="num">${esc(sv.sent_7d || 0)}</b><span>${sv.failed_7d ? esc(sv.failed_7d) + " failed" : "none failed"}</span></div></div>`;
+  if (sv.last_fail) h += `<p class="xs mut" style="margin:6px 0 0">Last failure ${esc(ago(sv.last_fail.at))}: ${esc(sv.last_fail.code || "error")}.</p>`;
+  h += d7 ? `<h3>What Meta counted, last 7 days</h3><table><tbody>${Object.keys(d7).sort((a, b) => (PX_EV[b] ? 1 : 0) - (PX_EV[a] ? 1 : 0) || d7[b] - d7[a]).map(k => `<tr><td>${esc(PX_EV[k] || k)}</td><td class="num">${esc(d7[k])}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="xs mut" style="margin:8px 0 0">${P.server_on ? "Meta's own totals aren't readable with this key (" + esc(P.meta_why || "no answer") + ")." : "Meta's own totals show here once the server copy's key is added."} Events Manager always has them.</p>`;
+  if (link) h += `<a class="btn small gap" href="${esc(link)}" target="_blank" rel="noopener">Open in Events Manager</a>`;
+  return h + `</section>`; }
+
+function blockers(){ const parts = [], f = M.fails;
+  // Dec 7: with the Approvals tab on, only changes ON that list wait for him; a held change he already approved is status
+  const W = apvLive() ? new Set(apWaiting().map(i => i.kind + ":" + i.n)) : null;
+  const held = M.gate.filter(it => it.kind === "pr" && (!W || W.has("ship:" + it.n) || W.has("golive:" + it.n)));
+  const needs = held.length, heldFail = held.filter(it => S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
   if (f.length) parts.push("the " + f.slice(0, 2).map(r => "“" + words(r.name) + "”").join(" and ") + " check" + (f.length > 1 ? "s" : "") + " failed on the live app");
   if (heldFail) parts.push(heldFail + " change" + (heldFail > 1 ? "s" : "") + " waiting for you " + (heldFail > 1 ? "have" : "has") + " failing checks");
   if (M.ps.paused) parts.push("paid work is paused by the spend cap");
@@ -350,9 +392,28 @@ function vOffice(){ const K = officeDesks().sort((a, b) => (RANK[a.st] - RANK[b.
     ${room("front", "Front office", "")}${room("team", "Workers", "Vesper's scheduled workers. Paused ones are turned off on purpose.")}${room("devices", "Computers", "")}</section>`; }
 
 // Dec 1 redesign: the home page (hq/home.js) leads, and everything the overview showed before stays below it as "The details"
-function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvN: S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, gate: M.gate || [],
+/** Dec 7: the Ship gate box on Home. App changes Matthew already approved (Approvals says approved, or the gate's queue holds a
+    NEEDS MATTHEW change he approved) that aren't live yet, each with where it stands. Status only: none of these is an ask, so none
+    is ever counted in Needs you. A merged change is live and drops off; a closed one was sent back and says so. */
+function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.queue || [], O = S.order || [], nextRun = M.m.nextRun;
+  const add = (n, title, fail) => { n = +n; if (!n || seen.has(n)) return; seen.add(n); const p = O.find(x => x.n === n);
+    if (p && p.m) return;                                                            // merged: it's live
+    if (L && L.items.some(i => i.st === "waiting" && (i.id === "ship:" + n || i.id === "golive:" + n))) return;   // still his to approve: Needs you has it
+    const k = Q.findIndex(x => x.n === n), c = p && p.sha ? S.checks[p.sha] : null; if (p && p.open && !c) HQ.loadChecks(p);
+    const st = fail ? ["Approved, but it didn't go through: " + plain(fail), "bad"] : p && !p.open ? ["Sent back, not live: the gate closed it", "bad"]
+      : c && c.bad ? ["Sent back by a failing check; re-testing after the fix", "warn"] : c && c.ok === null && c.runs.length ? ["Re-testing", "warn"]
+      : k === 0 ? ["Next to go live" + (nextRun ? ", " + HQ.when(nextRun) + " run" : ""), "ok"] : k > 0 ? ["Queued, " + (k + 1) + " in line", "ok"] : ["Approved, waiting for the ship gate", "ok"];
+    out.push({n, title: plain((p && p.t) || title || "") || "App change #" + n, state: st[0], h: st[1], go: "approvals"}); };
+  for (const i of (L && L.items) || []) if ((i.kind === "ship" || i.kind === "golive") && (i.st === "approved" || i.st === "failed")) add(i.n, i.title, i.st === "failed" ? i.note || "the change could not be merged" : "");
+  for (const p of Q) if (isHeldPr(p)) add(p.n, p.t, "");
+  return out; }
+const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.test(p.b || "");
+function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: A ? +A.waiting || 0 : 0,
+  apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [],
   social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
-function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}</div></div><div class="gap">${vMissing()}</div>`; }
+// Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
+// list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
+function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${apvLive() ? "" : vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}${vPixel()}</div></div><div class="gap">${vMissing()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 // Dec 1 (Matthew's master directive): the roadmap's Directive checklist, inside the Growth workers card (no new board).
@@ -412,6 +473,56 @@ function metaAds(A, old){
   const head = `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="${ls && ls.ok === false ? "warn" : "ok"}">${ls && ls.ok === false ? "Connected, last read failed" : "Connected"}</span> <span class="mut">${at ? "Checked " + esc(when(at)) + "." : "Not checked yet."}${ls && ls.ok === false && ls.error ? " " + esc(cut(plain(ls.error), 90)) : ""} Vesper checks every 3 hours, read-only.</span></p>`;
   const rows = (A.live ? [adRow(A.live, true)] : []).concat((A.outside || []).filter(a => a.status !== "ended" || (a.total && a.total.spend > 0)).map(a => adRow(a, false)));
   return head + (rows.length ? rows.join("") : empty("No ad is running right now.")); }
+// Dec 7 (Matthew: "Add a read-only 'Meta ads' card to HQ ... Ad account 2069637430407489 ONLY"): per campaign and per ad,
+// status, daily cap, end date, spend today / last 7 days / lifetime, impressions, reach, frequency, link clicks, CPC, CTR,
+// CPM, sign-ups from the ad's ?src= tag and cost per sign-up. From Vesper's read-only hourly read (hq2.ads.card, vesper-relay #469); with no
+// Meta key on Vesper, the latest meta_ads lines from the shared feed, labelled "last reported" with their time.
+// A number Meta can't divide (no clicks, no impressions, no sign-ups) shows "–", never a made-up zero. Nothing here changes an ad.
+const adN = v => v == null || !isFinite(+v) ? "–" : (+v).toLocaleString("en-US");
+const adM = v => v == null || !isFinite(+v) ? "–" : money(v);
+const adP = v => v == null || !isFinite(+v) ? "–" : (Math.round(+v * 100) / 100) + "%";
+const adF = v => v == null || !isFinite(+v) ? "–" : (Math.round(+v * 100) / 100).toFixed(2);
+const adDay = v => { const ms = toMs(v); return ms > 0 ? new Date(ms).toLocaleString("en-US", {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : ""; };
+// Dec 7 (Matthew: "make them red or green or yellow ... so I can know if they are good or bad or okay"): rules of thumb for
+// Instagram traffic ads, [good up to, okay up to] (CTR: good from, okay from). Only the cost and rate stats get a color;
+// spend, impressions, reach and clicks have no good or bad on their own. Cost per sign-up uses the engine's own $10 line,
+// so $10 or more spent with no sign-up is red. A window with under 100 impressions stays uncolored (too few to judge).
+const ADG = {cpc: [0.5, 1, "lo"], cpm: [12, 20, "lo"], freq: [2, 3, "lo"], ctr: [1.5, 0.9, "hi"], cps: [5, 10, "lo"]};
+function adGrade(k, v, p){ const g = ADG[k];
+  if (!g || !(p && p.impressions >= 100) && k !== "cps") return "";
+  if (k === "cps" && v == null) return p && p.spend >= 10 && p.signups === 0 ? "bad" : "";
+  if (v == null || !isFinite(+v)) return "";
+  return g[2] === "lo" ? (+v <= g[0] ? "good" : +v <= g[1] ? "okay" : "bad") : (+v >= g[0] ? "good" : +v >= g[1] ? "okay" : "bad"); }
+const ADW = {good: "good", okay: "okay", bad: "needs a look"};
+function adTable(x){ const P = [x.today || {}, x.d7 || {}, x.life || {}];
+  const row = (name, f, k) => `<tr><td>${name}</td>${P.map(p => { const g = adGrade(k, p[k], p);
+    return `<td class="num"${g ? ` data-g="${g}" title="${esc(name + ": " + ADW[g])}"` : ""}>${esc(f(p[k]))}</td>`; }).join("")}</tr>`;
+  return `<table class="adt"><thead><tr><th></th><th>Today</th><th>7 days</th><th>Lifetime</th></tr></thead><tbody>`
+    + row("Spend", adM, "spend") + row("Impressions", adN, "impressions") + row("Reach", adN, "reach") + row("Frequency", adF, "freq")
+    + row("Link clicks", adN, "link_clicks") + row("CPC", adM, "cpc") + row("CTR", adP, "ctr") + row("CPM", adM, "cpm")
+    + `<tr><td>Sign-ups</td><td class="num dim" colspan="2">${x.src && x.src.length ? "?src=" + esc([].concat(x.src).join(", ")) : "no ?src= tag"}</td><td class="num">${esc(adN(x.signups))}</td></tr>`
+    + (g => `<tr><td>Cost per sign-up</td><td colspan="2"></td><td class="num"${g ? ` data-g="${g}" title="${esc(g === "bad" && x.cps == null ? money((x.life || {}).spend) + " spent, no sign-ups yet" : "Cost per sign-up: " + ADW[g])}"` : ""}>${esc(g === "bad" && x.cps == null ? "none for " + money((x.life || {}).spend) : adM(x.cps))}</td></tr></tbody></table>`)(adGrade("cps", x.cps, {spend: (x.life || {}).spend, signups: x.signups})); }
+const adPill = st => { const s = ADST[st] || [words(st || "unknown"), "off"]; return `<span class="pill" data-h="${s[1]}">${esc(s[0])}</span>`; };
+function vAdsCard(){ const A = (M.h2 && M.h2.ads) || null, C = A && A.card;
+  let h = `<section class="card" id="adscard"><h2>Meta ads</h2><p class="sub">Ad account ending 7489, read-only: nothing here changes a budget, a status or an ad. CPC is per link click. A "–" means there's nothing to divide yet.</p><p class="xs adkey" style="margin:-6px 0 10px"><span data-g="good">● good</span> <span data-g="okay">● okay</span> <span data-g="bad">● needs a look</span> <span class="dim">· rules of thumb for Instagram ads: CPC under $0.50 good, over $1 high; CTR over 1.5% good, under 0.9% low; CPM under $12 good, over $20 high; frequency over 3 means people are seeing it too often; cost per sign-up under $5 good, $10+ (or $10 spent with none) needs a look. Colors start at 100 impressions.</span></p>`;
+  if (!C) return h + nc("Meta ads", "Vesper hasn't sent its ads card yet") + `</section>`;
+  if (C.mode !== "live"){ const L = C.lines || [];
+    h += `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="warn">Last reported</span> <span class="mut">Not a live read${C.error ? " (" + esc(cut(plain(C.error), 80)) + ")" : ""}. These are the latest ad notes on the shared timeline.</span></p>`;
+    return h + (L.length ? L.map(l => `<p class="sm" style="margin:6px 0 0"><b>${esc(adDay(l.t) || "time unknown")}</b> <span class="dim">(${esc(agoT(l.t))})</span><br>${esc(cut(plain(l.summary), 240))}</p>`).join("") : empty("No ad notes on the timeline in the last 14 days.")) + `</section>`; }
+  h += `<p class="sm" style="margin:0 0 6px"><span class="pill" data-h="${C.error ? "warn" : "ok"}">Live</span> <span class="mut">Last updated ${esc(adDay(C.at) || "never")}${C.at ? " (" + esc(agoT(C.at)) + ")" : ""}. Vesper reads it every hour.${C.error ? " The latest read failed, so these numbers are from before: " + esc(cut(plain(C.error), 80)) : ""}</span></p>`;
+  const cs = C.campaigns || [];
+  if (!cs.length) return h + empty("No campaigns in this ad account.") + `</section>`;
+  for (const c of cs){
+    h += `<div class="adc" data-k="${esc(c.id)}" style="padding:10px 0 4px;border-top:1px solid var(--line)"><p class="sm" style="margin:0"><b>${esc(cut(c.name || "Campaign", 70))}</b> ${adPill(c.status)}</p>
+      <p class="xs mut" style="margin:2px 0 6px">Daily cap ${c.daily_cap != null ? esc(money(c.daily_cap)) + "/day" : "–"} · ${c.end ? "ends " + esc(adDay(c.end)) : "no end date"}</p>`;
+    const ran = x => x && x.life && (x.life.spend > 0 || x.life.impressions > 0), ads = c.ads || [];
+    if (!ran(c)){ h += `<p class="xs dim" style="margin:0 0 6px">Never delivered: no spend, no impressions${ads.length ? " (" + ads.length + (ads.length === 1 ? " ad)" : " ads)") : ""}.</p></div>`; continue; }
+    h += adTable(c);
+    // one ad: its numbers are the campaign's, so it starts folded; several ads: the running ones start open
+    for (const a of ads)
+      h += `<details class="adad" data-k="${esc(a.id)}"${ads.length > 1 && a.status === "active" ? " open" : ""}><summary class="sm">Ad: <b>${esc(cut(a.name || "Ad", 60))}</b> ${adPill(a.status)}${ads.length === 1 ? ' <span class="xs dim">same numbers as the campaign</span>' : ""}</summary>${ran(a) ? adTable(a) : `<p class="xs dim">Never delivered.</p>`}</details>`;
+    h += `</div>`; }
+  return h + `</section>`; }
 function vSources(){ const src = (M.hs && M.hs.sources) || {}, L = Object.entries(src).sort((a, b) => b[1].signed_up - a[1].signed_up);
   return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(([k, v]) => `<tr><td title="${esc(k)}">${esc(srcName(k))}</td><td class="num">${esc(v.signed_up)}</td><td class="num">${esc(v.trained)}</td><td class="num">${esc(v.w2_7d)}</td></tr>`).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
 function vHistory(){ const hs = M.hs, F = fin;
@@ -453,7 +564,7 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
   const R = (ig && ig.reach_days) || [];
   h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
   return h + `</section>`; }
-function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vChannels()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vChannels()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
 // How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
 // today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
@@ -561,24 +672,54 @@ function feedHTML(){ const q = UI.q.trim().toLowerCase(), L = feedRows().filter(
 function vFeed(){ return `<section class="card" id="rawfeed"><details class="fold" data-open="feed"${UI.open.has("feed") ? " open" : ""}><summary><h2>Technical log</h2><p class="sub">The raw, unfiltered activity, for when something needs digging into. Tap to open.</p></summary><input type="search" id="q" placeholder="Search the log" value="${esc(UI.q)}" aria-label="Search the activity feed"><div class="feed" id="feedlist">${feedHTML()}</div></details></section>`; }
 function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices()}${vWorkers()}${vMailbox()}</div><div class="stack">${vServer()}${vTools()}</div></div><div class="gap">${vFeed()}</div>`; }
 
-// ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with Face ID ----------
+// ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with his passcode ----------
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
-// Yes needs Face ID on this device; the HQ key alone can't approve. Money, public posts and deletes keep their own tap.
-// Declining needs no Face ID (saying no changes nothing). Nothing here is stored on this device.
+// Yes and no both need his owner passcode, typed for each tap (one prompt for Approve all); the HQ key alone can't approve or
+// reject (Dec 4). Money, public posts and deletes keep their own tap. Nothing here is stored on this device. Everything else in
+// HQ (lights, devices, refreshes, views) never asks for the passcode.
 const AP = {rec: null, last: null, at: 0, loading: false, sel: new Set(), busy: {}, done: new Set(), enr: null, arm: "", armT: 0, fresh: new Set(), pv: {}};
 const apvLive = () => !!(S.tel && S.tel.apv);
-const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r;   // the last full list until a newer one lands
-  S.pkIds = (r.passkeys || []).map(p => String(p.id || ""));                     // Face ID offers only a key Vesper holds
-  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } return AP.last || apShort(); };
+// Dec 2 (Matthew, 8:54pm: "It was buggy and not mobile friendly"): Vesper's answer stays on the tab instead of a toast that
+// vanishes; a batch Vesper hasn't answered in AP_LATE says so but keeps its buttons held (no double send) until AP_GIVEUP; on a
+// phone Approve all sits at the bottom of the screen.
+const AP_LATE = 180e3, AP_GIVEUP = 600e3;
+/** the passcode line from the full list (`read approvals`.passcode) or the heartbeat's short list: set? locked until when? */
+const pcOf = L => { const p = L && L.passcode, set = !!(p && p.set), until = p && +p.locked_until ? +p.locked_until * 1000 : 0; return {set, locked: set && until > Date.now(), until}; };
+const pcTime = ms => new Date(ms).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", hour12: false});
+const apCan = L => { const c = pcOf(L); return c.set && !c.locked; };
+AP.res = null;
+const apList = () => { const r = AP.rec && AP.rec.result; if (r && Array.isArray(r.items) && r !== AP.last){ AP.last = r; AP.lastAt = AP.rec.at || 0;   // the last full list until a newer one lands, and when it was asked for
+  for (const n of r.inbox || []) if (n.unread) AP.fresh.add(n.id); } const L = AP.last || apShort(); return L ? apMask(L.lite ? L : apPlusNew(L)) : L; };
+// Dec 2, 6:35 AM (Matthew: "1 is not working", the Approvals tab still empty minutes after a new install was asked for): the
+// full list is only read every 30 s and Vesper takes up to a minute to answer, so a new install or app change in the minute
+// heartbeat that the last full list hasn't got shows straight away, by number, approvable like the short list, and the
+// full list is asked for again once. Only ids the full list has never had: a settled item never comes back this way.
+// Dec 2, 10:23 PM (Matthew approved #256 and #417 with Face ID; a minute later #417 showed as waiting again, he tapped
+// again, then: "The hq is buggy on my phone"): when Vesper answers, the list on screen is still the one asked for before
+// his tap, and the new one takes up to a minute, so what he just answered came back with its Approve button live. Now
+// an item answered here shows as answered until a list asked for after Vesper's answer (on the short list, a heartbeat
+// sent after it) says how it stands. At most AP_GIVEUP.
+AP.gone = new Map();                    // id -> {at: when Vesper's answer landed here, st: "approved" or "declined"}
+function apMask(L){ const telAt = S.tel && S.tel.at ? S.tel.at * 1000 - (S.telSkew || 0) : 0;
+  for (const [id, g] of AP.gone) if ((L.lite ? telAt > g.at : (AP.lastAt || 0) >= g.at) || Date.now() - g.at > AP_GIVEUP) AP.gone.delete(id);
+  if (!AP.gone.size) return L;
+  return {...L, items: L.items.map(i => { const g = i.st === "waiting" && AP.gone.get(i.id);
+    return g ? {...i, st: g.st, via: "here", upd: g.at, note: "The list is catching up."} : i; })}; }
+function apPlusNew(L){
+  const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : [], have = new Set(L.items.map(i => i.id));
+  const add = W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string" && (i.kind === "install" || i.kind === "ship") && !have.has(i.id) && !AP.gone.has(i.id))
+    .map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap, sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "",
+      note: "Just added. Its full description comes with the next list."}));
+  if (!add.length) return L;
+  const k = add.map(i => i.id + "|" + i.sign).join(","); if (AP.newKey !== k){ AP.newKey = k; setTimeout(() => loadApv(true), 0); }
+  return {...L, items: [...L.items, ...add]}; }
 // Dec 1 (Matthew, 12:14pm: "approvals arent popping up in hq"): when the full list doesn't come back (it had grown too big
-// for the mailbox), the minute heartbeat's short list stands in: what waits, by number, with the exact line Face ID signs.
+// for the mailbox), the minute heartbeat's short list stands in: what waits, by number, by number.
 // Installs and app changes can be approved from it; Vesper's own asks wait for the full list, where their words are.
 const AP_SHORT_MS = 12e3;
 function apShort(){ const A = S.tel && S.tel.apv, W = A && Array.isArray(A.w) ? A.w : null; if (!W) return null;
   if (!(AP.rec && /failed|rejected/.test(AP.rec.st)) && !(AP.since && Date.now() - AP.since > AP_SHORT_MS)) return null;
-  const pk = (Array.isArray(A.pk) ? A.pk : []).map(p => ({id: String(p.id || ""), name: String(p.name || "")}));
-  if (pk.length) S.pkIds = pk.map(p => p.id);
-  return {lite: true, faceid: !!A.faceid, passkeys: pk, rp_ids: Array.isArray(A.rp) ? A.rp : [], inbox: null,
+  return {lite: true, passcode: {set: !!A.passcode, locked_until: 0}, inbox: null,
     items: W.filter(i => i && typeof i.id === "string" && typeof i.sign === "string").map(i => ({id: i.id, kind: i.kind, n: i.n, at: i.at, own_tap: !!i.own_tap,
       sign: i.sign, url: i.url || "", st: "waiting", title: "", what: "", details: "", note: ""}))}; }
 const apShortOk = (L, it) => !L.lite || it.kind === "install" || it.kind === "ship";
@@ -595,7 +736,10 @@ const ASTW = {approved: "Approved", declined: "Declined", expired: "Expired, not
 const KEYOK = /^[A-Z][A-Z0-9_]{2,63}$/, KEYEND = /_(KEY|TOKEN|SECRET|PASSWORD|ID|PAT)$/;
 function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) return;
   if (AP.loading){ if (fresh) AP.again = true; return; }          // a refresh asked for mid-read runs right after it, never dropped
-  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 30e3 : 120e3)) return;
+  // Dec 7: no list read while HQ is in the background, and a minute between reads on the tab (it was 30 s). The heartbeat
+  // still brings what's waiting every 10 s, and a new item asks for the full list straight away (apList).
+  if (!fresh && document.visibilityState !== "visible") return;
+  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 60e3 : 120e3)) return;
   AP.loading = true; AP.at = Date.now(); if (!AP.last && !AP.since){ AP.since = AP.at; setTimeout(draw, AP_SHORT_MS + 500); }
   const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
@@ -603,8 +747,14 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
 // shows the gate's phone and desktop pictures of the build it tested. Each is read through the sealed mailbox when the
 // card is drawn and kept in memory only (never on the device); a new head (upd) reads the new pictures.
 const PVW = {mobile: "On a phone", desktop: "On a computer"}, PVIMG = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
-function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + v; let r = AP.pv[k];
-  if (!r || (r.st === "failed" && Date.now() - (r.at || 0) > 60e3)){
+// Dec 7 (Matthew: "it's showing that vespers mailbox is full"): every picture is one read through Vesper's mailbox, which
+// takes 200 an hour. Every waiting public change used to read both its pictures each time HQ opened, and a failed picture
+// read again every minute, so a long list held the box at 200 all morning and his approvals came back "Mailbox full".
+// Now only the top public change reads its pictures by itself; the others wait for "Show preview", and a failed picture
+// reads again only when he taps "Try again".
+function apShotKey(it, v){ return it.id + "|" + (it.upd || it.at || "") + "|" + v; }
+function apShot(it, v){ const k = apShotKey(it, v); let r = AP.pv[k];
+  if (!r){
     r = AP.pv[k] = {st: "sending", at: Date.now()};
     HQ.ask({t: "read", q: "preview", id: it.id, v}, true).then(x => { if (x) AP.pv[k] = x; else AP.pv[k] = {st: "failed", at: Date.now()}; draw(); },
       () => { AP.pv[k] = {st: "failed", at: Date.now()}; draw(); }); }
@@ -614,12 +764,14 @@ function apShot(it, v){ const k = it.id + "|" + (it.upd || it.at || "") + "|" + 
 function apShots(it){ if (it.kind !== "golive" || it.st !== "waiting") return "";
   const vs = ["mobile", "desktop"].filter(v => (it.shots || []).includes(v));
   if (!vs.length) return it.noshots ? `<p class="xs mut">Nothing to see on screen: ${esc(cut(it.noshots, 200))}</p>` : "";
-  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>`; }
-function apHost(L){ const ids = (L && L.rp_ids) || []; return !ids.length || ids.includes(location.hostname); }
+  const first = apWaiting().find(i => i.kind === "golive" && (i.shots || []).length), asked = vs.some(v => AP.pv[apShotKey(it, v)]);
+  if (!asked && !(first && first.id === it.id)) return `<button class="btn" data-appv="${esc(it.id)}">Show preview</button>`;
+  const failed = vs.some(v => { const r = AP.pv[apShotKey(it, v)]; return r && /failed|rejected/.test(r.st); });
+  return `<div class="shots">${vs.map(v => apShot(it, v)).join("")}</div>${failed ? `<button class="btn" data-appv="${esc(it.id)}" data-again="1">Try again</button>` : ""}`; }
 function apWaiting(){ const L = apList(); return L ? L.items.filter(i => i.st === "waiting") : []; }
-function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && L.faceid && apHost(L) && HQ.faceIdHere();
+function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + it.id && Date.now() - AP.armT < 5e3, ok = apShortOk(L, it), can = ok && apCan(L);
   // Dec 1 (Matthew: "I want a description in plain language to me of what the change is"): a public change shows its
-  // "For Matthew" description in full, never folded away; his Face ID puts it live straight away.
+  // "For Matthew" description in full, never folded away; his passcode puts it live straight away.
   const live = it.kind === "golive" && it.details, det = live ? "" : [it.what && it.what !== it.title ? it.what : "", it.details].filter(Boolean).join("\n\n");
   return `<article class="item" data-apid="${esc(it.id)}"><div class="k">${esc(AKIND[it.kind] || "Decision")}${it.n ? " #" + esc(it.n) : ""} · waiting ${esc(ago(toMs(it.at)))}${it.own_tap ? ` <span class="pill" data-h="warn">Its own tap</span>` : ""}</div>
     ${it.own_tap || L.lite ? `<p class="t">${esc(apT(it))}</p>` : `<label class="pick"><input type="checkbox" data-apsel="${esc(it.id)}"${AP.sel.has(it.id) ? " checked" : ""}${busy ? " disabled" : ""}><span class="t">${esc(apT(it))}</span></label>`}
@@ -628,70 +780,66 @@ function apItem(it, L){ const busy = AP.busy[it.id], armed = AP.arm === "no|" + 
     ${apShots(it)}
     ${ok ? "" : `<p class="why">Its words are in the full list, which hasn't come through yet, so it waits until then.</p>`}
     ${det ? `<details class="pv" data-open="ap:${esc(it.id)}"${UI.open.has("ap:" + it.id) ? " open" : ""}><summary>What it does</summary><div>${esc(cut(det, 1500))}</div></details>` : ""}
-    ${it.note ? `<p class="xs mut">${esc(it.note)}</p>` : ""}
+    ${it.note ? `<p class="xs ${/didn't go through|Not tried/i.test(it.note) ? "apback" : "mut"}">${esc(it.note)}</p>` : ""}
     ${/^https:\/\/github\.com\//.test(it.url || "") ? `<p class="xs"><a href="${esc(it.url)}" target="_blank" rel="noopener">Details</a></p>` : ""}
-    <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Checking Face ID…" : "Approve with Face ID"}</button>
-      <button class="btn no" data-apno="${esc(it.id)}"${busy || !ok ? " disabled" : ""}>${busy === "no" ? "Declining…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
-function apFace(L){ const here = HQ.faceIdHere(), host = apHost(L), E = AP.enr, er = E && E.rec;
-  let h = `<section class="card" id="faceid"><h2>Face ID</h2>`;
-  if (!here) return h + `<p class="sub">This browser can't do Face ID for HQ. Open HQ in Safari on your iPhone (the Home Screen app works too).</p></section>`;
-  if (!host) return h + `<p class="sub">Face ID approvals only work on HQ's own address, ${esc((L.rp_ids || [])[0] || "")}. Open HQ there.</p></section>`;
-  if (er && !HQ.FINAL.includes(er.st) && er.st !== "failed") h += `<div class="code" role="status"><span>Your code</span><b class="num">${esc(E.code)}</b><em>${er.st === "awaiting_telegram_approval" ? esc(er.say || "Vesper sent a Telegram card. Approve it only if it shows this same code, or send Vesper faceid and this code in Telegram.") : "Sending to Vesper…"}</em></div>`;
-  else if (er && er.st === "completed") h += `<p class="say ok" role="status">${esc(er.say || "Face ID is set up.")}</p>`;
-  else if (er) h += `<p class="say warn" role="status">${esc(er.say || "Face ID wasn't set up.")}</p>`;
-  if (!L.faceid){
-    h += `<p class="sub">Set it up once on this phone. After that, approvals, installs and SHIP IT all happen here with your face, and the HQ key alone can never approve anything.</p>
-      <ol class="steps"><li>Tap <b>Set up Face ID</b> and look at your phone.</li><li>Vesper sends one Telegram card with a six-digit code.</li><li>Approve it there if it matches the code here. If the card is gone, send Vesper <b>faceid</b> and the code instead.</li></ol>
-      <div class="row2"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="iPhone" aria-label="Name for this device"><button class="btn small yes" data-ap="enroll"${er && !HQ.FINAL.includes(er.st) && er.st !== "failed" ? " disabled" : ""}>Set up Face ID</button></div>`;
-    return h + `</section>`; }
-  const P = L.passkeys || [];
-  h += `<p class="sub">On for ${P.length} device${P.length === 1 ? "" : "s"}. Approving anything here asks for Face ID first.</p><div class="rows">${P.map(p => `<div class="row"><div class="g"><b>${esc(p.name || "Device")}</b><span>added ${esc(p.added ? ago(toMs(p.added)) : "")}</span></div><button class="btn small no" data-aprm="${esc(p.id)}">Remove</button></div>`).join("")}</div>
-    <div class="row2"><input id="ap-dev" type="text" maxlength="40" autocomplete="off" value="iPad" aria-label="Name for another device"><button class="btn small" data-ap="enroll2">Add this device</button></div>`;
-  return h + `</section>`; }
-function apKeys(L){ const can = L.faceid && apHost(L) && HQ.faceIdHere();
-  return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper, which saves it in its settings; it is never kept on this device. Needs Face ID.</p>
+    <div class="acts"><button class="btn yes" data-apyes="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "yes" ? "Waiting for your passcode…" : busy === "sent" ? "Approving…" : "Approve"}</button>
+      <button class="btn no" data-apno="${esc(it.id)}"${busy || !can ? " disabled" : ""}>${busy === "no" ? "Waiting for your passcode…" : armed ? "Tap again to decline" : "Decline"}</button></div></article>`; }
+/** The passcode status line: set over SSH only, so there is nothing to tap here. */
+function apPass(L){ const c = pcOf(L);
+  const say = c.locked ? `Locked until ${pcTime(c.until)}. Too many wrong tries; it opens by itself then.` : c.set ? "Passcode set. HQ asks for it when you approve or decline here, and nowhere else; nothing is remembered on this device."
+    : "Not set: set it over SSH, see docs. Until then nothing can be approved or declined here.";
+  return `<section class="card" id="passcode"><h2>Passcode</h2><p class="say ${c.set && !c.locked ? "ok" : "warn"}" role="status" id="pcstate">${esc(say)}</p></section>`; }
+function apKeys(L){ const can = apCan(L);
+  return `<section class="card" id="addkey"><h2>Add a key</h2><p class="sub">Give Vesper a new API key or token. It goes sealed to Vesper and waits on your Approvals list; approve it there with your passcode and it's saved. It is never kept on this device.</p>
     <input id="ap-kname" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Name, like META_ADS_TOKEN" aria-label="Key name">
     <input id="ap-kval" type="password" autocomplete="new-password" spellcheck="false" placeholder="Value" aria-label="Key value" style="margin-top:8px">
     <p class="xs mut">Names end in _KEY, _TOKEN, _SECRET, _PASSWORD or _ID. The ones that guard approvals can't be changed from here.</p>
-    <button class="btn yes" data-ap="addkey"${can ? "" : " disabled"} style="width:100%">Save with Face ID</button></section>`; }
+    <button class="btn yes" data-ap="addkey"${can ? "" : " disabled"} style="width:100%">Save</button></section>`; }
 function vApprovals(){
   if (!HQ.keyStr()) return empty("Unlock HQ to see what's waiting for you.");
-  if (!apvLive()) return `<section class="card" id="apv"><h2>Approvals</h2><p class="sub">This tab turns on once the Vesper upgrade that adds Face ID approvals is installed. Until then, approve in the Ship Gate or in Telegram as before.</p></section>`;
+  if (!apvLive()) return `<section class="card" id="apv"><h2>Approvals</h2><p class="sub">This tab turns on once the Vesper upgrade that adds passcode approvals is installed. Until then, approve in the Ship Gate or in Telegram as before.</p></section>`;
   loadApv(false);
   const L = apList();
   if (!L) return `<section class="card" id="apv"><h2>Approvals</h2>${empty(AP.rec && /failed|rejected/.test(AP.rec.st) ? "Vesper couldn't read the list just now." : "Asking Vesper for the list ($0, a few seconds).")}</section>`;
   const W = L.items.filter(i => i.st === "waiting"), bulk = apBulk(L, W), sel = bulk.filter(i => AP.sel.has(i.id));
-  const can = L.faceid && apHost(L) && HQ.faceIdHere(), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
+  const can = apCan(L), past = L.items.filter(i => i.st !== "waiting").slice(0, 12);
   for (const id of [...AP.sel]) if (!bulk.some(i => i.id === id)) AP.sel.delete(id);
-  let h = `<div class="grid two"><div class="stack"><section class="card" id="apv"><h2>Approvals</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
-  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one Face ID.</p>`;
-  const fe = S.faceErr;
-  if (fe && Date.now() - fe.at < 15 * 60e3) h += `<p class="say warn" role="status" id="faceerr">Face ID didn't run last time: ${esc(fe.why)}. Nothing was sent. Tap Approve again; if it keeps happening, use Add this device under Face ID.</p>`;
+  const busyN = W.filter(i => AP.busy[i.id] === "sent").length;
+  let h = `<div class="grid two"><div class="stack"><section class="card apv" id="apv"><h2>Approvals${W.length ? ` <span class="pill" data-h="warn">${W.length} waiting</span>` : ""}</h2><p class="sub">Everything waiting for your OK. Approve all takes installs, app changes and ordinary asks; money, public posts and deletes keep their own tap.</p>`;
+  if (AP.res && Date.now() - AP.res.at < 30 * 60e3) h += AP.res.say.length > 220   // Dec 2: an 8-item batch's answer filled a whole phone screen above the cards
+    ? `<details class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres" data-open="ap-res"${UI.open.has("ap-res") ? " open" : ""}><summary>${esc(cut(AP.res.say, 120))} <span class="mut">· ${esc(ago(AP.res.at))}</span></summary><div>${esc(AP.res.say)}</div></details>`
+    : `<p class="say ${AP.res.ok ? "ok" : "warn"} apres" role="status" id="apres">${esc(AP.res.say)} <span class="mut">· ${esc(ago(AP.res.at))}</span></p>`;
+  if (busyN || AP.late) h += `<p class="say apres" role="status">${AP.late ? "Vesper hasn't answered yet. The list refreshes the moment it does; nothing is lost." : "Vesper is working through " + busyN + (busyN === 1 ? " approval" : " approvals") + ". This can take a minute for a big batch."}</p>`;
+  if (L.lite) h += `<p class="say warn" role="status">The full list didn't come through yet, so this is the short list from Vesper's heartbeat. Installs and app changes show by number, with a link to their page. Approve all takes them all with one passcode.</p>`;
   if (W.length){
-    h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with Face ID</button>
+    h += `<div class="bulk"><button class="btn yes" data-ap="all"${bulk.length && can ? "" : " disabled"}>Approve all${bulk.length ? " " + bulk.length : ""} with passcode</button>
       ${L.lite ? "" : `<button class="btn" data-ap="sel"${sel.length && can ? "" : " disabled"}>Approve selected${sel.length ? " (" + sel.length + ")" : ""}</button>`}</div>`;
-    if (!L.faceid) h += `<p class="xs mut">Set up Face ID below to approve from here. You can decline without it.</p>`; }
+    if (!apCan(L)) h += `<p class="xs mut">${pcOf(L).locked ? "The passcode is locked right now." : "No passcode is set yet."} Approving and declining wait for it. Hold in the Ship Gate still works.</p>`; }
   if (W.length) h += `<div class="gate">${W.map(i => apItem(i, L)).join("")}</div>`;
   else h += empty("Nothing is waiting for you.");
-  if (past.length) h += `<h3>Settled in the last two days</h3><div class="rows">${past.map(i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`).join("")}</div>`;
-  return h + `</section>${vInbox()}</div><div class="stack">${apFace(L)}${apKeys(L)}</div></div>`; }
+  const prow = i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`;
+  if (past.length) h += `<div class="apdone"><h3>Settled in the last two days</h3><div class="rows">${past.slice(0, 4).map(prow).join("")}</div>${past.length > 4 ? `<details class="pv" data-open="ap-past"${UI.open.has("ap-past") ? " open" : ""}><summary>${past.length - 4} more</summary><div class="rows">${past.slice(4).map(prow).join("")}</div></details>` : ""}</div>`;
+  return h + `</section>${vInbox()}</div><div class="stack">${apPass(L)}${apKeys(L)}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
   const its = apOrder(ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
-  // Face ID is asked first, inside his tap (sendSigned runs to navigator.credentials.get before it awaits anything);
-  // the page redraws after, so nothing slows the tap down on an iPhone.
-  const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id)}, its.length === 1 ? "Approved: " + cut(apT(its[0]), 70) : "Approved " + its.length + " items", "approve", its.map(i => i.sign));
+  // One passcode prompt for the whole batch, opened inside his tap (sendSigned opens it before it awaits anything).
+  const p = HQ.sendSigned({t: "approve", ids: its.map(i => i.id), signs: its.map(i => i.sign)}, its.length === 1 ? "Approve: " + cut(apT(its[0]), 70) : "Approve " + its.length + " items");
   for (const i of its) AP.busy[i.id] = "yes"; draw();
-  const rec = await p; apAfter(rec, its); return rec; }
+  const rec = await p; if (rec && rec.st !== "failed") for (const i of its) AP.busy[i.id] = "sent";       // the command went out: now it's Vesper's turn
+  apAfter(rec, its); return rec; }
 async function apDecline(ids){ const L = apList(); if (!L) return; const its = ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i)); if (!its.length) return;
   for (const i of its) AP.busy[i.id] = "no"; draw();
-  apAfter(await HQ.sendSigned({t: "decline", ids: its.map(i => i.id)}, "Declined: " + cut(apT(its[0]), 70), "", []), its); }
+  apAfter(await HQ.sendSigned({t: "decline", ids: its.map(i => i.id)}, "Declined: " + cut(apT(its[0]), 70)), its); }
 function apAfter(rec, its){ if (!rec || rec.st === "failed"){ for (const i of its) delete AP.busy[i.id]; draw(); return; }
-  for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id)}); }
+  for (const i of its) AP.sel.delete(i.id); AP.wait = AP.wait || []; AP.wait.push({rec, ids: its.map(i => i.id), at: Date.now()}); draw(); }
 function apSettle(){ let again = false;                      // a command Vesper answered: refresh the list, free the buttons
-  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }
+  for (const w of AP.wait || []) if (HQ.FINAL.includes(w.rec.st)){ for (const id of w.ids){ delete AP.busy[id]; if (w.rec.st === "completed") AP.gone.set(id, {at: Date.now(), st: w.rec.op === "decline" ? "declined" : "approved"}); } w.gone = again = true;
+      if (w.rec.op === "approve" || w.rec.op === "decline") AP.res = {at: Date.now(), ok: w.rec.st === "completed", say: w.rec.say || (w.rec.st === "completed" ? "Done." : "That didn't go through. Nothing ran.")}; }
+    else if (Date.now() - w.at > AP_GIVEUP){ for (const id of w.ids) delete AP.busy[id]; w.gone = again = true; }   // still nothing after 10 minutes: free the buttons
+    else if (Date.now() - w.at > AP_LATE && !w.late) w.late = again = true;   // slow answer: keep the buttons held (a second tap would send it twice), re-read the list
   AP.wait = (AP.wait || []).filter(w => !w.gone);
-  if (AP.enr && AP.enr.rec && HQ.FINAL.includes(AP.enr.rec.st) && !AP.enr.seen){ AP.enr.seen = again = true; }
+  AP.late = AP.wait.some(w => w.late);
   for (const r of S.sig) if (HQ.FINAL.includes(r.st) && !AP.done.has(r.id)){ AP.done.add(r.id); again = true;
     if (r.st !== "completed") for (const k of Object.keys(DEC)) if (DEC[k].id === r.id){ delete DEC[k]; HQ.ls.set("hq2-dec", DEC); } }   // not approved: the Ship Gate card comes back
   if (again) loadApv(true); }
@@ -699,15 +847,9 @@ async function apAddKey(){ const n = $("#ap-kname"), v = $("#ap-kval"), name = S
   if (!KEYOK.test(name) || !KEYEND.test(name)) return HQ.toast("Key names are capital letters and underscores, ending in _KEY, _TOKEN, _SECRET, _PASSWORD or _ID.", "warn");
   if (/APPROVAL|^ALLOWED_|^TELEGRAM_/.test(name)) return HQ.toast("That one guards who can approve things, so it can't be set from HQ.", "warn");
   if (!value || value !== value.trim() || /[\r\n'\\]/.test(value)) return HQ.toast("The value is empty or has a line break, quote or backslash.", "warn");
-  const lines = [name + "|" + HQ.hex(await HQ.sha256(value))];
-  if (v) v.value = "";                                        // gone from the screen before Face ID even asks
-  const rec = await HQ.sendSigned({t: "addkey", name, value}, "Save the key " + name, "addkey", lines);
+  if (v) v.value = "";                                        // gone from the screen before it's sent
+  const rec = await HQ.sendSigned({t: "addkey", name, value}, "Save the key " + name);
   if (rec && n) n.value = ""; }
-async function apEnroll(more){ const d = $("#ap-dev"), L = apList(); if (!L) return;
-  const r = await HQ.enroll(String((d && d.value) || "").trim() || (more ? "Another device" : "iPhone"), !!L.faceid); if (r){ AP.enr = r; draw(); } }
-async function apRemove(id){ const L = apList(), p = L && (L.passkeys || []).find(x => x.id === id); if (!p) return;
-  if (!(AP.arm === "rm|" + id && Date.now() - AP.armT < 5e3)){ AP.arm = "rm|" + id; AP.armT = Date.now(); HQ.toast("Tap Remove again to take " + (p.name || "this device") + " off. It needs Face ID.", "warn"); return; }
-  AP.arm = ""; await HQ.sendSigned({t: "passkey", op: "remove", pid: id}, "Remove " + (p.name || "a device") + " from Face ID approvals", "remove", ["remove|" + id.slice(0, 16)]); }
 // "From Vesper" (Nov 29): what Vesper used to say in Telegram now lands here (vesper/hqinbox.py). Reading the list counts
 // as delivered; an urgent message HQ doesn't pick up within 30 minutes also goes to Telegram. Kept in memory only.
 function vInbox(){ const L = apList(), N = (L && Array.isArray(L.inbox)) ? L.inbox : null; if (!N) return "";
@@ -715,8 +857,8 @@ function vInbox(){ const L = apList(), N = (L && Array.isArray(L.inbox)) ? L.inb
   const top = N.slice(0, 6), rest = N.slice(6);
   return `<section class="card" id="inbox"><h2>From Vesper</h2><p class="sub">Vesper's updates and alerts land here instead of Telegram. If an urgent one isn't seen here within 30 minutes, Telegram gets it too.</p>
     ${N.length ? `<div class="msgs">${top.map(row).join("")}</div>${rest.length ? `<details class="pv" data-open="inbox-more"${UI.open.has("inbox-more") ? " open" : ""}><summary>${rest.length} older</summary><div class="msgs">${rest.map(row).join("")}</div></details>` : ""}` : empty("Nothing from Vesper this week.")}</section>`; }
-/** The Ship Gate's Approve for an install or a NEEDS MATTHEW change: with Face ID set up, it goes through the list. */
-function apGateItem(it){ const L = apList(); if (!L || !L.faceid || !apHost(L) || !HQ.faceIdHere()) return null;
+/** The Ship Gate's Approve for an install or a NEEDS MATTHEW change: with a passcode set, it goes through the list. */
+function apGateItem(it){ const L = apList(); if (!L || !apCan(L)) return null;
   const id = (it.kind === "pr" ? "ship:" : it.kind === "upgrade" ? "install:" : "") + it.n; return L.items.find(x => x.id === id && x.st === "waiting") || null; }
 
 // ---------- lock ----------
@@ -740,7 +882,7 @@ function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => 
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
   const typed = {}; for (const i of $$("input[id^=ask-], input[id^=ap-]", el)) typed[i.id] = i.value;
   const box = UI.tab === "office" ? officeBox(el) : el;          // the live board sits above the office and is patched in place, never redrawn
-  const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; box.innerHTML = html;
+  const html = PANES[UI.tab](); if (last[UI.tab] !== html){ last[UI.tab] = html; morph(box, html);
     for (const id in typed){ const i = $("#" + id); if (i) i.value = typed[id]; }
     if (keep){ const i = $("#" + keep.id); if (i){ i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch(e){} } } }
   if (UI.tab === "office" && HQ.board) try { HQ.board.draw($("#lb"), boardCtx()); } catch(e){ console.error(e); }
@@ -761,7 +903,7 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id
 async function decide(it, yes){ let cmd, label;
   const li = yes && (it.kind === "pr" || it.kind === "upgrade") ? apGateItem(it) : null;
   if (li){ const rec = await apApprove([li.id]); if (!rec) return draw();
-    label = "Approved " + (it.kind === "pr" ? "app change #" : "Vesper upgrade #") + it.n + " with Face ID";
+    label = "Approved " + (it.kind === "pr" ? "app change #" : "Vesper upgrade #") + it.n + " with your passcode";
     DEC[it.key] = {v: "yes", at: Date.now(), label, id: rec.id}; HQ.ls.set("hq2-dec", DEC); return draw(); }
   if (it.kind === "pr"){ cmd = yes ? {t: "ship", n: it.n} : {t: "hold", n: it.n}; label = (yes ? "Approved" : "Rejected") + " app change #" + it.n; }
   else if (it.ak === "ad"){ cmd = {t: "ad", id: it.ref, v: yes ? "launch" : "reject", budget: 5}; label = (yes ? "Approved" : "Rejected") + " the $5.00/day Meta ad"; }
@@ -779,13 +921,14 @@ document.addEventListener("click", e => {
   const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();
     if (k === "all"){ const L = apList(); return L ? apApprove(apBulk(L, W).map(i => i.id)) : undefined; }
     if (k === "sel") return apApprove(W.filter(i => !i.own_tap && AP.sel.has(i.id)).map(i => i.id));
-    if (k === "enroll" || k === "enroll2") return apEnroll(k === "enroll2");
     if (k === "addkey") return apAddKey(); return; }
+  const pv = e.target.closest("[data-appv]"); if (pv){ const it = apWaiting().find(i => i.id === pv.dataset.appv);
+    if (it && pv.dataset.again) for (const v of ["mobile", "desktop"]){ const k = apShotKey(it, v); if (AP.pv[k] && /failed|rejected/.test(AP.pv[k].st)) delete AP.pv[k]; }
+    if (it) for (const v of (it.shots || [])) if (!AP.pv[apShotKey(it, v)]) apShot(it, v); return draw(); }
   const ay = e.target.closest("[data-apyes]"); if (ay && !ay.disabled) return apApprove([ay.dataset.apyes]);
   const an = e.target.closest("[data-apno]"); if (an && !an.disabled){ const id = an.dataset.apno;
     if (AP.arm === "no|" + id && Date.now() - AP.armT < 5e3){ AP.arm = ""; return apDecline([id]); }
     AP.arm = "no|" + id; AP.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
-  const ar = e.target.closest("[data-aprm]"); if (ar) return apRemove(ar.dataset.aprm);
   const d = e.target.closest("[data-dec]"); if (d){ const it = M.gate.find(x => x.key === d.dataset.k); if (!it) return; const want = d.dataset.dec + "";
     if (UI.arm === it.key + "|" + want && Date.now() - UI.armT < 5e3){ UI.arm = ""; d.disabled = true; decide(it, want === "yes"); return; }
     UI.arm = it.key + "|" + want; UI.armT = Date.now(); draw(); setTimeout(draw, 5100); return; }
@@ -810,5 +953,5 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
 setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2.ads = ads; return vMissing(); }, approvals: () => apList(), inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
+HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();

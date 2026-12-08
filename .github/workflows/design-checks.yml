@@ -1,0 +1,28 @@
+name: Design checks
+
+# Dec 5 (Matthew: "i want the app as smooth as possible and not have to constantly be doing upgrades to make it look official";
+# "fix both those light mode and design guard"). Its own file, so it adds to PR checks without touching it: the design guard
+# (no text icons, stray fonts, red chosen options, "Loading…" text, new confirm pop-ups, sheets that aren't dialogs, version in
+# step with the cache) and the light mode test (every bit of text readable in Light, Dark untouched). Fake member, no live data.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  design:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Design guard
+        run: node tests/design_guard.mjs
+      - name: Light mode
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node tests/light_mode.mjs
