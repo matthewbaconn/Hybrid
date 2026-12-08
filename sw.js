@@ -1,5 +1,5 @@
 // Offline support (keeps the app shell so it opens instantly) and push notifications.
-const CACHE = "hybrid-v197";
+const CACHE = "hybrid-v198";
 const FILES = ["./", "./index.html", "./units.js", "./plan.js", "./vendor/leaflet.js", "./vendor/leaflet.css", "./manifest.webmanifest", "./splash/launch-1179x2556.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./brand/compatible-strava-white.svg", "./brand/compatible-strava-orange.svg", "./brand/garmin-tag-on-black.png", "./brand/garmin-connect-tile.png", "./brand/whoop-wordmark-white.svg", "./brand/whoop-puck-white.svg"];
 // Every file listed must exist: one missing file fails cache.addAll and the whole install.
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
