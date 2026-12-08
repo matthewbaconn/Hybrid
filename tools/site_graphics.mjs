@@ -63,13 +63,17 @@ async function capture(){
     await click(p, '#tabbar [data-tab="training"]'); await p.waitForTimeout(700);
     if (await p.$('[data-tab2="recovery"]')){ await click(p, '[data-tab2="recovery"]'); await p.waitForTimeout(700); } await top(p); await shot(p, "recovery-" + theme);
     // Fuel picture: the Food tab (bottom bar: Plan, Food, Today, Progress, Activities)
-    await click(p, '#tabbar [data-tab="food"]'); await p.waitForTimeout(900); await top(p); await shot(p, "fuel-" + theme);
+    if (await p.$('#tabbar [data-tab="food"]')) await click(p, '#tabbar [data-tab="food"]'); else await goScr(p, "fuel");   // a Food tab, or More > Food log
+    await p.waitForTimeout(900); await top(p); await shot(p, "fuel-" + theme);
     // Settings > Devices and apps (Apple Health + the sleep pick) and Appearance
     await click(p, "[data-act=menu]").catch(() => {}); await p.waitForTimeout(400);
     await goScr(p, "set-watch"); await top(p); await shot(p, "devices-" + theme);
     await p.evaluate(() => { const e = [...document.querySelectorAll(".icard")].find(x => /^Apple Health/.test(x.textContent.trim())); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -80); } }); await p.waitForTimeout(350); await shot(p, "apple-" + theme);
     if (await p.$(".sleeppick")){ await p.evaluate(() => { document.body.style.paddingBottom = "700px"; const e = document.querySelector(".sleeppick").closest(".card") || document.querySelector(".sleeppick"); e.scrollIntoView({block: "start"}); window.scrollBy(0, -150); }); await p.waitForTimeout(400); await shot(p, "sleep-" + theme); }
     await goScr(p, "settings"); if (await p.$(".thm")){ await show(p, ".thm", 150); await shot(p, "appearance-" + theme); }
+    // Dec 8 site refresh: Units (Dec 7) and Your calendar (Dec 6) for the "New in Mileset" cards
+    if (await p.$(".thm.unt")){ await show(p, ".thm.unt", 150); await shot(p, "units-" + theme); }
+    await goScr(p, "set-notif"); if (await p.$(".calsub")){ await p.waitForTimeout(600); await show(p, ".calsub", 130); await shot(p, "calendar-" + theme); }
     await ctx.close();
   }
   await b.close(); srv.close();
@@ -133,6 +137,8 @@ async function compose(){
   const art = (file, shots) => shoot(`<div class="glow" style="--gx:50%;--gy:100%"></div><div class="grain"></div>${shots.map(([n, x, y, w, rot]) => phone(n, w, `left:${x}px;top:${y}px;${rot ? `transform:rotate(${rot}deg);` : ""}`)).join("")}`, 800, 640, [{file, type: "webp", w: 800, h: 640, q: .8}])  ;
   await art("home/new-food.webp", [["fuel-dark", 250, 70, 300]]);
   await art("home/new-sleep.webp", [["sleep-dark", 250, 70, 300]]);
+  await art("home/new-units.webp", [["units-dark", 250, 70, 300]]);
+  await art("home/new-calendar.webp", [["calendar-dark", 250, 70, 300]]);
   await art("home/new-apple.webp", [["apple-dark", 250, 70, 300]]);
   await art("home/new-theme.webp", [["today-light", 130, 90, 270], ["today-dark", 400, 56, 270]]);
   await b.close(); srv.close(); console.log(report.join("\n"));
