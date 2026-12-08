@@ -724,6 +724,9 @@ function buildMulti(p, today){
     // extra lifting days the person asked for (multisport: at most 2, HYROX 3)
     const wantL = Math.min(kind === "hyrox" ? 3 : 2, p.lifts || 0), haveL = list.filter(x => x.s.type === "lift").length, LK = ["full", "upper", "lower"];
     for (let k = haveL; k < wantL && raceIdx == null && kind !== "fit"; k++){ const L = LIFTS[LK[k % 3]]; list.push({s: S("lift", L.title + (light ? " · light" : ""), 45, L.steps, "Strength keeps you durable while endurance volume climbs.")}); }
+    // no lifting asked for (Dec 8; Matthew: "No strength day unless they pick Strength"): a sign-up that didn't tap Strength
+    // carries noLift, and its week has no lift sessions until they set lifting days themselves (then p.lifts > 0 wins)
+    if (p.noLift && !p.lifts) for (let k = list.length - 1; k >= 0; k--) if (list[k].s.type === "lift") list.splice(k, 1);
     // place: race week fixed → long on long day (+ brick) → second long next to it → hard days spread out → the rest on the emptiest days (max 2 a day)
     const put = (d, s) => wk[d].sessions.push(s), free = days.filter(d => d !== raceIdx);
     list.filter(x => x.fixed != null).forEach(x => put(x.fixed, x.s));
