@@ -6675,7 +6675,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "206";
+const APP_VERSION = "210";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -8436,7 +8436,25 @@ document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; });
 document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); askSend(q ? q.value : ""); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
-window.addEventListener("hashchange", () => { const rc = recapHash(location.hash); if (rc){ if (!loading) recapOpen(rc); return; } if (location.hash.slice(1) === tab) return; if (!setup && plan) setTab(location.hash.slice(1), true); });
+/* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
+   stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
+   check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
+function notifLink(h){
+  const g = /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";
+  if (!(g && ASK_SCREENS.includes(g[1])) && !ckin) return false;
+  try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
+  if (!plan || setup || authv || loading || needsConsent()) return true;
+  if ($(".back")) closeMenu();
+  if (g){ if (scr !== g[1]) go(g[1]); return true; }
+  if (tab !== "today" || scr) setTab_("today", true);
+  requestAnimationFrame(() => { const c = $(".card.ci") || $("#d-ready"); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); });
+  return true;
+}
+function hashRoute(force){ if (notifLink(location.hash)) return; const rc = recapHash(location.hash); if (rc){ if (!loading) recapOpen(rc); return; } if (location.hash.slice(1) === tab && !(force && scr)) return; if (!setup && plan) setTab(location.hash.slice(1), true); }
+window.addEventListener("hashchange", () => hashRoute());
+// a tapped notification when the phone can't move the open app itself (iOS): the service worker passes the link here
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => { const d = e.data || {}; if (d.hy !== "open" || typeof d.url !== "string") return;
+  let h = ""; try { h = new URL(d.url, location.href).hash; } catch(err){ return; } if (!h) return; if (h !== location.hash) location.hash = h; else hashRoute(true); });
 
 tab = ["today","plan","activities","recovery","training","more","food"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 render();
@@ -8489,7 +8507,7 @@ function hideSplash(){
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
 if (pendingMove) setTimeout(moveFlow, 300);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
