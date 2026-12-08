@@ -93,12 +93,12 @@ try {
   const order = p => p.evaluate(() => { const q = s => document.querySelector(s), y = e => e ? Math.round(e.getBoundingClientRect().top) : null;
     return {hero: y(q(".hub-hero")), fw: y(q(".card.fwc")), ci: y(q(".card.ci")), start: y(q(".hub-hero .hstart")), tab: y(q("#tabbar"))}; });
   { const {p, ctx} = await open(me(runToday), {morning: true}); const o = await order(p);
-    t(o.ci != null && o.hero < o.ci, "8am, never trained: today's card is above the morning check-in (" + JSON.stringify(o) + ")");
+    t(o.ci == null && o.hero != null, "8am, never trained: today's card leads Today; the morning check-in waits for the first workout (" + JSON.stringify(o) + ")");
     t(o.start != null && o.start > 0 && o.start + 40 <= o.tab, "8am, never trained: 'Start Day 1 now' is on the first screen, above the tab bar");
     if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + "/day1-morning.png"});
     await ctx.close(); }
   { const {p, ctx} = await open(me(restToday), {morning: true}); const o = await order(p);
-    t(o.fw != null && o.ci != null && o.fw < o.ci, "8am rest day, never trained: 'Your first workout' card is above the check-in (" + JSON.stringify(o) + ")");
+    t(o.fw != null && o.ci == null, "8am rest day, never trained: 'Your first workout' card shows; the check-in waits for the first workout (" + JSON.stringify(o) + ")");
     await ctx.close(); }
   { const {p, ctx} = await open(me(runToday, {done: [add(today, -1) + "-0"]}), {morning: true}); const o = await order(p);
     t(o.ci != null && o.hero < o.ci, "8am, trained before: today's workout leads and the check-in follows it (Today redesign, Dec 5: the workout comes first for everyone) (" + JSON.stringify(o) + ")");

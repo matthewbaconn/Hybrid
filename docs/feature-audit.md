@@ -178,7 +178,7 @@ What gets in the way, from the code:
 1. **Landing on a rest day.** The plan starts on Monday of this week, so a new member can open Today on a rest day with nothing to do but "See it in your plan". The Day-1 reminder sheet only shows when today has a session.
 2. **Body stats are required for every goal.** Height, age and weight must be typed before the account, even for a 5K runner; it's the only step with several required fields.
 3. **iPhone members leave Day 1 with no reminder.** Notifications on iPhone need Add to Home Screen first, so most iPhone visitors get no reminder at all; the server's one "first workout" push or email is the only nudge, and a failed push is never retried.
-4. **Today is crowded on day 1** (pause, invite and fuel cards before any training).
+4. ~~**Today is crowded on day 1** (pause, invite and fuel cards before any training).~~ Fixed Dec 7 (claude/day-one-today): until the first logged workout, Today shows only the workout (or Your first workout with Do it today on a rest day), a not-checked-off day, the AI-consent ask and the coach bar; the rest comes back after the first workout.
 5. **Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".
 6. ~~**The phone-run path needs an extra Save** at the end and misses the first-workout toast.~~ Fixed Dec 2 (claude/fix-phone-run-logs-itself): a finished phone session logs and checks off by itself.
 7. **Race search is hidden before sign-up**, so a visitor who skips the date gets a plan for a made-up race 12 weeks out.
