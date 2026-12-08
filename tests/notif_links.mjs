@@ -56,7 +56,7 @@ async function open(hash){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(); p.on("pageerror", e => errs.push(String(e)));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => new URL(r.request().url()).pathname === "/api/me"
-    ? r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [], health: [], ai: {on: true, asked: true, needs: false, available: true}, strava: {available: true, connected: false}}})
+    ? r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities: [{id: "a1", source: "strava", date: day(-1), type: "run", name: "Morning Run", mi: 3, minutes: 30}], health: [], ai: {on: true, asked: true, needs: false, available: true}, strava: {available: true, connected: false}}})
     : r.fulfill({json: {}}));
   await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); });
   await p.goto(`http://localhost:${PORT}/index.html${hash}`); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await p.waitForTimeout(900);
