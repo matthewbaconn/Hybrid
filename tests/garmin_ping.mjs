@@ -125,7 +125,10 @@ try {
   ok(codes.every(c => c === 200), "30 forged pings in a row all answered 200");
   ok(pulls("activities").length - b4 <= 20, "…but cost Garmin at most " + (pulls("activities").length - b4) + " calls (limit 10 a minute per member; 20 if the flood straddles a minute boundary)");
   // Dec 6: what the limit turned away is not silent: one failure per post, counts only
-  ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0 AND detail = 'rate limited, dropped 1'")[0].n >= 15, "…and every ping the limit turned away is logged as a failure (rate limited, dropped 1)");
+  // Every ping that didn't reach Garmin is one logged failure: 30 minus the calls made (10, or 11 to 20 when the flood
+  // straddles a minute boundary; a fixed ">= 15" failed on Dec 8 when 19 calls went through and 11 were turned away).
+  const made = pulls("activities").length - b4, dropped = sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'garmin_push' AND ok = 0 AND detail = 'rate limited, dropped 1'")[0].n;
+  ok(made <= 20 && dropped >= 30 - made, "…and every ping the limit turned away is logged as a failure (rate limited, dropped " + dropped + " of " + (30 - made) + ")");
 
   // 5. bad input
   ok((await post(null, "", "{not json")).status === 400, "bad JSON answers 400");
