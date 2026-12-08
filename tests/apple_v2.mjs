@@ -26,7 +26,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sha = s => createHash("sha256").update(s).digest("hex");
 const hex = n => randomBytes(n).toString("hex");
 const TZ = "America/New_York";
-const dayIn = (tz, back = 0) => new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(Date.now() - back * 864e5));
+// calendar days back from the member's today, not 24-hour steps: between 11 pm and midnight a step back across a clock change
+// (Nov 1) lands on the same date twice, and the 90-day check counted 89 (CI, Dec 8, 04:27 UTC)
+const dayIn = (tz, back = 0) => { const t = new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+  return new Date(Date.parse(t + "T12:00:00Z") - back * 864e5).toISOString().slice(0, 10); };
 const D = n => dayIn(TZ, n);                       // the member's local date n days ago
 const off = d => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: TZ, timeZoneName: "longOffset"}).formatToParts(new Date(d + "T12:00:00Z")).map(x => [x.type, x.value])); const m = (p.timeZoneName || "GMT-05:00").match(/([+-]\d{2}):?(\d{2})/); return m ? m[1] + ":" + m[2] : "-05:00"; };
 const at = (d, hm) => d + "T" + hm + ":00" + off(d);
