@@ -400,4 +400,34 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(gl && gl.actual === 500, "uses the same moving time as the Pace stat");
   t(HP.gradePace(null) === null && HP.gradePace(run({elev_ft: 800, mi: "x"})) === null, "bad input gives null, not NaN");
 }
+{ // Dec 8: a workout card's header pace and time agree with its own steps (Victoria's progression run said 7:48 over 9:19–10:09 and 8:03 steps)
+  const P0 = {E: [559, 609], L: [559, 609], T: 468, I: 440, R: 400, M: 500, H: 480, G: 480};
+  const prog = {type: "workout", mi: 6, k: "T", steps: [["Easy 4.5 mi", 4.5, "E"], ["Last 1.5 mi steady", 1.5, "T", 15]]};
+  t(HP.fmtPace(HP.keyPace(P0, prog, {})) === "8:03", "progression run header shows the steady finish's 8:03, not threshold 7:48");
+  t(Math.round(HP.workoutSecs(P0, prog, {}) / 60) === 56, "progression run time adds up its steps (56 min, not 51)");
+  t(HP.sessionMinutes({P: P0}, prog) === 56, "plan-wide minutes use the same step math");
+  t(HP.fmtPace(HP.keyPace(P0, prog, {T: -10})) === "7:53", "a pace adjustment moves the header with the step");
+  const u50 = HP.buildPlan({goal: "50k", raceDate: "2027-04-18", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 25, longest: 10, age: 34}, today);
+  t(Number.isFinite(u50.P.G) && u50.P.G > u50.P.M, "a 50K plan with no goal time has a real goal pace, slower than marathon pace (was NaN)");
+  const stepPace = (P, st, offs) => P[st[2]] + ((offs || {})[st[2]] || 0) + (st[3] || 0);
+  let n = 0, badPace = [], badTime = [];
+  for (const goal of ["5k", "10k", "half", "marathon", "50k", "fitness"]) for (const weekly of [12, 25, 45]) {
+    const pl2 = HP.buildPlan({goal, raceDate: "2027-04-18", days: [0, 1, 3, 5, 6], longDay: 6, weekly, longest: 10, age: 34}, today);
+    const offs = {T: 6, I: -4};
+    const ses = pl2.weeks.flatMap(w => w.days.flatMap(d => d.sessions)).concat(HP.alternatives ? pl2.weeks.slice(0, 6).flatMap(w => w.days.flatMap(d => d.sessions.filter(x => x.type === "workout").flatMap(x => (HP.alternatives(pl2, x) || []).map(a => a.s || a)))) : []);
+    for (const s of ses.filter(x => x && x.type === "workout" && Array.isArray(x.steps))) {
+      const paced = s.steps.filter(st => Array.isArray(st) && st[2] && st[2] !== "E" && st[2] !== "L" && pl2.P[st[2]] != null && !Array.isArray(pl2.P[st[2]]));
+      if (!paced.length) continue; n++;
+      const shown = paced.map(st => stepPace(pl2.P, st, offs)), key = HP.keyPace(pl2.P, s, offs);
+      if (!shown.includes(key) || key !== Math.min(...shown)) badPace.push(s.title);
+      const sum = s.steps.filter(st => Array.isArray(st) && +st[1] > 0).reduce((a, st) => a + +st[1] * (Array.isArray(pl2.P[st[2]]) ? (pl2.P[st[2]][0] + pl2.P[st[2]][1]) / 2 : st[2] && pl2.P[st[2]] != null ? stepPace(pl2.P, st, offs) : (pl2.P.E[0] + pl2.P.E[1]) / 2), 0);
+      const ws = HP.workoutSecs(pl2.P, s, offs);
+      if (!(ws >= sum - 1 && ws <= sum + Math.max(0, s.mi - s.steps.reduce((a, st) => a + (+st[1] || 0), 0)) * pl2.P.E[1] + 1)) badTime.push(s.title);
+    }
+  }
+  t(n > 50 && !badPace.length, "every multi-part workout's header pace is one of its step paces, the fastest (" + n + " checked" + (badPace.length ? "; off: " + badPace.slice(0, 3).join(", ") : "") + ")");
+  t(n > 50 && !badTime.length, "every workout's time adds up its steps" + (badTime.length ? " (off: " + badTime.slice(0, 3).join(", ") + ")" : ""));
+  const { readFileSync } = await import("node:fs"), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  t((html.match(/HP\.keyPace\(plan\.P, s, (offs|F\.offs)\)/g) || []).length >= 4 && /HP\.workoutSecs\(plan\.P, s, offs\)/.test(html), "the workout card and Today card both take pace and time from the steps");
+}
 bad += unitsBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

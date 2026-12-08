@@ -4403,8 +4403,11 @@ function stepHtml(st, offs){
   return '<li><span>' + escU(text) + (main ? ' ' + main : '') + '</span></li>';
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
-function estTime(s){
+const multiPace = s => s.type === "workout" && new Set((s.steps || []).filter(st => Array.isArray(st) && st[2]).map(st => st[2] + ":" + (st[3] || 0))).size > 1;   // steps at more than one pace (Dec 8)
+function estTime(s, offs){
   if (minOnly(s)) return s.min ? s.min * 60 : null;
+  const ws = HP.workoutSecs(plan.P, s, offs);   // Dec 8: a workout's time adds up its own steps
+  if (ws) return ws;
   const k = s.k && plan.P[s.k] != null ? (Array.isArray(plan.P[s.k]) ? (plan.P[s.k][0] + plan.P[s.k][1]) / 2 : plan.P[s.k]) : plan.P.E[0];
   const avg = s.type === "workout" ? (plan.P.E[0] + k) / 2 : k;
   return s.mi * avg;
@@ -4427,14 +4430,14 @@ function sessHtml(s, key, big){
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
   if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
-  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s);
+  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs);
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && ADJ[r.level][s.type];
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
     : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
-      '<div><b>' + (s.type === "race" ? uPn(plan.P.G) : s.k === "E" || s.k === "L" ? uPn(plan.P[s.k][0]) + '–' + uPn(plan.P[s.k][1]) : uPn((plan.P[s.k] || plan.P.T) + ((offs && offs[s.k]) || 0))) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
+      '<div><b>' + (s.type === "race" ? uPn(plan.P.G) : s.k === "E" || s.k === "L" ? uPn(plan.P[s.k][0]) + '–' + uPn(plan.P[s.k][1]) : uPn(s.type === "workout" && HP.keyPace(plan.P, s, offs) != null ? HP.keyPace(plan.P, s, offs) : (plan.P[s.k] || plan.P.T) + ((offs && offs[s.k]) || 0))) + '</b><span>' + (s.type === "race" ? "Goal pace" : multiPace(s) ? "Fastest part" : "Target pace") + '</span></div>');
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3><div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
@@ -4553,11 +4556,11 @@ function heroSummary(day, sub){
     '<div class="hgo"><button class="hbtn pri hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hbtn glass hsee" type="button" data-act="pauseopen">More days</button></div></article>';
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
-    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s), adj = r && r.level && ADJ[r.level][s.type];
-    const kp = s.type === "race" ? uPn(plan.P.G) : s.k === "E" || s.k === "L" ? uPn(plan.P[s.k][0]) + '–' + uPn(plan.P[s.k][1]) : uPn((plan.P[s.k] || plan.P.T) + ((F.offs && F.offs[s.k]) || 0));
+    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s, F.offs), adj = r && r.level && ADJ[r.level][s.type];
+    const kp = s.type === "race" ? uPn(plan.P.G) : s.k === "E" || s.k === "L" ? uPn(plan.P[s.k][0]) + '–' + uPn(plan.P[s.k][1]) : uPn(s.type === "workout" && HP.keyPace(plan.P, s, F.offs) != null ? HP.keyPace(plan.P, s, F.offs) : (plan.P[s.k] || plan.P.T) + ((F.offs && F.offs[s.k]) || 0));
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
-      : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([[s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
+      : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([[s.type === "race" ? "Goal pace" : multiPace(s) ? "Fastest part" : "Pace", kp + uPU()]]);
     const inner = !isDone && s.type !== "race";   // the card holds its own "I did it" button: then the card isn't a button itself, "See the workout" is
     const d1 = inner && !i ? dayOne() : null;   // never trained: one tap starts Day 1 (Day-1 nudge, Nov 24)
     const unit = v => String(v).replace(/ (mi|km|min|yd)$/, '<small>$1</small>').replace(/\/(mi|km)$/, '<small>/$1</small>');
