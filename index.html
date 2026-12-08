@@ -3616,7 +3616,8 @@ function renderRecovery(){
   h += (r && !c || (!r && watchLinked() && watchFeeding()) ? feelBtn() : '') + '</section>' + recTrends();
   h += '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">How the plan adapts</span></div><ul class="rules">' +
     '<li><i style="--c:var(--good)"></i><span><b>Green (70+):</b> train as planned.</span></li>' +
-    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.</span></li>' +
+    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> ' + (plan && !plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))))
+      ? 'lifts drop a set, and ' + (HP.ownSport(plan.profile) ? esc(HP.ownSport(plan.profile)) + ', ' : '') + 'walks, rides and swims get shorter and easier.' : 'workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.') + '</span></li>' +
     '<li><i style="--c:var(--crit)"></i><span><b>Red (under 50, or under 5 h sleep):</b> today becomes easy or rest and the workout moves later in the week.</span></li></ul>' +
     '<p class="sub">Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
   return h;
@@ -4449,7 +4450,7 @@ function sessHtml(s, key, big){
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
   if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
   const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s);
-  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && ADJ[r.level][s.type];
+  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
@@ -5239,6 +5240,14 @@ function loadGauge(st){
   const z = st.ratio > 1.5 ? 3 : st.ratio > 1.3 ? 2 : st.ratio >= .8 ? 1 : 0, on = i => i === z ? ' class="on"' : '';
   return '<div class="lgauge" aria-hidden="true"><div class="lg-bar">' + [0, 1, 2, 3].map(i => '<i' + on(i) + '></i>').join('') + '<u style="left:' + Math.max(1, Math.min(99, st.ratio / 2 * 100)).toFixed(1) + '%"></u></div>' +
     '<div class="lg-t">' + ["Low", "Sweet spot", "High", "Too much"].map((l, i) => '<span' + on(i) + '>' + l + '</span>').join('') + '</div></div>';
+}
+/* What a low-readiness day changes in a session (Dec 7, Matthew: "everything should be working towards what they signed up for"):
+   the member's own sport (soccer, CrossFit, a class) gets advice for that sport, not the circuit's "2–3 rounds" or "skip the circuit" */
+function adjOf(level, s){
+  const own = plan && plan.profile.cardio === "own" && s.type === "cardio" && !/^Circuit/.test(s.title) ? s.title.split(" ·")[0] : "";
+  const nm = own === "Your sport" ? "your sport" : own;
+  if (own) return level === 1 ? "Easier today: go easy at " + nm + ", or keep it shorter than usual." : "Recovery day: skip " + nm + " today, or an easy walk instead.";
+  return ADJ[level][s.type];
 }
 function fitState(fs_){
   const cur = fs_[fs_.length - 1], form = cur.ctl - cur.atl, ago = fs_[fs_.length - 29] || fs_[0], trend = cur.ctl - ago.ctl;
