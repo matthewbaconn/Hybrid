@@ -22,7 +22,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1290x2796.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1179x2556.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1206x2622.png">
@@ -36,7 +36,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-750x1334.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1242x2208.png">
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-640x1136.png">
-<link rel="icon" href="favicon.ico?v=2" sizes="48x48"><link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the font file no longer holds up the first paint (Nov 18: white screen on open with a slow connection) -->
@@ -4729,6 +4729,16 @@ function stepHtml(st, offs){
   return '<li><span>' + escU(text) + (main ? ' ' + main : '') + '</span></li>';
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
+// Headline pace (Dec 7): from the workout's main step, its extra s/mi included, as the steps and Garmin have it. A progression
+// run (easy, then a steady finish) shows easy → finish, not the finish pace as if the whole run were at it.
+function headPace(s, offs){
+  const P = plan.P;
+  if (s.type === "race") return uPn(P.G);
+  if (s.k === "E" || s.k === "L") return uPn(P[s.k][0]) + '–' + uPn(P[s.k][1]);
+  const k = P[s.k] != null ? s.k : "T", sts = s.steps || [], st = sts.find(x => x && x[2] === k), plus = (st && st[3]) || 0;
+  const fin = uPn(P[k] + ((offs && offs[k]) || 0) + plus);
+  return plus && sts.length === 2 && sts[0][2] === "E" && st === sts[1] ? uPn(P.E[0]) + ' → ' + fin : fin;
+}
 function estTime(s){
   if (minOnly(s)) return s.min ? s.min * 60 : null;
   const k = s.k && plan.P[s.k] != null ? (Array.isArray(plan.P[s.k]) ? (plan.P[s.k][0] + plan.P[s.k][1]) / 2 : plan.P[s.k]) : plan.P.E[0];
@@ -4760,7 +4770,7 @@ function sessHtml(s, key, big){
     : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
     : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
-      '<div><b>' + (s.type === "race" ? uPn(plan.P.G) : s.k === "E" || s.k === "L" ? uPn(plan.P[s.k][0]) + '–' + uPn(plan.P[s.k][1]) : uPn((plan.P[s.k] || plan.P.T) + ((offs && offs[s.k]) || 0))) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
+      '<div><b>' + headPace(s, offs) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>');
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3><div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
@@ -4880,7 +4890,7 @@ function heroSummary(day, sub){
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
     const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s), adj = r && r.level && ADJ[r.level][s.type];
-    const kp = s.type === "race" ? uPn(plan.P.G) : s.k === "E" || s.k === "L" ? uPn(plan.P[s.k][0]) + '–' + uPn(plan.P[s.k][1]) : uPn((plan.P[s.k] || plan.P.T) + ((F.offs && F.offs[s.k]) || 0));
+    const kp = headPace(s, F.offs);
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
       : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([[s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
@@ -6296,9 +6306,9 @@ function countUp(){   /* big numbers count up once, on the first Today render af
 let PL = null;
 function plPace(k){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v; }
 function playerSteps(s){
-  const out = [], push = (label, sec, k, kind) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work"});
+  const out = [], push = (label, sec, k, kind, plus) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", plus: plus || 0});
   (s.steps || []).forEach(st => {
-    const [L, mi, k] = st, rm = /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i.exec(String(L));
+    const [L, mi, k, plus] = st, rm = /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i.exec(String(L));
     if (rm){
       const n = Math.min(30, +rm[1]), v = +rm[2], u = rm[3].toLowerCase();
       const work = u === "min" ? v * 60 : u === "s" ? v : u === "m" ? v / 1609.34 * plPace(k) : v * plPace(k);
@@ -6310,7 +6320,7 @@ function playerSteps(s){
     }
     const m = /(\d+)\s*(?:–\d+\s*)?min\b/.exec(L);
     // units (Dec 7): the step is read in miles above; what's shown and spoken is in the member's units
-    if (mi > 0) push(uX(L), mi * plPace(k), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work");
+    if (mi > 0) push(uX(L), mi * (plPace(k) + (plus || 0)), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work", plus);
     else if (m) push(uX(L), +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work");
     else push(uX(L), null, k, "open");
   });
@@ -6407,7 +6417,7 @@ function plDraw(light){
   el.style.setProperty("--pt", tone);
   el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
     '<div class="pl-now"><small>' + (st.kind === "rest" ? "Recover" : st.kind === "warm" ? "Warm up" : st.kind === "cool" ? "Cool down" : "Now") + '</small><h2>' + esc(st.label) + '</h2>' +
-    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(plan.P[st.k])) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
+    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(plan.P[st.k] + (st.plus || 0))) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
     '<div class="pl-big" aria-live="off">' + big + '</div><div class="pl-mi">' + (PL.gps != null ? uD(PL.mi, 2) : '') + '</div>' +
     (st.sec ? '' : '<p class="pl-pace">Open step: tap Next when you finish it.</p>') + '</div>' +
     (nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
