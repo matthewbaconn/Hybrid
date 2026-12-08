@@ -6160,6 +6160,11 @@ const D1_GOALS = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["mar
 /* Get fitter on the Day 1 screen (Dec 6, 2026; Matthew: "it only gives you activities for your goal options, want if someone wants just to
    maintain or lose weight"): the everyday plan question 1 has (goal "everyday" + bodyGoal), no race, no distance. */
 const D1_FIT = [["fit-lose", "Lose weight"], ["fit-maintain", "Maintain and get fitter"], ["fit-gain", "Build muscle"]];
+/* Sports that need strength (Dec 8; Matthew: "Keep strength for anything that requires strength like hyrox"): HYROX, and a
+   "Something else" sport that is contact, combat, climbing, CrossFit-style or a lifting sport. They start on 2 lifting days
+   without a Strength tap; every other sport starts on none (no strength day unless they tap Strength). */
+const STRENGTH_FAMS = ["field", "ice", "combat", "climb", "func"], STRENGTH_SPORT = /\b(power ?lifting|weight ?lifting|olympic lifting|strongman|bodybuilding|body building|calisthenics|throwing|shot put|discus|javelin|sprinting|sprints?)\b/i;
+const d1NeedsLift = d => d.sport === "hyrox" || d.sport === "other" && !!d.other && (STRENGTH_FAMS.includes(HP.sportFamily(d.other)) || STRENGTH_SPORT.test(d.other));
 const d1NoRace = d => d.sport === "other" || d.goal === "fitness" || /^fit-/.test(d.goal || "");
 const D1_SPORTS = [["fit", "Get fitter"]].concat(FR_SPORTS.filter(x => x[0] !== "lift"));   // Other stays: it asks what you do   // the Day 1 screen asks lifting days on its own row
 const d1Dists = sp => sp === "run" ? D1_GOALS : sp === "fit" ? D1_FIT : SPORT_DISTS[sp] || null;
@@ -6187,7 +6192,7 @@ function renderD1Ask(st){
   const k = pickInfo(st), cards = k.ps.filter(x => CARDIO_ORDER.includes(x));
   const sportOpts = !k.any ? D1_SPORTS : cards.length > 1 ? D1_SPORTS.filter(([v]) => cards.includes(v) || v === sp) : null;
   const showDist = dl && !(sp === "fit" && k.lose);
-  const showLift = !k.any || k.lift || sp === "hyrox" || d.liftOpen || d.lifts > 0;
+  const showLift = !k.any || k.lift || d1NeedsLift(d) || d.liftOpen || d.lifts > 0;
   const wl = cards.map(c => CARDIO_NAME[c]).concat(k.lift ? ["strength"] : [], k.lose ? ["losing weight"] : []).map((x, i) => i ? x.toLowerCase() : x[0].toUpperCase() + x.slice(1));
   const what = wl.length > 1 ? wl.slice(0, -1).join(", ") + " and " + wl[wl.length - 1] : wl[0] || "";
   return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Set up your first week</h2><p class="lead">' + (what ? esc(what) + '. A few quick answers, then you see your week.' : 'A few quick answers, then you see tomorrow\'s workout and your whole week.') + '</p></div>' +
@@ -7913,8 +7918,10 @@ document.addEventListener("click", ev => {
     const k = a.dataset.k, v = a.dataset.v;
     const o = otherVal("d1-other"); if (o != null) d.other = o;
     if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } } else d[k] = k === "goal" ? v : +v;
+    if (k === "lifts") d.liftChosen = true;
     setup.d1Touched = true; setup.err = ""; render(); return; }
   if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value; const o = otherVal("d1-other"); if (o != null) d.other = o;
+    if (d1NeedsLift(d) && !d.liftChosen && !d.lifts) d.lifts = 2;   // a sport that needs strength keeps it unless they picked None themselves
     if ((!d.goal && d.sport !== "other") || d.lifts == null || d.longDay == null) return;
     if (!d1NoRace(d) && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
     setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }

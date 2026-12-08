@@ -137,6 +137,22 @@ try {
     await ctx.close();
   }
 
+  // Dec 8 ("Keep strength for anything that requires strength like hyrox"): Something else -> CrossFit or boxing keeps 2 lifting
+  // days, Rowing gets none; HYROX with None picked by hand gets none
+  for (const [sport, want] of [["CrossFit", 2], ["Boxing", 2], ["Rowing", 0]]){
+    ({ctx, p} = await open("/index.html?fr=current"));
+    await p.click('.welcome [data-act="intent"][data-v="other"]'); await p.click('[data-act="d1"]'); await p.fill("#d1-other", sport);
+    await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+    const st = await p.innerText(".d1stats"), m = /(\d+)\s*Lifts?/.exec(st);
+    t((m ? +m[1] : 0) === want, "Something else, " + sport + ": " + want + " lifting days (" + st.replace(/\s+/g, " ") + ")");
+    await ctx.close();
+  }
+  ({ctx, p} = await open("/index.html?fr=current"));
+  await p.click('.welcome [data-act="intent"][data-v="hyrox"]'); await p.click('[data-act="d1"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="0"]');
+  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+  t(!/Lifts?\b/.test(await p.innerText(".d1stats")) && !/HYROX strength/.test(await p.innerText("#a-preview")), "HYROX with None picked by hand: no strength day");
+  await ctx.close();
+
   // a signed-in member sees nothing new
   ctx = await b.newContext({viewport: {width: 390, height: 844}}); p = await ctx.newPage();
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
