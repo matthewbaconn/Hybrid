@@ -1547,11 +1547,14 @@ const inWindow = (hm, at) => { const m = x => +x.slice(0, 2) * 60 + +x.slice(3, 
 async function funnelCounts(env){
   const d7 = "date(u.created, '+7 days')", cut = new Date(Date.now() - 7 * 864e5).toISOString(), wk = cut.slice(0, 10);
   const P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
+  // Logged lift sets count as training (Dec 7, Matthew approved "Count lifting as training"): read from lift_logs as stored,
+  // on or after the sign-up day like synced workouts, so members who logged weights without tapping I did it count too.
+  const LIFT = c => "EXISTS(SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND " + c + ")";
   // came back: any activity (check-off, food, check-in, workout, login) on a later day than sign-up
   const BACK = "(EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM food x WHERE x.user_id = u.id AND x.date > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date > " + D0 + ") OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " + LIFT("l.date > " + D0) + " OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) > " + D0 + "))";
   const S = "(" + P + " AND NOT " + trainedEver("u") + ")";
   const f = await env.DB.prepare(
@@ -1579,7 +1582,7 @@ async function funnelCounts(env){
     "SUM(" + P + " AND " + trained7d("?2", "u") + ") AS trained_7d, " +
     "SUM(u.created <= ?1) AS d7_eligible, SUM(u.created <= ?1 AND (" +
     "EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= " + d7 + ") OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " +
+    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " + LIFT("l.date >= " + d7) + " OR " +
     "EXISTS(SELECT 1 FROM food x WHERE x.user_id = u.id AND x.date >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) >= " + d7 + "))) AS active_d7, " +
@@ -1869,6 +1872,7 @@ async function firstWorkoutNudges(env){
     // a Strava/Garmin history import of runs from BEFORE sign-up is not a first workout (same rule as funnelCounts):
     // linking a watch used to switch the reminder off for good (Nov 26, incident activation-none-trained)
     "AND NOT EXISTS (SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= substr(u.created, 1, 10)) " +
+    "AND NOT EXISTS (SELECT 1 FROM lift_logs l WHERE l.user_id = u.id AND l.date >= substr(u.created, 1, 10)) " +   // logged lift sets are a workout too (Dec 7)
     "AND NOT EXISTS (SELECT 1 FROM lifecycle_mail l WHERE l.user_id = u.id AND l.kind = 'first_workout') LIMIT 20"
   ).bind(iso(0.5), iso(2 / 24)).all()).results;   // 12+ hours a member, plan unchanged for 2 hours (Nov 28: was 3 days and 1 day)
   if (!rows.length) return;
@@ -2868,7 +2872,8 @@ async function route(req, env, path, ctx){
     if (!/^\d{4}-\d{2}-\d{2}-\d{1,2}$/.test(key)) throw new HttpError(400, "Bad session.");
     if (b.done){
       // first workout checked off in the app (Dec 4): one PostHog event with the first-run variant, nothing else (api/growth_tools.mjs)
-      const first = ctx && !/@example\.com$/.test(user.email || "") ? !(await env.DB.prepare("SELECT 1 AS n FROM done WHERE user_id = ? LIMIT 1").bind(user.id).first()) : false;
+      // lift sets logged on another day already were the first workout (Dec 7); the same day's sets are this workout
+      const first = ctx && !/@example\.com$/.test(user.email || "") ? !(await env.DB.prepare("SELECT 1 AS n FROM done WHERE user_id = ? UNION ALL SELECT 1 FROM lift_logs l JOIN users u ON u.id = l.user_id WHERE l.user_id = ? AND l.date != ? AND l.date >= substr(u.created, 1, 10) LIMIT 1").bind(user.id, user.id, key.slice(0, 10)).first()) : false;
       await env.DB.prepare("INSERT OR IGNORE INTO done (user_id, key) VALUES (?, ?)").bind(user.id, key).run();
       if (first) ctx.waitUntil(track(env, "first_workout", user.id, {variant: b.variant}));
     }
@@ -2957,8 +2962,15 @@ async function route(req, env, path, ctx){
     const x = {id: rand(10), source: "manual", date: b.date, type, name: String(b.name || "").trim().slice(0, 80) || String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[type],
       mi: Math.round(mi * 100) / 100, minutes, cal: n0(b.cal), avg_hr: n0(b.avg_hr), work_pace: n0(b.work_pace) > 150 && n0(b.work_pace) < 1200 ? n0(b.work_pace) : 0,
       sport: String(b.sport || "").replace(/[^\w .&'-]/g, "").trim().slice(0, 30) || null, rpe: n0(b.rpe) >= 1 && n0(b.rpe) <= 10 ? n0(b.rpe) : null, venue: ["treadmill", "outside"].includes(b.venue) ? b.venue : null};
-    await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created) VALUES (?, ?, 'manual', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(x.id, user.id, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
+    // Dec 8: a run saved from the phone coach carries its own id (cid) and may be sent again from the phone's offline outbox.
+    // It's kept in ext_id (unique per member and source), so a second send returns the first workout instead of adding another.
+    const cid = /^[a-z0-9]{6,40}$/.test(String(b.cid || "")) ? String(b.cid) : null;
+    const ins = await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue, created) VALUES (?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
+      .bind(x.id, user.id, cid, x.date, x.type, x.name, x.mi, x.minutes, x.cal, x.avg_hr, x.work_pace, x.sport, x.rpe, x.venue, now()).run();
+    if (cid && !(ins.meta && ins.meta.changes)){
+      const had = await env.DB.prepare("SELECT id, source, date, type, name, mi, minutes, cal, avg_hr, work_pace, sport, rpe, venue FROM activities WHERE user_id = ? AND source = 'manual' AND ext_id = ?").bind(user.id, cid).first();
+      if (had) return {activity: had};
+    }
     if (x.type === "run") ctx.waitUntil(afterNewActivities(env, user.id, [x.id], "manual").catch(e => console.log("manual review", e && e.stack || e)));
     // PostHog (off until POSTHOG_KEY): the type only, hand-logged workouts only, never Strava or Garmin (api/growth_tools.mjs)
     if (ctx && !/@example\.com$/.test(user.email || "")) ctx.waitUntil(track(env, "workout_logged", user.id, {type: x.type, source: "manual"}));
@@ -3348,7 +3360,7 @@ async function route(req, env, path, ctx){
       "SELECT u.id, u.name, u.email, u.created, u.no_mail, u.src, u.first_plan_at, " + seenCol + " AS seen_at, p.data AS profile, " +
       "(SELECT name FROM users r WHERE r.id = u.ref) AS ref_name, (SELECT COUNT(*) FROM users c WHERE c.ref = u.id AND " + REAL("c.") + ") AS invited, " +
       "(SELECT v.status FROM plan_reviews v WHERE v.user_id = u.id) AS review, (SELECT v.note FROM plan_reviews v WHERE v.user_id = u.id) AS review_note, " +
-      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act, " +
+      "(SELECT MAX(created) FROM sessions x WHERE x.user_id = u.id) AS last_login, (SELECT MAX(date) FROM food f WHERE f.user_id = u.id) AS last_food, (SELECT MAX(date) FROM activities a WHERE a.user_id = u.id) AS last_act, (SELECT MAX(date) FROM lift_logs l WHERE l.user_id = u.id) AS last_lift, " +
       "(SELECT COUNT(DISTINCT date) FROM food f WHERE f.user_id = u.id) AS food_days, (SELECT COUNT(*) FROM checkins k WHERE k.user_id = u.id) AS checkins, (SELECT MAX(date) FROM checkins k WHERE k.user_id = u.id) AS last_checkin, " +
       "(SELECT MAX(sent_at) FROM lifecycle_mail m WHERE m.user_id = u.id AND m.ok = 1) AS last_mail " +
       "FROM users u LEFT JOIN profiles p ON p.user_id = u.id WHERE " + REAL("u.") + " ORDER BY u.created DESC").all();
@@ -3380,7 +3392,7 @@ async function route(req, env, path, ctx){
         trained: !!(t && t.days), first_workout: t ? t.first : null, workouts_7d: t ? t.days_7d : 0, workouts_total: t ? t.days : 0, last_workout: t ? t.last : null,
         // last_seen: a UTC time (the app last saw them, or their last log-in); last_day: their last logged meal or workout day
         last_seen: [r.seen_at, r.last_login].filter(Boolean).sort().pop() || null,
-        last_day: [r.last_food, r.last_act].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
+        last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
   }
   if (M === "DELETE" && path === "/api/account"){
     const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
