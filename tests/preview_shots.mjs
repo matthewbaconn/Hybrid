@@ -141,6 +141,16 @@ const SCENES = {
       await ctx.close();
     }
   },
+  // Strava full (Dec 8): all spots taken, the member is not linked and not waiting. Connections shows "Strava is full right now"
+  // and a Join waitlist button; tapping it puts them on the list (mocked #1) without a trip to Strava. Then the Today card.
+  async stravafull(view){
+    const {p, ctx} = await page(view, {...me(REST), strava_full: true}, {"hy-nask": String(Date.now())});
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev\/api\/strava\/start/, r => r.fulfill({json: {waitlist: {position: 1, open: false}}}));
+    await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+    await show(p, ".icard"); await shot(p, "strava-full-" + view);
+    await click(p, '[data-act=stconnect]'); await p.waitForTimeout(900); await shot(p, "strava-full-joined-" + view);
+    await ctx.close();
+  },
   // Workout recap (Dec 7 redesign): the screen the after-workout notification opens, for a strength session and a run, in
   // Light and Dark, at the top and scrolled to the bottom (Done and Back to my week). A Garmin workout with its coach's note.
   async recap(view){

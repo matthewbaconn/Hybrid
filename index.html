@@ -2584,7 +2584,7 @@ function loadAccount(j){
   (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x)); foodReady = true;
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
-  acts = j.activities || []; strava = j.strava || strava; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
+  acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
@@ -2605,7 +2605,14 @@ let acts = S.acts || [];                    // [{id, source, date, type, name, m
 let stravaWait = null;   // Dec 6: {position, open} while this member is on the Strava waitlist
 const stvWaiting = () => !!(stravaWait && !stravaWait.open);
 const stvWaitLine = () => '<b>On the Strava waitlist · #' + stravaWait.position + '</b> Strava is full right now. You\'re in line automatically: we\'ll notify you when a spot opens, and one tap connects you.';
-const stvOpenLine = () => stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
+const stvOpenLine = () => stvFull() ? '<b>Strava is full right now.</b> Strava lets Mileset connect 10 athletes. Join the waitlist and we\'ll notify you when a spot opens. ' : stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
+/* Strava full (Dec 8, Matthew: "Is the waiting list showing for people that can't connect Strava?"): when all spots are taken
+   the button joins the waitlist in one tap, instead of sending the member through Strava's sign-in to find out. */
+const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
+const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
+function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
+  if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
+  location.href = j.url; }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
@@ -2832,7 +2839,7 @@ function workoutCard(){
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
   if (mode === "account" && strava.available && !strava.connected)
-    h += stvWaiting() ? '<div class="stv"><p class="sub">' + stvWaitLine() + '</p></div>' : '<div class="stv"><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">' + stvOpenLine() + 'Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
+    h += stvWaiting() ? '<div class="stv"><p class="sub">' + stvWaitLine() + '</p></div>' : '<div class="stv">' + stvBtn() + '<p class="sub">' + stvOpenLine() + 'Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
   else if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync">Sync Strava now</button>';
   else if (mode !== "account") h += '<p class="fnote">' + (mode === "sample" ? 'Create an account to connect Strava.' : 'Log workouts by hand here.') + '</p>';
   return h + '</section>';
@@ -2960,7 +2967,7 @@ function renderActivities(){
     other: main === "run" ? "Rides, swims, walks and other sports show up here." : main ? "Runs, walks and other sports show up here." : "Walks, rides, runs, classes and your other sports show up here."};
   if (!list.length) h += '<section class="card"><p class="sub">' + (all.length ? EMPTY[actFilter] || 'Nothing here for this filter.' :
     mode === "account" && strava.available && !strava.connected && stvWaiting() ? stvWaitLine() + '</p><p class="sub">You can also log workouts by hand on the Today tab.' :
-    mode === "account" && strava.available && !strava.connected ? stvOpenLine() + 'Connect Strava and your ' + ({run: 'runs', bike: 'rides'}[main] || 'workouts') + ' show up here' + (main === "run" || main === "bike" ? ' with a map of your route' : '') + '. Garmin, COROS and Apple Watch work through Strava too.</p><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">You can also log workouts by hand on the Today tab.' :
+    mode === "account" && strava.available && !strava.connected ? stvOpenLine() + 'Connect Strava and your ' + ({run: 'runs', bike: 'rides'}[main] || 'workouts') + ' show up here' + (main === "run" || main === "bike" ? ' with a map of your route' : '') + '. Garmin, COROS and Apple Watch work through Strava too.</p>' + stvBtn() + '<p class="sub">You can also log workouts by hand on the Today tab.' :
     'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
   else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
       h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? uD(rm, 2) : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
@@ -3512,7 +3519,7 @@ function waitForReview(id){
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
 async function refreshMe(){
-  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
+  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
     if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender();
     if (onb && onb.i === 0) onbRefresh(); } catch(e){}
@@ -3522,7 +3529,7 @@ async function stravaSync(quiet){
   syncing = true;
   try {
     const j = await api("POST", "/api/strava/sync"), me2 = await api("GET", "/api/me");
-    const before = JSON.stringify([acts, reviews]); acts = me2.activities || []; if (obMine().length) obApply(); strava = me2.strava || strava; stravaWait = me2.strava_wait || null; reviews = me2.reviews || reviews; notes = me2.notes || notes;
+    const before = JSON.stringify([acts, reviews]); acts = me2.activities || []; if (obMine().length) obApply(); strava = {...(me2.strava || strava), full: !!me2.strava_full}; stravaWait = me2.strava_wait || null; reviews = me2.reviews || reviews; notes = me2.notes || notes;
     if (JSON.stringify([acts, reviews]) !== before || !quiet) safeRender();
     if (j.fresh) setTimeout(actPop, 400);   // a workout that just synced gets its after-workout sheet
     if (j.fresh && coachOn) waitForReview(null);
@@ -3564,7 +3571,7 @@ function stravaReturn(){
   if (msg) setTimeout(() => toast(msg, null, q === "limit" ? 9000 : 0), 300);
   // the "a spot just opened" notification: the tap on it starts the Strava sign-in (Strava still asks the member to approve)
   if (q === "spot"){
-    if (stravaWait && stravaWait.open && !strava.connected) setTimeout(() => { api("POST", "/api/strava/start").then(j => { location.href = j.url; }).catch(e => toast(e.message)); }, 300);
+    if (stravaWait && stravaWait.open && !strava.connected) setTimeout(() => stvStart(), 300);
     else if (stravaWait) setTimeout(() => toast("That spot was taken. You're still on the Strava waitlist (#" + stravaWait.position + ") and we'll notify you when the next one opens."), 300);
   }
   if (q === "connected") setTimeout(() => autoSync(), 300);
@@ -6698,7 +6705,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "207";
+const APP_VERSION = "213";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6813,7 +6820,7 @@ function healthHtml(){
   const card = (x, sub, right, extra, act) => '<div class="icard"' + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><div class="icard-r">' + appTile(x) + '<div><b>' + esc(x.id === "garmin" ? "Garmin Connect" : x.name) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + right + '</div>' + (extra ? '<div class="icx">' + extra + '</div>' : '') + '</div>';
   const st = strava.connected
     ? card(A("strava"), strava.name ? "Linked as " + esc(strava.name) : "Workouts, routes and heart rate sync on their own", pill("Linked", "on"), '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>')
-    : card(A("strava"), stvWaiting() ? stvWaitLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available && !stvWaiting() ? '<button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button>' : '');
+    : card(A("strava"), stvWaiting() ? stvWaitLine() : stvFull() ? stvOpenLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available && !stvWaiting() ? '' + stvBtn() + '' : '');
   const ah = healthLink && healthLink.on;
   const direct = st +
     (garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
@@ -6919,7 +6926,8 @@ function healthSteps(){
   if (!strava.available) w += head("", "off", "Strava is unavailable right now", "Try again later.");
   else if (!strava.connected && stvWaiting()) w += head("", "off", "Strava is full right now", "") + '<p class="sub">' + stvWaitLine() + '</p>';
   else if (!strava.connected) w += head("", "off", "Not connected yet", "Two steps, about 20 seconds.") +
-    '<ol class="hsteps">' + step("strava", "Connect Strava", "Sign in and tap Authorize. You come straight back here.", btn(true, "stconnect", "Connect Strava")) + '</ol>';
+    '<ol class="hsteps">' + (stvFull() ? step("strava", "Strava is full right now", "Strava lets Mileset connect 10 athletes. Join the waitlist and we'll notify you when a spot opens.", btn(true, "stconnect", "Join the waitlist"))
+      : step("strava", "Connect Strava", "Sign in and tap Authorize. You come straight back here.", btn(true, "stconnect", "Connect Strava"))) + '</ol>';
   else if (seen) w += head("on", "live", "Apple Health connected", "Last synced " + agoText(strava.apple_seen) + ". New Apple Watch workouts come in on their own.", '<button class="linkbtn" type="button" data-act="ahwsync">Sync now</button>');
   else w += head("", "wait", "Waiting for an Apple Watch workout", "Turn on Strava's Health sync below. This updates once one arrives.", '<button class="linkbtn" type="button" data-act="ahwcheck">Check now</button>') +
     '<ol class="hsteps">' + step("strava", "Open Strava's settings", "In the Strava app, tap You, then the gear.", appleCrumbs(["Strava app", "Settings", "Applications, Services, and Devices", "Health"])) +
@@ -7367,7 +7375,8 @@ function onbAct(act, a){
     const go_ = () => {
       if (id === "apple"){ const el = $("#onb"); if (el) el.hidden = true; go("set-health");
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
-      const ep = id === "strava" ? "/api/strava/start" : id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
+      if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
+      const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
       api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
     };
     Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
@@ -8242,7 +8251,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("DELETE", "/api/activity/" + gone.id).catch(e => { acts.splice(i, 0, gone); render(); toast(e.message); });
     return;
   }
-  if (act === "stconnect"){ try { if (scr === "set-health") localStorage.setItem("hy-ah-back", String(Date.now())); } catch(e){} a.disabled = true; api("POST", "/api/strava/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "stconnect"){ try { if (scr === "set-health") localStorage.setItem("hy-ah-back", String(Date.now())); } catch(e){} a.disabled = true; stvStart(() => { a.disabled = false; }); return; }
   if (act === "stsync"){ toast("Syncing Strava…"); stravaSync(false); return; }
   if (act === "stdisc"){
     if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to disconnect"; return; }
