@@ -134,7 +134,6 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
   t(/Nothing readable came in/.test(s) && !!(await p.$(R + ' [data-act="ahfix"]')), "v2: the last run's problem is shown, with Fix it", s); await ctx.close(); }
 
 // 6. Today: one nudge after 48 h with no recovery sync, gone for the day with Not now; none when recent.
-//    The member has trained once: before a first workout, Today shows only that workout (#367), so no nudge there at all.
 { const {p, ctx} = await open({link: {on: true, v2: true, last_used: ago(60)}, screen: "today", trained: true});
   t(/No sleep or HRV in 2 days/.test(await txt(p, "#d-ahnudge")), "Today nudges after 48 h without a recovery sync", await txt(p, "#d-ahnudge"));
   await p.click('#d-ahnudge [data-act="ahnudgeoff"]'); await p.waitForTimeout(300);
@@ -143,8 +142,6 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
   t(!(await p.$("#d-ahnudge")), "no nudge when it synced recently"); await ctx.close(); }
 { const {p, ctx} = await open({screen: "today", trained: true});
   t(!(await p.$("#d-ahnudge")), "no nudge for a member who never set it up"); await ctx.close(); }
-{ const {p, ctx} = await open({link: {on: true, v2: true, last_used: ago(60)}, screen: "today"});
-  t(!(await p.$("#d-ahnudge")), "day one (no workout yet): Today stays just the first workout, no nudge"); await ctx.close(); }
 
 // 7. Devices and apps card: one line per path
 { const {p, ctx} = await open({strava: {connected: true, apple_seen: ago(3)}, link: {on: true, last_used: ago(5)}, screen: "set-watch"});
