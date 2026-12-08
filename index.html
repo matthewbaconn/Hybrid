@@ -1041,7 +1041,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .wn{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.wn svg{width:20px;height:20px;color:var(--accent-2);margin-top:2px}.wn b{display:block}.wn p{margin:3px 0 0;font-size:14px;color:var(--muted);line-height:1.45}.wn .linkbtn{padding:6px 0 0;font-size:14px}
 #wnpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:45;padding:11px 18px;border-radius:999px;border:1px solid var(--accent-2);background:#1b1d26;color:var(--ink);font:700 14px/1 var(--f-body);box-shadow:0 10px 26px rgba(0,0,0,.55)}
 .chgl{margin:12px 0 6px;font:700 12px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.venue{margin:10px 0}.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{padding:8px 14px;background:transparent;border:0;color:var(--muted);font:600 14px/1 inherit}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.venue{margin:10px 0}.belt{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}.belt-l{list-style:none;margin:0;padding:0}.belt-l li{display:grid;grid-template-columns:minmax(0,1fr) auto 48px;gap:12px;align-items:baseline;padding:11px 14px;border-top:1px solid var(--line);font-size:14px;line-height:1.35;color:var(--ink)}.belt-l li:first-child{border-top:0}.belt-l li.belt-hd{padding:11px 14px 7px;font:600 11px/1 var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}.belt-l li.belt-hd b,.belt-l li.belt-hd em{font:inherit;color:inherit}.belt-l b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.belt-l em{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}.belt-l em.up{color:var(--accent-2);font-weight:600}.belt-n{margin:0;padding:10px 14px 11px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.4;color:var(--muted)}.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{padding:8px 14px;background:transparent;border:0;color:var(--muted);font:600 14px/1 inherit}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
 .rpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
 .rpe button{min-height:38px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px/1 inherit;font-variant-numeric:tabular-nums}
 .rpe button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -4754,10 +4754,26 @@ function estTime(s){
   return s.mi * avg;
 }
 function venueHtml(s, key){
-  const v = s.venue || "outside", P = plan.P, ks = [...new Set((s.steps || []).map(st => st[2]).filter(k => k && P[k] != null))];
-  const sp = k => Array.isArray(P[k]) ? uSn(HP.mph(Math.max(P[k][0], P[k][1]))) + "–" + uSn(HP.mph(Math.min(P[k][0], P[k][1]))) : String(uSn(HP.mph(P[k])));
+  const v = s.venue || "outside";
   return '<div class="venue"><div class="seg" role="group" aria-label="Where are you running this">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([k, l]) => '<button type="button" data-act="venue" data-key="' + key + '" data-v="' + k + '" aria-pressed="' + (v === k) + '">' + l + '</button>').join("") + '</div>' +
-    (v === "treadmill" ? '<p class="sub">Set a 1% incline. Speeds: ' + ks.map(k => (HP.PNAME[k] || k) + ' ' + sp(k) + ' ' + uSU()).join(" · ") + '.' + (garmin.connected ? ' Your watch gets one workout, labeled Treadmill.' : '') + '</p>' : '') + '</div>';
+    (v === "treadmill" ? tmCard(s) : '') + '</div>';
+}
+/* Treadmill card (Dec 8): belt speed and incline for each step, in the member's units. 1% stands in for the wind outside;
+   hill sprints go to 6% at about threshold speed. Speeds follow the same paces as the steps, workout nudges included. */
+function tmRows(s){
+  const P = plan.P, offs = fb().offs || {}, sp = x => uSn(HP.mph(x));
+  return (s.steps || []).map(([text, , k, plus]) => {
+    const t = String(text), hill = !k && /hill/i.test(t), stride = !k && /stride/i.test(t);
+    const speed = k === "E" || k === "L" ? sp(P[k][1]) + "–" + sp(P[k][0]) : k && P[k] != null ? String(sp(P[k] + (offs[k] || 0) + (plus || 0)))
+      : hill ? String(sp(P.T)) : stride ? String(sp(P.R)) : "";
+    return {t: hill ? t.replace(/,?\s*walk back down/i, ", walk 45 s between") : t, speed, inc: hill ? 6 : 1};
+  });
+}
+function tmCard(s){
+  const rows = tmRows(s);
+  return '<div class="belt"><ol class="belt-l"><li class="belt-hd" aria-hidden="true"><span>Step</span><b>' + uSU() + '</b><em>Incline</em></li>' +
+    rows.map(r => '<li><span>' + escU(r.t) + '</span><b>' + (r.speed || '–') + '</b><em' + (r.inc > 1 ? ' class="up"' : '') + '>' + r.inc + '%</em></li>').join("") + '</ol>' +
+    '<p class="belt-n">1% incline makes up for no wind.' + (garmin.connected ? ' Your watch gets one workout, labeled Treadmill.' : '') + '</p></div>';
 }
 /* A session of the member's own sport (CrossFit, Orangetheory, Pilates…; HP.ownSport): the class is theirs, so the app doesn't call it a
    Circuit, doesn't promise it's easy and doesn't offer the voice coach (it has no steps to call). Dec 6 journey sweep. */
@@ -6675,7 +6691,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "206";
+const APP_VERSION = "210";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6962,8 +6978,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08";
+const NEW_ID = "2026-12-08.3";
 const NEWS = [
+  ["run", "Treadmill speeds and incline", "On a run day, tap Treadmill under the workout: each step shows the belt speed and incline to set.", "session", null, "2026-12-08.3"],
   ["heart", "Apple Watch runs through Strava", "Settings, Devices and apps, Apple Health: connect Strava, then turn on Health in Strava's settings. Your Apple Watch workouts come in on their own, and the screen shows when each part last synced.", "set-health", null, "2026-12-08"],
   ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
   ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
