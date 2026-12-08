@@ -8,6 +8,10 @@ main (app version 149: index.html, plan.js, api/worker.js, home/, hq/). Update i
 ships or goes away. Vesper's daily feature scout (vesper-relay `vesper/featurescout.py`) and the product lead's gap
 scan read this file and the scout-have block at the bottom, and never pitch what's listed.
 
+**Focus (Matthew, Dec 7, 2026):** Mileset is mainly hybrid training and nutrition/food tracking. Pitch first and build what
+makes one of those better, simpler or easier to start; everything listed outside them stays, but isn't grown or put up front.
+Good ideas outside the two can still go to him, labelled "Outside focus" and listed after the rest; never built without his yes.
+
 **In short: 113 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
@@ -112,6 +116,7 @@ first workout (below).
 - Manual entry and barcode scan (Open Food Facts).
 - Meal prep and grocery list: 2 AI preps a week sized to your targets, for your eating style.
 - More menu shortcuts (Dec 4): Food log and calorie targets (the Fuel screen), Meal prep and grocery list, and the HYROX calculator (opens milesetapp.com/hyrox-pace-calculator in a new tab). None of them is part of the first run.
+- Food tab (Dec 6, `food` in the bottom bar): one place for everything food. A 7-day strip (tap a day to see its meals, each bar is how much of that day's target was eaten), calories left as a ring with protein, carbs and fat bars, what training adds to that day's target ("Long run day · +480 cal", from the plan's planned burn until a workout is logged), the day's meals by Breakfast, Lunch, Dinner and Snacks with remove, one Add food button (a sheet with photo, describe, scan a barcode, recent foods, or type the numbers; photo and describe are hidden when the AI coach is off), a 7-day average of calories and protein against the targets, and Plan ahead rows to Meal prep, Grocery list and Race fueling. It reads the same food log, targets and plan as the Fuel screen and adds no AI calls, endpoints or data. The bar is Plan, Food, Today (dead centre), Progress, Activities; More is the ••• button next to the settings gear in the header (bare icons, a dot under it while More is open).
 - Race fueling and hydration plan (carbs, fluid and sodium per hour, gels and bottles).
 - Sweat test.
 - Weigh-ins with a 7-day average, body weight chart, calories over the last 7 days, 14-day calorie check.
