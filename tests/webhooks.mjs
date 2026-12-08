@@ -87,6 +87,10 @@ const SUBTESTS = [
   ["apple_health.mjs", "Apple Health screen test failed", false, [8199], 45],
   // Dec 7: changing screens while the window resizes must not put an aborted-animation error in the console.
   ["nav_transition.mjs", "screen-change animation test failed", false, [8197], 10],
+  // Dec 8: every member notification opens its own place in the app (links, the service worker's iOS hand-off, the app's routing).
+  ["notif_links.mjs", "notification links test failed", false, [8345], 30],
+  // Dec 8: swiping back from the left edge shows the screen you came from underneath, stays smooth, lands at your old scroll.
+  ["swipe_back.mjs", "swipe-back test failed", false, [8343], 30],
   // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
   ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
 ].map(([file, error, inApi, ports, secs, env]) => ({file, error, inApi, ports, secs, env}));
