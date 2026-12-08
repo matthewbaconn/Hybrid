@@ -53,7 +53,7 @@ async function aiAlert(env, a){
   const body = usd(a.spent) + " of " + usd(a.cap) + " used today (UTC). " + (a.kind === "cap" ? "New AI calls are refused until midnight UTC." : "AI calls stop at the cap.") +
     " Pause a feature with AI_PAUSE (coach, food, mail or all).";
   const own = await ownerId(env).catch(() => null);
-  if (own) await pushTo(env, own, {title, body, tag: "ai-spend"}).catch(() => {});
+  if (own) await pushTo(env, own, {title, body, tag: ownTag("ai-spend")}).catch(() => {});
   if (env.RESEND_API_KEY) await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: title, text: body}).catch(() => {});
 }
 
@@ -1250,7 +1250,7 @@ function askContext(U, L){
     const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (!dy) continue;
     const m = HP.dayMatches(plan, U.acts, d) || {};
     cal.push({date: d, weekday: HP.DAYF[HP.dow(d)], ...(k === 0 ? {when: "today"} : k === 1 ? {when: "tomorrow"} : k === -1 ? {when: "yesterday"} : {}),
-      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(m[i] ? {logged: true} : {})}))});
+      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = HP.readiness(U.checkins[today], sig), c = U.checkins[today];
   let fuel = null; try { const f = HP.fuel(plan, U.weights, U.acts, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
@@ -1438,7 +1438,7 @@ async function wakeUp(env, userId, date){
     if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
     // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
     const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: HU.text(sessionsText(U, L.date, fbk), st.units_pref), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId});
-    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
+    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date, url: "./#recovery"});   // the watch already sent the numbers: no "check in" ask
     await once(env, userId, "morning", L.date);   // no second morning reminder
   }
 }
@@ -1455,9 +1455,14 @@ async function stressCheck(env, userId, date, today){
   const n = HP.stressNudge(today, usual, level); if (!n) return;
   if (!(await once(env, userId, "stress", L.date))) return;
   await logEvent(env, "stress_nudge", true, n.kind);
-  await pushTo(env, userId, {title: n.title, body: n.body, tag: "stress-" + L.date});
+  await pushTo(env, userId, {title: n.title, body: n.body, tag: "stress-" + L.date, url: "./#recovery"});
 }
 /* ---------- push notifications ---------- */
+/* Matthew's own alerts (Dec 8: "two signups over night and heard nothing from mileset at all"): each one gets its own tag.
+   A notification with the same tag as one still on the phone replaces it without a sound or banner, and the push service
+   collapses pushes that share a topic (made from the tag), so with one fixed "signup" tag every sign-up after the first
+   unread one arrived silently. */
+const ownTag = kind => kind + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 async function pushTo(env, userId, msg){
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return 0;
   const subs = (await env.DB.prepare("SELECT * FROM push_subs WHERE user_id = ?").bind(userId).all()).results;
@@ -1653,17 +1658,17 @@ async function cron(env, ctx){
           // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
           const landed = HP.sleepLanded(u.dev, L.date);
           const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);
-          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + todayS + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
-            : watch ? {title: "Good morning", body: "Today: " + todayS + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date}
-            : {title: "Morning check-in · 20 seconds", body: "Today: " + todayS + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date}); }
+          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + todayS + ". Your readiness and sleep are in.", tag: "morning-" + L.date, url: "./#recovery"}
+            : watch ? {title: "Good morning", body: "Today: " + todayS + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date, url: "./#checkin"}
+            : {title: "Morning check-in · 20 seconds", body: "Today: " + todayS + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date, url: "./#checkin"}); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
-          await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + HU.text(sessionsText(u, tm, fbk), st.units_pref) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date}); }
+          await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + HU.text(sessionsText(u, tm, fbk), st.units_pref) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date, url: "./#recovery"}); }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
-        const u = await U(); if (u && !HP.preStart(u.plan, L.date)) await pushTo(env, id, weeklySummary(u, L.date, st.units_pref));
+        const u = await U(); if (u && !HP.preStart(u.plan, L.date)) await pushTo(env, id, {...weeklySummary(u, L.date, st.units_pref), url: "./#training"});
       }
     } catch(e){ console.log("cron user", id, e && e.stack || e); await logEvent(env, "cron_user", false, errName(e)); }
   }
@@ -1674,7 +1679,7 @@ async function cron(env, ctx){
 async function tellOwnerSignup(env, name, email){
   const own = await ownerId(env), total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
   const who = (name ? name + " · " : "") + email;
-  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: "signup", url: "./#members"}).catch(() => {});
+  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: ownTag("signup"), url: "./#members"}).catch(() => {});
   if (env.RESEND_API_KEY){
     const esc2 = x => String(x).replace(/[<>&"]/g, "");
     const r = await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: "New sign-up: " + (name || email),
@@ -1830,7 +1835,7 @@ async function firstWorkoutNudges(env){
     }
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO lifecycle_mail (user_id, kind, sent_at) VALUES (?, 'first_workout', ?)").bind(u.id, now()).run();
     if (!claim.meta.changes) continue;   // already sent once
-    const ok = push ? (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout"})) > 0
+    const ok = push ? (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout", url: "./#today"})) > 0
       : await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
     await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = 'first_workout'").bind(ok ? 1 : 0, u.id).run();
     await logEvent(env, "first_workout", ok, push ? "push" : "mail");
@@ -2644,7 +2649,7 @@ async function route(req, env, path, ctx){
     // the hourly smoke test files its own report: log it apart so member reports stand out (tools/signals.py, Nov 17)
     await logEvent(env, text.startsWith("Nightly test report.") ? "report_test" : "report", true, who ? "signed in" : "not signed in");
     const own = await ownerId(env);
-    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: "report"}).catch(() => {}));
+    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: ownTag("report")}).catch(() => {}));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/apply"){
@@ -2667,7 +2672,7 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO ambassador_apps (id, name, email, instagram, sport, about, src, created, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, name, email, ig, sport, aboutC, src, now()).run();
     await logEvent(env, "amb_apply", true);
     const own = await ownerId(env);
-    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: "amb"}).catch(() => {}));
+    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: ownTag("amb")}).catch(() => {}));
     if (env.RESEND_API_KEY && ctx){
       const text = "New ambassador application\n\nName: " + name + "\nEmail: " + email + "\nInstagram: " + (ig ? "@" + ig : "(none)") + "\nSport: " + sport + (src ? "\nFrom: " + src : "") + "\n\n" + aboutC + "\n\nReply to this email to answer them.";
       ctx.waitUntil(sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], reply_to: email, subject: "New ambassador application: " + name.replace(/[\r\n]/g, " "), text}).then(r => logEvent(env, "amb_apply_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net")).catch(() => {}));
@@ -3040,7 +3045,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/push/test"){
     await limit(env, "push:" + user.id);
-    const n = await pushTo(env, user.id, {title: "Notifications are on", body: "You'll get your morning check-in, run summaries, a Monday recap and a bedtime reminder.", tag: "test"});
+    const n = await pushTo(env, user.id, {title: "Notifications are on", body: "You'll get your morning check-in, run summaries, a Monday recap and a bedtime reminder.", tag: "test", url: "./#go=set-notif"});
     return {sent: n};
   }
   if (M === "POST" && path === "/api/review/feel"){

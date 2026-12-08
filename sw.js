@@ -33,7 +33,8 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || "./#today", self.location.href).href;
   e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(list => {
-    for (const c of list){ if ("focus" in c){ c.navigate && c.navigate(url).catch(() => {}); return c.focus(); } }
+    // the open app moves to the link; where the phone can't do that (iOS), the app is told the link and opens it itself
+    for (const c of list){ if ("focus" in c){ const tell = () => c.postMessage({hy: "open", url}); if (c.navigate) c.navigate(url).then(w => { if (!w) tell(); }, tell); else tell(); return c.focus(); } }
     return self.clients.openWindow(url);
   }));
 });
