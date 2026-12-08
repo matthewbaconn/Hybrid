@@ -351,6 +351,215 @@ const keepMiOf = p => p && p.goal === "everyday" && p.cardio === "run" && +p.kee
    (p.otherSport, plain text, 30 characters), on the cardio days, with lifting and rest planned around it. */
 const ownSport = p => p && p.goal === "everyday" && p.cardio === "own" ? String(p.otherSport || "").replace(/[<>"`\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 30) : "";
 const cardioPins = p => Array.isArray(p.cardioDays) ? [...new Set(p.cardioDays.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b) : [];
+/* Drills for your sport (Dec 7, 2026; Matthew: "the soccer players and anything else should get like drills or stuff in their plan, im
+   not the biggest soccer fan so dont base everything off of that but just in general"). The sport an own-sport member typed
+   (ownSport) maps to a family by keyword (sportFamily). Each family gives three things, all inside the week the plan already has:
+   1. practice days: a short warm-up, "Your <sport> practice or game", and an optional 10-15 min block of simple solo drills that
+      changes with the phase (Foundation, Build, Push); lighter weeks drop the extra block
+   2. one sport-support session a week (speed & agility, rounds, climber's strength...), in place of the last of their sport sessions:
+      same day, same minutes. Only when the week has 2 or more sport sessions, so nobody loses their only one
+   3. lift days tilted toward the sport: one or two exercises swapped for ones in EX_GROUPS (so the swap sheet still offers
+      alternatives), with a line in the why
+   Conservative by design: full recovery between sprints, no max sprints or deep jumps for beginners (p.fitLevel "new" or
+   liftExp "New"), no fingerboard for climbers. Unknown sports get a general athletic version. Members' check-offs are keyed by day
+   and slot, and every session stays on the day and slot it had, so existing plans keep their shape (PLAN_V unchanged). */
+const SPORT_FAM = [
+  ["field", /\b(soccer|futsal|football|footy|rugby|lacrosse|field hockey|hurling|camogie|gaelic|gaa|ultimate|frisbee|aussie rules|afl|australian rules)\b/],
+  ["court", /\b(basketball|bball|hoops|tennis|pickleball|padel|volleyball|badminton|squash|racquetball|racketball|table tennis|ping pong|netball|handball|dodgeball)\b/],
+  ["ice", /\b(ice hockey|hockey|ringette|bandy)\b/],
+  ["combat", /\b(boxing|boxer|mma|bjj|jiu ?-?jitsu|ju ?-?jitsu|jujitsu|wrestling|wrestler|judo|karate|muay thai|kick ?boxing|taekwondo|tae kwon do|krav maga|grappling|sambo|martial arts?|kung fu|capoeira|sparring)\b/],
+  ["climb", /\b(climb|climbing|climber|bouldering|boulder)\b/],
+  ["func", /\b(crossfit|cross fit|f45|orangetheory|orange theory|otf|boot ?camp|hiit|barry'?s|functional fitness|kettlebells?|group fitness|body ?pump|les mills)\b/],
+  ["mind", /\b(yoga|pilates|reformer|barre|tai chi|stretching|mobility)\b/],
+  ["dance", /\b(dance|dancing|dancer|zumba|ballet|hip ?hop|salsa|ballroom|cheer|cheerleading|tango|bachata)\b/],
+  ["snow", /\b(ski|skis|skiing|snowboard|snowboarding|skate|skating|skater|rollerblading|inline skating)\b/],
+  ["paddle", /\b(rowing|row|rower|crew|kayak|kayaking|canoe|canoeing|paddle|paddling|paddleboard|paddleboarding|sup|dragon ?boat|surf|surfing)\b/],
+  ["golf", /\b(golf|golfing|disc golf)\b/],
+  ["hike", /\b(hike|hikes|hiking|ruck|rucking|backpacking|trek|trekking|mountaineering|walking)\b/]
+];
+const SPORT_FAMS = ["field", "court", "ice", "combat", "climb", "func", "mind", "dance", "snow", "paddle", "golf", "hike", "general"];
+const sportFamily = name => { const t = String(name || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " "); const f = SPORT_FAM.find(([, re]) => re.test(t)); return f ? f[0] : "general"; };
+const FOOT_RE = /\b(soccer|futsal)\b/, GRAPPLE_RE = /\b(bjj|jiu ?-?jitsu|ju ?-?jitsu|jujitsu|wrestling|wrestler|judo|grappling|sambo)\b/;
+/* practice-day text per family: [warm-up, practice label, [Base A, Base B], [Build A, Build B], [Push A, Push B], why] */
+const PRACTICE = {
+  field: ["Warm-up 10 min: easy jog, leg swings, skips, side shuffles and 3 build-ups", "practice or game",
+    [["Ball mastery: toe taps, sole rolls, inside-outside touches, 30 s each, both feet", "Ball skills: 5 min of the basic catch, pass or stick work for your sport, both sides"], "Wall passing: pass against a wall and control it, 50 with each foot or hand"],
+    [["First touch: pass against a wall, take it across your body with one touch, 3 × 3 min", "Catch on the move: pass to a wall, move, receive, 3 × 3 min"], "Change of direction: 4 cones 5 m apart, weave and cut at each, 6 goes, walk back"],
+    [["One-touch wall passes with both feet, 3 × 2 min, then 5 finishes at a target", "Game-speed skill work: 3 × 2 min of your main skill at full focus, 1 min rest"], "Reactive cuts: 6 × 10 m, change direction on a cue (a clap or a phone timer), walk back"],
+    "Your practice or game is the main event. A proper warm-up gets your legs ready to sprint and change direction, and the solo drills sharpen your touch on days you train alone."],
+  court: ["Warm-up 8–10 min: easy movement, leg swings, side shuffles, a few split steps and quick starts", "practice or game",
+    ["Footwork: a ladder or a line on the floor, quick in-and-outs and side steps, 4 × 30 s", "Skill reps: your basic touch on your own (form shooting close in, or hitting against a wall), 8 min, slow and clean"],
+    ["Split step and first step: 8 × split step, then 2 quick steps left or right, walk back", "Lateral shuffles: 6 × 5 m out and back, stay low, chest up"],
+    ["Reactive footwork: 8 × split step, go on a cue (a clap or a timer), recover to the middle", "Skill on tired legs: 30 s shuffles, then 1 min of skill reps, 4 rounds"],
+    "Your games and practices are the main event. Quick feet, a sharp split step and clean landings are what the drills build."],
+  ice: ["Warm-up off the ice 8–10 min: easy cardio, leg swings, hip openers, lateral lunges", "practice or game",
+    ["Stickhandling: a ball and your stick on a smooth floor, 4 × 1 min, eyes up", "Single-leg balance: 3 × 30 s each leg, knee bent like your skating stance"],
+    ["Skater hops: 3 × 6 each side, stick each landing", "Stickhandling through cones or shoes, 4 × 1 min"],
+    ["Quick hands: 6 × 20 s stickhandling as fast as you stay clean, 40 s rest", "Lateral bounds: 3 × 5 each side, push off strong, land soft"],
+    "Your ice time is the main event. Off the ice, balance and side-to-side power carry straight into your stride."],
+  combat: ["Warm-up 8–10 min: skipping rope or bouncing on your toes, arm circles, hip openers, light shadowboxing", "class or session",
+    ["Shadowboxing: 3 × 2 min, slow and sharp, jab and cross, back to guard every time", "Footwork: 3 × 2 min stepping in, out and to the sides, always in stance"],
+    ["Technique rounds: 3 × 3 min of jab-cross combinations, add a slip after each", "Footwork angles: 3 × 2 min, step off the line after every combination"],
+    ["Shadow rounds at pace: 4 × 3 min, 1 min rest, crisp, not wild", "Defense rounds: 3 × 2 min, slip, roll and counter"],
+    "Your classes are the main event. Solo technique rounds build clean habits that hold up when you're tired."],
+  grapple: ["Warm-up 8–10 min: easy cardio, neck and shoulder circles, hip escapes (shrimps), bridges", "class or rolling",
+    ["Solo movement: shrimps, bridges and technical stand-ups, 3 × 1 min each", "Sprawls and level changes: 3 × 8, controlled"],
+    ["Solo drill rounds: 4 × 2 min of shrimps, sit-outs and sprawls", "Grip: dead hang from a bar, 3 × 20–30 s"],
+    ["Flow rounds: 4 × 2 min of your solo movements at match pace, 1 min rest", "Hip escapes and stand-ups: 3 × 1 min, smooth and quick"],
+    "Your classes are the main event. Solo movement drills build clean habits that hold up when you're tired."],
+  climb: ["Warm-up 10 min: easy cardio, arm circles, band pull-aparts, then a few climbs well below your limit", "session",
+    ["Quiet feet: climb 4 easy routes or problems placing each foot without a sound", "Down-climbing: climb down 3 easy ones, slow and controlled"],
+    ["Route reading: look through each climb before you start, then climb it without stopping", "Easy laps: 3 × 3 min on easy terrain, stay relaxed"],
+    ["Work your project in pieces, rest 3 min between goes", "4 easy problems back to back, 4 rounds, rest 4 min"],
+    "Climbing is the main event. Quiet feet and easy volume build skill without overloading your fingers."],
+  func: ["Warm-up 5–10 min before class: easy row or bike, then hips, ankles and shoulders", "class or workout",
+    ["Movement quality: 3 × 5 slow air squats with a pause, 3 × 5 slow push-ups", "Mobility: ankles, hips and upper back, 2 min each"],
+    ["Skill practice at a light weight: 10 min on a lift or gymnastics move you want to clean up", "Mobility: ankles, hips and upper back, 2 min each"],
+    ["Pacing practice: 3 × 3 min at a pace you could hold for 20 min, 1 min rest", "Mobility: ankles, hips and upper back, 2 min each"],
+    "Your class is the main event. A real warm-up and a little skill work keep you moving well as the intensity climbs."],
+  mind: ["Arrive a few minutes early: 5 min of easy movement (cat-cow, hip circles, slow squats)", "class or session",
+    ["Breathing: 3 min of slow nasal breathing with a slow exhale", "Balance: single-leg stand, 3 × 30 s each side"],
+    ["Hold practice: 3 × 30 s of the pose or position you find toughest", "Balance with your eyes closed, 3 × 20 s each side"],
+    ["Flow: a 10 min sequence you know, smooth and continuous", "Core control: 3 × 8 slow dead bugs each side"],
+    "Your class is the main event. A short focus block builds the balance and control you use in it."],
+  dance: ["Warm-up 8–10 min: easy movement, ankle circles, calf raises, leg swings, a few small jumps", "class, rehearsal or session",
+    ["Ankles: 2 × 15 slow single-leg calf raises each side", "Balance: relevé or single-leg hold, 3 × 30 s each side"],
+    ["Turns and spotting: 5 min practising your turns slowly", "Landings: 3 × 5 small jumps, land soft and quiet"],
+    ["Stamina: dance your routine twice through at full energy, rest 2 min", "Jump and stick: 3 × 5, then 2 × 30 s quick feet"],
+    "Dancing is the main event. Strong ankles and soft landings keep your feet and knees happy as the hours add up."],
+  snow: ["Warm-up 8–10 min: easy movement, leg swings, hip circles, 10 bodyweight squats", "session",
+    ["Single-leg balance: 3 × 30 s each leg, knee soft", "Wall sit: 3 × 30 s"],
+    ["Skater hops: 3 × 6 each side, stick each landing", "Balance on a pillow or folded towel, 3 × 30 s each leg"],
+    ["Side-to-side hops over a line, 4 × 20 s, 40 s rest", "Wall sit: 3 × 45 s"],
+    "Your time out there is the main event. Leg stamina and balance let you stay sharp to the end of the day."],
+  paddle: ["Warm-up 8–10 min: easy paddling or rowing machine, arm circles, band pull-aparts, trunk rotations", "session",
+    ["Technique: 5 min of slow, full strokes, power from your legs and trunk", "Mobility: hips, upper back and hamstrings, 2 min each"],
+    ["Rate steps: 3 × 3 min, a little quicker each one, stay smooth", "Mobility: hips, upper back and hamstrings, 2 min each"],
+    ["Starts: 6 × 10 quick strokes from still, full rest", "Steady 10 min at the pace you would race"],
+    "Time on the water is the main event. Smooth technique and a strong trunk carry you further for the same effort."],
+  golf: ["Warm-up 8–10 min: arm circles, trunk turns, hip openers, then easy half swings", "round or range session",
+    ["Putting: 10 putts from 3 ft, then 10 from 6 ft", "Rotation: 2 × 8 open books each side"],
+    ["Short game: 10 chips to a target, then 10 pitches", "Balance: 3 × 30 s single-leg stand each side, in your golf posture"],
+    ["Pressure putts: make 5 in a row from 4 ft before you leave", "Rhythm: 10 slow-motion swings, hold the finish 3 s"],
+    "Golf is the main event. Turning freely and staying balanced through the swing is what the extra work builds."],
+  hike: ["Warm-up 5–10 min: easy walking, ankle circles, leg swings", "outing",
+    ["Step-ups on a stair: 2 × 10 each leg", "Ankles: 2 × 15 calf raises, slow on the way down"],
+    ["Stairs: 10 min up and down steadily, a light pack if you like", "Slow step-downs: 3 × 8 each leg"],
+    ["Stairs with your pack: 15 min steady", "Slow step-downs: 3 × 10 each leg"],
+    "Time on your feet is the main event. Strong calves and slow step-downs make the downhills easier on your knees."],
+  general: ["Warm-up 5–10 min: easy movement, then a few stretches for what you'll use most", "session, whatever the class or workout is",
+    ["Balance: single-leg stand, 3 × 30 s each side", "Mobility: hips, ankles and upper back, 2 min each"],
+    ["Quick feet: 4 × 20 s side to side, 40 s rest", "Core: 3 × 30 s side plank each side"],
+    ["Skill practice: 10 min on the part of your sport you want to get better at", "Quick feet: 4 × 20 s side to side, 40 s rest"],
+    "Doing what you enjoy keeps you consistent. Your lifting and rest days are planned around it."]
+};
+const famKey = (fam, sport) => fam === "combat" && GRAPPLE_RE.test(String(sport).toLowerCase()) ? "grapple" : fam;
+function practiceSteps(fam, sport, ph, light, newbie, k){
+  const P = PRACTICE[famKey(fam, sport)] || PRACTICE.general, sp = sport ? sport : "own";
+  const set = P[ph === "Peak" ? 4 : ph === "Build" ? 3 : 2], pick = d => Array.isArray(d) ? d[fam === "field" && FOOT_RE.test(String(sport).toLowerCase()) ? 0 : 1] : d;
+  const JUMPY = /Skater hops|Lateral bounds|Side-to-side hops|Jump and stick/;   // beginners get the other drill (or a Foundation one)
+  let drill = pick(set[k % 2]); if (newbie && JUMPY.test(drill)){ drill = pick(set[(k + 1) % 2]); if (JUMPY.test(drill)) drill = pick(P[2][k % 2]); }
+  const steps = [P[0], "Your " + sp + " " + P[1]];
+  if (light) steps.push("Lighter week: an easier session or a shorter one, and skip the extra drills");
+  else steps.push("Optional, " + (newbie ? "10 min" : "10–15 min") + " on your own: " + drill, "Go by feel. Keep at least one session a week a little easier");
+  return {steps, why: P[5]};
+}
+/* the weekly sport-support session: [title, steps, why] for the family at this phase. n(b, bu, pk) picks a number by phase
+   (lighter weeks use the Foundation number); beginners get fewer reps and no all-out efforts. */
+/* the short name the Plan day label and the session chip show for a support session (in place of the cardio type's "Circuit") */
+const SUPPORT_LABEL = {"Speed & agility": "Speed & agility", "Rounds conditioning": "Rounds", "Climber's strength": "Climber's strength", "Easy cardio + mobility": "Easy cardio + mobility",
+  "Strength & cardio balance": "Strength & cardio", "Jumps, ankles & stamina": "Jumps & ankles", "Legs & balance": "Legs & balance", "Paddler's engine & trunk": "Paddler's engine",
+  "Rotation & mobility": "Rotation & mobility", "Hill legs": "Hill legs", "Athletic base": "Athletic base"};
+function supportSession(fam, sport, ph, light, newbie){
+  const n = (b, bu, pk) => light || ph === "Base" ? b : ph === "Build" ? bu : pk, nb = (x, y) => newbie ? y : x;
+  const cool = "Cool down: easy walk, then stretch hips, hamstrings and calves", lt = light ? ["Lighter week: keep every rep smooth"] : [];
+  const f = famKey(fam, sport);
+  if (f === "field" || f === "court" || f === "ice"){
+    const sprint = newbie ? n(4, 5, 6) + " × 15 m build-ups to about 80%, walk back" : ph === "Base" || light ? n(6, 6, 6) + " × 20 m build-ups to about 90%, walk back" : n(6, 6, 8) + " × 20 m sprints, fast and relaxed (effort 7–8 of 10), walk back for full recovery";
+    const cod = f === "field" ? (newbie ? "Change of direction: 4 × 5-10-5 shuttle at a steady speed, walk 60 s between" : "Change of direction: " + n(4, 6, 6) + " × 5-10-5 shuttle, walk 60 s between")
+      : f === "court" ? "Lateral: " + nb(n(4, 6, 8), 4) + " × shuffle 5 m and back, then 5 m forward, walk back"
+      : "Crossover steps: " + nb(n(4, 6, 6), 4) + " × 5 m each way, then 10 m forward, walk back";
+    const plyo = newbie || light || ph === "Base" ? "Landings: 3 × 5 low pogo hops, then 3 × 5 squat jumps, stick each landing"
+      : f === "ice" ? "Skater bounds: 3 × " + n(5, 5, 6) + " each side, stick each landing"
+      : ph === "Build" ? (f === "court" ? "Plyo: 3 × 5 split step into a lateral jump each side, stick the landing" : "Plyo: 3 × 5 lateral bounds each side, stick the landing")
+      : "Plyo: 3 × 4 tuck jumps or box jumps, full rest";
+    return ["Speed & agility", ["Warm-up 10 min: easy jog, leg swings, skips, side shuffles", "Footwork 5 min: quick feet on a ladder or a line, in-and-outs and side steps", sprint, cod, plyo, ...lt, cool],
+      "Short sprints with full rest, quick changes of direction and clean landings build the speed your games need. Full rest keeps every rep sharp."];
+  }
+  if (f === "combat" || f === "grapple"){
+    const move = f === "grapple" ? "shrimps, sprawls, bear crawls and technical stand-ups" : "shadowboxing, or skipping rope";
+    const rounds = newbie ? n(3, 4, 4) + " × 2 min rounds, 1 min rest: steady " + move
+      : ph === "Base" || light ? n(4, 5, 6) + " × 3 min rounds, 1 min rest: steady " + move
+      : ph === "Build" ? n(4, 5, 6) + " × 3 min rounds, 1 min rest: 2 min steady, then 1 min fast (effort 7–8 of 10). " + move.replace(/^./, c => c.toUpperCase())
+      : n(4, 5, 6) + " × 3 min rounds, 1 min rest: a 10 s burst at the top of every minute (effort 7–8 of 10), steady between. " + move.replace(/^./, c => c.toUpperCase());
+    return ["Rounds conditioning", ["Warm-up 8 min: skipping rope or bouncing on your toes, arm circles, hip openers", rounds,
+      "Core: 3 × 20 s hollow hold, then 3 × 8 dead bugs each side", "Neck: 2 × 10 s gentle holds, pushing your head into your hand front, back and each side", ...lt, "Cool down: easy walk, stretch shoulders and hips"],
+      "Your sport comes in rounds. Training in rounds with short rests builds the kind of stamina it uses, and a strong trunk and neck help you take contact."];
+  }
+  if (f === "climb") return ["Climber's strength", ["Warm-up 5 min: easy cardio, arm circles, band pull-aparts",
+      "Push to balance your pulling: push-ups 3 × " + nb(n(8, 10, 12), 8) + (newbie ? " (on your knees is fine)" : ""), "Shoulders: band external rotations 3 × 12 each side, then face pulls or band pull-aparts 3 × 15",
+      "Wrists: reverse wrist curls with a light weight, 2 × 15", newbie ? "Core: dead bugs 3 × 8 each side" : "Core: hanging knee raises 3 × " + n(6, 8, 8) + " (or dead bugs 3 × 8 each side)",
+      ...(newbie ? ["No fingerboard for now: climbing itself is plenty of finger training at first"] : []), ...lt, "Easy cardio " + n(15, 20, 20) + " min to finish: bike, rower or a brisk walk"],
+    "Climbing is almost all pulling. Pushing and shoulder work keep things balanced, which is kinder to your shoulders and elbows."];
+  if (f === "func") return ["Easy cardio + mobility", ["Easy cardio " + n(20, 25, 30) + " min: bike, rower or a brisk walk, you can talk in sentences", "Mobility 10 min: ankles, hips, upper back and shoulders",
+      "Core: 3 × 30 s side plank each side, 3 × 8 dead bugs each side", ...lt, "Cool down: easy stretch"],
+    "Your classes already bring the intensity. One easy session builds the aerobic base that helps you recover between rounds and between classes."];
+  if (f === "mind") return ["Strength & cardio balance", ["Warm-up 5 min: easy movement", "Easy cardio " + n(20, 20, 25) + " min: brisk walk, bike or rower, you can talk in sentences",
+      "Pull and carry: band or dumbbell row 3 × 12, then farmer's carry 3 × 30 m", "Balance: single-leg stand 3 × 30 s each side, eyes on a fixed point", ...lt, "Cool down: easy stretch"],
+    "Yoga and Pilates build mobility and control. This adds steady cardio, pulling and carrying to round you out."];
+  if (f === "dance") return ["Jumps, ankles & stamina", ["Warm-up 5 min: easy movement, ankle circles", "Ankles: 3 × " + nb(15, 10) + " single-leg calf raises each side, slow on the way down",
+      newbie ? "Landings: 3 × 5 small pogo hops, quiet landings" : "Landings: 3 × 5 pogo hops, then 3 × 5 jump and stick, quiet landings", "Balance: 3 × 30 s single-leg stand each side (eyes closed to make it harder)",
+      "Stamina: " + n(15, 20, 20) + " min of steady cardio or nonstop dancing at a pace you can talk at", ...lt, "Cool down: easy stretch, calves and hips"],
+    "Strong ankles, soft landings and steady stamina help you dance for hours with less wear on your feet and knees."];
+  if (f === "snow") return ["Legs & balance", ["Warm-up 5 min: easy cardio", "Wall sit: 3 × " + nb(n(30, 45, 60), 30) + " s", "Lateral lunges: 3 × 8 each side",
+      "Single-leg balance: 3 × 30 s each leg, then again on a folded towel", ...(newbie ? [] : ["Skater hops: 3 × " + n(5, 6, 8) + " each side, stick each landing"]),
+      "Easy cardio " + n(15, 20, 20) + " min: a bike is ideal", ...lt, "Cool down: easy stretch, thighs and hips"],
+    "Skiing, boarding and skating ask your thighs to hold a bent-knee position for minutes at a time. Wall sits, side lunges and balance work train exactly that."];
+  if (f === "paddle") return ["Paddler's engine & trunk", ["Easy cardio " + n(20, 25, 30) + " min: rowing machine, bike or paddling, you can talk in sentences",
+      "Trunk: Pallof press 3 × 10 each side, side plank 3 × 30 s each side", "Shoulders: band external rotations 3 × 12, face pulls 3 × 15", ...lt, "Mobility 5 min: hips, hamstrings and upper back"],
+    "A strong trunk and healthy shoulders turn more of each stroke into speed, and steady cardio builds the engine behind it."];
+  if (f === "golf") return ["Rotation & mobility", ["Warm-up 5 min: easy movement", "Upper back: 2 × 8 open books each side", "Hips: 2 × 8 90/90 switches",
+      "Rotation: Pallof press 3 × 10 each side, then band woodchops 3 × 10 each side", "Balance: 3 × 30 s single-leg stand each side", ...lt, "Brisk walk " + n(15, 20, 20) + " min"],
+    "A free-turning upper back, mobile hips and a steady base are what a repeatable swing is built on."];
+  if (f === "hike") return ["Hill legs", ["Warm-up 5 min: easy walking", "Step-ups: 3 × " + nb(n(8, 10, 12), 8) + " each leg, add a pack as it gets easy", "Slow step-downs: 3 × 8 each leg",
+      "Calf raises: 3 × 15, slow on the way down", ...lt, "Stairs or an incline walk: " + n(15, 20, 25) + " min, steady"],
+    "Uphills need strong legs and lungs, downhills need control. Step-ups, step-downs and incline walking train both."];
+  return ["Athletic base", ["Warm-up 5 min: easy movement", "Quick feet: 4 × 20 s side to side, 40 s rest", "Easy cardio " + n(20, 25, 25) + " min: bike, rower or a brisk walk",
+      "Core: 3 × 30 s side plank each side, 3 × 8 dead bugs each side", ...lt, "Mobility 5 min: hips, ankles and upper back"],
+    "Quick feet, steady cardio and a strong trunk carry over to almost any sport."];
+}
+/* lift days tilted toward the sport: [exercise at the start of a step, replacement, beginner replacement (null = leave it)], at most 2 a
+   session, and only where the replacement isn't already in it. Replacements are names in EX_GROUPS, so the swap sheet still works. */
+const LIFT_BIAS = {
+  field: [[/^Romanian deadlift/, ph => "Nordic hamstring curl 3 × " + (ph === "Peak" ? 5 : ph === "Build" ? 4 : 3) + ", lower slowly", null], [/^Goblet squat/, "Bulgarian split squat 3 × 8 / leg", "Split squat 3 × 8 / leg"],
+    [/^(Plank|Side plank)\b/, "Copenhagen plank 3 × 15 s / side", "Short-lever Copenhagen plank 3 × 15 s / side"], [/^Glute bridge/, "Single-leg glute bridge 3 × 8 / leg", "Single-leg glute bridge 3 × 8 / leg"]],
+  court: [[/^Calf raise/, "Single-leg calf raise 3 × 12 / leg", "Single-leg calf raise 3 × 10 / leg"], [/^(Walking|Reverse) lunge/, "Lateral lunge 3 × 8 / side", "Lateral lunge 3 × 8 / side"],
+    [/^(Curls \+ triceps|Arms superset)/, "Face pull 3 × 15", "Face pull 3 × 15"], [/^Glute bridge/, "Single-leg glute bridge 3 × 8 / leg", "Single-leg glute bridge 3 × 8 / leg"]],
+  ice: [[/^(Walking|Reverse) lunge/, "Lateral lunge 3 × 8 / side", "Lateral lunge 3 × 8 / side"], [/^(Plank|Side plank)\b/, "Copenhagen plank 3 × 15 s / side", "Short-lever Copenhagen plank 3 × 15 s / side"]],
+  combat: [[/^(Curls \+ triceps|Arms superset)/, "Farmer's carry 3 × 30 m", "Farmer's carry 3 × 30 m"], [/^Plank\b/, "Pallof press 3 × 10 / side", "Pallof press 3 × 10 / side"]],
+  climb: [[/^Pull-ups/, "Dips 3 × 8", null], [/^(Curls \+ triceps|Arms superset)/, "Face pull 3 × 15", "Face pull 3 × 15"], [/^Lat pulldown or band row/, "Face pull 3 × 15", "Face pull 3 × 15"]],
+  dance: [[/^Calf raise/, "Single-leg calf raise 3 × 12 / leg", "Single-leg calf raise 3 × 10 / leg"], [/^Glute bridge/, "Single-leg glute bridge 3 × 8 / leg", "Single-leg glute bridge 3 × 8 / leg"]],
+  snow: [[/^(Walking|Reverse) lunge/, "Lateral lunge 3 × 8 / side", "Lateral lunge 3 × 8 / side"], [/^Glute bridge/, "Single-leg glute bridge 3 × 8 / leg", "Single-leg glute bridge 3 × 8 / leg"]],
+  paddle: [[/^(Curls \+ triceps|Arms superset)/, "Face pull 3 × 15", "Face pull 3 × 15"], [/^Plank\b/, "Pallof press 3 × 10 / side", "Pallof press 3 × 10 / side"]],
+  golf: [[/^Plank\b/, "Pallof press 3 × 10 / side", "Pallof press 3 × 10 / side"], [/^(Walking|Reverse) lunge/, "Lateral lunge 3 × 8 / side", "Lateral lunge 3 × 8 / side"]],
+  hike: [[/^(Walking|Reverse) lunge/, "Step-ups 3 × 8 / leg", "Step-ups 3 × 8 / leg"], [/^(Curls \+ triceps|Arms superset)/, "Farmer's carry 3 × 30 m", "Farmer's carry 3 × 30 m"]]
+};
+const LIFT_FOCUS = {field: "single-leg work, hamstrings and the inner thigh", court: "calves, side-to-side legs and shoulder health", ice: "side-to-side legs and the inner thigh",
+  combat: "grip and a trunk that resists twisting", climb: "more pushing and shoulder work to balance all the pulling", dance: "single-leg strength and calves",
+  snow: "side-to-side and single-leg strength", paddle: "shoulder health and a trunk that resists twisting", golf: "side-to-side legs and a trunk that resists twisting", hike: "step-ups and carries"};
+function liftBias(steps, fam, newbie, ph){
+  const rules = LIFT_BIAS[fam]; if (!rules) return {steps, n: 0};
+  const out = steps.slice(); let n = 0;
+  rules.forEach(([re, rep, nrep]) => {
+    if (n >= 2) return;
+    const r = newbie ? nrep : rep; if (!r) return;
+    const txt = typeof r === "function" ? r(ph) : r, name = txt.split(/ \d/)[0];
+    if (out.some(x => x.indexOf(name) === 0)) return;
+    const i = out.findIndex(x => re.test(x)); if (i < 0) return;
+    out[i] = txt; n++;
+  });
+  return {steps: out, n};
+}
 function buildMulti(p, today){
   const goal = p.goal, R = RACES[goal], kind = R.kind, fit = fitnessFrom(p), P = {...fit.pace};
   P.G = P.T;
@@ -387,6 +596,7 @@ function buildMulti(p, today){
     const wk = Array.from({length: 7}, (_, d) => ({date: addDays(ws, d), sessions: []}));
     const raceIdx = raceDate && raceDate >= ws && raceDate <= addDays(ws, 6) ? dow(raceDate) : null;
     const mins = H * 60, list = [];
+    let drills = null;   // own-sport plans (Dec 7): which practice sessions could become the week's sport-support session
     const runEasy = (mi, title, why) => ({type:"easy", title:(title || "Easy run") + " · " + mi + " mi", mi, k:"E", min: runMin(mi), steps:[["Easy, you should be able to talk", mi, "E"]], why: why || "Easy running builds your engine without adding much fatigue."});
     const runQual = () => {
       const t = ph === "Base" ? null : Math.max(2, Math.min(5, Math.round(mins / 60 * .4)));
@@ -457,8 +667,13 @@ function buildMulti(p, today){
       const nL = own ? ownL : Math.max(1, Math.min(days.length - 1, 4, Math.max(p.lifts === 0 ? 1 : 2, p.lifts || 0) + (bg === "gain" && days.length >= 5 ? 1 : 0)));
       const LK = newbie ? Array.from({length: Math.max(4, nL)}, (_, k) => k % 2 ? "easyB" : "easyA") : nL >= 4 ? Array.from({length: nL}, (_, k) => k % 2 ? "lower" : "upper") : nL === 3 ? ["full", "upper", "lower"] : ["full", "lower"];
       const liftMin = newbie ? 40 : 50;
-      for (let k = 0; k < nL; k++){ const L = LIFTS[LK[k]]; list.push({s: S("lift", L.title + (light ? " · light" : ""), liftMin, light ? L.steps.map(x => x.replace(/^(.*?)(\d) ×/, (m, a, n) => a + Math.max(2, n - 1) + " ×")) : L.steps,
-        bg === "gain" ? "Lifting is what turns extra food into muscle instead of fat. Add a little weight or a rep each week." : bg === "lose" ? "Lifting keeps your muscle while you lose fat, so the weight that comes off is the right kind." : "Strength keeps you capable, protects your joints and raises the calories you burn at rest."), hard: !newbie && k === 0}); }
+      // own sport (Dec 7): the lift days lean toward what the sport needs (liftBias), with a line saying so
+      const mine0 = ownSport(p), fam = cardio === "own" ? sportFamily(mine0) : null;
+      if (fam) drills = {fam, sport: mine0, newbie, light, ph, first: null, cands: []};
+      for (let k = 0; k < nL; k++){ const L = LIFTS[LK[k]], B = fam ? liftBias(L.steps, fam, newbie, ph) : {steps: L.steps, n: 0};
+        const why0 = bg === "gain" ? "Lifting is what turns extra food into muscle instead of fat. Add a little weight or a rep each week." : bg === "lose" ? "Lifting keeps your muscle while you lose fat, so the weight that comes off is the right kind." : "Strength keeps you capable, protects your joints and raises the calories you burn at rest.";
+        list.push({s: S("lift", L.title + (light ? " · light" : ""), liftMin, light ? B.steps.map(x => x.replace(/^(.*?)(\d) ×/, (m, a, n) => a + Math.max(2, n - 1) + " ×")) : B.steps,
+        B.n ? why0 + " Tilted for " + (mine0 || "your sport") + ": " + LIFT_FOCUS[fam] + "." : why0, B.n ? {focus: fam} : null), hard: !newbie && k === 0}); }
       // picked cardio days: one cardio session on each of them, no more, no fewer (the weekly cardio minutes stay the same)
       const cPick = cardioPins(p).filter(d => days.includes(d)).length;
       const nC = own ? cPick : cPick || Math.max(1, days.length - nL) + (bg === "lose" && (days.length >= 5 || days.length - nL < 2) && !light ? 1 : 0), cMins = Math.max(nC * 20, mins - nL * liftMin);
@@ -488,8 +703,8 @@ function buildMulti(p, today){
         const lng = isLong && m >= (nC > 1 ? 30 : 60);
         let ss;
         if (mode === "own"){ const om = Math.max(45, Math.min(75, m));
-          ss = S("cardio", mine + " · " + hm(om), om, ["Your " + mine + " session counts here, whatever the class or workout is", "Go by feel. Keep at least one of these a little easier each week", light ? "Lighter week: an easier class or a shorter session" : "Drink and eat something with carbs within an hour after"],
-            "Doing what you enjoy keeps you consistent. Your lifting and rest days are planned around it."); }
+          const pr = practiceSteps(fam, mine0, ph, light, newbie, k); ss = S("cardio", mine + " · " + hm(om), om, pr.steps, pr.why, {drill: "practice", fam, label: "Your sport"});
+          if (drills){ if (k === 0) drills.first = ss; else drills.cands.push(ss); } }
         else if (mode === "walk") ss = S("walk", (lng ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [lng ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
         else if (mode === "bike") ss = S("bike", (lng ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", lng ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
         else if (lvl === "regular"){ const mi = half(Math.max(2, Math.min(isLong ? 8 : 5, m * 60 / easyPace))); ss = {...runEasy(mi, isLong ? "Long easy run" : "Easy run", "Easy running builds your engine. Keep it conversational."), ...(isLong ? {long: true} : {})}; }
@@ -559,6 +774,14 @@ function buildMulti(p, today){
         const o = li < 0 ? -1 : days.filter(d => d !== eve && d !== lDay && wk[d].sessions.some(s => s.type === "lift" && !legs(s))).sort((a, b) => (legNear(a) - legNear(b)) || (gap(b, lDay) - gap(a, lDay)))[0];
         if (li > -1 && o != null && o > -1){ const oi = wk[o].sessions.findIndex(s => s.type === "lift" && !legs(s)), t = wk[eve].sessions[li]; wk[eve].sessions[li] = wk[o].sessions[oi]; wk[o].sessions[oi] = t; }
       }
+    }
+    // own sport with 2+ sessions a week: one practice session (not the first, longer one) becomes the sport-support session, in the same
+    // slot with the same minutes. It takes the one furthest from the main session, so sprints or rounds don't sit next to the game.
+    if (drills && drills.cands.length){
+      const at = s => wk.findIndex(d => d.sessions.includes(s)), d0 = drills.first ? at(drills.first) : -1;
+      const c = drills.cands.filter(s => at(s) > -1).sort((a, b) => (d0 < 0 ? 0 : gap(at(b), d0) - gap(at(a), d0)) || at(a) - at(b))[0];
+      if (c){ const [t, st, why] = supportSession(drills.fam, drills.sport, drills.ph, drills.light, drills.newbie), d = wk[at(c)], j = d.sessions.indexOf(c);
+        d.sessions[j] = S("cardio", t + " · " + hm(c.min), c.min, st, why, {drill: "support", fam: drills.fam, label: SUPPORT_LABEL[t] || t}); }
     }
     const totMin = wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.min || 0), 0), 0);
     weeks.push({n: i + 1, start: ws, phase: kind === "fit" ? phase.replace("Base", "Foundation").replace("Peak", "Push") : phase, miles: half(wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), hours: Math.round(totMin / 6) / 10, days: wk});
@@ -1604,15 +1827,16 @@ function library(plan){
 /* exercise swaps: same movement, different equipment. exAlts("Back squat") lists the others in its group. */
 const EX_GROUPS = [
   ["Squat", ["Back squat", "Front squat", "Goblet squat", "Leg press", "Box squat", "Bodyweight squat"]],
-  ["Hinge", ["Romanian deadlift", "Dumbbell Romanian deadlift", "Trap-bar deadlift", "Deadlift", "Single-leg RDL", "Hip thrust", "Glute bridge", "Kettlebell swing"]],
+  ["Hinge", ["Romanian deadlift", "Dumbbell Romanian deadlift", "Trap-bar deadlift", "Deadlift", "Single-leg RDL", "Hip thrust", "Glute bridge", "Single-leg glute bridge", "Kettlebell swing", "Nordic hamstring curl"]],
   ["Single leg", ["Walking lunge", "Reverse lunge", "Bulgarian split squat", "Split squat", "Step-ups", "Lateral lunge"]],
   ["Push", ["Bench press", "Dumbbell bench press", "Incline dumbbell press", "Push-ups", "Incline push-ups", "Machine chest press", "Dips"]],
   ["Overhead push", ["Overhead press", "Dumbbell shoulder press", "Landmine press", "Pike push-ups"]],
   ["Pull down", ["Pull-ups", "Chin-ups", "Assisted pull-ups", "Negative pull-ups", "Lat pulldown", "Band pulldown", "Inverted row"]],
   ["Row", ["Dumbbell row", "Single-arm row", "Cable row", "Barbell row", "Band row", "Inverted row", "Lat pulldown or band row"]],
   ["Calves", ["Calf raise", "Single-leg calf raise", "Seated calf raise"]],
-  ["Core", ["Plank", "Side plank", "Copenhagen plank", "Dead bug", "Bird dog", "Pallof press", "Hollow hold"]],
+  ["Core", ["Plank", "Side plank", "Copenhagen plank", "Short-lever Copenhagen plank", "Dead bug", "Bird dog", "Pallof press", "Hollow hold"]],
   ["Shoulders", ["Lateral raise", "Cable lateral raise", "Face pull", "Rear-delt fly"]],
+  ["Carry", ["Farmer's carry", "Suitcase carry", "Dead hang"]],
   ["Arms", ["Curls + triceps", "Arms superset", "Dumbbell curl", "Hammer curl", "Triceps pushdown", "Overhead triceps extension"]]
 ];
 const exNorm = x => String(x).toLowerCase().replace(/[^a-z]+/g, " ").replace(/\b(dumbbell|db|barbell|weighted)\b/g, " ").replace(/s\b/g, "").replace(/\s+/g, " ").trim();
@@ -1773,5 +1997,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
