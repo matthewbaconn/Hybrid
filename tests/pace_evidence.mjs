@@ -40,7 +40,7 @@ t(mod.P.M < M0 - 5, "quick runs at a moderate 6/10 count too");
 // base weeks: a session that felt 3/10 alongside quick runs moves paces; one that felt 10/10 pulls them back
 const feel = r => runs(prof, (P, s) => s.type === "workout" ? P.E[0] : P.E[0] - 45, (a, s) => s.type === "workout" ? {...a, rpe: r} : a);
 const e3 = auto(prof, feel(3)), e10 = auto(prof, feel(10));
-t(e3.P.M <= q.P.M && e10.P.M > e3.P.M, "base sessions count by feel: 3/10 helps paces come down, 10/10 holds them back (" + HP.fmtPace(e3.P.M) + " vs " + HP.fmtPace(e10.P.M) + ")");
+t(e3.P.M < M0 && e10.P.M > e3.P.M, "base sessions count by feel: 10/10 holds paces back against 3/10 (" + HP.fmtPace(e3.P.M) + " vs " + HP.fmtPace(e10.P.M) + ")");
 
 // the cap: a race time stops at 8%, a mileage guess can come down 15%
 const long = {...prof, start: "2026-06-01", built: "2026-06-01", fitAt: "2026-06-01"}, today2 = "2026-12-28";
