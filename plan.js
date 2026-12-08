@@ -1058,12 +1058,14 @@ function withExtraRep(steps){
      way (at most 5%); more than 20% off the current estimate is treated as bad data
    - plan workouts: rep pace against the pace the model gives that effort, weighted by how hard it felt
    - easy and long runs: pace x heart rate against the member's own first runs in the window (so a wrong max HR cancels
-     out), or with no watch a typed effort (easy at a quick pace = fitter, hard at an easy pace = tired)
+     out), or with no watch a typed effort (easy at a quick pace = fitter, hard at an easy pace = tired), or with neither,
+     runs of 4+ mi that keep coming in quicker than the easy range (Dec 8; three in a week to count)
+   - base-week sessions by how hard they felt (Dec 8)
    Training evidence lands once a week (Monday) and needs a workout or two qualifying easy runs. It moves paces at most
-   1.5% faster or 2% slower a week, and 8% from the last race or the profile; under 0.4% is left alone. Ignored:
+   1.5% faster or 2% slower a week, and 8% from the last race or the profile (15% faster when the profile paces were a guess); under 0.4% is left alone. Ignored:
    treadmill, trail and hilly runs (over 50 ft/mi), walks and stop-start runs, impossible paces, the second copy of a run
    synced from both Garmin and Strava. profile.autoPace === false keeps the profile's paces. Rule-based, no AI. */
-const AUTO_LOOK = 56, AUTO_UP = .015, AUTO_DOWN = .02, AUTO_MAX = .08, AUTO_MIN = .004, MAR_MI = 26.219;
+const AUTO_LOOK = 56, AUTO_UP = .015, AUTO_DOWN = .02, AUTO_MAX = .08, AUTO_GUESS = .15, AUTO_MIN = .004, MAR_MI = 26.219;
 const AUTO_RACES = ["5k", "10k", "half", "marathon"];
 const paceSet = pM => fitnessFrom({prDist: "marathon", prSec: pM * MAR_MI});
 const isRunAct = a => !!a && a.type === "run" && a.mi > 0 && a.minutes > 0;
@@ -1110,6 +1112,8 @@ function autoPaces(plan, acts, today){
   plan.P = Pplan;
   const maxHr = maxHrFor(p);
   let pM = pM0, pA = pM0, hrBase = null, hrSeed = [];
+  // paces from a guess (no race time, no easy pace typed) can be well off, so they may come down further: 15%, not 8% (Dec 8)
+  let cap = (p.prDist && p.prDist !== "none" && p.prSec) || p.easyPace ? AUTO_MAX : AUTO_GUESS;
   const say = (date, to, why) => { if (Math.abs(to / pM - 1) < AUTO_MIN) return; out.changes.push({date, from: pM, to, why}); pM = to; };
   let ws = mondayOf(from);
   while (ws <= today){
@@ -1122,7 +1126,7 @@ function autoPaces(plan, acts, today){
         const imp = riegel(r.t, r.d, MAR_MI) / MAR_MI, ch = imp / pM - 1;
         if (Math.abs(ch) > .2){ out.skipped++; continue; }
         const to = ch < 0 ? imp : pM * (1 + Math.min(ch / 2, .05));
-        out.used.race++; say(addDays(a.date, 1), to, "From your " + RACES[r.key].name + " in " + fmtTime(r.t) + " on " + fmtD(a.date) + "."); pA = pM;
+        out.used.race++; say(addDays(a.date, 1), to, "From your " + RACES[r.key].name + " in " + fmtTime(r.t) + " on " + fmtD(a.date) + "."); pA = pM; cap = AUTO_MAX;
         continue;
       }
       if (!flatOk(a)){ out.skipped++; continue; }
@@ -1140,7 +1144,12 @@ function autoPaces(plan, acts, today){
         }
         continue;
       }
-      if (s && (s.type === "workout" || s.type === "race")) continue;
+      if (s && s.type === "workout" && s.base && !s.own && rpe && !raceOf(a, s)){   // base weeks (Dec 8): no paces to grade, but how hard it felt counts
+        const ch = rpe <= 4 ? -.02 : rpe >= 9 ? .03 : 0;
+        if (ch) ev.push({kind: "feelW", w: .15, x: pM * (1 + ch)});
+        continue;
+      }
+      if (s && (s.type === "race" || (s.type === "workout" && !(s.base && s.k === "E")))) continue;   // a base easy run with strides counts as an easy run
       // easy, long and extra runs at a steady effort
       if (a.mi < 2 || secs < 900 || pc < P.T + 10 || pc > P.E[1] + 90){ out.skipped++; continue; }
       const hr = +a.avg_hr || 0;
@@ -1150,8 +1159,13 @@ function autoPaces(plan, acts, today){
         const imp = hrBase.pM * pc * hr / hrBase.e;
         if (Math.abs(imp / pM - 1) > .06){ out.skipped++; continue; }
         if (ev.filter(e => e.kind === "hr").length < 4) ev.push({kind: "hr", w: .1, x: imp});
+      } else if (!hr && (!rpe || (rpe >= 5 && rpe <= 6)) && a.mi >= 4 && pc < P.E[0] - 20 && ev.filter(e => e.kind === "paceE").length < 4){
+        // no watch heart rate (Dec 8): steady runs of 4+ mi, again and again quicker than the easy range, with no effort typed
+        // or a moderate one (5-6 of 10), mean the paces are behind. Each counts a little; one quick run alone never moves
+        // anything (a week needs 2).
+        ev.push({kind: "paceE", w: .1, x: Math.max(pM * .95, pc - 45)});
       } else if (rpe && !hr){
-        if (rpe <= 3 && pc < pM + 75) ev.push({kind: "feelE", w: .08, x: Math.max(pM * .95, pc - 75)});
+        if (rpe <= 4 && pc < pM + 75) ev.push({kind: "feelE", w: .08, x: Math.max(pM * .95, pc - 75)});
         else if (rpe >= 7 && pc > pM + 70) ev.push({kind: "feelE", w: .08, x: Math.min(pM * 1.05, pc - 60)});
       }
     }
@@ -1159,14 +1173,15 @@ function autoPaces(plan, acts, today){
     if (we < today && W >= .2){
       const target = (pM + ev.reduce((t, e) => t + e.w * e.x, 0)) / (1 + W);
       let to = Math.min(pM * (1 + AUTO_DOWN), Math.max(pM * (1 - AUTO_UP), target));
-      to = Math.min(pA * (1 + AUTO_MAX), Math.max(pA * (1 - AUTO_MAX), to));
+      to = Math.min(pA * (1 + AUTO_MAX), Math.max(pA * (1 - cap), to));
       const faster = to < pM, pull = {};
       ev.forEach(e => { const d = (e.x - pM) * e.w; if (faster ? d < 0 : d > 0) pull[e.kind] = (pull[e.kind] || 0) + Math.abs(d); });
       const top = Object.keys(pull).sort((a, b) => pull[b] - pull[a])[0];
       const WHY = {workout: faster ? "Your workouts came in faster than target." : "Your workouts came in slower than target.",
         feelW: faster ? "Your workouts felt easier than planned." : "Your workouts felt very hard.",
         hr: faster ? "Your easy runs got quicker at the same heart rate." : "Your easy runs took a higher heart rate at the same pace.",
-        feelE: faster ? "Your easy runs felt easy at a quicker pace." : "Your easy runs felt hard."};
+        feelE: faster ? "Your easy runs felt easy at a quicker pace." : "Your easy runs felt hard.",
+        paceE: "Your runs keep coming in quicker than your easy range."};
       ev.forEach(e => out.used[e.kind === "workout" || e.kind === "feelW" ? "workout" : "easy"]++);
       if (top) say(addDays(we, 1), to, WHY[top]);
     }
