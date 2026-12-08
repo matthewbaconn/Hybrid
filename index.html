@@ -7076,7 +7076,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "218";
+const APP_VERSION = "219";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7285,7 +7285,7 @@ function healthStepsV1(){
       Add Shortcut, then Connect: Mileset opens it with a one-time setup code, so nothing is typed or pasted; tap Allow.
       Then one picture card for the daily automation. Until the new Shortcut's link is published (SHORTCUT2_URL), this
       path shows the current Shortcut's steps (healthStepsV1). */
-const SHORTCUT2_URL = "https://www.icloud.com/shortcuts/0783a304f3bc44f3af17bfdb0e27c92f", SHORTCUT2_NAME = "Apple Health to Mileset";
+const SHORTCUT2_URL = "https://www.icloud.com/shortcuts/f4b2826732f04f8b8fde9120e4545878", SHORTCUT2_NAME = "Apple Health to Mileset";
 const APPLE_STALE_H = 48;
 const appleRecLast = () => healthLink && healthLink.on ? healthLink.last_used || null : null;
 const appleRecStale = () => { const l = appleRecLast(); return !!(l && Date.now() - Date.parse(l) > APPLE_STALE_H * 3600e3); };
