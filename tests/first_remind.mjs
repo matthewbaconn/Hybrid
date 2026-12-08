@@ -23,7 +23,7 @@ const today = iso(new Date()), add = (d, n) => { const x = new Date(d + "T12:00:
 const PROF = {name: "Casey", goal: "half", raceDate: add(today, 84), weekly: 20, longest: 8, prDist: "none", days: [1, 2, 4, 6], longDay: 6, lifts: 0, liftExp: "Some", weight: 170, start: add(today, -3), built: add(today, -3), pv: 1};
 const b = await chromium.launch();
 // one browser context per case; init = localStorage to set before the app loads, iphone = Safari tab without web push
-async function open({profile, init = {}, iphone = false}){
+async function open({profile, init = {}, iphone = false, done = []}){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, ...(iphone ? {userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"} : {})});
   await ctx.addInitScript(([init, iphone]) => { try { localStorage.setItem("hp-token", "test"); for (const k in init) if (localStorage.getItem(k) == null) localStorage.setItem(k, init[k]); /* first load only: a reload keeps what the app saved */ } catch(e){}
     if (iphone){ try { delete window.PushManager; } catch(e){} }
@@ -33,7 +33,7 @@ async function open({profile, init = {}, iphone = false}){
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
     const u = new URL(r.request().url());
-    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z"}, profile: state.profile, activities: [], done: [], features: {}, strava: {available: false, connected: false}, push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, source: "ig"}});
+    if (u.pathname === "/api/me") return r.fulfill({json: {user: {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z"}, profile: state.profile, activities: [], done, features: {}, strava: {available: false, connected: false}, push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, source: "ig"}});
     if (u.pathname === "/api/profile" && r.request().method() === "PUT"){ state.saved = JSON.parse(r.request().postData() || "{}").profile; return r.fulfill({json: {ok: true}}); }
     return r.fulfill({json: {}});
   });
@@ -100,7 +100,8 @@ try {
     await ctx.close(); }
 
   // 5. an existing member who last saw an older release: What's new still shows once; a tap outside counts as seen
-  { const {p, ctx} = await open({profile: PROF, init: {"hy-new": "2026-11-14", "hy-nask": String(Date.now())}});
+  // (an existing member who has trained: before the first workout What's new waits, tests/day_one_today.mjs)
+  { const {p, ctx} = await open({profile: PROF, init: {"hy-new": "2026-11-14", "hy-nask": String(Date.now())}, done: ["2026-11-20-0"]});
     await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1500);
     t(await sheet(p) === "wnew", "an existing member still sees What's new for releases since their last look");
     await p.evaluate(() => document.querySelector(".back").dispatchEvent(new MouseEvent("click", {bubbles: true}))); await p.waitForTimeout(200);   // a tap on the dimmed area
