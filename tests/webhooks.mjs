@@ -87,6 +87,8 @@ const SUBTESTS = [
   ["apple_health.mjs", "Apple Health screen test failed", false, [8199], 45],
   // Dec 7: changing screens while the window resizes must not put an aborted-animation error in the console.
   ["nav_transition.mjs", "screen-change animation test failed", false, [8197], 10],
+  // Dec 8: each of Matthew's own alerts (sign-ups, reports) has its own tag, so none replaces another without a sound.
+  ["owner_alerts.mjs", "owner alert test failed", false, [], 5],
   // Dec 8: every member notification opens its own place in the app (links, the service worker's iOS hand-off, the app's routing).
   ["notif_links.mjs", "notification links test failed", false, [8345], 30],
   // Dec 8: swiping back from the left edge shows the screen you came from underneath, stays smooth, lands at your old scroll.

@@ -53,7 +53,7 @@ async function aiAlert(env, a){
   const body = usd(a.spent) + " of " + usd(a.cap) + " used today (UTC). " + (a.kind === "cap" ? "New AI calls are refused until midnight UTC." : "AI calls stop at the cap.") +
     " Pause a feature with AI_PAUSE (coach, food, mail or all).";
   const own = await ownerId(env).catch(() => null);
-  if (own) await pushTo(env, own, {title, body, tag: "ai-spend"}).catch(() => {});
+  if (own) await pushTo(env, own, {title, body, tag: ownTag("ai-spend")}).catch(() => {});
   if (env.RESEND_API_KEY) await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: title, text: body}).catch(() => {});
 }
 
@@ -1458,6 +1458,11 @@ async function stressCheck(env, userId, date, today){
   await pushTo(env, userId, {title: n.title, body: n.body, tag: "stress-" + L.date, url: "./#recovery"});
 }
 /* ---------- push notifications ---------- */
+/* Matthew's own alerts (Dec 8: "two signups over night and heard nothing from mileset at all"): each one gets its own tag.
+   A notification with the same tag as one still on the phone replaces it without a sound or banner, and the push service
+   collapses pushes that share a topic (made from the tag), so with one fixed "signup" tag every sign-up after the first
+   unread one arrived silently. */
+const ownTag = kind => kind + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 async function pushTo(env, userId, msg){
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return 0;
   const subs = (await env.DB.prepare("SELECT * FROM push_subs WHERE user_id = ?").bind(userId).all()).results;
@@ -1674,7 +1679,7 @@ async function cron(env, ctx){
 async function tellOwnerSignup(env, name, email){
   const own = await ownerId(env), total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
   const who = (name ? name + " · " : "") + email;
-  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: "signup", url: "./#members"}).catch(() => {});
+  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: ownTag("signup"), url: "./#members"}).catch(() => {});
   if (env.RESEND_API_KEY){
     const esc2 = x => String(x).replace(/[<>&"]/g, "");
     const r = await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: "New sign-up: " + (name || email),
@@ -2642,7 +2647,7 @@ async function route(req, env, path, ctx){
     // the hourly smoke test files its own report: log it apart so member reports stand out (tools/signals.py, Nov 17)
     await logEvent(env, text.startsWith("Nightly test report.") ? "report_test" : "report", true, who ? "signed in" : "not signed in");
     const own = await ownerId(env);
-    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: "report"}).catch(() => {}));
+    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: ownTag("report")}).catch(() => {}));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/apply"){
@@ -2665,7 +2670,7 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO ambassador_apps (id, name, email, instagram, sport, about, src, created, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, name, email, ig, sport, aboutC, src, now()).run();
     await logEvent(env, "amb_apply", true);
     const own = await ownerId(env);
-    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: "amb"}).catch(() => {}));
+    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: ownTag("amb")}).catch(() => {}));
     if (env.RESEND_API_KEY && ctx){
       const text = "New ambassador application\n\nName: " + name + "\nEmail: " + email + "\nInstagram: " + (ig ? "@" + ig : "(none)") + "\nSport: " + sport + (src ? "\nFrom: " + src : "") + "\n\n" + aboutC + "\n\nReply to this email to answer them.";
       ctx.waitUntil(sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], reply_to: email, subject: "New ambassador application: " + name.replace(/[\r\n]/g, " "), text}).then(r => logEvent(env, "amb_apply_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net")).catch(() => {}));
