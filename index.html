@@ -5840,7 +5840,7 @@ const CARDIO_ORDER = ["hyrox", "tri", "run", "bike", "swim", "other"], CARDIO_NA
 function pickInfo(st){
   const ps = st.picks || (st.intent ? [st.intent] : []), cardio = CARDIO_ORDER.find(x => ps.includes(x)) || null;
   const lift = ps.includes("strength"), lose = ps.includes("lose"), fit = ps.includes("fitter");
-  const lifts = lift ? (cardio ? 2 : 3) : cardio || lose || fit ? 0 : null;   // no Strength tap, no lifting (Matthew, Dec 8)
+  const lifts = lift ? (cardio ? 2 : 3) : cardio === "hyrox" ? 2 : cardio || lose || fit ? 0 : null;   // no Strength tap, no lifting, except HYROX (Matthew, Dec 8: "Keep strength for HYROX")
   return {ps, cardio, lift, lose, fit, lifts, any: ps.length > 0};
 }
 function pickSummary(st){
@@ -6187,7 +6187,7 @@ function renderD1Ask(st){
   const k = pickInfo(st), cards = k.ps.filter(x => CARDIO_ORDER.includes(x));
   const sportOpts = !k.any ? D1_SPORTS : cards.length > 1 ? D1_SPORTS.filter(([v]) => cards.includes(v) || v === sp) : null;
   const showDist = dl && !(sp === "fit" && k.lose);
-  const showLift = !k.any || k.lift || d.liftOpen || d.lifts > 0;
+  const showLift = !k.any || k.lift || sp === "hyrox" || d.liftOpen || d.lifts > 0;
   const wl = cards.map(c => CARDIO_NAME[c]).concat(k.lift ? ["strength"] : [], k.lose ? ["losing weight"] : []).map((x, i) => i ? x.toLowerCase() : x[0].toUpperCase() + x.slice(1));
   const what = wl.length > 1 ? wl.slice(0, -1).join(", ") + " and " + wl[wl.length - 1] : wl[0] || "";
   return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Set up your first week</h2><p class="lead">' + (what ? esc(what) + '. A few quick answers, then you see your week.' : 'A few quick answers, then you see tomorrow\'s workout and your whole week.') + '</p></div>' +
