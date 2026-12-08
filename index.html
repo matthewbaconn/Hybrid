@@ -5121,7 +5121,10 @@ function renderToday(){
   // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
   const wide = matchMedia("(min-width:1024px)").matches;
   // the one quick question stays (how did you hear, else the day-7 "what's kept you from starting?", which only asks members who haven't trained)
-  if (d1o) return col(head, S(aiCard()) + hero + S(firstCard(day)) + S(missedCard()) + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
+  // Dec 8: a day-one member who did something else (a class, a ride) can still log it; the This week tile that opens the
+  // workout log waits for the first workout, so without this row there was no way to log one (the phone smoke test caught it)
+  const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
+  if (d1o) return col(head, S(aiCard()) + hero + S(firstCard(day)) + S(missedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
   const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);

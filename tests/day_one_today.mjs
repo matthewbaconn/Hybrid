@@ -72,6 +72,7 @@ try {
     t(!v.quick && !v.wx && !v.ready && !v.fuel && !v.week && !v.pause && !v.move && !v.tomorrow && !v.invite,
       tag + ": no extra cards before the first workout " + JSON.stringify({quick: v.quick, wx: v.wx, ready: v.ready, fuel: v.fuel, week: v.week, pause: v.pause, move: v.move, tomorrow: v.tomorrow, invite: v.invite}));
     t(v.askbar, tag + ": the coach bar shows");
+    t(await p.locator('#app .d1log [data-scr="workouts"]').isVisible(), tag + ": Log a different workout opens the workout log (Dec 8)");
     await ctx.close();
   }
   // after the first workout: everything is back
@@ -94,7 +95,7 @@ try {
     t(v.wnew, "after the first workout: the What's new pop-up opens as before"); await ctx.close(); }
   // More and Settings are unchanged for a day-one member
   { const {p, ctx} = await open(persona("lifter", true));
-    await p.click('#tabbar [data-tab="more"]'); await p.waitForSelector(".scard", {timeout: 4000}).catch(() => {});
+    await p.locator('[data-tab="more"]:visible').first().click();   // Dec 8: More moved to the header (#322) await p.waitForSelector(".scard", {timeout: 4000}).catch(() => {});
     const more = await p.locator(".scard b").allInnerTexts();
     t(more.length >= 4 && more.includes("Food log and calorie targets"), "More keeps everything (" + more.length + " rows)");
     await ctx.close(); }
