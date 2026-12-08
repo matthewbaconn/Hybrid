@@ -13,6 +13,7 @@
 import { publicEventsSQL } from "./events_safe.mjs";
 import { metaBlock, metaStats } from "./meta_pixel.mjs";
 import { SITE_PAGES, REAL_KINDS } from "./visits.mjs";
+import { trainedIn, trainedEver, trainedCounts } from "./trained.mjs";
 
 export const HQ_STATE_VERSION = 2;
 // a real person's visit: one of the REAL_KINDS on one of the site's pages (fixed strings from api/visits.mjs, never input)
@@ -80,13 +81,13 @@ export async function hqState(env, box, d, nowMs = Date.now()){
   if (!tel && !state) return null;                                      // not a mailbox Vesper writes to
 
   const REAL = d.REAL, P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
-  const TRAINED_ON = (lo, hi) => "(EXISTS(SELECT 1 FROM done x WHERE x.user_id = u.id AND substr(x.key, 1, 10) >= " + lo + " AND substr(x.key, 1, 10) < " + hi + ") OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + lo + " AND a.date < " + hi + "))";
-  const NEVER = "NOT EXISTS(SELECT 1 FROM done x WHERE x.user_id = u.id) AND NOT EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + ")";
+  // Dec 7: one definition of "trained" for every number HQ shows (api/trained.mjs, docs/metrics.md)
+  const TRAINED_ON = (lo, hi) => trainedIn(lo, hi, "u");
+  const NEVER = "NOT " + trainedEver("u");
   const c72 = iso(nowMs - 3 * 864e5), c14 = iso(nowMs - 14 * 864e5), c7 = iso(nowMs - 7 * 864e5), c1 = iso(nowMs - 864e5);
   const safe = async (f, fb) => { try { return await f(); } catch(e){ return fb; } };
 
-  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats] = await Promise.all([
+  const [funnel, sources, left, members, stalled, ret, signups, visits, hist, events, cron, gh, guest, amb, uniq, mx24, mx7, mxFail, mxOk, mxStats, tc] = await Promise.all([
     safe(() => d.funnelCounts(env), null),
     safe(() => d.sourceCounts(env), {}),
     safe(() => d.foundingLeft(env), null),
@@ -120,7 +121,9 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     safe(async () => (await DB.prepare("SELECT ok, COUNT(*) AS n FROM events WHERE kind = 'meta_capi' AND ts > ? GROUP BY ok").bind(c7).all()).results, []),
     safe(() => DB.prepare("SELECT ts, detail FROM events WHERE kind = 'meta_capi' AND ok = 0 ORDER BY ts DESC LIMIT 1").first(), null),
     safe(async () => (await DB.prepare("SELECT MAX(ts) AS at FROM events WHERE kind = 'meta_capi' AND ok = 1").first()).at, null),
-    safe(() => metaStats(env), null)]);
+    safe(() => metaStats(env), null),
+    // Dec 7: the one true workout count, live (same function the app's daily row and Vesper's ceo_state use)
+    safe(() => trainedCounts(env, REAL), null)]);
 
   const n = v => +v || 0, f = funnel || {};
   const v7 = visits.filter(r => r.day >= day(nowMs - 6 * 864e5));
@@ -132,6 +135,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     activation: {signed_up: n(f.signed_up), first_workout: n(f.trained), with_plan: n(f.plan),
                  rate: f.signed_up ? Math.round(1000 * n(f.trained) / f.signed_up) / 10 : null,
                  within_72h: {eligible: n(f.act72_eligible), trained: n(f.act72)}},
+    training: tc ? {trained_ever: n(tc.trained_ever), trained_7d: n(tc.trained_7d), workouts_7d: n(tc.workouts_7d), synced_7d: tc.synced_7d || {}} : null,
     retention: ret ? {eligible: n(ret.eligible), week1: n(ret.w1), week2: n(ret.w2)} : null,
     stalled_72h: stalled ? {total: n(stalled.total), with_plan: n(stalled.with_plan), app_emailed: n(stalled.app_emailed)} : null,
     signups: signups ? {d1: n(signups.d1), d7: n(signups.d7), last_at: signups.last_at || null} : null,

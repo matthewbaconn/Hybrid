@@ -24,13 +24,18 @@ const none = t => `<p class="h0">${esc(t)}</p>`;
 
 // ---------- 1. the core: what needs him, ringed by spend, workers on target and Founding spots ----------
 // Dec 2, Matthew: "a bit more interactive and cooler looking like Jarvis". The core is the one loud thing on the page.
-function needs(C){ const L = [], seen = new Set();
-  // same rules as the live board (board.js waiting()): once the Approvals list is loaded it owns app changes and upgrades
-  for (const it of C.waiting || []){ seen.add(it.kind + ":" + it.n); L.push({kind: it.kind === "install" ? "Vesper upgrade" : it.kind === "ship" ? "App change" : it.kind === "golive" ? "Goes live when you approve" : "Vesper is asking", title: plain(it.title) || String(it.title || it.what || ""), n: it.n, go: "approvals"}); }
-  for (const it of C.gate || []){ if (it.n && (seen.has("ship:" + it.n) || seen.has("install:" + it.n))) continue; if (C.waiting && (it.kind === "pr" || it.kind === "upgrade")) continue;
-    L.push({kind: {pr: "App change", upgrade: "Vesper upgrade", email: "Founder email", spend: "Spend", server: "Server change", ask: "Decision"}[it.kind] || "Decision", title: it.title, n: it.n, go: C.apvLive ? "approvals" : "overview#gate"}); }
-  const n = C.waiting ? L.length : Math.max(L.length, C.apvN || 0);
-  return {L, n}; }
+// Dec 7 (Matthew: "Needs you" said something needed him while his Approvals list was empty): Needs you is exactly the
+// Approvals list, the same list read_waiting returns, and nothing else. Changes he already approved that are queued or
+// re-testing, the ship gate's own list and job alarms are status, not asks: they show in the Ship gate box below as
+// "Approved, going live". Only before the Approvals tab exists (an older Vesper) does the old Ship Gate list stand in.
+const WKIND = {install: "Vesper upgrade", ship: "App change", golive: "Goes live when you approve", card: "Vesper is asking"};
+function needs(C){ const L = [];
+  if (C.waiting){ for (const it of C.waiting) L.push({kind: WKIND[it.kind] || "Vesper is asking", title: plain(it.title) || String(it.title || it.what || ""), n: it.n, go: "approvals"});
+    return {L, n: L.length}; }
+  if (C.apvLive){ for (const it of C.apvW || []) L.push({kind: WKIND[it.kind] || "Vesper is asking", title: "", n: it.n, go: "approvals"});   // the heartbeat's short list until the full one loads
+    return {L, n: Math.max(L.length, C.apvN || 0)}; }
+  for (const it of C.gate || []) L.push({kind: {pr: "App change", upgrade: "Vesper upgrade", email: "Founder email", spend: "Spend", server: "Server change", ask: "Decision"}[it.kind] || "Decision", title: it.title, n: it.n, go: "overview#gate"});
+  return {L, n: L.length}; }
 const RING = [{k: "spend", r: 100, c: "amber"}, {k: "team", r: 84, c: "sky"}, {k: "found", r: 68, c: "pink"}];
 function rings(C, W){ const M = C.M, f = M.hs && M.hs.founding || {}, on = W ? W.filter(w => w.tgt && w.r != null && w.r >= w.tgt).length : null;
   return {
@@ -43,7 +48,7 @@ function vCore(C, N, W){ const M = C.M, R = rings(C, W), urgent = M.alerts.filte
   const svg = `<svg class="hrx" viewBox="-120 -120 240 240" aria-hidden="true">
       <circle class="hspin hs1" r="114"/><circle class="hspin hs2" r="60"/>${RING.map((x, i) => arc(x, 200 + i * 140)).join("")}
       <circle class="hcore" r="51"/><circle class="hcore2" r="51"/></svg>`;
-  const first = N.n ? plural(N.n, "thing needs", "things need") + " you." : "Nothing needs you right now.";
+  const first = N.n ? plural(N.n, "thing needs", "things need") + " you." : "Nothing needs you.";
   const al = urgent ? plural(urgent, "urgent note") + " above. " : "";
   const sub = al + (/^Nothing is broken\./.test(C.blockers) ? "Nothing is broken, and the latest checks on the live app passed." : C.blockers);
   return `<section class="hcorew" id="hcore" aria-label="How things stand"${hiKey ? ` data-hi="${hiKey}"` : ""}>
@@ -81,11 +86,18 @@ function vCourse(C){ const hs = C.M.hs;
     <ol class="hrun">${S0.map(s => `<li class="hst" data-c="${s.c}" data-k="${s.k}"><button type="button" class="hstb" data-k="${s.k}" aria-pressed="${s.k === cur.k}"><span class="hnode" aria-hidden="true"></span><b class="hbig">${esc(s.big)}</b><span class="hl">${esc(s.l)}</span><span class="hsm">${esc(s.s)}</span>${s.note ? `<span class="hnote">${esc(s.note)}</span>` : ""}</button>${s.spark || ""}</li>`).join("")}</ol>
     <p class="hread" data-c="${cur.c}" aria-live="polite">${readout(cur)}</p></section>`; }
 
-// ---------- 3. what needs him ----------
-function vNeeds(C, N){ const body = `<p class="hoff">${N.n ? esc(plural(N.n, "item")) + " waiting for your OK. Tap one to open it." : "Nothing is waiting for you."}</p>`
+// ---------- 3. what needs him (the Approvals list, nothing else) ----------
+function vNeeds(C, N){ const body = `<p class="hoff">${N.n ? esc(plural(N.n, "item")) + " waiting for your OK. Tap one to open it." : "Nothing needs you."}</p>`
     + (N.L.length ? `<ul class="hlist">${N.L.slice(0, 4).map(x => `<li><button type="button" class="hrow" data-go="${esc(x.go)}"><span class="hk">${esc(x.kind)}${x.n ? " #" + esc(x.n) : ""}</span><span class="htitle">${esc(cut(x.title, 90))}</span></button></li>`).join("")}</ul>` : "")
     + (N.L.length > 4 ? `<p class="hmore">and ${esc(N.L.length - 4)} more</p>` : "");
   return panel("hneeds", "Needs you", "approvals", "Approvals", body, "hneeds" + (N.n ? " on" : "")); }
+
+// ---------- 3b. the ship gate: what he already approved, on its way live (status, never an ask) ----------
+function vGoing(C){ const G = C.going || []; if (!G.length) return "";
+  const body = `<p class="hoff">${esc(plural(G.length, "change"))} you approved, on the way live. Nothing to do.</p><ul class="hlist">${G.slice(0, 4).map(x =>
+      `<li><button type="button" class="hrow" data-go="${esc(x.go || "approvals")}"><span class="hk">Approved, going live${x.n ? " #" + esc(x.n) : ""}</span><span class="htitle">${esc(cut(x.title, 70))}</span><span class="hst" data-h="${esc(x.h || "ok")}">${esc(x.state)}</span></button></li>`).join("")}</ul>`
+    + (G.length > 4 ? `<p class="hmore">and ${esc(G.length - 4)} more</p>` : "");
+  return panel("hgoing", "Ship gate", "approvals", "Approvals", body, "hgoing"); }
 
 // ---------- 4. growth workers, ranked like a leaderboard ----------
 function workers(C){ const sc = C.M.sc; if (!sc || !sc.cards) return null;
@@ -141,7 +153,7 @@ function vMoney(C){ const M = C.M, sp = M.sp, p = M.spPct;
   return panel("hmoney", "Spend and usage", "growth#usage", "Usage", body, "hmoney"); }
 
 function html(C){ const N = needs(C), W = workers(C);
-  return `<div id="home">${vCore(C, N, W)}${vCourse(C)}<div class="hgrid">${vNeeds(C, N)}${vWorkers(C, W)}${vToday(C)}${vChannels(C)}${vMoney(C)}</div>
+  return `<div id="home">${vCore(C, N, W)}${vCourse(C)}<div class="hgrid">${vNeeds(C, N)}${vWorkers(C, W)}${vToday(C)}${vChannels(C)}${vMoney(C)}${vGoing(C)}</div>
     <h2 class="hmore-h" id="details">The details</h2></div>`; }
 
 // ---------- motion and taps. Nothing here sends, spends or approves. ----------
@@ -183,5 +195,5 @@ document.addEventListener("click", e => { const t = e.target.closest && e.target
 const hi = e => { const b = e.target.closest && e.target.closest("#home .hleg"), c = document.getElementById("hcore"); hiKey = b && e.type !== "mouseout" && e.type !== "focusout" ? b.dataset.r : ""; if (c) c.dataset.hi = hiKey; };
 for (const ev of ["mouseover", "mouseout", "focusin", "focusout"]) document.addEventListener(ev, hi);
 
-HQ.home = {html};
+HQ.home = {html, needs};     // needs: tests/hq_v2.mjs (Needs you count == the Approvals list)
 })();
