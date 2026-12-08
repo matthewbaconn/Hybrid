@@ -1245,6 +1245,15 @@ function burnOf(a, W){
   return (a.minutes || 0) * ({bike: 8, swim: 9, lift: 5, other: 5})[a.type];
 }
 function plannedBurn(day, W){ return day ? day.sessions.reduce((t, s) => t + (s.type === "lift" ? (s.min || 50) * 5 : s.type === "bike" ? s.min * 8 : s.type === "swim" ? s.min * 9 : s.type === "hyrox" ? s.min * 10 : s.type === "walk" ? s.min * 4.5 : s.type === "cardio" ? s.min * 9 : s.type === "easy" && !s.mi && s.min ? s.min * 8 : s.type === "race" && s.multi ? s.min * 9 : (s.mi || 0) * W * .72), 0) : 0; }
+/* protein (Dec 7, 2026): 0.9 g per lb of body weight, 1.0 when gaining. A member losing weight whose goal weight is more
+   than 15% below their current weight gets 1.0 g per lb of GOAL weight instead: per lb of current weight overshoots for
+   someone with a lot to lose (300 lb aiming for 250 got 270 g). Never higher than the old number. tests/protein_goal.mjs */
+const PRO_BIG_LOSS = .85, PRO_GOAL_WHY = "Protein is based on your goal weight, since you're losing a lot.";
+function proteinBase(p, W, gaining){
+  const g = +(p && p.goalWeight) || 0, losing = !gaining && g > 0 && p.bodyGoal !== "gain" && p.bodyGoal !== "maintain" && W > g + .3;
+  if (losing && g < W * PRO_BIG_LOSS) return {lb: g, per: 1, goal: true};
+  return {lb: W, per: gaining ? 1 : .9, goal: false};
+}
 function fuel(plan, weights, acts, date){
   const p = plan.profile, W = avgW(weights, date) || p.weight || 170, day = dayOf(plan, date);
   const df = deficitFor(plan, weights, date), sf = surplusFor(plan, weights, date), hard = day && day.sessions.some(s => s.type === "long" || s.type === "workout" || s.type === "race" || s.type === "hyrox" || s.long);
@@ -1256,8 +1265,8 @@ function fuel(plan, weights, acts, date){
   const dayActs = acts.filter(a => a.date === date);
   const train = dayActs.reduce((t, a) => t + burnOf(a, W), 0) * (cutting ? .75 : 1);
   const cal = Math.round((base + train) / 10) * 10;
-  const pro = r5(W * (gaining ? 1 : .9)), fat = r5(Math.max(55, W * .3)), carb = r5(Math.max(100, (cal - pro * 4 - fat * 9) / 4));
-  return {cal, pro, carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
+  const pb = proteinBase(p, W, gaining), pro = r5(pb.lb * pb.per), fat = r5(Math.max(55, W * .3)), carb = r5(Math.max(100, (cal - pro * 4 - fat * 9) / 4));
+  return {cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
     bmr: bmr ? Math.round(bmr / 10) * 10 : null, maint: Math.round(maint / 10) * 10, daily: bmr ? (DAILY[p.daily] || DAILY.some)[1] : null,
     planned: Math.round(plannedBurn(day, W) * (cutting ? .75 : 1) / 10) * 10, logged: dayActs.length > 0};
 }
@@ -1997,5 +2006,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY};
 })(typeof globalThis !== "undefined" ? globalThis : self);

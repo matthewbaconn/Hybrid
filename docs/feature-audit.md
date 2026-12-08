@@ -113,7 +113,7 @@ first workout (below).
 - Recovery tab: readiness today, 14- or 30-day trends of readiness, sleep, HRV and resting HR, and how the plan adapts.
 
 ## 6. Food and fueling
-- Fuel today: calories left and protein, carbs and fat against targets set from your body, activity and training.
+- Fuel today: calories left and protein, carbs and fat against targets set from your body, activity and training. Protein is 0.9 g per lb of body weight (1.0 when gaining); when losing toward a goal more than 15% below current weight it is 1.0 g per lb of goal weight, with a one-line why under the macros.
 - Food log for the last 30 days by meal.
 - AI food read from a description or a photo.
 - Manual entry and barcode scan (Open Food Facts).
@@ -128,6 +128,7 @@ first workout (below).
 
 ## 7. AI coach
 - Message your coach: a chat that knows your plan, workouts, sleep and recovery, with suggested questions.
+- Coach bar (Dec 8): a slim glass bar above the tabs; tapping it grows the chat out of the bar and closing shrinks it back in (swipe down also closes).
 - The coach can offer to move a day, change a workout or open a screen; nothing changes until you tap.
 - Tell your coach how you feel; Go deeper with your coach on the detail screens; Ask about this on reviews.
 - AI morning note, workout reviews and meal preps.
@@ -162,6 +163,7 @@ first workout (below).
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
 - Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
+- Tab bar (Dec 8): frosted glass in Dark and Light, a red highlight that slides to the tab you tap, the Mileset mark on Today.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
 - Units (Dec 7): Imperial (mi, min/mi, lb, ft, in, °F, oz) or Metric (km, min/km, kg, m, cm, °C, ml), in Settings > Units and asked at the top of setup ("Miles or kilometers?"). Saved on the account (`settings.units_pref`; missing = imperial, so everyone before Dec 7 stays on miles); a new sign-up gets metric when the device locale isn't US, Liberia or Myanmar. Stored and plan data stay in miles, sec/mile and lb: one shared utility (`units.js`, `HU`) converts at display and input, plan text included. Switching re-renders at once and re-sends the Garmin next 7 days with km step names (distances and pace targets were already meters and m/s); the voice coach calls splits per km; the AI coach is told the unit; pushes and the weekly push follow it. CSV export stays in miles.
 - Install to the Home Screen (Android one tap, iPhone guide); opens a saved copy when the network is slow; updates itself; refreshes on a new day.
@@ -190,7 +192,7 @@ What gets in the way, from the code:
 2. **Body stats are required for every goal.** Height, age and weight must be typed before the account, even for a 5K runner; it's the only step with several required fields.
 3. **iPhone members leave Day 1 with no reminder.** Notifications on iPhone need Add to Home Screen first, so most iPhone visitors get no reminder at all; the server's one "first workout" push or email is the only nudge, and a failed push is never retried.
 4. **Today is crowded on day 1** (pause, invite and fuel cards before any training).
-5. **Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".
+5. ~~**Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".~~ Fixed Dec 7 (claude/fix-lift-counts): saving a lift session's weights checks it off, and the app and HQ funnel count logged lift sets as training.
 6. ~~**The phone-run path needs an extra Save** at the end and misses the first-workout toast.~~ Fixed Dec 2 (claude/fix-phone-run-logs-itself): a finished phone session logs and checks off by itself.
 7. **Race search is hidden before sign-up**, so a visitor who skips the date gets a plan for a made-up race 12 weeks out.
 
