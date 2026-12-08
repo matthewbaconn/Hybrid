@@ -13,6 +13,7 @@ import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
+import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS } from "./apple_health.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
@@ -42,6 +43,7 @@ const n0 = x => { x = Math.round(Number(x)); return Number.isFinite(x) && x >= 0
 const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must restore under D1's 100 KB statement limit
+const HQ_READS_HR = 600;  // HQ mailbox: tab reads (k = "r") an hour, kept apart from the 200 commands an hour (Dec 8)
 const HQ_BOX_KEEP_MS = 6 * 3600e3;   // Dec 4: how long HQ commands and confirmations are kept (was two days)
 class HttpError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
 // Dec 4: every paid AI call goes through this guard (api/ai_guard.mjs): pause switch, calls in flight, and dollar caps
@@ -52,7 +54,7 @@ async function aiAlert(env, a){
   const body = usd(a.spent) + " of " + usd(a.cap) + " used today (UTC). " + (a.kind === "cap" ? "New AI calls are refused until midnight UTC." : "AI calls stop at the cap.") +
     " Pause a feature with AI_PAUSE (coach, food, mail or all).";
   const own = await ownerId(env).catch(() => null);
-  if (own) await pushTo(env, own, {title, body, tag: "ai-spend"}).catch(() => {});
+  if (own) await pushTo(env, own, {title, body, tag: ownTag("ai-spend")}).catch(() => {});
   if (env.RESEND_API_KEY) await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: title, text: body}).catch(() => {});
 }
 
@@ -77,7 +79,7 @@ function corsFor(req, env){
 const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}});
 /* Dec 7 security review: a JSON body is read with a running byte cap, never whole, so an oversized post is refused (413)
    before it can be parsed. 1 MB covers every form; a food photo (up to MAX_IMAGE_B64 of base64) gets 3 MB. */
-const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000};
+const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000, "/api/apple/sync": 3_000_000};
 /* Dec 7: headers for the small HTML pages whose own address is a key (unsubscribe, the weekly email's cancel page). */
 function keyPageHeaders(){ const h = pageHeaders(new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})); h.set("Referrer-Policy", "no-referrer"); return h; }
 async function body(req){
@@ -326,6 +328,13 @@ async function site(req, host, env, ctx){
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
+// Post-plan onboarding (Dec 7): screens gear (connect your gear), start (when do you start), first (your first workout),
+// then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+const ONB_SCREENS = ["gear", "start", "first"];
+const ONB_ACTS = {gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
+  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
+const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
+const ONB_VIA = ["auto", "settings", "meta_day1"];
 const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite"];   // invite-<surface> (Dec 5): member invite links
 function guestSrc(v){
   const t = String(v || "").toLowerCase(); if (!t) return "none";
@@ -440,6 +449,80 @@ async function stravaConfirmDeauth(env, athleteId){
   if (status === 401 || status === 403) await env.DB.prepare("DELETE FROM strava_links WHERE athlete_id = ?").bind(athleteId).run();
   await logEvent(env, "strava_deauth", true, (status === 401 || status === 403) ? "confirmed" : "ignored: Strava says " + status);
 }
+/* ---------- Apple Health v2: the iPhone Shortcut's daily post (Dec 7, 2026) ----------
+   POST /api/apple/sync {code | key, tz?, sleep, hrv, rhr, workouts}. First run: the one-time setup code the app put in the
+   Shortcut's link is traded for the Shortcut's own key, returned as "key" for it to keep. Every later run sends the key and
+   the last 7 days. Samples are stored once by id (health_samples), each touched day is worked out again from all of them,
+   and workouts already here from Strava, Garmin or a device are counted once. A partial post saves what it can; anything
+   skipped comes back with the reason, and a run that saves nothing says so plainly. api/apple_health.mjs has the parsing. */
+const APPLE_CODE_MIN = 30;
+async function appleSync(env, req){
+  const b = await body(req);
+  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
+  const code = String(b.code || "").trim(), auth0 = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim(), key = String(b.key || auth0 || "").trim();
+  let userId = null, newKey = null;
+  /* A working key wins over a setup code (Dec 8, from checking the real Shortcut): a Shortcut can keep sending the code it
+     was opened with on every post of its first run, after the first post already traded it for the key. */
+  const kh = key.length >= 20 && key.length <= 80 ? await sha256(key) : null;
+  const krow = kh ? await env.DB.prepare("SELECT user_id FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
+  if (krow){
+    userId = krow.user_id;
+    await limit(env, "apple-sync:" + kh.slice(0, 16));   // per Shortcut, so many members on one network never block each other
+  } else if (code){
+    await limit(env, "apple-code:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const row = code.length >= 20 && code.length <= 80 ? await env.DB.prepare("DELETE FROM apple_setup WHERE code_hash = ? RETURNING user_id, created").bind(await sha256(code)).first() : null;   // used up as it is read
+    if (!row || Date.parse(row.created) < Date.now() - APPLE_CODE_MIN * 60e3){
+      await logEvent(env, "health_apple_sync", false, "expired link");
+      throw new HttpError(401, "This setup link has expired or was already used. Open Mileset, go to Apple Health and tap Connect again.");
+    }
+    userId = row.user_id; newKey = "hk_" + rand(24);
+    await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = excluded.key_hash, created = excluded.created, last_used = NULL, last_err = NULL").bind(userId, await sha256(newKey), now()).run();
+  } else {
+    await limit(env, "apple-key:" + (req.headers.get("CF-Connecting-IP") || "x")); await logEvent(env, "health_apple_sync", false, "bad token");
+    throw new HttpError(401, "Mileset doesn't recognise this Shortcut anymore. Open Mileset, go to Apple Health and tap Connect again.");
+  }
+  const st = await settingsOf(env, userId), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
+  let tzOk = true; try { new Intl.DateTimeFormat("en-US", {timeZone: tz}); } catch(e){ tzOk = false; }
+  const {samples, workouts, skipped} = await appleNormalize(b, tzOk ? tz : st.tz);
+  const t = now(), ops = samples.map(x => env.DB.prepare("INSERT INTO health_samples (user_id, uid, kind, date, t0, t1, value, stage, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, uid) DO NOTHING")
+    .bind(userId, x.uid, x.kind, x.date, x.t0, x.t1, x.value, x.stage, t));
+  let newSamples = 0;
+  for (let i = 0; i < ops.length; i += 100) (await env.DB.batch(ops.slice(i, i + 100))).forEach(r => { newSamples += r.meta && r.meta.changes || 0; });
+  // every day this post touched, worked out again from everything stored for it (so a re-send or a late sample fixes the day)
+  const days = [...new Set(samples.map(x => x.date))].sort(), saved = {};
+  if (days.length){
+    const all = (await env.DB.prepare("SELECT kind, date, t0, t1, value, stage FROM health_samples WHERE user_id = ? AND date >= ? AND date <= ?").bind(userId, days[0], days[days.length - 1]).all()).results;
+    const hops = [];
+    for (const d of days){ const n = appleDay(all.filter(x => x.date === d)); if (Object.keys(n).length){ saved[d] = n; hops.push(...healthOps(env, userId, d, n, "apple")); } }
+    for (let i = 0; i < hops.length; i += 100) await env.DB.batch(hops.slice(i, i + 100));
+  }
+  // workouts: once each by id; one already here from Strava, Garmin or a linked device (or by hand) is not added again
+  let wNew = 0, wTwin = 0;
+  if (workouts.length){
+    const lo = workouts.reduce((m, w) => w.date < m ? w.date : m, "9999"), hi = workouts.reduce((m, w) => w.date > m ? w.date : m, "");
+    const have = (await env.DB.prepare("SELECT source, ext_id, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND date >= ? AND date <= ?").bind(userId, lo, hi).all()).results;
+    const wops = [];
+    for (const w of workouts){
+      if (have.some(a => a.source === "apple" && a.ext_id === w.uid)) continue;
+      if (have.some(a => a.source !== "apple" && sameWorkout(a, w))){ wTwin++; continue; }
+      have.push({source: "apple", ext_id: w.uid, ...w}); wNew++;
+      wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, sport, created) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
+        .bind(rand(10), userId, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, w.start_local, w.sport, t));
+    }
+    for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
+  }
+  const got = samples.length + workouts.length, skips = Object.entries(skipped).map(([why, n]) => n + " " + why);
+  const err = !got && skips.length ? "Nothing readable came in (" + skips.slice(0, 3).join("; ") + ")." : null;
+  await env.DB.prepare("UPDATE import_keys SET v2_last = ?, last_used = ?, last_err = ? WHERE user_id = ?").bind(t, t, err, userId).run();
+  await logEvent(env, "health_apple_sync", !err, samples.length + " seen, " + newSamples + " new, " + workouts.length + " workouts, " + wNew + " new, " + wTwin + " already" + (skips.length ? ", " + Object.values(skipped).reduce((a, x) => a + x, 0) + " skipped" : ""));
+  const nDays = Object.keys(saved).length;
+  const message = err ? err + " Update the Apple Health to Mileset Shortcut from Mileset > Apple Health."
+    : !got ? "Synced. Apple Health had nothing new from the last " + APPLE_DAYS + " days."
+    : "Synced " + nDays + " day" + (nDays === 1 ? "" : "s") + (wNew ? " and " + wNew + " workout" + (wNew === 1 ? "" : "s") : "") + " to Mileset.";
+  return {ok: !err, message, ...(newKey ? {key: newKey} : {}), days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
+}
+// the Apple Watch via Strava path: Strava's own Apple Health import sets device_name to the watch on each workout
+const appleDevice = d => !!d && (/apple|iphone/i.test(String(d.device_name || "")) || /^(apple|healthkit)/i.test(String(d.external_id || "")));
 async function stravaWebhookSync(env, userId, ctx){
   const link = await env.DB.prepare("SELECT last_sync FROM strava_links WHERE user_id = ?").bind(userId).first();
   if (link && link.last_sync && Date.now() - Date.parse(link.last_sync) < 120000) return;   // at most one sync per 2 min per member
@@ -475,7 +558,7 @@ async function stravaSync(env, user, ctx){
   // numbers, route and laps and the coach may read it. A Strava activity that is already here from Garmin is skipped.
   // Dec 3: the same for a copy from a directly linked device (COROS, Polar, WHOOP...): the device's own copy stays.
   const sAct = a => ({date: String(a.start_date_local || "").slice(0, 10), type: TYPE_MAP(a.sport_type || a.type || ""), mi: Math.round((a.distance || 0) / 1609.34 * 100) / 100, minutes: Math.round((a.moving_time || 0) / 60), start_local: String(a.start_date_local || "").slice(0, 16) || null});
-  const gRows = (await env.DB.prepare("SELECT source, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND source IN ('garmin', " + DEV_SQL + ") AND date >= ?").bind(user.id, new Date((since - 2 * 86400) * 1000).toISOString().slice(0, 10)).all()).results;
+  const gRows = (await env.DB.prepare("SELECT source, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND source IN ('garmin', 'apple', " + DEV_SQL + ") AND date >= ?").bind(user.id, new Date((since - 2 * 86400) * 1000).toISOString().slice(0, 10)).all()).results;
   const fromGarmin = a => { const x = sAct(a); return gRows.some(g => g.source === "garmin" ? (g.date === x.date && g.type === x.type && Math.abs(g.minutes - x.minutes) <= 3 && Math.abs(g.mi - x.mi) <= 0.2) : sameWorkout(g, x)); };
   const all = Array.isArray(list) ? list : [], keep = all.filter(a => !fromGarmin(a)), skipped = all.length - keep.length;
   const ops = keep.slice(0, 100 * STRAVA_PAGES).map(a => env.DB.prepare(
@@ -499,18 +582,29 @@ async function stravaSync(env, user, ctx){
   // lap splits for runs from the last 2 weeks that don't have them yet (needed to check workout reps)
   const need = (await env.DB.prepare("SELECT id, ext_id FROM activities WHERE user_id = ? AND source = 'strava' AND type = 'run' AND laps IS NULL AND date >= ? ORDER BY date DESC LIMIT 4")
     .bind(user.id, new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)).all()).results;
+  let appleHit = false;
   for (const x of need){
     try {
       // the full activity has the lap splits and the full-detail route (the list only has a simplified route)
       const lr = await fetch(base + "/api/v3/activities/" + x.ext_id, {headers: {Authorization: "Bearer " + tok}});
       if (!lr.ok) break;
       const d = await lr.json();
+      if (appleDevice(d)) appleHit = true;
       const laps = (Array.isArray(d.laps) ? d.laps : []).slice(0, 80).map(l => [Math.round(l.distance || 0), Math.round(l.moving_time || 0), Math.round(l.average_heartrate || 0)]);
       const full = d.map && d.map.polyline && d.map.polyline.length <= 60000 ? d.map.polyline : null;
       await env.DB.prepare("UPDATE activities SET laps = ?, poly = COALESCE(?, poly) WHERE id = ?").bind(JSON.stringify(laps), full, x.id).run();
     } catch(e){ break; }
   }
   const fresh = keep.filter(a => !known.has(String(a.id))).map(a => String(a.id)), toReview = fresh;
+  // Apple Watch via Strava (Dec 7): only the full activity says which device recorded it. Runs were just read above for
+  // their laps; for a member who chose this path, up to 2 other new workouts are read too, so "Apple Health connected" shows
+  if (!appleHit && link.apple_on){
+    const checked = new Set(need.map(x => String(x.ext_id)));
+    for (const id of fresh.filter(id => !checked.has(id)).slice(-2)){
+      try { const r = await fetch(base + "/api/v3/activities/" + id, {headers: {Authorization: "Bearer " + tok}, signal: AbortSignal.timeout(10000)}); if (!r.ok) break; if (appleDevice(await r.json())){ appleHit = true; break; } } catch(e){ break; }
+    }
+  }
+  if (appleHit) await env.DB.prepare("UPDATE strava_links SET apple_seen = ? WHERE user_id = ?").bind(now(), user.id).run();
   await logEvent(env, "strava_sync", true, all.length + " seen, " + fresh.length + " new" + (skipped ? ", " + skipped + " already from Garmin" : "") + (capped ? ", stopped after " + STRAVA_PAGES : ""));
   if (toReview.length && ctx) ctx.waitUntil(afterNewActivities(env, user.id, toReview, "strava").catch(e => console.log("after-sync", e && e.stack || e)));
   return {synced: all.length, fresh: fresh.length, last_sync: t};
@@ -1157,7 +1251,7 @@ function askContext(U, L){
     const d = HP.addDays(today, k), dy = HP.dayOf(plan, d); if (!dy) continue;
     const m = HP.dayMatches(plan, U.acts, d) || {};
     cal.push({date: d, weekday: HP.DAYF[HP.dow(d)], ...(k === 0 ? {when: "today"} : k === 1 ? {when: "tomorrow"} : k === -1 ? {when: "yesterday"} : {}),
-      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(m[i] ? {logged: true} : {})}))});
+      sessions: dy.sessions.map((s, i) => ({title: s.title, type: s.type, ...(s.mi ? {miles: s.mi} : {}), minutes: HP.sessionMinutes(plan, s), ...(s.type === "workout" && Array.isArray(s.steps) ? {steps: s.steps.filter(Array.isArray).map(st => st[0] + (st[2] && plan.P[st[2]] != null ? " @ " + (Array.isArray(plan.P[st[2]]) ? HP.fmtPace(plan.P[st[2]][0]) + "-" + HP.fmtPace(plan.P[st[2]][1]) : HP.fmtPace(plan.P[st[2]] + (st[3] || 0))) + "/mi" : ""))} : {}), ...(s.why ? {why: String(s.why).slice(0, 160)} : {}), ...(m[i] ? {logged: true} : {})}))});
   }
   const wi = HP.weekIdx(plan, today), w = plan.weeks[wi], sig = HP.devSignals(U.dev, today), r = HP.readiness(U.checkins[today], sig), c = U.checkins[today];
   let fuel = null; try { const f = HP.fuel(plan, U.weights, U.acts, today); if (f && f.cal) fuel = {calories: f.cal, protein_g: f.pro, carbs_g: f.carb, fat_g: f.fat,
@@ -1345,7 +1439,7 @@ async function wakeUp(env, userId, date){
     if (odd) await logEvent(env, "sleep_outlier", true, odd.dir + " " + odd.diff);
     // Dec 3: personal, rotating copy (HP.morningPush): first name, the real reason, today's plan; a different line each day
     const m = HP.morningPush({name: String(U.name || "").split(" ")[0].slice(0, 20), r, odd, sessions: HU.text(sessionsText(U, L.date, fbk), st.units_pref), hard: ((HP.dayOf(U.plan, L.date) || {}).sessions || []).some(HP.isHard), date: L.date, seed: userId});
-    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date});   // the watch already sent the numbers: no "check in" ask
+    await pushTo(env, userId, {title: m.title, body: m.body, tag: "morning-" + L.date, url: "./#recovery"});   // the watch already sent the numbers: no "check in" ask
     await once(env, userId, "morning", L.date);   // no second morning reminder
   }
 }
@@ -1362,9 +1456,14 @@ async function stressCheck(env, userId, date, today){
   const n = HP.stressNudge(today, usual, level); if (!n) return;
   if (!(await once(env, userId, "stress", L.date))) return;
   await logEvent(env, "stress_nudge", true, n.kind);
-  await pushTo(env, userId, {title: n.title, body: n.body, tag: "stress-" + L.date});
+  await pushTo(env, userId, {title: n.title, body: n.body, tag: "stress-" + L.date, url: "./#recovery"});
 }
 /* ---------- push notifications ---------- */
+/* Matthew's own alerts (Dec 8: "two signups over night and heard nothing from mileset at all"): each one gets its own tag.
+   A notification with the same tag as one still on the phone replaces it without a sound or banner, and the push service
+   collapses pushes that share a topic (made from the tag), so with one fixed "signup" tag every sign-up after the first
+   unread one arrived silently. */
+const ownTag = kind => kind + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 async function pushTo(env, userId, msg){
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return 0;
   const subs = (await env.DB.prepare("SELECT * FROM push_subs WHERE user_id = ?").bind(userId).all()).results;
@@ -1560,17 +1659,17 @@ async function cron(env, ctx){
           // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
           const landed = HP.sleepLanded(u.dev, L.date);
           const watch = Object.keys(u.dev || {}).some(k => k >= HP.addDays(L.date, -3) && k <= L.date);
-          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + todayS + ". Your readiness and sleep are in.", tag: "morning-" + L.date}
-            : watch ? {title: "Good morning", body: "Today: " + todayS + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date}
-            : {title: "Morning check-in · 20 seconds", body: "Today: " + todayS + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date}); }
+          await pushTo(env, id, landed ? {title: "Good morning", body: "Today: " + todayS + ". Your readiness and sleep are in.", tag: "morning-" + L.date, url: "./#recovery"}
+            : watch ? {title: "Good morning", body: "Today: " + todayS + ". Last night's sleep hasn't come in from your watch yet. Tap to check in.", tag: "morning-" + L.date, url: "./#checkin"}
+            : {title: "Morning check-in · 20 seconds", body: "Today: " + todayS + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date, url: "./#checkin"}); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
         const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
-          await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + HU.text(sessionsText(u, tm, fbk), st.units_pref) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date}); }
+          await pushTo(env, id, {title: "Wind down for tomorrow", body: "Tomorrow: " + HU.text(sessionsText(u, tm, fbk), st.units_pref) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date, url: "./#recovery"}); }
       }
       if (st.n_weekly && L.weekday === "Mon" && inWindow(L.hm, "12:00") && await once(env, id, "weekly", L.date)){
-        const u = await U(); if (u && !HP.preStart(u.plan, L.date)) await pushTo(env, id, weeklySummary(u, L.date, st.units_pref));
+        const u = await U(); if (u && !HP.preStart(u.plan, L.date)) await pushTo(env, id, {...weeklySummary(u, L.date, st.units_pref), url: "./#training"});
       }
     } catch(e){ console.log("cron user", id, e && e.stack || e); await logEvent(env, "cron_user", false, errName(e)); }
   }
@@ -1581,7 +1680,7 @@ async function cron(env, ctx){
 async function tellOwnerSignup(env, name, email){
   const own = await ownerId(env), total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
   const who = (name ? name + " · " : "") + email;
-  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: "signup", url: "./#members"}).catch(() => {});
+  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: ownTag("signup"), url: "./#members"}).catch(() => {});
   if (env.RESEND_API_KEY){
     const esc2 = x => String(x).replace(/[<>&"]/g, "");
     const r = await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: "New sign-up: " + (name || email),
@@ -1737,7 +1836,7 @@ async function firstWorkoutNudges(env){
     }
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO lifecycle_mail (user_id, kind, sent_at) VALUES (?, 'first_workout', ?)").bind(u.id, now()).run();
     if (!claim.meta.changes) continue;   // already sent once
-    const ok = push ? (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout"})) > 0
+    const ok = push ? (await pushTo(env, u.id, {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout", url: "./#today"})) > 0
       : await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
     await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = 'first_workout'").bind(ok ? 1 : 0, u.id).run();
     await logEvent(env, "first_workout", ok, push ? "push" : "mail");
@@ -2242,6 +2341,10 @@ async function route(req, env, path, ctx){
     await logEvent(env, "health_import", true, src + " " + Object.keys(saved).length + " types");
     return {ok: true, date, saved};
   }
+  if (path === "/api/apple/sync"){
+    if (M !== "POST") throw new HttpError(405, "Send a POST.");
+    return appleSync(env, req);
+  }
   if (path === "/api/strava/webhook"){
     if (M === "GET"){
       const q = new URL(req.url).searchParams;
@@ -2338,7 +2441,7 @@ async function route(req, env, path, ctx){
   if (hb && M === "POST"){
     const b = await body(req), d = String(b.d || "");
     await limit(env, "hqbox:" + (req.headers.get("CF-Connecting-IP") || "x") + ":" + d.slice(0, 6));   // per kind: Vesper's minute heartbeat never crowds out its confirmations
-    const iv = String(b.iv || ""), ct = String(b.ct || ""), cid = b.cid == null ? null : String(b.cid);
+    const iv = String(b.iv || ""), ct = String(b.ct || ""), cid = b.cid == null ? null : String(b.cid), k = d === "in" && b.k === "r" ? "r" : null;
     if (!["in", "out", "state", "tel"].includes(d) || !/^[A-Za-z0-9_-]{16}$/.test(iv) || !/^[A-Za-z0-9_-]{24,}$/.test(ct) || ct.length > (d === "state" ? 400000 : d === "in" ? 8000 : 48000)) throw new HttpError(400, "Bad request.");
     // Nov 23: every stored row must fit D1's 100 KB SQL statement limit, or the nightly backup's restore check fails
     // (SQLITE_TOOBIG) and no backup is kept. A state over HQ_STATE_MAX is not stored and the old one goes too (state is
@@ -2356,13 +2459,17 @@ async function route(req, env, path, ctx){
     // A ceiling on everything kept (2,000) keeps a flood from growing the table. Dec 4: reaching it no longer refuses.
     // Rows over an hour old are handled, so this box's old rows of that kind are cleared first and the command goes in.
     // Only a real flood (200 in the last hour) is refused.
-    else { const count = () => env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN created > ? THEN 1 ELSE 0 END) AS hr FROM hq_box WHERE box = ? AND d = ?").bind(new Date(Date.now() - 3600e3).toISOString(), hb[1], d).first();
+    // Dec 8: HQ's own tab reads are marked k = "r" and have their own hourly allowance (HQ_READS_HR), so a busy evening of
+    // refreshes and previews can't fill the 200 an hour that approvals and other commands need (Matthew's approvals came
+    // back "Vesper's mailbox is full" on Dec 7). Each kind counts only its own rows; the 2,000 ceiling still covers both.
+    else { const hour = new Date(Date.now() - 3600e3).toISOString(), cap = k === "r" ? HQ_READS_HR : 200;
+      const count = () => env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN created > ? AND " + (k === "r" ? "k = 'r'" : "k IS NULL") + " THEN 1 ELSE 0 END) AS hr FROM hq_box WHERE box = ? AND d = ?").bind(hour, hb[1], d).first();
       let c = await count();
-      if ((c.hr || 0) < 200 && c.n >= 2000){
-        await env.DB.prepare("DELETE FROM hq_box WHERE box = ? AND d = ? AND created < ?").bind(hb[1], d, new Date(Date.now() - 3600e3).toISOString()).run();
+      if ((c.hr || 0) < cap && c.n >= 2000){
+        await env.DB.prepare("DELETE FROM hq_box WHERE box = ? AND d = ? AND created < ?").bind(hb[1], d, hour).run();
         c = await count(); }
-      if ((c.hr || 0) >= 200 || c.n >= 2000) throw new HttpError(429, "Mailbox full. Try again later."); }
-    try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid) VALUES (?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid).run();
+      if ((c.hr || 0) >= cap || c.n >= 2000) throw new HttpError(429, "Mailbox full. Try again later."); }
+    try { const r = await env.DB.prepare("INSERT INTO hq_box (box, d, iv, ct, created, cid, k) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(hb[1], d, iv, ct, new Date().toISOString(), cid, k).run();
       return {id: r.meta.last_row_id}; }
     catch(e){ if (cid !== null && /UNIQUE/i.test(String(e && e.message))){ const old = await env.DB.prepare("SELECT id FROM hq_box WHERE box = ? AND d = ? AND cid = ?").bind(hb[1], d, cid).first(); if (old) return {id: old.id, dup: true}; } throw e; } }
   // HQ v2 (Matthew, Nov 29): the whole live state in one read, counts only plus Vesper's sealed rows (api/hq_state.mjs).
@@ -2541,7 +2648,7 @@ async function route(req, env, path, ctx){
     // the hourly smoke test files its own report: log it apart so member reports stand out (tools/signals.py, Nov 17)
     await logEvent(env, text.startsWith("Nightly test report.") ? "report_test" : "report", true, who ? "signed in" : "not signed in");
     const own = await ownerId(env);
-    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: "report"}).catch(() => {}));
+    if (own && ctx && !text.startsWith("Nightly test report.")) ctx.waitUntil(pushTo(env, own, {title: "Mileset: problem reported", body: clip(text, 120), tag: ownTag("report")}).catch(() => {}));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/apply"){
@@ -2564,7 +2671,7 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO ambassador_apps (id, name, email, instagram, sport, about, src, created, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')").bind(id, name, email, ig, sport, aboutC, src, now()).run();
     await logEvent(env, "amb_apply", true);
     const own = await ownerId(env);
-    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: "amb"}).catch(() => {}));
+    if (own && ctx) ctx.waitUntil(pushTo(env, own, {title: "Mileset: new ambassador application", body: clip(name + " · " + sport, 100), tag: ownTag("amb")}).catch(() => {}));
     if (env.RESEND_API_KEY && ctx){
       const text = "New ambassador application\n\nName: " + name + "\nEmail: " + email + "\nInstagram: " + (ig ? "@" + ig : "(none)") + "\nSport: " + sport + (src ? "\nFrom: " + src : "") + "\n\n" + aboutC + "\n\nReply to this email to answer them.";
       ctx.waitUntil(sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], reply_to: email, subject: "New ambassador application: " + name.replace(/[\r\n]/g, " "), text}).then(r => logEvent(env, "amb_apply_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net")).catch(() => {}));
@@ -2617,13 +2724,13 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
       env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ? THEN laps END AS laps, CASE WHEN date >= ? THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(since, since, user.id, since120),
-      env.DB.prepare("SELECT athlete_name, last_sync FROM strava_links WHERE user_id = ?").bind(user.id)
+      env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen FROM strava_links WHERE user_id = ?").bind(user.id)
     ]);
     const [rv, cn, ps, ik, hd, ll, mp, gl, dl] = await env.DB.batch([
       env.DB.prepare("SELECT activity_id, data FROM reviews WHERE user_id = ? AND date >= ?").bind(user.id, since),
       env.DB.prepare("SELECT date, kind, data FROM coach_notes WHERE user_id = ? AND date >= ?").bind(user.id, new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)),
       env.DB.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?").bind(user.id),
-      env.DB.prepare("SELECT last_used FROM import_keys WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("SELECT last_used, v2_last, last_err FROM import_keys WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
       env.DB.prepare("SELECT data FROM meal_plans WHERE user_id = ?").bind(user.id),
@@ -2636,14 +2743,14 @@ async function route(req, env, path, ctx){
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
     const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
-      strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null},
+      strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
         workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : null)) : null},
       devices: deviceList(env, dl.results, owner),
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used} : {on: false}};
+      owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
     const b = await body(req), name = cleanText(b.name, 30);
@@ -2743,6 +2850,35 @@ async function route(req, env, path, ctx){
     const key = "hl_" + rand(24);
     await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = excluded.key_hash, created = excluded.created, last_used = NULL").bind(user.id, await sha256(key), now()).run();
     return {key};
+  }
+  if (M === "POST" && path === "/api/apple/setup"){
+    // a one-time code for the Shortcut's first run (30 minutes, used once); the app opens the Shortcut with it
+    await env.DB.prepare("DELETE FROM apple_setup WHERE user_id = ? OR created < ?").bind(user.id, new Date(Date.now() - APPLE_CODE_MIN * 60e3).toISOString()).run();
+    const code = "msc_" + rand(20);
+    await env.DB.prepare("INSERT INTO apple_setup (code_hash, user_id, created) VALUES (?, ?, ?)").bind(await sha256(code), user.id, now()).run();
+    return {code, minutes: APPLE_CODE_MIN};
+  }
+  if (M === "POST" && path === "/api/apple/strava"){
+    // "Sync your Apple Watch runs through Strava": remember the choice, then look at the newest Strava workouts for one
+    // recorded on an Apple Watch (at most once every 2 minutes; up to 5 activities read)
+    const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
+    if (!link) throw new HttpError(400, "Connect Strava first.");
+    await env.DB.prepare("UPDATE strava_links SET apple_on = COALESCE(apple_on, ?) WHERE user_id = ?").bind(now(), user.id).run();
+    await limit(env, "apple-strava:" + user.id);
+    let seen = link.apple_seen, checked = 0;
+    try {
+      const tok = await stravaToken(env, link), base = env.STRAVA_BASE || STRAVA;
+      const r = await fetch(base + "/api/v3/athlete/activities?per_page=5", {headers: {Authorization: "Bearer " + tok}, signal: AbortSignal.timeout(10000)});
+      if (r.status === 429) throw new HttpError(429, "Strava is busy. Try again in a few minutes.");
+      if (!r.ok) throw new HttpError(502, "Couldn't reach Strava right now. Try again in a minute.");
+      const list = await r.json();
+      for (const a of (Array.isArray(list) ? list : []).slice(0, 5)){
+        const d = await fetch(base + "/api/v3/activities/" + encodeURIComponent(String(a.id)), {headers: {Authorization: "Bearer " + tok}, signal: AbortSignal.timeout(10000)});
+        if (!d.ok) break; checked++;
+        if (appleDevice(await d.json())){ seen = now(); await env.DB.prepare("UPDATE strava_links SET apple_seen = ? WHERE user_id = ?").bind(seen, user.id).run(); break; }
+      }
+    } catch(e){ if (e instanceof HttpError) throw e; throw new HttpError(502, "Couldn't reach Strava right now. Try again in a minute."); }
+    return {apple_on: true, apple_seen: seen || null, checked};
   }
   if (M === "DELETE" && path === "/api/import-key"){ await env.DB.prepare("DELETE FROM import_keys WHERE user_id = ?").bind(user.id).run(); return {ok: true}; }
   if (M === "PUT" && path === "/api/weight"){
@@ -2871,6 +3007,26 @@ async function route(req, env, path, ctx){
     if (unitsChanged && ctx) ctx.waitUntil(garminWorkouts(env, user.id).catch(e => logEvent(env, "garmin_workout", false, "units " + errName(e))));
     return {settings: next, ai: await aiState(env, user.id, next)};
   }
+  if (M === "POST" && path === "/api/onboarding"){
+    // Post-plan onboarding (Dec 7, Matthew: "get them to log a first workout"): which screen a member reached and what they
+    // did there, so we can see where people stop. Fixed codes only (ONB_ACTS); progress lives in settings.onb so the flow
+    // picks up where they stopped, on any phone, and never shows again once finished. Test accounts are stored, not counted.
+    const b = await body(req), st = String(b.step || ""), act = String(b.act || ""), dev = ONB_DEVS.includes(b.dev) ? b.dev : "";
+    const via = ONB_VIA.includes(b.via) ? b.via : "auto";
+    if (!ONB_ACTS[st] || !ONB_ACTS[st].includes(act) || ((act === "connect" || act === "connected") && !dev)) throw new HttpError(400, "Unknown onboarding step.");
+    const cur = await settingsOf(env, user.id), o = {...(cur.onb || {})};
+    if (ONB_SCREENS.includes(st)) o.s = st;
+    if (!o.v) o.v = via;
+    if (st === "first" && act !== "seen") o.done = now().slice(0, 10);   // screen 3 answered: finished, never shown on its own again
+    if (st === "flow" && act === "close" && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
+    if (st === "day1") o.d1 = 1;
+    await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify({...cur, onb: o})).run();
+    if (!/@example\.com$/.test(user.email || "")){
+      await logEvent(env, "onboarding_step", true, [st, act, dev, via].filter(Boolean).join(" "));
+      if (ctx) ctx.waitUntil(track(env, "onboarding_step", user.id, {step: st, act, dev, via}));
+    }
+    return {onb: o};
+  }
   if (M === "POST" && path === "/api/push/subscribe"){
     const b = await body(req), sb = b.subscription || {};
     if (!/^https:\/\//.test(sb.endpoint || "") || !sb.keys || !sb.keys.p256dh || !sb.keys.auth) throw new HttpError(400, "Bad subscription.");
@@ -2888,7 +3044,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/push/test"){
     await limit(env, "push:" + user.id);
-    const n = await pushTo(env, user.id, {title: "Notifications are on", body: "You'll get your morning check-in, run summaries, a Monday recap and a bedtime reminder.", tag: "test"});
+    const n = await pushTo(env, user.id, {title: "Notifications are on", body: "You'll get your morning check-in, run summaries, a Monday recap and a bedtime reminder.", tag: "test", url: "./#go=set-notif"});
     return {sent: n};
   }
   if (M === "POST" && path === "/api/review/feel"){
@@ -3179,7 +3335,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
