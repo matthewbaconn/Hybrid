@@ -320,7 +320,7 @@ footer a:hover{color:var(--ink)}
  </div>
  <p class="press"><a href="https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/" target="_blank" rel="noopener">As featured in The 5K Runner</a></p>
  <p class="ww"><img class="ww-s" src="https://app.milesetapp.com/brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37" loading="lazy"><img class="ww-g" src="https://app.milesetapp.com/brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290" loading="lazy"><img class="ww-w" src="https://app.milesetapp.com/brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32" loading="lazy"><b>Oura</b><b>Apple Health</b></p>
- <p class="spots" id="founding"><strong id="fspots">Spots are limited.</strong> Free for life for our first 100 members. Ends Jan 1, 2027.</p>
+ <p class="spots" id="founding"><strong id="fspots">Spots are limited</strong> · Free for life for our first 100 members. Ends Jan 1, 2027.</p>
  <p class="proof" id="fproof" hidden><strong id="fnum"></strong> athletes have joined as Founding members</p>
  </div>
  <figure class="week" aria-labelledby="week-cap">
@@ -557,7 +557,7 @@ footer a:hover{color:var(--ink)}
 </footer>
 
 <script>
-fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ var el = document.getElementById("fspots"); if (el && j.left != null) el.textContent = j.left > 0 ? j.left + (j.left === 1 ? " spot left." : " spots left.") : "All spots are taken.";
+fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ var el = document.getElementById("fspots"); if (el && j.left != null) el.textContent = j.left > 0 ? j.left + (j.left === 1 ? " spot left" : " spots left") : "All spots are taken";
   // Proof line (Dec 6): joined = max - left, straight from the API, shown only from 5 up, never rounded, no default. Hidden if the call fails.
   var pr = document.getElementById("fproof"), n = j.left != null && j.max != null ? Number(j.max) - Number(j.left) : NaN;
   if (pr && isFinite(n) && n >= 5 && n <= Number(j.max)){ document.getElementById("fnum").textContent = n; pr.hidden = false; }
