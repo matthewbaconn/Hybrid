@@ -132,6 +132,15 @@ const SCENES = {
       await ctx.close();
     }
   },
+  // Strava waitlist (Dec 6): More > Connections (Settings, Devices and apps) for a member waiting for a Strava spot, then once a spot is open
+  async stravawait(view){
+    for (const [name, wait] of [["strava-waitlist", {position: 3, open: false}], ["strava-spot-open", {position: 1, open: true}]]){
+      const {p, ctx} = await page(view, {...me(REST), strava_wait: wait}, {"hy-nask": String(Date.now())});
+      await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+      await show(p, ".icard"); await shot(p, name + "-" + view);
+      await ctx.close();
+    }
+  },
   // Activities with a few workouts, scrolled to Export workouts as CSV (Dec 3), then the toast after tapping it (export mocked)
   async export(view){
     const A = [{id: "a1", source: "strava", date: add(today, -1), start_local: add(today, -1) + "T06:40:00", type: "run", name: "Easy run", mi: 4.12, minutes: 38, avg_hr: 142},
@@ -208,6 +217,20 @@ const SCENES = {
     await ctx.close();
     const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now()), "hy-theme": "light"});
     await wizard(n.p, true); await show(n.p, 'label[for="s-ft"]'); await shot(n.p, "theme-setup-" + view); await n.ctx.close();
+  },
+  // milesetapp.com homepage proof section (Dec 6): the press line under the main button, the live Founding count (test number
+  // from a mocked API, no live data), then the 5 questions with the first one open. Quotes stay hidden (quotes.json is []). On main: none of these.
+  async homeproof(view){
+    const ctx = await b.newContext(VIEWS[view]), p = await ctx.newPage();
+    await p.route(/fonts\.googleapis|fonts\.gstatic|app\.milesetapp\.com|the5krunner/, r => r.abort());
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 70, max: 100, ends: "2027-01-01"}, headers: {"Access-Control-Allow-Origin": "*"}}));
+    // the site serves home/ at its root: map /fonts, /founding and the images there
+    await p.route(u => { const x = new URL(u); return x.port === String(PORT) && !x.pathname.startsWith("/home/") && x.pathname !== "/" && fs.existsSync(path.join(root, "home", x.pathname)); },
+      r => r.fulfill({path: path.join(root, "home", new URL(r.request().url()).pathname)}));
+    await p.goto("http://localhost:" + PORT + "/home/index.html"); await p.waitForTimeout(1200);
+    await shot(p, "homeproof-top-" + view);
+    if (await p.$("#faq")){ await p.evaluate(() => { const d = document.querySelector("#faq details"); if (d) d.open = true; document.getElementById("faq").scrollIntoView(); }); await p.waitForTimeout(500); await shot(p, "homeproof-faq-" + view); }
+    await ctx.close();
   },
 };
 for (const s of scenes) for (const v of Object.keys(VIEWS)){ try { await SCENES[s](v); } catch(e){ console.log("scene " + s + " (" + v + ") failed: " + e.message); bad++; } }

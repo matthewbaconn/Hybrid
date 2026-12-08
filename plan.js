@@ -135,6 +135,8 @@ function workoutFor(goal, phase, i, P){
 function buildPlan(p, today){
   today = today || isoLocal(new Date());
   p = cleanTimes(p);
+  // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
+  if (p && p.longDay == null && Array.isArray(p.days) && p.days.length) p = {...p, longDay: p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : Math.max(...p.days)};
   if (isMulti(p.goal)) return applyVenues(applyStart(applyPause(applySwaps(applyCustom(frTidy(buildMulti(p, today)))))));
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -1073,11 +1075,17 @@ function fuelTip(plan, s){
   return {before, during, after, gels, grams, minutes: m};
 }
 /* goal splits for race day: even pace */
-function raceSplits(plan){
+// units (Dec 7): metric members get km marks; rows keep miles in mi (for the time) and the mark as shown in label
+function raceSplits(plan, units){
   const p = plan.profile, r = RACES[p.goal]; if (!r || !r.mi || r.kind) return null;
-  const goal = p.goalSec || plan.pred[p.goal], pace = goal / r.mi;
+  const goal = p.goalSec || (plan.pred || {})[p.goal], pace = goal / r.mi;
+  if (units === "metric"){
+    const km = r.mi * 1.609344, end = Math.round(km * 10) / 10;
+    const kmarks = {"5k": [1, 2, 3, 4], "10k": [2, 4, 5, 6, 8], "half": [5, 10, 15, 20], "marathon": [5, 10, 15, 20, 21.1, 25, 30, 35, 40]}[p.goal];
+    return {goal, pace, unit: "km", rows: kmarks.map(k => ({mi: k / 1.609344, label: String(k), time: k / 1.609344 * pace})).concat([{mi: r.mi, label: String(end), time: goal}])};
+  }
   const marks = {"5k": [1, 2, 3, r.mi], "10k": [1, 2, 3, 4, 5, 6, r.mi], "half": [1, 3, 5, 8, 10, r.mi], "marathon": [5, 10, 13.1, 15, 20, r.mi]}[p.goal];
-  return {goal, pace, rows: marks.map(mi => ({mi: Math.round(mi * 100) / 100, time: mi * pace}))};
+  return {goal, pace, unit: "mi", rows: marks.map(mi => ({mi: Math.round(mi * 100) / 100, label: String(Math.round(mi * 100) / 100), time: mi * pace}))};
 }
 
 /* ---------- Garmin watch workouts (Training API V2) ----------
@@ -1184,7 +1192,16 @@ function gradePace(a){
   return pace - gap >= 3 ? {pace: Math.round(gap), actual: Math.round(pace), ftPerMi: Math.round(ftPerMi)} : null;
 }
 const mph = secPerMi => Math.round(3600 / secPerMi * 10) / 10;
-function garminWorkout(plan, s, offs, extra, date){
+// units (Dec 7): "metric" turns the step names, title and notes into km and min/km wording (HU.text). Distances and pace
+// targets are already meters and m/s, so the watch gets the same workout either way and shows it in its own units.
+function garminWorkout(plan, s, offs, extra, date, units){
+  const w = garminWorkout0(plan, s, offs, extra, date), HU = root.HU;
+  if (!w || units !== "metric" || !HU) return w;
+  const tx = v => typeof v === "string" ? HU.text(v, "metric") : v, fix = st => { st.description = tx(st.description); if (st.steps) st.steps.forEach(fix); };
+  w.workoutName = tx(w.workoutName).slice(0, 80); w.description = tx(w.description).slice(0, 1024);
+  w.segments.forEach(g => g.steps.forEach(fix)); return w;
+}
+function garminWorkout0(plan, s, offs, extra, date){
   if (!s || s.type === "lift" || s.type === "walk" || (s.type === "race" && s.multi)) return null;
   const P = plan.P, off = offs || {};
   const steps0 = extra ? withExtraRep(s.steps || []) : (s.steps || []);
@@ -1431,7 +1448,7 @@ function frReasons(plan, wi){
       let t;
       if (!legs && nl) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s " + frName(nl).toLowerCase() + ".";
       else if (!legs && nh) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s " + frName(nh).toLowerCase() + ".";
-      else if (!legs) t = "upper body only, so your legs stay fresh for running.";
+      else if (!legs) t = "upper body only, so your legs stay fresh for " + (all.some(z => z.sessions.some(s => s.mi > 0 && !["bike", "walk"].includes(s.type))) ? "running." : "your next workout.");
       else if (toLong >= 2) t = FR_NUM[toLong] + " days before " + DAYF[dow(day(i + toLong).date)] + "'s " + frName(day(i + toLong).sessions.find(isLong)).toLowerCase() + ", so your legs recover in time.";
       else if (has(i - 1, isLong)) t = "the day after your " + frName(day(i - 1).sessions.find(isLong)).toLowerCase() + ", so your legs get the most time before the next one.";
       else t = has(i - 1, FR_LEGS) || has(i + 1, FR_LEGS) ? "your leg days sit close together this week." : "kept away from your longest session, so your legs recover in time.";

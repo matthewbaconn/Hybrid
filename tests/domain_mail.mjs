@@ -6,6 +6,7 @@
 // Also: CORS for both domains, a password reset link on the right address, pushes open in the app they came from.
 //   cd api && node ../tests/domain_mail.mjs
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync, readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -19,12 +20,12 @@ async function withApi({port, mailPort, live, verified}, fn){
   const mails = [];
   const fake = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d); q.on("end", () => {
     const m = JSON.parse(b), list = Array.isArray(m) ? m : [m], from = list[0] && list[0].from || "";
-    mails.push({path: q.url, from, list});
+    if (!list.some(x => x && x.headers && x.headers["X-Mileset-Copy"])) mails.push({path: q.url, from, list});   // Dec 7: sent copies: tests/sent_copy.mjs
     if (!verified && /milesetapp\.com/.test(from)){ s.writeHead(403, {"Content-Type": "application/json"}); s.end('{"statusCode":403,"message":"The milesetapp.com domain is not verified."}'); return; }
     s.writeHead(200, {"Content-Type": "application/json"}); s.end('{"id":"x"}'); }); }).listen(mailPort);
   const dir = mkdtempSync(join(tmpdir(), "dm-"));
-  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
+  freshDb(dir);
+  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
     "--var", "MILESET_DOMAIN:" + (live ? "on" : "off"), "--var", "APP_URL:https://app." + (live ? "milesetapp" : "hybrdrunning") + ".com/", "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + mailPort + "/emails"],
     {stdio: process.env.DM_DEBUG ? "inherit" : "ignore", detached: true});
   const API = "http://127.0.0.1:" + port;

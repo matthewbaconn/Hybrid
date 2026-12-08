@@ -15,7 +15,7 @@ const app = hrefs.filter(h => h.startsWith("https://app.milesetapp.com/")).map(h
 t(app.length >= 15 && app.every(u => u.searchParams.get("src")), "every app link has a ?src= tag (" + app.length + ")");
 const srcs = app.map(u => u.searchParams.get("src") + "|" + (u.searchParams.get("goal") || ""));
 t(new Set(srcs).size === srcs.length || srcs.filter(s => s === "home|").length <= 2, "app links are told apart by tag or goal");
-t(app.filter(u => u.searchParams.get("src") !== "home" || u.searchParams.get("go")).every(u => u.searchParams.get("go") === "plan"), "plan buttons carry go=plan (only the footer's Open the app doesn't)");
+t(app.filter(u => u.searchParams.get("src") !== "home" || u.searchParams.get("go")).every(u => u.searchParams.get("go") === "plan"), "plan buttons carry go=plan (the footer one is Build my free plan, src=home-footer-cta)");
 const ok = /^(5k|10k|half|marathon|50k|hyrox|tri_sprint|tri_olympic|tri_half|tri_full|swim|bike|fitness|fit-(lose|maintain|gain))$/;
 const chips = app.filter(u => u.searchParams.get("src") === "home-goal");
 t(chips.length >= 12 && chips.every(u => ok.test(u.searchParams.get("goal") || "")), "every goal button carries a goal the app picks up (" + chips.length + ")");
@@ -33,11 +33,14 @@ t(font < 60 * 1024 && /url\(\/fonts\/archivo\.woff2\)/.test(H) && fs.existsSync(
 t(!/fonts\.googleapis|fonts\.gstatic/.test(H), "no Google Fonts request on the homepage");
 // Dec 6: 45 KB -> 52 KB. The page now carries the light-mode colours and the "New in Mileset" cards inline, so its first view still
 // needs no extra stylesheet request; the page is still one small file (about 12 KB over the wire).
-t(H.length < 52000, "homepage HTML stays under 52 KB (" + H.length + ")");
+// Dec 6 (proof section): 52 KB -> 62 KB for the press line, live count, quotes block and the 5-question FAQ with its JSON-LD (no new request).
+t(H.length < 62000, "homepage HTML stays under 62 KB (" + H.length + ")");
 const isans = fs.statSync(path.join(root, "fonts/instrument-sans.woff2")).size;
 t(isans < 60 * 1024 && /url\(\/fonts\/instrument-sans\.woff2\)/.test(H) && fs.existsSync(path.join(root, "fonts/instrument-sans-OFL.txt")), "self-hosted Instrument Sans subset (" + Math.round(isans / 1024) + " KB) with its license, preloaded");
 t(/rel="preload" href="\/fonts\/instrument-sans\.woff2"/.test(H), "the text font is preloaded, the number font loads when used");
-t(/prefers-color-scheme:\s*light/.test(H) && /color-scheme:dark light/.test(H), "the homepage has a light set (prefers-color-scheme) with dark as the default");
+// Dec 6: the light set is keyed on html[data-theme] (set in <head> from the device or the Light/Dark/System switch, theme.js)
+t(/\[data-theme=light\]\{color-scheme:light;--bg:/.test(H) && /:root\{color-scheme:dark;--bg:#0A0B0F/.test(H) && /localStorage\.getItem\("hy-theme"\)[^<]*prefers-color-scheme: light/.test(H.slice(0, 900)),
+  "the homepage has a light set (html[data-theme], chosen before the first paint) with dark as the default");
 t(/--bg:#0A0B0F/.test(H) && /--red:#BE383E/.test(H) && !/#140A0B/.test(H), "the new palette: page #0A0B0F, Mileset red #BE383E, no old maroon-tinted page");
 t(!/--easy:#22D3EE|#FACC15|#FF6FB5/i.test(H), "the old cyan, yellow and pink workout colours are gone");
 t(!/(#C97B5A|--z4)/i.test(H) , "no orange from the app's palette (it never sits next to the purple long run)");
