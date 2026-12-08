@@ -281,7 +281,7 @@ button{cursor:pointer}
 .apl-feel div{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px} .apl-feel button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:700 14px var(--f-body);padding:0}
 .apl-feel button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0A0B0F}
 .apl-note{position:relative;display:block} .apl-note svg{position:absolute;left:12px;top:14px;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2} .apl-note textarea{padding-left:38px}
-.apl-shoe{display:grid;grid-template-columns:1fr 110px auto;gap:6px} .apl-add{justify-self:start} .apl-priv{margin:0;font-size:12.5px;color:var(--muted)}
+.apl-shoe{display:grid;grid-template-columns:1fr 110px auto;gap:6px} .apl-add{justify-self:start}
 .adescr{margin:0;font-size:15.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere} .adet-chips{padding:0;margin:0}
 .anote{margin:0;padding:12px 14px;border-radius:10px;background:var(--sunk);font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere} .anote b{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .actc .acd{margin:6px 18px 0;font-size:14.5px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -547,7 +547,7 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .deep{display:flex;align-items:center;gap:12px;width:100%;margin-top:4px;padding:14px 16px;border-radius:16px;border:1px solid #2E3340;background:#16181E;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .deep > span:nth-child(2){flex:1;display:grid;gap:3px} .deep b{font-weight:600;font-size:15px} .deep small{font-size:13px;color:var(--muted)} .deep i{font-style:normal;color:var(--muted);font-size:20px} .deep:active{background:#1B1E26}
 .hub-hero + .hub-hero{margin-top:12px}
-.ask-note{margin:-6px 0 0;text-align:center;font-size:11.5px;color:#6E7486} @media (max-height:640px){.ask-note{display:none} .sheet.asks{gap:10px}}
+@media (max-height:640px){.sheet.asks{gap:10px}}
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tl{background:var(--surface);border:1px solid #262A35;border-radius:16px;padding:18px;display:grid;gap:6px;align-content:start;min-height:132px;cursor:pointer;text-align:left;color:var(--ink);min-width:0}
 .tl.wide{grid-column:1/-1;min-height:0}
@@ -1950,7 +1950,6 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .apl-foot .btn.primary{flex:1}
 .apls .apl-foot .apl-sh{flex:0 0 auto;padding:0 18px}
 .apl-full{justify-self:center;min-height:40px}
-.apl-foot .apl-priv{text-align:center}
 @media (prefers-reduced-motion:reduce){.apl-badge.play,.apl-badge.play path{animation:none;stroke-dashoffset:0}.apls .apl-scale button,.apl-more summary svg{transition:none}}
 /* Back and step arrows (Dec 5): a drawn chevron instead of the "‹" character, which is hairline-thin in Instrument Sans */
 .chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
@@ -2432,7 +2431,7 @@ function reviewHtml(rv, a, garminIn){
         [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(id) + '" data-f="' + k + '"' + (feelBusy === id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
         '<input class="feelnote" id="fn-' + esc(id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept (optional)">' : '') + '</div></div>';
   }
-  return '<div class="coach"><span class="cav sm" aria-hidden="true">' + MARK + '</span><div><small class="ai">Coach\'s note <i>· AI, can be wrong</i></small><b>' + esc(rv.headline) + '</b>' + gm + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
+  return '<div class="coach"><span class="cav sm" aria-hidden="true">' + MARK + '</span><div><small class="ai">Coach\'s note <i>· AI</i></small><b>' + esc(rv.headline) + '</b>' + gm + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
     (askOn() && (!a || a.source !== "strava") ? '<button class="linkbtn askab" type="button" data-act="askabout" data-t="' + esc([rv.headline, rv.meaning, rv.next ? "Next: " + rv.next : ""].filter(Boolean).join(" ").slice(0, 480)) + '">Ask about this</button>' : '') + '</div></div>';
 }
 let feelBusy = null;
@@ -3142,7 +3141,7 @@ function aplDraw(a){
     (apl.err ? '<p class="err" role="alert">' + esc(apl.err) + '</p>' : '') + '</form>' +
     '<div class="apl-foot"><div class="apl-b"><button class="btn primary" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button>' +
     '<button class="btn apl-sh" type="button" data-act="aplshare" aria-label="Share">' + ic("share") + '<span>Share</span></button></div>' +
-    (fresh ? '<button class="linkbtn apl-full" type="button" data-act="aplopen">See the full workout</button>' : '') + '<p class="apl-priv">Only you can see your workouts in Mileset.</p></div></div>';
+    (fresh ? '<button class="linkbtn apl-full" type="button" data-act="aplopen">See the full workout</button>' : '') + '</div></div>';
   { const d = b.querySelector(".apl-more"); if (d) d.addEventListener("toggle", () => { if (apl) apl.more = d.open; }); }
   if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); }
   const nm = b.querySelector(".apl-map[data-map]");
@@ -3889,7 +3888,7 @@ function foodCard(inner){
       '<div class="fbtns"><label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>' +
       '<button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : 'Add food') + '</button></div>' +
       '<p class="err" role="alert">' + esc(fs.err) + '</p>' + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') +
-      '<p class="fine">AI reads are estimates and can be off. Check the label when you can.</p>' +
+      '<p class="fine">Read by AI. Check the label when you can.</p>' +
       '<button class="linkbtn" type="button" data-act="fmanual">' + (fs.manual ? 'Hide manual entry' : 'Enter the numbers myself') + '</button>' + (fs.manual ? manual : '');
   } else {
     form += '<p class="fnote">' + (mode === "sample" ? 'Create an account to log food with a photo. Sample entries aren\'t saved.' : 'Photo logging is being set up. Enter the numbers for now.') + '</p>' + manual + '<p class="err" role="alert">' + esc(fs.err) + '</p>';
@@ -3915,7 +3914,7 @@ function rsRender(){
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
     (v.busy ? '<p class="sub">Looking through race websites. This takes about 10–20 seconds.</p>' : '') +
     (v.res ? (v.res.length ? '<div class="rs-list">' + v.res.map((r, i) => '<button class="rs-item" type="button" data-act="rspick" data-i="' + i + '"><div><b>' + esc(r.name) + '</b><span>' + esc(r.city || '') + (r.city ? ' · ' : '') + DAYF[dow(r.date)] + ', ' + fmtD(r.date) + ' ' + r.date.slice(0, 4) + '</span></div><em class="chip2">' + esc(SPORT_NAME[r.sport] || "Race") + '</em></button>').join("") + '</div>' +
-      '<p class="fine">Dates come from race websites found by search. Double-check on the official site before you book anything.</p>' : '<p class="sub">No upcoming races found for that. Try the race name plus the city, or type the date yourself.</p>') : '') +
+      '<p class="fine">Double-check the date on the race\'s own site.</p>' : '<p class="sub">No upcoming races found for that. Try the race name plus the city, or type the date yourself.</p>') : '') +
     '<button class="btn block" type="button" data-act="close">Cancel</button>';
 }
 async function rsSearch(){
@@ -3961,7 +3960,7 @@ function liftLogHtml(s, key){
       '<label class="lw"><input inputmode="decimal" id="lw-' + i + '" placeholder="' + (h.next != null ? uWn(h.next) : '') + '" value="' + (today && today.weight != null ? uWn(today.weight) : '') + '" aria-label="' + esc(ex) + ' weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><small>' + uWU() + '</small></label>' +
       '<label class="lw"><input inputmode="numeric" id="lr-' + i + '" placeholder="' + (h.nextReps != null ? h.nextReps : '') + '" value="' + (today && today.reps != null ? today.reps : '') + '" aria-label="' + esc(ex) + (tg.unit === "sec" ? ' seconds per set' : ' reps per set') + '"><small>' + (tg.unit === "sec" ? 'sec' : 'reps') + '</small></label></div>';
   }).join("");
-  return '<div class="liftlog"><p class="fine" style="margin:0">Optional. Weight and reps per set. Leave weight empty for bodyweight.</p>' + rows + '<div class="fbtns"><button class="btn" type="button" data-act="lclose" data-key="' + key + '">Close</button><button class="btn primary" type="button" data-act="lsave" data-key="' + key + '">Save</button></div><p class="fine">Next time, Mileset suggests what to try. Your week-by-week progress is in the Progress tab.</p></div>';
+  return '<div class="liftlog"><p class="fine" style="margin:0">Leave weight empty for bodyweight.</p>' + rows + '<div class="fbtns"><button class="btn" type="button" data-act="lclose" data-key="' + key + '">Close</button><button class="btn primary" type="button" data-act="lsave" data-key="' + key + '">Save</button></div></div>';
 }
 /* strength progress: per exercise, the best set of each week (estimated 1-rep max for weighted sets) */
 function strengthHtml(){
@@ -4064,7 +4063,7 @@ function mywDoHtml(){
     return '<div class="mywp"><div class="mywp-h"><b>' + esc(e.n) + '</b>' + spark + (c ? '<em class="' + (c.up ? 'up' : c.up === false ? 'dn' : 'sx') + '">' + c.txt + '</em>' : '<em class="sx">1st log</em>') + '</div>' +
       mywMonthsHtml(e, hs) + '</div>';
   });
-  h += rows.join("") + '<p class="fine" style="margin:4px 0 0">The change is from your first time to your latest; a lighter weight for more reps doesn\'t count as going down. Earlier months are folded up: tap one to see it. ✓ means you hit all your reps, so Mileset suggests adding weight next time.</p></section>';
+  h += rows.join("") + '<p class="fine" style="margin:4px 0 0">✓ means you hit all your reps: add weight next time.</p></section>';
   return h;
 }
 /* a workout being built is kept as a draft when its card closes without saving (pulled down, X, a tap outside, Back) */
@@ -4230,7 +4229,7 @@ function barcodeHtml(){
     const q = bc.qty, r = x => Math.round(x * q);
     return h + '<div class="bcres"><b>' + esc(bc.name) + '</b><span>' + comma(r(bc.kcal)) + ' cal · P ' + r(bc.p) + ' · C ' + r(bc.c) + ' · F ' + r(bc.f) + ' · ' + (q === 1 ? '' : q + ' × ') + esc(bc.basis) + '</span>' +
       '<div class="fbtns"><button class="btn" type="button" data-act="bcq" data-d="-0.5" aria-label="Less"><svg class="stp" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><b class="bcq">' + q + '</b><button class="btn" type="button" data-act="bcq" data-d="0.5" aria-label="More"><svg class="stp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn primary" type="button" data-act="bcadd">Add</button><button class="linkbtn" type="button" data-act="bcclear">Cancel</button></div>' +
-      '<p class="fine">From Open Food Facts, a public database. Numbers can be off; check the label.</p></div>';
+      '<p class="fine">From Open Food Facts.</p></div>';
   }
   return h + (bc.err ? '<p class="err" role="alert">' + esc(bc.err) + '</p>' : '') +
     '<div class="fbtns"><input id="bc-code" inputmode="numeric" placeholder="Barcode number" value="' + esc(bc.code || "") + '" aria-label="Barcode number"><button class="btn" type="button" data-act="bclook">Look up</button><button class="linkbtn" type="button" data-act="bcclear">Cancel</button></div>';
@@ -4824,7 +4823,7 @@ function chgList(){
   const s = chgSess(); if (!s) return '';
   if (chg.q.trim()) return '<p class="chgl">Results</p><div class="mvl">' + chgResults() + '</div>';
   chg.alts = HP.alternatives(plan, s);
-  return chg.alts.length ? '<p class="chgl">Similar to ' + esc(s.title.split(" ·")[0].toLowerCase()) + '</p><div class="mvl">' + chg.alts.map((x, i) => chgItem(x, i, "alt", x.note)).join("") + '</div><p class="fine">Not what you want? Search above for anything else.</p>'
+  return chg.alts.length ? '<p class="chgl">Similar to ' + esc(s.title.split(" ·")[0].toLowerCase()) + '</p><div class="mvl">' + chg.alts.map((x, i) => chgItem(x, i, "alt", x.note)).join("") + '</div>'
     : '<p class="sub">No ready-made swaps for this one. Search above, or write your own.</p>';
 }
 function chgResults(){
@@ -4851,7 +4850,7 @@ function chgRender(){
       '<label class="f">Name<input id="co-title" maxlength="80" value="' + esc(o.title) + '" placeholder="e.g. Track 400s with the club"></label>' +
       '<div class="two"><label class="f">Distance (' + uDU() + ')<input id="co-mi" inputmode="decimal" value="' + esc(String(o.mi || "")) + '" placeholder="optional"></label><label class="f">Time (min)<input id="co-min" inputmode="numeric" value="' + esc(String(o.min || "")) + '" placeholder="optional"></label></div>' +
       '<label class="f">Steps, one per line' + (lift ? ' (e.g. Back squat 4 × 5)' : '') + '<textarea id="co-steps" maxlength="1600">' + esc(o.steps) + '</textarea></label>' +
-      '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button><p class="fine" style="margin:0">Your own workouts aren\'t graded against plan paces. Strength steps written as "Exercise sets × reps" can be logged for progress.</p>';
+      '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button><p class="fine" style="margin:0">Write strength as "Exercise sets × reps" to log it for progress.</p>';
   }
   el.innerHTML = '<h2 id="chg-h">Change workout</h2><p class="sub">' + DAYF[dow(chg.key.slice(0, 10))] + ', ' + fmtD(chg.key.slice(0, 10)) + ': <b style="color:var(--ink)">' + escU(s.title) + '</b>' + (s.was ? ' (planned: ' + escU(s.was) + ')' : '') + '</p>' +
     '<div class="chgtabs" role="group" aria-label="How to change it">' + tabs.map(([k, l]) => '<button type="button" data-act="chgtab" data-k="' + k + '" aria-pressed="' + (chg.tab === k) + '">' + l + '</button>').join("") + '</div>' +
@@ -4962,14 +4961,13 @@ function askRender(focus, keep){
     : ask.kind === "screen" ? ["Explain this in depth", "How is this worked out?", "What should I do with this?"]
     : ask.about ? ["Why did you say this?", "What numbers is this based on?", "What should I do differently?"]
     : (feat && feat.rough ? [ROUGH_Q] : []).concat(goalQ() ? [goalQ()] : [], ["Why this workout today?", "How is my readiness score worked out?", "How do you set my calories?", "Move today's workout to tomorrow"]);
-  el.innerHTML = '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span>Knows your plan, workouts and recovery</span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+  el.innerHTML = '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span>AI coach · knows your plan, workouts and recovery</span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
     '<div class="ask-log" aria-live="polite">' + (ask.about ? '<p class="ask-about">About: ' + esc(ask.kind === "screen" ? ask.about.replace(/ of the app:.*$/, "") : ask.about) + '</p>' : '') + (ask.msgs.length ? ask.msgs.map(askMsgHtml).join("") : ask.about ? '' : '<p class="ask-hello">' + (ask.kind === "feel" ? 'How do you feel today?' : 'What do you want to know or change?') + '</p>') +
     (ask.busy ? '<p class="ask-m a busy" role="status" aria-label="Coach is typing"><i></i><i></i><i></i></p>' : '') + '</div>' +
     (!ask.busy && (!ask.msgs.length || ask.kind === "feel" || ask.about) ? '<div class="ask-chips">' + chips.map(c => '<button type="button" data-act="askchip">' + esc(c) + '</button>').join("") + '</div>' : '') +
     (ask.err ? '<p class="err" role="alert">' + esc(ask.err) + '</p>' : '') +
     '<form id="askform" class="ask-f"><input id="ask-q" type="text" maxlength="600" autocomplete="off" enterkeyhint="send" placeholder="' + esc(ask.hint || "Ask, or say what to change") + '" aria-label="Message your coach" value="' + esc(keep || "") + '">' +
-    '<button class="btn primary" type="submit" aria-label="Send"' + (ask.busy ? ' disabled' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>' +
-    '<p class="ask-note">AI coach: it can get things wrong. Nothing in your plan changes until you tap.</p>';
+    '<button class="btn primary" type="submit" aria-label="Send"' + (ask.busy ? ' disabled' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>';
   const log = el.querySelector(".ask-log"); if (log) log.scrollTop = log.scrollHeight;
   fitSheets(); setTimeout(fitSheets, 350);   // again once the keyboard has finished opening
   if (focus){ const i = $("#ask-q"); if (i) i.focus({preventScroll: true}); }
@@ -6321,7 +6319,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "196";
+const APP_VERSION = "198";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6796,7 +6794,7 @@ function renderScreen(){
   else if (s === "crew") h = crewHtml();
   else if (s === "workouts") h = workoutCard();
   else if (s === "weather") h = weatherCard();
-  else if (s === "weight") h = weighCard() + (p ? bodyCards() : '') + '<section class="card"><label class="tgl"><input type="checkbox" id="w-ask"' + (wAsk() ? ' checked' : '') + '><span>Ask me on Today each morning</span></label><p class="sub">Shows a quick weigh-in on Today until you\'ve weighed in. Totally optional.</p></section>';
+  else if (s === "weight") h = weighCard() + (p ? bodyCards() : '') + '<section class="card"><label class="tgl"><input type="checkbox" id="w-ask"' + (wAsk() ? ' checked' : '') + '><span>Ask me on Today each morning</span></label><p class="sub">Shows a quick weigh-in on Today until you\'ve weighed in.</p></section>';
   else if (s === "session") h = day ? sessionCard(day) + (day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length ? '<button class="btn block mvtoday" type="button" data-act="mvopen" data-date="' + TODAY + '">' + ic("swap") + 'Can\'t train today? Move it</button>' : '') : '<p class="sub">Nothing planned today.</p>';
   else if (s === "p-load") h = plan ? loadDetail() : '';
   else if (s === "p-fit") h = plan ? fitDetail() : '';
@@ -6991,7 +6989,7 @@ function membersHtml(){
   let h = '<section class="card"><div class="wkstats"><div><span>Members</span><b>' + L.length + '</b></div><div><span>New this week</span><b>' + n(m => joined(m) > wk) + '</b></div><div><span>Active this week</span><b>' + n(m => seen(m) > wk) + '</b></div></div>' +
     '<div class="wkstats"><div><span>Strava</span><b>' + n(m => m.strava) + '</b></div><div><span>Garmin</span><b>' + n(m => m.garmin) + '</b></div><div><span>With a plan</span><b>' + n(m => m.goal) + '</b></div></div><div class="wkstats"><div><span>Founding spots taken</span><b>' + Math.min(100, n(m => m.founding)) + ' / 100</b></div><div><span>Joined from invites</span><b>' + n(m => m.ref_name) + '</b></div></div>' +
     (() => { const c = {}; L.forEach(m => { const k = m.src || "unknown"; c[k] = (c[k] || 0) + 1; }); return '<p class="sub"><b>Sign-ups by source:</b> ' + Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => esc(k) + ' ' + c[k]).join(' · ') + '</p>'; })() +
-    '<p class="sub">Only you can see this screen.</p></section>';
+    '</section>';
   h += funnelHtml(mem.funnel);
   const reach = L.filter(m => !m.no_mail).length, mv = mailv;
   h += '<section class="card form"><div class="card-h" style="--tone:var(--accent-2)">' + ic("mail") + '<span class="lbl">Email everyone</span><span class="r">' + reach + ' will get it</span></div>' +
@@ -7219,7 +7217,7 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "invite"){
-    const url = inviteUrl("invite-" + (/^(today|more|settings|page)$/.test(a.dataset.from || "") ? a.dataset.from : "link")), msg = "I've been training with Mileset. It builds a plan for your race, sets your food targets and adjusts when you're tired. Try it free: " + url;
+    const url = inviteUrl("invite-" + (/^(today|more|settings|page)$/.test(a.dataset.from || "") ? a.dataset.from : "link")), msg = "I've been training with Mileset. It builds a plan for your race, sets your food targets and adjusts when you're tired. Want to do a session with me this week? Try it free: " + url + " (or search Mileset)";
     if (navigator.share) navigator.share({title: "Mileset", text: msg}).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast("Invite copied. Paste it in a text."), () => toast(url));
     else toast(url);
