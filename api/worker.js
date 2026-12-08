@@ -125,6 +125,60 @@ async function limit(env, key){
   if (!success) throw new HttpError(429, "Too many tries. Wait a minute and try again.");
 }
 
+/* After a new account is made (email or Google): who invited them, the link source, "where did you hear", the welcome
+   email, the owner's notice and the first-run variant. None of it ever blocks the sign-up. */
+async function afterSignup(env, ctx, id, name, email, b){
+  const ref = String(b.ref || "").toLowerCase();
+  if (/^[a-f0-9]{8}$/.test(ref)){   // invited by a member: remember who (never blocks the sign-up)
+    try { await env.DB.prepare("UPDATE users SET ref = (SELECT id FROM users WHERE substr(id, 1, 8) = ? AND id != ? LIMIT 1) WHERE id = ?").bind(ref, id, id).run(); } catch(e){ console.log("ref", e && e.message); }
+  }
+  // ?src=ambassador-<instagram handle> (Founding Ambassador links): same clean-up as the app ("." -> "-", no "@"), up to 48 chars
+  // No ?src=/utm tag and no invite (typed the address, a Home Screen install, a link app that strips referrers):
+  // "direct", so every sign-up has a source and none land in "unknown" (Nov 27 tracking audit). A malformed tag is still dropped.
+  const src = String(b.src || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-").slice(0, 48) || (/^[a-f0-9]{8}$/.test(ref) ? "invite" : "direct");
+  if (/^[a-z0-9_-]{1,48}$/.test(src)){   // first link source (?src=), for sign-ups by channel; never blocks the sign-up
+    try { await env.DB.prepare("UPDATE users SET src = ? WHERE id = ?").bind(src, id).run(); } catch(e){ console.log("src", e && e.message); }
+  }
+  // "Where did you hear about Mileset?" from the sign-up form (Nov 29): kept beside the tag; a missing or unknown answer never blocks the sign-up
+  const heard = String(b.heard || "");
+  if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
+    try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
+  }
+  if (ctx && !/@example\.com$/.test(email)){
+    ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
+    // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
+    const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
+    ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
+    if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
+  }
+  return src;   // /api/signup sends it with the Meta Conversions API event (it stays inline there)
+}
+/* A Google ID token (a JWT from Google Identity Services), checked the way Google's docs say: RS256 signature against
+   Google's published keys, issuer accounts.google.com, audience = our client ID, not expired, and a verified email.
+   Returns the token's claims; anything wrong is the same plain 401. GOOGLE_CERTS_URL is for tests only. */
+let googleKeys = {at: 0, keys: []};
+const gUnb64 = x => Uint8Array.from(atob(String(x).replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(String(x).length / 4) * 4, "=")), c => c.charCodeAt(0));
+async function googleIdToken(env, cred){
+  const bad = new HttpError(401, "Google sign-in didn't go through. Try again, or use your email and password.");
+  const parts = String(cred || "").split(".");
+  if (parts.length !== 3 || String(cred).length > 4096) throw bad;
+  let head, claims;
+  try { head = JSON.parse(new TextDecoder().decode(gUnb64(parts[0]))); claims = JSON.parse(new TextDecoder().decode(gUnb64(parts[1]))); } catch(e){ throw bad; }
+  if (head.alg !== "RS256" || typeof head.kid !== "string") throw bad;
+  if (!googleKeys.keys.some(k => k.kid === head.kid) || Date.now() - googleKeys.at > 3600e3){
+    try { const r = await fetch(env.GOOGLE_CERTS_URL || "https://www.googleapis.com/oauth2/v3/certs"); if (r.ok){ const j = await r.json(); if (Array.isArray(j.keys)) googleKeys = {at: Date.now(), keys: j.keys}; } } catch(e){ console.log("google certs", e && e.message); }
+  }
+  const jwk = googleKeys.keys.find(k => k.kid === head.kid && k.kty === "RSA");
+  if (!jwk) throw bad;
+  let ok = false;
+  try { const key = await crypto.subtle.importKey("jwk", {kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true}, {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"}, false, ["verify"]);
+    ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, gUnb64(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1])); } catch(e){ ok = false; }
+  const t = Date.now() / 1000;
+  if (!ok || !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) || claims.aud !== env.GOOGLE_CLIENT_ID
+    || !(claims.exp > t) || !(claims.iat < t + 300) || claims.email_verified !== true || typeof claims.email !== "string") throw bad;
+  return claims;
+}
 async function newSession(env, userId){
   const token = rand(32), t = new Date();
   const exp = new Date(t.getTime() + SESSION_DAYS * 864e5).toISOString();
@@ -2175,29 +2229,8 @@ async function route(req, env, path, ctx){
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "That email already has an account. Log in instead.");
     const id = rand(12), salt = rand(16), t = now();
     await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
-    const ref = String(b.ref || "").toLowerCase();
-    if (/^[a-f0-9]{8}$/.test(ref)){   // invited by a member: remember who (never blocks the sign-up)
-      try { await env.DB.prepare("UPDATE users SET ref = (SELECT id FROM users WHERE substr(id, 1, 8) = ? AND id != ? LIMIT 1) WHERE id = ?").bind(ref, id, id).run(); } catch(e){ console.log("ref", e && e.message); }
-    }
-    // ?src=ambassador-<instagram handle> (Founding Ambassador links): same clean-up as the app ("." -> "-", no "@"), up to 48 chars
-    // No ?src=/utm tag and no invite (typed the address, a Home Screen install, a link app that strips referrers):
-    // "direct", so every sign-up has a source and none land in "unknown" (Nov 27 tracking audit). A malformed tag is still dropped.
-    const src = String(b.src || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-").slice(0, 48) || (/^[a-f0-9]{8}$/.test(ref) ? "invite" : "direct");
-    if (/^[a-z0-9_-]{1,48}$/.test(src)){   // first link source (?src=), for sign-ups by channel; never blocks the sign-up
-      try { await env.DB.prepare("UPDATE users SET src = ? WHERE id = ?").bind(src, id).run(); } catch(e){ console.log("src", e && e.message); }
-    }
-    // "Where did you hear about Mileset?" from the sign-up form (Nov 29): kept beside the tag; a missing or unknown answer never blocks the sign-up
-    const heard = String(b.heard || "");
-    if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
-      try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
-    }
+    const src = await afterSignup(env, ctx, id, name, email, b);
     if (ctx && !/@example\.com$/.test(email)){
-      ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
-      ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
-      // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
-      const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
-      ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
-      if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
       // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
       // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
       const px = b.px && typeof b.px === "object" ? b.px : null;
@@ -2209,6 +2242,25 @@ async function route(req, env, path, ctx){
       }
     }
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
+  }
+  /* Dec 7 (Matthew: "can we also add signing in Apple and google?"; Apple skipped, it needs a paid developer account):
+     Sign in with Google. The app gets a signed ID token from Google (Google Identity Services) and sends it here; it is
+     checked against Google's published keys (signature, issuer, audience = our client ID, expiry) and only a verified
+     email is used. That email signs into its Mileset account, or, on the sign-up screen with the 18+ / terms box ticked,
+     creates one (no password: "Forgot your password?" sets one). Off until GOOGLE_CLIENT_ID is set. tests/google_signin.mjs */
+  if (M === "GET" && path === "/api/auth/google/config") return {client_id: env.GOOGLE_CLIENT_ID || null};
+  if (M === "POST" && path === "/api/auth/google"){
+    if (!env.GOOGLE_CLIENT_ID) throw new HttpError(404, "Sign in with Google isn't switched on yet. Use your email and password.");
+    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req), g = await googleIdToken(env, b.credential);
+    const u = (await emailFind(env, "*", g.email)).user;
+    if (u) return {token: await newSession(env, u.id), user: userOut(u)};
+    if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + g.email + " yet. Tick the 18+ and terms box, then continue with Google to create one.");
+    const email = newEmail(g.email), name = cleanText(b.name || g.given_name || "", 30), id = rand(12), salt = rand(16), t = now();
+    // no password yet: a random one nobody knows, so email-and-password login stays closed until they set one
+    await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t).run();
+    await afterSignup(env, ctx, id, name, email, b);
+    return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
   }
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
   if (M === "GET" && devCb && isDevice(devCb[1])){
