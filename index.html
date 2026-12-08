@@ -5840,7 +5840,7 @@ const CARDIO_ORDER = ["hyrox", "tri", "run", "bike", "swim", "other"], CARDIO_NA
 function pickInfo(st){
   const ps = st.picks || (st.intent ? [st.intent] : []), cardio = CARDIO_ORDER.find(x => ps.includes(x)) || null;
   const lift = ps.includes("strength"), lose = ps.includes("lose"), fit = ps.includes("fitter");
-  const lifts = lift ? (cardio ? 2 : 3) : cardio === "hyrox" ? 2 : cardio ? 0 : lose || fit ? 2 : null;   // HYROX always has strength
+  const lifts = lift ? (cardio ? 2 : 3) : cardio || lose || fit ? 0 : null;   // no Strength tap, no lifting (Matthew, Dec 8)
   return {ps, cardio, lift, lose, fit, lifts, any: ps.length > 0};
 }
 function pickSummary(st){
@@ -6165,13 +6165,13 @@ const D1_SPORTS = [["fit", "Get fitter"]].concat(FR_SPORTS.filter(x => x[0] !== 
 const d1Dists = sp => sp === "run" ? D1_GOALS : sp === "fit" ? D1_FIT : SPORT_DISTS[sp] || null;
 function d1Profile(d){
   if (d.sport === "other"){ const p = Object.assign(blankProfile(), {goal: "everyday", bodyGoal: "maintain", fitLevel: "some", cardio: "own", otherSport: HP.ownSport({goal: "everyday", cardio: "own", otherSport: d.other}), lifts: d.lifts, longDay: d.longDay, raceDate: null, goalSec: null});
-    if (d.longDay == null) p.longDay = 6; p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b); return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}); }
+    if (d.longDay == null) p.longDay = 6; p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b); return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}, d.lifts === 0 ? {noLift: true} : {}); }
   const p = Object.assign(blankProfile(), goalParts(d.goal), {lifts: d.lifts, longDay: d.longDay});
   if (d.longDay == null) p.longDay = 6;   // no pick (a plan without a long session, or they skipped it): the plan's usual Sunday
   p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b);
   if (p.goal === "everyday") Object.assign(p, {fitLevel: "some", cardio: "walk", raceDate: null, goalSec: null});   // question 2's defaults
   else if (d.goal === "fitness"){ p.raceDate = null; p.goalSec = null; } else p.raceDate = d.date || p.raceDate;
-  return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V});
+  return Object.assign(p, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}, d.lifts === 0 ? {noLift: true} : {});   // no lifting days picked: no lift sessions at all (plan.js)
 }
 function d1Chip(k, v, label, on){ return '<button type="button" class="chipb" data-act="d1pick" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (on ? "true" : "false") + '">' + label + '</button>'; }
 /* Running is optional (Dec 7, 2026; Matthew: "it wont let somebody continue without putting in their long run day ... running is optional"):
@@ -6187,7 +6187,7 @@ function renderD1Ask(st){
   const k = pickInfo(st), cards = k.ps.filter(x => CARDIO_ORDER.includes(x));
   const sportOpts = !k.any ? D1_SPORTS : cards.length > 1 ? D1_SPORTS.filter(([v]) => cards.includes(v) || v === sp) : null;
   const showDist = dl && !(sp === "fit" && k.lose);
-  const showLift = !k.any || k.lift || k.lose || sp === "fit" || sp === "hyrox" || d.liftOpen || d.lifts > 0;
+  const showLift = !k.any || k.lift || d.liftOpen || d.lifts > 0;
   const wl = cards.map(c => CARDIO_NAME[c]).concat(k.lift ? ["strength"] : [], k.lose ? ["losing weight"] : []).map((x, i) => i ? x.toLowerCase() : x[0].toUpperCase() + x.slice(1));
   const what = wl.length > 1 ? wl.slice(0, -1).join(", ") + " and " + wl[wl.length - 1] : wl[0] || "";
   return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Set up your first week</h2><p class="lead">' + (what ? esc(what) + '. A few quick answers, then you see your week.' : 'A few quick answers, then you see tomorrow\'s workout and your whole week.') + '</p></div>' +
@@ -6241,7 +6241,7 @@ function weekStats(prof){
 }
 function weekLine(prof){
   try { const pl = buildPlan(prof), w = pl.weeks.find(x => addDays(x.start, 6) >= TODAY) || pl.weeks[0]; if (!w) return "";
-    const goal = prof.goal === "everyday" ? (prof.otherSport ? prof.otherSport + " and strength" : (P_GOAL_LABEL["fit-" + (prof.bodyGoal || "maintain")] || "Get fitter")) : prof.goal && prof.goal !== "fitness" ? HP.raceName(prof) + (prof.raceDate ? " on " + fmtD(prof.raceDate) : "") : "Running, no race";
+    const goal = prof.goal === "everyday" ? (prof.otherSport ? prof.otherSport + (prof.noLift && !prof.lifts ? "" : " and strength") : (P_GOAL_LABEL["fit-" + (prof.bodyGoal || "maintain")] || "Get fitter")) : prof.goal && prof.goal !== "fitness" ? HP.raceName(prof) + (prof.raceDate ? " on " + fmtD(prof.raceDate) : "") : "Running, no race";
     const lifts = (w.days || []).filter(d => (d.sessions || []).some(x => x.type === "lift")).length;
     const bits = [lifts ? lifts + " lifting day" + (lifts === 1 ? "" : "s") : "", w.miles ? uD(w.miles) : ""].filter(Boolean);
     return goal + (bits.length ? ", " + bits.join(", ") + " this week" : "");
