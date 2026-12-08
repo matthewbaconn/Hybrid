@@ -167,9 +167,11 @@ section{border-top:1px solid var(--line)}
 .ticks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .ticks li{padding-left:26px;position:relative}
 .ticks li::before{content:"";position:absolute;left:3px;top:.42em;width:5px;height:10px;border:solid var(--c);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-.screen{position:relative;justify-self:center;width:min(290px,74vw);border-radius:50px;padding:8px;background:#0b0c0f;box-shadow:inset 0 0 0 1.5px #4a4b50,inset 0 0 0 4px #0b0c0f,0 60px 90px -40px rgba(0,0,0,.7),0 24px 60px -30px rgba(190,56,62,.5)}
-.screen::before,.screen::after{content:"";position:absolute;width:3px;border-radius:3px;background:#3a3b40}.screen::before{left:-2px;top:20%;height:58px}.screen::after{right:-2px;top:26%;height:88px}
-.screen img{border-radius:42px;width:100%;height:auto;aspect-ratio:640/1385;background:var(--raise)}
+/* Dec 8 (Matthew: "make it look like a real phone", a laptop with a short window showed a pill): the phone is sized by --sw alone; the corners, bezel and
+   side buttons are fractions of it, so it keeps a real phone's shape at any size */
+.screen{--sw:min(290px,74vw);position:relative;justify-self:center;width:var(--sw);border-radius:calc(var(--sw) * .165);padding:calc(var(--sw) * .028);background:#0b0c0f;box-shadow:inset 0 0 0 1.5px #4a4b50,inset 0 0 0 4px #0b0c0f,0 60px 90px -40px rgba(0,0,0,.7),0 24px 60px -30px rgba(190,56,62,.5)}
+.screen::before,.screen::after{content:"";position:absolute;width:3px;border-radius:3px;background:#3a3b40}.screen::before{left:-2px;top:20%;height:calc(var(--sw) * .2)}.screen::after{right:-2px;top:26%;height:calc(var(--sw) * .3)}
+.screen img{border-radius:calc(var(--sw) * .137);width:100%;height:auto;aspect-ratio:640/1385;background:var(--raise)}
 @media (min-width:1001px){
 .how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .tabs{grid-column:1/-1}
@@ -177,7 +179,7 @@ section{border-top:1px solid var(--line)}
 .feat{display:contents}
 .feat + .feat .copy{border-top:1px solid var(--line)}
 .feat .copy{grid-column:1;min-height:calc(100svh - var(--navh) - 58px);display:flex;flex-direction:column;justify-content:center;padding:64px var(--g)}
-.feat .screen{grid-column:2;grid-row:2/span 4;align-self:start;position:sticky;top:calc(var(--navh) + 58px + (100svh - var(--navh) - 58px - min(320px,(100svh - 220px) / 2.18) * 2.18) / 2);z-index:1;width:min(320px,calc((100svh - 220px) / 2.18));opacity:0;transform:translateY(24px) scale(.985);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.feat .screen{--sw:clamp(150px,calc((100svh - var(--navh) - 58px - 48px) / 2.18),320px);grid-column:2;grid-row:2/span 4;align-self:start;position:sticky;top:calc(var(--navh) + 58px + (100svh - var(--navh) - 58px - var(--sw) * 2.18) / 2);z-index:1;opacity:0;transform:translateY(24px) scale(.985);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
 .feat .screen.on{opacity:1;transform:none}
 }
 @media (min-width:1001px) and (prefers-reduced-motion:reduce){.feat .screen{transition:none;transform:none}}
@@ -216,8 +218,8 @@ section{border-top:1px solid var(--line)}
 .dgrid b{font-weight:700;letter-spacing:-.02em;font-size:17px}.dgrid span{color:var(--muted);font-size:15px;line-height:1.45}
 .dgrid li.dsoon{background:none;box-shadow:inset 0 0 0 1px var(--line2);border:0}
 .sy-c .sy-ph{grid-column:2;grid-row:1/span 2;align-self:center}
-.sy-c .sy-ph .screen{width:240px;border-radius:42px;padding:7px}.sy-c .sy-ph img{border-radius:35px}
-@media (max-width:860px){.sy-c{grid-template-columns:1fr}.sy-c .sy-ph{grid-column:1;grid-row:auto}.sy-c .sy-ph .screen{width:200px;border-radius:36px;padding:6px}.sy-c .sy-ph img{border-radius:30px}}
+.sy-c .sy-ph .screen{--sw:240px}
+@media (max-width:860px){.sy-c{grid-template-columns:1fr}.sy-c .sy-ph{grid-column:1;grid-row:auto}.sy-c .sy-ph .screen{--sw:200px}}
 @media (max-width:520px){.dgrid{gap:8px}.dgrid li{padding:13px 13px 15px}.dgrid b{font-size:16px}.dgrid span{font-size:14px}}
 @media (max-width:860px){.sync{grid-template-columns:1fr;gap:24px}}
 
