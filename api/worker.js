@@ -325,6 +325,13 @@ async function site(req, host, env, ctx){
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
+// Post-plan onboarding (Dec 7): screens gear (connect your gear), start (when do you start), first (your first workout),
+// then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+const ONB_SCREENS = ["gear", "start", "first"];
+const ONB_ACTS = {gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
+  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
+const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
+const ONB_VIA = ["auto", "settings", "meta_day1"];
 const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite"];   // invite-<surface> (Dec 5): member invite links
 function guestSrc(v){
   const t = String(v || "").toLowerCase(); if (!t) return "none";
@@ -2869,6 +2876,26 @@ async function route(req, env, path, ctx){
     // the watch's next 7 days carry the step names in the member's units, so a change sends them again
     if (unitsChanged && ctx) ctx.waitUntil(garminWorkouts(env, user.id).catch(e => logEvent(env, "garmin_workout", false, "units " + errName(e))));
     return {settings: next, ai: await aiState(env, user.id, next)};
+  }
+  if (M === "POST" && path === "/api/onboarding"){
+    // Post-plan onboarding (Dec 7, Matthew: "get them to log a first workout"): which screen a member reached and what they
+    // did there, so we can see where people stop. Fixed codes only (ONB_ACTS); progress lives in settings.onb so the flow
+    // picks up where they stopped, on any phone, and never shows again once finished. Test accounts are stored, not counted.
+    const b = await body(req), st = String(b.step || ""), act = String(b.act || ""), dev = ONB_DEVS.includes(b.dev) ? b.dev : "";
+    const via = ONB_VIA.includes(b.via) ? b.via : "auto";
+    if (!ONB_ACTS[st] || !ONB_ACTS[st].includes(act) || ((act === "connect" || act === "connected") && !dev)) throw new HttpError(400, "Unknown onboarding step.");
+    const cur = await settingsOf(env, user.id), o = {...(cur.onb || {})};
+    if (ONB_SCREENS.includes(st)) o.s = st;
+    if (!o.v) o.v = via;
+    if (st === "first" && act !== "seen") o.done = now().slice(0, 10);   // screen 3 answered: finished, never shown on its own again
+    if (st === "flow" && act === "close" && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
+    if (st === "day1") o.d1 = 1;
+    await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify({...cur, onb: o})).run();
+    if (!/@example\.com$/.test(user.email || "")){
+      await logEvent(env, "onboarding_step", true, [st, act, dev, via].filter(Boolean).join(" "));
+      if (ctx) ctx.waitUntil(track(env, "onboarding_step", user.id, {step: st, act, dev, via}));
+    }
+    return {onb: o};
   }
   if (M === "POST" && path === "/api/push/subscribe"){
     const b = await body(req), sb = b.subscription || {};
