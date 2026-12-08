@@ -1,0 +1,4 @@
+[
+  {"relation": ["delegate_permission/common.get_login_creds"], "target": {"namespace": "web", "site": "https://app.milesetapp.com"}},
+  {"relation": ["delegate_permission/common.get_login_creds"], "target": {"namespace": "web", "site": "https://app.hybrdrunning.com"}}
+]
