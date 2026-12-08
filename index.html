@@ -7201,7 +7201,7 @@ function healthStepsV1(){
       Add Shortcut, then Connect: Mileset opens it with a one-time setup code, so nothing is typed or pasted; tap Allow.
       Then one picture card for the daily automation. Until the new Shortcut's link is published (SHORTCUT2_URL), this
       path shows the current Shortcut's steps (healthStepsV1). */
-const SHORTCUT2_URL = "", SHORTCUT2_NAME = "Apple Health to Mileset";
+const SHORTCUT2_URL = "https://www.icloud.com/shortcuts/0783a304f3bc44f3af17bfdb0e27c92f", SHORTCUT2_NAME = "Apple Health to Mileset";
 const APPLE_STALE_H = 48;
 const appleRecLast = () => healthLink && healthLink.on ? healthLink.last_used || null : null;
 const appleRecStale = () => { const l = appleRecLast(); return !!(l && Date.now() - Date.parse(l) > APPLE_STALE_H * 3600e3); };
@@ -7245,16 +7245,27 @@ function healthSteps(){
   return '<div class="hpaths"><section class="hpart">' + w + '</section><section class="hpart">' + r + '</section></div>' +
     '<p class="hnote">A workout that comes in from both Strava and the Shortcut is counted once.</p>';
 }
-// Today: one quiet nudge once the recovery Shortcut has gone 48 hours without a sync (hidden for the day with "Not now")
+/* Today (Matthew, Dec 8: "if they forget to set up the automation they are still reminded but they will also get the sync button
+   somewhere"): with the v2 Shortcut on this iPhone and nothing synced yet today, one row that runs it (Sync now); after 48 hours
+   without a sync, the reminder says so and still offers Sync now, plus Fix it on the Apple Health screen. Not now hides either
+   for the day. Members whose daily automation already ran never see it. */
 function appleNudge(){
-  if (mode !== "account" || !appleRecStale()) return '';
+  if (mode !== "account" || !healthLink || !healthLink.on) return '';
   let skip = null; try { skip = localStorage.getItem("hy-ahnudge"); } catch(e){}
   if (skip === TODAY) return '';
-  return '<section class="ds" id="d-ahnudge"><div class="dh"><span>Apple Health</span><button class="dact" type="button" data-act="ahnudgeoff">Not now</button></div><div class="dg"><button class="dr dico" type="button" data-act="go" data-scr="set-health"><span class="di">' + ic("heart") + '</span><span class="dgrow"><span>No sleep or HRV in 2 days</span><span class="dsub">Last synced ' + agoText(appleRecLast()) + '. Tap to fix it.</span></span></button></div></section>';
+  const last = appleRecLast(), stale = appleRecStale(), v2 = !!(healthLink.v2 && SHORTCUT2_URL && isIOS);
+  const today = !!(last && isoLocal(new Date(last)) === TODAY);
+  if (!stale && (!v2 || today || !last)) return '';
+  const row = (act, scr, title, sub, icon) => '<button class="dr dico" type="button" data-act="' + act + '"' + (scr ? ' data-scr="' + scr + '"' : '') + '><span class="di">' + ic(icon || "heart") + '</span><span class="dgrow"><span>' + title + '</span><span class="dsub">' + sub + '</span></span></button>';
+  const rows = stale
+    ? (v2 ? row("ahrun", "", "No sleep or HRV in 2 days", "Last synced " + agoText(last) + ". Tap to sync now.") + row("go", "set-health", "Fix it", "Make it run every morning on its own.", "gear")
+          : row("go", "set-health", "No sleep or HRV in 2 days", "Last synced " + agoText(last) + ". Tap to fix it."))
+    : row("ahrun", "", "Sync last night", "Sleep, HRV and resting heart rate aren't in yet. Tap to sync.");
+  return '<section class="ds" id="d-ahnudge"><div class="dh"><span>Apple Health</span><button class="dact" type="button" data-act="ahnudgeoff">Not now</button></div><div class="dg">' + rows + '</div></section>';
 }
 function autoStep(step){
-  return step("auto", "Run it every day", "Do this once. Pick a time after you're usually up, since Health stays locked until you unlock your iPhone.",
-    appleCrumbs(["Shortcuts app", "Automation", "+", "Time of Day", "Daily", "Run Immediately", SHORTCUT2_NAME]));
+  return step("auto", "Run it every morning", "Do this once. It syncs when your alarm stops, so last night is in before you open Mileset. No alarm? Pick Time of Day, after you're usually up.",
+    appleCrumbs(["Shortcuts app", "Automation", "+", "Alarm", "Is Stopped", "Run Immediately", SHORTCUT2_NAME]));
 }
 /* ---------- notifications (web push) ---------- */
 const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -7285,8 +7296,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08.11";
+const NEW_ID = "2026-12-08.12";
 const NEWS = [
+  ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. If last night isn't in yet, Today has a Sync now button.", "set-health", null, "2026-12-08.12"],
   ["fork", "Protein that fits your goal", "If you're losing a lot of weight, your protein target now comes from your goal weight. See it in Food.", "fuel", null, "2026-12-08.11"],
   ["spark", "A new tab bar and coach bar", "The tabs sit on frosted glass and a red highlight slides to the one you tap; Today wears the Mileset mark. Tap Message your coach and the chat grows out of the bar, then shrinks back into it when you close it.", null, null, "2026-12-08.10"],
   ["check", "Sign in with Google", "Log in or create your account with one tap on Continue with Google. Logging in with your email? Your phone now offers to save your password and fills it in next time.", null, null, "2026-12-08.9"],
