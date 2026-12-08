@@ -1489,6 +1489,7 @@ async function once(env, userId, kind, day){
 const inWindow = (hm, at) => { const m = x => +x.slice(0, 2) * 60 + +x.slice(3, 5); const d = m(hm) - m(at); return d >= 0 && d < 15; };
 // Activation funnel, real members only, COUNTS only (audit P1-2). "workout"/"trained" = built a plan and ever trained:
 // a check-off in the app OR a synced/logged workout. "checked_off" counts in-app check-offs alone.
+const ONB = k => "(SELECT json_extract(st.data, '$.onb." + k + "') FROM settings st WHERE st.user_id = u.id)";
 async function funnelCounts(env){
   const d7 = "date(u.created, '+7 days')", cut = new Date(Date.now() - 7 * 864e5).toISOString(), wk = cut.slice(0, 10);
   const P = "EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)", D0 = "substr(u.created, 1, 10)";
@@ -1513,6 +1514,14 @@ async function funnelCounts(env){
     "SUM(" + S + " AND EXISTS(SELECT 1 FROM push_subs ps WHERE ps.user_id = u.id)) AS stuck_push, " +
     "SUM(" + S + " AND (EXISTS(SELECT 1 FROM strava_links sl WHERE sl.user_id = u.id) OR EXISTS(SELECT 1 FROM garmin_links gl WHERE gl.user_id = u.id))) AS stuck_linked, " +
     "SUM(" + S + " AND EXISTS(SELECT 1 FROM lifecycle_mail lm WHERE lm.user_id = u.id AND lm.kind = 'first_workout' AND lm.ok = 1)) AS stuck_nudged, " +
+    // Where the stuck members stopped in the post-plan onboarding (Dec 8): the furthest screen they reached (settings.onb.s:
+    // gear, start, first), whether they finished it (onb.done), or never saw it. Counts only, so the next fix can target one step.
+    "SUM(" + P + " AND " + ONB("v") + " IS NOT NULL) AS onb_seen, " +
+    "SUM(" + S + " AND " + ONB("v") + " IS NULL) AS stuck_onb_none, " +
+    "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'gear' AND " + ONB("done") + " IS NULL) AS stuck_onb_gear, " +
+    "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'start' AND " + ONB("done") + " IS NULL) AS stuck_onb_start, " +
+    "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'first' AND " + ONB("done") + " IS NULL) AS stuck_onb_first, " +
+    "SUM(" + S + " AND " + ONB("done") + " IS NOT NULL) AS stuck_onb_done, " +
     // Partner ask (#146): members shown "Training with someone?", and how they answered (settings.pm, their own choice).
     "SUM(EXISTS(SELECT 1 FROM settings st WHERE st.user_id = u.id AND json_extract(st.data, '$.pm') IN ('shown', 'sent', 'skip'))) AS pm_shown, " +
     "SUM(EXISTS(SELECT 1 FROM settings st WHERE st.user_id = u.id AND json_extract(st.data, '$.pm') = 'sent')) AS pm_sent, " +
@@ -1538,7 +1547,9 @@ async function funnelCounts(env){
           returned: n("returned"), via_invite: n("via_invite"), referrers: n("referrers"),
           act72_eligible: n("act72_eligible"), act72: n("act72"),
           stuck: n("stuck"), stuck_back: n("stuck_back"), stuck_push: n("stuck_push"), stuck_linked: n("stuck_linked"), stuck_nudged: n("stuck_nudged"),
-          pm_shown: n("pm_shown"), pm_sent: n("pm_sent"), pm_skip: n("pm_skip")};
+          pm_shown: n("pm_shown"), pm_sent: n("pm_sent"), pm_skip: n("pm_skip"),
+          onb: {seen: n("onb_seen"), stuck_none: n("stuck_onb_none"), stuck_gear: n("stuck_onb_gear"), stuck_start: n("stuck_onb_start"),
+                stuck_first: n("stuck_onb_first"), stuck_done: n("stuck_onb_done")}};
 }
 
 // Today's counts into funnel_daily (one row per UTC day, totals only) so Vesper's reports can read them without
