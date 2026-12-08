@@ -81,6 +81,8 @@ const SUBTESTS = [
   ["security_hardening.mjs", "security hardening test failed", true, [8821], 65],
   // Dec 7: Garmin/Strava/device tokens encrypted at rest when TOKEN_KEY is set (connect, refresh, push check, disconnect).
   ["token_crypt.mjs", "token encryption test failed", true, [8823, 9923], 60],
+  // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
+  ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
 ].map(([file, error, inApi, ports, secs]) => ({file, error, inApi, ports, secs}));
 const JOBS = Math.max(1, Number(process.env.WEBHOOKS_JOBS) || 4);
 const runSub = t => new Promise(resolve => {

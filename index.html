@@ -1422,7 +1422,11 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .dthree{display:grid;grid-template-columns:1fr 1fr 1.2fr;padding:0 16px 16px}
 .tdy .dstat{padding-left:14px;position:relative}
 .tdy .dstat:first-child{padding-left:0}
+.tdy button.dstat{background:none;border:0;margin:0;padding-top:0;padding-bottom:0;padding-right:0;min-height:44px;text-align:left;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:8px}
+.tdy button.dstat:active{opacity:.6}
+.tdy button.dstat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tdy .dstat + .dstat:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:.5px;background:var(--d-sep)}
+.tdy .dstat .v,.tdy .dstat .l{display:block}
 .tdy .dstat .v{font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
 .tdy .dstat .v small{font-size:13px;font-weight:500;color:var(--d-t2);letter-spacing:0}
 .tdy .dstat .up{display:inline-block;vertical-align:1px;margin-left:3px;color:var(--d-t2)}
@@ -1984,6 +1988,85 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
 svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;vertical-align:middle}
 .rchev{display:grid;place-items:center;font-style:normal} .rchev svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+/* ===== Post-plan onboarding (Dec 7): three screens after a plan is built, then "Day 1 done". One focus per screen: a big
+   headline, short copy, one red button in the thumb zone. Screens slide; nothing waits on the network. ===== */
+#onb{position:fixed;inset:0;z-index:48;background:#0A0B0F;color:#F5F6FA;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overscroll-behavior:contain}
+#onb.onb-in{animation:onbUp .34s cubic-bezier(.2,.8,.2,1) both}
+#onb.onb-out{animation:onbDown .24s ease-in both}
+@keyframes onbUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes onbDown{to{transform:translateY(16px);opacity:0}}
+.onb-top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:52px;padding:0 10px;flex:none}
+.onb-top button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#8E8E93;display:grid;place-items:center;padding:0}
+.onb-top button:focus-visible,.onb-cta:focus-visible,.onb-skip:focus-visible,.onb-opt:focus-visible,.onb-con:focus-visible{outline:2px solid #F5F6FA;outline-offset:2px}
+.onb-top .x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.onb-dots{display:flex;justify-content:center;gap:6px} .onb-dots i{width:6px;height:6px;border-radius:3px;background:#3A3A3E;transition:width .3s cubic-bezier(.2,.8,.2,1),background-color .3s}
+.onb-dots i.now{width:22px;background:#F5F6FA} .onb-dots i.past{background:#8E8E93}
+.onb-vp{position:relative;flex:1;overflow:hidden}
+.onb-p{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 22px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.onb-p.fwd-in{animation:onbFwdIn .36s cubic-bezier(.2,.8,.2,1) both} .onb-p.fwd-out{animation:onbFwdOut .36s cubic-bezier(.2,.8,.2,1) both}
+.onb-p.back-in{animation:onbBackIn .36s cubic-bezier(.2,.8,.2,1) both} .onb-p.back-out{animation:onbBackOut .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes onbFwdIn{from{transform:translateX(100%)}to{transform:none}} @keyframes onbFwdOut{to{transform:translateX(-28%);opacity:0}}
+@keyframes onbBackIn{from{transform:translateX(-28%);opacity:0}to{transform:none;opacity:1}} @keyframes onbBackOut{to{transform:translateX(100%)}}
+.onb-h{font:600 32px/1.08 var(--f-display);letter-spacing:-.045em;margin:8px 0 10px;text-wrap:balance}
+.onb-s{margin:0 0 22px;color:#8E8E93;font-size:16px;line-height:1.45;max-width:34ch}
+.onb-g{margin:0 0 8px;color:#8E8E93;font-size:13px;font-weight:600}
+.onb-list{display:grid;gap:2px;margin:0 0 20px;border-radius:16px;overflow:hidden;background:#1A1A1C}
+.onb-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px 10px 14px;background:#1A1A1C}
+.onb-row + .onb-row{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.onb-row .atile{flex:none}
+.onb-row > div{flex:1;min-width:0} .onb-row b{display:block;font-size:16px;font-weight:600} .onb-row span{display:block;color:#8E8E93;font-size:13px;line-height:1.35}
+.onb-row.off{opacity:.42}
+.onb-con{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:999px;background:#242427;color:#F5F6FA;font:600 14px var(--f-body);transition:transform .12s,background-color .15s}
+.onb-con:active{transform:scale(.95)}
+.onb-ok{flex:none;display:flex;align-items:center;gap:7px;color:#F5F6FA;font-size:14px;font-weight:600}
+.onb-ok i{width:24px;height:24px;border-radius:50%;background:#BE383E;display:grid;place-items:center}
+.onb-ok svg,.onb-ok2 svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.onb-ok.pop i{animation:onbPop .42s cubic-bezier(.3,1.6,.5,1)} @keyframes onbPop{0%{transform:scale(.3)}100%{transform:none}}
+.onb-wait{flex:none;color:#8E8E93;font-size:13px}
+.onb-soon{margin:-6px 0 18px;color:#5E5E63;font-size:13px;line-height:1.5} .onb-soon b{color:#7A7A80;font-weight:600}
+.onb-opts{display:grid;gap:10px}
+.onb-opt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;width:100%;min-height:78px;padding:14px 18px;border:1px solid #2A2A2E;border-radius:16px;background:#1A1A1C;color:#F5F6FA;text-align:left;font:inherit;transition:transform .12s,background-color .18s,border-color .18s}
+.onb-opt:active{transform:scale(.98)}
+.onb-opt b{font:600 20px/1.15 var(--f-display);letter-spacing:-.03em} .onb-opt small{grid-column:1;color:#8E8E93;font-size:13.5px}
+.onb-opt em{grid-row:1 / span 2;grid-column:2;font:500 13px/1.3 var(--f-body);color:#8E8E93;font-style:normal;text-align:right;max-width:13ch}
+.onb-opt[aria-pressed="true"]{background:#F5F6FA;border-color:#F5F6FA;color:#0A0B0F} .onb-opt[aria-pressed="true"] small,.onb-opt[aria-pressed="true"] em{color:#48484D}
+.onb-goal{margin:-2px 0 18px;color:#8E8E93;font-size:15px} .onb-goal b{color:#F5F6FA;font-weight:600}
+.onb-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:118px;margin:0 0 16px}
+.onb-wk div{display:grid;grid-template-rows:1fr auto auto;justify-items:center;height:100%;gap:4px}
+.onb-wk u{align-self:end;width:100%;max-width:30px;border-radius:5px;background:#2E2E33;text-decoration:none;transform-origin:bottom}
+.onb-wk .d1 u{background:#BE383E} .onb-wk .rest u{height:4px!important;background:#242427}
+.onb-wk .pre u{height:4px!important;background:#1A1A1C}
+.onb-wk span{font-size:11.5px;color:#8E8E93;font-weight:600} .onb-wk b{font:500 13px var(--f-num);color:#C7C7CC} .onb-wk .d1 span,.onb-wk .d1 b{color:#F5F6FA}
+#onb.onb-grow .onb-wk u{animation:onbGrow .6s cubic-bezier(.2,.8,.2,1) both} #onb.onb-grow .onb-wk div:nth-child(2) u{animation-delay:.04s}
+#onb.onb-grow .onb-wk div:nth-child(3) u{animation-delay:.08s} #onb.onb-grow .onb-wk div:nth-child(4) u{animation-delay:.12s} #onb.onb-grow .onb-wk div:nth-child(5) u{animation-delay:.16s}
+#onb.onb-grow .onb-wk div:nth-child(6) u{animation-delay:.2s} #onb.onb-grow .onb-wk div:nth-child(7) u{animation-delay:.24s}
+@keyframes onbGrow{from{transform:scaleY(0)}to{transform:none}}
+.onb-card{border-radius:20px;padding:18px 18px 16px;background:#1F0D0F;box-shadow:inset 0 0 0 1px rgba(190,56,62,.28)}
+.onb-card .when{display:block;color:#E8545A;font-size:13px;font-weight:600;margin-bottom:4px}
+.onb-card h3{margin:0 0 14px;font:600 23px/1.15 var(--f-display);letter-spacing:-.04em} .onb-card h3 span{font-weight:400;color:#D9C4C5}
+.onb-card .st{display:flex;gap:22px} .onb-card .st b{display:block;font:500 22px/1 var(--f-num);letter-spacing:-.02em} .onb-card .st b small{font:400 13px var(--f-body);color:#B8A3A4;margin-left:2px}
+.onb-card .st span{color:#B8A3A4;font-size:12.5px}
+.onb-card p{margin:12px 0 0;color:#D9C4C5;font-size:14px;line-height:1.45}
+.onb-see{display:inline-block;margin-top:12px;padding:0;border:0;background:none;color:#F5F6FA;font:600 14px var(--f-body);text-decoration:underline;text-underline-offset:3px}
+.onb-p > *{flex-shrink:0}   /* a long screen scrolls; lists never squash and clip their rows */
+.onb-foot{margin-top:auto;padding-top:18px;display:grid;gap:6px;position:sticky;bottom:0;z-index:1;background:#0A0B0F;box-shadow:0 -14px 14px -2px #0A0B0F}
+.onb-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:16px;background:#BE383E;color:#fff;font:600 17px var(--f-body);letter-spacing:-.01em;transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .15s}
+.onb-cta:active,.onb-cta.tap{transform:scale(.97);background:#A52F35}
+.onb-cta .ic{width:20px;height:20px}
+.onb-cta.alt{background:#242427;color:#F5F6FA} .onb-cta.alt:active{background:#2E2E33}
+.onb-skip{min-height:44px;border:0;background:none;color:#8E8E93;font:500 15px var(--f-body)}
+.onb-d1 .onb-ck{flex:none}
+.onb-ck{width:88px;height:88px;margin:28px 0 22px} .onb-ck circle{fill:#BE383E} .onb-ck path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:0}
+#onb.onb-draw .onb-ck circle{animation:onbPop .5s cubic-bezier(.3,1.5,.5,1) both;transform-origin:center} #onb.onb-draw .onb-ck path{animation:onbTick .42s .22s ease-out both}
+@keyframes onbTick{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+.onb-next{width:100%;display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:#1A1A1C}
+.onb-next > i{flex:none;width:44px;height:44px;border-radius:12px;background:#242427;display:grid;place-items:center;color:#F5F6FA}
+.onb-next b{display:block;font-size:16px;font-weight:600} .onb-next span{display:block;color:#8E8E93;font-size:13.5px}
+#onbpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:45;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#F5F6FA;color:#0A0B0F;font:600 14px var(--f-body);display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#onbpill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:640px){#onb .onb-vp,#onb .onb-top{width:100%;max-width:460px;margin-inline:auto}}
+@media (prefers-reduced-motion:reduce){#onb,#onb *{animation:none!important;transition:none!important}}
 </style>
 <script>/* Light look (Matthew, Dec 5: "fix ... light mode"). The app is drawn dark; light is worked out from it here, once, before the first
    paint: every colour in the app's own styles gets a light twin under html[data-theme="light"], so a screen added later is light too
@@ -2281,7 +2364,9 @@ let calcPick = (() => { try { const q = new URLSearchParams(location.search), g 
 let startPlan = (() => { try { const q = new URLSearchParams(location.search), src = String(q.get("src") || "").toLowerCase();
   let fromSite = false; try { fromSite = /^https:\/\/(www\.)?milesetapp\.com(\/|$)/.test(document.referrer || ""); } catch(e){}
   // A tap on any milesetapp.com page arrives with that page as the referrer, even when the site's first-touch script swapped the tag for the visitor's own channel (src=instagram).
-  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site|start)([-_]|$)/.test(src); } catch(e){ return false; } })();
+  // Dec 7: a paid ad's tag (?src=ig_intro_ad, any <channel>_ad) opens the same "See your Day 1" picker the site's links use. The
+  // Intro Reel promises a run-and-lift week; 134 people reached the general welcome screen from it and none signed up.
+  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site|start)([-_]|$)/.test(src) || /^[a-z0-9]+(_[a-z0-9]+)*_ad$/.test(src); } catch(e){ return false; } })();
 // ?start=jan1 or ?src=start-jan (the homepage's "Starting in January?" link, Dec 3): the plan builder's start day opens on Jan 1
 const startQ = (() => { try { const q = new URLSearchParams(location.search); return q.get("start") === "jan1" || q.get("src") === "start-jan" ? "jan1" : null; } catch(e){ return null; } })();
 // Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
@@ -2542,9 +2627,12 @@ function readyRing(score, tone, lv){
   const r = 28, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, score)) / 100;
   return '<svg class="rring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="rr-bg dtrack"/><circle cx="32" cy="32" r="' + r + '" class="rr-fg dfill l' + lv + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
 }
-function readyStat(label, val, unit, cmp, norm, up, st){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers; st: a status (g/o/w/b) that overrides the colour
-  return '<div class="dstat ' + (st ? 'st-' + st : cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
-    (cmp && up !== "none" ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
+function readyStat(label, val, unit, cmp, norm, up, st, key){   // key: sleep / hrv / rhr, a tap opens that chart on Recovery   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers; st: a status (g/o/w/b) that overrides the colour
+  // Dec 7 (Matthew: "you should be able to tap sleep, HRV, resting hr, and that should show you the stats"): each number
+  // is a button that opens Recovery on its own chart (last 14 or 30 days, average, lowest, highest, your normal)
+  const tag = key ? 'button' : 'div', say = label + ' ' + val + (unit ? ' ' + unit : '') + (norm ? ', your normal ' + norm : '') + (key ? '. Show the last 14 days' : '');
+  return '<' + tag + (key ? ' type="button" data-act="rstat" data-k="' + key + '"' : '') + ' class="dstat ' + (st ? 'st-' + st : cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '"' : '') + (norm || key ? ' aria-label="' + say + '"' : '') + '><span class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
+    (cmp && up !== "none" ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</span><span class="l">' + label + '</span></' + tag + '>';
 }
 /* Status colour, one meaning everywhere (Dec 5, Matthew: "add slight color throughout the app so it can signify if it's
    good or not"): g good, o ok, w warn, b bad, drawn from --st-good / --st-ok / --st-warn / --st-bad. Colour is the judgement;
@@ -2576,10 +2664,10 @@ function readyCard2(r, sg, fromGarmin, mn){
   /* sleep: against your own normal (the last 14 nights, at least 3 of them), colour and arrow from the same comparison;
      without a normal yet, plain hours (7+ good, under 6 short) and no arrow */
   const slA = sleepNormal(), slS = sleepSt(sg.sleep_h, slA).k;   // colour: the same sleep judgement as the rings on Today
-  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA, slS)
-      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none", slS)) : '',
-    sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA) : '',
-    sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA) : ''].filter(Boolean).join('');
+  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA, slS, "sleep")
+      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none", slS, "sleep")) : '',
+    sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA, "", "hrv") : '',
+    sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA, "", "rhr") : ''].filter(Boolean).join('');
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
     '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone, r.level) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p></div></div>' +
     (stats ? '<div class="dthree">' + stats + '</div>' : '<p class="dp dsub" style="padding-top:0">Waiting for last night\'s watch numbers.</p>') +
@@ -3354,7 +3442,8 @@ function waitForReview(id){
 async function refreshMe(){
   try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
-    if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender(); } catch(e){}
+    if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender();
+    if (onb && onb.i === 0) onbRefresh(); } catch(e){}
 }
 async function stravaSync(quiet){
   if (!strava.connected || syncing) return;
@@ -5997,7 +6086,7 @@ async function submitAuth(){
     if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
     loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
     if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
-    else if (!up) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
+    else if (!up && (onbAuto(), !onb)) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
   } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } else authv = {view: a.view, email: a.email, err: e.message}; rr(); }
 }
 function render(){
@@ -6145,8 +6234,9 @@ function plLog(x, key, pre){
   (mode === "account" ? api("POST", "/api/activity", x).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual"}))
     .then(saved => {
       acts.push(saved); save(); render();
-      toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
-      if (canEdit(saved)) aplOpen(saved, true);
+      if (firstEver && day1Done()){}   // Day 1 done (Dec 7) takes the place of the toast and the after-workout sheet the first time
+      else { toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
+        if (canEdit(saved)) aplOpen(saved, true); }
       if (mode === "account" && coachOn) waitForReview(saved.id);
     })
     .catch(e => { aw = {open: true, err: e.message, busy: false, pre}; plForm(); });
@@ -6262,6 +6352,7 @@ function settingsScreen(k){
       '<div class="scards">' + invite +
       card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
       card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + ' · Apple Health and more') +
+      (plan && !plan.profile.sample ? card("", "Setup guide", "Connect your gear, pick your start day and see your first workout", "", "onbopen") : '') +
       trainCard +
       card("set-notif", "Notifications", pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries') +
       helpCard + '</div>' + look +
@@ -6644,6 +6735,7 @@ async function pushOn(){
 const NEW_ID = "2026-12-08.3";
 const NEWS = [
   ["spark", "A new tab bar and coach bar", "The tabs sit on frosted glass and a red highlight slides to the one you tap; Today wears the Mileset mark. Tap Message your coach and the chat grows out of the bar, then shrinks back into it when you close it.", null, null, "2026-12-08.3"],
+  ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
   ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
   ["bike", "Connect Wahoo", "Settings, Devices and apps, Wahoo: tap Connect and sign in to Wahoo. Rides and runs from your Wahoo bike computer, trainer or watch come in on their own a minute or two after you finish, and a ride that also goes to Strava shows up once.", "set-watch", null, "2026-12-07.2"],
   ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
@@ -6716,7 +6808,7 @@ const NEWS = [
   ["heart", "Optional: cycle-aware training", "Adjusts hard days to your cycle and how you feel. Stays on your phone. Look for the invite on Today.", null, "f"]
 ];
 function whatsNew(force){
-  if (!plan || mode === "sample" || setup || $(".back")) return;
+  if (!plan || mode === "sample" || setup || $(".back") || onb) return;
   let seen = "", off = ""; try { seen = localStorage.getItem("hy-new") || ""; off = localStorage.getItem("hy-nonew") || ""; } catch(e){}
   if (!force && (seen === NEW_ID || off)) return;   // hy-nonew: automated tests
   // First look on this device (a new member): nothing to catch up on. Before Nov 20 they got every entry since Nov 14,
@@ -6785,7 +6877,7 @@ function addToCal(){
 }
 const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 function askNotif(first){
-  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back")) return;
+  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
   if (ios && !(first && isIOS && !standalone())) return;
   const denied = !ios && Notification.permission === "denied"; let last = 0; try { last = +localStorage.getItem("hy-nask") || 0; } catch(e){}
@@ -6811,8 +6903,246 @@ function askNotif(first){
    Before, the only ask came on a later open, which most new members never made. */
 function firstRemind(){
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // a brand-new member has no "What's new" to catch up on
+  // Dec 7: a first plan opens the onboarding flow (it leads with the first workout); the reminder sheet stays for everyone else
+  if (onbWant() && !(uset.onb && uset.onb.done)){ setTimeout(() => { const m = onbIsMeta(); onbOpen(m ? 2 : 0, m ? "meta_day1" : "auto"); }, 400); return; }
   setTimeout(() => { if (pushOK()) checkPush().then(() => askNotif(true)); else askNotif(true); }, 1200);
 }
+/* ---------- Post-plan onboarding (Dec 7, 2026) ----------
+   Matthew, Dec 7: "All 4 sign-ups this week built a plan and none logged a workout, so this is the drop to fix." Right after a
+   first plan is built: three screens, one tap each, all skippable. 1 Connect your gear (the existing connect flows), 2 When do
+   you start (startChoices: Today, Tomorrow, Jan 1; the plan shifts like the start-day picker), 3 Your first workout (Start opens
+   the phone coach for a run, Mark done checks anything else off, a later start adds the first 2 weeks to the calendar). After
+   the first workout ever, a short "Day 1 done" with what's next.
+   Progress is settings.onb on the server (POST /api/onboarding): a connect that leaves for Strava, Garmin, Oura or WHOOP comes
+   back to screen 1 with that one marked Connected, any phone picks up where they stopped, and a finished (or closed) flow never
+   opens on its own again. Settings > Setup guide opens it any time. It opens on its own after a first plan, to a member mid-flow,
+   and once to a member who joined in the last 14 days with a plan and no workout yet. ?src=meta_day1 sign-ups land on screen 3.
+   Events: onboarding_step (screen, what they did, device, how it opened), codes only. No emails, no pushes.
+   Automated browsers never get it on their own (like the first-run split), so other tests and the daily sign-up check are
+   unchanged; tests turn it on with localStorage hy-onb-test (tests/onboarding.mjs). */
+const ONB_SCR = ["gear", "start", "first"];
+const ONB_RET = (() => { try { const q = new URLSearchParams(location.search);   // read before stravaReturn & co. tidy the address
+  if (q.get("strava")) return {dev: "strava", ok: q.get("strava") === "connected"};
+  if (q.get("garmin")) return {dev: "garmin", ok: q.get("garmin") === "connected"};
+  const d = q.get("device"); if (d === "oura" || d === "whoop") return {dev: d, ok: q.get("r") === "connected"};
+} catch(e){} return null; })();
+let onb = null;   // {i: 0-2 the screens, 3 Day 1 done; via; sent: events already sent; base: connected at open; just: id that just connected}
+const onbWant = () => mode === "account" && !!API && (!navigator.webdriver || (() => { try { return !!localStorage.getItem("hy-onb-test"); } catch(e){ return false; } })());
+const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_day1" || new URLSearchParams(location.search).get("src") === "meta_day1"; } catch(e){ return false; } };
+/* haptics: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one light tap (iOS 17.4+) */
+let hapEl = null;
+function haptic(){
+  try {
+    if (navigator.vibrate){ navigator.vibrate(8); return; }
+    if (!isIOS) return;
+    if (!hapEl){ hapEl = document.createElement("label"); hapEl.setAttribute("aria-hidden", "true"); hapEl.style.cssText = "position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+      hapEl.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.appendChild(hapEl); }
+    hapEl.click();
+  } catch(e){}
+}
+function onbLog(step, act, dev){
+  if (mode !== "account" || !API) return Promise.resolve();
+  const k = step + ":" + act + ":" + (dev || "");
+  if (onb && (act === "seen" || act === "connected")){ if (onb.sent[k]) return Promise.resolve(); onb.sent[k] = 1; }
+  if (ONB_SCR.includes(step)) uset.onb = {...(uset.onb || {}), s: step};
+  return api("POST", "/api/onboarding", {step, act, dev: dev || undefined, via: onb ? onb.via : "auto"}).then(j => { if (j && j.onb) uset.onb = j.onb; }).catch(() => {});
+}
+function onbGear(){
+  const D = id => devices.find(d => d.id === id) || {}, ah = !!(healthLink && healthLink.on);
+  return [
+    {g: "w", id: "garmin", name: "Garmin Connect", sub: "Workouts, sleep and HRV from your watch", on: garmin.connected, can: garmin.available},
+    {g: "w", id: "strava", name: "Strava", sub: "Any watch, plus COROS and Zwift", on: strava.connected, can: strava.available},
+    {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isIOS ? "Through an iPhone Shortcut" : "On iPhone, through a Shortcut", on: ah && !!healthLink.last_used, wait: ah && !healthLink.last_used, can: !!SHORTCUT_URL && isIOS},
+    {g: "r", id: "oura", name: "Oura", sub: "Sleep, HRV and readiness", on: !!D("oura").connected, can: !!D("oura").available},
+    {g: "r", id: "whoop", name: "WHOOP", sub: "Sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
+}
+const ONB_CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function onbGearHtml(){
+  const L = onbGear(), any = L.some(x => x.on);
+  const row = x => '<div class="onb-row' + (x.can || x.on || x.wait ? '' : ' off') + '">' + appTile({id: x.tile || x.id}) + '<div><b>' + x.name + '</b><span>' + x.sub + '</span></div>' +
+    (x.on ? '<span class="onb-ok' + (onb.just === x.id ? ' pop' : '') + '"><i>' + ONB_CHK + '</i>Connected</span>' : x.wait ? '<span class="onb-wait">Waiting for sync</span>'
+      : x.can ? '<button class="onb-con" type="button" data-act="onbcon" data-dev="' + x.id + '" aria-label="Connect ' + x.name + '">Connect</button>'
+      : '<span class="onb-wait">' + (x.id === "apple" && !isIOS ? 'iPhone only' : 'Soon') + '</span>') + '</div>';
+  return '<h2 class="onb-h" id="onb-h" tabindex="-1">Connect your gear</h2><p class="onb-s">Workouts check off on their own, and your plan adjusts to how you slept.</p>' +
+    '<p class="onb-g">Workouts</p><div class="onb-list">' + L.filter(x => x.g === "w").map(row).join("") + '</div>' +
+    '<p class="onb-g">Recovery</p><div class="onb-list">' + L.filter(x => x.g === "r").map(row).join("") + '</div>' +
+    '<p class="onb-soon">Coming soon: <b>Wahoo</b>, <b>Polar</b> and <b>Suunto</b></p>' +
+    '<div class="onb-foot">' + (any ? '<button class="onb-cta" type="button" data-act="onbnext">Continue</button>' : '<button class="onb-cta alt" type="button" data-act="onbskip">Skip for now</button>') + '</div>';
+}
+/* screen 2: the start day, through the same choices and plan shift as the plan builder's start-day question */
+const dayIn = (pl, d) => { for (const w of pl.weeks) for (const x of w.days) if (x.date === d) return x; return null; };
+function onbStartOf(){ const so = HP.startOnOf(plan.profile); return so && so > TODAY ? so : TODAY; }
+function onbProfFrom(date){ const p = {...plan.profile}; delete p.startOn; if (date > TODAY) p.startOn = date; p.start = mondayOf(date); return p; }
+function onbChoices(){
+  const all = startChoices(plan.profile), cs = all.filter(c => ["today", "tomorrow", "jan1"].includes(c[0]));
+  if (!cs.some(c => c[0] === "jan1")){ const m = all.find(c => c[0] === "monday"); if (m) cs.push(m); }   // after Jan 1 has passed
+  return cs;
+}
+function onbFirstIn(pl, from){ for (let k = 0; k < 14; k++){ const d = addDays(from, k), x = dayIn(pl, d); if (x && x.sessions.length) return {date: d, s: x.sessions[0]}; } return null; }
+const onbMin = s => s.type === "lift" ? s.min || 50 : (() => { const t = estTime(s); return t ? Math.max(5, Math.round(t / 300) * 5) : s.min || null; })();
+function onbStartHtml(){
+  if (trainedYet()) return '<h2 class="onb-h" id="onb-h" tabindex="-1">Your plan is under way</h2><p class="onb-s">You started ' + fmtD(HP.startOnOf(plan.profile) || plan.start) + '. To change your start day, open Settings, then Race, training days and lifting.</p>' +
+    '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbstart" data-v="keep">Continue</button></div>';
+  const cur = onbStartOf();
+  const opt = c => { const pl = c[2] === cur ? plan : buildPlan(onbProfFrom(c[2])), f = onbFirstIn(pl, c[2]), m = f && onbMin(f.s);
+    const what = f ? f.s.title.split(" ·")[0] + (f.date === c[2] ? (m ? ', ' + m + ' min' : '') : ' on ' + DAYF[dow(f.date)].slice(0, 3)) : '';
+    return '<button class="onb-opt" type="button" data-act="onbstart" data-v="' + c[0] + '" aria-pressed="' + (c[2] === cur) + '"><b>' + (c[0] === "jan1" ? "Jan 1" : c[0] === "monday" ? "Next Monday" : c[1]) + '</b>' +
+      '<small>' + DAYF[dow(c[2])] + ', ' + fmtD(c[2]) + '</small>' + (what ? '<em>' + esc(what) + '</em>' : '') + '</button>'; };
+  return '<h2 class="onb-h" id="onb-h" tabindex="-1">When do you start?</h2><p class="onb-s">Days before your start stay empty, so nothing counts as missed.</p>' +
+    '<div class="onb-opts" role="group" aria-label="Start day">' + onbChoices().map(opt).join("") + '</div>' +
+    '<div class="onb-foot"><button class="onb-skip" type="button" data-act="onbstart" data-v="keep">Skip</button></div>';
+}
+/* screen 3: the first session. Today's, or the start day's; on a rest day it offers the next one now (the Do it today swap) */
+function onbFirst(){
+  const from = onbStartOf(), today = dayOf(TODAY);
+  if (from === TODAY && today && today.sessions.length) return {date: TODAY, s: today.sessions[0], now: true, done: !!done[TODAY + "-0"] || !!dayMatches(TODAY)[0]};
+  const f = onbFirstIn(plan, from); if (!f) return null;
+  if (from === TODAY && fwNow(f.date)) return {...f, now: true, swap: true};
+  return {...f, now: false};
+}
+const onbPlay = s => ["easy", "long", "workout", "walk"].includes(s.type) && !!(s.steps && s.steps.length);   // a run the phone coach can talk through
+function onbWeekHtml(f){
+  const d1 = f ? (f.swap ? TODAY : f.date) : onbStartOf(), mon = mondayOf(d1), so = HP.startOnOf(plan.profile);
+  const mins = d => { if (f && f.swap && d === TODAY) return onbMin(f.s) || 30; if (f && f.swap && d === f.date) return 0;
+    const x = dayOf(d); return x ? x.sessions.reduce((t, s) => t + (onbMin(s) || 30), 0) : 0; };
+  const days = [0, 1, 2, 3, 4, 5, 6].map(k => addDays(mon, k)), mm = days.map(mins), top = Math.max(30, ...mm);
+  return '<div class="onb-wk" aria-label="Your first week">' + days.map((d, k) => '<div class="' + (d === d1 ? 'd1' : so && d < so ? 'pre' : !mm[k] ? 'rest' : '') + '">' +
+    '<u style="height:' + Math.max(12, Math.round(mm[k] / top * 100)) + '%"></u><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d).getUTCDate() + '</b></div>').join("") + '</div>';
+}
+function onbFirstHtml(){
+  const f = onbFirst(), pr = plan.profile, nm = ((me && me.name) || pr.name || "").split(" ")[0];
+  const when = !f ? '' : f.now ? (f.swap ? 'Today, moved up from ' + DAYF[dow(f.date)] : 'Today') : f.date === addDays(TODAY, 1) ? 'Tomorrow' : DAYF[dow(f.date)] + ', ' + fmtD(f.date);
+  const goal = '<p class="onb-goal">Goal: <b>' + esc(HP.raceName(pr)) + '</b>' + (plan.raceDate ? ' on ' + fmtD(plan.raceDate) : '') + '. ' + plan.weeks.length + ' weeks.</p>';
+  let card = '', cta = '', note = '';
+  if (f){
+    const s = f.s, m = onbMin(s), mi = s.mi ? Math.round(s.mi * 10) / 10 : null, play = f.now && onbPlay(s);
+    const st = (mi && s.type !== "lift" ? '<div><b>' + mi + '<small>mi</small></b><span>Distance</span></div>' : s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div>' : '') + (m ? '<div><b>' + m + '<small>min</small></b><span>About</span></div>' : '');
+    note = f.done ? 'Done. Nice work.' : !f.now ? 'Add it to your calendar and your phone reminds you 30 minutes before.' : play ? 'Your phone talks you through it. No watch needed.' : 'Do it, then tap Mark done.';
+    card = '<article class="onb-card"><span class="when">' + esc(when) + '</span><h3>' + esc(s.title.split(" ·")[0]) + '</h3>' + (st ? '<div class="st">' + st + '</div>' : '') + '<p>' + note + '</p>' +
+      (f.now && !f.swap && !f.done ? '<button class="onb-see" type="button" data-act="onbsee">See the full workout</button>' : '') + '</article>';
+    cta = f.done ? '<button class="onb-cta" type="button" data-act="onbnot">Go to Today</button>'
+      : !f.now ? '<button class="onb-cta" type="button" data-act="onbgo">' + ic("cal") + 'Add to calendar</button>'
+      : '<button class="onb-cta" type="button" data-act="onbgo">' + ic(play ? "run" : "check") + (play ? 'Start' : 'Mark done') + '</button>';
+  } else cta = '<button class="onb-cta" type="button" data-act="onbnot">Go to Today</button>';
+  return '<h2 class="onb-h" id="onb-h" tabindex="-1">' + (nm ? 'Ready, ' + esc(nm) + '.' : 'You\'re ready.') + '</h2>' + goal + onbWeekHtml(f) + card +
+    '<div class="onb-foot">' + cta + (f && !f.done ? '<button class="onb-skip" type="button" data-act="onbnot">Not now</button>' : '') + '</div>';
+}
+/* after the first workout ever: Day 1 done, and what's next */
+function onbDay1Html(){
+  let nx = null; for (let k = 1; k <= 14 && !nx; k++){ const d = addDays(TODAY, k), x = dayOf(d); if (x && x.sessions.length) nx = {date: d, s: x.sessions[0]}; }
+  const tm = addDays(TODAY, 1), m = nx && onbMin(nx.s);
+  const next = nx ? '<div class="onb-next"><i>' + ic(nx.s.type === "lift" ? "bolt" : "cal") + '</i><div><b>' + (nx.date === tm ? 'Tomorrow' : DAYF[dow(nx.date)]) + ': ' + esc(nx.s.title.split(" ·")[0]) + '</b><span>' +
+    (m ? 'About ' + m + ' min. ' : '') + (nx.date === tm ? 'It\'s on Today when you open the app.' : 'Rest until then. Sleep and food do the work.') + '</span></div></div>' : '';
+  return '<svg class="onb-ck" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="44"/><path d="M27 45l11 11 23-24"/></svg>' +
+    '<h2 class="onb-h" id="onb-h" tabindex="-1">Day 1 done.</h2><p class="onb-s">That\'s the hardest one. Every session from here builds on it.</p>' + next +
+    '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbd1">See Today</button></div>';
+}
+function onbPaint(dir){
+  const el = $("#onb"); if (!el || !onb) return;
+  const vp = el.querySelector(".onb-vp"), old = vp.querySelector(".onb-p:not(.gone)"), p = document.createElement("div");
+  p.className = "onb-p" + (onb.i === 3 ? " onb-d1" : "");
+  p.innerHTML = [onbGearHtml, onbStartHtml, onbFirstHtml, onbDay1Html][onb.i]();
+  vp.appendChild(p);
+  if (old){ if (dir && !reduceMotion){ old.classList.add("gone", dir + "-out"); p.classList.add(dir + "-in"); setTimeout(() => old.remove(), 380); } else old.remove(); }
+  el.querySelectorAll(".onb-dots i").forEach((d, k) => { d.className = k === onb.i ? "now" : k < onb.i ? "past" : ""; });
+  el.querySelector(".onb-dots").style.visibility = onb.i === 3 ? "hidden" : "";
+  el.querySelector('[data-act="onbback"]').style.visibility = onb.i === 0 || onb.i === 3 ? "hidden" : "";
+  el.classList.toggle("onb-grow", onb.i === 2); el.classList.toggle("onb-draw", onb.i === 3);
+  const h = p.querySelector(".onb-h"); if (h && dir) try { h.focus({preventScroll: true}); } catch(e){}
+  onbLog(onb.i === 3 ? "day1" : ONB_SCR[onb.i], "seen");
+}
+function onbRefresh(){   // a device connected while screen 1 is open: repaint it in place and count the connection once
+  if (!onb || onb.i !== 0) return;
+  onbGear().forEach(x => { if (x.on && !onb.base.includes(x.id)){ onb.base.push(x.id); onb.just = x.id; onbLog("gear", "connected", x.id); } });
+  const p = $("#onb .onb-p:not(.gone)"); if (p) p.innerHTML = onbGearHtml();
+}
+function onbOpen(i, via, resumed){
+  if (onb || mode !== "account" || !plan || plan.profile.sample) return;
+  closeMenu(); const wn = document.getElementById("wnpill"); if (wn) wn.remove();
+  const tt = $(".toast"); if (tt){ clearTimeout(toastT); tt.remove(); }   // the flow says it itself; a toast would sit on its button
+  onb = {i, via: via || "auto", sent: {}, base: onbGear().filter(x => x.on).map(x => x.id), just: null};
+  if (ONB_RET && ONB_RET.ok && i === 0){ onb.base = onb.base.filter(x => x !== ONB_RET.dev); }   // just back from connecting: count it
+  const el = document.createElement("div"); el.id = "onb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "onb-h");
+  el.className = reduceMotion ? "" : "onb-in";
+  el.innerHTML = '<div class="onb-top"><button type="button" data-act="onbback" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+    '<div class="onb-dots" aria-hidden="true"><i></i><i></i><i></i></div><button class="x" type="button" data-act="onbx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="onb-vp"></div>';
+  document.body.appendChild(el);
+  if (resumed) onbLog("flow", "resume"); else if (via === "settings") onbLog("flow", "open");
+  onbPaint(null);
+  if (i === 0 && ONB_RET && ONB_RET.ok) onbRefresh();
+}
+function onbGo(i, dir){ if (!onb) return; haptic(); onb.i = i; onb.just = null; onbPaint(dir || "fwd"); }
+function onbClose(){
+  const el = $("#onb"), pill = $("#onbpill"); onb = null; if (pill) pill.remove();
+  if (el){ if (reduceMotion) el.remove(); else { el.className = "onb-out"; setTimeout(() => el.remove(), 240); } }
+  if (setup || authv) return;
+  scr = null; tab = "today"; render(); window.scrollTo(0, 0);
+}
+/* the first workout ever, from anywhere in the app: the Day 1 done screen (in the flow, or on its own) */
+function day1Done(){
+  if (!onbWant() || !plan) return false;
+  if (onb){ const el = $("#onb"); if (el) el.hidden = false; const pl = $("#onbpill"); if (pl) pl.remove(); onb.i = 3; onbPaint("fwd"); return true; }
+  onbOpen(3, "auto"); return !!onb;
+}
+function onbCal(from){
+  const c = HP.calIcs(plan, {from, days: CAL_DAYS, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
+  if (!c.n){ toast("No workouts in your first 2 weeks to add."); return; }
+  const url = URL.createObjectURL(new Blob([c.text], {type: "text/calendar"})), a = document.createElement("a");
+  a.href = url; a.download = "mileset-workouts.ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast("Your first 2 weeks are on their way to your calendar, each with an alert 30 minutes before.");
+}
+function onbAuto(){   // after the account loads: pick up a flow they left, or show it once to a new member who hasn't trained
+  if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL) return;
+  const o = uset.onb || {}, meta = onbIsMeta(); if (o.done) return;
+  if (o.s){ onbOpen(Math.max(0, ONB_SCR.indexOf(o.s)), o.v || (meta ? "meta_day1" : "auto"), true); return; }
+  const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
+  if (!trainedYet() && j0 && daysBetween(j0, TODAY) <= 14) onbOpen(meta ? 2 : 0, meta ? "meta_day1" : "auto");
+}
+function onbAct(act, a){
+  if (act === "onbopen"){ onbOpen(0, "settings"); return true; }
+  if (!onb) return act.startsWith("onb");
+  if (act === "onbx"){ onbLog("flow", "close"); uset.onb = {...(uset.onb || {}), done: TODAY}; onbClose(); return true; }
+  if (act === "onbback"){ if (onb.i > 0 && onb.i < 3) onbGo(onb.i - 1, "back"); return true; }
+  if (act === "onbnext" || act === "onbskip"){ onbLog("gear", act === "onbnext" ? "next" : "skip"); onbGo(1); return true; }
+  if (act === "onbshow"){ const el = $("#onb"); if (el) el.hidden = false; a.remove(); onbRefresh(); return true; }
+  if (act === "onbcon"){
+    const id = a.dataset.dev; haptic(); a.disabled = true; a.textContent = "Opening";
+    const go_ = () => {
+      if (id === "apple"){ const el = $("#onb"); if (el) el.hidden = true; go("set-health");
+        const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
+      const ep = id === "strava" ? "/api/strava/start" : id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
+      api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
+    };
+    Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
+    return true;
+  }
+  if (act === "onbstart"){
+    const v = a.dataset.v; haptic();
+    if (v !== "keep"){ const c = onbChoices().find(x => x[0] === v); if (!c) return true;
+      document.querySelectorAll("#onb .onb-opt").forEach(b => b.setAttribute("aria-pressed", String(b === a)));
+      if (c[2] !== onbStartOf() && !trainedYet()){ const prof = onbProfFrom(c[2]), prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+        api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); }); }
+    }
+    onbLog("start", v); setTimeout(() => onbGo(2), v === "keep" ? 0 : 220); return true;
+  }
+  if (act === "onbsee"){ onbLog("first", "skip"); onbClose(); go("session"); return true; }
+  if (act === "onbnot"){ onbLog("first", "skip"); onbClose(); return true; }
+  if (act === "onbd1"){ onbLog("day1", "next"); onbClose(); return true; }
+  if (act === "onbgo"){
+    const f = onbFirst(); if (!f){ onbClose(); return true; }
+    a.classList.add("tap"); haptic();
+    if (!f.now){ onbLog("first", "cal"); onbCal(f.date); onbClose(); return true; }
+    if (f.swap) doMove(f.date, TODAY, "Your first workout is on today.");
+    const s = (dayOf(TODAY) || {sessions: []}).sessions[0], key = TODAY + "-0"; if (!s){ onbClose(); return true; }
+    if (onbPlay(s)){ onbLog("first", "start"); onbClose(); setTimeout(() => playerOpen(s, key), 260); return true; }
+    onbLog("first", "done");
+    done[key] = 1; save(); render();
+    api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); });
+    onb.i = 3; onbPaint("fwd"); return true;
+  }
+  return false;
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && onb && !$("#onb[hidden]")){ const x = $('#onb [data-act="onbx"]'); if (x) x.click(); } });
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   const bar = $("#askbar"), from = b && !b.dataset.gone && b.classList.contains("askback") && bar && !bar.hidden ? bar.getBoundingClientRect() : null, m = from ? askMorph(b, from, true) : null;
   document.body.classList.remove("asking");
@@ -7174,6 +7504,7 @@ document.addEventListener("click", ev => {
   if (ev.target.classList && ev.target.classList.contains("back")){ closeMenu(); return; }
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
+  if (/^onb/.test(act || "") && onbAct(act, a)) return;   // post-plan onboarding (Dec 7)
   if (act === "intent" && setup){ const v = a.dataset.v; setup.intent = setup.intent === v ? null : v; introOff = true; render();
     const c = document.querySelector('.welcome [data-act="intent"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
   if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
@@ -7264,7 +7595,7 @@ document.addEventListener("click", ev => {
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
     if (on) done[k] = 1; else delete done[k]; save(); render();   // in place: only the card changes, and the tick draws itself (below)
     if (on && !reduceMotion) requestAnimationFrame(() => { const p = app.querySelector(".tdy .hdone .ic path, .tdy .hdone .ic polyline"); if (p) { p.style.strokeDasharray = 30; try { p.animate([{strokeDashoffset: 30}, {strokeDashoffset: 0}], {duration: 380, delay: 120, easing: "ease-out", fill: "backwards"}); } catch(e){} } });
-    if (firstEver) toast("First workout checked off. The first one is the hardest. Nice work.");
+    if (firstEver && !day1Done()) toast("First workout checked off. The first one is the hardest. Nice work.");
     if (mode === "account") api("PUT", "/api/done", {key: k, done: on, variant: on ? frGet() || undefined : undefined}).catch(e => { if (on) delete done[k]; else done[k] = 1; render(); toast(e.message); });
     return;
   }
@@ -7468,6 +7799,8 @@ document.addEventListener("click", ev => {
   }
   if (act === "wxset"){ wxState = "pick"; wxErr = ""; go("weather"); return; }
   if (act === "pwk" || act === "tcp"){ tcPick(a); return; }
+  if (act === "rstat"){ scr = null; actSel = null; recM = a.dataset.k; tab = "recovery"; render();   // Today's Readiness numbers open their chart
+    const el = document.querySelector(".rtrend"); window.scrollTo(0, el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - 96) : 0); return; }
   if (act === "recm"){ recM = a.dataset.k; render(); return; }
   if (act === "recn"){ recN = +a.dataset.n === 30 ? 30 : 14; render(); return; }
   if (act === "progm"){ progM = a.dataset.k; render(); return; }
@@ -7747,7 +8080,7 @@ document.addEventListener("click", ev => {
     const date = a.dataset.date, d = dayOf(date); if (!d) return;
     const keys = d.sessions.map((x, i) => date + "-" + i).filter(k => !done[k]), firstEver = keys.length && !trainedYet();
     keys.forEach(k => { done[k] = 1; }); save(); render();
-    toast(firstEver ? "First workout checked off. The first one is the hardest. Nice work." : "Checked off. Nice work.");
+    if (!(firstEver && day1Done())) toast(firstEver ? "First workout checked off. The first one is the hardest. Nice work." : "Checked off. Nice work.");
     if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
   }
@@ -7911,7 +8244,7 @@ function hideSplash(){
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
 if (pendingMove) setTimeout(moveFlow, 300);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
