@@ -126,7 +126,7 @@ async function compose(){
   const conn = `<div class="glow"></div><div class="grain"></div><div class="brand"><img src="/home/mark-96.png">MILESET</div>
     <h1 style="top:158px;width:600px;font-size:60px">Connects to the watch and apps you already use.</h1>
     <div style="position:absolute;left:64px;top:400px;display:flex;align-items:center;gap:26px;flex-wrap:wrap;width:580px"><img src="/brand/compatible-strava-white.svg" style="height:20px"><img src="/brand/garmin-tag-on-black.png" style="height:52px;margin:-16px -14px;mix-blend-mode:screen"><img src="/brand/whoop-wordmark-white.svg" style="height:22px"></div>
-    <p class="s" style="top:458px;width:560px;font-size:25px">Garmin, Strava, Apple Health, Oura and WHOOP. Polar, Suunto and Wahoo are coming soon.</p>
+    <p class="s" style="top:458px;width:560px;font-size:25px">Garmin, Strava, Apple Health, Oura, WHOOP and Wahoo. Polar and Suunto are coming soon.</p>
     ${phone("apple-dark", 236, "left:690px;top:100px;")}${phone("sleep-dark", 236, "left:946px;top:150px;")}`;
   await shoot(conn, 1200, 630, [{file: "home/og-devices.jpg", type: "jpg", w: 1200, h: 630, q: .84}, {file: "home/connects.webp", type: "webp", w: 1200, h: 630, q: .8}]);
   // feature art for the "New" cards on the homepage: 800x640, phone cropped at the bottom

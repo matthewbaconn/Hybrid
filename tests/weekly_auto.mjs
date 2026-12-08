@@ -31,7 +31,7 @@ const mock = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d)
   // a stale mail/outbox.json with this week's weekly id (the old Monday task's file): must never be sent while weeklyAuto is on
   if (q.url.startsWith("/outbox")){ s.writeHead(200, {"Content-Type": "application/json"}); return s.end(JSON.stringify({id: "2026-12-11-weekly", subject: "Old outbox weekly", send_after: new Date(Date.now() - 60e3).toISOString(), message: "Hey {name},\n\nThis came from mail/outbox.json and must not go out.\n\nMatthew\nMileset"})); }
   if (q.url.startsWith("/news")){ s.writeHead(200, {"Content-Type": "text/html"}); return s.end(NEWS_PAGE); }
-  if (q.url.startsWith("/emails")){ const j = JSON.parse(b); for (const m of Array.isArray(j) ? j : [j]) mails.push(m); s.writeHead(200, {"Content-Type": "application/json"}); return s.end(Array.isArray(j) ? '{"data":[]}' : '{"id":"x"}'); }
+  if (q.url.startsWith("/emails")){ const j = JSON.parse(b); for (const m of Array.isArray(j) ? j : [j]) if (!(m.headers && m.headers["X-Mileset-Copy"])) mails.push(m);   /* Dec 7: sent copies: tests/sent_copy.mjs */ s.writeHead(200, {"Content-Type": "application/json"}); return s.end(Array.isArray(j) ? '{"data":[]}' : '{"id":"x"}'); }
   seenAI.push(b); s.writeHead(200, {"Content-Type": "application/json"});
   s.end(JSON.stringify({stop_reason: "end_turn", content: [{type: "text", text: typeof reply === "string" ? reply : JSON.stringify(reply)}]}));
 }); }).listen(MOCK, "127.0.0.1");

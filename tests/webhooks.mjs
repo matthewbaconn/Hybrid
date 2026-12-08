@@ -7,6 +7,8 @@ import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {applyMigrations, freshDb} from "./d1_template.mjs";
+import "./fetch_fresh_conn.mjs";   // Dec 7: no reused idle connections to the local API (see that file)
 
 const PORT = 8791, MOCK = 9911, API = "http://127.0.0.1:" + PORT;
 const state = {activity: 200, athlete: 200, garmin: 200};
@@ -21,10 +23,96 @@ const mock = http.createServer((req, res) => {
   res.writeHead(code, {"Content-Type": "application/json"}); res.end(code === 200 ? '{"id":1,"userId":"g-1"}' : '{"message":"x"}');
 }).listen(MOCK, "127.0.0.1");
 
+// Dec 7 (PR checks kept timing out): the migrations are applied once, into a template database that this test and every
+// sub-test below copies (tests/d1_template.mjs). If that fails, each test applies them itself, as before.
+const template = mkdtempSync(join(tmpdir(), "wh-template-"));
+let haveTemplate = true;
+try { applyMigrations(template); process.env.HYBRID_D1_TEMPLATE = template; } catch(e){ haveTemplate = false; rmSync(template, {recursive: true, force: true}); }
 const dir = mkdtempSync(join(tmpdir(), "wh-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
-execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "GARMIN_API:http://127.0.0.1:" + MOCK], {stdio: "ignore", detached: true});
+freshDb(dir);
+// Sub-tests that ride along here because pr-checks.yml is a protected file and can't get steps of their own.
+// Dec 7: they used to run one after another (12+ minutes, so passing PRs hit the job's time limit). They now run a few at
+// a time while the webhook test runs, each with its own local API, port and throwaway database; two tests that use
+// the same port never run at the same time. Each local API also gets its own debugger port (--inspector-port, its port +
+// 1000): wrangler otherwise probes for a free one from 9229 up, and two servers starting at the same moment can pick the
+// same one, and one of them never starts.
+// Their output is printed whole and in this order once each finishes, and every failure still fails this step with the
+// same ::error:: line as before. Each test is run with tests/fetch_fresh_conn.mjs loaded (no reused idle connections).
+//   [file, ::error:: text if it fails, run from api/ (else from this process's folder), ports it listens on, rough seconds]
+const SUBTESTS = [
+  // The event-log privacy test (Nov 17).
+  ["events_privacy.mjs", "event-log privacy test failed", false, [8796, 9916], 50],
+  // Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
+  ["sleep_week.mjs", "bedtime sleep average test failed", false, [], 0],
+  // The setup-step test (Nov 17).
+  ["setup_step.mjs", "setup step test failed", false, [8799], 60],
+  // The food-read retry test (Nov 17).
+  ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
+  // The AI spend guard test (Dec 4): mocked AI, no money spent.
+  ["ai_guard.mjs", "AI spend guard test failed", true, [8801, 8802, 9921], 135],
+  // The report-kind test (Nov 17).
+  ["report_kind.mjs", "report kind test failed", false, [8798], 45],
+  // The visitor-kind diagnostic test (Nov 17).
+  ["visits.mjs", "visitor-kind test failed", false, [], 0],
+  // The Clarity tag test (Dec 1): website only, off without an ID, never our own browsers.
+  ["clarity.mjs", "clarity tag test failed", false, [], 0],
+  ["meta_pixel.mjs", "meta pixel test failed", false, [], 0],
+  // The PostHog/Sentry test (Dec 1): off without keys, never Strava/Garmin, scrubbed errors.
+  ["growth_tools.mjs", "growth tools test failed", false, [], 0],
+  // The milesetapp.com move tests (Nov 21): which address serves what, and the Worker side
+  // (mail fallback, the switch, CORS for both domains, reset links, /api/home) on its own local API.
+  ["domains.mjs", "domain move test failed", false, [], 0],
+  ["security.mjs", "security headers test failed", false, [], 0],
+  ["domain_mail.mjs", "domain mail test failed", true, [8801, 8802, 8803, 8804], 85],
+  // The Garmin-only member email (Dec 6): only Garmin members, never Matthew, every member when no audience is set.
+  ["garmin_mail.mjs", "garmin member email test failed", true, [], 5],
+  // The Garmin backfill test (Nov 23, incident fail-other), on its own local API.
+  ["garmin_backfill.mjs", "garmin backfill test failed", true, [8793, 9913], 130],
+  // Dec 3 security fixes: a forged Garmin push can write nothing into an account,
+  // and a sign-in link (#move=) is a one-time code that never signs anyone in without showing whose account it is.
+  ["garmin_push_auth.mjs", "forged Garmin push test failed", true, [8795, 9915, 9916], 55],
+  ["garmin_ping.mjs", "Garmin ping test failed", true, [8797, 9917, 9918], 145],
+  ["garmin_short_secret.mjs", "short Garmin secret test failed", true, [8798, 9919, 9920], 55],
+  ["move_link.mjs", "sign-in link server test failed", true, [8796], 45],
+  ["mail_link_login.mjs", "sign-in link screen test failed", false, [], 20],
+  // Dec 7 security hardening: member A can't read B, size caps, look-alike emails/nicknames,
+  // one-time reset links and OAuth states, and sign-in still works for every existing member.
+  ["security_hardening.mjs", "security hardening test failed", true, [8821], 65],
+  // Dec 7: Garmin/Strava/device tokens encrypted at rest when TOKEN_KEY is set (connect, refresh, push check, disconnect).
+  ["token_crypt.mjs", "token encryption test failed", true, [8823, 9923], 60],
+  // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
+  ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
+].map(([file, error, inApi, ports, secs]) => ({file, error, inApi, ports, secs}));
+const JOBS = Math.max(1, Number(process.env.WEBHOOKS_JOBS) || 4);
+const runSub = t => new Promise(resolve => {
+  const out = [], t0 = Date.now();
+  let settled = false; const finish = ok => { if (!settled){ settled = true; resolve({ok, out, secs: Math.round((Date.now() - t0) / 1000)}); } };
+  const child = spawn("node", ["--import", new URL("./fetch_fresh_conn.mjs", import.meta.url).href, new URL("./" + t.file, import.meta.url).pathname], {cwd: t.inApi ? new URL("../api/", import.meta.url).pathname : process.cwd(), stdio: ["ignore", "pipe", "pipe"]});
+  child.stdout.on("data", d => out.push(d)); child.stderr.on("data", d => out.push(d));
+  child.on("error", e => { out.push(Buffer.from(String(e && e.message || e) + "\n")); finish(false); });
+  // "close" waits for the output to be read in full; if something the test left running holds its output open, give up
+  // waiting 10 s after the test itself has exited
+  child.on("exit", (code, sig) => setTimeout(() => finish(code === 0 && !sig), 10000));
+  child.on("close", (code, sig) => finish(code === 0 && !sig));
+});
+// longest first; a test waits while another one is using one of its ports
+const subResults = SUBTESTS.map(() => { let res; const p = new Promise(r => res = r); return {p, res}; });
+const subsDone = new Promise(allDone => {
+  const queue = SUBTESTS.map((t, i) => i).sort((a, b) => SUBTESTS[b].secs - SUBTESTS[a].secs), busy = new Set();
+  let running = 0;
+  const next = () => {
+    if (!queue.length && !running) return allDone();
+    for (let k = 0; k < queue.length && running < JOBS;){
+      const i = queue[k], t = SUBTESTS[i];
+      if (t.ports.some(p => busy.has(p))){ k++; continue; }
+      queue.splice(k, 1); running++; t.ports.forEach(p => busy.add(p));
+      runSub(t).then(r => { running--; t.ports.forEach(p => busy.delete(p)); subResults[i].res(r); next(); });
+    }
+  };
+  next();
+});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "GARMIN_API:http://127.0.0.1:" + MOCK], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 
 try {
@@ -63,64 +151,12 @@ try {
 } catch(e){ ok(false, "test crashed: " + (e && e.message || e)); }
 finally { stop(); }
 console.log(failed ? failed + " webhook check(s) failed" : "webhooks: all checks pass");
-// The event-log privacy test (Nov 17) runs here: pr-checks.yml is a protected file, so it has no step of its own yet.
-try { execFileSync("node", [new URL("./events_privacy.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::event-log privacy test failed"); }
-// Dec 6: the bedtime push's weekly sleep average (plain logic, no API)
-try { execFileSync("node", [new URL("./sleep_week.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::bedtime sleep average test failed"); }
-// The setup-step test (Nov 17) runs here too, for the same reason.
-try { execFileSync("node", [new URL("./setup_step.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::setup step test failed"); }
-// The food-read retry test (Nov 17) runs here too, for the same reason.
-try { execFileSync("node", [new URL("./food_retry.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::food-read retry test failed"); }
-// The AI spend guard test (Dec 4) runs here too, for the same reason: mocked AI, no money spent.
-try { execFileSync("node", [new URL("./ai_guard.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::AI spend guard test failed"); }
-// The report-kind test (Nov 17) runs here too, for the same reason.
-try { execFileSync("node", [new URL("./report_kind.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::report kind test failed"); }
-// The visitor-kind diagnostic test (Nov 17) rides along for the same reason.
-try { execFileSync("node", [new URL("./visits.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::visitor-kind test failed"); }
-// The Clarity tag test (Dec 1) rides along for the same reason: website only, off without an ID, never our own browsers.
-try { execFileSync("node", [new URL("./clarity.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::clarity tag test failed"); }
-// The PostHog/Sentry test (Dec 1) rides along for the same reason: off without keys, never Strava/Garmin, scrubbed errors.
-try { execFileSync("node", [new URL("./growth_tools.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::growth tools test failed"); }
-// The milesetapp.com move tests (Nov 21) ride along for the same reason: which address serves what, and the Worker side
-// (mail fallback, the switch, CORS for both domains, reset links, /api/home) on its own local API.
-try { execFileSync("node", [new URL("./domains.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::domain move test failed"); }
-try { execFileSync("node", [new URL("./security.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::security headers test failed"); }
-try { execFileSync("node", [new URL("./domain_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::domain mail test failed"); }
-// The Garmin-only member email (Dec 6): only Garmin members, never Matthew, every member when no audience is set.
-try { execFileSync("node", [new URL("./garmin_mail.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::garmin member email test failed"); }
-// The Garmin backfill test (Nov 23, incident fail-other) rides along for the same reason, on its own local API.
-try { execFileSync("node", [new URL("./garmin_backfill.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::garmin backfill test failed"); }
-// Dec 3 security fixes ride along too (pr-checks.yml is protected): a forged Garmin push can write nothing into an account,
-// and a sign-in link (#move=) is a one-time code that never signs anyone in without showing whose account it is.
-try { execFileSync("node", [new URL("./garmin_push_auth.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::forged Garmin push test failed"); }
-try { execFileSync("node", [new URL("./garmin_ping.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::Garmin ping test failed"); }
-try { execFileSync("node", [new URL("./garmin_short_secret.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::short Garmin secret test failed"); }
-try { execFileSync("node", [new URL("./move_link.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::sign-in link server test failed"); }
-try { execFileSync("node", [new URL("./mail_link_login.mjs", import.meta.url).pathname], {stdio: "inherit"}); }
-catch(e){ failed++; console.log("::error::sign-in link screen test failed"); }
-// Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
-try { execFileSync("node", [new URL("./onboarding_api.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::onboarding server test failed"); }
-// Dec 7 security hardening rides along too: member A can't read B, size caps, look-alike emails/nicknames,
-// one-time reset links and OAuth states, and sign-in still works for every existing member.
-try { execFileSync("node", [new URL("./security_hardening.mjs", import.meta.url).pathname], {stdio: "inherit", cwd: new URL("../api/", import.meta.url).pathname}); }
-catch(e){ failed++; console.log("::error::security hardening test failed"); }
+for (let i = 0; i < SUBTESTS.length; i++){
+  const r = await subResults[i].p;
+  console.log("--- " + SUBTESTS[i].file + " (" + r.secs + " s)");
+  process.stdout.write(Buffer.concat(r.out));
+  if (!r.ok){ failed++; console.log("::error::" + SUBTESTS[i].error); }
+}
+await subsDone;
+if (haveTemplate) rmSync(template, {recursive: true, force: true});
 process.exit(failed ? 1 : 0);
