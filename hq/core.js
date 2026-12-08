@@ -143,7 +143,7 @@ const offlineCount = () => S.out.filter(r => r.st === "offline").length;
 async function ask(cmd, fresh){ const key = JSON.stringify(cmd), old = S.reads.find(r => r.key === key && r.st !== "failed" && r.st !== "offline");
   if (old && !fresh && Date.now() - old.at < 90e3) return old;
   if (S.box.on === false || !(await keys())) return null;
-  const id = uuid(), rec = {id, key, at: Date.now(), label: "read " + (cmd.q || ""), st: "sending", tier: 1, silent: true};
+  const id = uuid(), rec = {id, key, at: Date.now(), label: "read " + (cmd.q || ""), st: "sending", tier: 1, silent: true};   // silent = a read: posted with k "r", its own mailbox allowance (Dec 8)
   rec.cmd = {command_id: id, id, ts: rec.at, origin: "hq", ...cmd}; S.reads.unshift(rec); S.reads = S.reads.slice(0, 24);
   emit(); await post(rec); if (rec.st === "manual") rec.st = "failed"; emit(); tick(); return rec; }
 /** A status from Vesper about one command: awaiting_telegram_approval, running, completed, rejected or failed. */
@@ -167,7 +167,7 @@ async function post(rec){
   if (S.box.on === false){ rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); return; }
   try { rec.env = rec.env || await seal(rec.cmd, "mileset-hq-cmd-v1");        // a retry resends the same sealed command and id
     if (rec.cmd && (rec.cmd.pw !== undefined || rec.cmd.pc !== undefined)){ const {pw, pc, ...rest} = rec.cmd; rec.cmd = rest; }   // the passcode answer is gone from this page the moment it is sealed
-    const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...rec.env})});
+    const r = await fetch(API + "/api/hq/box/" + K.box, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({d: "in", cid: rec.id, ...(rec.silent ? {k: "r"} : {}), ...rec.env})});
     if (r.status === 404 || r.status === 405){ S.box.on = false; S.box.tried = Date.now(); rec.st = "manual"; if (!rec.mem) copy(phrase(rec.cmd)); }
     else if (!r.ok){ rec.code = r.status; throw new Error("http " + r.status); } else { if (rec.st === "sending" || rec.st === "offline") rec.st = "queued"; S.box.on = true; fastUntil = Date.now() + 120e3; } }
   catch(e){ rec.st = "offline"; if (!rec.code) rec.code = 0; }

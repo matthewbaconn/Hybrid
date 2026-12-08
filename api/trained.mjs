@@ -1,0 +1,47 @@
+// ONE definition of "trained" (Matthew, Dec 7, 2026: "3 numbers disagree ... write ONE definition ... use that single
+// function for HQ, ceo_state, the morning brief and HQ alerts"). Written out in docs/metrics.md.
+//
+// A member "trained" on a day when that day has ANY completed workout:
+//   - an in-app check-off (done), or
+//   - a lift log (lift_logs), or
+//   - a workout in activities: logged by hand, or synced from Strava, Garmin, Wahoo or any other linked device.
+// Only days on or after the member's sign-up day count (a Strava/Garmin history import of older runs is not training
+// WITH Mileset; Matthew, Nov 18). A workout Garmin and Strava both reported is stored once (the Garmin copy replaces the
+// Strava one when it arrives), so it is counted once here too. Real members only (the owner and test accounts are left out).
+//
+// Every number below is a COUNT. No member id, name, email or workout leaves this file.
+//   trained_ever       members who trained on any day since joining
+//   trained_7d         members who trained in the last 7 days (today and the 6 days before)
+//   workouts_7d        training days in the last 7 days: one per member per day, however many check-offs, lifts or synced
+//                      workouts that day held (so a run checked off AND synced counts once)
+//   synced_7d          workouts that came in from a linked device in the last 7 days: {source: {members, workouts}}
+
+const FOREVER = "'9999-12-31'";
+
+// SQL: did member `u` (a users row in the query) train on a day in [lo, hi)? lo and hi are SQL expressions (dates as
+// YYYY-MM-DD text); lo is raised to the sign-up day. Fixed strings only, never user input.
+export const trainedIn = (lo, hi, u = "u") => {
+  const L = "max(substr(" + u + ".created, 1, 10), " + lo + ")";
+  return "(EXISTS(SELECT 1 FROM done tx WHERE tx.user_id = " + u + ".id AND substr(tx.key, 1, 10) >= " + L + " AND substr(tx.key, 1, 10) < " + hi + ") OR " +
+    "EXISTS(SELECT 1 FROM lift_logs tl WHERE tl.user_id = " + u + ".id AND tl.date >= " + L + " AND tl.date < " + hi + ") OR " +
+    "EXISTS(SELECT 1 FROM activities ta WHERE ta.user_id = " + u + ".id AND ta.date >= " + L + " AND ta.date < " + hi + "))";
+};
+export const trainedEver = (u = "u") => trainedIn("substr(" + u + ".created, 1, 10)", FOREVER, u);
+export const trained7d = (from, u = "u") => trainedIn(from, FOREVER, u);   // from = SQL expression for the first day of the window
+
+// {trained_ever, trained_7d, workouts_7d, synced_7d}. real = the REAL(prefix) member filter from the Worker.
+export async function trainedCounts(env, real, nowMs = Date.now()) {
+  const from = new Date(nowMs - 6 * 864e5).toISOString().slice(0, 10);   // today + the 6 days before
+  const h = await env.DB.prepare(
+    "SELECT SUM(" + trainedEver("u") + ") AS ever, SUM(" + trained7d("?1", "u") + ") AS d7 FROM users u WHERE " + real("u.")).bind(from).first();
+  // training days: distinct (member, day) pairs across check-offs, lifts and activities, inside the 7-day window and after sign-up
+  const days = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM (SELECT d.user_id AS m, substr(d.key, 1, 10) AS dd FROM done d UNION SELECT l.user_id, l.date FROM lift_logs l " +
+    "UNION SELECT a.user_id, a.date FROM activities a) t JOIN users u ON u.id = t.m WHERE " + real("u.") + " AND t.dd >= ?1 AND t.dd >= substr(u.created, 1, 10)").bind(from).first();
+  const rows = (await env.DB.prepare(
+    "SELECT a.source AS s, COUNT(DISTINCT a.user_id) AS members, COUNT(*) AS workouts FROM activities a JOIN users u ON u.id = a.user_id WHERE " + real("u.") +
+    " AND a.source != 'manual' AND a.date >= ?1 AND a.date >= substr(u.created, 1, 10) GROUP BY a.source").bind(from).all()).results || [];
+  const synced = {};
+  for (const r of rows) synced[String(r.s).slice(0, 24)] = {members: r.members || 0, workouts: r.workouts || 0};
+  return {trained_ever: (h && h.ever) || 0, trained_7d: (h && h.d7) || 0, workouts_7d: (days && days.n) || 0, synced_7d: synced};
+}
