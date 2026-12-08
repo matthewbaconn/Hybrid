@@ -4753,6 +4753,8 @@ function stepHtml(st, offs, P){
   return '<li><span>' + escU(text) + (main ? ' ' + main : '') + '</span></li>';
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
+// Dec 8: today's heat adjustment on top of the plan offsets, the same one the opened workout card applies
+function heatOffs(s, date, offs){ const heat = date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0; if (!hp) return offs; const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; return o; }
 // Headline pace (Dec 7): from the workout's main step, its extra s/mi included, as the steps and Garmin have it. A progression
 // run (easy, then a steady finish) shows easy → finish, not the finish pace as if the whole run were at it.
 function headPace(s, offs, P){
@@ -4763,9 +4765,11 @@ function headPace(s, offs, P){
   const fin = uPn(P[k] + ((offs && offs[k]) || 0) + plus);
   return plus && sts.length === 2 && sts[0][2] === "E" && st === sts[1] ? uPn(P.E[0]) + ' → ' + fin : fin;
 }
-function estTime(s, P){
+function estTime(s, offs, P){
   if (minOnly(s)) return s.min ? s.min * 60 : null;
-  P = P || plan.P;
+  P = P || plan.P;   // your own training paces from the day you set them (#410)
+  const ws = HP.workoutSecs(P, s, offs);   // Dec 8: a workout's time adds up its own steps
+  if (ws) return ws;
   const k = s.k && P[s.k] != null ? (Array.isArray(P[s.k]) ? (P[s.k][0] + P[s.k][1]) / 2 : P[s.k]) : P.E[0];
   const avg = s.type === "workout" ? (P.E[0] + k) / 2 : k;
   return s.mi * avg;
@@ -4789,7 +4793,7 @@ function sessHtml(s, key, big){
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
   if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (P[k] && !Array.isArray(P[k])) o[k] = (o[k] || 0) + P[k] * hp; offs = o; }
-  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, P);
+  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs, P);
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
@@ -4922,8 +4926,8 @@ function heroSummary(day, sub){
     '<div class="hgo"><button class="hbtn pri hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hbtn glass hsee" type="button" data-act="pauseopen">More days</button></div></article>';
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
-    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), tt = estTime(s, P), adj = r && r.level && ADJ[r.level][s.type];
-    const kp = headPace(s, F.offs, P);
+    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), tt = estTime(s, heatOffs(s, TODAY, F.offs), P), adj = r && r.level && ADJ[r.level][s.type];
+    const kp = headPace(s, heatOffs(s, TODAY, F.offs), P);
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
       : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([[s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
@@ -6357,25 +6361,28 @@ function countUp(){   /* big numbers count up once, on the first Today render af
    Steps expand into timed blocks (distances use your target pace), a voice calls each one, the screen
    stays on, GPS counts distance outside if you allow it. At the end the log form opens prefilled. */
 let PL = null;
-function plPace(k){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v; }
-function playerSteps(s){
-  const out = [], push = (label, sec, k, kind, plus) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", plus: plus || 0});
+/* Dec 8: each step's pace is the one its card line shows (plan offsets, heat and the step's own seconds), not plain plan pace */
+let plOffs = null;
+function plPace(k, plus){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v + ((plOffs || {})[k] || 0) + (plus || 0); }
+function playerSteps(s, offs){
+  plOffs = offs || null;
+  const out = [], push = (label, sec, k, kind, c) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", c: k ? (c != null ? c : plPace(k)) : null});
   (s.steps || []).forEach(st => {
     const [L, mi, k, plus] = st, rm = /^(?:finish with )?(\d+) × (\d+(?:\.\d+)?)\s*(m|mi|min|s)\b/i.exec(String(L));
     if (rm){
       const n = Math.min(30, +rm[1]), v = +rm[2], u = rm[3].toLowerCase();
-      const work = u === "min" ? v * 60 : u === "s" ? v : u === "m" ? v / 1609.34 * plPace(k) : v * plPace(k);
+      const work = u === "min" ? v * 60 : u === "s" ? v : u === "m" ? v / 1609.34 * plPace(k, plus) : v * plPace(k, plus);
       const restTxt = (/,\s*(.+?) between/.exec(L) || /\/\s*(.+)$/.exec(L) || [])[1] || "";
       const rM = /(\d+)\s*m\b/.exec(restTxt), rT = /(\d+(?:\.\d+)?)\s*(min|s)\b/.exec(restTxt);
       const rest = rM ? +rM[1] / 1609.34 * plPace("E") * 1.15 : rT ? +rT[1] * (rT[2] === "min" ? 60 : 1) : 90;
-      for (let r = 1; r <= n; r++){ push("Rep " + r + " of " + n + (k ? " · " + (HP.PNAME[k] || "") : ""), work, k); if (r < n) push("Recover" + (restTxt ? ": " + uX(restTxt) : ""), rest, "E", "rest"); }
+      for (let r = 1; r <= n; r++){ push("Rep " + r + " of " + n + (k ? " · " + (HP.PNAME[k] || "") : ""), work, k, "work", plPace(k, plus)); if (r < n) push("Recover" + (restTxt ? ": " + uX(restTxt) : ""), rest, "E", "rest"); }
       return;
     }
     const m = /(\d+)\s*(?:–\d+\s*)?min\b/.exec(L);
     // units (Dec 7): the step is read in miles above; what's shown and spoken is in the member's units
-    if (mi > 0) push(uX(L), mi * (plPace(k) + (plus || 0)), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work", plus);
-    else if (m) push(uX(L), +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work");
-    else push(uX(L), null, k, "open");
+    if (mi > 0) push(uX(L), mi * plPace(k, plus), k, /^warm/i.test(L) ? "warm" : /^cool/i.test(L) ? "cool" : "work", plPace(k, plus));
+    else if (m) push(uX(L), +m[1] * 60, k, /^warm/i.test(L) ? "warm" : "work", k ? plPace(k, plus) : null);
+    else push(uX(L), null, k, "open", k ? plPace(k, plus) : null);
   });
   if (!out.length && s.min) push(uX(s.title), s.min * 60, "E");
   return out;
@@ -6386,7 +6393,7 @@ function plSay(t, queue){ try { if (!PL || !PL.voice || !window.speechSynthesis)
 function plFmt(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
-  const steps = playerSteps(s); if (!steps.length) return toast("This session has no steps to play.");
+  const steps = playerSteps(s, key && key.slice(0, 10) === TODAY ? heatOffs(s, TODAY, fb().offs) : fb().offs); if (!steps.length) return toast("This session has no steps to play.");
   PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: true, gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0};
   const el = document.createElement("div"); el.id = "player"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Phone coach"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-pl]"); if (b) plAct(b.dataset.pl); });
@@ -6470,7 +6477,7 @@ function plDraw(light){
   el.style.setProperty("--pt", tone);
   el.innerHTML = '<div class="pl-top"><span>' + escU(PL.s.title) + '</span><span>' + (PL.i + 1) + ' / ' + PL.steps.length + '</span></div>' +
     '<div class="pl-now"><small>' + (st.kind === "rest" ? "Recover" : st.kind === "warm" ? "Warm up" : st.kind === "cool" ? "Cool down" : "Now") + '</small><h2>' + esc(st.label) + '</h2>' +
-    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(plan.P[st.k] + (st.plus || 0))) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
+    (st.k ? '<p class="pl-pace">' + ((h0 => h0 ? 'Zone ' + h0.zone + ' · ' + h0.lo + '–' + h0.hi + ' bpm · ' : '')(HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null)) + (st.k === "E" || st.k === "L" ? pace(plan.P, st.k) : uPn(st.c != null ? st.c : plan.P[st.k])) + uPU() + (TALK[st.k] ? ' · ' + TALK[st.k] : '') + '</p>' : '') +
     '<div class="pl-big" aria-live="off">' + big + '</div><div class="pl-mi">' + (PL.gps != null ? uD(PL.mi, 2) : '') + '</div>' +
     (st.sec ? '' : '<p class="pl-pace">Open step: tap Next when you finish it.</p>') + '</div>' +
     (nx ? '<p class="pl-next">Next: ' + esc(nx.label) + (nx.sec ? ' · ' + plFmt(nx.sec) : '') + '</p>' : '<p class="pl-next">Last step</p>') +
