@@ -97,6 +97,10 @@ const SUBTESTS = [
   ["swipe_back.mjs", "swipe-back test failed", false, [8343], 30],
   // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
   ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
+  // Sign in with Google (Dec 7): Google ID token checks and accounts on its own local API, then the log-in / sign-up
+  // screens (password-manager fields, the Google button, both themes).
+  ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
+  ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
 ].map(([file, error, inApi, ports, secs, env]) => ({file, error, inApi, ports, secs, env}));
 const JOBS = Math.max(1, Number(process.env.WEBHOOKS_JOBS) || 4);
 const runSub = t => new Promise(resolve => {
