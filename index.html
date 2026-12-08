@@ -442,6 +442,10 @@ button{cursor:pointer}
 .nask-or{font-size:13.5px!important;margin:16px 0 8px!important}
 .nask-i{width:54px;height:54px;margin:0 auto;border-radius:14px;background:var(--accent);display:grid;place-items:center;color:#fff}.nask-i svg{width:26px;height:26px}
 .mlist li{align-items:flex-start}.mlist .fi span{display:block}.mtags{display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:none}
+.mlist li.mrow{display:block;padding:0}.mrow details>summary{display:block;padding:10px 12px 10px 14px;cursor:pointer;list-style:none}.mrow .mtags{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;margin-top:6px}.mrow .mtags:empty{display:none}.mrow details>summary::-webkit-details-marker{display:none}
+.mrow .fi{flex:1;min-width:0}.mrow .fi span{overflow-wrap:anywhere}.mdet{padding:0 12px 12px}.mkv{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}.mkv dt{color:var(--muted)}.mkv dd{margin:0;text-align:right;overflow-wrap:anywhere}.mkv dd.mbad{color:#FF8A8F;font-weight:600}
+.mhd{margin:12px 0 6px;font:700 11px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chip2.mflag{background:rgba(190,56,62,.18);color:#FF8A8F}
 .cityrow{display:flex;gap:8px}.cityrow input{flex:1;min-width:0}.cityrow .btn{flex:none;padding:0 12px;font-size:14px}
 .fbanner{display:grid;gap:4px;padding:14px 16px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,#14161C);border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin:4px 0 16px}.fbanner b{font:800 15px var(--f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff}.fbanner span{font-size:14px;color:var(--muted);line-height:1.45}.fbanner strong{color:var(--ink)}
 .chipb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--sunk);color:var(--ink);font:600 15px var(--f-body,inherit);border:1px solid transparent;cursor:pointer}
@@ -4186,7 +4190,7 @@ function fuelCard(f, extra){
   return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("fork") + '<span class="lbl">Fuel today</span><span class="r">' + (f.brk ? 'Diet break' : f.cut ? f.deficit + ' cal deficit' : f.gain ? '+' + f.surplus + ' cal to build' : 'Maintenance') + '</span></div>' +
     '<div class="left"><div class="big"><b class="' + (left < 0 ? 'over' : '') + '">' + comma(Math.abs(left)) + '</b><span>' + (left < 0 ? 'calories over' : 'calories left') + '</span></div>' +
     '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
-    '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' +
+    '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + esc(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + esc(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + esc(f.why) : '') : f.why ? ' ' + esc(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. With your day ' + esc(f.daily) + ', maintenance is about ' + comma(f.maint) + '.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') + (extra || '') +
@@ -4904,6 +4908,22 @@ function sessHtml(s, key, big){
         (rv ? reviewHtml(rv, match) : '')
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
 }
+/* Treadmill learner (Dec 8, Matthew): someone who runs on a treadmill most days shouldn't have to find Settings > Running to stop
+   seeing outdoor paces. When most of their recent synced or logged runs were on a treadmill (the watch or app marks them Treadmill,
+   Indoor or Virtual), Today asks once whether to make it the default. Either answer sets profile.tmAsked, so it never asks again. */
+const tmRun = a => a.venue === "treadmill" || a.tag === "treadmill" || /treadmill|indoor|virtual/i.test((a.name || "") + " " + (a.sport || ""));
+function tmLearn(){
+  if (mode !== "account" || !plan || !planRuns()) return null;
+  const p = plan.profile || {}; if (p.venue === "treadmill" || p.tmAsked) return null;
+  const runs = acts.filter(a => a.type === "run" && a.date >= addDays(TODAY, -28) && a.date <= TODAY), tm = runs.filter(tmRun).length;
+  return runs.length >= 3 && tm >= 3 && tm / runs.length >= 0.6 ? {tm, n: runs.length} : null;
+}
+function tmAskCard(){
+  const x = tmLearn(); if (!x) return '';
+  return '<section class="card mcard tmask" style="--tone:var(--accent)"><div class="card-h">' + ic("run") + '<span class="lbl">Running on a treadmill?</span></div>' +
+    '<p>' + (x.tm === x.n ? 'Your last ' + x.n + ' runs were' : x.tm + ' of your last ' + x.n + ' runs were') + ' on a treadmill. Make it your default to see treadmill speeds instead of outdoor paces' + (garmin.connected ? ', on your Garmin too' : '') + '. You can still switch any run to Outside.</p>' +
+    '<div class="row"><button class="btn primary" type="button" data-act="tmyes">Make treadmill my default</button><button class="linkbtn" type="button" data-act="tmno">Not now</button></div></section>';
+}
 function missedCard(){
   for (let k = 1; k <= 3; k++){
     const date = addDays(TODAY, -k); let sk = null; try { sk = localStorage.getItem("hy-mskip-" + date); } catch(e){}
@@ -5217,7 +5237,7 @@ function renderToday(){
   // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
   const wide = matchMedia("(min-width:1024px)").matches;
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
-  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -7233,8 +7253,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08.10";
+const NEW_ID = "2026-12-08.11";
 const NEWS = [
+  ["fork", "Protein that fits your goal", "If you're losing a lot of weight, your protein target now comes from your goal weight. See it in Food.", "fuel", null, "2026-12-08.11"],
   ["spark", "A new tab bar and coach bar", "The tabs sit on frosted glass and a red highlight slides to the one you tap; Today wears the Mileset mark. Tap Message your coach and the chat grows out of the bar, then shrinks back into it when you close it.", null, null, "2026-12-08.10"],
   ["check", "Sign in with Google", "Log in or create your account with one tap on Continue with Google. Logging in with your email? Your phone now offers to save your password and fills it in next time.", null, null, "2026-12-08.9"],
   ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-08.2"],
@@ -7819,7 +7840,7 @@ function redSplashTip(){
 const CONTACT = "milesetapp@gmail.com";
 const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' + encodeURIComponent("Mileset question") + '"><i class="mi">' + ic("mail") + '</i><div><b>Email us</b><span>' + CONTACT + ' · questions, ideas, anything</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
 /* owner only: everyone who signed up */
-let mem = null, mailv = {}, founding = null, fspots = null;
+let mem = null, mailv = {}, founding = null, fspots = null, memf = {f: "all", s: "new"};
 /* Founding 100 promo: spots left, shown to people who haven't signed up yet */
 function foundBanner(){
   if (!API || fspots === 0) return '';
@@ -7953,9 +7974,57 @@ function funnelHtml(f){
     steps.map(s => '<li><div class="fi"><b>' + s[0] + '</b><span>' + s[1] + (s[0] === "Signed up" ? '' : ' of ' + s[2] + ' · ' + pct(s[1], s[2])) + (s[0] === "Active after day 7" ? ' (members who joined 7+ days ago)' : '') + '</span></div></li>').join("") + '</ul>' +
     (worst && worst[1] < worst[2] ? '<p class="sub">Biggest drop: <b>' + worst[0].toLowerCase() + '</b>. Fix this step first.</p>' : '') + '</section>';
 }
+/* Members, Dec 7 2026: linked apps, training (the ONE "trained" definition, api/trained.mjs / docs/metrics.md), setup and
+   account per member. Owner only. A row opens a detail view on tap. */
+const MEM_F = [["all", "All"], ["untrained", "Not trained"], ["noplan", "No plan after 48h"], ["broken", "Linked app broken"]];
+const MEM_S = [["new", "Newest"], ["active", "Most active"]];
+const memBroken = m => (m.links || []).some(l => l.health === "failing" || l.health === "stale");
+const memNoPlan = m => !m.plan && Date.now() - Date.parse(m.created) > 48 * 3600e3;
+const memIn = (m, f) => f === "untrained" ? !m.trained : f === "noplan" ? memNoPlan(m) : f === "broken" ? memBroken(m) : true;
+function memTotalsHtml(L, t){
+  if (!t) return '';
+  const rows = L.filter(m => m.trained).length, ok = rows === t.trained_ever && L.length === t.members;
+  return '<section class="card"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bars") + '<span class="lbl">Training</span><span class="r">same numbers as HQ</span></div>' +
+    '<div class="wkstats"><div><span>Trained ever</span><b>' + t.trained_ever + ' / ' + t.members + '</b></div><div><span>Trained this week</span><b>' + t.trained_7d + '</b></div><div><span>Workouts this week</span><b>' + t.workouts_7d + '</b></div></div>' +
+    '<p class="sub">A workout is a check-off, a lift log or a synced or logged workout on or after the day they joined. Workouts this week counts training days, one per member per day.</p>' +
+    (ok ? '' : '<p class="err" role="alert">The list shows ' + rows + ' trained and HQ shows ' + t.trained_ever + '. Refresh; if it stays, the counts drifted.</p>') + '</section>';
+}
+const memAgo = (t, now) => { if (!t) return "never"; const h = (now - Date.parse(t)) / 3600e3; return h < 1 ? "just now" : h < 24 ? Math.round(h) + "h ago" : Math.round(h / 24) + "d ago"; };
+const LINK_TXT = {ok: "syncing", stale: "no sync in 48h+", failing: "needs reconnect", waitlist: "on the Strava waitlist"};
+function memLinksHtml(m){
+  const now = Date.now(), L = m.links || [];
+  if (!L.length) return '<p class="sub">No apps linked.</p>';
+  return '<dl class="mkv">' + L.map(l => '<dt>' + esc(l.name) + '</dt><dd' + (l.health === "failing" || l.health === "stale" ? ' class="mbad"' : '') + '>' +
+    (l.health === "waitlist" ? 'On the waitlist, not linked yet' : (l.health === "ok" ? '' : '⚑ ' + LINK_TXT[l.health] + ' · ') + 'last sync ' + memAgo(l.last, now) + (l.since ? ' · linked ' + fmtD(localDay(l.since)) : '')) + '</dd>').join("") + '</dl>';
+}
+function memDetailHtml(m, ago, seen, joined){
+  const kv = (k, v) => '<dt>' + k + '</dt><dd>' + v + '</dd>', yn = x => x ? "Yes" : "No";
+  return '<div class="mdet">' +
+    '<p class="mhd">Linked apps</p>' + memLinksHtml(m) +
+    '<p class="mhd">Activity</p><dl class="mkv">' + kv("Trained", yn(m.trained)) + kv("First workout", m.first_workout ? fmtD(m.first_workout) : "–") +
+      kv("Workouts last 7 days", m.workouts_7d) + kv("Workouts total", m.workouts_total) + kv("Last workout", m.last_workout ? fmtD(m.last_workout) : "–") + kv("Last active in the app", ago(seen(m))) + '</dl>' +
+    '<p class="mhd">Setup</p><dl class="mkv">' + kv("Plan built", yn(m.plan) + (m.plan_at ? ' · ' + fmtD(localDay(m.plan_at)) : '')) + kv("Sport / goal", m.plan ? esc((m.sport ? m.sport + ' · ' : '') + (m.goal || '')) : "–") +
+      kv("Race", m.race_date ? esc(m.race_name || m.goal || "Race") + ' · ' + fmtD(m.race_date) : "None set") + kv("Food logging", m.food_days ? "Yes · " + m.food_days + " day" + (m.food_days === 1 ? "" : "s") : "No") +
+      kv("Readiness check-ins", m.checkins + (m.last_checkin ? ' · last ' + fmtD(m.last_checkin) : '')) + '</dl>' +
+    '<p class="mhd">Account</p><dl class="mkv">' + kv("Joined", fmtD(joined(m))) + kv("Source", esc(m.src || "none") + (m.ref_name ? ' · invited by ' + esc(m.ref_name) : '') + (m.invited ? ' · invited ' + m.invited : '')) +
+      kv("Founding member", m.founding_no ? "#" + m.founding_no : "No") + kv("Sign-in", esc(m.signin || "Email and password")) +
+      kv("Email", (m.no_mail ? "Unsubscribed" : "Subscribed") + ' · last sent ' + (m.last_email ? fmtD(localDay(m.last_email)) : "never")) +
+      (m.review ? kv("Plan review", esc(m.review) + (m.review_note ? ': "' + esc(m.review_note) + '"' : '')) : '') + '</dl></div>';
+}
+function memListHtml(L, ago, seen, joined){
+  const shown = L.filter(m => memIn(m, memf.f)).slice().sort(memf.s === "active" ? (x, y) => (y.workouts_7d - x.workouts_7d) || (y.workouts_total - x.workouts_total) || (y.created > x.created ? 1 : -1) : (x, y) => y.created > x.created ? 1 : y.created < x.created ? -1 : 0);
+  const chip = (k, l, kind) => '<button type="button" data-act="memf" data-k="' + kind + '" data-v="' + k + '" aria-pressed="' + (memf[kind] === k) + '">' + l + (kind === "f" ? ' <em>' + L.filter(m => memIn(m, k)).length + '</em>' : '') + '</button>';
+  return '<section class="card"><div class="afilt" role="group" aria-label="Filter members">' + MEM_F.map(([k, l]) => chip(k, l, "f")).join("") + '</div>' +
+    '<div class="afilt" role="group" aria-label="Sort members" style="margin-top:8px">' + MEM_S.map(([k, l]) => chip(k, l, "s")).join("") + '</div>' +
+    (shown.length ? '<ul class="fl mlist">' + shown.map(m => '<li class="mrow"><details><summary><div class="fi"><b>' + esc(m.name || m.email.split("@")[0]) + (memBroken(m) ? ' <em class="chip2 mflag">app broken</em>' : '') + '</b><span>' + esc(m.email) + '</span><span>' +
+      (m.plan ? esc((m.sport ? m.sport + ' · ' : '') + (m.goal || '')) + (m.race_date ? ' · ' + fmtD(m.race_date) : '') : 'No plan yet') + ' · joined ' + fmtD(joined(m)) + (m.founding_no ? ' · #' + m.founding_no : '') + '</span><span>' +
+      (m.trained ? 'Trained · ' + m.workouts_7d + ' this week · ' + m.workouts_total + ' total · last ' + fmtD(m.last_workout) : 'Not trained yet') + ' · active ' + ago(seen(m)) + '</span></div>' +
+      '<span class="mtags">' + (m.links || []).map(l => '<em class="chip2' + (l.health === "failing" || l.health === "stale" ? ' mflag' : '') + '"' + (l.app === "strava" && l.health !== "failing" && l.health !== "stale" ? ' style="color:#FC5200"' : '') + '>' + esc(l.name) + (l.health === "waitlist" ? ' (waitlist)' : '') + '</em>').join("") + (m.no_mail ? '<em class="chip2">No emails</em>' : '') + '</span></summary>' +
+      memDetailHtml(m, ago, seen, joined) + '</details></li>').join("") + '</ul>' : '<p class="sub">No members match this filter.</p>') + '</section>';
+}
 function membersHtml(){
   if (!isOwner) return '<section class="card"><p class="sub">Not available.</p></section>';
-  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null)]).then(([j, fj]) => { mem = {list: j.members, funnel: fj && fj.funnel}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
+  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null)]).then(([j, fj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
   if (mem.err) return '<section class="card"><p class="err">' + esc(mem.err) + '</p></section>';
   if (!mem.list) return '<section class="card">' + skBox("Loading members", 4) + '</section>';
   const L = mem.list, wk = addDays(TODAY, -7), n = k => L.filter(k).length;
@@ -7965,6 +8034,7 @@ function membersHtml(){
     '<div class="wkstats"><div><span>Strava</span><b>' + n(m => m.strava) + '</b></div><div><span>Garmin</span><b>' + n(m => m.garmin) + '</b></div><div><span>With a plan</span><b>' + n(m => m.goal) + '</b></div></div><div class="wkstats"><div><span>Founding spots taken</span><b>' + Math.min(100, n(m => m.founding)) + ' / 100</b></div><div><span>Joined from invites</span><b>' + n(m => m.ref_name) + '</b></div></div>' +
     (() => { const c = {}; L.forEach(m => { const k = m.src || "unknown"; c[k] = (c[k] || 0) + 1; }); return '<p class="sub"><b>Sign-ups by source:</b> ' + Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => esc(k) + ' ' + c[k]).join(' · ') + '</p>'; })() +
     '</section>';
+  h += memTotalsHtml(L, mem.totals);
   h += funnelHtml(mem.funnel);
   const reach = L.filter(m => !m.no_mail).length, mv = mailv;
   h += '<section class="card form"><div class="card-h" style="--tone:var(--accent-2)">' + ic("mail") + '<span class="lbl">Email everyone</span><span class="r">' + reach + ' will get it</span></div>' +
@@ -7973,8 +8043,7 @@ function membersHtml(){
     '<label>Message<small>Type {name} and each person sees their own first name. Links work. Every email has an unsubscribe link.</small><textarea id="ml-body" rows="7" maxlength="8000" placeholder="Hey {name},&#10;&#10;…">' + esc(mv.message || "") + '</textarea></label>' +
     (mv.err ? '<p class="err" role="alert">' + esc(mv.err) + '</p>' : '') +
     '<div class="fbtns"><button class="btn" type="button" data-act="mltest"' + (mv.busy ? ' disabled' : '') + '>Send me a test</button><button class="btn primary" type="button" data-act="mlsend"' + (mv.busy ? ' disabled aria-busy="true"' : '') + '>' + (mv.busy ? 'Sending…' : 'Send to ' + reach) + '</button></div></section>';
-  h += '<section class="card"><ul class="fl mlist">' + L.map(m => '<li><div class="fi"><b>' + esc(m.name || m.email.split("@")[0]) + '</b><span>' + esc(m.email) + '</span><span>' + (m.goal ? esc(m.goal) + (m.race_date ? ' · ' + fmtD(m.race_date) : '') : 'No plan yet') + ' · joined ' + fmtD(joined(m)) + ' · active ' + ago(seen(m)) + (m.src ? ' · from ' + esc(m.src) : '') + (m.ref_name ? ' · invited by ' + esc(m.ref_name) : '') + (m.invited ? ' · invited ' + m.invited : '') + (m.review ? ' · plan review ' + esc(m.review) + (m.review_note ? ': "' + esc(m.review_note) + '"' : '') : '') + '</span></div>' +
-    '<span class="mtags">' + (m.strava ? '<em class="chip2" style="color:#FC5200">Strava</em>' : '') + (m.garmin ? '<em class="chip2">Garmin</em>' : '') + (m.no_mail ? '<em class="chip2">No emails</em>' : '') + '</span></li>').join("") + '</ul></section>';
+  h += memListHtml(L, ago, seen, joined);
   return h;
 }
 const FAQ = [
@@ -8339,6 +8408,7 @@ document.addEventListener("click", ev => {
   if (act === "ringsci"){ closeMenu(); ciForce = !watchFeeding(); render(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
   if (act === "ringsjump"){ closeMenu(); const el = document.getElementById("d-ready"); if (el) el.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "start"}); return; }
   if (act === "rdyjump"){ const el = document.getElementById("d-ready"); if (el){ el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); } return; }
+  if (act === "memf"){ memf[a.dataset.k] = a.dataset.v; render(); return; }
   if (act === "go"){ if (a.dataset.scr === "set-report" && reportView && reportView.sent) reportView = null; go(a.dataset.scr); return; }
   if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; go(up); return; }
   if (act === "hlmake"){ api("POST", "/api/import-key").then(j => { healthKey = j.key; healthLink = {on: true, last_used: null}; go("set-health"); }).catch(e => toast(e.message)); return; }
@@ -8467,8 +8537,14 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
     return;
   }
-  if (act === "venuedef"){
-    const v = a.dataset.v, prof = {...plan.profile};
+  if (act === "tmno"){
+    const prof = {...plan.profile, tmAsked: TODAY}, prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+    if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+    return;
+  }
+  if (act === "venuedef" || act === "tmyes"){
+    const v = act === "tmyes" ? "treadmill" : a.dataset.v, prof = {...plan.profile};
+    if (act === "tmyes") prof.tmAsked = TODAY;
     if (v === "treadmill") prof.venue = "treadmill"; else delete prof.venue;
     if (prof.venues){ const vs = {}; Object.entries(prof.venues).forEach(([k, x]) => { if (x !== (prof.venue || "outside")) vs[k] = x; }); if (Object.keys(vs).length) prof.venues = vs; else delete prof.venues; }
     const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
