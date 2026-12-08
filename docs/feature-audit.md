@@ -22,6 +22,9 @@ first workout (below).
 - Sample runner mode: a demo plan with sample workouts and watch data, nothing saved.
 - Website calculator handoff: `?goal=` and `?gt=` pre-fill the goal and goal time.
 - Sign-up source and referral capture (`?src=`, `?ref=`, referring site), sent with sign-up.
+- Sign in with Google (Dec 7, 2026): "Continue with Google" on log in and sign-up, on (Dec 7: `GOOGLE_CLIENT_ID` in api/wrangler.toml, Google Cloud project mileset-search); empty turns it off; a new account still needs the 18+ / terms box. Sign in with Apple: not built (needs a paid Apple developer account).
+- Password managers (Dec 7): the log-in and sign-up forms are marked for iCloud Keychain and Google Password Manager, so phones offer to save the password and fill it next time. Passwords save under app.milesetapp.com (every link and browser tab lands there); a Home Screen icon from before the Nov 21 move still runs at app.hybrdrunning.com, so its log-in and sign-up screens show a note pointing to the new address. `.well-known/assetlinks.json` tells Google Password Manager both addresses share logins.
+- "Connects to" logos (Strava badge, Garmin, WHOOP, Oura, Wahoo, each in its own wordmark; Wahoo comes in through Strava until its direct link is live): welcome screen foot and under the sign-up buttons (moved from the top of the form Dec 7); no box behind them in light mode, Strava's orange badge there.
 - Create account: first name, email, password, optional "where did you hear about Mileset", 18+ and terms checkbox.
 - Plan preview on the sign-up screen ("Preview your hybrid week") when the plan was built first.
 - Log in, password reset by emailed link (1 hour), Terms, Health and safety, Privacy.
@@ -125,6 +128,7 @@ first workout (below).
 
 ## 7. AI coach
 - Message your coach: a chat that knows your plan, workouts, sleep and recovery, with suggested questions.
+- Coach bar (Dec 8): a slim glass bar above the tabs; tapping it grows the chat out of the bar and closing shrinks it back in (swipe down also closes).
 - The coach can offer to move a day, change a workout or open a screen; nothing changes until you tap.
 - Tell your coach how you feel; Go deeper with your coach on the detail screens; Ask about this on reviews.
 - AI morning note, workout reviews and meal preps.
@@ -159,6 +163,7 @@ first workout (below).
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
 - Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
+- Tab bar (Dec 8): frosted glass in Dark and Light, a red highlight that slides to the tab you tap, the Mileset mark on Today.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
 - Units (Dec 7): Imperial (mi, min/mi, lb, ft, in, °F, oz) or Metric (km, min/km, kg, m, cm, °C, ml), in Settings > Units and asked at the top of setup ("Miles or kilometers?"). Saved on the account (`settings.units_pref`; missing = imperial, so everyone before Dec 7 stays on miles); a new sign-up gets metric when the device locale isn't US, Liberia or Myanmar. Stored and plan data stay in miles, sec/mile and lb: one shared utility (`units.js`, `HU`) converts at display and input, plan text included. Switching re-renders at once and re-sends the Garmin next 7 days with km step names (distances and pace targets were already meters and m/s); the voice coach calls splits per km; the AI coach is told the unit; pushes and the weekly push follow it. CSV export stays in miles.
 - Install to the Home Screen (Android one tap, iPhone guide); opens a saved copy when the network is slow; updates itself; refreshes on a new day.
@@ -187,7 +192,7 @@ What gets in the way, from the code:
 2. **Body stats are required for every goal.** Height, age and weight must be typed before the account, even for a 5K runner; it's the only step with several required fields.
 3. **iPhone members leave Day 1 with no reminder.** Notifications on iPhone need Add to Home Screen first, so most iPhone visitors get no reminder at all; the server's one "first workout" push or email is the only nudge, and a failed push is never retried.
 4. **Today is crowded on day 1** (pause, invite and fuel cards before any training).
-5. **Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".
+5. ~~**Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".~~ Fixed Dec 7 (claude/fix-lift-counts): saving a lift session's weights checks it off, and the app and HQ funnel count logged lift sets as training.
 6. ~~**The phone-run path needs an extra Save** at the end and misses the first-workout toast.~~ Fixed Dec 2 (claude/fix-phone-run-logs-itself): a finished phone session logs and checks off by itself.
 7. **Race search is hidden before sign-up**, so a visitor who skips the date gets a plan for a made-up race 12 weeks out.
 

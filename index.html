@@ -452,7 +452,18 @@ button{cursor:pointer}
 .d1day{border-color:var(--accent)}.d1day h3{margin:4px 0 6px;font-size:19px}.d1steps{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
 .fbadge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--accent);padding:4px 9px;border-radius:999px}.fbadge svg{width:13px;height:13px}
 .fcard{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--accent) 24%,var(--surface));border:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-bottom:14px}.fcard i{width:42px;height:42px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}.fcard i svg{width:22px;height:22px}.fcard b{display:block;font-weight:700;font-size:16px}.fcard span{font-size:13.5px;color:var(--muted);line-height:1.45}
-#app.swiping{will-change:transform;box-shadow:-18px 0 30px rgba(0,0,0,.45)} #app.swipe-settle{transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s}
+/* swipe-back (Dec 8, Matthew: "it should be smooth and it should not feel like it's glitchy or laggy"): the screen you came
+   from waits underneath (#swipe-under, a still copy kept when you went forward) and slides in from a little to the left while
+   this one follows your finger; only transforms and one opacity change move, so every frame stays on the GPU */
+#app.swiping{position:relative;z-index:2;will-change:transform;background:var(--swbg,#0B0C10);min-height:100vh}
+#app.swipe-settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
+#swipe-under{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:var(--swbg,#0B0C10);will-change:transform}
+#swipe-under > .wrap{position:absolute;left:0;right:0;top:0;margin:0 auto}
+#swipe-under *{animation:none!important;transition:none!important}
+#swipe-under .sw-dim{position:absolute;inset:0;background:#000;opacity:.28;will-change:opacity}
+#swipe-under.settle,#swipe-under.settle .sw-dim{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1),opacity var(--swd,.28s) cubic-bezier(.2,.8,.2,1)!important}
+#swipe-edge{position:fixed;top:0;bottom:0;left:0;width:16px;z-index:3;pointer-events:none;background:linear-gradient(to left,rgba(0,0,0,.28),transparent);will-change:transform}
+#swipe-edge.settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
 
 /* opening animation, "wordmark reveal" (Dec 5, option 3, Matthew: "This is the one I wanted"): on the dark app canvas the
    MILESET letters rise one by one out of a mask, the cream line mark is revealed top to bottom, the tagline fades in, the logo
@@ -521,7 +532,10 @@ body.has-ask .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))} body.h
 .askbar .go{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#20232C;color:var(--muted)} .askbar .go svg{width:16px;height:16px}
 body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}   /* room for the coach bar above the tab bar, so the last row on every tab can still be tapped (restored; dropped by #107, which is why #112 rolled it back) */
 .cav{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#BE383E,#800000);color:#FFF4EC;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)} .cav .mark{width:auto;height:58%} .cav.sm{width:24px;height:24px}
-.back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .22s ease both} .back.askback.out{animation:ask-fade .16s ease reverse both;pointer-events:none}
+.back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .22s ease both}
+.back.askback{-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation-duration:.34s}
+.back.askback.morph .sheet,.back.askback.shrink .sheet{animation:none!important;will-change:clip-path}
+.back.askback.morph,.back.askback.shrink{animation:none!important} .back.askback.out{animation:ask-fade .16s ease reverse both;pointer-events:none}
 .sheet.asks,.sheet.asks-out{max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:22px 22px 0 0;border:1px solid #262A35;border-bottom:0;background:#121419;padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:ask-up .34s cubic-bezier(.2,.9,.25,1) both}
 .back.askback.out .sheet{animation:ask-down .16s ease-in both} .sheet.sdrag{will-change:transform} .sheet.asks{touch-action:none} .ask-log{touch-action:pan-y}
 .sheet.asks:before,.sheet.asks-out:before{content:"";flex:none;align-self:center;width:38px;height:4px;border-radius:4px;background:#363B48;margin-bottom:2px}
@@ -975,7 +989,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 /* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
    are white at .8 (about 12:1) so they stay quieter than the buttons. The opacity is on each logo, not the row: on the row it would
    isolate the group and Garmin's mix-blend-mode would show its black field. */
-.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww img{height:11px}.welcome .ww .ww-s{height:11px}.welcome .ww .ww-w{height:11px}.welcome .ww .ww-g{height:33px;margin:-11px}.welcome .ww b{font-size:13px}
+.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww img{height:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}.welcome .ww b{font-size:12px}
 @media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s,.welcome .ww img.ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
 .wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
 .wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
@@ -992,6 +1006,11 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .ww{display:grid;justify-items:center;gap:10px;margin:20px 0 20px;font-size:13px;color:var(--muted);text-align:center}
 .ww-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px;max-width:100%}
 .ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}
+.ww .ww-lt{display:none} html[data-theme="light"] .ww .ww-lt{display:block} html[data-theme="light"] .ww .ww-dk{display:none}
+#authform > .ww{margin:6px 0 0;gap:8px;font-size:12px;width:100%;min-width:0} #authform > .ww .ww-row{gap:8px 14px;width:100%} #authform > .ww .ww-row>*{opacity:.75}
+#authform > .ww img{height:10px} #authform > .ww .ww-g{height:30px;margin:-10px} #authform > .ww b{font-size:12px}
+.oldicon{margin:0 0 4px;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--muted)}
+.oldicon b{color:var(--ink)} .oldicon a{display:inline-block;margin-top:8px;font-weight:600;color:var(--accent-2,#E0565C)}
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
 
@@ -1102,6 +1121,10 @@ a.scard{text-decoration:none;color:var(--ink)}
 .fbwrap{display:grid}
 /* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
 #authform > .btn.primary{background:#BE383E}
+#authform .gsi{display:grid;gap:12px;margin-inline:20px}
+#authform .gsi-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:13px}
+#authform .gsi-or:before,#authform .gsi-or:after{content:"";flex:1;height:1px;background:var(--line)}
+#authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
 .view > .hello{padding-top:6px;padding-bottom:0}
 .view > .hello > .wxs,.view > .hello > .racecd{width:calc(100% + 40px);max-width:none;margin-inline:-20px;border-radius:0;border-left:0;border-right:0;padding-inline:20px}
@@ -1525,29 +1548,45 @@ a.scard{text-decoration:none;color:var(--ink)}
   html:not(.mo-done) .tdy .dfill{animation:d-ring .5s .1s ease-out backwards}
   html:not(.mo-done) .tdy .dbar i{animation:d-line .5s .1s ease-out backwards}
 }
-/* phone-first bars: frosted coach bar and tab bar, red only on the active tab and send */
-.askbar{left:16px;right:16px;max-width:none;min-height:44px;height:44px;padding:0 6px 0 16px;gap:8px;border-radius:22px;background:rgba(30,30,33,.9);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:0;box-shadow:0 6px 18px rgba(0,0,0,.28);color:#8E8E93;font-size:15px;transition:opacity .15s}
-.askbar:active{transform:none;opacity:.8;background:rgba(30,30,33,.9)}
-.askbar .go{width:32px;height:32px;border-radius:50%;background:#BE383E;color:#fff}
+/* Bars (Dec 8, Matthew picked "Glass, red lens": "make the coaches bar smaller than the tab bar ... make sure its all as smooth
+   as it can and works for light and dark mode"). The tab bar floats as a frosted glass pill; a red lens sits behind the open tab
+   and slides to the next one (.tb-lens, tabLens()). Today wears the Mileset mark. The coach bar is a shorter, narrower glass pill
+   above it. The page shows through both, so there's no fade layer under them any more. Light: #lightfix. */
+.tabbar{left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:none;margin:0;border:0;border-radius:30px;gap:2px;padding:6px;align-items:center;
+  background:rgba(22,20,22,.56);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.45)}
+.tabbar button{position:relative;z-index:1;color:rgba(235,235,245,.6);background:none!important;border-radius:22px;min-height:52px;padding:6px 0;gap:3px;
+  transition:color .32s cubic-bezier(.32,.72,0,1),transform .2s cubic-bezier(.32,.72,0,1)}
+.tabbar button span{font-size:10.5px;font-weight:600;letter-spacing:0}
+.tabbar button .ic{width:22px;height:22px}
+.tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic{color:#fff}
+.tabbar button::after,.tabbar button:not(.tb-today)[aria-current="page"]::after{display:none}
+.tabbar .tb-today,.tabbar .tb-today[aria-current="page"]{margin-top:0;padding:6px 0;gap:3px}
+.tabbar .tb-today:not([aria-current]){color:rgba(235,235,245,.6)}
+.tabbar .tb-today .ic,.tabbar .tb-today[aria-current="page"] .ic{width:22px;height:22px;padding:0;border-radius:0;background:none;box-shadow:none;color:inherit}
+.tabbar .tb-today .ic.mark{width:13px;height:26px;margin:-2px 0;stroke-width:34;filter:drop-shadow(0 0 .5px currentColor)}
+.tabbar .tb-today .ic,.tabbar .tb-today[aria-current="page"] .ic{background:none!important;box-shadow:none!important}
+.tabbar button:active{transform:scale(.92);opacity:1}
+.tb-lens{position:absolute;z-index:0;top:6px;left:0;height:52px;width:0;border-radius:22px;pointer-events:none;opacity:0;
+  background:linear-gradient(160deg,rgba(190,56,62,.5),rgba(128,0,0,.34));box-shadow:inset 0 0 0 .5px rgba(255,150,150,.34),inset 0 1px 0 rgba(255,255,255,.12),0 0 18px rgba(190,56,62,.32)}
+.tabbar.lens-on .tb-lens{opacity:1}
+.tabbar.lens-anim .tb-lens{transition:transform .5s cubic-bezier(.32,.72,0,1),width .5s cubic-bezier(.32,.72,0,1),opacity .2s}
+.askbar{left:34px;right:34px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:none;min-height:40px;height:40px;padding:0 5px 0 6px;gap:9px;border-radius:20px;border:0;
+  background:rgba(22,20,22,.56);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.32);color:rgba(235,235,245,.62);font-size:14.5px}
+.askbar .t{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.askbar:active{transform:scale(.98);opacity:1;background:rgba(22,20,22,.56)}
+.askbar .go{width:30px;height:30px;border-radius:50%;background:#BE383E;color:#fff}
+.askbar .go svg{width:15px;height:15px}
 /* the coach's mark: flat and calm, no red gradient */
 .cav{background:#2C2C2E;box-shadow:none;color:#D1D1D6}
-.askbar .cav{width:28px;height:28px}
-.tabbar{left:0;right:0;bottom:0;max-width:none;margin:0;border:0;border-top:.5px solid rgba(255,255,255,.09);border-radius:0;box-shadow:none;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:rgba(10,10,11,.88);-webkit-backdrop-filter:blur(28px) saturate(1.4);backdrop-filter:blur(28px) saturate(1.4)}
-.tabbar button{color:#8E8E93;background:none!important;border-radius:0;padding:4px 0;min-height:44px;transition:color .2s,opacity .15s}
-.tabbar button .ic{width:24px;height:24px}
-.tabbar button[aria-current="page"],.tabbar button[aria-current="page"] .ic{color:#E8545A}
-.tabbar button:not(.tb-today)[aria-current="page"]::after{display:none}
-.tabbar .tb-today{margin-top:0;padding:4px 0;gap:4px;color:#8E8E93}
-.tabbar .tb-today .ic{width:22px;height:22px;box-sizing:content-box;padding:7px 15px;border-radius:12px;background:none;box-shadow:inset 0 0 0 1.5px #BE383E;color:#E8545A}
-.tabbar .tb-today[aria-current="page"]{color:#F2F2F2}
-.tabbar .tb-today[aria-current="page"] .ic{background:#BE383E;box-shadow:none;color:#fff}
-.tabbar button:active{transform:none;opacity:.6}
-/* phones: a soft fade under the coach bar, so cards scrolling behind it don't peek out in the gap above the tab bar (Dec 6) */
-@media (max-width:1023px){body.has-ask::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(150px + env(safe-area-inset-bottom,0px));z-index:28;pointer-events:none;background:linear-gradient(to top,var(--bg) 60%,transparent)}}
-@media (min-width:700px){body:has(.tdy) .tabbar{max-width:1040px;border-left:0;border-right:0;margin:0 auto}}
-/* desktop: the tab bar and coach bar are one centred, narrower floating bar each, not 1040 px wide */
-@media (min-width:1024px){.tabbar,body:has(.tdy) .tabbar{max-width:480px;margin:0 auto;bottom:16px;border-radius:22px;border:0;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.4);padding:6px 4px}
-  .askbar{max-width:480px;margin:0 auto;bottom:100px}
+.askbar .cav{width:28px;height:28px;background:rgba(255,255,255,.08)}
+@media (prefers-reduced-motion:reduce){.tabbar.lens-anim .tb-lens,.tabbar button{transition:none}}
+/* tablets and desktop: the same two pills, centred */
+@media (min-width:700px){.tabbar,body:has(.tdy) .tabbar{max-width:520px;margin:0 auto;border:0}
+  .askbar{max-width:440px;margin:0 auto}}
+@media (min-width:1024px){.tabbar,body:has(.tdy) .tabbar{max-width:480px;bottom:16px}
+  .askbar{max-width:400px;bottom:92px}
   .wrap{padding-bottom:124px}}   /* screens without the coach bar still end clear of the floating tab bar (Dec 6) */
 /* desktop: two columns */
 @media (min-width:1024px){
@@ -2246,11 +2285,23 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 <style id="lightfix">
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
+/* the glass bars in Light (Dec 8): white frosted glass, a solid red lens with white label */
+html[data-theme="light"] .tabbar,html[data-theme="light"] .askbar{background:rgba(255,255,255,.66);border:0;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.9),0 10px 30px rgba(20,20,30,.14)}
+html[data-theme="light"] .askbar:active{background:rgba(255,255,255,.66)}
+html[data-theme="light"] .tabbar button,html[data-theme="light"] .tabbar .tb-today:not([aria-current]){color:rgba(60,60,67,.72)}
+html[data-theme="light"] .tabbar button[aria-current="page"],html[data-theme="light"] .tabbar button[aria-current="page"] .ic,html[data-theme="light"] .tabbar button[aria-current="page"] span,html[data-theme="light"] .tabbar .tb-today[aria-current="page"]{color:#fff!important}
+html[data-theme="light"] .tb-lens{background:linear-gradient(160deg,#CF4248,#A11D23);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 14px rgba(190,56,62,.32)}
+html[data-theme="light"] .askbar{color:rgba(60,60,67,.7)}
+html[data-theme="light"] .askbar .cav{background:rgba(0,0,0,.05);color:#BE383E}
 /* partner logos (Dec 6): the white Strava mark vanished on a light page, so Light uses Strava's own orange version; the
    "Connects to" row keeps the dark-field logos (Garmin's tag, WHOOP's wordmark) on a small dark strip, untouched */
 html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img{content:url(brand/compatible-strava-orange.svg)}
-html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:12px 18px}
-html[data-theme="light"] .ww-row b{color:#fff}
+html[data-theme="light"] .ww-row b{color:var(--ink)}
+html[data-theme="light"] .ww .ww-w{filter:brightness(0)}
+html[data-theme="light"] .ww .ww-g{filter:invert(1);mix-blend-mode:multiply}
+/* Dec 7 (Matthew: "the black is just ugly"): light mode drops the black pill. Strava shows its own orange badge for light
+   backgrounds; the WHOOP and Garmin marks are drawn in ink (the Garmin file is white on black: inverted, its white
+   background then disappears into the page). */
 html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;padding:0}
 html[data-theme="light"] .tc.hero{background:none}
 /* tinted light (Matthew, Dec 6, T2): a pink-grey page with white cards and maroon-grey section labels. Cards stand out by their fill, as in Dark
@@ -2262,7 +2313,8 @@ html[data-theme="light"] .scards > .scard{border:0;border-radius:0}
 /* More's rows are split by the same inset hairline as in Dark (the :before line, now in the tinted --d-sep), not a full-width rule */
 html[data-theme="light"] :is(.tdy .dr + .dr,.tdy .dhair,.fd-r + .fd-r):before{height:1px;background:#E6D3D3}
 html[data-theme="light"] .fd-tl{border-top:1px solid #E6D3D3}
-html[data-theme="light"] .tabbar{background:rgba(251,246,246,.95);border:0;border-top:1px solid #E6D3D3;box-shadow:none}
+/* the glass bars (Dec 8) take the warm tint as frosted glass: no top rule on a rounded pill, the soft shadow stays */
+html[data-theme="light"] .tabbar,html[data-theme="light"] .askbar{background:rgba(251,246,246,.72)}
 html[data-theme="light"] .tabbar button{border:0}
 html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,#F0E4E4 90%,transparent)}
 /* More draws its card edge twice (a 1px border and the inset line above); keep only the soft tinted one, whichever way the light twin re-emits the border */
@@ -2280,6 +2332,12 @@ html[data-theme="light"] #gtimer .gt-main{color:#fff}
 html[data-theme="light"],html[data-theme="light"] .tdy{--d-surf2:#EEEEF1}
 html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
 html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
+/* coach morph (Dec 8): the bars sink away while the coach is open */
+body .askbar,body .tabbar{transition:opacity .3s cubic-bezier(.32,.72,0,1),transform .38s cubic-bezier(.32,.72,0,1)}
+body .tabbar button,body .tabbar button span,body .tabbar button .ic{transition:color .16s ease-out}
+body .tabbar button[aria-current="page"],body .tabbar button[aria-current="page"] span,body .tabbar button[aria-current="page"] .ic{transition:color .34s cubic-bezier(.32,.72,0,1) .14s}
+body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{opacity:0;transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){body.asking .tabbar,body.asking .askbar{transform:none}}
 </style>
 </head>
 <body>
@@ -2288,9 +2346,10 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
 <div class="wrap" id="app" aria-live="polite"></div>
 <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
+  <i class="tb-lens" aria-hidden="true"></i>
   <button type="button" data-tab="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
   <button type="button" data-tab="food"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>Food</span></button>
-  <button type="button" data-tab="today" class="tb-today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Today</span></button>
+  <button type="button" data-tab="today" class="tb-today"><svg class="ic mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg><span>Today</span></button>
   <button type="button" data-tab="training"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>
   <button type="button" data-tab="activities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>
 </nav>
@@ -2527,7 +2586,9 @@ const clearObj = o => { for (const k in o) delete o[k]; };
    never overwrites what was changed offline. The last /api/me answer is kept too, so the app opens on it with no signal
    instead of the sign-in screen. Signing out clears both. Food, new workouts and anything else still say to try again. */
 const OUTBOX = "hy-outbox", MECACHE = "hy-me";
-const canWait = (m, p) => m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p));
+/* Dec 8: a run saved from Start with my phone waits too. It carries its own id (cid) and the server keeps one row per id,
+   so sending it twice never makes two workouts */
+const canWait = (m, p, d) => (m === "PUT" && (/^\/api\/(profile|done|checkin|weight|lifts)$/.test(p) || /^\/api\/activity\/[^/]+\/(name|details)$/.test(p))) || (m === "POST" && p === "/api/activity" && !!(d && d.cid));
 const obGet = () => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch(e){ return []; } };
 const obSet = L => { try { if (L.length) localStorage.setItem(OUTBOX, JSON.stringify(L)); else localStorage.removeItem(OUTBOX); } catch(e){} obPill(obMine().length); };
 /* changes wait for the member who made them: kept through a sign-out or an expired session and sent when they sign back in,
@@ -2545,7 +2606,7 @@ function obAdd(m, p, d){
   /* a plan restart (resetFrom) is never merged with another plan change: it deletes done marks on the server, so it has to go
      in the order it was made, after the marks made before it and before the ones made after it */
   const once = p === "/api/lifts" || (p === "/api/profile" && d && d.resetFrom);
-  const L = obGet(), k = m + " " + p + " " + (once ? Date.now() + Math.random() : (d && (d.key || d.date)) || ""), i = L.findIndex(x => x.k === k);
+  const L = obGet(), k = m + " " + p + " " + (once ? Date.now() + Math.random() : (d && (d.cid || d.key || d.date)) || ""), i = L.findIndex(x => x.k === k);
   if (i >= 0){ const old = L.splice(i, 1)[0]; if (/\/details$/.test(p)) d = {...old.d, ...d}; }
   L.push({k, m, p, d, u: me && me.id}); obSet(L);
   if (!obSaid){ obSaid = true; toast("No signal. It's saved on your phone and will sync when you're back online."); }
@@ -2577,6 +2638,7 @@ function obApply(){
     else if (p === "/api/checkin") checkins[d.date] = d;
     else if (p === "/api/weight") weights[d.date] = Math.round(d.lb * 10) / 10;
     else if (p === "/api/profile" && d.profile) plan = buildPlan(d.profile);
+    else if (p === "/api/activity"){ if (!acts.some(a => a.cid === d.cid)) acts.push({...d, id: "q" + d.cid, source: "manual"}); }
     else if (p === "/api/lifts") (d.sets || []).forEach(x => { liftLog = liftLog.filter(y => !(y.date === d.date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date: d.date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); });
     else { const m = /^\/api\/activity\/([^/]+)\/(name|details)$/.exec(p), a = m && acts.find(y => y.id === decodeURIComponent(m[1])); if (a){ if (m[2] === "name") a.name = d.name; else Object.assign(a, d); } }
   } catch(e){} });
@@ -2592,13 +2654,13 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(() => { if (obMine().length && navigator.onLine !== false) obFlush(); }, 30000);
 setTimeout(() => obPill(obMine().length), 0);
 async function api(method, path, data){
-  let r; const wait = token && canWait(method, path);
+  let r; const wait = token && canWait(method, path, data);
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
   try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : {})}); }
   catch(e){ if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token){ signedOut(); toast(j.error || "Please log in again."); }
-  if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+  if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
   if (method === "GET" && path === "/api/me") meCacheSet(j);
   return j;
 }
@@ -3616,7 +3678,7 @@ function checkVersion(){
   fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t && verHash(t) !== myVer){ newVer = true; reloadIfIdle(); } }).catch(() => {});
 }
 function reloadIfIdle(){
-  if (!newVer || typing() || loading || setup || (fs && fs.busy) || (ci && ci.busy)) return;
+  if (!newVer || typing() || loading || setup || PL || (fs && fs.busy) || (ci && ci.busy)) return;   // never mid-run (Dec 8)
   try { sessionStorage.setItem("hy-upd", JSON.stringify({scr, tab, y: window.scrollY, at: Date.now()})); } catch(e){}
   if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}).finally(() => location.reload());
   else location.reload();
@@ -3624,7 +3686,7 @@ function reloadIfIdle(){
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
 /* A new day: the app can sit open in the background overnight, and TODAY is set when it starts. Start it fresh when the
    date has changed, so "today" is really today (yesterday's workout and an opened check-in used to stay on screen). */
-function newDay(){ if (isoLocal(new Date()) === TODAY || typing() || loading || setup || (fs && fs.busy) || (ci && ci.busy)) return; location.reload(); }
+function newDay(){ if (isoLocal(new Date()) === TODAY || typing() || loading || setup || PL || (fs && fs.busy) || (ci && ci.busy)) return; location.reload(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") newDay(); });
 addEventListener("focus", newDay); setInterval(newDay, 5 * 60e3);
 /* Watch connected and the survey was only opened, not answered: leaving the app puts the watch's numbers back. */
@@ -3635,33 +3697,65 @@ addEventListener("focus", checkVersion);
 setInterval(checkVersion, 4 * 60e3);
 document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 
-/* swipe from the left edge to go back, like Instagram: the screen follows your finger */
+/* swipe from the left edge to go back, like Instagram: the screen follows your finger, and the screen you came from
+   slides in underneath it (Dec 8). Moves are batched to one per frame. On release the screen finishes its slide at your
+   finger's speed, then Back runs in that same frame and the copy underneath is swapped for the real screen, which looks
+   the same and sits at the same scroll, so nothing jumps or slides in twice. No copy (a link opened the screen): the plain
+   background shows underneath instead. */
 (function(){
   const appEl = document.getElementById("app"), EDGE = 28;
-  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null;
+  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false;
   const backBtn = () => document.querySelector('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"]');
+  const paint = () => { raf = 0; const w = innerWidth, f = Math.min(1, dx / w);
+    appEl.style.transform = "translate3d(" + dx + "px,0,0)";
+    if (under){ under.style.transform = "translate3d(" + (-30 * (1 - f)).toFixed(2) + "%,0,0)"; under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
+    if (edge) edge.style.transform = "translate3d(" + (dx - 16) + "px,0,0)"; };
+  const build = () => {
+    const bg = getComputedStyle(document.body).backgroundColor; document.documentElement.style.setProperty("--swbg", bg);
+    under = document.createElement("div"); under.id = "swipe-under"; under.setAttribute("aria-hidden", "true"); under.inert = true;
+    const dim = document.createElement("div"); dim.className = "sw-dim"; under.appendChild(dim);
+    // the copy is used only when it is the screen this Back lands on, at the scroll it will land at
+    const snap = swipeSnaps[swipeSnaps.length - 1], act = btn && btn.dataset.act, up = act === "back" ? upOf(scr) : null;
+    const to = act === "actback" ? "tab:activities" : act === "back" ? (up ? "scr:" + up : "tab:" + tab + (tab === "activities" && actSel ? ":" + actSel : "")) : null;
+    if (snap && to && snap.key === to){ const c = snap.el.cloneNode(true); c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)"; under.appendChild(c); }
+    edge = document.createElement("div"); edge.id = "swipe-edge";
+    document.body.append(under, edge);
+    appEl.classList.add("swiping"); paint();
+  };
+  const clear = () => { if (under) under.remove(); if (edge) edge.remove(); under = edge = null;
+    appEl.classList.remove("swiping", "swipe-settle"); appEl.style.transform = ""; appEl.style.removeProperty("--swd"); };
   addEventListener("touchstart", e => {
-    x0 = null; if (e.touches.length !== 1 || $(".back")) return;
+    x0 = null; if (busy || e.touches.length !== 1 || $(".back")) return;
     const t = e.touches[0]; if (t.clientX > EDGE) return;
     btn = backBtn(); if (!btn) return;
-    x0 = t.clientX; y0 = t.clientY; dx = 0; on = false; t0 = performance.now();
+    x0 = lastX = t.clientX; y0 = t.clientY; dx = 0; v = 0; on = false; t0 = lastT = performance.now();
   }, {passive: true});
   addEventListener("touchmove", e => {
     if (x0 == null) return;
-    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
-    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; appEl.classList.add("swiping"); }
-    dx = Math.max(0, mx); appEl.style.transform = "translateX(" + dx + "px)";
+    const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0, now = performance.now();
+    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; build(); }
+    if (now > lastT) v = .7 * ((t.clientX - lastX) / (now - lastT)) + .3 * v;   // px per ms, smoothed
+    lastX = t.clientX; lastT = now;
+    dx = Math.max(0, mx); if (!raf) raf = requestAnimationFrame(paint);
     if (e.cancelable) e.preventDefault();
   }, {passive: false});
+  const settle = (to, ms) => { appEl.style.setProperty("--swd", ms + "ms"); document.documentElement.style.setProperty("--swd", ms + "ms");
+    appEl.classList.add("swipe-settle"); if (under) under.classList.add("settle"); if (edge) edge.classList.add("settle");
+    dx = to; if (raf){ cancelAnimationFrame(raf); raf = 0; } paint(); };
   const end = cancelled => {
     if (x0 == null) return; x0 = null; if (!on) return; on = false;
-    const w = innerWidth, fast = dx > 40 && dx / (performance.now() - t0) > .5;
-    appEl.classList.remove("swiping"); appEl.classList.add("swipe-settle");
-    if (!cancelled && (dx > w * .33 || fast)){
-      appEl.style.transform = "translateX(" + w + "px)";
-      setTimeout(() => { appEl.classList.remove("swipe-settle"); noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
-        appEl.style.transform = "translateX(-24px)"; appEl.style.opacity = ".6"; requestAnimationFrame(() => { appEl.classList.add("swipe-settle"); appEl.style.transform = ""; appEl.style.opacity = ""; setTimeout(() => appEl.classList.remove("swipe-settle"), 220); }); }, 170);
-    } else { appEl.style.transform = ""; setTimeout(() => appEl.classList.remove("swipe-settle"), 220); }
+    const w = innerWidth, fast = dx > 40 && v > .45;
+    if (!cancelled && (dx > w * .33 || fast) && v > -.2){
+      busy = true; const left = w - dx, ms = Math.round(Math.max(140, Math.min(300, left / Math.max(v, .9))));
+      settle(w, ms);
+      setTimeout(() => {
+        noVT = true; try { if (btn && btn.isConnected && performance.now() - sysBackAt > 800){ swipeBackAt = performance.now(); btn.click(); } } finally { noVT = false; }
+        clear(); busy = false;   // the real screen, at the copy's scroll, replaces the copy in the same frame
+      }, ms + 20);
+    } else {
+      busy = true; settle(0, 220);
+      setTimeout(() => { clear(); busy = false; }, 240);
+    }
   };
   addEventListener("touchend", () => end(false)); addEventListener("touchcancel", () => end(true));
 })();
@@ -4160,13 +4254,14 @@ const MEAL_H = {Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack:
 const D_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const D_NEXT = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
 function foodDayWord(date){ const k = daysBetween(date, TODAY); return k === 0 ? "Today" : k === 1 ? "Yesterday" : DAYF[dow(date)] + ", " + fmtD(date); }
-// what training does to this day's target: "Long run day · +480 cal" (planned burn until a workout is logged, then the real one)
+// what training does to this day's target. Dec 8 (Matthew: "I haven't logged anything today, fix the 900 cal part"): the target only
+// grows once the workout is logged or synced, so before that the line says so ("Easy run day · +900 cal once it's done"), after it "added"
 function foodTrainLine(date){
   const day = dayOf(date); if (!day) return null;
   const f = fuelFor(plan.profile, day, date), add = f.logged ? f.train : f.planned, names = [...new Set(day.sessions.map(s => TYPE[s.type] || "Workout"))];
   if (!names.length && !f.logged) return {t: "Rest day · base target, no training added", ic: "moon"};
   const lead = names.length ? names.join(" + ") + " day" : "Workout logged";
-  return {t: lead + (add > 0 ? " · +" + comma(add) + " cal" : " · no change to your target"), ic: "run"};
+  return {t: lead + (add > 0 ? " · +" + comma(add) + " cal " + (f.logged ? "added" : "once it's done") : " · no change to your target"), ic: "run"};
 }
 function recentFoods(){
   const seen = new Set(), out = [];
@@ -4494,7 +4589,9 @@ function mywAct(act, a){
       sets.push({ex: e.n, weight: wt, reps: r, sets: e.s || null, hit: r == null || !e.r || r >= e.r}); });
     if (bad){ toast(bad); return true; }
     if (!sets.length){ toast("Type a weight or reps for at least one exercise."); return true; }
+    const firstEver = !trainedYet();
     const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === TODAY && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date: TODAY, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); save(); render();
+      if (firstEver){ toast("First workout logged. The first one is the hardest. Nice work."); return; }
       const ups = sets.filter(x => { const h = mywHist(x.ex).filter(y => y.date < TODAY); const p = h[h.length - 1]; return p && (x.weight > (p.weight || 0) || (x.weight === p.weight && (x.reps || 0) > (p.reps || 0))); }).length;
       const noReps = sets.filter(x => x.weight != null && x.reps == null).length;
       if (noReps) { toast("Saved. " + noReps + (noReps === 1 ? " exercise has" : " exercises have") + " no reps. Type the reps you did to track them."); return; }
@@ -4821,7 +4918,7 @@ function sessHtml(s, key, big){
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (big && ["easy", "long", "workout"].includes(s.type) && !isDone ? venueHtml(s, key) : '') +
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
-    (big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !gtCan(s) && !ownSess(s) ? '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">No watch needed: a voice coach calls every step, the phone keeps time' + (s.venue === "treadmill" ? '' : ' and can track distance by GPS') + ', then it logs itself.</p>' : '') +
+    (big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !gtCan(s) && !ownSess(s) ? '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">No watch needed: a voice coach calls every step, the phone keeps time' + (s.venue === "treadmill" ? '' : ' and can track distance by GPS') + ', then it logs itself.' + (s.venue === "treadmill" ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS when the app is in the background.') + '</p>' : '') +
     (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for heat (' + uT(heat.temp) + ', dew ' + uTn(heat.dew) + '° around ' + hr12(heat.hour) + '). Treadmill: subtract that back.</span></p>' : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling and hydration plan</button>' : '') : '') +
     (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
@@ -4972,7 +5069,7 @@ function heroSummary(day, sub){
    Same rule as the server's funnel count. Without a sign-up date (an older cached session) any workout counts, as before. */
 function trainedYet(){
   const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
-  return !!Object.keys(done).length || planActs().some(a => String(a.date || "") >= j0);
+  return !!Object.keys(done).length || planActs().some(a => String(a.date || "") >= j0) || liftLog.some(x => String(x.date || "") >= j0);   // logged lift sets count (Dec 7)
 }
 function dayOne(){
   if (!plan || trainedYet()) return null;
@@ -5290,6 +5387,15 @@ let ask = {msgs: [], busy: false, err: "", hint: "", kind: "", about: ""};
 const askOn = () => mode === "account" && !!(feat && feat.ask) && !!plan && aiSt.on;
 const ASK_SCREENS = ["fuel", "weather", "weight", "workouts", "meals", "fuelplan", "settings", "set-train", "set-run", "set-profile", "set-acct", "set-watch", "set-notif", "set-hr", "set-help", "t-paces", "t-races", "set-report", "faq"];   // the same list the server allows (ASK_SCREENS in api/worker.js)
 const isDay = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+/* the red lens behind the open tab: slides from tab to tab (Dec 8). Placed without a slide the first time, and when the bar changes size. */
+function tabLens(instant){
+  const l = bar.querySelector(".tb-lens"), a = bar.querySelector('[data-tab][aria-current="page"]'); if (!l) return;
+  if (!a || bar.hidden){ bar.classList.remove("lens-on"); return; }
+  if (instant) bar.classList.remove("lens-anim");
+  l.style.transform = "translateX(" + a.offsetLeft + "px)"; l.style.width = a.offsetWidth + "px"; bar.classList.add("lens-on");
+  if (!bar.classList.contains("lens-anim")) requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("lens-anim")));
+}
+addEventListener("resize", () => tabLens(true));
 function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = MARK; } document.body.classList.toggle("has-ask", show); }
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
 function askLabel(a){   // what a proposed change would do, in the app's own words; null = not possible on this plan right now
@@ -5321,7 +5427,33 @@ function askOpen(hint, kind, about){
   document.querySelectorAll(".back.out").forEach(x => x.remove());
   const b = document.createElement("div"); b.className = "back askback"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet asks" role="dialog" aria-modal="true" aria-label="Message your coach"></div>';
-  document.body.appendChild(b); askRender(true);
+  const bar = $("#askbar"), from = bar && !bar.hidden ? bar.getBoundingClientRect() : null;
+  document.body.appendChild(b); askRender(true); askMorph(b, from, false);
+}
+/* The coach bar grows into the coach (Dec 8, Matthew: "I want the coaches bar to be as smooth as this"): the sheet is clipped to
+   the bar's pill, then opens out to its full size while the page behind dims and blurs, and its contents fade in just behind
+   the edge. Closing runs it backwards into the bar. One clip-path animation on the GPU; no layout moves, so the keyboard
+   (fitSheets) is never fought. Reduced motion, or no bar on screen: the plain fade. */
+const ASK_EASE = "cubic-bezier(.32,.72,0,1)";
+function askPill(sh, from){
+  const r = sh.getBoundingClientRect(), c = v => Math.max(0, Math.round(v)) + "px", rad = Math.round(from.height / 2) + "px";
+  return "inset(" + c(from.top - r.top) + " " + c(r.right - from.right) + " " + c(r.bottom - from.bottom) + " " + c(from.left - r.left) + " round " + [rad, rad, rad, rad].join(" ") + ")";
+}
+function askMorph(b, from, out){
+  const sh = b.querySelector(".sheet"); if (!sh || !sh.animate || reduceMotion || !from || !from.width) return null;
+  const full = "inset(0px 0px 0px 0px round 22px 22px 0px 0px)", pill = askPill(sh, from), dur = out ? 340 : 520;
+  b.classList.add("morph");
+  // the dim and blur behind come in on their own, so the sheet itself is solid from the first frame
+  const dim = [{backgroundColor: "rgba(5,6,9,0)", backdropFilter: "blur(0px) saturate(1)", webkitBackdropFilter: "blur(0px) saturate(1)"},
+    {backgroundColor: "rgba(5,6,9,.6)", backdropFilter: "blur(14px) saturate(1.2)", webkitBackdropFilter: "blur(14px) saturate(1.2)"}];
+  b.animate(out ? dim.slice().reverse() : dim, {duration: out ? 300 : 420, easing: out ? "ease-in" : "ease-out", fill: "both"});
+  const kids = [...sh.children];
+  const a = sh.animate([{clipPath: out ? full : pill}, {clipPath: out ? pill : full}], {duration: dur, easing: ASK_EASE, fill: "both"});
+  kids.forEach(k => k.animate(out ? [{opacity: 1}, {opacity: 0}] : [{opacity: 0, transform: "translateY(10px)"}, {opacity: 1, transform: "none"}],
+    out ? {duration: 140, easing: "ease-out", fill: "both"} : {duration: 300, delay: 110, easing: ASK_EASE, fill: "both"}));
+  document.body.classList.toggle("asking", !out);
+  a.finished.then(() => { if (!out) a.cancel(); }).catch(() => {});   // open: drop the clip (the sheet then follows the keyboard freely); "morph" stays on so the CSS fade never restarts
+  return a;
 }
 /* On-screen keyboard (Nov 17, Matthew: "the keyboard covers it"). iOS doesn't shrink the page when the keyboard opens,
    so a sheet pinned to the bottom ends up behind it. While a sheet is open, its backdrop follows the visible area
@@ -6242,21 +6374,28 @@ function renderAuth(){
         '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>' +
         '<button class="linkbtn" type="button" data-act="authlogin" style="justify-self:center">Back to log in</button>') + '</form>';
   if (a.view === "reset") return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">Pick a new password</h2>' +
-    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" type="password" autocomplete="new-password" minlength="8" maxlength="200"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
-    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
+    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" name="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="200"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
+    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button>' +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Cancel</button></form>';
-  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + (up ? worksWith() : '') +
+  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + oldIconNote() +
     (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' + (up ? previewWeek(pendingProf) : '') : '') +
     (up ? foundBanner() : '') + (up ? '<div class="q"><label for="a-name">First name</label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || "") + '"></div>' : '') +
-    '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
-    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
+    // Dec 7 (Matthew: "a remember password checkbox and then users phones will remember it"): the phone's own password
+    // manager (iCloud Keychain, Google Password Manager) does the remembering. "username" + "current-password" or
+    // "new-password", with names, is what it looks for to offer to save the password and fill it next time (Face ID).
+    '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || "") + '"></div>' +
+    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
     (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
+    (GSI.cid ? '<div class="gsi"><p class="gsi-or"><span>or</span></p><div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div></div>' : '') +
     (up ? '' : '<button class="linkbtn" type="button" data-act="authforgot" style="justify-self:center">Forgot your password?</button>') +
     '<button class="linkbtn" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '" style="justify-self:center">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
+    // Dec 7 (Matthew: "the black is just ugly and the location of it is too"; then "I want the 'already have an account' above
+    // the integrations"): a quiet line under the buttons and the log-in link, not a box above the form
+    (up ? worksWith() : '') +
     (up ? '<p class="sub" style="text-align:center">Your plan and food log are saved to your account so they follow you to any phone. You can delete your account and everything in it from Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Back</button></form>';
 }
@@ -6292,18 +6431,68 @@ async function submitAuth(){
   try {
     const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
-    if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
-    token = j.token; tokenStore.set(token); authv = null; loading = true; render();
-    // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
-    if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
-    loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
-    if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
-    else if (!up && (onbAuto(), !onb)) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
+    // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
+    try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
+    await authFinish(j, up);
   } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } else authv = {view: a.view, email: a.email, err: e.message}; rr(); }
+}
+/* Dec 7 (Matthew asked that passwords save under the Mileset app, not under the old site address): every link and browser tab already lands on app.milesetapp.com, so passwords save under Mileset. A Home Screen
+   icon added before the Nov 21 move still runs at the old address, and a password typed there is saved under it, so its
+   log-in and sign-up screens say so and point to the new address. */
+function oldIconNote(){
+  if (!isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
+  return '<p class="oldicon"><b>This is the old Mileset icon.</b> Your phone would save your password under the old address. Open Mileset in Safari at app.milesetapp.com, log in there, then tap Share and Add to Home Screen for the new icon.<br><a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">Open app.milesetapp.com</a></p>';
+}
+/* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
+async function authFinish(j, up){
+  if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
+  token = j.token; tokenStore.set(token); authv = null; loading = true; render();
+  // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
+  if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
+  loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
+  if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
+  else if (!up && (onbAuto(), !onb)) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
+}
+/* Sign in with Google (Dec 7). The server says whether it's on (GOOGLE_CLIENT_ID); the button is Google's own, drawn by
+   Google's script, which loads only on the log-in and sign-up screens. A new account needs the 18+ / terms box ticked, as
+   with email; a Google email with no account on the log-in screen moves to sign-up and asks for the box. */
+const GSI = {cid: undefined, js: null, init: false};
+function gsiCfg(){ if (GSI.cid !== undefined || !API) return; GSI.cid = null;
+  api("GET", "/api/auth/google/config").then(j => { GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null; if (GSI.cid && authv) gsiRedraw(); }).catch(() => {}); }
+// Dec 8: the answer can land after the member started typing; redraw with the Google button but keep what's in the boxes and where the cursor is
+function gsiRedraw(){
+  const keep = {}, f = document.activeElement && document.activeElement.id;
+  document.querySelectorAll("#authform input").forEach(i => { if (i.id) keep[i.id] = i.type === "checkbox" ? i.checked : i.value; });
+  render();
+  for (const id in keep){ const i = document.getElementById(id); if (i){ if (i.type === "checkbox") i.checked = keep[id]; else i.value = keep[id]; } }
+  if (f){ const e = document.getElementById(f); if (e) e.focus(); }
+}
+function gsiMount(){
+  const draw = () => { const box = document.getElementById("gbtn"); if (!box || !window.google || !google.accounts || !google.accounts.id) return;
+    if (!GSI.init){ google.accounts.id.initialize({client_id: GSI.cid, callback: r => gsiDone(r && r.credential), ux_mode: "popup", itp_support: true}); GSI.init = true; }
+    if (box.dataset.on) return; box.dataset.on = "1";
+    google.accounts.id.renderButton(box, {type: "standard", theme: "outline", size: "large", shape: "rectangular",
+      text: authv && authv.view === "signup" ? "signup_with" : "continue_with", logo_alignment: "left", width: Math.max(220, Math.min(400, box.clientWidth || 320))}); };
+  if (!GSI.cid || !document.getElementById("gbtn")) return;
+  if (window.google && google.accounts) return draw();
+  if (!GSI.js){ GSI.js = document.createElement("script"); GSI.js.src = "https://accounts.google.com/gsi/client"; GSI.js.async = true; GSI.js.onload = draw; GSI.js.onerror = () => { GSI.js = null; }; document.head.appendChild(GSI.js); }
+}
+async function gsiDone(cred){
+  const a = authv; if (!a || !cred || a.busy) return; const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
+  if (up){ a.name = v("a-name").trim(); a.email = v("a-email").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
+  if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Google."; render(); return; }
+  a.busy = true; a.err = ""; render();
+  try {
+    const j = await api("POST", "/api/auth/google", up ? {credential: cred, agree: true, name: a.name || undefined, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {credential: cred});
+    await authFinish(j, !!j.created);
+  } catch(e){ loading = false;
+    const b = authv || (authv = {view: a.view});
+    b.busy = false; b.err = e.message; if (e.status === 409 && b.view === "login") b.view = "signup";   // a Google email with no account yet: sign up, with the box
+    render(); }
 }
 function render(){
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
-  if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); return; }
+  if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); if (mode === "none") frSend(setup.fr ? (setup.step === -2 ? "fr_days" : setup.step === -3 ? "fr_week_seen" : "") : "");
     gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : setup.step === -2 && !setup.fr ? "d1_ask" : setup.step === -3 && !setup.fr ? "d1_show" : ""); return; }
@@ -6326,6 +6515,7 @@ function render(){
   paceSync();
   bar.hidden = false; askBarShow(!scr);
   bar.querySelectorAll("[data-tab]").forEach(b => b.dataset.tab === (tab === "recovery" ? "training" : tab) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  tabLens();
   if (scr && !SCR_T[scr]) scr = null;
   const keepMaps = {}; app.querySelectorAll(".amap[data-map]").forEach(e => { if (e._map) keepMaps[e.dataset.map + "|" + (e.dataset.big || "")] = e; });   // reuse live maps: no flash, no re-download
   app.innerHTML = (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>';
@@ -6426,12 +6616,48 @@ function plFmt(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec /
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
   const steps = playerSteps(s, key && key.slice(0, 10) === TODAY ? heatOffs(s, TODAY, fb().offs) : fb().offs); if (!steps.length) return toast("This session has no steps to play.");
-  PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: voiceOn(), gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0};
+  PL = {s, key, steps, i: 0, left: steps[0].sec, start: Date.now(), last: Date.now(), paused: false, voice: voiceOn(), gps: null, mi: 0, wake: null, run: 0, split: 0, splitAt: 0, prev: null};
+  plMount(); plSave();
+  plSay("Starting " + uX(s.title) + ". " + plCue(steps[0])); plDraw();
+}
+function plMount(){
   const el = document.createElement("div"); el.id = "player"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Phone coach"); document.body.appendChild(el);
   el.addEventListener("click", e => { const b = e.target.closest("[data-pl]"); if (b) plAct(b.dataset.pl); });
-  keepAwake(PL);
-  PL.tick = setInterval(plTick, 250);
-  plSay("Starting " + uX(s.title) + ". " + plCue(steps[0])); plDraw();
+  keepAwake(PL); PL.tick = setInterval(plTick, 250);
+}
+/* Dec 8: a run is never lost. The run in progress is written to this phone every few seconds and whenever the app is
+   hidden, so a reload, an update or iPhone closing Mileset in the background can't wipe it: the next open offers to keep
+   going or save it. The screen-on lock drops when the screen locks, so it's asked for again whenever the app comes back. */
+const PLKEY = "hy-run";
+function plWake(){ try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { if (PL) PL.wake = w; else w.release(); }).catch(() => {}); } catch(e){} }
+function plSave(){
+  if (!PL) return; PL.saved = Date.now();
+  try { localStorage.setItem(PLKEY, JSON.stringify({u: me ? me.id : null, s: PL.s, key: PL.key, steps: PL.steps, i: PL.i, left: PL.left, start: PL.start, run: PL.run, mi: PL.mi, split: PL.split, splitAt: PL.splitAt, paused: PL.paused, voice: PL.voice, gps: PL.gps != null, prev: PL.prev, at: Date.now()})); } catch(e){}
+}
+const plStored = () => { try { const r = JSON.parse(localStorage.getItem(PLKEY) || "null"); return r && r.s && r.steps && r.steps.length && r.start && (!r.u || (me && r.u === me.id)) ? r : null; } catch(e){ return null; } };
+const plClear = () => { try { localStorage.removeItem(PLKEY); } catch(e){} };
+document.addEventListener("visibilitychange", () => { if (!PL) return; if (document.visibilityState === "visible") plWake(); else plSave(); });
+addEventListener("pagehide", () => plSave());
+function plBack(r, last){ return {s: r.s, key: r.key, steps: r.steps, i: Math.min(+r.i || 0, r.steps.length - 1), left: r.left, start: r.start, last, paused: !!r.paused, voice: r.voice !== false, gps: null, mi: +r.mi || 0, wake: null, run: +r.run || 0, split: +r.split || 0, splitAt: +r.splitAt || 0, prev: r.prev || null}; }
+function plResume(r){
+  PL = plBack(r, r.paused ? Date.now() : r.at);   // time while Mileset was closed counts: the run kept going
+  plMount(); if (r.gps) plGps();
+  plSay("Back on. " + plCue(PL.steps[PL.i])); plDraw(); plSave();
+}
+function plRestore(){
+  const r = plStored(); if (!r || PL || !plan || mode === "sample" || $(".back")) return;
+  const old = Date.now() - r.at > 6 * 3600e3, min = Math.max(1, Math.round((r.at - r.start) / 60000));
+  const b = document.createElement("div"); b.className = "back"; b.id = "plres";
+  b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your run is saved"><h2 class="sec-t" style="margin:0">Your run is saved</h2>' +
+    '<p class="sub">Mileset closed during <b>' + escU(r.s.title) + '</b>: ' + min + ' min' + (r.mi > .05 ? ', ' + uD(r.mi, 2) : '') + ' so far. Nothing is lost.</p>' +
+    (old ? '' : '<button class="btn primary block" type="button" data-r="go">Keep going</button>') +
+    '<button class="btn block" type="button" data-r="save">Save what I did</button>' +
+    '<button class="btn ghost block" type="button" data-r="drop">Throw it away</button></div>';
+  document.body.appendChild(b);
+  b.addEventListener("click", e => { const x = e.target.closest("[data-r]"); if (!x) return; b.remove();
+    if (x.dataset.r === "go") plResume(r);
+    else if (x.dataset.r === "save"){ PL = plBack(r, r.at); plEnd(r.at); }   // ends at the last moment it was saved
+    else { plClear(); toast("Run thrown away."); } });
 }
 function plCue(st){ const hz = HP.targetOf(plan.profile) === "hr" ? HP.hrFor(st.k, zonesNow(), plan.profile.goal) : null; return st.label.replace(/·/g, ",") + (hz ? ". Zone " + String(hz.zone).replace("–", " to ") + ", " + hz.lo + " to " + hz.hi + " beats" : "") + (st.sec ? ". " + (st.sec >= 90 ? Math.round(st.sec / 60) + " minutes" : st.sec + " seconds") : ". Tap next when you're done") + (st.k && TALK[st.k] ? ". Effort: " + TALK[st.k].split(" · ")[0] : "") + "."; }
 function plTick(){
@@ -6439,17 +6665,18 @@ function plTick(){
   const now = Date.now(), dt = (now - PL.last) / 1000; PL.last = now; PL.run += dt;   // moving time, for the split pace
   const st = PL.steps[PL.i];
   if (st.sec){ const before = PL.left; PL.left -= dt; if (before > 10 && PL.left <= 10 && st.sec > 30) plSay("10 seconds"); if (PL.left <= 0) return plNext(); }
+  if (now - (PL.saved || 0) > 5000) plSave();
   plDraw(true);
 }
 function plNext(){
   if (!PL) return;
   if (PL.i >= PL.steps.length - 1) return plEnd();
   PL.i++; PL.left = PL.steps[PL.i].sec; try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){}
-  plSay(plCue(PL.steps[PL.i])); plDraw();
+  plSay(plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
-function plEnd(){
-  if (!PL) return;
-  const min = Math.max(1, Math.round((Date.now() - PL.start) / 60000)), s = PL.s, mi = PL.mi > .05 ? Math.round(PL.mi * 100) / 100 : (s.mi && PL.i >= PL.steps.length - 1 ? s.mi : 0);
+function plEnd(end){
+  if (!PL) return; plClear();
+  const t1 = end || Date.now(), min = Math.max(1, Math.round((t1 - PL.start) / 60000)), s = PL.s, mi = PL.mi > .05 ? Math.round(PL.mi * 100) / 100 : (s.mi && PL.i >= PL.steps.length - 1 ? s.mi : 0);
   clearInterval(PL.tick); if (PL.gps != null) navigator.geolocation.clearWatch(PL.gps); PL.over = true; try { PL.wake && PL.wake.release(); } catch(e){}
   plSay("Done. Nice work. Tell me how hard it felt.");
   const el = document.getElementById("player"); if (el) el.remove();
@@ -6457,7 +6684,7 @@ function plEnd(){
      the last step of an untimed one) is saved and checked off right away, then the workout sheet asks how it felt. Before, it opened a
      pre-filled form that still needed Save, so a member who closed the app there lost the workout and stayed "never
      trained". Finishing early (or tapping Next through it) keeps that pre-filled form, so a 2-minute try never logs a 40-minute run. */
-  const planned = PL.steps.reduce((t, x) => t + (x.sec || 0), 0), secs = (Date.now() - PL.start) / 1000;
+  const planned = PL.steps.reduce((t, x) => t + (x.sec || 0), 0), secs = (t1 - PL.start) / 1000;
   const full = planned > 0 ? secs >= planned / 2 : PL.i >= PL.steps.length - 1, key = PL.key, venue = s.venue || (PL.mi > .05 ? "outside" : "");
   const pre = {name: s.title, minutes: min, mi: mi || "", venue};
   PL = null; tab = "today";
@@ -6471,9 +6698,11 @@ function plLog(x, key, pre, after){
   const firstEver = !trainedYet();
   if (key && !done[key]){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
   save(); scr = null; render(); window.scrollTo(0, 0);
-  (mode === "account" ? api("POST", "/api/activity", x).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual"}))
+  const cid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);   // one workout, however many times it's sent
+  (mode === "account" ? api("POST", "/api/activity", {...x, cid}).then(j => j.queued ? {...x, cid, id: "q" + cid, source: "manual", queued: true} : j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual"}))
     .then(saved => {
       acts.push(saved); save(); render();
+      if (saved.queued) return toast("No signal. Your run is saved on your phone and checked off. It syncs when you're back online.");
       if (firstEver && day1Done()){}   // Day 1 done (Dec 7) takes the place of the toast and the after-workout sheet the first time
       else { toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
         if (after) after(saved); else if (canEdit(saved)) aplOpen(saved, true); }
@@ -6483,17 +6712,24 @@ function plLog(x, key, pre, after){
 }
 function plAct(k){
   if (!PL) return;
-  if (k === "pause"){ PL.paused = !PL.paused; plSay(PL.paused ? "Paused" : "Go"); plDraw(); }
+  if (k === "pause"){ PL.paused = !PL.paused; PL.prev = null; plSay(PL.paused ? "Paused" : "Go"); plDraw(); plSave(); }
   else if (k === "next") plNext();
   else if (k === "end") plEnd();
-  else if (k === "voice"){ PL.voice = !PL.voice; voiceSet(PL.voice); plDraw(); }
+  else if (k === "voice"){ PL.voice = !PL.voice; voiceSet(PL.voice); plDraw(); plSave(); }
   else if (k === "gps"){
-    if (PL.gps != null){ navigator.geolocation.clearWatch(PL.gps); PL.gps = null; plDraw(); return; }
-    if (!navigator.geolocation) return toast("This phone can't share location here.");
-    let prev = null;
-    PL.gps = navigator.geolocation.watchPosition(p => { if (!PL || PL.paused || p.coords.accuracy > 35) return; if (prev){ const d = plDist(prev, p.coords); if (d < .2){ PL.mi += d; plSplit(); } } prev = p.coords; }, () => { toast("Location wasn't shared. Time still counts."); if (PL){ PL.gps = null; plDraw(); } }, {enableHighAccuracy: true, maximumAge: 2000});
-    plDraw();
+    if (PL.gps != null){ navigator.geolocation.clearWatch(PL.gps); PL.gps = null; plDraw(); plSave(); return; }
+    PL.prev = null; plGps(); plDraw(); plSave();
   }
+}
+function plGps(){
+  if (!navigator.geolocation) return toast("This phone can't share location here.");
+  PL.gps = navigator.geolocation.watchPosition(p => { if (!PL || PL.paused || p.coords.accuracy > 35) return;
+    const c = {latitude: p.coords.latitude, longitude: p.coords.longitude, t: p.timestamp || Date.now()};
+    if (PL.prev){ const d = plDist(PL.prev, c), h = (c.t - (PL.prev.t || 0)) / 3600e3;
+      /* Dec 8: a gap (screen locked, app in the background) counts in a straight line when the speed is believable
+         (under 15 mph); a far jump in a moment is a GPS glitch and still doesn't count */
+      if (d < .2 || (h > 0 && d / h < 15)){ PL.mi += d; plSplit(); } }
+    PL.prev = c; }, () => { toast("Location wasn't shared. Time still counts."); if (PL){ PL.gps = null; plDraw(); } }, {enableHighAccuracy: true, maximumAge: 2000});
 }
 /* GPS splits (Dec 7): every whole mile, or kilometer for metric, the voice says the distance and that split's pace */
 function plSplit(){
@@ -6976,7 +7212,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "207";
+const APP_VERSION = "217";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7077,10 +7313,11 @@ const SOON = ["polar", "suunto", "wahoo"];
    black field, so it is shown with mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
 function worksWith(){
   return '<p class="ww"><span class="ww-row">' +
-    '<img class="ww-s" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
+    '<img class="ww-s ww-dk" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
+    '<img class="ww-s ww-lt" src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37">' +   // Strava's own badge for light backgrounds
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
-    '<b>Oura</b></span></p>';
+    '<b>Oura</b></span></p>';   // Oura stays text-only and Wahoo has no logo until each allows it (brand/README.txt)
 }
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
@@ -7263,9 +7500,11 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08.6";
+const NEW_ID = "2026-12-08.11";
 const NEWS = [
-  ["timer", "Guided timer for lift and class days", "Open a lift, circuit or HYROX day and tap Start guided. It calls each set, counts your rest and rounds with a 3-2-1 before every change, then logs the workout. Tap the speaker to turn the voice off.", "session", null, "2026-12-08.6"],
+  ["timer", "Guided timer for lift and class days", "Open a lift, circuit or HYROX day and tap Start guided. It calls each set, counts your rest and rounds with a 3-2-1 before every change, then logs the workout. Tap the speaker to turn the voice off.", "session", null, "2026-12-08.11"],
+  ["spark", "A new tab bar and coach bar", "The tabs sit on frosted glass and a red highlight slides to the one you tap; Today wears the Mileset mark. Tap Message your coach and the chat grows out of the bar, then shrinks back into it when you close it.", null, null, "2026-12-08.10"],
+  ["check", "Sign in with Google", "Log in or create your account with one tap on Continue with Google. Logging in with your email? Your phone now offers to save your password and fills it in next time.", null, null, "2026-12-08.9"],
   ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-08.2"],
   ["heart", "Apple Watch runs through Strava", "Settings, Devices and apps, Apple Health: connect Strava, then turn on Health in Strava's settings. Your Apple Watch workouts come in on their own, and the screen shows when each part last synced.", "set-health", null, "2026-12-08"],
   ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
@@ -7628,7 +7867,7 @@ function onbCal(from){
   toast("Your first 2 weeks are on their way to your calendar, each with an alert 30 minutes before.");
 }
 function onbAuto(){   // after the account loads: pick up a flow they left, or show it once to a new member who hasn't trained
-  if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL) return;
+  if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL || plStored()) return;
   const o = uset.onb || {}, meta = onbIsMeta(); if (o.done) return;
   if (o.s){ onbOpen(Math.max(0, ONB_SCR.indexOf(o.s)), o.v || (meta ? "meta_day1" : "auto"), true); return; }
   const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
@@ -7680,7 +7919,10 @@ function onbAct(act, a){
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && onb && !$("#onb[hidden]")){ const x = $('#onb [data-act="onbx"]'); if (x) x.click(); } });
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
+  const bar = $("#askbar"), from = b && !b.dataset.gone && b.classList.contains("askback") && bar && !bar.hidden ? bar.getBoundingClientRect() : null, m = from ? askMorph(b, from, true) : null;
+  document.body.classList.remove("asking");
+  if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); b.querySelector("input") && b.querySelector("input").blur(); m.finished.then(() => b.remove(), () => b.remove()); }   // back into the coach bar
+  else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
@@ -7693,7 +7935,21 @@ let noVT = false;
    the same fade and slide curves), not a view transition. A view transition waits a frame to photograph the old screen, then
    blocks taps until its animation ends: with a 4x slower CPU a tab took ~170 ms to show and ~440 ms to answer again; this
    way ~20-110 ms and it answers at once (tests/app_speed.mjs). */
+/* a still copy of the screen you leave going forward, for the swipe-back to show underneath (at most 4 deep; a tab switch
+   starts over, going back drops the top one) */
+const swipeSnaps = [];
+function snapKeep(dir){
+  if (dir === "fwd"){ const a = document.getElementById("app"); if (!a || !a.firstChild) return;
+    const el = document.createElement("div"); el.className = a.className.replace(/\b(swiping|swipe-settle|pulling)\b/g, "").trim() || "wrap";
+    for (const n of a.childNodes) el.appendChild(n.cloneNode(true));
+    el.querySelectorAll("[id]").forEach(n => n.removeAttribute("id")); el.querySelectorAll("[data-act]").forEach(n => n.removeAttribute("data-act"));
+    el.querySelectorAll(".view").forEach(n => { n.className = n.className.replace(/\bnav-\S+/g, "").trim(); });
+    swipeSnaps.push({el, key: viewKey()}); if (swipeSnaps.length > 4) swipeSnaps.shift(); }
+  else if (dir === "back") swipeSnaps.pop();
+  else swipeSnaps.length = 0;
+}
 function nav(dir, fn){
+  snapKeep(dir);
   if (reduceMotion || noVT){ fn(); return; }
   navDir = dir; try { fn(); } finally { navDir = null; }
 }
@@ -8234,7 +8490,12 @@ document.addEventListener("click", ev => {
       sets.push({ex: exName(st[0]), weight: w, reps: r, sets: tg.sets, hit: r == null || !tg.reps || r >= tg.reps}); });
     if (bad){ toast(bad); return; }
     if (!sets.length){ toast("Type a weight or reps for at least one exercise."); return; }
-    const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); delete liftOpen[key]; save(); toast("Saved. Next time Mileset suggests what to try."); render(); };
+    // Logging the session's lifts is doing it (Dec 7, "Count lifting as training"): it checks the session off, like a finished
+    // phone run (plLog). Checked off once: an already-done session or a second save changes nothing.
+    const firstEver = !trainedYet(), tick = !done[key];
+    const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); delete liftOpen[key];
+      if (tick){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
+      save(); toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : tick ? "Saved and checked off. Next time Mileset suggests what to try." : "Saved. Next time Mileset suggests what to try."); render(); };
     if (mode === "account") api("PUT", "/api/lifts", {date, sets}).then(apply).catch(e => toast(e.message)); else apply();
     return;
   }
@@ -8741,7 +9002,25 @@ document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; });
 document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); askSend(q ? q.value : ""); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
-window.addEventListener("hashchange", () => { const rc = recapHash(location.hash); if (rc){ if (!loading) recapOpen(rc); return; } if (location.hash.slice(1) === tab) return; if (!setup && plan) setTab(location.hash.slice(1), true); });
+/* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
+   stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
+   check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
+function notifLink(h){
+  const g = /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";
+  if (!(g && ASK_SCREENS.includes(g[1])) && !ckin) return false;
+  try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
+  if (!plan || setup || authv || loading || needsConsent()) return true;
+  if ($(".back")) closeMenu();
+  if (g){ if (scr !== g[1]) go(g[1]); return true; }
+  if (tab !== "today" || scr) setTab_("today", true);
+  requestAnimationFrame(() => { const c = $(".card.ci") || $("#d-ready"); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); });
+  return true;
+}
+function hashRoute(force){ if (notifLink(location.hash)) return; const rc = recapHash(location.hash); if (rc){ if (!loading) recapOpen(rc); return; } if (location.hash.slice(1) === tab && !(force && scr)) return; if (!setup && plan) setTab(location.hash.slice(1), true); }
+window.addEventListener("hashchange", () => hashRoute());
+// a tapped notification when the phone can't move the open app itself (iOS): the service worker passes the link here
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", e => { const d = e.data || {}; if (d.hy !== "open" || typeof d.url !== "string") return;
+  let h = ""; try { h = new URL(d.url, location.href).hash; } catch(err){ return; } if (!h) return; if (h !== location.hash) location.hash = h; else hashRoute(true); });
 
 tab = ["today","plan","activities","recovery","training","more","food"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 render();
@@ -8792,11 +9071,11 @@ function hideSplash(){
   setTimeout(() => { el.classList.add("out"); introKick(); el.addEventListener("animationend", e => { if (e.target === el) el.remove(); }); setTimeout(() => el.remove(), 600); }, wait);
 }
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
-if (!token && mode === "local") setTimeout(whatsNew, 1600);
+if (!token && mode === "local"){ setTimeout(plRestore, 1200); setTimeout(whatsNew, 1600); }
 if (pendingMove) setTimeout(moveFlow, 300);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
-    if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
+    if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 })();
 </script>
