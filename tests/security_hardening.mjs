@@ -54,8 +54,9 @@ try {
   await call("PUT", "/api/checkin", tokA, {date: "2026-12-07", sleep_h: 7, sleep_q: 3, soreness: 2, energy: 4, stress: 2});
   const ga = await call("POST", "/api/gear", tokA, {name: "A's shoes", start_mi: 10});
   ok(!!foodId && !!actId && !!ga.j.id, "member A logged food, a run, a weight, a check-in and shoes");
+  // A's weight is matched as "lb":181, not a bare 181: B's own timestamps and ids can hold those digits (flaky, Dec 7)
   const meB = await call("GET", "/api/me", tokB), sB2 = JSON.stringify(meB.j);
-  ok(meB.status === 200 && !/A's private lunch|A's secret run|A's shoes|181/.test(sB2) && meB.j.food.length === 0 && meB.j.activities.length === 0 && meB.j.weights.length === 0 && meB.j.checkins.length === 0, "B's /api/me holds none of A's food, runs, weights, check-ins or shoes");
+  ok(meB.status === 200 && !/A's private lunch|A's secret run|A's shoes|"lb":181\b/.test(sB2) && meB.j.food.length === 0 && meB.j.activities.length === 0 && meB.j.weights.length === 0 && meB.j.checkins.length === 0, "B's /api/me holds none of A's food, runs, weights, check-ins or shoes");
   ok(!JSON.stringify((await call("GET", "/api/activities/export", tokB)).j).includes("A's secret run"), "B's workout export holds none of A's workouts");
   await call("DELETE", "/api/food/" + foodId, tokB);
   await call("DELETE", "/api/activity/" + actId, tokB);

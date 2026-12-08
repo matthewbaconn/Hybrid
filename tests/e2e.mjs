@@ -102,7 +102,7 @@ page.on("console", m => {
   consoleErrors.push("[" + step + "] " + t + (u && /Failed to load resource/.test(t) ? " (" + u.split("?")[0] + ")" : ""));   // name the URL so the next failure is diagnosable
 });
 const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", fullPage: !screen});   // screen = just what the phone shows (for things pinned to the bottom)
-const tab = async t => { await page.click('#tabbar [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
+const tab = async t => { await page.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
 const open = async sc => { await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
 const settings = async () => { await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
@@ -469,7 +469,16 @@ await check("Readiness card: ring, plain sentence, 3 numbers vs normal, small", 
     await page.setViewportSize(vp);
     if (Math.abs(fit.bh - fit.vh) > 2 || fit.fb > fit.vh) throw new Error("the coach sheet does not fit the visible area: " + JSON.stringify(fit));
     await page.click('.sheet.asks [data-act="askclose"]');
-    return h + "px tall · sheet fits a " + fit.vh + "px visible area";
+    // Dec 7 (Matthew): tapping Sleep, HRV or Resting HR opens Recovery on that number's chart, in view
+    for (const [k, name] of [["hrv", "HRV"], ["rhr", "Resting HR"], ["sleep", "Sleep"]]){
+      await tab("today"); await page.waitForSelector('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForTimeout(400);
+      await page.click('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForSelector(".rtrend");
+      const r = await page.evaluate(k => { const b = document.querySelector('.rtrend [data-act="recm"][aria-pressed="true"]'), c = document.querySelector(".rtrend").getBoundingClientRect();
+        return {k: b && b.dataset.k, top: Math.round(c.top), vh: innerHeight}; }, k);
+      if (r.k !== k || r.top < 0 || r.top > r.vh * 0.5) throw new Error("tapping " + name + " should open its chart in view: " + JSON.stringify(r));
+    }
+    await tab("today");
+    return h + "px tall · sheet fits a " + fit.vh + "px visible area · Sleep, HRV, Resting HR open their charts";
   } finally { await page.unroute("**/api/me", me); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); }
 });
 await check("AI coach consent: a Garmin member is asked once; yes turns the coach on, the Settings switch turns it off", async () => {
@@ -851,7 +860,9 @@ await check("Mobile 4: each tab keeps its screen, week and scroll when you switc
   await tab("more"); await settleNav(); await page.click('[data-scr="faq"]'); await page.waitForSelector(".scrbar"); await settleNav();
   await tab("today"); await settleNav(); await tab("more"); await settleNav();
   const h = await page.$eval(".scrbar h1", e => e.textContent).catch(() => ""); if (!h) out.push("More forgot its open screen (FAQ)");
-  await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen");
+  // More lives in the header (•••), which a full screen covers with its own Back bar (Dec 6, Food tab): there, Back is the way to More's top
+  if (await page.isVisible('.hdr-act [data-tab="more"]')){ await tab("more"); await settleNav(); if (await page.$(".scrbar")) out.push("tapping More again did not close the screen"); }
+  else { await back(); await settleNav(); if (await page.$(".scrbar") || !(await page.$('[data-scr="faq"]'))) out.push("Back from the kept FAQ did not land on More"); }
   await tab("today"); await settleNav();
   if (out.length) throw new Error(out.join("; ")); return "Plan kept " + w1.slice(0, 22) + " at " + y1 + "px · More kept FAQ · re-tap goes to the top";
 });
@@ -870,7 +881,7 @@ await check("Mobile 5: the Mileset logo is whole, white and never covered", asyn
     if (!/calc\(env\(safe-area-inset-top[^)]*\) \+ 1\dpx\)/.test(rule)) out.push("header top padding isn't the safe area plus room (" + rule.slice(0, 120) + ")");
     if (cs.filter !== "none" || +cs.opacity < 1 || cs.color !== "rgb(255, 255, 255)") out.push("bolt is dimmed (" + cs.filter + ", " + cs.opacity + ", " + cs.color + ")");
     if (w.scrollWidth > w.clientWidth + 1) out.push("MILESET is cut off");
-    for (const o of top.querySelectorAll(".pill, .getapp, .iconbtn")){ const r = o.getBoundingClientRect(); if (r.width && r.left < wr.right - 1 && r.right > mr.left) out.push("\"" + o.textContent.trim() + "\" sits on top of the logo"); }
+    for (const o of top.querySelectorAll(".pill, .getapp, .iconbtn, .hdr-act button")){ const r = o.getBoundingClientRect(); if (r.width && r.left < wr.right - 1 && r.right > mr.left) out.push("\"" + o.textContent.trim() + "\" sits on top of the logo"); }
     const at = document.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2); if (!at || !at.closest(".brand")) out.push("something covers the bolt");
     return out; });
   if (r.length) throw new Error(r.join("; ")); return "bolt whole, white, clear of the pill and buttons";
@@ -915,7 +926,10 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
   const actx = await browser.newContext({viewport: {width: 390, height: 844}, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36 Playwright MilesetTest", deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await ctx.storageState()});
   await actx.addInitScript(() => { try { localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); } catch(e){} });
   try {
-    const ap = await actx.newPage(), atab = async t => { await ap.click('#tabbar [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
+    const ap = await actx.newPage(), atab = async t => {
+      // More is the header's ••• (Dec 6, Food tab): an open screen covers it with its own Back bar, so a member goes Back to reach it
+      if (t === "more") for (let i = 0; i < 6 && !(await ap.isVisible('.hdr-act [data-tab="more"]')) && await ap.$('.scrbar [data-act="back"]'); i++){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); }
+      await ap.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + t + '"]'); await ap.waitForTimeout(400); };
     await ap.goto(SITE, {waitUntil: "domcontentloaded"}); await ap.waitForSelector("#tabbar", {state: "visible", timeout: 20000});
     await atab("more"); await settle(ap); await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await settle(ap);
     await ap.goBack(); await ap.waitForTimeout(600); await settle(ap);
@@ -932,7 +946,10 @@ await check("Mobile 6: Back stays on screen while you scroll, and the phone's ow
     }
     // a fast tab switch right after closing and reopening screens must never walk the history out of the app
     await atab("today"); await atab("more"); await settle(ap); if (await ap.$('.scrbar [data-act="back"]')){ while (await ap.$('.scrbar [data-act="back"]')){ await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(350); } }
-    await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await atab("today"); await atab("more"); await atab("more"); await atab("today"); await ap.waitForTimeout(500);
+    await ap.click('[data-scr="faq"]'); await ap.waitForSelector(".scrbar"); await atab("today"); await atab("more");
+    // the kept FAQ covers the header's More (•••) with its own Back bar (Dec 6, Food tab), so the second More tap is that Back
+    if (await ap.isVisible('.hdr-act [data-tab="more"]')) await atab("more"); else { await ap.click('.scrbar [data-act="back"]'); await ap.waitForTimeout(400); }
+    await atab("today"); await ap.waitForTimeout(500);
     if (!(await ap.isVisible("#tabbar"))) out.push("quick tab switches with a screen open walked out of the app (" + ap.url() + ")");
   } finally { await actx.close().catch(() => {}); }
   await page.goto(SITE, {waitUntil: "domcontentloaded"}).catch(() => {}); await page.waitForSelector("#tabbar", {state: "visible", timeout: 20000}).catch(() => {});

@@ -89,7 +89,7 @@
 
 /* ---------- the grid under it ---------- */
 .hgrid{display:grid;gap:var(--gap);margin-top:var(--gap);grid-template-columns:repeat(12,minmax(0,1fr))}
-.hneeds{grid-column:span 3} .hworkers{grid-column:span 5} .htoday{grid-column:span 4} .hchannels{grid-column:span 7} .hmoney{grid-column:span 5}
+.hneeds{grid-column:span 3} .hworkers{grid-column:span 5} .htoday{grid-column:span 4} .hchannels{grid-column:span 7} .hmoney{grid-column:span 5} .hgoing{grid-column:span 12}
 
 .hneeds.on{border-color:rgba(229,72,77,.45);background:linear-gradient(160deg,rgba(229,72,77,.13),transparent 60%),var(--pan)}
 .hneeds.on::before,.hneeds.on::after{border-color:var(--brand)} .hneeds.on .hph h2::before{background:var(--brand);box-shadow:0 0 8px var(--brand)}
@@ -97,6 +97,8 @@
 .hlist .hrow{width:100%;text-align:left;display:grid;gap:1px;padding:8px 12px;border-radius:6px;background:rgba(255,255,255,.025);border:1px solid var(--line);transition:border-color .15s,background .15s}
 .hlist .hrow:hover{border-color:rgba(229,72,77,.6);background:rgba(229,72,77,.07)}
 .hk{font-size:12.5px;font-weight:650;color:var(--amber)}
+.hgoing .hk{color:var(--mut,#93a4ba)} .hgoing .hst{font-size:12px;color:#7fd99a} .hgoing .hst[data-h="warn"]{color:var(--amber)} .hgoing .hst[data-h="bad"]{color:#ff8a8f}
+.hgoing .hlist .hrow:hover{border-color:var(--line);background:rgba(255,255,255,.04)}
 .htitle{font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hmore{margin:10px 0 0;color:var(--mut);font-size:13.5px}
 
