@@ -358,6 +358,34 @@ async function run(){
   check(/Not set: set it over SSH, see docs/.test(await txt("#pcstate")) && await page.isDisabled("[data-ap=all]") && await page.isDisabled("[data-apyes='ship:230']"), "not set: the status line says to set it over SSH, and nothing can be approved");
   await shot("5-notset"); PC.set = true;
 
+  // 9b. Dec 7 (Matthew: his Approvals list was empty, read_waiting returned nothing, and Home still said something needed him):
+  // Home's "Needs you" count is exactly the Approvals list (what read_waiting returns). The owner queue's "SHIP IT" line for a
+  // change he already approved, a staged-ad card, a backlog item and the held change itself in GitHub's list are not on that
+  // list, so they never count; the change he approved shows in Home's Ship gate box as "Approved, going live" with its state.
+  { const needsN = () => page.evaluate(() => ({home: HQ.home.needs ? HQ.home.needs(HQ.v2.homeCtx()).n : +((document.querySelector("#hneeds .hoff") || {}).textContent || "0").replace(/\D.*/, ""), list: (HQ.v2.approvals() || {items: []}).items.filter(i => i.st === "waiting").length,
+      core: +((document.querySelector("#hcore .hbig") || {}).dataset || {}).n}));
+    const before = JSON.parse(JSON.stringify(items));                       // put back afterwards: the layout checks below need waiting items
+    for (const it of Object.values(items)) if (it.st === "waiting") Object.assign(it, {st: "declined", upd: now(), via: "HQ"});
+    items["ship:192"].st = "approved";
+    PRIV.a = [{k: "backlog", n: "SHIP IT 192", tag: "SHIP IT 192", title: "TEST gate change", url: "", why: "Reply SHIP IT 192 · held by the ship gate"},
+              {k: "ad", id: "ad9", title: "Run your top post as a $5.00/day Meta ad", cost: 5, url: "", why: "TEST staged ad"},
+              {k: "backlog", n: "backlog 4", tag: "backlog 4", title: "TEST backlog item", url: "", why: "Decide or reply"}];
+    noList = false; await page.evaluate(() => HQ.v2.refreshApprovals());
+    await settle(() => { const L = HQ.v2.approvals(); return !!L && !L.items.some(i => i.st === "waiting") && L.items.some(i => i.id === "ship:192" && i.st === "approved"); });
+    await page.click("#tabs [data-tab=overview]"); await settle(() => /Nothing needs you/.test((document.querySelector("#hneeds") || {}).textContent || "") && !!document.querySelector("#hgoing"));
+    const z = await needsN();
+    check(z.list === 0 && z.home === z.list && z.core === z.list, `Needs you count == the Approvals list (read_waiting) when nothing waits (home ${z.home}, core ${z.core}, list ${z.list})`);
+    check(/Nothing needs you/.test(await txt("#hneeds")) && /Nothing needs you/.test(await txt("#hcore")) && !/needs? you\.|wait only for your OK|waits only for your OK/.test((await txt("#hcore")).replace(/Nothing needs you\./, "")),
+      "with nothing waiting, Home says \"Nothing needs you\" and nothing else on Home claims he's needed");
+    check(/Approved, going live #192/.test(await txt("#hgoing")) && /waiting for the ship gate|in line|Next to go live|Re-testing|Sent back/.test(await txt("#hgoing")) && !/#192/.test(await txt("#hneeds")),
+      "the change he already approved shows in the Ship gate box as \"Approved, going live\" with its state, never in Needs you");
+    items["install:470"] = {id: "install:470", kind: "install", n: 470, sha: "nnn470", title: "TEST one real ask", st: "waiting", at: now() - 5};
+    await page.evaluate(() => HQ.v2.refreshApprovals());
+    await settle(() => (HQ.v2.approvals() || {items: []}).items.some(i => i.id === "install:470" && i.st === "waiting" && i.title) && /1 item waiting/.test((document.querySelector("#hneeds") || {}).textContent || ""));
+    const o = await needsN();
+    check(o.list === 1 && o.home === o.list && o.core === o.list && /Vesper upgrade #470/.test(await txt("#hneeds")), `Needs you count == the Approvals list with one item waiting (home ${o.home}, core ${o.core}, list ${o.list})`);
+    items = before; PRIV.a = []; await page.evaluate(() => HQ.v2.refreshApprovals()); }
+
   // 10. layout, and the passcode never travelled in the clear
   await page.evaluate(() => HQ.v2.refreshApprovals()); await settle(() => /Passcode set/.test((document.querySelector("#pcstate") || {}).textContent || ""));
   await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(300);

@@ -24,13 +24,18 @@ const none = t => `<p class="h0">${esc(t)}</p>`;
 
 // ---------- 1. the core: what needs him, ringed by spend, workers on target and Founding spots ----------
 // Dec 2, Matthew: "a bit more interactive and cooler looking like Jarvis". The core is the one loud thing on the page.
-function needs(C){ const L = [], seen = new Set();
-  // same rules as the live board (board.js waiting()): once the Approvals list is loaded it owns app changes and upgrades
-  for (const it of C.waiting || []){ seen.add(it.kind + ":" + it.n); L.push({kind: it.kind === "install" ? "Vesper upgrade" : it.kind === "ship" ? "App change" : it.kind === "golive" ? "Goes live when you approve" : "Vesper is asking", title: plain(it.title) || String(it.title || it.what || ""), n: it.n, go: "approvals"}); }
-  for (const it of C.gate || []){ if (it.n && (seen.has("ship:" + it.n) || seen.has("install:" + it.n))) continue; if (C.waiting && (it.kind === "pr" || it.kind === "upgrade")) continue;
-    L.push({kind: {pr: "App change", upgrade: "Vesper upgrade", email: "Founder email", spend: "Spend", server: "Server change", ask: "Decision"}[it.kind] || "Decision", title: it.title, n: it.n, go: C.apvLive ? "approvals" : "overview#gate"}); }
-  const n = C.waiting ? L.length : Math.max(L.length, C.apvN || 0);
-  return {L, n}; }
+// Dec 7 (Matthew: "Needs you" said something needed him while his Approvals list was empty): Needs you is exactly the
+// Approvals list, the same list read_waiting returns, and nothing else. Changes he already approved that are queued or
+// re-testing, the ship gate's own list and job alarms are status, not asks: they show in the Ship gate box below as
+// "Approved, going live". Only before the Approvals tab exists (an older Vesper) does the old Ship Gate list stand in.
+const WKIND = {install: "Vesper upgrade", ship: "App change", golive: "Goes live when you approve", card: "Vesper is asking"};
+function needs(C){ const L = [];
+  if (C.waiting){ for (const it of C.waiting) L.push({kind: WKIND[it.kind] || "Vesper is asking", title: plain(it.title) || String(it.title || it.what || ""), n: it.n, go: "approvals"});
+    return {L, n: L.length}; }
+  if (C.apvLive){ for (const it of C.apvW || []) L.push({kind: WKIND[it.kind] || "Vesper is asking", title: "", n: it.n, go: "approvals"});   // the heartbeat's short list until the full one loads
+    return {L, n: Math.max(L.length, C.apvN || 0)}; }
+  for (const it of C.gate || []) L.push({kind: {pr: "App change", upgrade: "Vesper upgrade", email: "Founder email", spend: "Spend", server: "Server change", ask: "Decision"}[it.kind] || "Decision", title: it.title, n: it.n, go: "overview#gate"});
+  return {L, n: L.length}; }
 const RING = [{k: "spend", r: 100, c: "amber"}, {k: "team", r: 84, c: "sky"}, {k: "found", r: 68, c: "pink"}];
 function rings(C, W){ const M = C.M, f = M.hs && M.hs.founding || {}, on = W ? W.filter(w => w.tgt && w.r != null && w.r >= w.tgt).length : null;
   return {
@@ -43,7 +48,7 @@ function vCore(C, N, W){ const M = C.M, R = rings(C, W), urgent = M.alerts.filte
   const svg = `<svg class="hrx" viewBox="-120 -120 240 240" aria-hidden="true">
       <circle class="hspin hs1" r="114"/><circle class="hspin hs2" r="60"/>${RING.map((x, i) => arc(x, 200 + i * 140)).join("")}
       <circle class="hcore" r="51"/><circle class="hcore2" r="51"/></svg>`;
-  const first = N.n ? plural(N.n, "thing needs", "things need") + " you." : "Nothing needs you right now.";
+  const first = N.n ? plural(N.n, "thing needs", "things need") + " you." : "Nothing needs you.";
   const al = urgent ? plural(urgent, "urgent note") + " above. " : "";
   const sub = al + (/^Nothing is broken\./.test(C.blockers) ? "Nothing is broken, and the latest checks on the live app passed." : C.blockers);
   return `<section class="hcorew" id="hcore" aria-label="How things stand"${hiKey ? ` data-hi="${hiKey}"` : ""}>
@@ -70,7 +75,9 @@ function stages(C){ const hs = C.M.hs, a = hs.activation || {}, r = hs.retention
       say: `${plural(a.signed_up, "member")} so far${su.d7 != null ? ", " + nf(su.d7) + " of them this week" : ""}.${wkJoin}`},
     {k: "plan", c: "amber", big: nf(a.with_plan), l: "Made a plan", s: mem && a.with_plan != null ? pc(a.with_plan, mem) + "% of members" : "", say: ofM(a.with_plan, "made a plan")},
     {k: "first", c: "cyan", big: nf(a.first_workout), l: "First workout", s: mem && a.first_workout != null ? pc(a.first_workout, mem) + "% of members" : "", note: st != null ? nf(st) + " joined 3+ days ago, not yet" : "",
-      say: ofM(a.first_workout, "did a first workout") + (st ? ` ${plural(st, "member")} joined 3+ days ago and ${st === 1 ? "hasn't" : "haven't"} trained yet` + (hs.stalled_72h.with_plan != null ? `; ${nf(hs.stalled_72h.with_plan)} built a plan and ${nf(hs.stalled_72h.app_emailed)} got the app's first-workout email.` : ".") : "")},
+      say: ofM(a.first_workout, "did a first workout") + (st ? ` ${plural(st, "member")} joined 3+ days ago and ${st === 1 ? "hasn't" : "haven't"} trained yet` + (hs.stalled_72h.with_plan != null ? `; ${nf(hs.stalled_72h.with_plan)} built a plan and ${nf(hs.stalled_72h.app_emailed)} got the app's first-workout email.` : ".") : "") +
+        // Dec 7: one true workout count (docs/metrics.md): any check-off, lift log or synced workout, the same numbers Vesper reads
+        (hs.training ? ` Trained ever: ${nf(hs.training.trained_ever)}. Trained in the last 7 days: ${nf(hs.training.trained_7d)}. Workouts completed in the last 7 days: ${nf(hs.training.workouts_7d)}.` : "")},
     {k: "wk2", c: "pink", big: wk2 == null ? "–" : wk2 + "%", l: "Still training, week 2", s: r.eligible ? nf(r.week2) + " of " + nf(r.eligible) + " with a plan" : "no one 14 days in yet",
       say: r.eligible ? `${nf(r.week2)} of the ${plural(r.eligible, "member")} who are 14+ days in with a plan still trained in week 2.` : "No one with a plan is 14 days in yet, so week 2 has nothing to count."}]; }
 function readout(s){ return `<i aria-hidden="true"></i><b>${esc(s.l)}</b><span>${esc(s.say)}</span>`; }
@@ -81,14 +88,24 @@ function vCourse(C){ const hs = C.M.hs;
     <ol class="hrun">${S0.map(s => `<li class="hst" data-c="${s.c}" data-k="${s.k}"><button type="button" class="hstb" data-k="${s.k}" aria-pressed="${s.k === cur.k}"><span class="hnode" aria-hidden="true"></span><b class="hbig">${esc(s.big)}</b><span class="hl">${esc(s.l)}</span><span class="hsm">${esc(s.s)}</span>${s.note ? `<span class="hnote">${esc(s.note)}</span>` : ""}</button>${s.spark || ""}</li>`).join("")}</ol>
     <p class="hread" data-c="${cur.c}" aria-live="polite">${readout(cur)}</p></section>`; }
 
-// ---------- 3. what needs him ----------
+// ---------- 3. what needs him (the Approvals list, nothing else) ----------
+// The mail desk's replies are news, not asks (#383: Needs you is exactly the Approvals list), so they sit in the
+// From Vesper panel next to it instead (inboxPanel).
 function mailRow(){ const B = HQ.inbox && HQ.inbox.badge ? HQ.inbox.badge() : null; if (!B || !B.ready || !(B.n || B.turn || B.replies)) return "";
   const t = B.turn ? plural(B.turn, "reply", "replies") + " waiting on you" : B.n ? plural(B.n, "new reply", "new replies") : plural(B.replies, "reply", "replies") + " from people, all answered";
-  return `<li><button type="button" class="hrow" data-mail="1"><span class="hk">Mail desk${B.n ? " · " + esc(B.n) + " new" : ""}</span><span class="htitle">${esc(t)}. Tap to read the threads.</span></button></li>`; }
-function vNeeds(C, N){ const mail = mailRow(), body = `<p class="hoff">${N.n ? esc(plural(N.n, "item")) + " waiting for your OK. Tap one to open it." : "Nothing is waiting for your OK."}</p>`
-    + (N.L.length || mail ? `<ul class="hlist">${N.L.slice(0, 4).map(x => `<li><button type="button" class="hrow" data-go="${esc(x.go)}"><span class="hk">${esc(x.kind)}${x.n ? " #" + esc(x.n) : ""}</span><span class="htitle">${esc(cut(x.title, 90))}</span></button></li>`).join("")}${mail}</ul>` : "")
+  return `<ul class="hlist hmail"><li><button type="button" class="hrow" data-mail="1"><span class="hk">Mail desk${B.n ? " · " + esc(B.n) + " new" : ""}</span><span class="htitle">${esc(t)}. Tap to read the threads.</span></button></li></ul>`; }
+function inboxPanel(C){ const ib = C.inbox || "", mail = mailRow(); return mail && ib.includes("</header>") ? ib.replace("</header>", "</header>" + mail) : ib; }
+function vNeeds(C, N){ const body = `<p class="hoff">${N.n ? esc(plural(N.n, "item")) + " waiting for your OK. Tap one to open it." : "Nothing needs you."}</p>`
+    + (N.L.length ? `<ul class="hlist">${N.L.slice(0, 4).map(x => `<li><button type="button" class="hrow" data-go="${esc(x.go)}"><span class="hk">${esc(x.kind)}${x.n ? " #" + esc(x.n) : ""}</span><span class="htitle">${esc(cut(x.title, 90))}</span></button></li>`).join("")}</ul>` : "")
     + (N.L.length > 4 ? `<p class="hmore">and ${esc(N.L.length - 4)} more</p>` : "");
-  return panel("hneeds", "Needs you", "approvals", "Approvals", body, "hneeds" + (N.n || (HQ.inbox && HQ.inbox.badge && HQ.inbox.badge().turn) ? " on" : "")); }
+  return panel("hneeds", "Needs you", "approvals", "Approvals", body, "hneeds" + (N.n ? " on" : "")); }
+
+// ---------- 3b. the ship gate: what he already approved, on its way live (status, never an ask) ----------
+function vGoing(C){ const G = C.going || []; if (!G.length) return "";
+  const body = `<p class="hoff">${esc(plural(G.length, "change"))} you approved, on the way live. Nothing to do.</p><ul class="hlist">${G.slice(0, 4).map(x =>
+      `<li><button type="button" class="hrow" data-go="${esc(x.go || "approvals")}"><span class="hk">Approved, going live${x.n ? " #" + esc(x.n) : ""}</span><span class="htitle">${esc(cut(x.title, 70))}</span><span class="hst" data-h="${esc(x.h || "ok")}">${esc(x.state)}</span></button></li>`).join("")}</ul>`
+    + (G.length > 4 ? `<p class="hmore">and ${esc(G.length - 4)} more</p>` : "");
+  return panel("hgoing", "Ship gate", "approvals", "Approvals", body, "hgoing"); }
 
 // ---------- 4. growth workers, ranked like a leaderboard ----------
 function workers(C){ const sc = C.M.sc; if (!sc || !sc.cards) return null;
@@ -123,7 +140,7 @@ function vToday(C){ const E = events(C), bad = E.filter(e => e.bad).length;
   return panel("htoday", "Today", "office", "Live board", body, "htoday"); }
 
 function html(C){ const N = needs(C), W = workers(C);
-  return `<div id="home">${vCore(C, N, W)}${vCourse(C)}<div class="hgrid">${vNeeds(C, N)}${C.inbox || ""}${vToday(C)}${vWorkers(C, W)}</div></div>`; }
+  return `<div id="home">${vCore(C, N, W)}${vCourse(C)}<div class="hgrid">${vNeeds(C, N)}${inboxPanel(C)}${vToday(C)}${vWorkers(C, W)}${vGoing(C)}</div></div>`; }
 
 // ---------- motion and taps. Nothing here sends, spends or approves. ----------
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -165,5 +182,5 @@ document.addEventListener("click", e => { const t = e.target.closest && e.target
 const hi = e => { const b = e.target.closest && e.target.closest("#home .hleg"), c = document.getElementById("hcore"); hiKey = b && e.type !== "mouseout" && e.type !== "focusout" ? b.dataset.r : ""; if (c) c.dataset.hi = hiKey; };
 for (const ev of ["mouseover", "mouseout", "focusin", "focusout"]) document.addEventListener(ev, hi);
 
-HQ.home = {html};
+HQ.home = {html, needs};     // needs: tests/hq_v2.mjs (Needs you count == the Approvals list)
 })();
