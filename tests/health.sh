@@ -15,12 +15,7 @@ for pair in "https://milesetapp.com/|Train for anything" "https://app.milesetapp
 done
 
 # milesetapp.com move (Nov 21): the old website 301s to the same path on milesetapp.com; the old app address keeps serving
-# One slow answer from the old domain isn't an outage (Dec 7 nightly failed on a single 20s timeout, code 000): try up to 3 times.
-for try in 1 2 3; do
-  loc=$(curl -s -o /dev/null --max-time 20 -w '%{http_code} %{redirect_url}' "https://hybrdrunning.com/race-pace-calculator?src=health")
-  [ "${loc%% *}" != 000 ] && break
-  sleep 5
-done
+loc=$(curl -s -o /dev/null --max-time 20 -w '%{http_code} %{redirect_url}' "https://hybrdrunning.com/race-pace-calculator?src=health")
 if [ "$loc" = "301 https://milesetapp.com/race-pace-calculator?src=health" ]; then good "hybrdrunning.com 301s to milesetapp.com (path + query kept)"; else bad "hybrdrunning.com redirect looks wrong: $loc"; fi
 
 last=$(q "SELECT MAX(ts) AS t FROM events WHERE kind = 'cron'" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s||"[]");process.stdout.write((r[0]&&r[0].t)||"")})')

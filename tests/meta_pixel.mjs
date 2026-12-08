@@ -110,19 +110,6 @@ for (const href of ["https://app.milesetapp.com/?ref=a1b2c3d4", "https://app.mil
 { const b = browser({href: "https://app.milesetapp.com/?src=ig-reel&ref=a1b2c3d4&goal=half#plan"});
   ok(b.px.signedUp(EID) === true && b.u.search === "?src=ig-reel&goal=half" && b.u.hash === "#today", "before the sign-up event the address is trimmed to link tags (invite code dropped, ?src= kept)"); }
 { const b = browser({href: "https://app.milesetapp.com/?src=home&go=plan&utm_source=fb&fbclid=x"}); ok(b.px.view() === true, "?src=, ?go= and utm_ tags are fine"); }
-// Dec 7 fix (2 PageViews in a week while the intro ad sent ~146 visits): Meta adds its own tags to ad clicks. Every one of
-// these real ad-click shapes must count, and an invite code or sign-in link beside them still must not.
-for (const href of ["https://app.milesetapp.com/?src=ig_intro_ad&utm_source=ig&utm_medium=paid&utm_id=120231&utm_content=1202&utm_term=1203&utm_campaign=1204&fbclid=PAZXh0bgNhZW0BMAB",
-    "https://app.milesetapp.com/?src=ig_intro_ad&fbclid=PAZXh0bgNhZW0BMAB&campaign_id=1&adset_id=2&ad_id=3&placement=Instagram_Reels&site_source_name=ig",
-    "https://app.milesetapp.com/?src=ig_intro_ad&igsh=MWx0bHRz&brid=abc123", "https://app.milesetapp.com/?src=ig_intro_ad"]){
-  const b = browser({href}); ok(b.px.view() === true && b.fb().some(c => c[1] === "PageView"), "ad click counts as a PageView: " + href.slice(27, 90)); }
-for (const href of ["https://app.milesetapp.com/?src=ig_intro_ad&utm_x=runner%40example.com", "https://app.milesetapp.com/?src=ig_intro_ad&utm_id=1&ref=a1b2c3d4", "https://app.milesetapp.com/?utm_id=1&email=x%40y.com", "https://app.milesetapp.com/?utm_id=1#move=" + "b".repeat(64)]){
-  const b = browser({href}); ok(b.px.view() === false && b.fb().length === 0, "still no PageView with an invite, email or sign-in link beside the ad tags: " + href.slice(27, 70)); }
-{ const b = browser({href: "https://app.milesetapp.com/?src=ig_intro_ad&utm_id=1&fbclid=PAZXh0bgNhZW0BMAB&ref=a1b2c3d4#plan"});
-  ok(b.px.signedUp(EID) === true && b.u.search === "?src=ig_intro_ad&utm_id=1&fbclid=PAZXh0bgNhZW0BMAB", "CompleteRegistration on an ad-click address keeps the ad tags, drops the invite");
-  ok(b.fb().filter(c => c[1] === "CompleteRegistration").length === 1, "and fires exactly once, even though no PageView ran first (the pixel loads itself)"); }
-{ const SA = (blk.match(/const SAFE = \/(\^[^/]+\$)\//) || [])[1], SW = (read("api/meta_pixel.mjs").match(/const SAFE_Q = \/(\^[^/]+\$)\//) || [])[1];
-  ok(SA && SA === SW, "the app and the server's copy allow the same link tags"); }
 { const b = browser({href: "https://localhost:8000/"}); ok(b.px.view() === false && b.px.signedUp(EID) === false && b.fb().length === 0, "off on any other host (local copies, previews)"); }
 { const b = browser({webdriver: true}); ok(b.px.view() === false && b.px.signedUp(EID) === false, "off for automated browsers (the daily sign-up test never counts as a real sign-up)"); }
 { const b = browser({href: "http://localhost:8000/", store: {"ms-px-test": "1"}}); ok(b.px.view() === true, "tests can turn it on with ms-px-test"); }
@@ -151,17 +138,6 @@ ok(aSkip && aSkip === wSkip, "the app and the website skip the same time zones")
   const TOK = "EAAB" + "x".repeat(60), env = {META_PIXEL_ID: ID, META_CAPI_TOKEN: TOK};
   ok(M2.capiReady(env) && !M2.capiReady({META_PIXEL_ID: ID}) && !M2.capiReady({...env, META_CAPI: "off"}) && !M2.capiReady({...env, META_CAPI_TOKEN: "short"}) && !M2.capiReady({META_CAPI_TOKEN: TOK}),
     "server copy is off until the key is set, and META_CAPI=off turns it off");
-  // Dec 7 fix: the key pasted with a line break or spaces still works (it was refused without a word), and is sent trimmed
-  for (const pasted of [TOK + "\n", " " + TOK + " ", TOK + "\r\n", "\t" + TOK]) ok(M2.capiReady({...env, META_CAPI_TOKEN: pasted}), "a key with stray whitespace is accepted: " + JSON.stringify(pasted.replace(TOK, "<key>")));
-  { let u = null; await M2.sendCapi({...env, META_CAPI_TOKEN: TOK + "\n"}, {event_name: "x"}, async url => { u = url; return {ok: true, json: async () => ({events_received: 1})}; });
-    ok(u && u.endsWith("access_token=" + TOK), "the key goes to Meta trimmed"); }
-  ok(M2.capiSkipReason(env) === "" && M2.capiSkipReason({META_PIXEL_ID: ID}) === "no key" && M2.capiSkipReason({...env, META_CAPI_TOKEN: "has space inside xxxxxxxxxxxxxxxx"}) === "bad key" && M2.capiSkipReason({...env, META_CAPI: "off"}) === "off" && M2.capiSkipReason({META_CAPI_TOKEN: TOK}) === "no pixel", "the reason it's skipped is named");
-  { const said = []; M2._resetWarn();
-    ok(M2.capiWarnOnce({META_PIXEL_ID: ID}, m => said.push(m)) === true && M2.capiWarnOnce({META_PIXEL_ID: ID}, m => said.push(m)) === false && said.length === 1 && /META_CAPI_TOKEN/.test(said[0]), "missing key: one warning, not one per sign-up");
-    M2._resetWarn(); const bad = "secret_value_with space_" + "z".repeat(30); M2.capiWarnOnce({...env, META_CAPI_TOKEN: bad}, m => said.push(m));
-    ok(said.length === 2 && !said.join(" ").includes("secret_value") && !said.join(" ").includes("zzzz"), "a malformed key is warned about without ever printing it");
-    M2._resetWarn(); ok(M2.capiWarnOnce(env, m => said.push(m)) === false && M2.capiWarnOnce({...env, META_CAPI: "off"}, m => said.push(m)) === false && said.length === 2, "no warning when it works or is switched off on purpose"); }
-  ok(M2.safeSourceUrl("https://app.milesetapp.com/?src=ig&utm_id=1&campaign_id=2&ref=a1b2c3d4") === "https://app.milesetapp.com/?src=ig&utm_id=1&campaign_id=2", "Meta's ad tags stay in the address sent, the invite code doesn't");
   ok(M2.safeSourceUrl("https://app.milesetapp.com/?src=ig&ref=a1b2c3d4&m=1#move=abc") === "https://app.milesetapp.com/?src=ig", "address sent: link tags only, no invite code, no #part");
   ok(M2.safeSourceUrl("https://evil.example/?src=x") === "https://app.milesetapp.com/" && M2.safeSourceUrl("javascript:alert(1)") === "https://app.milesetapp.com/" && M2.safeSourceUrl(undefined) === "https://app.milesetapp.com/", "any other address becomes the app's home");
   const FBC = "fb.1.1765100000000.AbCdEf123456";
@@ -169,8 +145,6 @@ ok(aSkip && aSkip === wSkip, "the app and the website skip the same time zones")
   ok(JSON.stringify(ev) === JSON.stringify({event_name: "CompleteRegistration", event_time: 1765100000, event_id: EID, action_source: "website",
     event_source_url: "https://app.milesetapp.com/?src=ig-reel", user_data: {client_user_agent: "Mozilla/5.0 (iPhone)", fbc: FBC}}), "the event: same event ID as the browser, trimmed address, user agent and ad click ID only");
   ok(!/em|ph|fn|ln|external_id|client_ip_address|@/.test(JSON.stringify(ev.user_data).replace(/client_user_agent|fbc|Mozilla\/5\.0 \(iPhone\)|fb\.1\.\d+\.\w+/g, "")), "no email, phone, name, member ID or internet address");
-  { const e2 = M2.capiSignupEvent({eid: EID, ua: "x", src: "ig_intro_ad"}); ok(JSON.stringify(e2.custom_data) === JSON.stringify({src: "ig_intro_ad"}), "the ?src= tag goes along as a custom parameter");
-    ok(!("custom_data" in M2.capiSignupEvent({eid: EID, ua: "x", src: "runner@example.com"})) && !("custom_data" in M2.capiSignupEvent({eid: EID, ua: "x", src: "x".repeat(60)})) && !("custom_data" in M2.capiSignupEvent({eid: EID, ua: "x"})), "a malformed or missing tag is left out"); }
   ok(M2.capiSignupEvent({eid: "a1b2c3d4e5f6", ua: "x"}) === null && M2.capiSignupEvent({ua: "x"}) === null, "no random event ID, no event");
   ok(!("fbc" in M2.capiSignupEvent({eid: EID, ua: "x", fbc: "runner@example.com"}).user_data), "a malformed click ID is dropped");
   // fake Meta
@@ -201,8 +175,6 @@ ok(aSkip && aSkip === wSkip, "the app and the website skip the same time zones")
   const ins = sg.indexOf("INSERT INTO users"), cap = sg.indexOf("capiSignupEvent("), gate = sg.indexOf('if (ctx && !/@example\\.com$/.test(email)){');
   ok(ins > 0 && cap > ins && gate > 0 && cap > gate, "the server copy is built only after the account is saved, inside the real-sign-up block (no @example.com tests)");
   ok(/if \(px && capiReady\(env\) && !PX_SKIP_COUNTRIES\.has\(String\(\(req\.cf \|\| \{\}\)\.country \|\| ""\)\.toUpperCase\(\)\)\)\{/.test(sg), "only with the app's px body, a key, and never for EU/EEA/UK/Swiss visitors");
-  ok(/capiSignupEvent\(\{eid: px\.eid, fbc: px\.fbc, url: px\.url, ua: req\.headers\.get\("User-Agent"\), nowSec: Date\.now\(\) \/ 1000, src\}\)/.test(sg) && sg.indexOf("const src = ") > 0 && sg.indexOf("const src = ") < sg.indexOf("capiSignupEvent("), "the account's saved ?src= tag goes with it");
-  ok(/if \(px && !capiReady\(env\)\) capiWarnOnce\(env\);/.test(sg), "a missing or broken key leaves one warning in the Worker log");
   ok(/capiSignupEvent\(\{eid: px\.eid, fbc: px\.fbc, url: px\.url, ua: req\.headers\.get\("User-Agent"\)/.test(sg) && !/capiSignupEvent\([^)]*(email|name|\bid:|CF-Connecting-IP)/.test(sg), "no email, name, member ID or IP goes into it");
   ok(/logEvent\(env, "meta_capi", r\.ok, r\.code\)/.test(sg) && /ctx\.waitUntil\(sendCapi/.test(sg), "sent in the background (never slows or blocks the sign-up) and logged for HQ"); }
 ok(/fr: frBody\(\), px: px\.body\(a\.pxEid\)\}/.test(app), "the app's sign-up body carries px.body (the event ID) and nothing else new");

@@ -87,7 +87,7 @@ first workout (below).
 - Check-off by tap; Strava and Garmin workouts check off on their own.
 - Change workout: pick from the library, swap exercises or make your own; syncs to Garmin.
 - Edit workout: name, how it went, sport, tag, feel, private notes, shoes.
-- Workout recap after each workout: centred hero with the session's numbers, streak, the week as one segment per planned session, coach's note, what's next, effort, ask your coach, share, then Done and Back to my week (Plan tab).
+- Workout recap after each workout: streak, the week so far, coach's note, what's next, effort, ask your coach, share.
 
 ## 5. Activities, progress and recovery
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
@@ -133,7 +133,7 @@ first workout (below).
 - Shoes with mileage.
 
 ## 9. Reminders and emails
-- Push reminders, each with its own switch: morning check-in or readiness on waking, recap after each workout, Garmin stress nudge, Monday weekly recap (counted in the plan's own unit: miles for running plans, ride time for cycling, yards for swimming, sessions and minutes for everyday, lifting and own-sport plans), bedtime, test push.
+- Push reminders, each with its own switch: morning check-in or readiness on waking, recap after each workout, Garmin stress nudge, Monday weekly recap, bedtime, test push.
 - "Your first workout is waiting": one push, or an email if notifications are off, 12+ hours after the plan if nothing is done.
 - Welcome email with the Founding Member number.
 - Day-7 email to members with no plan and no activity.

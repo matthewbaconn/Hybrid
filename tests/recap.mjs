@@ -58,18 +58,14 @@ const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => "");
   const ok = await p.waitForSelector(".rc-hero .rc-h", {timeout: 10000}).catch(() => null);
   t(!!ok && /Workout recap/.test(await txt(p, ".scrbar h1")), "the notification's link opens the workout recap");
   t(await txt(p, ".rc-h") === "Right on target", "it leads with the coach's headline");
-  t(/^Tess, that's your 1st run this week\.$/.test(await txt(p, ".rc-you")), "a personal line: first name, which run of the week (" + await txt(p, ".rc-you") + ")");
-  t(/^\d+ of \d+ sessions done$/.test(await txt(p, ".rc-wkl")) && !/planned sessions/.test(await txt(p, ".rc-hero")), "the week's session count is said once, under the segments (" + await txt(p, ".rc-wkl") + ")");
-  t(await p.$$eval(".rc-nums > div", x => x.length) <= 3, "at most three stat columns");
-  t(/Done/.test(await txt(p, '.rc-acts [data-act="back"]')) && /Back to my week/.test(await txt(p, '.rc-acts [data-act="gotab"][data-tab="plan"]')), "Done and Back to my week at the bottom");
-  { const g = await p.$$eval(".rc-coach > *", x => x.map(e => e.className)); t(g[g.length - 1] === "gattr", "the Garmin credit is the last line of the coach's note (" + g.join(",") + ")"); }
+  t(/^Tess, that's your 1st run this week, and \d+ of \d+ planned sessions are done\.$/.test(await txt(p, ".rc-you")), "a personal line: first name, which run of the week, sessions done (" + await txt(p, ".rc-you") + ")");
   const nums = await p.$$eval(".rc-nums > div", x => x.map(e => e.textContent));
   t(nums.some(n => /6\.2 mi/.test(n)) && nums.some(n => /8:23\/mi/.test(n)) && nums.some(n => /52m/.test(n)), "the session's own numbers: distance, pace, time (" + nums.join(", ") + ")");
   t(/Week \d+ of \d+/.test(await txt(p, ".rc-chips")) && /days to Half marathon/.test(await txt(p, ".rc-chips")), "where it sits in the plan: week of the build and days to the race");
   t(await p.$$eval(".rc-wk i.me", x => x.length) === 1 && /of \d+ sessions/.test(await txt(p, ".rc-week")), "this week against the plan, with this session lit");
   t(/aerobic base/.test(await txt(p, ".rc-coach")) && /AI, can be wrong/.test(await txt(p, ".rc-coach")) && /Garmin/.test(await txt(p, ".rc-coach")), "the coach's note, marked as AI, with the Garmin credit");
   const next = await txt(p, ".rc-next");
-  t(/Tomorrow|Later today/.test(next) && /Recover/.test(next) && /Refuel/.test(next) && /cal/.test(next), "what's next: the next session, recovery and today's food");
+  t(/Tomorrow/.test(next) && /Recover/.test(next) && /Refuel/.test(next) && /cal/.test(next), "what's next: the next session, recovery and today's food");
   t(!(await p.$(".back.apl")), "the after-workout sheet doesn't slide up over it");
   t(await p.evaluate(() => location.hash) === "#today", "the address goes back to the tab, so Back and reload behave");
   const wide = await p.evaluate(() => document.scrollingElement.scrollWidth); t(wide <= 390, "nothing scrolls sideways at 390px (" + wide + ")");
@@ -88,11 +84,6 @@ const txt = (p, s) => p.$eval(s, e => e.textContent).catch(() => "");
   // open again while the app is already up (notification tapped with the app open)
   await p.evaluate(() => { location.hash = "#recap=a-today"; }); await p.waitForSelector(".rc-hero", {timeout: 5000}).catch(() => {});
   t(!!(await p.$(".rc-hero")), "a notification tapped while the app is open opens the recap too");
-  await p.click('.rc-acts [data-act="gotab"]'); await p.waitForTimeout(700);
-  t(!(await p.$(".rc-hero")) && await p.evaluate(() => location.hash) === "#plan", "Back to my week opens the Plan tab");
-  await p.evaluate(() => { location.hash = "#recap=a-today"; }); await p.waitForSelector(".rc-hero", {timeout: 5000}).catch(() => {});
-  await p.click('.rc-acts [data-act="back"]'); await p.waitForTimeout(700);
-  t(!(await p.$(".rc-hero")), "Done closes the recap");
   await p.evaluate(() => { location.hash = "#recap=a-nope"; }); await p.waitForSelector(".toast", {timeout: 8000}).catch(() => {});
   t(/hasn't reached Mileset yet/.test(await txt(p, ".toast")), "a workout that hasn't synced yet says so instead of a blank screen");
   await ctx.close(); }

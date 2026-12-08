@@ -141,23 +141,6 @@ const SCENES = {
       await ctx.close();
     }
   },
-  // Workout recap (Dec 7 redesign): the screen the after-workout notification opens, for a strength session and a run, in
-  // Light and Dark, at the top and scrolled to the bottom (Done and Back to my week). A Garmin workout with its coach's note.
-  async recap(view){
-    const prof = {...REST, goal: "half", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 3};
-    const W = {lift: [{id: "r-lift", source: "garmin", date: today, start_local: today + "T15:30:00", type: "lift", name: "Strength", minutes: 22, avg_hr: 112, cal: 148},
-        {headline: "Strength done", meaning: "A short full-body session: enough to keep the habit and the strength without taking anything from your runs.", next: "Keep tomorrow's run easy and conversational.", verdict: "ok", title: "Strength"}],
-      run: [{id: "r-run", source: "garmin", date: today, start_local: today + "T07:05:00", type: "run", name: "Morning Run", mi: 3.1, minutes: 27, avg_hr: 148},
-        {headline: "Right on target", meaning: "Easy pace held all the way, which is what builds your aerobic base.", next: "Keep tomorrow easy too.", verdict: "ok", title: "Easy run"}]};
-    for (const [k, [a, rv]] of Object.entries(W)) for (const th of ["light", "dark"]){
-      const {p, ctx} = await page(view, {...me(prof), activities: [a], reviews: {[a.id]: rv}, coach: true, features: {ask: true}, ai: {on: true, asked: true, needs: false, available: true}},
-        {"hy-theme": th, "hy-nask": String(Date.now()), "hy-actpop": JSON.stringify([a.id])});
-      await p.evaluate(id => { location.hash = "#recap=" + id; }, a.id); await p.waitForTimeout(1200);
-      await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, "recap-" + k + "-" + th + "-top-" + view);
-      await p.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await p.waitForTimeout(400); await shot(p, "recap-" + k + "-" + th + "-bottom-" + view);
-      await ctx.close();
-    }
-  },
   // Activities with a few workouts, scrolled to Export workouts as CSV (Dec 3), then the toast after tapping it (export mocked)
   async export(view){
     const A = [{id: "a1", source: "strava", date: add(today, -1), start_local: add(today, -1) + "T06:40:00", type: "run", name: "Easy run", mi: 4.12, minutes: 38, avg_hr: 142},

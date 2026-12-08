@@ -1,5 +1,5 @@
 // Light mode (Matthew, Dec 5: "fix ... light mode"; "there will be option for system, dark, and light mode right?").
-// The light look is worked out from the dark one the first time Light is on (#lightgen in index.html). This opens the main screens in
+// The light look is worked out from the dark one when the app loads (#lightgen in index.html). This opens the main screens in
 // Light with a fake member (no live data) and fails when any visible text is hard to read on what's behind it (under 3:1),
 // when the page or the tab bar isn't light, or when Dark changes. Run: node tests/light_mode.mjs  (serves this folder itself)
 import {chromium} from "playwright";

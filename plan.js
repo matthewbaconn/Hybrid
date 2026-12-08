@@ -135,8 +135,6 @@ function workoutFor(goal, phase, i, P){
 function buildPlan(p, today){
   today = today || isoLocal(new Date());
   p = cleanTimes(p);
-  // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
-  if (p && p.longDay == null && Array.isArray(p.days) && p.days.length) p = {...p, longDay: p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : Math.max(...p.days)};
   if (isMulti(p.goal)) return applyVenues(applyStart(applyPause(applySwaps(applyCustom(frTidy(buildMulti(p, today)))))));
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
@@ -1671,7 +1669,7 @@ function frReasons(plan, wi){
       let t;
       if (!legs && nl) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s " + frName(nl).toLowerCase() + ".";
       else if (!legs && nh) t = "no heavy legs before " + DAYF[dow(nx.date)] + "'s " + frName(nh).toLowerCase() + ".";
-      else if (!legs) t = "upper body only, so your legs stay fresh for " + (all.some(z => z.sessions.some(s => s.mi > 0 && !["bike", "walk"].includes(s.type))) ? "running." : "your next workout.");
+      else if (!legs) t = "upper body only, so your legs stay fresh for running.";
       else if (toLong >= 2) t = FR_NUM[toLong] + " days before " + DAYF[dow(day(i + toLong).date)] + "'s " + frName(day(i + toLong).sessions.find(isLong)).toLowerCase() + ", so your legs recover in time.";
       else if (has(i - 1, isLong)) t = "the day after your " + frName(day(i - 1).sessions.find(isLong)).toLowerCase() + ", so your legs get the most time before the next one.";
       else t = has(i - 1, FR_LEGS) || has(i + 1, FR_LEGS) ? "your leg days sit close together this week." : "kept away from your longest session, so your legs recover in time.";
