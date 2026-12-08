@@ -8,7 +8,7 @@ main (app version 149: index.html, plan.js, api/worker.js, home/, hq/). Update i
 ships or goes away. Vesper's daily feature scout (vesper-relay `vesper/featurescout.py`) and the product lead's gap
 scan read this file and the scout-have block at the bottom, and never pitch what's listed.
 
-**In short: 110 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+**In short: 112 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
 ## 1. Sign-up and setup
@@ -36,6 +36,8 @@ first workout (below).
 - The start day is also asked on the first screen of the new first run (above).
 - Pick your start day on the last step: Today, Tomorrow, Next Monday or Jan 1 (Jan 1 shows from mid-November). Days before it stay empty, Today shows "Your plan starts <date>" with what's first, and morning, bedtime and weekly pushes wait until then. `?start=jan1` or `?src=start-jan` pre-picks Jan 1. Change it in Settings > Race, training days and lifting.
 - Building your plan screen, then "Your plan is saved. Day 1 is on Today."
+- Setup guide after the plan (Dec 7): three full-screen steps, one tap each, all skippable, with progress dots and slide transitions. 1 Connect your gear (Garmin, Strava for COROS and Zwift, Apple Health; Oura and WHOOP for recovery; Wahoo, Polar and Suunto shown as coming soon), the existing connect flows, each marked Connected when done; a connect that leaves for Strava or Garmin comes back to the same screen. 2 When do you start (Today, Tomorrow, Jan 1, each showing what's first that day; shifts the plan like the start-day picker). 3 Your first workout: name, goal, a week preview and the session with one button (Start opens the phone coach for a run, Mark done for anything else, Add to calendar for a later start; on a rest day the next workout moves up to today). Opens on its own after a first plan, mid-flow (resumes where they stopped, any phone), and once for members who joined in the last 14 days without a workout; never after it is finished or closed. `?src=meta_day1` sign-ups land on screen 3. Settings > Setup guide opens it any time. Progress in settings.onb; `onboarding_step` events (POST /api/onboarding). Haptics on iPhone.
+- Day 1 done (Dec 7): the first workout ever (Mark done, I did it, or the phone coach) shows a short "Day 1 done." screen with what's next.
 - First-plan reminder sheet ("Day 1 is today" with Start Day 1 now, or "Want a reminder?"), with the iPhone Add to Home Screen guide.
 - Day-1 card on Today with Start Day 1 now, See the workout, I did it, Link your watch.
 - First-workout card on rest days (See it in your plan, Link your watch).
@@ -109,6 +111,7 @@ first workout (below).
 - Manual entry and barcode scan (Open Food Facts).
 - Meal prep and grocery list: 2 AI preps a week sized to your targets, for your eating style.
 - More menu shortcuts (Dec 4): Food log and calorie targets (the Fuel screen), Meal prep and grocery list, and the HYROX calculator (opens milesetapp.com/hyrox-pace-calculator in a new tab). None of them is part of the first run.
+- Food tab (Dec 6, `food` in the bottom bar): one place for everything food. A 7-day strip (tap a day to see its meals, each bar is how much of that day's target was eaten), calories left as a ring with protein, carbs and fat bars, what training adds to that day's target ("Long run day · +480 cal", from the plan's planned burn until a workout is logged), the day's meals by Breakfast, Lunch, Dinner and Snacks with remove, one Add food button (a sheet with photo, describe, scan a barcode, recent foods, or type the numbers; photo and describe are hidden when the AI coach is off), a 7-day average of calories and protein against the targets, and Plan ahead rows to Meal prep, Grocery list and Race fueling. It reads the same food log, targets and plan as the Fuel screen and adds no AI calls, endpoints or data. The bar is Plan, Food, Today (dead centre), Progress, Activities; More is the ••• button next to the settings gear in the header (bare icons, a dot under it while More is open).
 - Race fueling and hydration plan (carbs, fluid and sodium per hour, gels and bottles).
 - Sweat test.
 - Weigh-ins with a 7-day average, body weight chart, calories over the last 7 days, 14-day calorie check.
