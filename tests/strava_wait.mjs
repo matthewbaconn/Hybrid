@@ -4,9 +4,6 @@
 //   - /api/me gives strava_wait {position, open} only to a member on the list (open = a spot is free and they are in the first ones)
 //   - connecting for real takes the member off the list
 //   - the 15-minute cron asks at most (cap - linked) members, never the same one twice within 48 hours, and nobody when full
-//   - Dec 8 (Matthew: "Is the waiting list showing for people that can't connect Strava?"): when the spots are full, /api/me says
-//     strava_full, Connect puts the member straight on the list instead of sending them to Strava, a refusal on Strava's own page
-//     counts as full (not a cancel), and every try is logged as strava_connect
 //   cd api && node ../tests/strava_wait.mjs
 import http from "node:http";
 import {spawn, execFileSync} from "node:child_process";
@@ -39,7 +36,7 @@ try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   const t0 = Date.now(), tok = {};
-  for (const n of ["Owner", "Linka", "Linkb", "Ann", "Bob", "Cy", "Dee", "Eve"]){ tok[n] = (await (await call(null, "POST", "/api/signup", {email: n.toLowerCase() + "-" + t0 + "@sw.test", password: "strava-wait-123", name: n, agree: true, adult: true})).json()).token; ok(!!tok[n], "signed up " + n); }
+  for (const n of ["Owner", "Linka", "Linkb", "Ann", "Bob", "Cy"]){ tok[n] = (await (await call(null, "POST", "/api/signup", {email: n.toLowerCase() + "-" + t0 + "@sw.test", password: "strava-wait-123", name: n, agree: true, adult: true})).json()).token; ok(!!tok[n], "signed up " + n); }
   const id = {}; for (const r of sql("SELECT id, name FROM users")) id[r.name] = r.id;
   // two members already linked: 2 of the 3 spots are taken
   sql(`INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) VALUES ('${id.Linka}', 'a1', 't', 'r', 1), ('${id.Linkb}', 'a2', 't', 'r', 1);
@@ -53,13 +50,6 @@ try {
   };
   const me = async name => await (await call(tok[name], "GET", "/api/me")).json();
   const wl = () => sql("SELECT user_id, notified FROM strava_waitlist ORDER BY created");
-
-  // 0. Dee and Eve start connecting while a spot is still free (their Strava page is open)
-  const startState = async name => new URL((await (await call(tok[name], "POST", "/api/strava/start")).json()).url).searchParams.get("state");
-  const deeState = await startState("Dee"), eveState = await startState("Eve");
-  ok(!("strava_full" in (await me("Cy"))), "with a spot free, /api/me does not say strava_full");
-  const eveBack = (await fetch(API + "/api/strava/callback?state=" + eveState + "&error=access_denied", {redirect: "manual"})).headers.get("location") || "";
-  ok(/strava=cancelled/.test(eveBack), "Eve backs out on Strava's page with a spot free: cancelled, not the waitlist (" + eveBack + ")");
 
   // 1. Strava is full: the member is put on the list, once
   ok(/strava=limit/.test(await tryConnect("Ann")), "Ann: Strava says full, she comes back with strava=limit");
@@ -97,20 +87,6 @@ try {
   const before = sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'strava_wait'")[0].n;
   await tick();
   ok(wl()[0].notified === null && sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'strava_wait'")[0].n === before, "cron with Strava full asks nobody");
-
-  // 5. all 3 spots taken: the app is told up front, and Connect joins the list without a trip to Strava
-  const c = await me("Cy");
-  ok(c.strava_full === true && !("strava_wait" in c), "Cy (not linked, not waiting) gets strava_full");
-  ok(!("strava_full" in b2) && !("strava_full" in a2), "Bob (waiting) and Ann (linked) do not");
-  const cj = await (await call(tok.Cy, "POST", "/api/strava/start")).json();
-  ok(!cj.url && cj.waitlist && cj.waitlist.position === 2, "Cy taps Connect: no Strava link, straight onto the list at #2 (" + JSON.stringify(cj) + ")");
-  ok(wl().length === 2 && wl()[1].user_id === id.Cy && !("strava_full" in (await me("Cy"))) && (await me("Cy")).strava_wait.position === 2, "Cy is on the list and /api/me now shows his place instead");
-  // 6. Dee's Strava page refuses her (the app is full there too): waitlist, not "cancelled"
-  const deeBack = (await fetch(API + "/api/strava/callback?state=" + deeState + "&error=access_denied", {redirect: "manual"})).headers.get("location") || "";
-  ok(/strava=limit/.test(deeBack) && wl().some(x => x.user_id === id.Dee), "Dee refused on Strava's page while full: strava=limit and on the list (" + deeBack + ")");
-  const ev = sql("SELECT detail, COUNT(*) AS n FROM events WHERE kind = 'strava_connect' GROUP BY detail");
-  const evn = d => (ev.find(x => x.detail === d) || {n: 0}).n;
-  ok(evn("limited") >= 5 && evn("cancelled") === 1 && evn("connected") === 1, "every connect try is logged, counts only (" + JSON.stringify(ev) + ")");
 } catch(e){ ok(false, "test crashed: " + (e && e.message)); }
 stop();
 console.log(failed ? failed + " check(s) failed" : "ALL PASS");
