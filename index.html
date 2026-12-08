@@ -22,7 +22,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1290x2796.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1179x2556.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1206x2622.png">
@@ -36,7 +36,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-750x1334.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1242x2208.png">
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-640x1136.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.ico?v=2" sizes="48x48"><link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the font file no longer holds up the first paint (Nov 18: white screen on open with a slow connection) -->
@@ -2171,7 +2171,9 @@ try { const sp = new URLSearchParams(location.search), rh = (() => { try { retur
    for automated browsers; tests turn it on with localStorage "ms-px-test" = "1" (tests/meta_pixel.mjs). */
 const PX_ID = "2638138973279384";
 const px = (() => {
-  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/, DONE = "ms-px-cr", fired = new Set();
+  // link tags only. Dec 7 fix: Meta adds its own tags to every ad click (utm_id beside the usual utm_ tags, campaign_id,
+  // adset_id, ad_id, placement, site_source_name; Instagram's igsh/brid). Before, any of them cost the PageView.
+  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term|id)|campaign_id|adset_id|ad_id|placement|site_source_name|igsh|igshid|brid|mibextid)$/, DONE = "ms-px-cr", fired = new Set();
   let loaded = false;
   // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
   // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
