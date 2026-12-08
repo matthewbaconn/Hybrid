@@ -2251,6 +2251,14 @@ html[data-theme="light"] .askbar .go{background:#BE383E;color:#fff}
 html[data-theme="light"],html[data-theme="light"] .tdy{--d-surf2:#EEEEF1}
 html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
 html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
+/* treadmill (Dec 8): the Outside / Treadmill switch spans the card's width so the two line up, with no loose gap between them */
+.sess .venue{margin:14px 0 4px}.sess .venue .seg{display:flex;width:100%}.sess .venue .seg button{flex:1;min-height:40px}.sess .venue .belt{margin-top:8px}
+/* secondary actions (Dec 8, Matthew: "give those a slight color ... around the whole app"): Move, Change workout and the other text
+   buttons are a soft red, set apart from body text without shouting like the solid red buttons */
+:root{--act:#E8858A}html[data-theme="light"]{--act:#A8464D}
+.linkbtn:not(.inl),.tdy .linkbtn:not(.inl),.card .linkbtn:not(.inl),.tdy .ds > .card .linkbtn,.tdy .srcq > .linkbtn,.rc-links .linkbtn,.pc .ph .linkbtn,.card-h .linkbtn.r,.view .linkbtn:not(.inl),.day-h .mvb,.tdy .dact,.exsw,.mvtoday{color:var(--act)!important}   /* !important: the light theme paints its own twins of older greys and reds, later in the page */
+.linkbtn .ic{color:inherit}
+.welcome .linkbtn{color:var(--muted)!important}.tdy .hfirst .linkbtn{color:#fff!important}
 </style>
 </head>
 <body>
@@ -4773,7 +4781,7 @@ function tmCard(s){
   const rows = tmRows(s);
   return '<div class="belt"><ol class="belt-l"><li class="belt-hd" aria-hidden="true"><span>Step</span><b>' + uSU() + '</b><em>Incline</em></li>' +
     rows.map(r => '<li><span>' + escU(r.t) + '</span><b>' + (r.speed || '–') + '</b><em' + (r.inc > 1 ? ' class="up"' : '') + '>' + r.inc + '%</em></li>').join("") + '</ol>' +
-    '<p class="belt-n">1% incline makes up for no wind.' + (garmin.connected ? ' Your watch gets one workout, labeled Treadmill.' : '') + '</p></div>';
+    '<p class="belt-n">1% incline makes up for no wind.' + (garmin.connected ? ' Your watch gets the same steps with these speeds, labeled Treadmill.' : '') + '</p></div>';
 }
 /* A session of the member's own sport (CrossFit, Orangetheory, Pilates…; HP.ownSport): the class is theirs, so the app doesn't call it a
    Circuit, doesn't promise it's easy and doesn't offer the voice coach (it has no steps to call). Dec 6 journey sweep. */

@@ -85,7 +85,7 @@ first workout (below).
 - Change goal, rebuild from this week, logs kept.
 
 ## 4. Workouts (running and strength)
-- Today's session screen with Outside or Treadmill (Dec 8: a card with each step's belt speed and incline, km/h for metric, hill sprints at 6%), heat note, race splits and race fueling on race day.
+- Today's session screen with Outside or Treadmill (Dec 8: a card with each step's belt speed and incline, km/h for metric, hill sprints at 6%; the Garmin workout's steps carry the same belt speed and incline), heat note, race splits and race fueling on race day.
 - Start with my phone: a voice coach that calls each step, counts down, vibrates, tracks GPS distance, keeps the screen awake; finishing (half the planned time or more) saves the workout, checks off the session and opens the how-did-it-feel sheet by itself; finishing earlier opens a pre-filled log.
 - Strength sessions with a Swap per exercise, log weights and reps, suggested next weight and reps.
 - My workouts: build up to 30 custom workouts, log them, see progress per exercise.

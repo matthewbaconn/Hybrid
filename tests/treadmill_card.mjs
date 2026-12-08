@@ -8,7 +8,7 @@
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-await import(path.join(root, "plan.js")); const HP = globalThis.HP;
+await import(path.join(root, "units.js")); await import(path.join(root, "plan.js")); const HP = globalThis.HP;
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8098);
@@ -29,6 +29,13 @@ function member(){
   throw new Error("no member with a workout today");
 }
 const {prof, pl, s} = member();
+// the watch: treadmill steps carry the belt speed and incline in their notes; outside runs are sent exactly as before
+{ const notes = w => { const o = []; const walk = st => { if (st.description) o.push(st.description); (st.steps || []).forEach(walk); }; w.segments[0].steps.forEach(walk); return o; };
+  const wt = HP.garminWorkout(pl, s, {}, false, today, "imperial"), wm = HP.garminWorkout(pl, s, {}, false, today, "metric"), wo = HP.garminWorkout(pl, {...s, venue: "outside"}, {}, false, today, "imperial");
+  t(/^Treadmill · /.test(wt.workoutName) && notes(wt).filter(n => / · belt [\d.–]+ mph, \d%$/.test(n)).length >= s.steps.filter(st => st[2]).length, "watch: treadmill steps say the belt speed and incline (" + notes(wt)[0] + ")");
+  t(notes(wm).some(n => /belt [\d.–]+ km\/h, 1%/.test(n)), "watch: metric members get km/h");
+  t(!/^Treadmill/.test(wo.workoutName) && notes(wo).every(n => !/belt/.test(n)), "watch: an outside run has no belt notes");
+}
 const want = s.steps.map(st => st[2] && !Array.isArray(pl.P[st[2]]) && pl.P[st[2]] != null ? String(HP.mph(pl.P[st[2]] + (st[3] || 0))) : null);
 
 for (const theme of ["dark", "light"]) for (const units of theme === "dark" ? ["us", "metric"] : ["us"]){
