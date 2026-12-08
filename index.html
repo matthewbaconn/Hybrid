@@ -2256,6 +2256,8 @@ html[data-theme="light"] .askbar .go{background:#BE383E;color:#fff}
 html[data-theme="light"],html[data-theme="light"] .tdy{--d-surf2:#EEEEF1}
 html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
 html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
+/* the sliding 7-day row (Dec 8) */
+.strip-vp{margin-inline:-8px;overflow:hidden}.strip-vp .strip{margin-inline:0;flex:0 0 100%}.strip-track{display:flex;will-change:transform}
 </style>
 </head>
 <body>
@@ -5142,11 +5144,15 @@ function startsCard(first){
     '<p class="sub">You\'re all set. Nothing counts as missed before then.' + (d1 ? ' First up' + (d1.date === day1 ? '' : ' on ' + DAYF[dow(d1.date)]) + ': <b>' + escU(d1.x.sessions.map(s => s.title).join(" + ")) + '</b>.' : '') + '</p>' +
     '<div class="row"><button class="btn" type="button" data-act="fwsee" data-date="' + day1 + '">' + ic("cal") + 'See week 1</button><button class="linkbtn" type="button" data-act="edit">Change start day</button></div></section>';
 }
+/* the 7-day row: last, this and next week side by side, so a swipe slides the row itself (Dec 8: "smooth, slide through the 7 day periods") */
+function stripHtml(w){ return '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>'; }
+function stripTrack(wi){ const ix = [wi - 1, wi, wi + 1].filter(i => i >= 0 && i < plan.weeks.length);
+  return '<div class="strip-vp"><div class="strip-track" data-at="' + ix.indexOf(wi) + '" style="transform:translateX(' + (-100 * ix.indexOf(wi)) + '%)">' + ix.map(i => stripHtml(plan.weeks[i])).join("") + '</div></div>'; }
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
   let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
-    '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>' +
+    stripTrack(wi) +
     (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>'
       // a ride or swim plan has no running (Dec 7): its third number is the week's longest ride, or its swim yards
       : plan.multi === "bike" ? '<div><span>Long ride</span><b>' + ((lr => lr ? durTxt(lr) : '–')(Math.max(0, ...w.days.flatMap(d => d.sessions.filter(x => x.type === "bike").map(x => x.min || 0))))) + '</b></div>'
@@ -6698,7 +6704,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "207";
+const APP_VERSION = "211";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7747,10 +7753,37 @@ function setTab_(t, scroll, bar){
   if (!keep && !reduceMotion && !navDir){ const v = app.querySelector(".view"); if (v){ v.classList.add("stagger"); setTimeout(() => v.classList.remove("stagger"), 700); } }   // cards ease in one after another (Nov 18: "smoother")
   if (toPlan && plan && !scroll){ const el = document.getElementById("d-" + TODAY); if (el && el.getBoundingClientRect().top > innerHeight * .6) requestAnimationFrame(() => el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"})); }
 }
-{ let sx = null, sy = 0;   // swipe the week card (Nov 18: "swipe between weeks")
-  document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".weekhead-card"); sx = c && e.touches.length === 1 ? e.touches[0].clientX : null; sy = sx == null ? 0 : e.touches[0].clientY; }, {passive: true});
-  document.addEventListener("touchend", e => { if (sx == null || tab !== "plan" || scr) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
-    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6){ const b = document.querySelector('.weekhead [data-act="wk"][data-dir="' + (dx < 0 ? 1 : -1) + '"]'); if (b && !b.disabled) b.click(); } }, {passive: true}); }
+/* swipe the week (Nov 18 "swipe between weeks"; Dec 8: the 7-day row follows the finger and glides to the next week) */
+const WK_MS = 260, WK_EASE = "cubic-bezier(.2,.8,.2,1)";
+let wkBusy = false, wkNoClick = 0;
+function wkTrack(){ return document.querySelector(".weekhead-card .strip-track"); }
+function wkCommit(dir){
+  const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)); wkSel = Math.max(0, Math.min(plan.weeks.length - 1, cur + dir));
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+  if (!reduceMotion) document.querySelectorAll(".weekhead .mid > span,.weekhead-card .wkstats,.view .days").forEach(el => el.animate([{opacity: 0}, {opacity: 1}], {duration: 180, easing: "ease-out"}));
+}
+function wkSlide(dir, dx){   // glide the row from dx px to the neighbouring week, then show that week
+  const t = wkTrack(), at = t ? +t.dataset.at : 0, n = t ? t.children.length : 0;
+  if (!t || wkBusy || at + dir < 0 || at + dir >= n){ if (t) wkBack(dx); return; }
+  if (reduceMotion){ wkCommit(dir); return; }
+  wkBusy = true; const W = t.parentNode.clientWidth;
+  const go = t.animate([{transform: "translateX(" + (-at * W + dx) + "px)"}, {transform: "translateX(" + (-(at + dir) * W) + "px)"}], {duration: WK_MS, easing: WK_EASE, fill: "forwards"});
+  go.onfinish = () => { wkBusy = false; wkCommit(dir); };
+}
+function wkBack(dx){ const t = wkTrack(); if (!t || !dx) return; const at = +t.dataset.at, W = t.parentNode.clientWidth;
+  t.style.transform = "translateX(" + (-at * W + dx) + "px)"; t.animate([{transform: t.style.transform}, {transform: "translateX(" + (-at * W) + "px)"}], {duration: 220, easing: WK_EASE}); t.style.transform = "translateX(" + (-100 * at) + "%)"; }
+{ let sx = null, sy = 0, st = 0, lock = null, dx = 0, t = null;
+  document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".weekhead-card"); t = c && !wkBusy && e.touches.length === 1 && tab === "plan" && !scr ? wkTrack() : null;
+    lock = null; dx = 0; sx = t ? e.touches[0].clientX : null; sy = t ? e.touches[0].clientY : 0; st = performance.now(); }, {passive: true});
+  document.addEventListener("touchmove", e => { if (sx == null) return; const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
+    if (!lock){ if (Math.abs(x) < 8 && Math.abs(y) < 8) return; lock = Math.abs(x) > Math.abs(y) ? "x" : "y"; if (lock === "y"){ sx = null; return; } sx += x > 0 ? 8 : -8; }
+    e.preventDefault(); const at = +t.dataset.at, n = t.children.length, W = t.parentNode.clientWidth; dx = e.touches[0].clientX - sx;
+    if ((dx > 0 && at === 0) || (dx < 0 && at === n - 1)) dx *= .3;   // nothing further: give a little
+    t.style.transform = "translateX(" + (-at * W + dx) + "px)"; }, {passive: false});
+  const end = () => { if (sx == null) return; sx = null; if (lock !== "x") return; wkNoClick = performance.now();
+    const W = t.parentNode.clientWidth, v = Math.abs(dx) / Math.max(1, performance.now() - st), dir = dx < 0 ? 1 : -1;
+    if (Math.abs(dx) > W * .33 || (v > .45 && Math.abs(dx) > 30)) wkSlide(dir, dx); else wkBack(dx); };
+  document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
 
 document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.getAttribute && ev.target.getAttribute("role") === "button" && ev.target.dataset.act){ ev.preventDefault(); ev.target.click(); } });
 document.addEventListener("click", ev => {
@@ -8110,10 +8143,10 @@ document.addEventListener("click", ev => {
   if (act === "hlsetup"){ go("set-health"); return; }
   if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
-  if (act === "wk"){ const cur = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)); wkSel = Math.max(0, Math.min(plan.weeks.length - 1, cur + +a.dataset.dir)); render(); return; }
+  if (act === "wk"){ wkSlide(+a.dataset.dir, 0); return; }
   if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }
   if (act === "fwsee"){ const d = a.dataset.date, wi = weekOf(d); wkSel = wi >= 0 ? wi : null; setTab("plan", true); setTimeout(() => { const el = document.getElementById("d-" + d); if (el) el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"}); }, 450); return; }
-  if (act === "goday"){ const el = document.getElementById("d-" + a.dataset.date); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); return; }
+  if (act === "goday"){ if (performance.now() - wkNoClick < 400) return; const el = document.getElementById("d-" + a.dataset.date); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); return; }
   if (act === "fadd"){
     captureFood();
     if (!fs.text.trim() && !fs.photo){ fs.err = "Type what you ate or add a photo."; render(); return; }

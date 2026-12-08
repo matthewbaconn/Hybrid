@@ -68,7 +68,7 @@ first workout (below).
 - After a synced workout, the Edit workout sheet opens once; What's new; notification ask.
 
 ## 3. Plans and how they adapt
-- Week card with phase, dates, swipe between weeks, 7-day strip and weekly stats.
+- Week card with phase, dates, 7-day strip that slides with your finger between weeks (springs back on a short drag; arrows glide it too) and weekly stats.
 - Day cards with steps, pace, heart-rate zone or feel targets, fuel tips, the reason for the session, Move, Change workout, lift swaps, log weights and reps, Mark as done, and how it went.
 - Base, build, peak and taper phases, an easier week every 4th, capped long runs, tapers by distance, gentler first weeks, walk-run intervals for beginners.
 - Lifting 0 to 4 days a week with full, lower, upper, durability and size splits; upper body the day before the long run.
