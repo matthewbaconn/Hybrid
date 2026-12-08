@@ -262,7 +262,11 @@ function vPixel(){ const P = M.hs && M.hs.meta_pixel;
   if (link) h += `<a class="btn small gap" href="${esc(link)}" target="_blank" rel="noopener">Open in Events Manager</a>`;
   return h + `</section>`; }
 
-function blockers(){ const parts = [], f = M.fails, needs = M.m.needs.length, heldFail = M.gate.filter(it => it.kind === "pr" && S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
+function blockers(){ const parts = [], f = M.fails;
+  // Dec 7: with the Approvals tab on, only changes ON that list wait for him; a held change he already approved is status
+  const W = apvLive() ? new Set(apWaiting().map(i => i.kind + ":" + i.n)) : null;
+  const held = M.gate.filter(it => it.kind === "pr" && (!W || W.has("ship:" + it.n) || W.has("golive:" + it.n)));
+  const needs = held.length, heldFail = held.filter(it => S.checks[it.pr.sha] && S.checks[it.pr.sha].bad).length;
   if (f.length) parts.push("the " + f.slice(0, 2).map(r => "“" + words(r.name) + "”").join(" and ") + " check" + (f.length > 1 ? "s" : "") + " failed on the live app");
   if (heldFail) parts.push(heldFail + " change" + (heldFail > 1 ? "s" : "") + " waiting for you " + (heldFail > 1 ? "have" : "has") + " failing checks");
   if (M.ps.paused) parts.push("paid work is paused by the spend cap");
@@ -388,7 +392,24 @@ function vOffice(){ const K = officeDesks().sort((a, b) => (RANK[a.st] - RANK[b.
     ${room("front", "Front office", "")}${room("team", "Workers", "Vesper's scheduled workers. Paused ones are turned off on purpose.")}${room("devices", "Computers", "")}</section>`; }
 
 // Dec 1 redesign: the home page (hq/home.js) leads, and everything the overview showed before stays below it as "The details"
-function homeCtx(){ const L = apList(); return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, gate: M.gate || [],
+/** Dec 7: the Ship gate box on Home. App changes Matthew already approved (Approvals says approved, or the gate's queue holds a
+    NEEDS MATTHEW change he approved) that aren't live yet, each with where it stands. Status only: none of these is an ask, so none
+    is ever counted in Needs you. A merged change is live and drops off; a closed one was sent back and says so. */
+function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.queue || [], O = S.order || [], nextRun = M.m.nextRun;
+  const add = (n, title, fail) => { n = +n; if (!n || seen.has(n)) return; seen.add(n); const p = O.find(x => x.n === n);
+    if (p && p.m) return;                                                            // merged: it's live
+    if (L && L.items.some(i => i.st === "waiting" && (i.id === "ship:" + n || i.id === "golive:" + n))) return;   // still his to approve: Needs you has it
+    const k = Q.findIndex(x => x.n === n), c = p && p.sha ? S.checks[p.sha] : null; if (p && p.open && !c) HQ.loadChecks(p);
+    const st = fail ? ["Approved, but it didn't go through: " + plain(fail), "bad"] : p && !p.open ? ["Sent back, not live: the gate closed it", "bad"]
+      : c && c.bad ? ["Sent back by a failing check; re-testing after the fix", "warn"] : c && c.ok === null && c.runs.length ? ["Re-testing", "warn"]
+      : k === 0 ? ["Next to go live" + (nextRun ? ", " + HQ.when(nextRun) + " run" : ""), "ok"] : k > 0 ? ["Queued, " + (k + 1) + " in line", "ok"] : ["Approved, waiting for the ship gate", "ok"];
+    out.push({n, title: plain((p && p.t) || title || "") || "App change #" + n, state: st[0], h: st[1], go: "approvals"}); };
+  for (const i of (L && L.items) || []) if ((i.kind === "ship" || i.kind === "golive") && (i.st === "approved" || i.st === "failed")) add(i.n, i.title, i.st === "failed" ? i.note || "the change could not be merged" : "");
+  for (const p of Q) if (isHeldPr(p)) add(p.n, p.t, "");
+  return out; }
+const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.test(p.b || "");
+function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: A ? +A.waiting || 0 : 0,
+  apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [],
   social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
 // Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
 // list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.

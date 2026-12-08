@@ -81,16 +81,28 @@ const SUBTESTS = [
   ["security_hardening.mjs", "security hardening test failed", true, [8821], 65],
   // Dec 7: Garmin/Strava/device tokens encrypted at rest when TOKEN_KEY is set (connect, refresh, push check, disconnect).
   ["token_crypt.mjs", "token encryption test failed", true, [8823, 9923], 60],
+  // Dec 7 Apple Health rebuild: the Shortcut v2 sync and the Apple Watch via Strava path (own local API, fake Strava; the
+  // 100-member load test runs in the proof runs, not here, to keep this job short), and the Apple Health screen.
+  ["apple_v2.mjs", "Apple Health v2 server test failed", true, [8851, 9951], 90, {SKIP_LOAD: "1"}],
+  ["apple_health.mjs", "Apple Health screen test failed", false, [8199], 45],
+  // Dec 7: changing screens while the window resizes must not put an aborted-animation error in the console.
+  ["nav_transition.mjs", "screen-change animation test failed", false, [8197], 10],
+  // Dec 8: every member notification opens its own place in the app (links, the service worker's iOS hand-off, the app's routing).
+  ["notif_links.mjs", "notification links test failed", false, [8345], 30],
+  // Dec 8: swiping back from the left edge shows the screen you came from underneath, stays smooth, lands at your old scroll.
+  ["swipe_back.mjs", "swipe-back test failed", false, [8343], 30],
+  // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
+  ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
   // Sign in with Google (Dec 7): Google ID token checks and accounts on its own local API, then the log-in / sign-up
   // screens (password-manager fields, the Google button, both themes).
   ["google_signin.mjs", "Google sign-in server test failed", true, [8797, 8798, 8807, 9797, 9807], 60],
   ["signin_ui.mjs", "sign-in screen test failed", false, [8113], 30],
-].map(([file, error, inApi, ports, secs]) => ({file, error, inApi, ports, secs}));
+].map(([file, error, inApi, ports, secs, env]) => ({file, error, inApi, ports, secs, env}));
 const JOBS = Math.max(1, Number(process.env.WEBHOOKS_JOBS) || 4);
 const runSub = t => new Promise(resolve => {
   const out = [], t0 = Date.now();
   let settled = false; const finish = ok => { if (!settled){ settled = true; resolve({ok, out, secs: Math.round((Date.now() - t0) / 1000)}); } };
-  const child = spawn("node", ["--import", new URL("./fetch_fresh_conn.mjs", import.meta.url).href, new URL("./" + t.file, import.meta.url).pathname], {cwd: t.inApi ? new URL("../api/", import.meta.url).pathname : process.cwd(), stdio: ["ignore", "pipe", "pipe"]});
+  const child = spawn("node", ["--import", new URL("./fetch_fresh_conn.mjs", import.meta.url).href, new URL("./" + t.file, import.meta.url).pathname], {cwd: t.inApi ? new URL("../api/", import.meta.url).pathname : process.cwd(), env: {...process.env, ...(t.env || {})}, stdio: ["ignore", "pipe", "pipe"]});
   child.stdout.on("data", d => out.push(d)); child.stderr.on("data", d => out.push(d));
   child.on("error", e => { out.push(Buffer.from(String(e && e.message || e) + "\n")); finish(false); });
   // "close" waits for the output to be read in full; if something the test left running holds its output open, give up

@@ -30,7 +30,7 @@ const FAKE_GSI = `window.google = {accounts: {id: {
     b.innerHTML = '<svg width="18" height="18" viewBox="0 0 48 48" style="position:absolute;left:12px;top:11px"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.6c-.5 2.9-2.2 5.4-4.7 7.1l7.3 5.7c4.3-4 6.8-9.9 6.8-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>' + b.textContent;
     b.style.cssText = "position:relative;width:" + (o.width || 300) + "px;height:40px;border-radius:4px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font:500 14px Roboto,Arial,sans-serif"; b.onclick = () => window.__gsiInit.callback({credential: window.__cred || "header.payload.sig"}); el.appendChild(b); } }}};`;
 const b = await chromium.launch();
-async function open({google = true, theme = "dark", auth = () => ({status: 200, json: {token: "f".repeat(64), user: meJ.user}})} = {}){
+async function open({google = true, theme = "dark", cfgDelay = 0, auth = () => ({status: 200, json: {token: "f".repeat(64), user: meJ.user}})} = {}){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, deviceScaleFactor: SHOTS ? 2 : 1}), p = await ctx.newPage();
   const sent = [], gsiLoads = [];
   p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
@@ -40,7 +40,7 @@ async function open({google = true, theme = "dark", auth = () => ({status: 200, 
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()).pathname, m = r.request().method();
     let body = null; try { body = JSON.parse(r.request().postData() || "null"); } catch(e){}
     if (m !== "GET") sent.push({path: u, body});
-    if (u === "/api/auth/google/config") return r.fulfill({json: {client_id: google ? "test.apps.googleusercontent.com" : null}});
+    if (u === "/api/auth/google/config") return new Promise(ok => setTimeout(ok, cfgDelay)).then(() => r.fulfill({json: {client_id: google ? "test.apps.googleusercontent.com" : null}}));
     if (u === "/api/auth/google" || u === "/api/login" || u === "/api/signup"){ const a = auth(u, body); return r.fulfill({status: a.status, json: a.json}); }
     if (u === "/api/me") return r.fulfill({json: meJ});
     return r.fulfill({json: u === "/api/founding" ? {left: 80, max: 100, members: 20} : {}}); });
@@ -52,6 +52,15 @@ async function open({google = true, theme = "dark", auth = () => ({status: 200, 
 const toAuth = async (p, view) => { await p.evaluate(v => { const b = document.createElement("button"); b.dataset.act = v === "signup" ? "authsignup" : "authlogin"; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); }, view);
   await p.waitForSelector("#authform"); await p.waitForTimeout(400); };
 const attrs = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return e ? {ac: e.getAttribute("autocomplete"), name: e.name, type: e.type, inForm: !!e.closest("form#authform")} : null; }, sel);
+
+// 0. Dec 8: Google's on/off answer lands after the member started typing: the boxes keep what they typed, and the button appears
+{ const {p, ctx} = await open({cfgDelay: 2500});
+  await toAuth(p, "login");
+  await p.fill("#a-email", "fast@typer.test"); await p.fill("#a-pass", "typed-before-google");
+  await p.waitForSelector("#fake-g", {timeout: 8000}).catch(() => {});
+  const v = await p.evaluate(() => [document.querySelector("#a-email").value, document.querySelector("#a-pass").value, !!document.querySelector("#fake-g")]);
+  t(v[0] === "fast@typer.test" && v[1] === "typed-before-google" && v[2], "typing before Google's answer: email and password are kept and the Google button appears (" + JSON.stringify(v.map((x, i) => i === 1 ? !!x : x)) + ")");
+  await ctx.close(); }
 
 // 1. password managers + Google off
 { const {p, ctx, gsiLoads} = await open({google: false});
