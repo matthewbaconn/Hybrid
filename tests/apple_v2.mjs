@@ -33,6 +33,7 @@ const dayIn = (tz, back = 0) => { const t = new Intl.DateTimeFormat("en-CA", {ti
 const D = n => dayIn(TZ, n);                       // the member's local date n days ago
 const off = d => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: TZ, timeZoneName: "longOffset"}).formatToParts(new Date(d + "T12:00:00Z")).map(x => [x.type, x.value])); const m = (p.timeZoneName || "GMT-05:00").match(/([+-]\d{2}):?(\d{2})/); return m ? m[1] + ":" + m[2] : "-05:00"; };
 const at = (d, hm) => d + "T" + hm + ":00" + off(d);
+// workouts sit at 6 am: the server skips anything more than 14 hours ahead, so a 5 pm "today" was skipped between midnight and 3 am (Dec 8)
 const fixture = name => readFileSync(join(HERE, "fixtures/apple", name), "utf8");
 
 // ---------- 1. pure checks: dates, time zones and DST (no server) ----------
@@ -262,7 +263,7 @@ try {
       let t = Date.parse(at(prev, "22:40")); const stages = ["Core", "Deep", "Core", "REM", "Awake", "Core", "Deep", "REM", "Core", "REM", "Awake", "Core"];
       for (const v of stages){ const len = (v === "Awake" ? 6 : 38) * 60e3; st.push({start: new Date(t).toISOString().replace(".000Z", "Z"), end: new Date(t + len).toISOString().replace(".000Z", "Z"), value: v, source: "Apple Watch"}); t += len; }
       for (let i = 0; i < 8; i++) hrv.push({date: at(d, "0" + i + ":15"), value: (45 + (n + i) % 25) + " ms"});
-      return {sleep: st, hrv, rhr: [{date: at(d, "08:00"), value: (50 + n % 7) + " count/min"}], workouts: n % 2 ? [] : [{start: at(d, "17:00"), duration: "40 min", type: "Running", distance: "4 mi"}]}; };
+      return {sleep: st, hrv, rhr: [{date: at(d, "08:00"), value: (50 + n % 7) + " count/min"}], workouts: n % 2 ? [] : [{start: at(d, "06:00"), duration: "40 min", type: "Running", distance: "4 mi"}]}; };
     const expH = n => { const st = full(n).sleep.filter(x => x.value !== "Awake"); return Math.round(st.reduce((a, x) => a + Date.parse(x.end) - Date.parse(x.start), 0) / 36e5 * 100) / 100; };
     const chunks = [[0, 29], [30, 59], [60, 89]], times = [];
     let key = null, size = 0, allOk = true;
@@ -306,7 +307,7 @@ try {
   // ---------- 12. soak: 14 simulated days, 3 missed runs ----------
   {
     const [m] = members(1, {key: true}), DAYS = 14, MISSED = new Set([10, 6, 5]);   // days ago when the Shortcut didn't run
-    const wk = n => n % 2 ? [] : [{start: at(D(n), "17:00"), duration: (30 + n) + " min", type: n % 4 ? "Running" : "Cycling", distance: (3 + n / 10) + " mi", energy: (300 + n) + " kcal"}];
+    const wk = n => n % 2 ? [] : [{start: at(D(n), "06:00"), duration: (30 + n) + " min", type: n % 4 ? "Running" : "Cycling", distance: (3 + n / 10) + " mi", energy: (300 + n) + " kcal"}];
     let runs = 0, statuses = [], limited = 0;
     for (let k = DAYS - 1; k >= 0; k--){
       if (MISSED.has(k)) continue;

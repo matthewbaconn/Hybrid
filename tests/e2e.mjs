@@ -469,7 +469,16 @@ await check("Readiness card: ring, plain sentence, 3 numbers vs normal, small", 
     await page.setViewportSize(vp);
     if (Math.abs(fit.bh - fit.vh) > 2 || fit.fb > fit.vh) throw new Error("the coach sheet does not fit the visible area: " + JSON.stringify(fit));
     await page.click('.sheet.asks [data-act="askclose"]');
-    return h + "px tall · sheet fits a " + fit.vh + "px visible area";
+    // Dec 7 (Matthew): tapping Sleep, HRV or Resting HR opens Recovery on that number's chart, in view
+    for (const [k, name] of [["hrv", "HRV"], ["rhr", "Resting HR"], ["sleep", "Sleep"]]){
+      await tab("today"); await page.waitForSelector('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForTimeout(400);
+      await page.click('.rcard [data-act="rstat"][data-k="' + k + '"]'); await page.waitForSelector(".rtrend");
+      const r = await page.evaluate(k => { const b = document.querySelector('.rtrend [data-act="recm"][aria-pressed="true"]'), c = document.querySelector(".rtrend").getBoundingClientRect();
+        return {k: b && b.dataset.k, top: Math.round(c.top), vh: innerHeight}; }, k);
+      if (r.k !== k || r.top < 0 || r.top > r.vh * 0.5) throw new Error("tapping " + name + " should open its chart in view: " + JSON.stringify(r));
+    }
+    await tab("today");
+    return h + "px tall · sheet fits a " + fit.vh + "px visible area · Sleep, HRV, Resting HR open their charts";
   } finally { await page.unroute("**/api/me", me); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); }
 });
 await check("AI coach consent: a Garmin member is asked once; yes turns the coach on, the Settings switch turns it off", async () => {

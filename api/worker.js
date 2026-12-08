@@ -14,6 +14,7 @@ import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" p
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS } from "./apple_health.mjs";
+import { trainedIn, trainedEver, trained7d, trainedCounts } from "./trained.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 const HP = globalThis.HP;
 const HU = globalThis.HU;   // units (Dec 7): stored numbers stay imperial; HU writes them in the member's units
@@ -326,6 +327,13 @@ async function site(req, host, env, ctx){
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
+// Post-plan onboarding (Dec 7): screens gear (connect your gear), start (when do you start), first (your first workout),
+// then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+const ONB_SCREENS = ["gear", "start", "first"];
+const ONB_ACTS = {gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
+  first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
+const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
+const ONB_VIA = ["auto", "settings", "meta_day1"];
 const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite"];   // invite-<surface> (Dec 5): member invite links
 function guestSrc(v){
   const t = String(v || "").toLowerCase(); if (!t) return "none";
@@ -1485,13 +1493,14 @@ async function funnelCounts(env){
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) > " + D0 + "))";
-  const S = "(" + P + " AND NOT EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))";
+  const S = "(" + P + " AND NOT " + trainedEver("u") + ")";
   const f = await env.DB.prepare(
     "SELECT COUNT(*) AS signed_up, SUM(" + P + ") AS plan, " +
     "SUM(" + P + " AND EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id)) AS checked_off, " +
     // A synced workout counts only if it happened on or after the sign-up day (a Strava/Garmin history import of
     // older runs is not training WITH Mileset; Matthew, Nov 18: "accurate measurements of actual member behavior").
-    "SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+    // Dec 7: the ONE definition of "trained" lives in api/trained.mjs (docs/metrics.md): check-off, lift log or synced/logged workout.
+    "SUM(" + P + " AND " + trainedEver("u") + ") AS trained, " +
     // Stuck between plan and first workout (Nov 25): plan holders who never trained, split by what could reach them.
     // stuck_back also counts last_seen (any app open), since a member who stays logged in never makes a new session.
     "SUM(" + S + ") AS stuck, " +
@@ -1506,9 +1515,8 @@ async function funnelCounts(env){
     // Activation (docs/STRATEGY.md #4): plan holders who joined 3+ days ago, and how many of them trained (check-off
     // OR synced/logged workout) within their first 3 days.
     "SUM(" + P + " AND u.created <= ?3) AS act72_eligible, " +
-    "SUM(" + P + " AND u.created <= ?3 AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) BETWEEN " + D0 + " AND date(u.created, '+3 days')) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date BETWEEN " + D0 + " AND date(u.created, '+3 days')))) AS act72, " +
-    "SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= ?2) OR EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= ?2))) AS trained_7d, " +
+    "SUM(" + P + " AND u.created <= ?3 AND " + trainedIn(D0, "date(u.created, '+4 days')", "u") + ") AS act72, " +
+    "SUM(" + P + " AND " + trained7d("?2", "u") + ") AS trained_7d, " +
     "SUM(u.created <= ?1) AS d7_eligible, SUM(u.created <= ?1 AND (" +
     "EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " +
@@ -1543,9 +1551,9 @@ async function sourceCounts(env){
   const IN7 = c => c + " >= substr(u2.created, 1, 10) AND " + c + " < date(u2.created, '+7 days')";
   const W = "WITH w AS (SELECT user_id, COUNT(*) AS n FROM (" +
     "SELECT d.user_id AS user_id, substr(d.key, 1, 10) AS dd FROM done d JOIN users u2 ON u2.id = d.user_id WHERE " + IN7("substr(d.key, 1, 10)") +
+    " UNION SELECT l.user_id, l.date FROM lift_logs l JOIN users u2 ON u2.id = l.user_id WHERE " + IN7("l.date") +
     " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + IN7("a.date") + ") GROUP BY user_id) ";
-  const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+  const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND " + trainedEver("u") + ") AS trained, " +
     "SUM(" + P + " AND COALESCE(w.n, 0) >= 1) AS w1_7d, SUM(" + P + " AND COALESCE(w.n, 0) >= 2) AS w2_7d " +
     "FROM users u LEFT JOIN w ON w.user_id = u.id WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
   const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0, w1_7d: r.w1_7d || 0, w2_7d: r.w2_7d || 0};
@@ -1579,10 +1587,14 @@ async function saveFunnelDaily(env){
   const pmv = [...stuck, f.pm_shown, f.pm_sent, f.pm_skip];
   let q7 = null; try { q7 = JSON.stringify(await q7Counts(env)); } catch(e){ console.log("q7", e && e.message); }
   // before migration 0040 (q7) runs, the row is written without it
+  // Dec 7: workouts_7d and synced_7d (migration 0051) from the one "trained" definition (api/trained.mjs); an older database without them keeps writing the rest
+  let tc = null; try { tc = await trainedCounts(env, REAL); } catch(e){ console.log("trained counts", e && e.message); }
+  try { if (!tc) throw new Error("no trained counts"); await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, workouts_7d, synced_7d", [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d)]); }
+  catch(e7){
   try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7", [...pmv, bySrc, q7]); }
   catch(eq){ try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source", [...pmv, bySrc]); }
   catch(e0){ try { await put(sc + ", pm_shown, pm_sent, pm_skip", pmv); }
-  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } }
+  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } }
 }
 
 async function cron(env, ctx){
@@ -2988,6 +3000,26 @@ async function route(req, env, path, ctx){
     // the watch's next 7 days carry the step names in the member's units, so a change sends them again
     if (unitsChanged && ctx) ctx.waitUntil(garminWorkouts(env, user.id).catch(e => logEvent(env, "garmin_workout", false, "units " + errName(e))));
     return {settings: next, ai: await aiState(env, user.id, next)};
+  }
+  if (M === "POST" && path === "/api/onboarding"){
+    // Post-plan onboarding (Dec 7, Matthew: "get them to log a first workout"): which screen a member reached and what they
+    // did there, so we can see where people stop. Fixed codes only (ONB_ACTS); progress lives in settings.onb so the flow
+    // picks up where they stopped, on any phone, and never shows again once finished. Test accounts are stored, not counted.
+    const b = await body(req), st = String(b.step || ""), act = String(b.act || ""), dev = ONB_DEVS.includes(b.dev) ? b.dev : "";
+    const via = ONB_VIA.includes(b.via) ? b.via : "auto";
+    if (!ONB_ACTS[st] || !ONB_ACTS[st].includes(act) || ((act === "connect" || act === "connected") && !dev)) throw new HttpError(400, "Unknown onboarding step.");
+    const cur = await settingsOf(env, user.id), o = {...(cur.onb || {})};
+    if (ONB_SCREENS.includes(st)) o.s = st;
+    if (!o.v) o.v = via;
+    if (st === "first" && act !== "seen") o.done = now().slice(0, 10);   // screen 3 answered: finished, never shown on its own again
+    if (st === "flow" && act === "close" && !o.done) o.done = now().slice(0, 10);   // closed with the X: also finished
+    if (st === "day1") o.d1 = 1;
+    await env.DB.prepare("INSERT INTO settings (user_id, data) VALUES (?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data").bind(user.id, JSON.stringify({...cur, onb: o})).run();
+    if (!/@example\.com$/.test(user.email || "")){
+      await logEvent(env, "onboarding_step", true, [st, act, dev, via].filter(Boolean).join(" "));
+      if (ctx) ctx.waitUntil(track(env, "onboarding_step", user.id, {step: st, act, dev, via}));
+    }
+    return {onb: o};
   }
   if (M === "POST" && path === "/api/push/subscribe"){
     const b = await body(req), sb = b.subscription || {};
