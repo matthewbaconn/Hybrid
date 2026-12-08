@@ -2258,7 +2258,8 @@ html[data-theme="light"] .scards > .scard{border:0;border-radius:0}
 /* More's rows are split by the same inset hairline as in Dark (the :before line, now in the tinted --d-sep), not a full-width rule */
 html[data-theme="light"] :is(.tdy .dr + .dr,.tdy .dhair,.fd-r + .fd-r):before{height:1px;background:#E6D3D3}
 html[data-theme="light"] .fd-tl{border-top:1px solid #E6D3D3}
-html[data-theme="light"] .tabbar{background:rgba(251,246,246,.95);border:0;border-top:1px solid #E6D3D3;box-shadow:none}
+/* the glass bars (Dec 8) take the warm tint as frosted glass: no top rule on a rounded pill, the soft shadow stays */
+html[data-theme="light"] .tabbar,html[data-theme="light"] .askbar{background:rgba(251,246,246,.72)}
 html[data-theme="light"] .tabbar button{border:0}
 html[data-theme="light"] .wrap > .top{background:color-mix(in srgb,#F0E4E4 90%,transparent)}
 /* More draws its card edge twice (a 1px border and the inset line above); keep only the soft tinted one, whichever way the light twin re-emits the border */
