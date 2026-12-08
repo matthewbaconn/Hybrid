@@ -126,6 +126,10 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const cd = HP.buildPlan({...base, keepMi: 24, cardioDays: [1, 3, 6]}, today);
   t(cd.weeks.every(w => w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join() === "1,3,6"), "keep mileage + picked cardio days: runs only on those days");
 }
+{ // Paces that follow runs with no heart rate (Dec 8): tests/pace_evidence.mjs runs here too, so the pull-request checks cover it
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./pace_evidence.mjs", import.meta.url).pathname], {encoding: "utf8"});
+  t(r.status === 0, "pace evidence: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
+}
 // Nov 17: easy pace is optional in setup ("leave it blank"). Blank = paces from current miles, slower for fewer miles;
 // older profiles without a pace keep the 10:00 default (their plans don't change).
 { const base = {goal: "5k", raceDate: HP.addDays(today, 70), days: [1, 3, 6], longDay: 6, longest: 3, prDist: "none", prSec: null, easyPace: null};
