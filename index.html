@@ -506,7 +506,10 @@ body.has-ask .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))} body.h
 .askbar .go{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#20232C;color:var(--muted)} .askbar .go svg{width:16px;height:16px}
 body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}   /* room for the coach bar above the tab bar, so the last row on every tab can still be tapped (restored; dropped by #107, which is why #112 rolled it back) */
 .cav{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#BE383E,#800000);color:#FFF4EC;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)} .cav .mark{width:auto;height:58%} .cav.sm{width:24px;height:24px}
-.back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .22s ease both} .back.askback.out{animation:ask-fade .16s ease reverse both;pointer-events:none}
+.back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .22s ease both}
+.back.askback{-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation-duration:.34s}
+.back.askback.morph .sheet,.back.askback.shrink .sheet{animation:none!important;will-change:clip-path}
+.back.askback.morph,.back.askback.shrink{animation:none!important} .back.askback.out{animation:ask-fade .16s ease reverse both;pointer-events:none}
 .sheet.asks,.sheet.asks-out{max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:22px 22px 0 0;border:1px solid #262A35;border-bottom:0;background:#121419;padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:ask-up .34s cubic-bezier(.2,.9,.25,1) both}
 .back.askback.out .sheet{animation:ask-down .16s ease-in both}
 .sheet.asks:before,.sheet.asks-out:before{content:"";flex:none;align-self:center;width:38px;height:4px;border-radius:4px;background:#363B48;margin-bottom:2px}
@@ -2069,6 +2072,10 @@ html[data-theme="light"] .askbar .go{background:#BE383E;color:#fff}
 html[data-theme="light"],html[data-theme="light"] .tdy{--d-surf2:#EEEEF1}
 html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
 html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
+/* coach morph (Dec 8): the bars sink away while the coach is open */
+body .askbar,body .tabbar{transition:opacity .3s cubic-bezier(.32,.72,0,1),transform .38s cubic-bezier(.32,.72,0,1)}
+body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{opacity:0;transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){body.asking .tabbar,body.asking .askbar{transform:none}}
 </style>
 </head>
 <body>
@@ -4949,7 +4956,33 @@ function askOpen(hint, kind, about){
   document.querySelectorAll(".back.out").forEach(x => x.remove());
   const b = document.createElement("div"); b.className = "back askback"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet asks" role="dialog" aria-modal="true" aria-label="Message your coach"></div>';
-  document.body.appendChild(b); askRender(true);
+  const bar = $("#askbar"), from = bar && !bar.hidden ? bar.getBoundingClientRect() : null;
+  document.body.appendChild(b); askRender(true); askMorph(b, from, false);
+}
+/* The coach bar grows into the coach (Dec 8, Matthew: "I want the coaches bar to be as smooth as this"): the sheet is clipped to
+   the bar's pill, then opens out to its full size while the page behind dims and blurs, and its contents fade in just behind
+   the edge. Closing runs it backwards into the bar. One clip-path animation on the GPU; no layout moves, so the keyboard
+   (fitSheets) is never fought. Reduced motion, or no bar on screen: the plain fade. */
+const ASK_EASE = "cubic-bezier(.32,.72,0,1)";
+function askPill(sh, from){
+  const r = sh.getBoundingClientRect(), c = v => Math.max(0, Math.round(v)) + "px", rad = Math.round(from.height / 2) + "px";
+  return "inset(" + c(from.top - r.top) + " " + c(r.right - from.right) + " " + c(r.bottom - from.bottom) + " " + c(from.left - r.left) + " round " + [rad, rad, rad, rad].join(" ") + ")";
+}
+function askMorph(b, from, out){
+  const sh = b.querySelector(".sheet"); if (!sh || !sh.animate || reduceMotion || !from || !from.width) return null;
+  const full = "inset(0px 0px 0px 0px round 22px 22px 0px 0px)", pill = askPill(sh, from), dur = out ? 340 : 520;
+  b.classList.add("morph");
+  // the dim and blur behind come in on their own, so the sheet itself is solid from the first frame
+  const dim = [{backgroundColor: "rgba(5,6,9,0)", backdropFilter: "blur(0px) saturate(1)", webkitBackdropFilter: "blur(0px) saturate(1)"},
+    {backgroundColor: "rgba(5,6,9,.6)", backdropFilter: "blur(14px) saturate(1.2)", webkitBackdropFilter: "blur(14px) saturate(1.2)"}];
+  b.animate(out ? dim.slice().reverse() : dim, {duration: out ? 300 : 420, easing: out ? "ease-in" : "ease-out", fill: "both"});
+  const kids = [...sh.children];
+  const a = sh.animate([{clipPath: out ? full : pill}, {clipPath: out ? pill : full}], {duration: dur, easing: ASK_EASE, fill: "both"});
+  kids.forEach(k => k.animate(out ? [{opacity: 1}, {opacity: 0}] : [{opacity: 0, transform: "translateY(10px)"}, {opacity: 1, transform: "none"}],
+    out ? {duration: 140, easing: "ease-out", fill: "both"} : {duration: 300, delay: 110, easing: ASK_EASE, fill: "both"}));
+  document.body.classList.toggle("asking", !out);
+  a.finished.then(() => { if (!out) a.cancel(); }).catch(() => {});   // open: drop the clip (the sheet then follows the keyboard freely); "morph" stays on so the CSS fade never restarts
+  return a;
 }
 /* On-screen keyboard (Nov 17, Matthew: "the keyboard covers it"). iOS doesn't shrink the page when the keyboard opens,
    so a sheet pinned to the bottom ends up behind it. While a sheet is open, its backdrop follows the visible area
@@ -6715,7 +6748,10 @@ function firstRemind(){
   setTimeout(() => { if (pushOK()) checkPush().then(() => askNotif(true)); else askNotif(true); }, 1200);
 }
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  if (b && b.classList.contains("askback") && !reduceMotion){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
+  const bar = $("#askbar"), from = b && b.classList.contains("askback") && bar && !bar.hidden ? bar.getBoundingClientRect() : null, m = from ? askMorph(b, from, true) : null;
+  document.body.classList.remove("asking");
+  if (m){ b.classList.add("out", "shrink"); b.querySelector("input") && b.querySelector("input").blur(); m.finished.then(() => b.remove(), () => b.remove()); }   // back into the coach bar
+  else if (b && b.classList.contains("askback") && !reduceMotion){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
