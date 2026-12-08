@@ -4908,6 +4908,22 @@ function sessHtml(s, key, big){
         (rv ? reviewHtml(rv, match) : '')
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
 }
+/* Treadmill learner (Dec 8, Matthew): someone who runs on a treadmill most days shouldn't have to find Settings > Running to stop
+   seeing outdoor paces. When most of their recent synced or logged runs were on a treadmill (the watch or app marks them Treadmill,
+   Indoor or Virtual), Today asks once whether to make it the default. Either answer sets profile.tmAsked, so it never asks again. */
+const tmRun = a => a.venue === "treadmill" || a.tag === "treadmill" || /treadmill|indoor|virtual/i.test((a.name || "") + " " + (a.sport || ""));
+function tmLearn(){
+  if (mode !== "account" || !plan || !planRuns()) return null;
+  const p = plan.profile || {}; if (p.venue === "treadmill" || p.tmAsked) return null;
+  const runs = acts.filter(a => a.type === "run" && a.date >= addDays(TODAY, -28) && a.date <= TODAY), tm = runs.filter(tmRun).length;
+  return runs.length >= 3 && tm >= 3 && tm / runs.length >= 0.6 ? {tm, n: runs.length} : null;
+}
+function tmAskCard(){
+  const x = tmLearn(); if (!x) return '';
+  return '<section class="card mcard tmask" style="--tone:var(--accent)"><div class="card-h">' + ic("run") + '<span class="lbl">Running on a treadmill?</span></div>' +
+    '<p>' + (x.tm === x.n ? 'Your last ' + x.n + ' runs were' : x.tm + ' of your last ' + x.n + ' runs were') + ' on a treadmill. Make it your default to see treadmill speeds instead of outdoor paces' + (garmin.connected ? ', on your Garmin too' : '') + '. You can still switch any run to Outside.</p>' +
+    '<div class="row"><button class="btn primary" type="button" data-act="tmyes">Make treadmill my default</button><button class="linkbtn" type="button" data-act="tmno">Not now</button></div></section>';
+}
 function missedCard(){
   for (let k = 1; k <= 3; k++){
     const date = addDays(TODAY, -k); let sk = null; try { sk = localStorage.getItem("hy-mskip-" + date); } catch(e){}
@@ -5221,7 +5237,7 @@ function renderToday(){
   // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
   const wide = matchMedia("(min-width:1024px)").matches;
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
-  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -6945,7 +6961,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "216";
+const APP_VERSION = "217";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -8517,8 +8533,14 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
     return;
   }
-  if (act === "venuedef"){
-    const v = a.dataset.v, prof = {...plan.profile};
+  if (act === "tmno"){
+    const prof = {...plan.profile, tmAsked: TODAY}, prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+    if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+    return;
+  }
+  if (act === "venuedef" || act === "tmyes"){
+    const v = act === "tmyes" ? "treadmill" : a.dataset.v, prof = {...plan.profile};
+    if (act === "tmyes") prof.tmAsked = TODAY;
     if (v === "treadmill") prof.venue = "treadmill"; else delete prof.venue;
     if (prof.venues){ const vs = {}; Object.entries(prof.venues).forEach(([k, x]) => { if (x !== (prof.venue || "outside")) vs[k] = x; }); if (Object.keys(vs).length) prof.venues = vs; else delete prof.venues; }
     const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
