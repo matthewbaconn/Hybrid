@@ -13,6 +13,7 @@ import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
+import { trainedIn, trainedEver, trained7d, trainedCounts } from "./trained.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 const HP = globalThis.HP;
 const HU = globalThis.HU;   // units (Dec 7): stored numbers stay imperial; HU writes them in the member's units
@@ -1406,13 +1407,14 @@ async function funnelCounts(env){
     "EXISTS(SELECT 1 FROM checkins c WHERE c.user_id = u.id AND c.date > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date > " + D0 + ") OR " +
     "EXISTS(SELECT 1 FROM sessions s WHERE s.user_id = u.id AND substr(s.created, 1, 10) > " + D0 + "))";
-  const S = "(" + P + " AND NOT EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) AND NOT EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))";
+  const S = "(" + P + " AND NOT " + trainedEver("u") + ")";
   const f = await env.DB.prepare(
     "SELECT COUNT(*) AS signed_up, SUM(" + P + ") AS plan, " +
     "SUM(" + P + " AND EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id)) AS checked_off, " +
     // A synced workout counts only if it happened on or after the sign-up day (a Strava/Garmin history import of
     // older runs is not training WITH Mileset; Matthew, Nov 18: "accurate measurements of actual member behavior").
-    "SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+    // Dec 7: the ONE definition of "trained" lives in api/trained.mjs (docs/metrics.md): check-off, lift log or synced/logged workout.
+    "SUM(" + P + " AND " + trainedEver("u") + ") AS trained, " +
     // Stuck between plan and first workout (Nov 25): plan holders who never trained, split by what could reach them.
     // stuck_back also counts last_seen (any app open), since a member who stays logged in never makes a new session.
     "SUM(" + S + ") AS stuck, " +
@@ -1427,9 +1429,8 @@ async function funnelCounts(env){
     // Activation (docs/STRATEGY.md #4): plan holders who joined 3+ days ago, and how many of them trained (check-off
     // OR synced/logged workout) within their first 3 days.
     "SUM(" + P + " AND u.created <= ?3) AS act72_eligible, " +
-    "SUM(" + P + " AND u.created <= ?3 AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) BETWEEN " + D0 + " AND date(u.created, '+3 days')) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date BETWEEN " + D0 + " AND date(u.created, '+3 days')))) AS act72, " +
-    "SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= ?2) OR EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= ?2))) AS trained_7d, " +
+    "SUM(" + P + " AND u.created <= ?3 AND " + trainedIn(D0, "date(u.created, '+4 days')", "u") + ") AS act72, " +
+    "SUM(" + P + " AND " + trained7d("?2", "u") + ") AS trained_7d, " +
     "SUM(u.created <= ?1) AS d7_eligible, SUM(u.created <= ?1 AND (" +
     "EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id AND substr(d.key, 1, 10) >= " + d7 + ") OR " +
     "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.source = 'manual' AND a.date >= " + d7 + ") OR " +
@@ -1464,9 +1465,9 @@ async function sourceCounts(env){
   const IN7 = c => c + " >= substr(u2.created, 1, 10) AND " + c + " < date(u2.created, '+7 days')";
   const W = "WITH w AS (SELECT user_id, COUNT(*) AS n FROM (" +
     "SELECT d.user_id AS user_id, substr(d.key, 1, 10) AS dd FROM done d JOIN users u2 ON u2.id = d.user_id WHERE " + IN7("substr(d.key, 1, 10)") +
+    " UNION SELECT l.user_id, l.date FROM lift_logs l JOIN users u2 ON u2.id = l.user_id WHERE " + IN7("l.date") +
     " UNION SELECT a.user_id, a.date FROM activities a JOIN users u2 ON u2.id = a.user_id WHERE " + IN7("a.date") + ") GROUP BY user_id) ";
-  const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND (EXISTS(SELECT 1 FROM done d WHERE d.user_id = u.id) OR " +
-    "EXISTS(SELECT 1 FROM activities a WHERE a.user_id = u.id AND a.date >= " + D0 + "))) AS trained, " +
+  const rows = (await env.DB.prepare(W + "SELECT " + K + " AS k, COUNT(*) AS signed_up, SUM(" + P + " AND " + trainedEver("u") + ") AS trained, " +
     "SUM(" + P + " AND COALESCE(w.n, 0) >= 1) AS w1_7d, SUM(" + P + " AND COALESCE(w.n, 0) >= 2) AS w2_7d " +
     "FROM users u LEFT JOIN w ON w.user_id = u.id WHERE " + REAL("u.") + " GROUP BY 1").all()).results;
   const out = {}; for (const r of rows) out[String(r.k).slice(0, 48)] = {signed_up: r.signed_up || 0, trained: r.trained || 0, w1_7d: r.w1_7d || 0, w2_7d: r.w2_7d || 0};
@@ -1500,10 +1501,14 @@ async function saveFunnelDaily(env){
   const pmv = [...stuck, f.pm_shown, f.pm_sent, f.pm_skip];
   let q7 = null; try { q7 = JSON.stringify(await q7Counts(env)); } catch(e){ console.log("q7", e && e.message); }
   // before migration 0040 (q7) runs, the row is written without it
+  // Dec 7: workouts_7d and synced_7d (migration 0051) from the one "trained" definition (api/trained.mjs); an older database without them keeps writing the rest
+  let tc = null; try { tc = await trainedCounts(env, REAL); } catch(e){ console.log("trained counts", e && e.message); }
+  try { if (!tc) throw new Error("no trained counts"); await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, workouts_7d, synced_7d", [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d)]); }
+  catch(e7){
   try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7", [...pmv, bySrc, q7]); }
   catch(eq){ try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source", [...pmv, bySrc]); }
   catch(e0){ try { await put(sc + ", pm_shown, pm_sent, pm_skip", pmv); }
-  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } }
+  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } }
 }
 
 async function cron(env, ctx){
