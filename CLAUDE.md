@@ -14,6 +14,15 @@ Top formats, Bottlenecks, Recent decisions. It is gitignored. Never commit it.
 ## What Mileset is
 Training plans and AI nutrition/coaching for runners, triathletes, HYROX and hybrid athletes.
 Plans adapt to sleep, HRV and workouts from Garmin, Strava and Apple Health.
+**Focus (Matthew, Dec 7, 2026: "i want everyone in the business to really know that mileset is mainly for hybrid
+training+nutrition/nutrition tracking. i dont want to focus on many other things because then the app gets too confusing"):**
+Mileset is mainly two things: hybrid training (running and strength in one plan, HYROX-style) and nutrition, including
+food tracking. Build, pitch and write copy around those two. A feature that doesn't make one of them better, simpler or
+easier to start is not built unless he says yes; improving what exists beats adding. He still wants to hear good ideas
+outside the two ("if theres any ideas outside of that scope i dont mind hearing them, though"): pitch them labelled
+"Outside focus", after the in-focus ones. Watch and ring syncs support training
+and recovery, not a separate direction. Runners and triathletes can still use it, but they aren't the headline. Existing
+features stay as they are (never remove something members use without his yes); just don't grow them or put them up front.
 - App: https://app.milesetapp.com · Site: https://milesetapp.com · IG: @hybrdrunning
   (moved from hybrdrunning.com on Nov 21, 2026: the old website 301s; the old app address keeps serving Home Screen installs. api/domains.mjs)
 - Contact/replies: milesetapp@gmail.com · Emails are signed "Matthew" (never "Matt")
