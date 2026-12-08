@@ -25,7 +25,7 @@ const me = profile => ({user: USER, profile, activities: [], done: [], features:
 const VIEWS = {phone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, desktop: {viewport: {width: 1280, height: 860}, deviceScaleFactor: 1}};
 const b = await chromium.launch(); let bad = 0; const saved = [];
 async function page(view, j, init = {}){
-  const ctx = await b.newContext(VIEWS[view] || view);
+  const ctx = await b.newContext(VIEWS[view]);
   await ctx.addInitScript(init => { try { localStorage.setItem("hp-token", "preview"); localStorage.setItem("hy-new", "9999"); for (const k in init) localStorage.setItem(k, init[k]); } catch(e){}
     try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){} }, init);
   const p = await ctx.newPage();
@@ -234,42 +234,6 @@ const SCENES = {
     await ctx.close();
     const n = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now()), "hy-theme": "light"});
     await wizard(n.p, true); await show(n.p, 'label[for="s-ft"]'); await shot(n.p, "theme-setup-" + view); await n.ctx.close();
-  },
-  // The Food tab (Dec 6): a member with three days of logged meals, targets and a plan with a long run today.
-  // Phone and desktop of the tab, a past day, the add sheet, light
-  // mode, then close-ups of the tab bar at 320 and 390 and Today.
-  async food(view){
-    const L = "five", mon = add(today, -dw(today)), fid = n => "f" + n;
-    const prof = {name: "Casey", goal: "half", raceDate: add(today, 70), weekly: 25, longest: 9, prDist: "10k", prSec: 3000, days: [0, 1, 2, 3, 4, 5, 6], longDay: dw(today), lifts: 1, liftExp: "Some", weight: 160, start: add(mon, -14), built: add(today, -14), pv: 2, age: 30, height: 70};
-    const meal = (date, meal, name, cal, protein, carbs, fat) => ({id: fid(date + name), date, meal, name, cal, protein, carbs, fat});
-    const foodRows = [meal(today, "Breakfast", "3 eggs and 2 slices of toast", 420, 27, 32, 20), meal(today, "Breakfast", "Greek yogurt with honey", 210, 17, 24, 5), meal(today, "Lunch", "Chicken burrito bowl", 640, 42, 68, 19), meal(today, "Snack", "Banana and peanut butter", 280, 8, 36, 12),
-      meal(add(today, -1), "Breakfast", "Oatmeal with berries", 360, 12, 62, 7), meal(add(today, -1), "Lunch", "Turkey sandwich", 520, 34, 52, 17), meal(add(today, -1), "Dinner", "Salmon, rice and broccoli", 780, 46, 74, 30), meal(add(today, -1), "Snack", "Protein shake", 190, 30, 8, 3),
-      meal(add(today, -2), "Breakfast", "Bagel with egg", 450, 21, 55, 15), meal(add(today, -2), "Lunch", "Pasta with chicken", 820, 48, 96, 22), meal(add(today, -2), "Dinner", "Beef stir fry", 690, 40, 58, 28)];
-    const j = {...me(prof), food: foodRows, user: {...USER, created: add(today, -14)}, ai: {on: true, asked: true, needs: false, available: true}, coach: true, weights: [{date: add(today, -1), lb: 160.2}],
-      activities: [{id: "a1", date: add(today, -1), type: "run", name: "Easy run", mi: 5, minutes: 48, source: "garmin", avg_hr: 143}, {id: "a2", date: add(today, -3), type: "run", name: "Tempo run", mi: 6, minutes: 52, source: "garmin", avg_hr: 156}]};
-    const init = {"hy-nask": String(Date.now()), "hy-nonew": "1", "hy-ftour": "1", "hy-actpop": JSON.stringify(["a1", "a2"])}, top = (p) => p.evaluate(() => window.scrollTo(0, 0)).then(() => p.waitForTimeout(300)), tag = view + "-" + L;
-    const {p, ctx} = await page(view, j, init);
-    await top(p); await shot(p, "today-" + tag);
-    await click(p, '#tabbar [data-tab="food"]'); await p.waitForTimeout(900); await top(p); await shot(p, "food-top-" + tag);
-    await p.evaluate(() => window.scrollTo(0, innerHeight * .9)); await p.waitForTimeout(300); await shot(p, "food-scrolled-" + tag);
-    await p.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight)); await p.waitForTimeout(300); await shot(p, "food-bottom-" + tag);
-    await top(p); await click(p, '.fd-d:nth-child(6)'); await p.waitForTimeout(500); await shot(p, "food-past-day-" + tag);
-    await click(p, '.fd-d:nth-child(7)'); await p.waitForTimeout(300); await top(p);
-    await click(p, '[data-act="faddopen"]'); await p.waitForTimeout(500); await shot(p, "food-add-sheet-" + tag);
-    await click(p, '.sheet.fadd [data-v="recent"]'); await p.waitForTimeout(400); await shot(p, "food-add-recent-" + tag);
-    await ctx.close();
-    const lt = await page(view, j, {...init, "hy-theme": "light"});
-    await click(lt.p, '#tabbar [data-tab="food"]'); await lt.p.waitForTimeout(900); await top(lt.p); await shot(lt.p, "food-light-" + tag);
-    await lt.p.evaluate(() => window.scrollTo(0, innerHeight * .9)); await lt.p.waitForTimeout(300); await shot(lt.p, "food-light-scrolled-" + tag);
-    await lt.ctx.close();
-    if (view !== "phone") return;
-    for (const w of [320, 390]){   // the tab bar up close, on Today and on Food
-      const t = await page({viewport: {width: w, height: 700}, deviceScaleFactor: 3, isMobile: true, hasTouch: true}, j, init), bar = {clip: {x: 0, y: 700 - 96, width: w, height: 96}};
-      await shot(t.p, "tabbar-today-" + w + "-" + L, bar);
-      await click(t.p, '#tabbar [data-tab="food"]'); await t.p.waitForTimeout(700); await shot(t.p, "tabbar-food-" + w + "-" + L, bar);
-      await t.p.evaluate(() => window.scrollTo(0, 0)); await shot(t.p, "food-" + w + "-" + L);
-      await t.ctx.close();
-    }
   },
   // milesetapp.com homepage proof section (Dec 6): the press line under the main button, the live Founding count (test number
   // from a mocked API, no live data), then the 5 questions with the first one open. Quotes stay hidden (quotes.json is []). On main: none of these.

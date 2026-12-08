@@ -6,7 +6,6 @@
 //   3. text is cut off by the card it sits in
 //   4. the last thing on a screen can't be scrolled clear of the coach bar and the tab bar
 //   5. a tap target on a phone is smaller than 24 px tall
-//   6. the tab bar: every label on one line inside its slot, icons centred over their labels, equal slots, Today dead centre when the bar has 5
 //   9. (Dec 6 sweep, Matthew: "all boxes are centered and there's no letters sitting outside the boxes or uneven")
 //      text wider than the box it sits in, truncated labels (ellipsis), labels that wrap inside a button/chip/pill, centred
 //      labels that are off-centre, icons not level with their label, tiles of unequal size in one row, numbers off a common
@@ -30,10 +29,7 @@ const health = [1, 2, 3, 4, 5, 0].map(i => ({date: day(-i), sleep_h: 7.6, sleep_
 // a long Garmin-style name, so the This week tile shows how a real one wraps
 const activities = [{id: "a1", date: day(-1), type: "lift", name: "Afternoon Weight Training", minutes: 52, source: "garmin"},
   {id: "a2", date: day(-2), type: "run", name: "Morning Run", mi: 5.1, minutes: 46, source: "garmin", avg_hr: 142}];
-const meal = (date, m, name, cal, protein, carbs, fat) => ({id: "f" + date + name, date, meal: m, name, cal, protein, carbs, fat});
-const food = [meal(day(0), "Breakfast", "3 eggs and 2 slices of toast with a very long name that has to wrap or cut off nicely", 420, 27, 32, 20), meal(day(0), "Lunch", "Chicken burrito bowl", 640, 42, 68, 19), meal(day(0), "Snack", "Banana", 100, 1, 26, 0),
-  meal(day(-1), "Dinner", "Salmon, rice and broccoli", 780, 46, 74, 30), meal(day(-2), "Lunch", "Pasta with chicken", 820, 48, 96, 22)];
-const ME = {food, user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities, done: [], health, weights: [{date: day(-1), lb: 177.6}],
+const ME = {user: {id: "u1", name: "Tess", email: "t@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile, activities, done: [], health, weights: [{date: day(-1), lb: 177.6}],
   features: {ready2: true, refreward: true}, ai: {on: true, asked: true, needs: false, available: true}, coach: true,
   garmin: {available: true, connected: true, last_push: new Date().toISOString()}, strava: {available: true, connected: true, name: "Tess"}};
 // the different members the app has to hold up for (fake data only, never a real account)
@@ -70,15 +66,12 @@ async function open(view, theme, scen){
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs};
 }
-const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button, .hdr-act button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
+const TAB = (p, x) => p.evaluate(x => { const b = [...document.querySelectorAll("#tabbar button")].find(b => b.dataset.tab === x); if (b) b.click(); }, x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 const TAB2 = (p, x) => p.evaluate(x => { const b = document.querySelector('[data-tab2="' + x + '"]'); if (b) b.click(); }, x);
 const SCREENS = [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, "plan")], ["Activities", p => TAB(p, "activities")], ["Progress", p => TAB(p, "training")],
   ["Recovery", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await TAB2(p, "recovery"); }], ["More", p => TAB(p, "more")],
-  ["Settings", p => GO(p, "settings")], ["Food", p => TAB(p, "food")],
-  ["Food, a past day", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector(".fd-d:nth-child(6)"); if (b) b.click(); }); }],
-  ["Food, add sheet", async p => { await TAB(p, "food"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="faddopen"]'); if (b) b.click(); }); }],
-  ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")], ["Workouts", p => GO(p, "workouts")],
+  ["Settings", p => GO(p, "settings")], ["Fuel", p => GO(p, "fuel")], ["Devices and apps", p => GO(p, "set-watch")], ["Workouts", p => GO(p, "workouts")],
   ["Weight", p => GO(p, "weight")], ["Paces", p => GO(p, "t-paces")], ["Miles", p => GO(p, "t-miles")], ["Recap", p => GO(p, "recap")],
   ["Progress, training time", async p => { await TAB(p, "training"); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('[data-act="progm"][data-k="time"]'); if (b) b.click(); }); }],
   ...["myw", "weather", "session", "set-notif", "set-health", "set-report", "set-reports", "set-account", "set-hr", "set-health-info", "set-terms", "set-profile", "set-run", "set-about", "set-email", "set-password", "p-load", "p-fit", "p-focus", "t-races", "t-body", "t-setup", "set-acct", "set-train", "set-help", "faq", "fuelplan", "meals", "crews", "invites"].map(s => [s, p => GO(p, s)])];
@@ -132,7 +125,7 @@ const measure = p => p.evaluate(() => {
   // 6b. the same for pictures, icons and small filled shapes (an avatar, an icon box, a chevron), not only text
   const filled = e => { const cs = getComputedStyle(e), bg = cs.backgroundColor; return (bg && bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg)) || (cs.backgroundImage && cs.backgroundImage !== "none") || /inset/.test(cs.boxShadow); };
   for (const el of all){
-    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, [role=group], [role=radiogroup], .bar, .wbar, .fbars, .dbar, .dbar4, .t")) continue;   // a progress fill sits flush in its track by design
+    if (!(el.matches("img, svg") || (filled(el) && parseFloat(getComputedStyle(el).borderTopLeftRadius) > 0)) || el.closest(".mseg, .seg, .segsw, [role=group], [role=radiogroup]")) continue;
     if (!el.matches("img, svg") && !el.textContent.trim() && el.parentElement && !el.parentElement.textContent.trim()) continue;   // a bar fill inside its track starts at the track's edge on purpose
     if (el.closest("svg") && el.tagName.toLowerCase() !== "svg" || (el.parentElement && el.parentElement.closest("svg"))) continue;
     const r = el.getBoundingClientRect();
@@ -293,29 +286,6 @@ const measure2 = p => p.evaluate(() => {
   }
   return out;
 });
-const tabbar = p => p.evaluate(() => {
-  const bar = document.getElementById("tabbar"), W = innerWidth, out = [], bs = [...bar.querySelectorAll("button")].filter(b => !b.hidden && b.getBoundingClientRect().width > 0);
-  if (!bs.length) return ["the tab bar isn't showing"];
-  const rs = bs.map(b => b.getBoundingClientRect()), ws = rs.map(r => r.width);
-  if (Math.max(...ws) - Math.min(...ws) > 1) out.push("slots are not the same width: " + ws.map(Math.round));
-  bs.forEach((b, i) => { const sp = b.querySelector("span"), ic = b.querySelector(".ic"), sr = sp.getBoundingClientRect(), ir = ic.getBoundingClientRect(), r = rs[i], lh = parseFloat(getComputedStyle(sp).lineHeight) || 12, nm = sp.textContent;
-    if (sr.height > lh * 1.5) out.push(nm + " wraps onto two lines");
-    if (sp.scrollWidth > sp.clientWidth + 1) out.push(nm + " is cut off (" + sp.scrollWidth + " in " + sp.clientWidth + ")");
-    if (sr.left < r.left - .5 || sr.right > r.right + .5) out.push(nm + " sticks out of its slot");
-    if (Math.abs((sr.left + sr.right) / 2 - (ir.left + ir.right) / 2) > 1) out.push(nm + " label is not centred under its icon");
-    if (Math.abs((ir.left + ir.right) / 2 - (r.left + r.right) / 2) > 1) out.push(nm + " icon is not centred in its slot");
-    if (r.height < 44 - .5) out.push(nm + " tap target is " + Math.round(r.height) + " px tall"); if (r.width < 44 - .5 && W > 360) out.push(nm + " tap target is " + Math.round(r.width) + " px wide"); });
-  const labs = bs.map(b => Math.round(b.querySelector("span").getBoundingClientRect().top)), lab = [...new Set(labs)];
-  if (lab.length > 1) out.push("labels are not on one line: " + labs);
-  for (let i = 1; i < rs.length; i++) if (rs[i].left < rs[i - 1].right - .5) out.push("slots overlap");
-  // the Today button's raised outline stays clear of its neighbours' icons
-  const ti = bs.findIndex(b => b.classList.contains("tb-today"));
-  if (ti >= 0){ const tr = bs[ti].querySelector(".ic").getBoundingClientRect(); [ti - 1, ti + 1].filter(k => bs[k]).forEach(k => { const nr = bs[k].querySelector(".ic").getBoundingClientRect(); if (Math.min(tr.right, nr.right) - Math.max(tr.left, nr.left) > 0) out.push("Today overlaps " + bs[k].textContent.trim());
-      const gap = k < ti ? tr.left - nr.right : nr.left - tr.right; if (gap < 6) out.push("Today is only " + Math.round(gap) + " px from " + bs[k].textContent.trim()); });
-    if (bs.length === 5){ const c = (tr.left + tr.right) / 2; if (Math.abs(c - W / 2) > 1.5) out.push("Today is not dead centre (" + Math.round(c) + " of " + W + ")"); } }
-  const first = rs[0], last = rs[rs.length - 1]; if (Math.abs(first.left - (W - last.right)) > 1.5 && getComputedStyle(bar).maxWidth === "none") out.push("the bar's left and right insets differ: " + Math.round(first.left) + " and " + Math.round(W - last.right));
-  return out;
-});
 const uniq = a => [...new Set(a)];
 const ENV = process.env, FULL = !!ENV.FULL;
 const list = (v, d) => v ? String(v).split(",") : d;
@@ -352,8 +322,6 @@ async function run(R){
     const e = await measure(S.p), n2 = await measure2(S.p);
     const g = k => uniq([...m[k], ...e[k]]), side = g("side"), over = g("overlap"), clip = g("clip"), small = g("small"), flush = g("flush"), under = uniq(m.under), edge = g("edge");
     T(m.scrollW <= W + 1 && !side.length, nm + ": nothing sticks out past the edge", "page " + m.scrollW + " wide; " + side.slice(0, 6).join(" | "));
-    // no plan yet ("setup"): the plan builder shows and the tab bar is hidden on purpose
-    if ((nm === "Today" || nm === "Food") && R.scen !== "setup"){ const tb = await tabbar(S.p); T(!tb.length, nm + ": the tab bar is laid out cleanly", tb.slice(0, 6).join(" | ")); }
     T(!over.length, nm + ": no rows or cards on top of each other", over.slice(0, 6).join(" | "));
     T(!clip.length, nm + ": no text cut off by its card", clip.slice(0, 6).join(" | "));
     T(!flush.length, nm + ": no text pressed against the edge of its card", flush.slice(0, 6).join(" | "));
