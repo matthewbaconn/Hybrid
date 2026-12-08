@@ -2170,7 +2170,9 @@ try { const sp = new URLSearchParams(location.search), rh = (() => { try { retur
    for automated browsers; tests turn it on with localStorage "ms-px-test" = "1" (tests/meta_pixel.mjs). */
 const PX_ID = "2638138973279384";
 const px = (() => {
-  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/, DONE = "ms-px-cr", fired = new Set();
+  // link tags only. Dec 7 fix: Meta adds its own tags to every ad click (utm_id beside the usual utm_ tags, campaign_id,
+  // adset_id, ad_id, placement, site_source_name; Instagram's igsh/brid). Before, any of them cost the PageView.
+  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term|id)|campaign_id|adset_id|ad_id|placement|site_source_name|igsh|igshid|brid|mibextid)$/, DONE = "ms-px-cr", fired = new Set();
   let loaded = false;
   // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
   // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
