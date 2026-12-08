@@ -6301,7 +6301,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "198";
+const APP_VERSION = "199";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6820,7 +6820,26 @@ function renderMore(){
   d += card("go", "Settings", "Account, devices and apps, notifications", "gear", "settings");
   d += card("go", "Help and support", "Report a problem, health and safety, terms and privacy", "heart", "set-help");
   d += mailCard();
-  return h + grp("Training", a) + grp("Community", c) + grp("App", d);
+  return h + redSplashTip() + grp("Training", a) + grp("Community", c) + grp("App", d);
+}
+/* Re-add the Home Screen icon (Dec 7, 2026). Two leftovers only a fresh icon fixes:
+   1. Red flash at launch (Matthew: "people who had the old intro animation are still seeing red when opening the app"). Until Dec 5
+      the iPhone launch pictures were red; iOS keeps the one it saved when the icon was added and never refreshes it.
+   2. The old name (Matthew: "when it asked to allow location can you make sure it says mileset and not hybrid"). The phone writes
+      that question itself with the address the app opens from, and an icon added before Nov 21 still opens app.hybrdrunning.com.
+   Shown once in More, only in the Home Screen app: on any phone still on the old address, or on an iPhone for accounts made
+   before Dec 5. "Got it" hides it for good. */
+const OLD_APP_HOST = "app.hybrdrunning.com";
+function redSplashTip(){
+  if (!isStandalone || mode !== "account" || !me) return '';
+  const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
+  if (!oldHost && !oldPic) return '';
+  try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
+  const how = isIOS ? 'open app.milesetapp.com in Safari and tap Share, then Add to Home Screen' : 'open app.milesetapp.com in Chrome and tap the menu, then Add to Home screen';
+  const why = oldHost ? 'Your Home Screen icon still opens Mileset\'s old address. That\'s why your phone says "hybrdrunning" when it asks for your location' + (isIOS ? ' and still flashes the old red launch screen.' : '.')
+    : 'Your iPhone kept the old launch screen from when you added Mileset.';
+  return '<section class="card" style="--tone:var(--accent-2)"><div class="card-h">' + ic("spark") + '<span class="lbl">' + (oldHost ? 'Get the new Mileset icon' : 'Seeing red when Mileset opens?') + '</span><button class="linkbtn r" type="button" data-act="redtipok">Got it</button></div>' +
+    '<p class="sub">' + why + ' To fix it, delete the Mileset icon, then ' + how + '. You\'ll sign in once more. Your plan and history stay.</p></section>';
 }
 const CONTACT = "milesetapp@gmail.com";
 const mailCard = () => '<a class="scard" href="mailto:' + CONTACT + '?subject=' + encodeURIComponent("Mileset question") + '"><i class="mi">' + ic("mail") + '</i><div><b>Email us</b><span>' + CONTACT + ' · questions, ideas, anything</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>';
@@ -7189,6 +7208,7 @@ document.addEventListener("click", ev => {
     else toast(url);
     return;
   }
+  if (act === "redtipok"){ try { localStorage.setItem("hy-redtip", TODAY); } catch(e){} render(); return; }
   if (act === "invskip"){ try { localStorage.setItem("hy-invskip", TODAY); } catch(e){} render(); return; }
   if (act === "revopen"){ revOpen = true; render(); return; }
   if (act === "revsend"){
