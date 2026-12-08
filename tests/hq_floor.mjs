@@ -453,7 +453,7 @@ async function run(name, ctxOpt, phone){
   // the key never leaves the device; only allowed hosts; writes only to the mailbox
   check(!reqs.some(r => r.u.includes(KEY) || r.body.includes(KEY)), T("the HQ key is never sent anywhere"));
   check(reqs.every(r => /^https:\/\/(api\.github\.com|raw\.githubusercontent\.com|hybrid-api\.hybridapp\.workers\.dev)\//.test(r.u)), T("only Vesper's feeds, GitHub and the Mileset API are contacted"));
-  check(reqs.filter(r => r.body).every(r => r.u.endsWith("/api/hq/box/" + BOX) && /^\{"d":"in","cid":"[0-9a-f-]{36}","iv":"[\w-]+","ct":"[\w-]+"\}$/.test(r.body)), T("the only writes are sealed envelopes to the HQ mailbox"));
+  check(reqs.filter(r => r.body).every(r => r.u.endsWith("/api/hq/box/" + BOX) && /^\{"d":"in","cid":"[0-9a-f-]{36}",(?:"k":"r",)?"iv":"[\w-]+","ct":"[\w-]+"\}$/.test(r.body)), T("the only writes are sealed envelopes to the HQ mailbox (a tab read is marked k \"r\" for its own allowance, Dec 8)"));
   // fallback when the mailbox isn't deployed yet
   boxOn = false; await page.evaluate(() => { HQ.S.box.on = false; }); await page.evaluate(() => HQ.sendSigned({t: "decline", ids: ["ship:4"]}, "Decline 4")); await page.waitForTimeout(1200);
   check(/can't go through yet/.test(await page.innerText("#toasts")) && !/Paste it to Vesper in Telegram/.test(await page.innerText("#toasts")), T("before the mailbox is live, a passcode change says it can't go through (never copied for Telegram)"));
