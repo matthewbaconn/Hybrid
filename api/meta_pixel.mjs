@@ -62,13 +62,29 @@ export function pixelTag({id, host, method, status, contentType, own, embed, cou
    API > Generate access token), and META_CAPI = "off" turns it off. Each send is logged as event kind meta_capi
    (codes only) for HQ's Meta Pixel card. Tested with a fake Meta in tests/meta_pixel.mjs. */
 export const GRAPH = "https://graph.facebook.com/v21.0";
-const SAFE_Q = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/;   // same list as index.html px
+const SAFE_Q = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term|id)|campaign_id|adset_id|ad_id|placement|site_source_name|igsh|igshid|brid|mibextid)$/;   // same list as index.html px
 const EID_RE = /^[a-f0-9-]{32,36}$/;
 
+/** The META_CAPI_TOKEN Worker secret, trimmed. Dec 7 fix: a key pasted with a stray space or line break was refused
+ *  without a word, so the server copy never went out. Never logged anywhere. */
+export function capiToken(env){ return String((env && env.META_CAPI_TOKEN) || "").trim(); }
 /** True when the server copy can be sent: a pixel ID, a token that looks like one, and not switched off. */
 export function capiReady(env){
-  return !!pixelId(env) && /^[A-Za-z0-9_-]{20,600}$/.test(String((env && env.META_CAPI_TOKEN) || "")) && String(env.META_CAPI || "") !== "off";
+  return !!pixelId(env) && /^[A-Za-z0-9_-]{20,600}$/.test(capiToken(env)) && String(env.META_CAPI || "") !== "off";
 }
+/** Why the server copy is skipped ("" = it isn't): "off", "no pixel", "no key" or "bad key". Never the key itself. */
+export function capiSkipReason(env){
+  if (String((env && env.META_CAPI) || "") === "off") return "off";
+  if (!pixelId(env)) return "no pixel";
+  const t = capiToken(env); return !t ? "no key" : /^[A-Za-z0-9_-]{20,600}$/.test(t) ? "" : "bad key";
+}
+let warned = false;
+/** One console warning per Worker copy when the key is missing or malformed (switched off on purpose: none). */
+export function capiWarnOnce(env, log){
+  const why = capiSkipReason(env); if (!why || why === "off" || warned) return false;
+  warned = true; (log || console.warn)("meta capi: server copy of sign-ups skipped (" + why + "): set the META_CAPI_TOKEN secret"); return true;
+}
+export function _resetWarn(){ warned = false; }   // tests only
 
 /** The page address Meta may see: the app's own address, link tags only, no #part. Anything else becomes the app's home. */
 export function safeSourceUrl(url){
@@ -81,12 +97,15 @@ export function safeSourceUrl(url){
 }
 
 /** The one event for a confirmed sign-up, or null when the event ID isn't a random one. Pure. */
-export function capiSignupEvent({eid, ua, fbc, url, nowSec}){
+export function capiSignupEvent({eid, ua, fbc, url, nowSec, src}){
   if (!EID_RE.test(String(eid || ""))) return null;
   const user_data = {client_user_agent: String(ua || "").slice(0, 400) || "unknown"};
   if (/^fb\.1\.\d{10,14}\.[A-Za-z0-9_-]{8,500}$/.test(String(fbc || ""))) user_data.fbc = String(fbc);
-  return {event_name: "CompleteRegistration", event_time: Math.floor(+nowSec || Date.now() / 1000), event_id: String(eid),
+  const ev = {event_name: "CompleteRegistration", event_time: Math.floor(+nowSec || Date.now() / 1000), event_id: String(eid),
     action_source: "website", event_source_url: safeSourceUrl(url), user_data};
+  // the sign-up's link tag (?src=, as saved on the account) as a custom parameter, so Events Manager can split by channel
+  if (/^[a-z0-9_-]{1,48}$/.test(String(src || ""))) ev.custom_data = {src: String(src)};
+  return ev;
 }
 
 /** POST it to Meta. Returns {ok, code}; never throws. ok only when Meta says it received the event. */
@@ -95,7 +114,7 @@ export async function sendCapi(env, ev, fetchFn){
   const base = /^http:\/\/127\.0\.0\.1:\d+$/.test(String(env.META_GRAPH_BASE || "")) ? env.META_GRAPH_BASE : GRAPH;   // tests only
   const payload = {data: [ev]}; if (/^TEST[0-9]{3,10}$/.test(String(env.META_TEST_CODE || ""))) payload.test_event_code = env.META_TEST_CODE;
   try {
-    const r = await (fetchFn || fetch)(base + "/" + pixelId(env) + "/events?access_token=" + encodeURIComponent(env.META_CAPI_TOKEN),
+    const r = await (fetchFn || fetch)(base + "/" + pixelId(env) + "/events?access_token=" + encodeURIComponent(capiToken(env)),
       {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload), signal: AbortSignal.timeout(8000)});
     if (!r.ok) return {ok: false, code: "http " + r.status};
     const j = await r.json().catch(() => ({}));
@@ -122,7 +141,7 @@ export async function metaStats(env, fetchFn, nowMs){
   let val;
   try {
     const r = await (fetchFn || fetch)(base + "/" + pixelId(env) + "/stats?aggregation=event&start_time=" + Math.floor(t / 1000 - 7 * 86400) +
-      "&access_token=" + encodeURIComponent(env.META_CAPI_TOKEN), {signal: AbortSignal.timeout(6000)});
+      "&access_token=" + encodeURIComponent(capiToken(env)), {signal: AbortSignal.timeout(6000)});
     val = r.ok ? {ok: true, d7: sumStats(await r.json())} : {ok: false, why: r.status === 400 || r.status === 403 ? "key can't read counts" : "meta " + r.status};
   } catch(e){ val = {ok: false, why: "net"}; }
   statsCache = {at: t, val}; return val;

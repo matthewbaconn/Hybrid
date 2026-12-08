@@ -1,0 +1,63 @@
+# Metrics: one definition of "trained"
+
+Matthew, Dec 7, 2026: "3 numbers disagree ... write ONE definition ... use that single function for HQ, ceo_state, the
+morning brief and HQ alerts."
+
+## The definition
+
+A member **trained on a day** when that day has any completed workout:
+
+1. an in-app check-off (`done`), or
+2. a lift log (`lift_logs`), or
+3. a workout in `activities`: logged by hand, or synced from Strava, Garmin, Wahoo or any other linked device.
+
+Rules that go with it:
+
+- Only days **on or after the member's sign-up day** count. A Strava or Garmin history import of older runs is not
+  training with Mileset (Matthew, Nov 18: "accurate measurements of actual member behavior").
+- A workout both Garmin and Strava reported is stored **once** (the Garmin copy replaces the Strava one when it
+  arrives), so it is counted once.
+- Real members only. The owner and test accounts (`@example.com`, `not_members`) are left out.
+- "Matched to a planned day" is not checked: plan days are built in the app from each member's profile and cannot be
+  queried on the server. Any workout on or after sign-up counts, planned or not.
+- Counts only. No member id, name, email or workout leaves the code that counts them.
+
+## The one function
+
+`api/trained.mjs` holds the definition (`trainedIn`, `trainedEver`, `trained7d`) and `trainedCounts(env, real)`:
+
+| Number | Meaning |
+|---|---|
+| `trained_ever` | members who trained on any day since joining |
+| `trained_7d` | members who trained in the last 7 days (today and the 6 days before) |
+| `workouts_7d` | training days in the last 7 days: one per member per day, however many check-offs, lifts or synced workouts that day held (a run checked off and synced counts once) |
+| `synced_7d` | workouts that came from a linked device in the last 7 days, per source: `{"strava": {"members": n, "workouts": n}, "garmin": {...}}` |
+
+Everything that reports a trained count builds its SQL from `trainedIn`:
+
+- `funnelCounts` in `api/worker.js`: `trained`, `trained_7d`, the 3-day activation number and the "stuck" split. The
+  cron writes them (and `workouts_7d`, `synced_7d`) into `funnel_daily` every 15 minutes.
+- `sourceCounts`: `trained` per sign-up source, so the sources add up to the total.
+- `hqState` in `api/hq_state.mjs`: HQ's first-workout tile, the week 1 / week 2 retention and the "haven't trained yet"
+  card, plus a live `training` block with the four numbers above.
+
+## Who reads it
+
+- **HQ** reads `/api/hq-state`: `activation.first_workout` is `trained_ever`; the "First workout" tile shows all
+  three numbers.
+- **Vesper** reads the newest `funnel_daily` row: `ceo_state.json` shows `funnel.trained_ever`, `trained_7d`,
+  `workouts_7d` and `synced_7d`. `logged_first_workout` is the same number as `trained_ever`. The morning brief and HQ
+  alerts use those fields and give totals only.
+
+## Numbers that are NOT "trained"
+
+- `logged_anything` in ceo_state: any log at all (food, weight, check-in, workout). It is never lower than
+  `trained_ever` and answers a different question ("did they use the app").
+- Week 2 retention ("7 of 25 still training"): of plan holders 14+ days in, how many trained in days 7-13 after
+  joining. Same definition, a different window and a different denominator.
+- `active_d7`: any activity at all in the first week (food, check-in, login included).
+
+## Strava
+
+Strava data never goes into AI prompts. These counts are totals (members and workouts per source). The AI-written
+morning brief gets totals only, never a per-member row.

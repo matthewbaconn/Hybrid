@@ -12,6 +12,7 @@
 //   - the error scrubber stays fast on huge input; the Vesper HUD page can't be made to run script from a link
 //   cd api && node ../tests/security_hardening.mjs
 import {spawn, execFileSync} from "node:child_process";
+import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -25,8 +26,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sha = s => createHash("sha256").update(s).digest("hex");
 const dir = mkdtempSync(join(tmpdir(), "sec-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
-execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_VERIFY:verify-token-for-tests"], {stdio: "ignore", detached: true});
+freshDb(dir);
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_VERIFY:verify-token-for-tests"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
 
 // pure checks first (no server needed)
@@ -53,8 +54,9 @@ try {
   await call("PUT", "/api/checkin", tokA, {date: "2026-12-07", sleep_h: 7, sleep_q: 3, soreness: 2, energy: 4, stress: 2});
   const ga = await call("POST", "/api/gear", tokA, {name: "A's shoes", start_mi: 10});
   ok(!!foodId && !!actId && !!ga.j.id, "member A logged food, a run, a weight, a check-in and shoes");
+  // A's weight is matched as "lb":181, not a bare 181: B's own timestamps and ids can hold those digits (flaky, Dec 7)
   const meB = await call("GET", "/api/me", tokB), sB2 = JSON.stringify(meB.j);
-  ok(meB.status === 200 && !/A's private lunch|A's secret run|A's shoes|181/.test(sB2) && meB.j.food.length === 0 && meB.j.activities.length === 0 && meB.j.weights.length === 0 && meB.j.checkins.length === 0, "B's /api/me holds none of A's food, runs, weights, check-ins or shoes");
+  ok(meB.status === 200 && !/A's private lunch|A's secret run|A's shoes|"lb":181\b/.test(sB2) && meB.j.food.length === 0 && meB.j.activities.length === 0 && meB.j.weights.length === 0 && meB.j.checkins.length === 0, "B's /api/me holds none of A's food, runs, weights, check-ins or shoes");
   ok(!JSON.stringify((await call("GET", "/api/activities/export", tokB)).j).includes("A's secret run"), "B's workout export holds none of A's workouts");
   await call("DELETE", "/api/food/" + foodId, tokB);
   await call("DELETE", "/api/activity/" + actId, tokB);
