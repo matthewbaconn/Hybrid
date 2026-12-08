@@ -41,6 +41,13 @@ Everything that reports a trained count builds its SQL from `trainedIn`:
 - `hqState` in `api/hq_state.mjs`: HQ's first-workout tile, the week 1 / week 2 retention and the "haven't trained yet"
   card, plus a live `training` block with the four numbers above.
 
+## The owner's Members screen
+
+`memberTraining` in `api/trained.mjs` groups the same training days per member for More > Members (owner only):
+trained, first workout, workouts in the last 7 days, total and last workout. Its trained count equals `trained_ever`, and
+the screen shows HQ's `trained_ever`, `trained_7d` and `workouts_7d` from `trainedCounts`, so the numbers match. Nothing from
+it goes to Vesper. `tests/members_page.mjs` checks the match against `/api/hq-state`.
+
 ## Who reads it
 
 - **HQ** reads `/api/hq-state`: `activation.first_workout` is `trained_ever`; the "First workout" tile shows all

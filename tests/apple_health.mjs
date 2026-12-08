@@ -15,7 +15,8 @@ const T = {".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xm
 const V2 = "https://www.icloud.com/shortcuts/0000000000000000000000000000test";
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); const v2 = p.startsWith("/v2/"); if (v2) p = p.slice(3); if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; }
-    if (v2 && p.endsWith("index.html")) b = Buffer.from(String(b).replace('const SHORTCUT2_URL = ""', 'const SHORTCUT2_URL = "' + V2 + '"'));
+    // /v2/ serves the page with the Shortcut's link set to a stand-in; every other page as if no link were published yet (the old Shortcut's steps)
+    if (p.endsWith("index.html")) b = Buffer.from(String(b).replace(/const SHORTCUT2_URL = "[^"]*"/, 'const SHORTCUT2_URL = "' + (v2 ? V2 : "") + '"'));
     r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8199);
 let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || !extra ? "" : "\n     " + extra)); if (!ok) bad++; };
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -112,7 +113,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
 { const {p, ctx, calls, errs} = await open({v2: true});
   const r = await txt(p, R);
   t(!!(await p.$(R + ' a[data-act="hkadd"][href="' + V2 + '"]')) && /Not added yet/.test(r), "v2: Add Shortcut is one button to the iCloud link");
-  t(["Shortcuts app", "Automation", "+", "Time of Day", "Daily", "Run Immediately", "Apple Health to Mileset"].every(x => r.includes(x)), "v2: one picture card for the daily automation, with Run Immediately", r);
+  t(["Shortcuts app", "Automation", "+", "Alarm", "Is Stopped", "Run Immediately", "Apple Health to Mileset"].every(x => r.includes(x)), "v2: one picture card for the daily automation, with Run Immediately", r);
   t(!/Copy my key|Text action|paste/i.test(r), "v2: nothing to copy or paste");
   await trapHref(p);
   await p.click(R + ' [data-act="ahconnect"]'); await p.waitForTimeout(700);
@@ -142,6 +143,26 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
   t(!(await p.$("#d-ahnudge")), "no nudge when it synced recently"); await ctx.close(); }
 { const {p, ctx} = await open({screen: "today", trained: true});
   t(!(await p.$("#d-ahnudge")), "no nudge for a member who never set it up"); await ctx.close(); }
+// 7. Today with the new Shortcut on an iPhone (Matthew, Dec 8): a Sync now row until today's sync is in; the 2-day reminder keeps Sync now
+const lastNight = () => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(20, 0, 0, 0); return d.toISOString(); };
+{ const {p, ctx} = await open({v2: true, link: {on: true, v2: true, last_used: lastNight()}, screen: "today", trained: true});
+  const s = await txt(p, "#d-ahnudge");
+  t(/Sync last night/.test(s) && !!(await p.$('#d-ahnudge [data-act="ahrun"]')), "v2, nothing synced yet today: a Sync last night row on Today", s);
+  if (SHOTS){ await p.evaluate(() => document.querySelector("#d-ahnudge").scrollIntoView({block: "center"})); await p.waitForTimeout(200); await p.screenshot({path: path.join(SHOTS, "today-sync-last-night.png")}); }
+  await trapHref(p); await p.click('#d-ahnudge [data-act="ahrun"]'); await p.waitForTimeout(400);
+  const url = (await p.evaluate(() => window.__hrefs || []))[0] || "";
+  t(url === "shortcuts://run-shortcut?name=Apple%20Health%20to%20Mileset", "the Today row runs the Shortcut", url);
+  await ctx.close(); }
+{ const {p, ctx} = await open({v2: true, link: {on: true, v2: true, last_used: new Date().toISOString()}, screen: "today", trained: true});
+  t(!(await p.$("#d-ahnudge")), "v2, synced this morning (the automation ran): nothing on Today"); await ctx.close(); }
+{ const {p, ctx} = await open({v2: true, link: {on: true, v2: true, last_used: ago(60)}, screen: "today", trained: true});
+  const s = await txt(p, "#d-ahnudge");
+  t(/No sleep or HRV in 2 days/.test(s) && !!(await p.$('#d-ahnudge [data-act="ahrun"]')) && !!(await p.$('#d-ahnudge [data-scr="set-health"]')), "v2, 2 days quiet: the reminder, with Sync now and Fix it", s);
+  if (SHOTS){ await p.evaluate(() => document.querySelector("#d-ahnudge").scrollIntoView({block: "center"})); await p.waitForTimeout(200); await p.screenshot({path: path.join(SHOTS, "today-2-days-quiet.png")}); }
+  await p.click('#d-ahnudge [data-act="ahnudgeoff"]'); await p.waitForTimeout(300);
+  t(!(await p.$("#d-ahnudge")), "Not now hides it for the day"); await ctx.close(); }
+{ const {p, ctx} = await open({v2: true, iphone: false, link: {on: true, v2: true, last_used: lastNight()}, screen: "today", trained: true});
+  t(!(await p.$("#d-ahnudge")), "not on an iPhone: no Sync row (the Shortcut lives on the phone)"); await ctx.close(); }
 
 // 7. Devices and apps card: one line per path
 { const {p, ctx} = await open({strava: {connected: true, apple_seen: ago(3)}, link: {on: true, last_used: ago(5)}, screen: "set-watch"});

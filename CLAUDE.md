@@ -249,13 +249,17 @@ Claude Duet, Vesper, the Mac, Stark and every Claude Code session share one time
   `vesper-comms` (members, email). Run independent agents in parallel. Give each a tight brief.
 - Code edits: targeted `Edit`s, never full-file rewrites. Test before shipping:
   `cd api && npx wrangler dev --port 8787 --local-upstream localhost:8787`, then
-  `LOCAL=1 SITE=<local copy> node tests/e2e.mjs`. Keep the design: dark, maroon #800000, red #BE383E.
+  `LOCAL=1 SITE=<local copy> node tests/e2e.mjs`. Keep the design: colors come from the "Look v2"
+  palette in the Mileset Voice Guide Doc (a Claude Doc; workers get its link in their prompts), the single source; never hard-code
+  a palette from memory. The live app's look changes only when Matthew asks.
 - Background checks with `/loop` go to Haiku agents (usually `vesper-infra`), never the main session.
 - Hygiene: suggest `/clear` when switching between coding and marketing work, and `/mcp` to switch off
   Buffer/Meta Ads while coding.
 
 ## Master directive (Dec 1): shared worker rules
-The full shared rules live in vesper-relay vesper/CLAUDE.md "Master directive (Dec 1, 2026)". One rule that applies to the nightly audit
+The full shared rules live in vesper-relay vesper/CLAUDE.md "Master directive (Dec 1, 2026)" (the single copy: read it there, never
+a list from memory). The roadmap's "Directive checklist" (Vesper read_roadmap; ticked in the relay's ceo/directive.json) tracks
+what's done, and HQ shows it inside the Growth workers card (Growth & Money). One rule that applies to the nightly audit
 (Matthew, Dec 4, 2026: "build upgrades only on Sundays (ET) or after a night where the audit found a failure; other nights just add
 ranked ideas to ceo/improvements.md"): it overrides item 11 UPGRADES in the audit's own prompt. The audit still fixes failures every
 night, but builds new upgrades only on Sundays (America/New_York) or after a night where it found a failure. Other nights it adds its

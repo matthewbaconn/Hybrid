@@ -222,30 +222,12 @@ function vMoney(){ const sp = M.sp, F = fin, hs = M.hs;
 function outsideLine(AD){ const O = (AD.outside || []).filter(a => a.status === "active");
   if (!O.length) return ""; const td = O.reduce((s, a) => s + ((a.today || {}).spend || 0), 0);
   return (O.length === 1 ? "Your own ad from Ads Manager is running (" : O.length + " of your own ads from Ads Manager are running (") + esc(money(td)) + " today, outside the engine's $5 cap). "; }
-function vFounding(){ const hs = M.hs;
-  let h = `<section class="card" id="founding"><h2>Members</h2><p class="sub">Live from the app. Real members only, so test accounts and yours are left out.</p>`;
-  if (!hs) return h + empty(HQ.keyStr() ? "Waiting for the live numbers." : "Unlock HQ to see the live numbers.") + `</section>`;
-  const f = hs.founding || {}, a = hs.activation || {}, r = hs.retention || {};
-  h += `<div class="m"><div class="l"><span>Founding 100 spots claimed</span><b class="num">${esc(f.claimed)} / ${esc(f.max)} · ${esc(f.left)} left</b></div>${meter(100 * f.claimed / (f.max || 100), "ok")}</div>`;
-  h += `<div class="m"><div class="l"><span>Did a first workout</span><b class="num">${esc(a.first_workout)} / ${esc(a.signed_up)} · ${a.rate != null ? esc(a.rate) + "%" : "–"}</b></div>${meter(a.rate, a.rate < 30 ? "bad" : a.rate < 60 ? "warn" : "ok")}
-    ${a.within_72h && a.within_72h.eligible ? `<p class="xs mut" style="margin:6px 0 0">${esc(a.within_72h.trained)} of ${esc(a.within_72h.eligible)} recent members did it within 3 days of joining.</p>` : ""}</div>`;
-  h += `<h3>Still training</h3>` + (r.eligible ? `<div class="hbar"><span>Week 1</span>${meter(100 * r.week1 / r.eligible, "ok")}<span class="v num">${esc(pct(r.week1, r.eligible))}%</span></div>
-    <div class="hbar"><span>Week 2</span>${meter(100 * r.week2 / r.eligible, r.week2 < r.week1 * 0.6 ? "warn" : "ok")}<span class="v num">${esc(pct(r.week2, r.eligible))}%</span></div>
-    <p class="xs mut" style="margin:4px 0 0">Of the ${esc(r.eligible)} members with a plan who joined 2+ weeks ago, how many trained in week 1 and in week 2.</p>` : empty("No member with a plan is 14 days in yet."));
-  return h + `</section>`; }
-
 const CH = [["ig", "Instagram", /^(said-)?(ig|insta)/i], ["fb", "Facebook / Meta", /^(said-)?(fb|facebook|meta|ad)/i], ["tt", "TikTok", /^(said-)?(tt|tiktok)/i]];
 function social(){ const so = M.h2.social || {}, src = (M.hs && M.hs.sources) || {};
   return CH.map(([k, name, re]) => { const s = so[k] || {}; let su = 0; for (const [key, v] of Object.entries(src)) if (re.test(key)) su += v.signed_up || 0;
     const so2 = (M.P && M.P.soc) || {}, d7 = k === "ig" ? so2.ig && so2.ig.d7 : k === "fb" ? so2.fb && so2.fb.d7 : null;   // Dec 1: the Social section's 7-day numbers
     const reach = s.reach != null ? +s.reach : d7 && d7.reach != null ? +d7.reach : d7 && d7.views != null ? +d7.views : null, clicks = s.clicks != null ? +s.clicks : d7 && d7.taps != null ? +d7.taps : null;
     return {k, name, reach, clicks, signups: M.hs ? su : null}; }); }
-function vSocial(){ const L = social(), mx = k => Math.max(1, ...L.map(c => c[k] || 0)), col = {reach: "var(--sky)", clicks: "var(--ink2)", signups: "var(--brand)"};
-  const row = (c, k, l) => `<div class="r"><span>${l}</span>${c[k] == null ? `<span class="nc2">Not connected yet</span>` : `<div class="meter"><u style="width:${Math.round(100 * c[k] / mx(k))}%;background:${col[k]}"></u></div><span class="num v">${esc(c[k])}</span>`}</div>`;
-  return `<section class="card" id="social"><h2>Social channels</h2><p class="sub">Sign-ups are counted by the app from tagged links, all time. Reach and profile link taps are the last 7 days.</p>
-    <div class="gb">${L.map(c => `<div class="ch"><b>${esc(c.name)}</b><div class="ms">${row(c, "reach", "Reach")}${row(c, "clicks", "Link clicks")}${row(c, "signups", "Sign-ups")}</div></div>`).join("")}</div>
-    <button class="btn small gap" data-gosoc="1">See followers and posts</button></section>`; }
-
 // Meta Pixel (Dec 7, 2026, Matthew: "Should we add something to the hq so we can see the pixels?"). From /api/hq-state
 // meta_pixel (api/meta_pixel.mjs metaBlock): counts only, never a member.
 const PX_EV = {PageView: "Page views", CompleteRegistration: "Sign-ups"};
@@ -274,17 +256,14 @@ function blockers(){ const parts = [], f = M.fails;
   const inc = (M.m.incidents || []).length; if (inc) parts.push(inc + " incident" + (inc > 1 ? "s are" : " is") + " open");
   if (!parts.length) return needs ? "Nothing is broken. " + needs + " app change" + (needs > 1 ? "s wait" : " waits") + " only for your OK." : "Nothing is blocked and the latest checks on the live app passed.";
   const s = parts.join(", "); return s.charAt(0).toUpperCase() + s.slice(1) + "."; }
-function vMissing(){ const hs = M.hs, st = hs && hs.stalled_72h, AR = M.h2.ads && M.h2.ads.ready,
+function vMissing(){ const hs = M.hs, AR = M.h2.ads && M.h2.ads.ready,
     NC = ((hs && hs.not_connected) || []).filter(n => !(AR && n.key === "meta_ads"));   // Dec 1: once Vesper reports its Meta keys, that pipe is connected
-  return `<section class="grid three" id="missing" aria-label="What we're missing">
-    <div class="card"><h2>Haven't trained yet</h2><p class="sub">Members who joined 3+ days ago and haven't logged a workout.</p>${st ? `<p class="big num">${esc(st.total)}</p>
-      <p class="mut sm" style="margin:6px 0 0">${esc(st.with_plan)} of them built a plan. The app already sent its own first-workout email to ${esc(st.app_emailed)}.</p>` : empty("Waiting for the live numbers.")}</div>
-    <div class="card"><h2>Numbers HQ can't see yet</h2><p class="sub">And why.</p><div class="miss">${NC.length ? NC.map(n => `<p class="sm"><b>${esc(n.what)}</b><br><span class="mut">${esc(n.why)}</span></p>`).join("") : empty("Arrives with the live numbers.")}</div></div>
-    <div class="card"><h2>Anything broken?</h2><p class="sub">Blockers and failed checks, in one sentence.</p><p style="margin:0;font-size:16px">${esc(blockers())}</p></div>${vAdsSetup()}</section>`; }
+  return `<section class="grid two" id="missing" aria-label="What's not connected">
+    <div class="card"><h2>Numbers HQ can't see yet</h2><p class="sub">And why.</p><div class="miss">${NC.length ? NC.map(n => `<p class="sm"><b>${esc(n.what)}</b><br><span class="mut">${esc(n.why)}</span></p>`).join("") : empty("Arrives with the live numbers.")}</div></div>${vAdsSetup()}</section>`; }
 const AD_KEYS = ["META_ADS_TOKEN", "META_AD_ACCOUNT_ID", "META_PAGE_ID"];
 function vAdsSetup(){ const A = M.h2.ads || null; if (A && A.ready) return "";
   const miss = A ? A.missing || [] : AD_KEYS;
-  return `<div class="card" id="ads-setup" style="grid-column:1/-1"><h2>Turn on the $5.00/day Meta ads engine</h2>
+  return `<div class="card" id="ads-setup"><h2>Turn on the $5.00/day Meta ads engine</h2>
     <p class="sub">One step: add these 3 keys to Vesper's server keys. Vesper picks them up within a few minutes, no restart. Nothing spends until you tap Approve on the ad in the Ship Gate.</p>
     <div class="miss">${AD_KEYS.map(k => `<p class="sm"><code>${k}</code> <span class="pill" data-h="${A && !miss.includes(k) ? "ok" : "off"}">${A ? (miss.includes(k) ? "Missing" : "Set") : "Not reported yet"}</span></p>`).join("")}</div>
     ${A && A.blocked ? `<p class="xs mut" style="margin:8px 0 0">The ad account in <code>META_AD_ACCOUNT_ID</code> is the one you ruled out, so it counts as missing. Use your other ad account.</p>` : ""}
@@ -336,8 +315,7 @@ function vPulse(){ const hs = M.hs;
     const src = Object.entries(hs.sources || {}).map(([k, v]) => ({name: srcName(k), s: +v.signed_up || 0, t: +v.trained || 0})).sort((x, y) => y.s - x.s);
     const top = src.slice(0, 5), rest = src.slice(5).reduce((m, r) => ({name: "Everything else", s: m.s + r.s, t: m.t + r.t}), {name: "Everything else", s: 0, t: 0});
     if (rest.s) top.push(rest);
-    h += `<div class="pc"><h3>From joining to training</h3>${hrows([row("Joined", S0), row("Made a plan", +a.with_plan || 0), row("Did a first workout", +a.first_workout || 0)], S0)}
-      <h3>Where members come from</h3>${top.length ? hrows(top.map(r => ({name: r.name, a: r.s, b: r.t, v: r.s + " · " + r.t + " trained", say: r.s + " joined, " + r.t + " trained"}))) +
+    h += `<div class="pc"><h3>Where members come from</h3>${top.length ? hrows(top.map(r => ({name: r.name, a: r.s, b: r.t, v: r.s + " · " + r.t + " trained", say: r.s + " joined, " + r.t + " trained"}))) +
       `<div class="lgd"><span><i class="s-red"></i>Joined</span><span><i class="s-sky"></i>Trained</span></div>` : empty("No sign-up sources yet.")}</div>`; }
   return h + `</div></section>`; }
 
@@ -408,17 +386,23 @@ function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.qu
   for (const p of Q) if (isHeldPr(p)) add(p.n, p.t, "");
   return out; }
 const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.test(p.b || "");
-function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: A ? +A.waiting || 0 : 0,
+function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: vInbox(), M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: A ? +A.waiting || 0 : 0,
   apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [],
   social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
 // Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
 // list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
-function vOverview(){ const ib = vInbox(); return (HQ.home ? HQ.home.html(homeCtx()) : vBrief()) + (ib ? `<div class="gap">${ib}</div>` : "") + `<div class="gap">${vPulse()}</div><div class="grid two gap"><div class="stack">${apvLive() ? "" : vGate()}${vFounding()}</div><div class="stack">${vMoney()}${vSocial()}${vPixel()}</div></div><div class="gap">${vMissing()}</div>`; }
+function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox()) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`) + `<div class="gap">${vPulse()}</div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
+// Dec 1 (Matthew's master directive): the roadmap's Directive checklist, inside the Growth workers card (no new board).
+// Vesper sends it as hq2.directive: [{id, text, done: "YYYY-MM-DD" or ""}], ticked in the relay's ceo/directive.json.
+function vDirective(){ const D = Array.isArray(M.h2 && M.h2.directive) ? M.h2.directive : []; if (!D.length) return "";
+  const n = D.filter(x => x.done).length;
+  return `<h3 id="directive">Directive checklist</h3><p class="xs mut" style="margin:0 0 6px">${esc(n)} of ${esc(D.length)} done. Your Dec 1 directive, from the roadmap.</p>` +
+    D.map(x => `<div class="drow" style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span aria-hidden="true">${x.done ? "✓" : "○"}</span><span${x.done ? ' class="mut"' : ""}>${esc(x.text)}${x.done ? ` <span class="xs dim">· done ${esc(dayLbl(x.done))}</span>` : ""}</span></div>`).join(""); }
 function vScore(){ const sc = M.sc;
   let h = `<section class="card" id="score"><h2>Growth workers</h2><p class="sub">Each worker owns one number and works on it by itself every day. Ranked by how close it is to its target. Blue is on track, amber is behind, red is slipping, gray is retired.</p>`;
-  if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + `</section>`;
+  if (!sc || !sc.cards) return h + empty("The scorecard reaches HQ once Vesper adds it to the private office (see HQ_CONTEXT.md).") + vDirective() + `</section>`;
   // the worker's own KPI when it has one (value, of, rate and target belong together), else its card number.
   // Growth workers (Vesper #399, Dec 1) carry their number as text in `num` ("5 sign-ups, 2 first workouts"): show it as is.
   const txt = x => typeof x === "string" && x.trim() ? x.trim() : null;
@@ -431,7 +415,7 @@ function vScore(){ const sc = M.sc;
   const mt = sc.models_today || {}, mtl = Object.entries(mt).filter(([, v]) => v && v.runs).map(([k, v]) => v.runs + " " + k + " run" + (v.runs > 1 ? "s" : ""));
   const P2 = (sc.proposals || [])[0];
   return h + (P2 ? `<p class="sm" style="margin:10px 0 0"><span class="pill" data-h="warn">New angle proposed</span> ${esc((L.find(l => l.c.key === P2.worker) || {c: {name: words(P2.worker)}}).c.name)}: ${esc(cut(P2.angle, 160))} <span class="mut">Not used until you say yes.</span></p>` : "")
-    + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.${sc.slots ? " The workers run on their own at " + esc(sc.slots.join(", ")) + " every day." : ""}${sc.ai_limit != null ? " AI today: " + esc(money(sc.ai_today || 0)) + " of " + esc(money(sc.ai_limit)) + (mtl.length ? " (" + esc(mtl.join(", ")) + ")" : "") + "." : ""}</p>` : ""}</section>`; }
+    + `${sc.at || sc.day ? `<p class="xs dim" style="margin:10px 0 0">Scored ${esc(sc.at ? when(sc.at) : dayLbl(sc.day))}.${sc.slots ? " The workers run on their own at " + esc(sc.slots.join(", ")) + " every day." : ""}${sc.ai_limit != null ? " AI today: " + esc(money(sc.ai_today || 0)) + " of " + esc(money(sc.ai_limit)) + (mtl.length ? " (" + esc(mtl.join(", ")) + ")" : "") + "." : ""}</p>` : ""}${vDirective()}</section>`; }
 // Dec 1 (Matthew: "Every day it should constantly be working on its own"): what each worker did today and does next,
 // from Vesper's workday.py. Before Vesper sends it, the card's own "doing" line shows instead.
 function workDay(c){ const did = (c.did || []).filter(Boolean);
@@ -558,7 +542,7 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
   const R = (ig && ig.reach_days) || [];
   h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
   return h + `</section>`; }
-function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vChannels()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vPixel()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
 // How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
 // today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
@@ -664,7 +648,7 @@ function feedRows(){ const L = [];
 function feedHTML(){ const q = UI.q.trim().toLowerCase(), L = feedRows().filter(x => !q || (x.who + " " + x.text).toLowerCase().includes(q)).slice(0, 300);
   return L.length ? L.map(x => `<div class="${x.bad ? "bad" : ""}"><time>${esc(new Date(x.at).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}))}</time> · ${esc(x.who)} · ${esc(x.text)}</div>`).join("") : `<div>Nothing matches.</div>`; }
 function vFeed(){ return `<section class="card" id="rawfeed"><details class="fold" data-open="feed"${UI.open.has("feed") ? " open" : ""}><summary><h2>Technical log</h2><p class="sub">The raw, unfiltered activity, for when something needs digging into. Tap to open.</p></summary><input type="search" id="q" placeholder="Search the log" value="${esc(UI.q)}" aria-label="Search the activity feed"><div class="feed" id="feedlist">${feedHTML()}</div></details></section>`; }
-function vSystem(){ return `<div class="grid two"><div class="stack">${vDevices()}${vWorkers()}${vMailbox()}</div><div class="stack">${vServer()}${vTools()}</div></div><div class="gap">${vFeed()}</div>`; }
+function vSystem(){ return `<div class="gap">${vMissing()}</div><div class="grid two gap"><div class="stack">${vDevices()}${vWorkers()}${vMailbox()}</div><div class="stack">${vServer()}${vTools()}</div></div><div class="gap">${vFeed()}</div>`; }
 
 // ---------- Tab 4: Approvals (Nov 29): everything waiting for his OK, answered here with his passcode ----------
 // The list is Vesper's (vesper/approvals.py): installs, NEEDS MATTHEW app changes and every Approve card Vesper shows.
@@ -733,7 +717,7 @@ function loadApv(fresh){ if (!HQ.keyStr() || !apvLive() || S.box.on === false) r
   // Dec 7: no list read while HQ is in the background, and a minute between reads on the tab (it was 30 s). The heartbeat
   // still brings what's waiting every 10 s, and a new item asks for the full list straight away (apList).
   if (!fresh && document.visibilityState !== "visible") return;
-  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" ? 60e3 : 120e3)) return;
+  if (!fresh && AP.at && Date.now() - AP.at < (UI.tab === "approvals" || UI.tab === "overview" ? 60e3 : 120e3)) return;
   AP.loading = true; AP.at = Date.now(); if (!AP.last && !AP.since){ AP.since = AP.at; setTimeout(draw, AP_SHORT_MS + 500); }
   const done = r => { AP.loading = false; if (r && r.st !== "failed") AP.rec = r; if (AP.again){ AP.again = false; loadApv(true); } draw(); };
   HQ.ask({t: "read", q: "approvals"}, true).then(done, () => done(null)); }
@@ -813,7 +797,7 @@ function vApprovals(){
   else h += empty("Nothing is waiting for you.");
   const prow = i => `<div class="row"><div class="g done"><b>${esc(apT(i))}</b><span>${esc((ASTW[i.st] || i.st) + (i.via ? " · " + i.via : "") + " · " + ago(toMs(i.upd || i.at)))}${i.note && i.st !== "approved" ? " · " + esc(i.note) : ""}</span></div></div>`;
   if (past.length) h += `<div class="apdone"><h3>Settled in the last two days</h3><div class="rows">${past.slice(0, 4).map(prow).join("")}</div>${past.length > 4 ? `<details class="pv" data-open="ap-past"${UI.open.has("ap-past") ? " open" : ""}><summary>${past.length - 4} more</summary><div class="rows">${past.slice(4).map(prow).join("")}</div></details>` : ""}</div>`;
-  return h + `</section>${vInbox()}</div><div class="stack">${apPass(L)}${apKeys(L)}</div></div>`; }
+  return h + `</section></div><div class="stack">${apPass(L)}${apKeys(L)}</div></div>`; }
 async function apApprove(ids){ const L = apList(); if (!L) return;
   const its = apOrder(ids.map(i => L.items.find(x => x.id === i && x.st === "waiting")).filter(i => i && apShortOk(L, i))); if (!its.length) return;
   if (its.length > 1 && its.some(i => i.own_tap)) return HQ.toast("Money, public posts and deletes need their own tap.", "warn");
@@ -846,11 +830,12 @@ async function apAddKey(){ const n = $("#ap-kname"), v = $("#ap-kval"), name = S
   if (rec && n) n.value = ""; }
 // "From Vesper" (Nov 29): what Vesper used to say in Telegram now lands here (vesper/hqinbox.py). Reading the list counts
 // as delivered; an urgent message HQ doesn't pick up within 30 minutes also goes to Telegram. Kept in memory only.
-function vInbox(){ const L = apList(), N = (L && Array.isArray(L.inbox)) ? L.inbox : null; if (!N) return "";
+function vInbox(){ const L = apList(), N = (L && Array.isArray(L.inbox)) ? L.inbox : null, hdr = `<header class="hph"><h2>From Vesper</h2>${N ? `<button type="button" class="hgo" data-inbox-refresh>${AP.loading ? "Checking…" : "Refresh"}</button>` : ""}</header>`;
+  if (!N) return `<section class="hpan hinbox" id="inbox" aria-label="From Vesper">${hdr}<p class="h0">${apvLive() && HQ.keyStr() ? "Asking Vesper for the latest messages ($0, a few seconds)…" : HQ.keyStr() ? "Vesper's messages arrive once the approvals upgrade is installed." : "Unlock HQ to read Vesper's messages."}</p></section>`;
   const row = n => `<div class="msg${n.urgent ? " urgent" : ""}"><div class="k">${n.urgent ? `<span class="pill" data-h="bad">Urgent</span> ` : ""}${AP.fresh.has(n.id) ? `<span class="pill" data-h="warn">New</span> ` : ""}${esc(ago(toMs(n.at)))}${n.tg ? " · also sent to Telegram" : ""}</div><p>${esc(n.text)}</p></div>`;
-  const top = N.slice(0, 6), rest = N.slice(6);
-  return `<section class="card" id="inbox"><h2>From Vesper</h2><p class="sub">Vesper's updates and alerts land here instead of Telegram. If an urgent one isn't seen here within 30 minutes, Telegram gets it too.</p>
-    ${N.length ? `<div class="msgs">${top.map(row).join("")}</div>${rest.length ? `<details class="pv" data-open="inbox-more"${UI.open.has("inbox-more") ? " open" : ""}><summary>${rest.length} older</summary><div class="msgs">${rest.map(row).join("")}</div></details>` : ""}` : empty("Nothing from Vesper this week.")}</section>`; }
+  const top = N.slice(0, 4), rest = N.slice(4), asked = AP.lastAt ? `<p class="xs mut hstamp">Checked ${esc(ago(AP.lastAt))}. Updates and alerts land here instead of Telegram; an urgent one not seen here in 30 minutes goes to Telegram too.</p>` : "";
+  return `<section class="hpan hinbox" id="inbox" aria-label="From Vesper">${hdr}
+    ${N.length ? `<div class="msgs">${top.map(row).join("")}</div>${rest.length ? `<details class="pv" data-open="inbox-more"${UI.open.has("inbox-more") ? " open" : ""}><summary>${rest.length} older</summary><div class="msgs">${rest.map(row).join("")}</div></details>` : ""}` : `<p class="h0">Nothing from Vesper this week.</p>`}${asked}</section>`; }
 /** The Ship Gate's Approve for an install or a NEEDS MATTHEW change: with a passcode set, it goes through the list. */
 function apGateItem(it){ const L = apList(); if (!L || !apCan(L)) return null;
   const id = (it.kind === "pr" ? "ship:" : it.kind === "upgrade" ? "install:" : "") + it.n; return L.items.find(x => x.id === id && x.st === "waiting") || null; }
@@ -872,6 +857,7 @@ function draw(){ if (queued) return; queued = true; requestAnimationFrame(() => 
   { const L = apList(), n = L ? apWaiting().length : S.tel && S.tel.apv ? +S.tel.apv.waiting || 0 : 0, b = $("#tabs [data-tab=approvals]");
     if (b){ const h = "Approvals" + (n ? `<span class="lg"> (${n})</span><b class="sh tn" aria-label="${n} waiting">${n}</b>` : ""); if (b.innerHTML !== h) b.innerHTML = h; } }
   if (apvLive()) loadApv(false);
+  if (HQ.keyStr() && HQ.inbox && (UI.tab === "overview" || UI.tab === "office")) HQ.inbox.warm();
   for (const k of Object.keys(PANES)){ const el = $("#t-" + k); el.hidden = k !== UI.tab; }
   const el = $("#t-" + UI.tab), act = document.activeElement, keep = act && act.id && el.contains(act) && /^(q|ask-|ap-)/.test(act.id) ? {id: act.id, v: act.value, s: act.selectionStart} : null;
   const typed = {}; for (const i of $$("input[id^=ask-], input[id^=ap-]", el)) typed[i.id] = i.value;
@@ -911,6 +897,7 @@ function devSend(id){ const i = $("#ask-" + id), v = String((i && i.value) || ""
   HQ.send({t: "text", text: "From HQ, for the " + name + " (" + tool + "): " + v}, name + ": " + cut(v, 60)).then(r => { if (r && i) i.value = ""; }); }
 document.addEventListener("click", e => {
   if (e.target.closest("#ugo")) return tryUnlock();
+  if (e.target.closest("[data-inbox-refresh]")){ loadApv(true); draw(); return; }
   if (e.target.closest("[data-gosoc]")){ setTab("growth"); return setTimeout(() => { const el = $("#socials"); if (el) el.scrollIntoView({block: "start"}); }, 60); }
   const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();
     if (k === "all"){ const L = apList(); return L ? apApprove(apBulk(L, W).map(i => i.id)) : undefined; }
@@ -945,7 +932,8 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse" || 
   if (fig && !(e.relatedTarget && fig.contains(e.relatedTarget) && e.relatedTarget.closest(".vcol"))) unhover(fig); });
 
 let tt = null; HQ.setToast((t, kind) => { const el = $("#toast"); el.textContent = plain(t) || t; el.className = kind || ""; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, 6000); });
-setInterval(draw, 15e3);                                     // ages and countdowns move even when nothing new arrives
+setInterval(draw, 15e3); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ loadApv(false); if (HQ.inbox) HQ.inbox.warm(); } });
+                                    // ages and countdowns move even when nothing new arrives
 draw(); HQ.start();
-HQ.v2 = {build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
+HQ.v2 = {redraw: () => draw(), build: () => build(), boardCtx: () => { M = build(); return boardCtx(); }, blockers: () => { M = build(); return blockers(); }, missing: ads => { M = build(); if (ads) M.h2 = {...M.h2, ads}; return vMissing(); }, approvals: () => apList(), morph, inbox: () => { const L = apList(); return L && L.inbox; }, refreshApprovals: () => { AP.loading = false; loadApv(true); }, setTab, homeCtx: () => { M = build(); return homeCtx(); }};     // tests/hq_v2.mjs
 })();

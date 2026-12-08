@@ -89,7 +89,9 @@
 
 /* ---------- the grid under it ---------- */
 .hgrid{display:grid;gap:var(--gap);margin-top:var(--gap);grid-template-columns:repeat(12,minmax(0,1fr))}
-.hneeds{grid-column:span 3} .hworkers{grid-column:span 5} .htoday{grid-column:span 4} .hchannels{grid-column:span 7} .hmoney{grid-column:span 5} .hgoing{grid-column:span 12}
+.hneeds{grid-column:span 6} .hinbox{grid-column:span 6} .htoday{grid-column:span 7} .hworkers{grid-column:span 5} .hgoing{grid-column:span 12}
+.hinbox .msgs{display:grid;gap:8px;margin-top:6px} .hinbox .msg{border:1px solid var(--line);border-radius:10px;padding:9px 11px} .hinbox .msg.urgent{border-color:rgba(255,90,106,.5)} .hinbox .msg .k{font-size:12.5px;color:var(--mut);margin-bottom:3px} .hinbox .msg p{margin:0;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.hinbox .hstamp{margin:10px 0 0} .hinbox .hmail{margin:6px 0 4px} .hinbox details.pv{margin-top:8px} .hinbox details.pv summary{cursor:pointer;color:var(--ink2);font-weight:650;font-size:14px}
 
 .hneeds.on{border-color:rgba(229,72,77,.45);background:linear-gradient(160deg,rgba(229,72,77,.13),transparent 60%),var(--pan)}
 .hneeds.on::before,.hneeds.on::after{border-color:var(--brand)} .hneeds.on .hph h2::before{background:var(--brand);box-shadow:0 0 8px var(--brand)}
@@ -167,7 +169,7 @@
 @media (max-width:1100px){
   .hcorew{grid-template-columns:210px minmax(0,1fr);gap:22px} .hreact{width:210px;height:210px} .hcn .hbig{font-size:50px}
   .hlegend{grid-template-columns:minmax(0,1fr)} .hleg{grid-template-columns:auto 1fr auto;padding:8px 12px} .hleg i{grid-row:auto;height:18px}
-  .hneeds,.hworkers{grid-column:span 6} .htoday{grid-column:span 12} .hchannels{grid-column:span 12} .hmoney{grid-column:span 12}
+  .hneeds,.hinbox{grid-column:span 6} .htoday,.hworkers{grid-column:span 12}
   .htoday .hfeed{grid-template-columns:1fr 1fr;column-gap:24px} .htoday .hfeed::before{display:none}
 }
 /* ---------- phones: one column, the core on top, the course runs down the left ---------- */

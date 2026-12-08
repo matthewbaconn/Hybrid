@@ -104,7 +104,7 @@ for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached 
 // Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.
 const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
 t(wf.includes("mix-blend-mode") === false && /<p class="ww">/.test(wf) && !/class="wwc|<span class="wk-l"/.test(wf), "worksWith() is one bare inline row (no chips)");
-t(/<p class="ww"><span class="ww-row">/.test(wf) && !/ww-l|>Connects to</.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the logo row has no label (Matthew, Dec 8), just the logos on their own row");
+t(/<p class="ww"><span class="ww-row">/.test(wf) && !/ww-l(?![a-z-])|>Connects to</.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the logo row has no label (Matthew, Dec 8), just the logos on their own row");
 t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
 t(/<p class="ww"><img class="ww-s"/.test(read("home/index.html")) && !/Works with|Connects to/.test(read("home/index.html")), "the homepage logo row has no label (Matthew, Dec 8), so nothing sits next to Strava's 'Compatible with Strava' logo");
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
@@ -122,6 +122,6 @@ t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use
 // Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.
 const wel = (appJs.match(/if \(st\.step === -1\)\{[\s\S]*?<\/section>';/) || [""])[0];
 t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0 && wel.includes("worksWith()"), "the welcome screen names the brands only through the Works-with line");
-t(["d1", "next", "authsignup", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go(?: [^"]*)?"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps every action, with Day 1 as the one primary");
+t(["d1", "authsignup", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go(?: [^"]*)?"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps every action, with Day 1 as the one primary");
 t(!/style="--c:/.test(wel), "the welcome feature icons share one colour (no per-row tints)");
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

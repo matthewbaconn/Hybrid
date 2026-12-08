@@ -40,6 +40,7 @@ try {
   await p.goto("http://localhost:8096/index.html");
   await p.waitForSelector("h2.sec-t >> text=What's your goal?", {timeout: 15000});
   // the goal box: plain words fill setup in, and say what they understood
+  await p.click(".gbox summary");   // Dec 8: the goal box folds under "Or describe it in your own words"
   await p.fill("#s-gtext", "hello"); await p.click('[data-act="gread"]'); await p.waitForTimeout(200);
   t(/couldn.t tell/.test(await p.innerText(".gbox")), "goal box: says when it can't tell");
   await p.fill("#s-gtext", "I want to run 10 miles a weak and lose weight"); await p.click('[data-act="gread"]'); await p.waitForSelector(".gsaid");

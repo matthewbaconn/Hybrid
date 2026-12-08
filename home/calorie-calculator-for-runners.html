@@ -15,14 +15,14 @@
 <meta name="twitter:image" content="https://milesetapp.com/og-fuel.jpg">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://milesetapp.com/calorie-calculator-for-runners">
-<link rel="icon" href="icon.png">
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebApplication","name":"Calorie and macro calculator for runners","url":"https://milesetapp.com/calorie-calculator-for-runners","applicationCategory":"HealthApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
 {"@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"How many calories does running burn?","acceptedAnswer":{"@type":"Answer","text":"About 0.72 calories per pound of body weight per mile, almost the same at any pace. A 175 lb runner burns about 125 calories per mile."}},
 {"@type":"Question","name":"Should I eat back the calories from my run?","acceptedAnswer":{"@type":"Answer","text":"On maintenance, yes. Eat back what the run burns. When cutting, eat back most but not all of it. The calculator counts 75% of your training while you are losing weight, because watch and formula estimates tend to run high."}},
-{"@type":"Question","name":"How much protein do runners who lift need?","acceptedAnswer":{"@type":"Answer","text":"About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days."}},
+{"@type":"Question","name":"How much protein do runners who lift need?","acceptedAnswer":{"@type":"Answer","text":"About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Losing a lot, with a goal more than 15% below your current weight? Use about 1 g per pound of goal weight instead. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days."}},
 {"@type":"Question","name":"Do I eat less on rest days?","acceptedAnswer":{"@type":"Answer","text":"Yes, a little, and mostly from carbs. Protein stays the same. The calculator shows today and a rest day side by side so you can see the gap."}}
 ]}]}
 </script>
@@ -103,6 +103,7 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
       <select id="day"><option value="sit">Mostly sitting</option><option value="some" selected>On your feet some of the day</option><option value="feet">On your feet most of the day</option></select></div>
     <div><label for="goal">Goal</label>
       <select id="goal"><option value="lose">Lose weight</option><option value="maintain" selected>Maintain</option><option value="gain">Gain weight</option></select></div>
+    <div id="gwrow" hidden><label for="gw">Goal weight<small>Pounds, optional</small></label><input id="gw" type="number" inputmode="decimal" min="70" max="500" step="any" placeholder="Optional"></div>
     <div><label for="mi">Run today<small>Miles, 0 if none</small></label><input id="mi" type="number" inputmode="decimal" min="0" max="100" step="any" value="6"></div>
     <div><label for="lift">Strength today<small>Minutes, 0 if none</small></label><input id="lift" type="number" inputmode="numeric" min="0" max="600" value="45"></div>
     <div><label for="cardio">Other hard cardio today<small>HYROX, intervals, bike, rowing</small></label><input id="cardio" type="number" inputmode="numeric" min="0" max="600" value="0"></div>
@@ -136,7 +137,7 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
 <p class="note">When you are losing weight, only 75% of training is added back, because watch and formula estimates tend to run high. The deficit is 400 calories a day, capped at 250 on long-run, workout and race days so the session you care about is fueled. Calories never drop below your resting burn.</p>
 
 <h2>Protein, carbs and fat for hybrid athletes</h2>
-<p class="note">Protein is about 0.9 g per pound (about 2 g/kg), or 1 g per pound when you are gaining. That sits at the top of the 1.4–2.0 g/kg range that sports-nutrition position stands give for athletes. Spread it over 3 to 5 meals of 25 to 40 g.</p>
+<p class="note">Protein is about 0.9 g per pound (about 2 g/kg), or 1 g per pound when you are gaining. If your goal weight is more than 15% below your current weight, it is 1 g per pound of goal weight instead, because per pound of current weight overshoots when there is a lot to lose. That sits at the top of the 1.4–2.0 g/kg range that sports-nutrition position stands give for athletes. Spread it over 3 to 5 meals of 25 to 40 g.</p>
 <p class="note">Fat is at least 0.3 g per pound. Carbs fill the rest, and they move with your training. That is why a lifter's flat macro split leaves runners under-fueled on big days.</p>
 
 <h2>FAQ</h2>
@@ -145,7 +146,7 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
 <h3>Should I eat back the calories from my run?</h3>
 <p class="note">On maintenance, yes. Eat back what the run burns. When cutting, eat back most but not all of it. The calculator counts 75% of your training while you are losing weight, because watch and formula estimates tend to run high.</p>
 <h3>How much protein do runners who lift need?</h3>
-<p class="note">About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days.</p>
+<p class="note">About 0.9 g per pound of body weight a day (roughly 2 g/kg), or 1 g per pound when gaining. Losing a lot, with a goal more than 15% below your current weight? Use about 1 g per pound of goal weight instead. Spread it over 3 to 5 meals of 25 to 40 g. Do not cut it on run-heavy days.</p>
 <h3>Do I eat less on rest days?</h3>
 <p class="note">Yes, a little, and mostly from carbs. Protein stays the same. The calculator shows today and a rest day side by side so you can see the gap.</p>
 
@@ -177,9 +178,11 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
     const burn = trainOn ? o.mi * o.lb * .72 + o.lift * 5 + o.cardio * 10 : 0;
     const train = burn * (lose ? .75 : 1);
     const cal = Math.round((base + train) / 10) * 10;
-    const pro = r5(o.lb * (gain ? 1 : .9)), fat = r5(Math.max(55, o.lb * .3));
+    // Dec 7, 2026 (same rule as the app): losing toward a goal more than 15% below current weight -> 1 g per lb of goal weight
+    const bigLoss = lose && o.gw > 0 && o.gw < o.lb * .85;
+    const pro = r5(bigLoss ? o.gw : o.lb * (gain ? 1 : .9)), fat = r5(Math.max(55, o.lb * .3));
     const carb = r5(Math.max(100, (cal - pro * 4 - fat * 9) / 4));
-    return {kg, bmr, maint, base, train, cal, pro, fat, carb, lose, gain};
+    return {kg, bmr, maint, base, train, cal, pro, fat, carb, lose, gain, bigLoss};
   }
   function blank(){
     ["cal","pro","carb","fat"].forEach(id => $(id).textContent = "–");
@@ -187,10 +190,12 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
   }
   function calc(){
     const o = {sex: $("sex").value, age: num("age"), lb: num("lb"), day: $("day").value, goal: $("goal").value,
-      mi: num("mi"), lift: num("lift"), cardio: num("cardio")};
+      mi: num("mi"), lift: num("lift"), cardio: num("cardio"), gw: num("gw")};
+    $("gwrow").hidden = o.goal !== "lose";
     const ft = num("ft"), inch = num("in"); o.inch = ft * 12 + inch;
     const ok = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
     if (!(ok(o.age, 14, 100) && ok(ft, 3, 8) && ok(inch, 0, 11.99) && ok(o.inch, 36, 96) && ok(o.lb, 70, 500) && ok(o.mi, 0, 100) && ok(o.lift, 0, 600) && ok(o.cardio, 0, 600))){ blank(); return; }
+    if (!(o.goal === "lose" && ok(o.gw, 70, 500))) o.gw = NaN;
     const hard = $("hard").value === "yes";
     const t = targets(o, true, hard), r = targets(o, false, false);
     $("cal").innerHTML = fmt(t.cal) + " <small>cal</small>";
@@ -204,11 +209,11 @@ h3{font:800 18px/1.25 var(--f-display);margin:20px 0 6px}
     else if (g > .5) items.push("Goal: +" + fmt(r10(g)) + " cal surplus");
     const ul = $("plan"); ul.innerHTML = "";
     items.forEach(s => { const li = document.createElement("li"); li.textContent = s; ul.appendChild(li); });
-    $("perkg").textContent = "Carbs: " + (t.carb / t.kg).toFixed(1) + " g per kg of body weight. Sports-nutrition guidelines suggest about 5–7 g/kg on moderate training days and 6–10 g/kg on days with 1–3 hours of training.";
+    $("perkg").textContent = (t.bigLoss ? "Protein is based on your goal weight, since you're losing a lot. " : "") + "Carbs: " + (t.carb / t.kg).toFixed(1) + " g per kg of body weight. Sports-nutrition guidelines suggest about 5–7 g/kg on moderate training days and 6–10 g/kg on days with 1–3 hours of training.";
     const diff = t.cal - r.cal;
     $("rest").textContent = "On a rest day: about " + fmt(r.cal) + " cal and " + fmt(r.carb) + " g carbs. Today is " + (diff >= 0 ? "+" : "−") + fmt(Math.abs(diff)) + " cal.";
   }
-  ["sex","age","ft","in","lb","day","goal","mi","lift","cardio","hard"].forEach(id => { $(id).addEventListener("input", calc); $(id).addEventListener("change", calc); });
+  ["sex","age","ft","in","lb","day","goal","gw","mi","lift","cardio","hard"].forEach(id => { $(id).addEventListener("input", calc); $(id).addEventListener("change", calc); });
   calc();
 })();
 </script>
