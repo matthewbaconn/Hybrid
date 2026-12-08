@@ -47,3 +47,51 @@ jobs:
           sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/$id/" wrangler.toml
       - name: Health report
         run: bash tests/health.sh
+
+  # Dec 8 (Matthew: "test literally everything on it ... all the integrations ... and if it's not [working], it fixes the
+  # issues"): every way a workout gets in, on the live app (tests/live_integrations.mjs, a throwaway robot account).
+  integrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Every workout path on the live app (by hand, Apple Health, each Connect button, Garmin and Strava delivery)
+        run: node tests/live_integrations.mjs
+
+  # The result goes into the live event log as nightly_audit (codes only): a failed run opens a Vesper incident that sends
+  # a worker to read this run's errors and fix them; a clean run closes it. Runs even when a job above failed.
+  report:
+    needs: [api, browser, health, integrations]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R_API: ${{ needs.api.result }}
+      R_BROWSER: ${{ needs.browser.result }}
+      R_HEALTH: ${{ needs.health.result }}
+      R_INTEGRATIONS: ${{ needs.integrations.result }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install wrangler
+        working-directory: api
+        run: npm install --no-save --no-audit --no-fund wrangler@4
+      - name: Write the result to the live event log
+        working-directory: api
+        run: |
+          id=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s).find(d=>d.name==="hybrid");process.stdout.write(x?x.uuid:"")})')
+          sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/$id/" wrangler.toml
+          bad=""
+          for j in api:$R_API browser:$R_BROWSER health:$R_HEALTH integrations:$R_INTEGRATIONS; do
+            case "${j#*:}" in success|skipped) ;; *) bad="$bad ${j%%:*} failed";; esac
+          done
+          ok=1; detail="nightly ok"; if [ -n "$bad" ]; then ok=0; detail="nightly$bad"; fi
+          echo "result: $detail"
+          npx wrangler d1 execute hybrid --remote --command "INSERT INTO events (ts, kind, ok, detail) VALUES (strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'nightly_audit', $ok, '$detail')"
