@@ -4071,7 +4071,7 @@ function weatherCard(){
     '<div class="wx-bits"><span>Feels ' + uTn(n.feels_f) + '°</span><span>Dew ' + uTn(n.dew_f) + '°</span>' + (n.precip_pct != null ? '<span>Rain ' + n.precip_pct + '%</span>' : '') + '<span>H ' + uTn(wx.today.hi_f) + '° L ' + uTn(wx.today.lo_f) + '°</span></div>';
   if (b) h += '<div class="wx-best"><b>Best time to ' + runWord() + '</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? uTn(b.lo) + '°' : uTn(b.lo) + '–' + uTn(b.hi) + '°') + '</span></div>';
   h += '<label class="tm" style="margin:0">I usually ' + runWord() + ' at<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label>';
-  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point, so today\'s outdoor workout paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
+  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point, so today\'s outdoor run paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
   return h + '</section>';
 }
 /* placeholder lines while something loads; the label is read out to screen readers */
@@ -4850,7 +4850,7 @@ function headSpeed(s, offs){
 }
 function stepHtml(st, offs, tm){
   const [text, , k, plus] = st, off = (offs && offs[k]) || 0;
-  const pc0 = k ? (k === "E" || k === "L" ? pace(plan.P, k) : uPn(plan.P[k] + off + (plus || 0))) + uPU() : '';
+  const pc0 = k ? (k === "E" || k === "L" ? (off ? uPn(plan.P[k][0] + off) + "–" + uPn(plan.P[k][1] + off) : pace(plan.P, k)) : uPn(plan.P[k] + off + (plus || 0))) + uPU() : '';
   if (tm && k && plan.P[k] != null){
     const tg = HP.targetOf(plan.profile), hr = tg === "hr" ? HP.hrFor(k, zonesNow(), plan.profile.goal) : null;
     return '<li><span>' + escU(text) + ' <b class="pc">' + tmOf(k, off, plus) + ' ' + uSU() + '</b><i class="talk">' + (hr ? 'Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm · ' : '') + 'about ' + pc0 + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i></span></li>';
@@ -4863,13 +4863,16 @@ function stepHtml(st, offs, tm){
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
 // Dec 8: today's heat adjustment on top of the plan offsets, the same one the opened workout card applies
-function heatOffs(s, date, offs){ const heat = date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0; if (!hp) return offs; const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; return o; }
+/* Dec 8, Matthew: "pace adjusting based off of the weather, like Runna and Endorphin". Today's outdoor runs slow with temperature + dew point:
+   quality paces by their own seconds, easy and long ranges (offs.E, offs.L) by the easy pace. Treadmill and other days are untouched. */
+function heatFor(s, date){ if (date !== TODAY || !s || !["workout", "easy", "long"].includes(s.type) || s.venue === "treadmill") return null; const h = heatToday(); return h && h.pct >= .01 ? h : null; }
+function heatOffs(s, date, offs){ const heat = heatFor(s, date); if (!heat) return offs; const hp = heat.pct, o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; for (const k of ["E", "L"]) if (Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + (plan.P[k][0] + plan.P[k][1]) / 2 * hp; return o; }
 // Headline pace (Dec 7): from the workout's main step, its extra s/mi included, as the steps and Garmin have it. A progression
 // run (easy, then a steady finish) shows easy → finish, not the finish pace as if the whole run were at it.
 function headPace(s, offs){
   const P = plan.P;
   if (s.type === "race") return uPn(P.G);
-  if (s.k === "E" || s.k === "L") return uPn(P[s.k][0]) + '–' + uPn(P[s.k][1]);
+  if (s.k === "E" || s.k === "L"){ const w = (offs && offs[s.k]) || 0; return uPn(P[s.k][0] + w) + '–' + uPn(P[s.k][1] + w); }
   const k = P[s.k] != null ? s.k : "T", sts = s.steps || [], st = sts.find(x => x && x[2] === k), plus = (st && st[3]) || 0;
   const fin = uPn(P[k] + ((offs && offs[k]) || 0) + plus);
   return plus && sts.length === 2 && sts[0][2] === "E" && st === sts[1] ? uPn(P.E[0]) + ' → ' + fin : fin;
@@ -4878,8 +4881,8 @@ function estTime(s, offs){
   if (minOnly(s)) return s.min ? s.min * 60 : null;
   const ws = HP.workoutSecs(plan.P, s, offs);   // Dec 8: a workout's time adds up its own steps
   if (ws) return ws;
-  const k = s.k && plan.P[s.k] != null ? (Array.isArray(plan.P[s.k]) ? (plan.P[s.k][0] + plan.P[s.k][1]) / 2 : plan.P[s.k]) : plan.P.E[0];
-  const avg = s.type === "workout" ? (plan.P.E[0] + k) / 2 : k;
+  const k = s.k && plan.P[s.k] != null ? (Array.isArray(plan.P[s.k]) ? (plan.P[s.k][0] + plan.P[s.k][1]) / 2 + ((offs && offs[s.k]) || 0) : plan.P[s.k]) : plan.P.E[0];
+  const avg = s.type === "workout" ? (plan.P.E[0] + ((offs && offs.E) || 0) + k) / 2 : k;
   return s.mi * avg;
 }
 function venueHtml(s, key){
@@ -4908,8 +4911,7 @@ function sessHtml(s, key, big){
   const F = fb(), future = !match && date >= TODAY, note = future ? F.notes[key] : null;
   let offs = future ? F.offs : (F.assess[key] || {}).offsBefore;
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
-  const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
-  if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
+  const heat = future ? heatFor(s, date) : null, hp = heat ? heat.pct : 0; if (future) offs = heatOffs(s, date, offs);
   const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs);
   const ven = big && ["easy", "long", "workout"].includes(s.type) && !isDone, tm = s.venue === "treadmill" && s.type !== "lift";
   const play = big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !ownSess(s);
@@ -6593,7 +6595,7 @@ function countUp(){   /* big numbers count up once, on the first Today render af
 let PL = null;
 /* Dec 8: each step's pace is the one its card line shows (plan offsets, heat and the step's own seconds), not plain plan pace */
 let plOffs = null;
-function plPace(k, plus){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v + ((plOffs || {})[k] || 0) + (plus || 0); }
+function plPace(k, plus){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 + ((plOffs || {})[k || "E"] || 0) : v + ((plOffs || {})[k] || 0) + (plus || 0); }
 function playerSteps(s, offs){
   plOffs = offs || null;
   const out = [], push = (label, sec, k, kind, c) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", c: k ? (c != null ? c : plPace(k)) : null});
@@ -6995,7 +6997,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "218";
+const APP_VERSION = "220";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7294,8 +7296,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08.12";
+const NEW_ID = "2026-12-08.13";
 const NEWS = [
+  ["sun", "Easy and long runs adjust for the heat", "On a hot, humid morning, today's easy and long run paces slow down for the heat, like your watch would. It uses your city and usual run time from the weather card on Today. Treadmill runs stay as planned.", null, null, "2026-12-08.13"],
   ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. If last night isn't in yet, Today has a Sync now button.", "set-health", null, "2026-12-08.12"],
   ["fork", "Protein that fits your goal", "If you're losing a lot of weight, your protein target now comes from your goal weight. See it in Food.", "fuel", null, "2026-12-08.11"],
   ["spark", "A new tab bar and coach bar", "The tabs sit on frosted glass and a red highlight slides to the one you tap; Today wears the Mileset mark. Tap Message your coach and the chat grows out of the bar, then shrinks back into it when you close it.", null, null, "2026-12-08.10"],

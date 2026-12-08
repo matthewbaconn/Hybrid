@@ -79,7 +79,7 @@ first workout (below).
 - Drills for your sport (Dec 7): an Other member's typed sport maps to a family (field, court, ice hockey, combat, climbing, functional fitness, yoga/Pilates, dance, snow and skating, paddling, golf, hiking, or general; `HP.sportFamily` in plan.js). Sport days get a warm-up, "Your <sport> practice or game" and optional 10-15 min solo drills by phase; one sport session a week (when there are 2+) becomes a support session in the same slot and minutes (speed & agility, rounds, climber's strength, legs & balance...); lift days swap one or two exercises toward the sport (Nordic curls and Copenhagen planks for field sports, calves and face pulls for court, push work for climbers). Beginners get no sprints or deep jumps. Coach bar chip "What should I work on for <sport>?". tests/sport_drills.mjs.
 - Readiness adaptation: amber trims the session, red means easy or rest.
 - Rough night: easier options as buttons.
-- Heat: outdoor paces slowed for temperature and dew point.
+- Heat: today's outdoor paces (workouts, easy and long runs) slowed for temperature and dew point, with a note on the card; treadmill runs and other days unchanged.
 - Pace feedback: paces adjust from how recent workouts went; an extra rep when they came in fast.
 - Paces that follow your runs (Dec 2): every Monday the fitness behind all paces is re-scored from logged and synced runs (workouts vs target and effort, easy runs pace x heart rate or typed effort), max 1.5% faster / 2% slower a week and 8% overall; a race or time trial resets it right away; treadmill, trail, hilly, walk and glitch runs left out; Today card and Training paces note when they move; switch on Training paces.
 - Run by pace, heart rate or feel; treadmill per run or as the default.

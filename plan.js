@@ -1314,12 +1314,12 @@ function keyPace(P, s, offs){
 }
 function workoutSecs(P, s, offs){
   if (!s || s.type !== "workout" || !(s.mi > 0)) return null;
-  const mid = k => (P[k][0] + P[k][1]) / 2, ez = mid("E");
+  const mid = k => (P[k][0] + P[k][1]) / 2, ez = mid("E") + ((offs || {}).E || 0);
   let t = 0, known = 0;
   for (const st of s.steps || []){
     if (!Array.isArray(st) || !(+st[1] > 0)) continue;
     const k = st[2], mi = +st[1];
-    const c = !k || P[k] == null ? ez : Array.isArray(P[k]) ? mid(k) : P[k] + ((offs || {})[k] || 0) + (st[3] || 0);
+    const c = !k || P[k] == null ? ez : Array.isArray(P[k]) ? mid(k) + ((offs || {})[k] || 0) : P[k] + ((offs || {})[k] || 0) + (st[3] || 0);
     t += mi * c; known += mi;
   }
   if (!known) return null;
