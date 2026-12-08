@@ -122,7 +122,7 @@ await R.ctx.close();
 { const ctx = await b.newContext({viewport: {width: 390, height: 844}}), sp = await ctx.newPage();
   await sp.route(/fonts\.|hybrid-api/, r => r.abort()); await ctx.addInitScript(() => localStorage.setItem("hy-theme", "light"));
   await sp.goto("http://localhost:8134/index.html");
-  const c = await sp.evaluate(() => ["#splash .lg-mark path", "#splash .lg-word text", "#splash .lg-tag text"].map(q => { const e = document.querySelector(q), cs = e && getComputedStyle(e); return e ? (q.includes("path") ? cs.stroke : cs.fill) : ""; }));
+  const c = await sp.evaluate(() => ["#splash .lg-mark path", "#splash .lg-word path", "#splash .lg-tag path"].map(q => { const e = document.querySelector(q), cs = e && getComputedStyle(e); return e ? (q.includes("mark") ? cs.stroke : cs.fill) : ""; }));
   t(c.every(x => x && !isGold(x)), "Light, splash: the logo, MILESET and the tagline are not gold", c.join(" | "));
   t(c.every(isRed), "Light, splash: the logo is Mileset red", c.join(" | ")); await ctx.close(); }
 const L = await open("light");
