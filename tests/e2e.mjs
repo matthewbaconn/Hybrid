@@ -102,7 +102,10 @@ page.on("console", m => {
   consoleErrors.push("[" + step + "] " + t + (u && /Failed to load resource/.test(t) ? " (" + u.split("?")[0] + ")" : ""));   // name the URL so the next failure is diagnosable
 });
 const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", fullPage: !screen});   // screen = just what the phone shows (for things pinned to the bottom)
-const tab = async t => { await page.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
+// Dec 8: More lives in the header (•••), which a tab's own open screen covers with its Back bar (the tab keeps that screen,
+// Mobile 4). A member taps Back first, so the test does too, instead of waiting 30 s for a button that isn't there.
+const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('.hdr-act [data-tab="more"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
+const tab = async t => { if (t === "more") await toMore(); await page.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
 const open = async sc => { await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
 const settings = async () => { await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };

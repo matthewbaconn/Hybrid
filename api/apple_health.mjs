@@ -1,0 +1,152 @@
+/* Apple Health v2 (Dec 7, 2026; Matthew: "the fastest, most reliable free path"). Pure helpers for the iPhone Shortcut's
+   daily post to /api/apple/sync. The Shortcut sends the last 7 days of sleep, HRV, resting heart rate and workouts on every
+   run, so a missed day fills itself in. Every sample gets a stable id (Apple's own UUID when the Shortcut has one, otherwise
+   a hash of its kind, times, value and source), the worker stores each id once, and each touched day is worked out again
+   from everything stored for it. Re-sending the same post any number of times changes nothing.
+
+   Two shapes are accepted for each kind, so the Shortcut can use whatever is easiest to build:
+     list of objects:   "sleep": [{"start": "...", "end": "...", "value": "Core", "source": "Apple Watch", "uuid": "..."}]
+     parallel lists:    "sleep": {"start": "<one per line>", "end": "...", "value": "...", "source": "..."}
+   Dates: ISO 8601 with an offset (what Format Date > ISO 8601 gives) is read exactly, so time zones and DST come from
+   the phone itself. Without an offset the member's time zone is used. "Dec 5, 2026 at 11:41 PM" (the iPhone's default
+   US format) is read too. Anything unreadable is skipped and counted, never guessed. Nothing here touches the database. */
+
+export const SYNC_DAYS = 7;
+export const MAX_AGE_DAYS = 400;     // history (Matthew, Dec 7: "as much data history as we can get"): the first run sends 90 days in
+                                     // 30-day posts; anything up to about a year back is taken, older is skipped
+const MAX_ITEMS = 8000;                 // per kind; 30 days of sleep stages from a watch and a phone is ~2,000
+const ASLEEP = /^(asleep|core|deep|rem|asleep ?\(?unspecified\)?|unspecified|light|[1345])$/i;
+const INBED = /^(in ?bed|inbed|[0])$/i;
+
+const MON = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11};
+// UTC offset (minutes) of a time zone at one moment
+function tzOffset(tz, ms){
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"})
+      .formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+    return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000) / 60000);
+  } catch(e){ return 0; }
+}
+// wall-clock fields in a time zone -> {ms, off}; two passes so the hour around a DST change lands right
+function fromWall(y, mo, d, h, mi, s, tz){
+  const guess = Date.UTC(y, mo, d, h, mi, s);
+  let off = tzOffset(tz, guess); off = tzOffset(tz, guess - off * 60000);
+  return {ms: guess - off * 60000, off};
+}
+/* one date as the Shortcut sends it -> {ms, off} (off = minutes east of UTC at that moment, from the phone when it says) */
+export function parseWhen(raw, tz){
+  const s = String(raw == null ? "" : raw).trim().replace(/ | /g, " ");
+  if (!s || s.length > 60) return null;
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+  if (m){
+    const [, y, mo, d, h, mi, se, z] = m;
+    if (z){
+      const off = /z/i.test(z) ? 0 : (z[0] === "-" ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(-2));
+      const ms = Date.UTC(+y, +mo - 1, +d, +h, +mi, +(se || 0)) - off * 60000;
+      return isFinite(ms) ? {ms, off} : null;
+    }
+    const r = fromWall(+y, +mo - 1, +d, +h, +mi, +(se || 0), tz); return isFinite(r.ms) ? r : null;
+  }
+  // "Dec 5, 2026 at 11:41 PM" / "Dec 5, 2026, 11:41 PM" / "December 5, 2026 at 23:41"
+  m = s.match(/^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})(?:,| at)? (\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+  if (m){
+    const mo = MON[m[1].slice(0, 4).toLowerCase()] ?? MON[m[1].slice(0, 3).toLowerCase()]; if (mo == null) return null;
+    let h = +m[4]; if (m[7]){ h = h % 12 + (/pm/i.test(m[7]) ? 12 : 0); }
+    const r = fromWall(+m[3], mo, +m[2], h, +m[5], +(m[6] || 0), tz); return isFinite(r.ms) ? r : null;
+  }
+  return null;
+}
+const pad = n => String(n).padStart(2, "0");
+// the member's local day / local "YYYY-MM-DDTHH:MM" for a moment, using the offset the phone gave
+export const localDay = (w, plusMs = 0) => new Date(w.ms + plusMs + w.off * 60000).toISOString().slice(0, 10);
+export const localStamp = w => new Date(w.ms + w.off * 60000).toISOString().slice(0, 16);
+
+// "61 ms" -> 61, "52 count/min" -> 52, "5,2 km" -> 5.2, "12,034" -> 12034
+export function num(raw){
+  const t = String(raw == null ? "" : raw).replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(",", ".");
+  const m = t.match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN;
+}
+// duration text -> minutes ("1:02:03", "45 min", "1 hr 5 min", "3725" seconds when large)
+export function minutesOf(raw){
+  const s = String(raw == null ? "" : raw).trim(); if (!s) return NaN;
+  const c = s.match(/^(\d+):(\d{2})(?::(\d{2}))?$/); if (c) return c[3] ? +c[1] * 60 + +c[2] + +c[3] / 60 : +c[1] + +c[2] / 60;
+  const h = s.match(/(\d+(?:[.,]\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/i), m = s.match(/(\d+(?:[.,]\d+)?)\s*(?:m|min|mins|minute|minutes)\b/i), sec = s.match(/(\d+(?:[.,]\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i);
+  const n = x => Number(x[1].replace(",", "."));
+  if (h || m || sec) return (h ? n(h) * 60 : 0) + (m ? n(m) : 0) + (sec ? n(sec) / 60 : 0);
+  const v = num(s); return isNaN(v) ? NaN : v > 600 ? v / 60 : v;   // a bare number: seconds when large, else minutes
+}
+// distance text -> miles
+export function milesOf(raw){
+  const s = String(raw == null ? "" : raw), v = num(s); if (isNaN(v)) return NaN;
+  return /\bkm\b|kilomet/i.test(s) ? v / 1.609344 : /\bm\b|met(er|re)s?\b/i.test(s) && !/mi/i.test(s) ? v / 1609.344 : /yd|yard/i.test(s) ? v / 1760 : v;
+}
+// a kind's items in either shape -> list of plain objects
+function rows(x){
+  if (!x) return [];
+  if (Array.isArray(x)) return x.slice(0, MAX_ITEMS).map(r => r && typeof r === "object" ? r : {value: r});
+  if (typeof x !== "object") return [];
+  const keys = Object.keys(x).slice(0, 20), cols = {}; let n = 0;
+  for (const k of keys){ const v = x[k]; cols[k] = Array.isArray(v) ? v.map(String) : String(v == null ? "" : v).split(/\r?\n/); n = Math.max(n, cols[k].length); }
+  const out = []; for (let i = 0; i < Math.min(n, MAX_ITEMS); i++){ const r = {}; for (const k of keys) r[k] = cols[k][i] ?? ""; out.push(r); } return out;
+}
+const pick = (r, ...ks) => { for (const k of ks){ if (r[k] != null && String(r[k]).trim() !== "") return String(r[k]).trim(); } return ""; };
+async function sha(s){ return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32); }
+// Apple's UUID when sent (exactly 36 chars, hex and dashes), else a stable hash of what makes the sample itself
+async function uidOf(kind, r, parts){
+  const u = pick(r, "uuid", "UUID", "id"); if (/^[0-9a-f-]{32,36}$/i.test(u)) return kind + ":" + u.toLowerCase();
+  return kind + "#" + await sha(kind + "|" + parts.join("|"));
+}
+
+/* the whole post -> {samples, workouts, skipped, counts}. Never throws on bad items: each one is skipped with a reason. */
+export async function normalize(b, tz){
+  const skipped = {}, skip = (k, why) => { const key = k + ": " + why; skipped[key] = (skipped[key] || 0) + 1; };
+  const now = Date.now(), oldest = now - MAX_AGE_DAYS * 864e5, newest = now + 36e5 * 14;
+  const inRange = w => w.ms >= oldest && w.ms <= newest;
+  const samples = [], workouts = [];
+  for (const r of rows(b.sleep)){
+    const a = parseWhen(pick(r, "start", "startDate", "start_date"), tz), z = parseWhen(pick(r, "end", "endDate", "end_date"), tz);
+    if (!a || !z){ skip("sleep", "date not readable"); continue; }
+    if (z.ms <= a.ms || z.ms - a.ms > 16 * 36e5){ skip("sleep", "times out of order"); continue; }
+    if (!inRange(z)){ skip("sleep", "older than 400 days"); continue; }
+    const stage = pick(r, "value", "stage", "Value").replace(/^HKCategoryValueSleepAnalysis/i, "");
+    const kind = ASLEEP.test(stage) ? "asleep" : INBED.test(stage) || !stage ? "inbed" : /awake/i.test(stage) ? null : "asleep";
+    if (!kind){ skip("sleep", "awake time"); continue; }
+    // the night counts for the morning it ended (an end before 6 PM is that day; later, the next day)
+    samples.push({uid: await uidOf("sleep", r, [a.ms, z.ms, stage, pick(r, "source")]), kind: "sleep", date: localDay(z, 6 * 36e5), t0: new Date(a.ms).toISOString(), t1: new Date(z.ms).toISOString(), value: null, stage: kind});
+  }
+  for (const [kind, lo, hi] of [["hrv", 5, 300], ["rhr", 25, 150]]){
+    for (const r of rows(b[kind])){
+      const w = parseWhen(pick(r, "date", "start", "startDate", "end"), tz), v = num(pick(r, "value", "Value"));
+      if (!w){ skip(kind, "date not readable"); continue; }
+      if (!(v >= lo && v <= hi)){ skip(kind, "value out of range"); continue; }
+      if (!inRange(w)){ skip(kind, "older than 400 days"); continue; }
+      samples.push({uid: await uidOf(kind, r, [w.ms, v, pick(r, "source")]), kind, date: localDay(w), t0: new Date(w.ms).toISOString(), t1: null, value: v, stage: null});
+    }
+  }
+  for (const r of rows(b.workouts)){
+    const a = parseWhen(pick(r, "start", "startDate", "start_date"), tz), z = parseWhen(pick(r, "end", "endDate"), tz);
+    if (!a){ skip("workouts", "date not readable"); continue; }
+    if (!inRange(a)){ skip("workouts", "older than 400 days"); continue; }
+    let min = minutesOf(pick(r, "duration", "Duration")); if (!(min > 0) && z && z.ms > a.ms) min = (z.ms - a.ms) / 60000;
+    if (!(min > 0 && min <= 24 * 60)){ skip("workouts", "no duration"); continue; }
+    const type = pick(r, "type", "Type", "activity", "name");
+    const mi = milesOf(pick(r, "distance", "Distance")), cal = num(pick(r, "energy", "calories", "Energy", "active_energy")), hr = num(pick(r, "hr", "avg_hr", "heart_rate"));
+    workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), type: wType(type), name: wName(type),
+      mi: mi > 0 && mi < 400 ? Math.round(mi * 100) / 100 : 0, minutes: Math.round(min), cal: cal > 0 && cal < 20000 ? Math.round(/kj/i.test(pick(r, "energy", "calories")) ? cal / 4.184 : cal) : 0,
+      avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, sport: type.slice(0, 30)});
+  }
+  return {samples, workouts, skipped};
+}
+export const wType = t => /run|jog/i.test(t) ? "run" : /cycl|bik|ride|spin/i.test(t) ? "bike" : /swim/i.test(t) ? "swim" : /strength|weight|functional|hiit|cross|core|high intensity/i.test(t) ? "lift" : "other";
+const wName = t => { const s = String(t || "").replace(/^HKWorkoutActivityType/i, "").replace(/([a-z])([A-Z])/g, "$1 $2").trim(); return (s ? s.charAt(0).toUpperCase() + s.slice(1) : "Workout").slice(0, 60); };
+
+/* one day's numbers from every sample stored for it. Sleep: the asleep stretches joined, so a watch and a phone that both
+   wrote the same night are not counted twice; only "in bed" when the night has no asleep stages at all. */
+export function dayNumbers(list){
+  const out = {}, sleep = list.filter(s => s.kind === "sleep");
+  const join = arr => { const iv = arr.map(s => [Date.parse(s.t0), Date.parse(s.t1)]).filter(x => x[1] > x[0]).sort((a, b) => a[0] - b[0]); let tot = 0, cur = null;
+    for (const x of iv){ if (!cur || x[0] > cur[1]){ if (cur) tot += cur[1] - cur[0]; cur = [...x]; } else cur[1] = Math.max(cur[1], x[1]); } if (cur) tot += cur[1] - cur[0]; return tot / 36e5; };
+  if (sleep.length){ const asl = sleep.filter(s => s.stage === "asleep"), h = join(asl.length ? asl : sleep); if (h >= 1 && h <= 16) out.sleep_h = Math.round(h * 100) / 100; }
+  for (const k of ["hrv", "rhr"]){ const v = list.filter(s => s.kind === k).map(s => s.value); if (v.length) out[k] = Math.round(v.reduce((a, b) => a + b, 0) / v.length); }
+  return out;
+}
