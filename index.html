@@ -1968,6 +1968,9 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .fd-tl .ic{width:20px;height:20px;color:var(--d-t2);flex:none}.fd-tl span{flex:1;min-width:0}
 .fd-add{display:flex;align-items:center;justify-content:center;gap:8px}.fd-add .ic{width:20px;height:20px}
 .fd-r{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 2px 6px 16px;position:relative}
+.fd-r.fd-new{animation:fdnew 2.2s ease-out} @keyframes fdnew{0%,35%{background:color-mix(in srgb,var(--accent) 18%,transparent)}100%{background:transparent}}
+.fa-more{display:block;margin:14px auto 0;font-size:14px}
+@media (prefers-reduced-motion:reduce){.fd-r.fd-new{animation:none;background:color-mix(in srgb,var(--accent) 12%,transparent)}}
 .fd-r + .fd-r:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--d-sep)}
 .fd-n{flex:1;min-width:0}
 .fd-n b{display:block;font:500 17px/22px var(--f-body);letter-spacing:-.3px;overflow-wrap:anywhere}
@@ -4075,6 +4078,14 @@ async function askFood(text, photo){
   } catch(e){ throw e.name === "AbortError" ? new Error("That took too long. Check your signal and try again.") : e; }
   finally { clearTimeout(timer); }
 }
+function foodAddNow(){
+  if (!fs.text.trim() && !fs.photo){ fs.err = "Type what you ate or add a photo."; render(); return; }
+  fs.busy = true; fs.err = ""; fs.note = ""; render();
+  askFood(fs.text.trim(), fs.photo).then(r => {
+    const meal = fs.meal || mealNow();
+    return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", manual:false, note: r.note}; render(); });
+  }).catch(e => { fs.busy = false; fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
+}
 async function addFood(meal, items){
   const list = food[fdate] = food[fdate] || [];
   if (mode === "account"){ const j = await api("POST", "/api/food", {date: fdate, meal, items}); j.items.forEach(x => list.push(x)); return; }
@@ -4125,7 +4136,7 @@ function foodCard(inner){
    Everything the member has eaten and all their food tools in one place. It reads the same food log, targets and plan as the
    Fuel screen (fuelFor, eaten, addFood, the delete path, the photo / describe / barcode flows); nothing new is stored or sent.
    fdate is the day being looked at, shared with the Fuel screen. The add choices live in a sheet (openFoodAdd). */
-let fsh = null, foodFrom = false;   // fsh: the add sheet {view, n}; foodFrom: Meal prep or Race fueling was opened from this tab, so Back returns here
+let fsh = null, foodFrom = false, foodNew = null;   // foodNew: ids just added from the sheet, lit up for a moment in the diary   // fsh: the add sheet {view, n}; foodFrom: Meal prep or Race fueling was opened from this tab, so Back returns here
 const upOf = s => s === "meals" && foodFrom ? null : SCR_UP[s] || null;
 const MEAL_H = {Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snacks"};
 const D_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -4165,7 +4176,7 @@ function renderFood(){
   if (!ready) meals = '<section class="fd-s"><div class="fd-box fd-in">' + skBox("Loading your food", 3, true) + '</div></section>';
   else if (!list.length) meals = '<section class="fd-s"><div class="fd-box fd-empty">' + ic("fork") + '<b>Nothing logged ' + (sel === TODAY ? 'today' : 'this day') + '</b><span>' + (sel === TODAY ? 'Add a meal with a photo, a few words or a barcode, and your calories left update.' : 'Tap Add food to log what you ate that day.') + '</span></div></section>';
   else MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
-    meals += '<section class="fd-s"><h3 class="gh"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></h3><div class="fd-box">' + xs.map(x => '<div class="fd-r"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join("") + '</div></section>'; });
+    meals += '<section class="fd-s"><h3 class="gh"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></h3><div class="fd-box">' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join("") + '</div></section>'; });
   // 7-day average of the days with food logged, against those days' targets
   const lg = d7.filter(d => (food[d] || []).length), n = lg.length;
   let avg;
@@ -4188,15 +4199,17 @@ function renderFood(){
 }
 /* The add sheet: photo, describe, scan a barcode, recent foods, or type the numbers. The photo, describe, barcode and manual
    handlers are the Fuel screen's own (same element ids); this just lays them out in a sheet and closes it once a food is added. */
-function openFoodAdd(){
-  closeMenu(); bc = null; fsh = {view: fs.photo ? "describe" : "menu", n: (food[fdate] || []).length};
+function openFoodAdd(quick){
+  closeMenu(); bc = null; fsh = {view: fs.photo && !quick ? "describe" : "menu", n: (food[fdate] || []).length, quick: !!quick};
+  if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; }
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fadd" role="dialog" aria-modal="true" aria-labelledby="fa-h"></div>';
   document.body.appendChild(b); foodSheetRender();
 }
 function foodSheetRender(){
   const el = $(".sheet.fadd"); if (!el || !fsh) return;
-  if ((food[fdate] || []).length > fsh.n){ closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + "."); return; }
+  if ((food[fdate] || []).length > fsh.n){ foodNew = new Set((food[fdate] || []).slice(fsh.n).map(x => x.id)); closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + ".");
+    setTimeout(() => { if (tab !== "food" || scr) return; render(); const r = $(".fd-r.fd-new"); if (r) r.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); setTimeout(() => { foodNew = null; }, 2400); }, 0); return; }
   const ai = aiOn() && aiSt.on, meal = fs.meal || mealNow();
   if (bc && fsh.view !== "barcode") fsh.view = "barcode"; else if (!bc && fsh.view === "barcode") fsh.view = "menu";
   if (fsh.view === "menu" && fs.photo) fsh.view = "describe";
@@ -4205,7 +4218,11 @@ function foodSheetRender(){
   const rec = recentFoods();
   const manual = '<div class="manual"><label class="nm">Food<input id="m-name" placeholder="Chicken burrito bowl"></label>' + ['cal:Calories', 'protein:Protein g', 'carbs:Carbs g', 'fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div><button class="btn primary block" type="button" data-act="fsave">Save food</button>';
   let body = '';
-  if (v === "menu") body = '<div class="slist">' + (ai ? file("camera", "Photo", "Snap your plate and Mileset reads it", "food-photo", false) + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
+  // from Today's Add food (Dec 8, Matthew: "three options ... scan a bar code ... put the food in manually or just scan the food")
+  if (v === "menu" && fsh.quick) body = '<div class="slist">' + file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) +
+    (ai ? file("camera", "Take a photo of your food", "Snap your plate and Mileset reads it", "food-photo", true) : "") + row("scale", "Enter it yourself", "Type the food, calories and macros", "fsv", "manual") + '</div>' +
+    '<button class="linkbtn fa-more" type="button" data-act="fsmore">Describe it or pick a recent food</button>' + (ai ? '<p class="fine">Photo reads are estimates and can be off. Check the label when you can.</p>' : '');
+  else if (v === "menu") body = '<div class="slist">' + (ai ? file("camera", "Photo", "Snap your plate and Mileset reads it", "food-photo", false) + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
     file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
     (ai ? '<p class="fine">Photo and text reads are estimates and can be off. Check the label when you can.</p>' : mode === "account" ? '<p class="fine">The AI coach is off in Settings, so photo and text reads are hidden.</p>' : mode === "sample" ? '<p class="fine">Create an account to log food with a photo. Sample entries aren\'t saved.</p>' : '');
   else if (v === "describe") body = '<div class="fform"><textarea id="food-text" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
@@ -5063,9 +5080,9 @@ function renderToday(){
     } else { pct = Math.max(2, Math.min(100, Math.round(w.n / NW * 100))); txt = '<b>Week ' + w.n + '</b> of ' + NW; aria = 'Week ' + w.n + ' of ' + NW + '. Open your plan'; }
     cd = '<button class="dcd" type="button" data-act="gotab" data-tab="plan" aria-label="' + esc(aria) + '"><span>' + txt + D_CHEV + '</span><span class="dbar" aria-hidden="true"><i style="width:' + pct + '%"></i></span></button>';
   }
-  // quick tiles: today's rings (opens a sheet) and scan food (camera, then the food log)
+  // quick tiles: today's rings (opens a sheet) and add food (three choices, then the food diary)
   const linked = watchLinked(), rt = ringsTile();   // the rings tile (readiness, sleep, fuel); tap opens Today's rings
-  const st = '<label class="dqt dscan" aria-label="Scan food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Scan food</span><input type="file" id="today-scan" class="vh" accept="image/*" capture="environment" aria-label="Scan a food barcode with your camera"></label>';
+  const st = '<button class="dqt dscan" type="button" data-act="todayfood" aria-label="Add food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Add food</span></button>';
   const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div><div class="dquick">' + rt + st + '</div></section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
@@ -6675,7 +6692,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "206";
+const APP_VERSION = "211";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6962,8 +6979,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08";
+const NEW_ID = "2026-12-08.6";
 const NEWS = [
+  ["fork", "Add food from Today", "Tap Add food at the top of Today and pick one: scan a barcode, take a photo of your food, or type it in. You land on your food diary with the new food right there.", null, null, "2026-12-08.6"],
   ["heart", "Apple Watch runs through Strava", "Settings, Devices and apps, Apple Health: connect Strava, then turn on Health in Strava's settings. Your Apple Watch workouts come in on their own, and the screen shows when each part last synced.", "set-health", null, "2026-12-08"],
   ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
   ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
@@ -8090,16 +8108,7 @@ document.addEventListener("click", ev => {
   if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }
   if (act === "fwsee"){ const d = a.dataset.date, wi = weekOf(d); wkSel = wi >= 0 ? wi : null; setTab("plan", true); setTimeout(() => { const el = document.getElementById("d-" + d); if (el) el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"}); }, 450); return; }
   if (act === "goday"){ const el = document.getElementById("d-" + a.dataset.date); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); return; }
-  if (act === "fadd"){
-    captureFood();
-    if (!fs.text.trim() && !fs.photo){ fs.err = "Type what you ate or add a photo."; render(); return; }
-    fs.busy = true; fs.err = ""; fs.note = ""; render();
-    askFood(fs.text.trim(), fs.photo).then(r => {
-      const meal = fs.meal || mealNow();
-      return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", manual:false, note: r.note}; render(); });
-    }).catch(e => { fs.busy = false; fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
-    return;
-  }
+  if (act === "fadd"){ captureFood(); foodAddNow(); return; }
   if (act === "fnophoto"){ captureFood(); fs.photo = null; render(); return; }
   if (act === "fmanual"){ captureFood(); fs.manual = !fs.manual; render(); return; }
   if (act === "fsave"){
@@ -8226,6 +8235,8 @@ document.addEventListener("click", ev => {
   }
   if (act === "fpick"){ fdate = a.dataset.date > TODAY ? TODAY : a.dataset.date; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "faddopen"){ openFoodAdd(); return; }
+  if (act === "todayfood"){ fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); openFoodAdd(true); return; }   // the diary is underneath, so the new food shows there
+  if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
   if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; if (a.dataset.v === "manual") fs.manual = true; foodSheetRender(); return; }
   if (act === "frecent"){ const x = recentFoods()[+a.dataset.i]; if (!x) return; addFood(fs.meal || mealNow(), [{name: x.name, cal: x.cal, protein: x.protein, carbs: x.carbs, fat: x.fat}]).then(() => render()).catch(e => toast(e.message)); return; }
   if (act === "gofood"){ foodFrom = true; go(a.dataset.scr); return; }
@@ -8371,12 +8382,11 @@ document.addEventListener("change", ev => {
   if (ev.target.id === "food-photo"){
     const file = ev.target.files && ev.target.files[0]; if (!file) return;
     captureFood();
-    shrink(file).then(d => { fs.photo = d; fs.err = ""; render(); }).catch(e => { fs.err = e.message; render(); });
+    shrink(file).then(d => { fs.photo = d; fs.err = ""; if (fsh && fsh.quick){ fsh.view = "describe"; foodAddNow(); } else render(); }).catch(e => { fs.err = e.message; render(); });
     return;
   }
   if (ev.target.id === "food-meal"){ fs.meal = ev.target.value; return; }
   if (ev.target.id === "w-ask"){ try { localStorage.setItem("hy-wask", ev.target.checked ? "on" : "off"); } catch(e){} return; }
-  if (ev.target.id === "today-scan"){ const file = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (file){ go("fuel"); captureFood(); scanBarcode(file); } return; }
   if (ev.target.id === "food-barcode"){ const file = ev.target.files && ev.target.files[0]; if (file){ captureFood(); scanBarcode(file); } return; }
   if (ev.target.dataset && ev.target.dataset.groc){ const g = groceryDone(); if (ev.target.checked) g[ev.target.dataset.groc] = 1; else delete g[ev.target.dataset.groc]; try { localStorage.setItem("hy-groc-" + mealplan.id, JSON.stringify(g)); } catch(e){} ev.target.closest(".gi").classList.toggle("done", ev.target.checked); return; }
   if (!setup) return;
