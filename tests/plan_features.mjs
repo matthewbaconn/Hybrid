@@ -2,8 +2,7 @@
 //   node tests/plan_features.mjs
 import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
-import syntaxBad from "./syntax_all.mjs";
-import shortBad from "./short_base.mjs";   // Dec 8: shorter base weeks for seasoned runners   // Dec 7: every test script must parse (a broken // line once stalled #388)
+import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must parse (a broken // line once stalled #388)
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
@@ -77,6 +76,10 @@ t(JSON.stringify(pinBad.weeks) === JSON.stringify(pinNone.weeks), "junk pins are
 for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const pm = HP.buildPlan({goal, raceDate: goal === "everyday" ? null : "2027-03-07", days: [0, 1, 3, 4, 6], longDay: 6, weekly: 15, longest: 6, hours: 6, lifts: 2, fitLevel: "some", liftDays: [1, 4]}, today);
   t(pm.weeks.slice(0, 4).every(w => [1, 4].every(d => w.days[d].sessions.some(s => s.type === "lift"))), goal + ": lifts land on the pinned Tue + Fri");
+}
+{ // Shorter base for seasoned runners (Dec 8): tests/short_base.mjs runs here too, so the pull-request checks cover it
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./short_base.mjs", import.meta.url).pathname], {encoding: "utf8"});
+  t(r.status === 0, "short base: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
 // Picked cardio days on everyday strength plans (Nov 29: a member couldn't change his cardio days). One cardio session on
 // each picked day and none on the others; lifts go to the other days first; no pick = the plan exactly as before.
@@ -406,4 +409,4 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./sport_drills.mjs", import.meta.url).pathname], {encoding: "utf8"});
   t(r.status === 0, "sport drills: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
-bad += unitsBad + syntaxBad + shortBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
