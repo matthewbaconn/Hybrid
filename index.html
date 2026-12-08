@@ -221,8 +221,13 @@ button{cursor:pointer}
 .chart text{fill:var(--muted);font:500 10px var(--f-body)}
 .chart text.v{fill:var(--ink);font:600 10.5px var(--f-body)} .chart text.cur{fill:var(--ink);font-weight:700} .chart text.d{font-size:9px;opacity:.8}
 .chart line.base{stroke:var(--line);stroke-width:1}
-.wm-now{margin:2px 0 10px;font-size:14px;color:var(--muted)} .wm-now b{color:var(--ink);font-size:20px;margin-right:2px}
-.wm-now span{display:block;font-size:12px;margin-top:2px} .wm-key{margin:8px 0 0;font-size:11.5px;color:var(--muted)}
+.wm-now{margin:2px 0 6px} .wm-now p{margin:0;display:flex;align-items:baseline;gap:2px;color:var(--muted);font-size:14px}
+.wm-now b{color:var(--ink);font:700 34px/1 var(--f-head,var(--f-body));letter-spacing:-.02em;font-variant-numeric:tabular-nums} .wm-now .of{font-weight:500}
+.wm-bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--c) 18%,transparent);margin:10px 0 7px;overflow:hidden} .wm-bar i{display:block;height:100%;border-radius:3px;background:var(--c);min-width:0}
+.wm-now .sub{display:block;font-size:12.5px;color:var(--muted)} .wm-key{margin:10px 0 0;font-size:11.5px;color:var(--muted)}
+.wm-c{margin-top:4px} .chart line.grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4} .chart text.ax{font-size:9.5px;opacity:.75}
+.chart text.v.soft{fill:var(--muted);font-weight:500} .chart rect.pill{fill:var(--ink)} .chart text.pv{fill:var(--surface);font:700 10.5px var(--f-body)}
+.wm-ov{margin-top:12px} .wm-ov rect.win{fill:var(--ink);fill-opacity:.06;stroke:var(--ink);stroke-opacity:.28;stroke-width:1} .wm-ov text{font-size:9.5px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:3px;background:var(--c)}
@@ -5477,27 +5482,45 @@ function renderTraining(part){
     return r1(plan.multi ? xs.reduce((t, a) => t + (a.minutes || 0), 0) / 60 : uDn(xs.reduce((t, a) => t + (a.type === "run" ? a.mi || 0 : 0), 0), 3)); };
   const n = plan.weeks.length, cur = weekOf(TODAY), dn = plan.weeks.map(done);
   const max = Math.max(...plan.weeks.map(vol)), top = Math.max(max, ...dn.map(v => v || 0)) || 1;
-  const W = 340, H = n <= 6 ? 190 : 172, T = 18, B = n <= 6 ? 34 : 22, ch = H - T - B, slot = W / n, bw = Math.min(44, slot * (n > 20 ? .78 : .62));
+  // Dec 7 (Matthew: "make this look better, more aesthetic and easier to read, like Endorphins or Strava/Runna, dark and
+  // light"): a 52-week plan crammed 52 outlined bars and overlapping labels into one row. Now: a focus chart of at most 12
+  // weeks around this week (16 or fewer: every week; soft planned bars, solid done, quiet gridlines, one value per bar, "Now" under this week, a
+  // phase line under the bars), and for longer plans a small overview of every week with the shown weeks bracketed.
   const ph = w => /Race|Taper/.test(w.phase) ? "race" : /Peak|Push/.test(w.phase) ? "work" : /Build/.test(w.phase) ? "easy" : "long";
-  const every = n <= 10 ? 1 : Math.ceil(n / 8), peakI = plan.weeks.findIndex(w => vol(w) === max);
-  const bars = plan.weeks.map((w, i) => {
-    const cx = slot * i + slot / 2, x = (cx - bw / 2).toFixed(1), c = 'var(--' + ph(w) + ')', hp = vol(w) / top * ch, d = dn[i];
-    const hd = d == null ? 0 : Math.min(d, top) / top * ch, isCur = i === cur, lab = isCur || i === peakI || n <= 10 || i === 0 || i === n - 1;
-    const hw = Math.max(20, ((d != null && d > 0 ? r1(d) + '/' : '') + vol(w)).length * 3.4 + 4), lx = Math.min(W - hw, Math.max(hw, cx)).toFixed(1);   // keep a long label ("95.7/112") inside the chart
-    let o = '<rect x="' + x + '" y="' + (T + ch - hp + .75).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(hp - .75, 2).toFixed(1) + '" rx="4" fill="' + c + '" fill-opacity="' + (d == null ? .22 : .18) + '" stroke="' + c + '" stroke-opacity="' + (d == null ? .9 : .45) + '" stroke-width="1.5"/>';
-    if (hd > 0) o += '<rect x="' + x + '" y="' + (T + ch - hd).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hd.toFixed(1) + '" rx="4" fill="' + c + '"/>';
-    if (lab) o += '<text x="' + lx + '" y="' + (T + ch - Math.max(hp, hd) - 6).toFixed(1) + '" text-anchor="middle" class="' + (isCur ? 'v cur' : 'v') + '">' + (d != null && d > 0 ? r1(d) + '/' : '') + vol(w) + '</text>';
-    if (isCur || i === n - 1 || (i % every === 0 && n - 1 - i >= every && (cur < 0 || Math.abs(i - cur) >= every))) o += '<text x="' + lx + '" y="' + (T + ch + 14) + '" text-anchor="middle"' + (isCur ? ' class="cur"' : '') + '>' + (isCur ? 'This wk' : 'W' + w.n) + '</text>' +
-      (n <= 6 ? '<text x="' + lx + '" y="' + (T + ch + 27) + '" text-anchor="middle" class="d">' + fmtD(w.start) + '</text>' : '');
-    return o; }).join("");
-  const phases = [["long", "Base"], ["easy", "Build"], ["work", "Peak"], ["race", "Taper / race"]].filter(p => plan.weeks.some(w => ph(w) === p[0]));
-  const cw = cur >= 0 ? plan.weeks[cur] : null, cd = cur >= 0 ? dn[cur] || 0 : 0, total = r1(plan.weeks.reduce((t, w) => t + vol(w), 0));
+  const F = n <= 16 ? n : 12, ws = n <= F ? 0 : cur < 0 ? (plan.weeks[0].start > TODAY ? 0 : n - F) : Math.max(0, Math.min(cur - 1, n - F));
+  const fw = plan.weeks.slice(ws, ws + F), fTop = Math.max(...fw.map(vol), ...dn.slice(ws, ws + F).map(v => v || 0)) || 1;
+  const step = (x => { const m = Math.pow(10, Math.floor(Math.log10(x))), f = x / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; })(fTop / 3);
+  const yTop = fTop * 1.16, ticks = []; for (let v = step; v <= yTop + 1e-9; v += step) ticks.push(r1(v));   // headroom over the tallest bar for its label
+  const W = 340, T = 14, ch = 122, H = T + ch + 34, LW = 26, cw0 = W - LW, slot = cw0 / F, bw = Math.min(30, slot * .58), y = v => T + ch - v / yTop * ch;
+  let svg = ticks.map(v => '<line x1="0" x2="' + cw0 + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '" class="grid"/><text x="' + W + '" y="' + (y(v) + 3.5).toFixed(1) + '" text-anchor="end" class="ax">' + v + '</text>').join("") +
+    '<line x1="0" x2="' + cw0 + '" y1="' + (T + ch + .5) + '" y2="' + (T + ch + .5) + '" class="base"/>';
+  const fPk = fw.reduce((b, w, k) => vol(w) > vol(fw[b]) ? k : b, 0);
+  fw.forEach((w, k) => { const i = ws + k, cx = slot * k + slot / 2, x = (cx - bw / 2).toFixed(1), c = 'var(--' + ph(w) + ')', d = dn[i], isCur = i === cur, pv = vol(w);
+    const hp = Math.max(pv / yTop * ch, 3), hd = d ? Math.min(d, yTop) / yTop * ch : 0, r = Math.min(7, bw / 2);
+    svg += '<rect x="' + x + '" y="' + (T + ch - hp).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hp.toFixed(1) + '" rx="' + r + '" fill="' + c + '" fill-opacity="' + (isCur ? .34 : i < cur ? .16 : .24) + '"' + (isCur ? ' stroke="' + c + '" stroke-width="1.5"' : '') + '/>';
+    if (hd > 0) svg += '<rect x="' + x + '" y="' + (T + ch - hd).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(hd, 3).toFixed(1) + '" rx="' + r + '" fill="' + c + '"/>';
+    const lab = isCur ? (d ? r1(d) + '/' : '') + pv : d ? String(r1(d)) : String(pv), ly = T + ch - Math.max(hp, hd) - 7;
+    if (isCur){ const pw = lab.length * 6.2 + 12, px = Math.min(cw0 - pw, Math.max(0, cx - pw / 2));
+      svg += '<rect x="' + px.toFixed(1) + '" y="' + (ly - 11).toFixed(1) + '" width="' + pw.toFixed(1) + '" height="16" rx="8" class="pill"/><text x="' + (px + pw / 2).toFixed(1) + '" y="' + (ly + 1).toFixed(1) + '" text-anchor="middle" class="pv">' + lab + '</text>'; }
+    else if (Math.abs(k - (cur - ws)) === 1 && slot < 40) {}   // beside the pill: no room for a second number
+    else if (d || k === fPk || (k > 0 && pv !== vol(fw[k - 1]) && k > cur - ws + 1 && Math.abs(k - fPk) > 1)) svg += '<text x="' + cx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" class="' + (d ? 'v' : 'v soft') + '">' + lab + '</text>';   // done weeks, the peak and where the plan steps up or down: not the same number on every bar
+    svg += '<rect x="' + (slot * k + .5).toFixed(1) + '" y="' + (T + ch + 5) + '" width="' + (slot - 1).toFixed(1) + '" height="3" rx="1.5" fill="' + c + '" fill-opacity=".85"/>';
+    if (F <= 8 || isCur || k % 2 === (cur - ws) % 2 || k === F - 1 && cur < 0) svg += '<text x="' + cx.toFixed(1) + '" y="' + (T + ch + 22) + '" text-anchor="middle"' + (isCur ? ' class="cur"' : '') + '>' + (isCur ? 'Now' : 'W' + w.n) + '</text>'; });
+  // the whole plan, small, with the 12 shown weeks bracketed (plans longer than 12 weeks)
+  let ov = "";
+  if (n > F){ const OH = 30, os = W / n, ob = Math.max(1.6, os * .62), oTop = Math.max(...plan.weeks.map(vol), ...dn.map(v => v || 0)) || 1;
+    ov = '<svg class="chart wm-ov" viewBox="0 0 ' + W + ' ' + (OH + 16) + '" aria-hidden="true"><rect x="' + (ws * os).toFixed(1) + '" y="0" width="' + (F * os).toFixed(1) + '" height="' + (OH + 2) + '" rx="6" class="win"/>' +
+      plan.weeks.map((w, i) => { const h = Math.max(2, vol(w) / oTop * (OH - 6)), c = 'var(--' + ph(w) + ')', x = (os * i + (os - ob) / 2).toFixed(1);
+        return '<rect x="' + x + '" y="' + (OH - 2 - h).toFixed(1) + '" width="' + ob.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (ob / 2).toFixed(1) + '" fill="' + c + '" fill-opacity="' + (dn[i] ? 1 : i === cur ? .9 : .38) + '"/>'; }).join("") +
+      '<text x="0" y="' + (OH + 14) + '">W1</text><text x="' + W + '" y="' + (OH + 14) + '" text-anchor="end">W' + n + '</text><text x="' + (W / 2) + '" y="' + (OH + 14) + '" text-anchor="middle">Weeks ' + fw[0].n + '–' + fw[F - 1].n + ' shown above</text></svg>'; }
+  const phases = [["long", plan.multi === "fit" ? "Foundation" : "Base"], ["easy", "Build"], ["work", plan.multi === "fit" ? "Push" : "Peak"], ["race", "Taper / race"]].filter(p => plan.weeks.some(w => ph(w) === p[0]));
+  const cwk = cur >= 0 ? plan.weeks[cur] : null, cd = cur >= 0 ? dn[cur] || 0 : 0, total = r1(plan.weeks.reduce((t, w) => t + vol(w), 0)), pct = cwk ? Math.min(100, Math.round(100 * cd / (vol(cwk) || 1))) : 0;
   S.miles = '<section class="card wmiles" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">' + (plan.multi ? 'Weekly hours' : 'Weekly ' + uDW()) + '</span><span class="r">peak ' + max + unit + '</span></div>' +
-    (cw ? '<p class="wm-now"><b>' + r1(cd) + '</b> of ' + vol(cw) + unit + ' this week<span>' + esc(cw.phase) + ' · week ' + cw.n + ' of ' + n + '</span></p>' : '') +
-    '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + plan.weeks.map((w, i) => 'Week ' + w.n + ': ' + vol(w) + unit + ' planned' + (dn[i] != null ? ', ' + dn[i] + ' done' : '')).join('; ') + '">' +
-    '<line x1="0" x2="' + W + '" y1="' + (T + ch + .5) + '" y2="' + (T + ch + .5) + '" class="base"/>' + bars + '</svg>' +
+    (cwk ? '<div class="wm-now"><p><b>' + r1(cd) + '</b><span class="of"> / ' + vol(cwk) + unit + ' this week</span></p><div class="wm-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" style="--c:var(--' + ph(cwk) + ')"><i style="width:' + pct + '%"></i></div>' +
+      '<span class="sub">' + esc(cwk.phase) + ' · week ' + cwk.n + ' of ' + n + '</span></div>' : '') +
+    '<svg class="chart wm-c" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + plan.weeks.map((w, i) => 'Week ' + w.n + ': ' + vol(w) + unit + ' planned' + (dn[i] != null ? ', ' + dn[i] + ' done' : '')).join('; ') + '">' + svg + '</svg>' + ov +
     '<div class="legend">' + phases.map(p => '<span><i style="--c:var(--' + p[0] + ')"></i>' + p[1] + '</span>').join("") + '</div>' +
-    '<p class="wm-key">Solid = done · outline = planned · ' + total + unit + ' over ' + n + ' week' + (n === 1 ? '' : 's') + '</p></section>';
+    '<p class="wm-key">Solid = done · light = planned · ' + total + unit + ' over ' + n + ' week' + (n === 1 ? '' : 's') + '</p></section>';
   S.body = bodyCards() + calCheckCard();
   S.setup = '<section class="card" style="--tone:var(--lift)"><div class="card-h">' + ic("dumbbell") + '<span class="lbl">Your setup</span></div><dl class="kv">' +
     '<dt>Goal</dt><dd>' + esc(HP.raceName(p)) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + '</dd>' +
@@ -6675,7 +6698,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "208";
+const APP_VERSION = "212";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6770,12 +6793,12 @@ const APPS = [
    Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
 const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg"};
 const SOON = ["polar", "suunto", "wahoo"];
-/* "Connects to" line: a short label, then the bare white logos at one height on their own centred row, so a 360px phone wraps
+/* Logo row (Matthew, Dec 8: no label, it read "Works with Compatible with Strava"): the bare white logos at one height on their own centred row, so a 360px phone wraps
    them as whole logos under the label rather than mid-line. The label isn't "Works with", so it never reads "Works with ... Compatible
    with Strava"; Strava's "Compatible with Strava" logo is its required wording and stays as it is. Garmin's tag only ships on its own
    black field, so it is shown with mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
 function worksWith(){
-  return '<p class="ww"><span class="ww-l">Connects to</span><span class="ww-row">' +
+  return '<p class="ww"><span class="ww-row">' +
     '<img class="ww-s" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
@@ -6962,8 +6985,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08";
+const NEW_ID = "2026-12-08.2";
 const NEWS = [
+  ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-08.2"],
   ["heart", "Apple Watch runs through Strava", "Settings, Devices and apps, Apple Health: connect Strava, then turn on Health in Strava's settings. Your Apple Watch workouts come in on their own, and the screen shows when each part last synced.", "set-health", null, "2026-12-08"],
   ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
   ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
