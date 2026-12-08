@@ -88,7 +88,7 @@ first workout (below).
 - Check-off by tap; Strava and Garmin workouts check off on their own.
 - Change workout: pick from the library, swap exercises or make your own; syncs to Garmin.
 - Edit workout: name, how it went, sport, tag, feel, private notes, shoes.
-- Workout recap after each workout: streak, the week so far, coach's note, what's next, effort, ask your coach, share.
+- Workout recap after each workout: centred hero with the session's numbers, streak, the week as one segment per planned session, coach's note, what's next, effort, ask your coach, share, then Done and Back to my week (Plan tab).
 
 ## 5. Activities, progress and recovery
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
