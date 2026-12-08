@@ -67,6 +67,8 @@ const LONG_GOAL = {"5k":7, "10k":9, "half":12, "marathon":20, "50k":22, "fitness
 const PEAK = {"5k":[1.25,18,40], "10k":[1.3,22,45], "half":[1.35,28,50], "marathon":[1.4,35,55], "50k":[1.45,38,60], "fitness":[1.2,15,35]};
 const TAPER = {"5k":[.65], "10k":[.65], "half":[.75,.55], "marathon":[.75,.6,.45], "50k":[.75,.6,.45], "fitness":[.7]};
 const riegel = (t, d1, d2) => t * Math.pow(d2 / d1, 1.06);
+// Dec 8: no 50K prediction is made, so a 50K plan with no goal time had goal pace NaN (its Sharpener showed "NaN"). Riegel from the marathon.
+const predOf = (pred, goal) => pred[goal] != null ? pred[goal] : RACES[goal] && RACES[goal].mi && pred.marathon ? riegel(pred.marathon, 26.219, RACES[goal].mi) : NaN;
 // Race times that would mean a pace faster than any human (Dec 2). The time box fills colons from the right, so a
 // marathon typed "330" or "3:30" reads as 3 min 30 s (210 s), giving 1:08/mi easy runs. A time under 3:30/mi is read as
 // hours:minutes when that gives a real pace, otherwise dropped; over 30:00/mi is dropped. Same for a typed easy pace.
@@ -140,7 +142,7 @@ function buildPlan(p, today){
   if (isMulti(p.goal)) return applyVenues(applyStart(applyPause(applySwaps(applyCustom(frTidy(buildMulti(p, today)))))));
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
-  P.G = goalSec ? goalSec / RACES[goal].mi : (goal !== "fitness" ? fit.pred[goal] / RACES[goal].mi : P.T);
+  P.G = goalSec ? goalSec / RACES[goal].mi : (goal !== "fitness" ? predOf(fit.pred, goal) / RACES[goal].mi : P.T);
   let start = p.start || mondayOf(today), N, raceDate = null;
   if (goal !== "fitness" && p.raceDate){
     raceDate = p.raceDate;
@@ -1181,7 +1183,7 @@ function applyAuto(plan, acts, today){
   plan.auto = A;
   if (A.pM !== A.pM0){
     const f = paceSet(A.pM), goal = p.goal, R = RACES[goal];
-    const G = plan.multi ? f.pace.T : goal !== "fitness" && p.goalSec ? plan.P0.G : R && R.mi && goal !== "fitness" ? f.pred[goal] / R.mi : f.pace.T;
+    const G = plan.multi ? f.pace.T : goal !== "fitness" && p.goalSec ? plan.P0.G : R && R.mi && goal !== "fitness" ? predOf(f.pred, goal) / R.mi : f.pace.T;
     plan.P = {...plan.P0, ...f.pace, G}; plan.pred = f.pred;
   }
   return plan;
@@ -1283,7 +1285,38 @@ function bestWindow(hours, fromKey, lastDay){
 }
 
 /* ---------- fuel tips around sessions (guidance only) ---------- */
-function sessionMinutes(plan, s){ if (s.min) return s.min; if (s.type === "lift") return 50; const P = plan.P; const avg = s.type === "workout" ? (P.E[0] + (P[s.k] && !Array.isArray(P[s.k]) ? P[s.k] : P.E[0])) / 2 : s.type === "race" ? P.G : (P.E[0] + P.E[1]) / 2; return Math.round((s.mi || 0) * avg / 60); }
+/* Dec 8 (Victoria's progression run): the workout card's header said "Target pace 7:48, about 51 min" over steps of
+   9:19–10:09 for 4.5 mi and 8:03 for the last 1.5 mi. The header used the plan's threshold pace without the step's own +15 s,
+   and the time guessed half easy, half threshold. Now both come from the steps themselves:
+   keyPace = the fastest paced step, exactly as that step shows it (plan offsets and the step's own seconds included);
+   workoutSecs = every step's miles at its own pace (easy steps at the middle of their range), and any miles the steps
+   don't cover (jogs between reps) at easy pace. Sessions without step miles keep the old estimate. */
+function keyPace(P, s, offs){
+  let best = null;
+  for (const st of (s && s.steps) || []){
+    const k = Array.isArray(st) ? st[2] : null;
+    if (!k || k === "E" || k === "L" || P[k] == null || Array.isArray(P[k])) continue;
+    const c = P[k] + ((offs || {})[k] || 0) + (st[3] || 0);
+    if (best == null || c < best) best = c;
+  }
+  if (best != null) return best;
+  const k = s && s.k;
+  return k && P[k] != null && !Array.isArray(P[k]) ? P[k] + ((offs || {})[k] || 0) : null;
+}
+function workoutSecs(P, s, offs){
+  if (!s || s.type !== "workout" || !(s.mi > 0)) return null;
+  const mid = k => (P[k][0] + P[k][1]) / 2, ez = mid("E");
+  let t = 0, known = 0;
+  for (const st of s.steps || []){
+    if (!Array.isArray(st) || !(+st[1] > 0)) continue;
+    const k = st[2], mi = +st[1];
+    const c = !k || P[k] == null ? ez : Array.isArray(P[k]) ? mid(k) : P[k] + ((offs || {})[k] || 0) + (st[3] || 0);
+    t += mi * c; known += mi;
+  }
+  if (!known) return null;
+  return t + Math.max(0, s.mi - known) * ez;
+}
+function sessionMinutes(plan, s){ if (s.min) return s.min; if (s.type === "lift") return 50; const P = plan.P; const ws = workoutSecs(P, s); if (ws) return Math.round(ws / 60); const avg = s.type === "workout" ? (P.E[0] + (P[s.k] && !Array.isArray(P[s.k]) ? P[s.k] : P.E[0])) / 2 : s.type === "race" ? P.G : (P.E[0] + P.E[1]) / 2; return Math.round((s.mi || 0) * avg / 60); }
 function fuelTip(plan, s){
   const m = sessionMinutes(plan, s);
   if (s.type === "walk") return {before: "No special food needed. Water if it's hot.", during: "", after: "", gels: 0, grams: 0, minutes: m};
@@ -1964,5 +1997,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
+root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel};
 })(typeof globalThis !== "undefined" ? globalThis : self);
