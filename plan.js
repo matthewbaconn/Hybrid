@@ -483,12 +483,15 @@ function buildMulti(p, today){
         }
         let m = Math.round(cMins / nC * (isLong && nC > 1 ? 1.35 : nC > 1 ? .85 : 1));
         m = Math.max(20, Math.min(isLong ? 120 : 60, m));
+        // "Long" only when the session really is long (Dec 7: a lone 20 min walk, or 25 min next to a 20 min one, was a "Long walk"):
+        // 30 min or more as the longer of several cardio sessions, an hour or more when it's the week's only one
+        const lng = isLong && m >= (nC > 1 ? 30 : 60);
         let ss;
         if (mode === "own"){ const om = Math.max(45, Math.min(75, m));
           ss = S("cardio", mine + " · " + hm(om), om, ["Your " + mine + " session counts here, whatever the class or workout is", "Go by feel. Keep at least one of these a little easier each week", light ? "Lighter week: an easier class or a shorter session" : "Drink and eat something with carbs within an hour after"],
             "Doing what you enjoy keeps you consistent. Your lifting and rest days are planned around it."); }
-        else if (mode === "walk") ss = S("walk", (isLong ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [isLong ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
-        else if (mode === "bike") ss = S("bike", (isLong ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", isLong ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
+        else if (mode === "walk") ss = S("walk", (lng ? "Long walk" : "Brisk walk") + " · " + hm(m), m, [lng ? "Comfortable pace. Bring a friend, a podcast or a hilly route." : "Walk briskly: talking takes a little effort", m >= 40 && !isLong ? "Add hills or stairs for a few minutes if you have them" : "Easy last 5 minutes"], "Walking burns calories and builds your heart without beating up your joints.", isLong ? {long: true} : {});
+        else if (mode === "bike") ss = S("bike", (lng ? "Long ride" : "Easy ride") + " · " + hm(m), m, ["Easy to steady: you can talk in sentences", lng ? "Outdoors or an indoor bike both count" : "Last 10 minutes a little stronger if you feel good"], "Cycling builds fitness with very little stress on your knees.", isLong ? {long: true} : {});
         else if (lvl === "regular"){ const mi = half(Math.max(2, Math.min(isLong ? 8 : 5, m * 60 / easyPace))); ss = {...runEasy(mi, isLong ? "Long easy run" : "Easy run", "Easy running builds your engine. Keep it conversational."), ...(isLong ? {long: true} : {})}; }
         else { const wk_ = Math.min(8, 1 + Math.floor(i / 2)), run = Math.min(5, Math.max(1, Math.round(wk_ * .6))), walk = Math.max(1, 3 - Math.floor(wk_ / 3)), rounds = Math.max(4, Math.round((m - 10) / (run + walk)));
           ss = {type: "easy", title: "Walk-run · " + hm(m), mi: 0, k: "E", min: m, steps: [["Warm up: 5 min brisk walk", null, null], [rounds + " × (run " + run + " min easy, walk " + walk + " min)", null, null], ["Cool down: 5 min walk", null, null]], why: "Short runs with walking breaks build up your running safely. The runs get longer every couple of weeks.", ...(isLong ? {long: true} : {})}; }
@@ -1326,7 +1329,7 @@ function applyCustom(plan){
     let changed = false;
     w.days.forEach(d => { d.sessions = d.sessions.map((s, i) => {
       const o = d.date + "-" + i, c = cu && s.type !== "race" ? cleanSession(cu[o]) : null;
-      if (c){ changed = true; return {...c, o, was: s.title, wasSteps: s.steps.map(x => x[0])}; }
+      if (c){ changed = true; return {...c, o, was: s.title, wasType: s.type, wasSteps: s.steps.map(x => x[0])}; }
       return {...s, o};
     }); });
     if (changed) weekTotals(w);

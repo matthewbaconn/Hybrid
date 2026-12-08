@@ -22,7 +22,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <meta name="description" content="Run and lift plans built around your goals.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1290x2796.png">
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1179x2556.png">
 <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1206x2622.png">
@@ -36,7 +36,7 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-750x1334.png">
 <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/launch-1242x2208.png">
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/launch-640x1136.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.ico?v=2" sizes="48x48"><link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- the font file no longer holds up the first paint (Nov 18: white screen on open with a slow connection) -->
@@ -508,7 +508,7 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .cav{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#BE383E,#800000);color:#FFF4EC;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)} .cav .mark{width:auto;height:58%} .cav.sm{width:24px;height:24px}
 .back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .22s ease both} .back.askback.out{animation:ask-fade .16s ease reverse both;pointer-events:none}
 .sheet.asks,.sheet.asks-out{max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:22px 22px 0 0;border:1px solid #262A35;border-bottom:0;background:#121419;padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:ask-up .34s cubic-bezier(.2,.9,.25,1) both}
-.back.askback.out .sheet{animation:ask-down .16s ease-in both}
+.back.askback.out .sheet{animation:ask-down .16s ease-in both} .sheet.sdrag{will-change:transform} .sheet.asks{touch-action:none} .ask-log{touch-action:pan-y}
 .sheet.asks:before,.sheet.asks-out:before{content:"";flex:none;align-self:center;width:38px;height:4px;border-radius:4px;background:#363B48;margin-bottom:2px}
 @keyframes ask-up{from{transform:translateY(100%)}to{transform:none}} @keyframes ask-down{to{transform:translateY(100%)}} @keyframes ask-fade{from{opacity:0}to{opacity:1}}
 @keyframes ask-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} @keyframes ask-dot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-3px)}}
@@ -1190,31 +1190,46 @@ a.scard{text-decoration:none;color:var(--ink)}
 .zcols div{display:grid;gap:3px;min-width:0}
 .zcols span{display:flex;align-items:center;gap:5px;font:600 12px var(--f-body);color:var(--muted)} .zcols span i{width:8px;height:8px;border-radius:2px;background:var(--c)}
 .zcols b{font:700 13.5px/1.1 var(--f-display);white-space:nowrap} .zcols small{font-size:10.5px;color:var(--muted);white-space:nowrap}
-/* Workout recap (Nov 29): the screen the workout-complete notification opens */
-.rc-hero{position:relative;overflow:hidden;display:grid;gap:12px;padding:22px 20px 18px;border-radius:18px;border:1px solid #3A2026;
-  background:radial-gradient(130% 85% at 0% 0%,rgba(190,56,62,.34),transparent 62%),radial-gradient(90% 70% at 100% 100%,color-mix(in srgb,var(--tone) 12%,transparent),transparent 70%),var(--surface);box-shadow:var(--sh)}
-.rc-kick{font:700 12px/1.3 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#F08A8E;overflow-wrap:anywhere}
-.rc-h{font:800 34px/1.04 var(--f-display);letter-spacing:-.03em;color:#fff;overflow-wrap:anywhere}
-.rc-you{font-size:16px;line-height:1.45;color:#DADDE6}
-.rc-chips{display:flex;flex-wrap:wrap;gap:6px} .rc-chips:empty{display:none}
-.rc-chips span{font:600 12.5px/1 var(--f-body);padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:#E7E9F0}
-.rc-chips .hot{background:linear-gradient(135deg,#BE383E,#800000);border-color:transparent;color:#fff}
-.rc-nums{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin-top:4px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
-.rc-nums span{display:block;font-size:12px;color:var(--muted)} .rc-nums b{display:block;font:800 22px/1.15 var(--f-display);letter-spacing:-.02em;color:#fff;overflow-wrap:anywhere}
-.rc-wk{display:flex;gap:5px} .rc-wk i{flex:1;height:10px;border-radius:5px;background:var(--sunk)}
-.rc-wk i.d{background:#8E2A2F} .rc-wk i.me{background:linear-gradient(90deg,#BE383E,#F0686D);box-shadow:0 0 12px rgba(240,104,109,.55)}
-.rc-wk i.x{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.rc-wkl{font-size:14px;color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
-.rc-coach p{color:#DADDE6} .rc-coach .card-h .r{font-size:12px}
+/* Workout recap (Nov 29; redesigned Dec 7): the screen the workout-complete notification opens. Centred hero with one even red
+   wash, three stat columns, the week as segments, the coach's note, then Done and Back to my week. Only theme tokens, so the
+   light look works it out from the same rules (the hero is a .card so the full-width rule doesn't strip its padding). */
+.rc-hero,html .view > .card.rc-hero{position:relative;overflow:hidden;display:grid;justify-items:center;gap:10px;text-align:center;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--d-red) 16%,var(--surface)) 0%,color-mix(in srgb,var(--d-red) 5%,var(--surface)) 55%,var(--surface) 100%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d-red) 24%,transparent)}
+.view > .card.rc-hero,.rc-hero{padding:28px 22px 22px!important;border-radius:18px}
+.rc-hero > *{max-width:34ch} .rc-hero > .rc-nums,.rc-hero > .rc-chips{max-width:none}
+.rc-kick{font:700 11.5px/1.4 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--d-tint);overflow-wrap:anywhere}
+.rc-h{font:800 34px/1.05 var(--f-display);letter-spacing:-.03em;color:var(--ink);overflow-wrap:anywhere;margin-top:2px}
+.rc-you{font-size:15.5px;line-height:1.45;color:var(--muted);text-wrap:balance}
+.rc-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px} .rc-chips:empty{display:none}
+.rc-chips span{font:600 12.5px/1 var(--f-body);padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.rc-chips .hot{background:color-mix(in srgb,var(--d-red) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d-red) 35%,transparent);color:var(--d-tint)}
+.rc-nums{justify-self:stretch;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:10px;padding-top:18px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.rc-nums > div{display:grid;justify-items:center;gap:4px;min-width:0;padding:0 6px}
+.rc-nums > div + div{border-left:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.rc-nums b{order:-1;display:block;font:800 clamp(18px,5.4vw,24px)/1.1 var(--f-display);letter-spacing:-.02em;color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rc-nums span{display:block;font:600 12px/1.2 var(--f-body);color:var(--muted)}
+.rc-week{justify-items:center;text-align:center}
+.rc-week .rc-wl{font:700 11.5px/1.4 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.rc-wk{display:flex;gap:6px;width:100%;max-width:300px} .rc-wk i{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.rc-wk i.d,.rc-wk i.me{background:var(--d-red)} .rc-wk i.me{box-shadow:0 0 0 3px color-mix(in srgb,var(--d-red) 28%,transparent)}
+.rc-wk i.x{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
+.rc-wkl{font-size:15px;color:var(--muted)} .rc-wkl b{color:var(--ink);font-weight:700}
+.rc-coach p{color:var(--ink)} .rc-coach .card-h .r{font-size:12px;color:var(--muted)}
+.rc-coach .gattr{font-size:11px;line-height:1.4;color:var(--muted);margin:2px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .rc-row{display:flex;gap:12px;align-items:center;min-width:0} .rc-row > div{min-width:0;flex:1}
 .rc-row b{display:block;font-weight:700} .rc-row span:not(.rc-ic){display:block;font-size:14px;color:var(--muted);line-height:1.45}
-.rc-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:#F08A8E} .rc-ic .ic{width:19px;height:19px;display:block}
+.rc-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--d-red) 14%,transparent);color:var(--d-tint)} .rc-ic .ic{width:19px;height:19px;display:block}
 .rc-log{flex:none;min-height:38px;padding:0 14px}
 .rc-ask{display:grid;gap:8px} .rc-ask h3{font:700 18px/1.2 var(--f-display)}
 .rc-q{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:600 15px/1.35 var(--f-body);color:var(--ink)}
-.rc-q span{flex:1;min-width:0} .rc-q i{font-style:normal;color:#F08A8E;font-size:17px} .rc-q:active{transform:scale(.99);background:var(--sunk)}
-.rc-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px} .rc-b:empty{display:none} .rc-b .ic{width:17px;height:17px}
-.rc-full{justify-self:center}
+.rc-q span{flex:1;min-width:0} .rc-q i{font-style:normal;color:var(--d-tint);font-size:17px} .rc-q:active{transform:scale(.99);background:color-mix(in srgb,var(--ink) 6%,var(--surface))}
+.rc-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 18px}
+.rc-links .linkbtn{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--muted)} .rc-links .ic{width:16px;height:16px}
+.rc-acts{display:grid;gap:10px;width:100%;max-width:360px;justify-self:center;margin:4px auto 28px}
+.rc-acts .btn{min-height:50px;border-radius:12px;font-size:16px}
+.rc-acts .btn.primary{background:var(--d-red)}
+.rc-acts .rc-out{background:transparent;box-shadow:inset 0 0 0 1.5px var(--d-red);color:var(--d-tint)}
 /* ===== Dec 5: the Today redesign (Matthew approved the iOS inset-grouped mockup). Matte surfaces, hairlines, grey sentence-case headers, red only on the hero tint, I did it, Save, progress fills, the active tab and send. Everything is scoped to .tdy, plus the shared tab bar and coach bar. ===== */
 .view > .tdy{padding-inline:0!important}
 .wrap:has(.tdy){gap:0}
@@ -1404,7 +1419,11 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .dthree{display:grid;grid-template-columns:1fr 1fr 1.2fr;padding:0 16px 16px}
 .tdy .dstat{padding-left:14px;position:relative}
 .tdy .dstat:first-child{padding-left:0}
+.tdy button.dstat{background:none;border:0;margin:0;padding-top:0;padding-bottom:0;padding-right:0;min-height:44px;text-align:left;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:8px}
+.tdy button.dstat:active{opacity:.6}
+.tdy button.dstat:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tdy .dstat + .dstat:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:.5px;background:var(--d-sep)}
+.tdy .dstat .v,.tdy .dstat .l{display:block}
 .tdy .dstat .v{font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
 .tdy .dstat .v small{font-size:13px;font-weight:500;color:var(--d-t2);letter-spacing:0}
 .tdy .dstat .up{display:inline-block;vertical-align:1px;margin-left:3px;color:var(--d-t2)}
@@ -1950,6 +1969,85 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .chev{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
 svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;vertical-align:middle}
 .rchev{display:grid;place-items:center;font-style:normal} .rchev svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+/* ===== Post-plan onboarding (Dec 7): three screens after a plan is built, then "Day 1 done". One focus per screen: a big
+   headline, short copy, one red button in the thumb zone. Screens slide; nothing waits on the network. ===== */
+#onb{position:fixed;inset:0;z-index:48;background:#0A0B0F;color:#F5F6FA;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overscroll-behavior:contain}
+#onb.onb-in{animation:onbUp .34s cubic-bezier(.2,.8,.2,1) both}
+#onb.onb-out{animation:onbDown .24s ease-in both}
+@keyframes onbUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes onbDown{to{transform:translateY(16px);opacity:0}}
+.onb-top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:52px;padding:0 10px;flex:none}
+.onb-top button{width:44px;height:44px;border:0;border-radius:50%;background:none;color:#8E8E93;display:grid;place-items:center;padding:0}
+.onb-top button:focus-visible,.onb-cta:focus-visible,.onb-skip:focus-visible,.onb-opt:focus-visible,.onb-con:focus-visible{outline:2px solid #F5F6FA;outline-offset:2px}
+.onb-top .x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.onb-dots{display:flex;justify-content:center;gap:6px} .onb-dots i{width:6px;height:6px;border-radius:3px;background:#3A3A3E;transition:width .3s cubic-bezier(.2,.8,.2,1),background-color .3s}
+.onb-dots i.now{width:22px;background:#F5F6FA} .onb-dots i.past{background:#8E8E93}
+.onb-vp{position:relative;flex:1;overflow:hidden}
+.onb-p{position:absolute;inset:0;display:flex;flex-direction:column;padding:12px 22px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.onb-p.fwd-in{animation:onbFwdIn .36s cubic-bezier(.2,.8,.2,1) both} .onb-p.fwd-out{animation:onbFwdOut .36s cubic-bezier(.2,.8,.2,1) both}
+.onb-p.back-in{animation:onbBackIn .36s cubic-bezier(.2,.8,.2,1) both} .onb-p.back-out{animation:onbBackOut .36s cubic-bezier(.2,.8,.2,1) both}
+@keyframes onbFwdIn{from{transform:translateX(100%)}to{transform:none}} @keyframes onbFwdOut{to{transform:translateX(-28%);opacity:0}}
+@keyframes onbBackIn{from{transform:translateX(-28%);opacity:0}to{transform:none;opacity:1}} @keyframes onbBackOut{to{transform:translateX(100%)}}
+.onb-h{font:600 32px/1.08 var(--f-display);letter-spacing:-.045em;margin:8px 0 10px;text-wrap:balance}
+.onb-s{margin:0 0 22px;color:#8E8E93;font-size:16px;line-height:1.45;max-width:34ch}
+.onb-g{margin:0 0 8px;color:#8E8E93;font-size:13px;font-weight:600}
+.onb-list{display:grid;gap:2px;margin:0 0 20px;border-radius:16px;overflow:hidden;background:#1A1A1C}
+.onb-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px 10px 14px;background:#1A1A1C}
+.onb-row + .onb-row{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.onb-row .atile{flex:none}
+.onb-row > div{flex:1;min-width:0} .onb-row b{display:block;font-size:16px;font-weight:600} .onb-row span{display:block;color:#8E8E93;font-size:13px;line-height:1.35}
+.onb-row.off{opacity:.42}
+.onb-con{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:999px;background:#242427;color:#F5F6FA;font:600 14px var(--f-body);transition:transform .12s,background-color .15s}
+.onb-con:active{transform:scale(.95)}
+.onb-ok{flex:none;display:flex;align-items:center;gap:7px;color:#F5F6FA;font-size:14px;font-weight:600}
+.onb-ok i{width:24px;height:24px;border-radius:50%;background:#BE383E;display:grid;place-items:center}
+.onb-ok svg,.onb-ok2 svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.onb-ok.pop i{animation:onbPop .42s cubic-bezier(.3,1.6,.5,1)} @keyframes onbPop{0%{transform:scale(.3)}100%{transform:none}}
+.onb-wait{flex:none;color:#8E8E93;font-size:13px}
+.onb-soon{margin:-6px 0 18px;color:#5E5E63;font-size:13px;line-height:1.5} .onb-soon b{color:#7A7A80;font-weight:600}
+.onb-opts{display:grid;gap:10px}
+.onb-opt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;width:100%;min-height:78px;padding:14px 18px;border:1px solid #2A2A2E;border-radius:16px;background:#1A1A1C;color:#F5F6FA;text-align:left;font:inherit;transition:transform .12s,background-color .18s,border-color .18s}
+.onb-opt:active{transform:scale(.98)}
+.onb-opt b{font:600 20px/1.15 var(--f-display);letter-spacing:-.03em} .onb-opt small{grid-column:1;color:#8E8E93;font-size:13.5px}
+.onb-opt em{grid-row:1 / span 2;grid-column:2;font:500 13px/1.3 var(--f-body);color:#8E8E93;font-style:normal;text-align:right;max-width:13ch}
+.onb-opt[aria-pressed="true"]{background:#F5F6FA;border-color:#F5F6FA;color:#0A0B0F} .onb-opt[aria-pressed="true"] small,.onb-opt[aria-pressed="true"] em{color:#48484D}
+.onb-goal{margin:-2px 0 18px;color:#8E8E93;font-size:15px} .onb-goal b{color:#F5F6FA;font-weight:600}
+.onb-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:118px;margin:0 0 16px}
+.onb-wk div{display:grid;grid-template-rows:1fr auto auto;justify-items:center;height:100%;gap:4px}
+.onb-wk u{align-self:end;width:100%;max-width:30px;border-radius:5px;background:#2E2E33;text-decoration:none;transform-origin:bottom}
+.onb-wk .d1 u{background:#BE383E} .onb-wk .rest u{height:4px!important;background:#242427}
+.onb-wk .pre u{height:4px!important;background:#1A1A1C}
+.onb-wk span{font-size:11.5px;color:#8E8E93;font-weight:600} .onb-wk b{font:500 13px var(--f-num);color:#C7C7CC} .onb-wk .d1 span,.onb-wk .d1 b{color:#F5F6FA}
+#onb.onb-grow .onb-wk u{animation:onbGrow .6s cubic-bezier(.2,.8,.2,1) both} #onb.onb-grow .onb-wk div:nth-child(2) u{animation-delay:.04s}
+#onb.onb-grow .onb-wk div:nth-child(3) u{animation-delay:.08s} #onb.onb-grow .onb-wk div:nth-child(4) u{animation-delay:.12s} #onb.onb-grow .onb-wk div:nth-child(5) u{animation-delay:.16s}
+#onb.onb-grow .onb-wk div:nth-child(6) u{animation-delay:.2s} #onb.onb-grow .onb-wk div:nth-child(7) u{animation-delay:.24s}
+@keyframes onbGrow{from{transform:scaleY(0)}to{transform:none}}
+.onb-card{border-radius:20px;padding:18px 18px 16px;background:#1F0D0F;box-shadow:inset 0 0 0 1px rgba(190,56,62,.28)}
+.onb-card .when{display:block;color:#E8545A;font-size:13px;font-weight:600;margin-bottom:4px}
+.onb-card h3{margin:0 0 14px;font:600 23px/1.15 var(--f-display);letter-spacing:-.04em} .onb-card h3 span{font-weight:400;color:#D9C4C5}
+.onb-card .st{display:flex;gap:22px} .onb-card .st b{display:block;font:500 22px/1 var(--f-num);letter-spacing:-.02em} .onb-card .st b small{font:400 13px var(--f-body);color:#B8A3A4;margin-left:2px}
+.onb-card .st span{color:#B8A3A4;font-size:12.5px}
+.onb-card p{margin:12px 0 0;color:#D9C4C5;font-size:14px;line-height:1.45}
+.onb-see{display:inline-block;margin-top:12px;padding:0;border:0;background:none;color:#F5F6FA;font:600 14px var(--f-body);text-decoration:underline;text-underline-offset:3px}
+.onb-p > *{flex-shrink:0}   /* a long screen scrolls; lists never squash and clip their rows */
+.onb-foot{margin-top:auto;padding-top:18px;display:grid;gap:6px;position:sticky;bottom:0;z-index:1;background:#0A0B0F;box-shadow:0 -14px 14px -2px #0A0B0F}
+.onb-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:16px;background:#BE383E;color:#fff;font:600 17px var(--f-body);letter-spacing:-.01em;transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .15s}
+.onb-cta:active,.onb-cta.tap{transform:scale(.97);background:#A52F35}
+.onb-cta .ic{width:20px;height:20px}
+.onb-cta.alt{background:#242427;color:#F5F6FA} .onb-cta.alt:active{background:#2E2E33}
+.onb-skip{min-height:44px;border:0;background:none;color:#8E8E93;font:500 15px var(--f-body)}
+.onb-d1 .onb-ck{flex:none}
+.onb-ck{width:88px;height:88px;margin:28px 0 22px} .onb-ck circle{fill:#BE383E} .onb-ck path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:0}
+#onb.onb-draw .onb-ck circle{animation:onbPop .5s cubic-bezier(.3,1.5,.5,1) both;transform-origin:center} #onb.onb-draw .onb-ck path{animation:onbTick .42s .22s ease-out both}
+@keyframes onbTick{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+.onb-next{width:100%;display:flex;align-items:center;gap:14px;padding:16px;border-radius:16px;background:#1A1A1C}
+.onb-next > i{flex:none;width:44px;height:44px;border-radius:12px;background:#242427;display:grid;place-items:center;color:#F5F6FA}
+.onb-next b{display:block;font-size:16px;font-weight:600} .onb-next span{display:block;color:#8E8E93;font-size:13.5px}
+#onbpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:45;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#F5F6FA;color:#0A0B0F;font:600 14px var(--f-body);display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#onbpill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:640px){#onb .onb-vp,#onb .onb-top{width:100%;max-width:460px;margin-inline:auto}}
+@media (prefers-reduced-motion:reduce){#onb,#onb *{animation:none!important;transition:none!important}}
 </style>
 <script>/* Light look (Matthew, Dec 5: "fix ... light mode"). The app is drawn dark; light is worked out from it here, once, before the first
    paint: every colour in the app's own styles gets a light twin under html[data-theme="light"], so a screen added later is light too
@@ -2155,7 +2253,9 @@ try { const sp = new URLSearchParams(location.search), rh = (() => { try { retur
    for automated browsers; tests turn it on with localStorage "ms-px-test" = "1" (tests/meta_pixel.mjs). */
 const PX_ID = "2638138973279384";
 const px = (() => {
-  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term))$/, DONE = "ms-px-cr", fired = new Set();
+  // link tags only. Dec 7 fix: Meta adds its own tags to every ad click (utm_id beside the usual utm_ tags, campaign_id,
+  // adset_id, ad_id, placement, site_source_name; Instagram's igsh/brid). Before, any of them cost the PageView.
+  const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term|id)|campaign_id|adset_id|ad_id|placement|site_source_name|igsh|igshid|brid|mibextid)$/, DONE = "ms-px-cr", fired = new Set();
   let loaded = false;
   // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
   // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
@@ -2230,7 +2330,9 @@ let calcPick = (() => { try { const q = new URLSearchParams(location.search), g 
 let startPlan = (() => { try { const q = new URLSearchParams(location.search), src = String(q.get("src") || "").toLowerCase();
   let fromSite = false; try { fromSite = /^https:\/\/(www\.)?milesetapp\.com(\/|$)/.test(document.referrer || ""); } catch(e){}
   // A tap on any milesetapp.com page arrives with that page as the referrer, even when the site's first-touch script swapped the tag for the visitor's own channel (src=instagram).
-  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site|start)([-_]|$)/.test(src); } catch(e){ return false; } })();
+  // Dec 7: a paid ad's tag (?src=ig_intro_ad, any <channel>_ad) opens the same "See your Day 1" picker the site's links use. The
+  // Intro Reel promises a run-and-lift week; 134 people reached the general welcome screen from it and none signed up.
+  return q.get("go") === "plan" || !!calcPick || fromSite || /^(home|calc|site|start)([-_]|$)/.test(src) || /^[a-z0-9]+(_[a-z0-9]+)*_ad$/.test(src); } catch(e){ return false; } })();
 // ?start=jan1 or ?src=start-jan (the homepage's "Starting in January?" link, Dec 3): the plan builder's start day opens on Jan 1
 const startQ = (() => { try { const q = new URLSearchParams(location.search); return q.get("start") === "jan1" || q.get("src") === "start-jan" ? "jan1" : null; } catch(e){ return null; } })();
 // Guest steps (Dec 2, growth sprint's Dec 1 ask): where signed-out visitors stop between the app's front door and a new
@@ -2491,9 +2593,12 @@ function readyRing(score, tone, lv){
   const r = 28, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, score)) / 100;
   return '<svg class="rring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="rr-bg dtrack"/><circle cx="32" cy="32" r="' + r + '" class="rr-fg dfill l' + lv + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
 }
-function readyStat(label, val, unit, cmp, norm, up, st){   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers; st: a status (g/o/w/b) that overrides the colour
-  return '<div class="dstat ' + (st ? 'st-' + st : cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '" aria-label="' + label + ' ' + val + (unit ? ' ' + unit : '') + ', your normal ' + norm + '"' : '') + '><div class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
-    (cmp && up !== "none" ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</div><div class="l">' + label + '</div></div>';
+function readyStat(label, val, unit, cmp, norm, up, st, key){   // key: sleep / hrv / rhr, a tap opens that chart on Recovery   // cmp: 1 better than your normal, -1 worse, 0 about the same or unknown; norm: your normal, said to screen readers; st: a status (g/o/w/b) that overrides the colour
+  // Dec 7 (Matthew: "you should be able to tap sleep, HRV, resting hr, and that should show you the stats"): each number
+  // is a button that opens Recovery on its own chart (last 14 or 30 days, average, lowest, highest, your normal)
+  const tag = key ? 'button' : 'div', say = label + ' ' + val + (unit ? ' ' + unit : '') + (norm ? ', your normal ' + norm : '') + (key ? '. Show the last 14 days' : '');
+  return '<' + tag + (key ? ' type="button" data-act="rstat" data-k="' + key + '"' : '') + ' class="dstat ' + (st ? 'st-' + st : cmp > 0 ? 'st-g' : cmp < 0 ? 'st-w' : '') + '"' + (norm ? ' title="Your normal: ' + norm + '"' : '') + (norm || key ? ' aria-label="' + say + '"' : '') + '><span class="v">' + val + (unit ? ' <small>' + unit + '</small>' : '') +
+    (cmp && up !== "none" ? '<svg class="up" width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="' + ((up == null ? cmp > 0 : up) ? 'M5 1 9 7H1z' : 'M5 9 1 3h8z') + '"/></svg>' : '') + '</span><span class="l">' + label + '</span></' + tag + '>';
 }
 /* Status colour, one meaning everywhere (Dec 5, Matthew: "add slight color throughout the app so it can signify if it's
    good or not"): g good, o ok, w warn, b bad, drawn from --st-good / --st-ok / --st-warn / --st-bad. Colour is the judgement;
@@ -2525,10 +2630,10 @@ function readyCard2(r, sg, fromGarmin, mn){
   /* sleep: against your own normal (the last 14 nights, at least 3 of them), colour and arrow from the same comparison;
      without a normal yet, plain hours (7+ good, under 6 short) and no arrow */
   const slA = sleepNormal(), slS = sleepSt(sg.sleep_h, slA).k;   // colour: the same sleep judgement as the rings on Today
-  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA, slS)
-      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none", slS)) : '',
-    sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA) : '',
-    sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA) : ''].filter(Boolean).join('');
+  const stats = [sg.sleep_h ? (slA ? readyStat("Sleep", n1(sg.sleep_h), "h", vs(sg.sleep_h, slA, true), n1(slA) + ' h', sg.sleep_h > slA, slS, "sleep")
+      : readyStat("Sleep", n1(sg.sleep_h), "h", sg.sleep_h >= 7 ? 1 : sg.sleep_h < 6 ? -1 : 0, "", "none", slS, "sleep")) : '',
+    sg.hrv ? readyStat("HRV", Math.round(sg.hrv), "ms", vs(sg.hrv, sg.hrvA, true), sg.hrvA ? Math.round(sg.hrvA) + ' ms' : '', sg.hrv > sg.hrvA, "", "hrv") : '',
+    sg.rhr ? readyStat("Resting HR", Math.round(sg.rhr), "", vs(sg.rhr, sg.rhrA, false), sg.rhrA ? String(Math.round(sg.rhrA)) : '', sg.rhr > sg.rhrA, "", "rhr") : ''].filter(Boolean).join('');
   return '<div class="dg rcard" aria-label="Readiness ' + r.score + ' out of 100: ' + esc(r.word) + '">' +
     '<div class="dp rtop"><div class="rscore">' + readyRing(r.score, r.tone, r.level) + '<b>' + r.score + '</b></div><div class="rtxt"><strong>' + esc(r.word) + '</strong><p>' + READY_SAY[r.level] + '</p></div></div>' +
     (stats ? '<div class="dthree">' + stats + '</div>' : '<p class="dp dsub" style="padding-top:0">Waiting for last night\'s watch numbers.</p>') +
@@ -3006,8 +3111,8 @@ function recapData(a){
   const wkMin = wk.reduce((t, x) => t + (x.minutes || 0), 0), wkMi = wk.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
   const doneN = slots.filter(x => x.done).length;
   const headline = rv && rv.headline ? rv.headline : s ? "Checked off" : day && !day.sessions.length ? "Bonus session" : "Extra session";
-  const you = (first ? first + ", that's" : "That's") + " your " + ordN(nth) + " " + RC_KIND[kind][0] + " this week" +
-    (slots.length ? (doneN >= slots.length ? ", and every planned session is done." : ", and " + doneN + " of " + slots.length + " planned sessions are done.") : ".");
+  // the week's count of planned sessions is said once, under the week's segments (Dec 7 redesign)
+  const you = (first ? first + ", that's" : "That's") + " your " + ordN(nth) + " " + RC_KIND[kind][0] + " this week.";
   const qs = [next ? "How should I recover before " + nextName + "?" : "How should I recover from this one?",
     race ? "How does this session fit my " + race.name + " build?" : "How does this fit my plan this week?",
     kind === "lift" ? (runs ? "How do I keep lifting from hurting my runs this week?" : "How should I progress my lifts next week?") : kind === "run" ? "What should I focus on in my next run?" : "Should this change anything in my plan?"];
@@ -3017,24 +3122,25 @@ function recapData(a){
 function recapHtml(){
   const a = recapId && feedActs().find(x => x.id === recapId);
   if (!a || !plan) return '<section class="card"><p class="sub">This workout isn\'t in Mileset anymore.</p><button class="btn block" type="button" data-act="back">Back to Today</button></section>';
-  const R = recapData(a), stats = actStats(a).concat(a.rpe > 0 ? [["Effort", a.rpe + '/10']] : []).slice(0, 4);
-  let h = '<section class="rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + escU(R.title) + '</p>' +
+  const R = recapData(a), stats = actStats(a).concat(a.rpe > 0 ? [["Effort", a.rpe + '/10']] : []).slice(0, 3);   // three even columns
+  let h = '<section class="card rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + escU(R.title) + '</p>' +
     '<h2 class="rc-h" id="rc-h">' + esc(R.headline) + '</h2><p class="rc-you">' + esc(R.you) + '</p>' +
     '<div class="rc-chips">' + (R.streak >= 3 ? '<span class="hot">' + R.streak + ' planned sessions in a row</span>' : '') +
       (R.w ? '<span>Week ' + R.w.n + ' of ' + R.weeks + ' · ' + esc(R.w.phase) + '</span>' : '') +
       (R.race ? '<span>' + (R.race.days === 0 ? 'Race day' : R.race.days + ' day' + (R.race.days === 1 ? '' : 's') + ' to ' + esc(R.race.name)) + '</span>' : '') + '</div>' +
     (stats.length ? '<div class="rc-nums" style="--n:' + stats.length + '">' + stats.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' : '') + '</section>';
-  if (R.slots.length) h += '<section class="card rc-week"><div class="card-h"><span class="lbl">This week</span><span class="r">' + R.doneN + ' of ' + R.slots.length + ' sessions</span></div>' +
+  // the week against the plan, said once: one segment per planned session, done ones filled red, this one ringed
+  if (R.slots.length) h += '<section class="card rc-week"><p class="rc-wl">This week</p>' +
     '<div class="rc-wk" role="img" aria-label="' + R.doneN + ' of ' + R.slots.length + ' planned sessions done this week">' + R.slots.map(x => '<i class="' + (x.me ? 'me' : x.done ? 'd' : x.miss ? 'x' : '') + '" title="' + escU(x.title) + '"></i>').join("") + '</div>' +
-    '<p class="rc-wkl"><b>' + durTxt(R.wkMin) + '</b> trained' + (!plan.multi && R.w && R.w.miles > 0 ? ' · <b>' + uDn(R.wkMi, 2) + '</b> of ' + uDn(R.w.miles) + ' run ' + uDW() : '') + '</p></section>';
+    '<p class="rc-wkl"><b>' + R.doneN + ' of ' + R.slots.length + '</b> sessions done</p></section>';
   // the coach's note: the review saved with this workout (AI when the member has the coach on, fixed rules otherwise)
   const rv = R.rv;
   if (rv && rv.askFeel) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div>' +
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (mode === "account" && coachOn ? '<p class="feelq">How did it feel? Your coach takes it from there.</p><div class="feel" role="group" aria-label="How did it feel">' +
       [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(a.id) + '" data-f="' + k + '"' + (feelBusy === a.id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
       '<input class="feelnote" id="fn-' + esc(a.id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept (optional)">' : '') + '</section>';
-  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' + gAttr(R.garmin) +
-    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + '</section>';
+  else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
+    (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gAttr(R.garmin) + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
   else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + esc(l) + '</p>').join("") + '</section>';
   // what's next: the next session, recovery, and food for the rest of today
@@ -3049,9 +3155,12 @@ function recapHtml(){
   if (mode !== "sample") h += '<section class="card rc-feel"><div class="card-h"><span class="lbl">How hard did it feel?</span>' + (a.rpe > 0 ? '<span class="r">Saved</span>' : '') + '</div>' + effortPicker("ar-" + a.id, a.rpe || 0) + '</section>';
   if (askOn()) h += '<section class="rc-ask" aria-label="Ask your coach"><h3>Ask your coach</h3>' + R.qs.map(q => '<button class="rc-q" type="button" data-act="recapq" data-id="' + esc(a.id) + '"><span>' + esc(q) + '</span><i aria-hidden="true">↗</i></button>').join("") + '</section>';
   const shareOk = a.mi > 0 || ((ptsOf(a) || []).length > 1);
-  h += '<div class="rc-b">' + (canEdit(a) ? '<button class="btn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') +
-    (shareOk ? '<button class="btn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') + '</div>' +
-    '<button class="linkbtn rc-full" type="button" data-act="recapfull" data-id="' + esc(a.id) + '">See the full workout</button>';
+  // the workout's own actions as quiet links, then Done (back to where they were, usually Today) and the week on the Plan tab
+  h += '<div class="rc-links">' + (canEdit(a) ? '<button class="linkbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') +
+    (shareOk ? '<button class="linkbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') +
+    '<button class="linkbtn rc-full" type="button" data-act="recapfull" data-id="' + esc(a.id) + '">See the full workout</button></div>' +
+    '<div class="rc-acts"><button class="btn primary" type="button" data-act="back">Done</button>' +
+    '<button class="btn rc-out" type="button" data-act="gotab" data-tab="plan">Back to my week</button></div>';
   return h;
 }
 function recapOpen(id, tries){
@@ -3183,30 +3292,43 @@ function aplFlush(){
 }
 /* pull any card down to close it (Dec 5: every sheet, like Strava and Oura): it follows your finger, and a long or quick pull closes it.
    A tap outside already closes every sheet, so a pull never closes one that could not be closed before. */
-{ let y0 = null, x0 = 0, dy = 0, t0 = 0, sh = null, on = false;
+/* Dec 7 (Matthew: "swiping down the coachs bar felt laggy"): the drag moves a GPU layer (translate3d, made at touchstart) once
+   per frame, takes the first move down from the browser so its own scroll/bounce never fights the drag, closes on a quick flick
+   (speed at release, not the average), and on letting go the keyboard goes down WITH the sheet in ~220 ms (it used to wait ~370 ms
+   for the sheet to be removed). tests/coach_swipe.mjs */
+{ let y0 = null, x0 = 0, dy = 0, sh = null, on = false, raf = 0, bg = null, pts = [];
   const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable],.nodrag");
   const scrolled = (t, top) => { for (let n = t; n && n !== top.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
+  const EASE = "cubic-bezier(.32,.72,0,1)", dim = k => bg ? "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + (bg[3] * k).toFixed(3) + ")" : "";
+  const paint = () => { raf = 0; if (!sh) return; sh.style.transform = "translate3d(0," + dy + "px,0)"; const b = sh.parentElement; if (b) b.style.backgroundColor = dim(Math.max(0, 1 - dy / 400)); };
   document.addEventListener("touchstart", e => {
     sh = e.target.closest && e.target.closest(".back > .sheet");
-    if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh)){ y0 = null; return; }
-    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; t0 = performance.now(); on = false;
+    if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh) || sh.parentElement.dataset.gone){ y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; on = false; pts = []; sh.classList.add("sdrag");   // its own GPU layer before the first move, not during it
   }, {passive: true});
   document.addEventListener("touchmove", e => {
     if (y0 == null || !sh) return;
-    const y = e.touches[0].clientY - y0, x = Math.abs(e.touches[0].clientX - x0);
-    if (!on){ if (y > 8 && y > x && !scrolled(e.target, sh)){ on = true; y0 = e.touches[0].clientY; sh.style.transition = "none"; } else { if (y < -4 || x > 10) y0 = null; return; } }
-    dy = Math.max(0, e.touches[0].clientY - y0); e.preventDefault();
-    sh.style.transform = "translateY(" + dy + "px)";
-    const b = sh.closest(".back"); if (b) b.style.backgroundColor = "rgba(0,0,0," + (.66 * Math.max(0, 1 - dy / 400)).toFixed(3) + ")";
+    const cy = e.touches[0].clientY, y = cy - y0, x = Math.abs(e.touches[0].clientX - x0);
+    if (!on){ if (y > 2 && y > 2 * x && e.cancelable) e.preventDefault();   // claim a downward start, or the browser begins its own scroll/bounce
+      if (y > 8 && y > x){ on = true; y0 = cy; sh.style.transition = "none"; const m = (getComputedStyle(sh.parentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number); bg = m.length >= 3 ? [m[0], m[1], m[2], m.length > 3 ? m[3] : 1] : null; }
+      else { if (y < -4 || x > 10){ y0 = null; sh.classList.remove("sdrag"); } return; } }
+    dy = Math.max(0, cy - y0); if (e.cancelable) e.preventDefault();
+    const now = performance.now(); pts.push([now, dy]); while (pts.length > 2 && now - pts[0][0] > 100) pts.shift();
+    if (!raf) raf = requestAnimationFrame(paint);
   }, {passive: false});
   const end = () => {
-    if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (!on) return; on = false;
-    const s = sh, b = s.closest(".back"), fast = dy / Math.max(1, performance.now() - t0) > .6;
-    s.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
-    if (dy > Math.min(140, s.offsetHeight * .25) || (fast && dy > 40)){
-      s.style.transform = "translateY(" + (s.offsetHeight + 40) + "px)"; if (b){ b.style.transition = "background-color .22s"; b.style.backgroundColor = "rgba(0,0,0,0)"; }
-      setTimeout(() => { if (s.isConnected) closeMenu(); }, 200);
-    } else { s.style.transform = ""; if (b) b.style.backgroundColor = ""; setTimeout(() => { s.style.transition = ""; }, 240); }
+    if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (raf){ cancelAnimationFrame(raf); raf = 0; }
+    const s = sh; if (!on){ s.classList.remove("sdrag"); return; } on = false; paint();
+    const b = s.parentElement, q1 = pts[pts.length - 1] || [0, dy], q0 = pts.find(q => q1[0] - q[0] <= 100) || q1, v = performance.now() - q1[0] < 60 && q1[0] - q0[0] > 8 ? (q1[1] - q0[1]) / (q1[0] - q0[0]) : 0;   // px/ms over the last ~0.1 s of the finger
+    if ((dy > Math.min(140, s.offsetHeight * .25) && v > -.2) || (v > .4 && dy > 24)){
+      const a = document.activeElement; if (a && s.contains(a) && a.blur) a.blur();   // the keyboard goes down with the sheet, not after it
+      if (reduceMotion){ closeMenu(); return; }
+      b.dataset.gone = "1"; const ms = v > 1 ? 200 : 240;
+      s.style.transition = "transform " + ms + "ms " + EASE; s.style.transform = "translate3d(0," + (s.offsetHeight + 40) + "px,0)";
+      b.style.transition = "background-color " + ms + "ms " + EASE; b.style.backgroundColor = dim(0);
+      setTimeout(() => { if (b.isConnected){ if ($(".back:not(.out)") === b) closeMenu(); else b.remove(); } }, ms);
+    } else { s.style.transition = reduceMotion ? "none" : "transform .24s " + EASE; s.style.transform = ""; if (b){ b.style.transition = s.style.transition.replace("transform", "background-color"); b.style.backgroundColor = ""; }
+      setTimeout(() => { s.style.transition = ""; s.classList.remove("sdrag"); if (b) b.style.transition = ""; }, 260); }
     dy = 0;
   };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true});
@@ -3286,7 +3408,8 @@ function waitForReview(id){
 async function refreshMe(){
   try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
-    if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender(); } catch(e){}
+    if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender();
+    if (onb && onb.i === 0) onbRefresh(); } catch(e){}
 }
 async function stravaSync(quiet){
   if (!strava.connected || syncing) return;
@@ -3595,7 +3718,8 @@ function renderRecovery(){
   h += (r && !c || (!r && watchLinked() && watchFeeding()) ? feelBtn() : '') + '</section>' + recTrends();
   h += '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">How the plan adapts</span></div><ul class="rules">' +
     '<li><i style="--c:var(--good)"></i><span><b>Green (70+):</b> train as planned.</span></li>' +
-    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.</span></li>' +
+    '<li><i style="--c:var(--warn)"></i><span><b>Amber (50–69):</b> ' + (plan && !plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))))
+      ? 'lifts drop a set, and ' + (HP.ownSport(plan.profile) ? esc(HP.ownSport(plan.profile)) + ', ' : '') + 'walks, rides and swims get shorter and easier.' : 'workouts lose a rep, long runs get ' + uD(2) + ' shorter, easy runs stay strictly easy.') + '</span></li>' +
     '<li><i style="--c:var(--crit)"></i><span><b>Red (under 50, or under 5 h sleep):</b> today becomes easy or rest and the workout moves later in the week.</span></li></ul>' +
     '<p class="sub">Readiness comes from your sleep, soreness, energy and stress. If your watch sends HRV and resting heart rate, a clearly low HRV or high resting HR lowers it a little.</p></section>';
   return h;
@@ -4376,8 +4500,11 @@ function dayOf(date){ const wi = weekOf(date); return wi < 0 ? null : plan.weeks
 const TALK = {E: "talk in full sentences · effort 3 of 10", L: "talk in full sentences · effort 3–4 of 10", M: "a few sentences at a time · effort 5 of 10", H: "short phrases · effort 6 of 10", T: "a few words at a time · effort 7 of 10", I: "one or two words · effort 8 of 10", R: "fast but relaxed, no talking · effort 9 of 10", G: "race effort"};
 /* strength: swap one exercise for another that works the same muscles, from a dropdown right on the exercise.
    Same sets and reps. The planned exercise is always first in the list, so it's easy to put back. */
+/* the planned exercises, only when this strength session is the planned one with exercises swapped (Dec 7): a run or another
+   session swapped for strength has its own exercises, so the replaced session's steps ("Easy, you should be able to talk") never show */
+const exWas = s => s.wasSteps && (s.wasType == null || s.wasType === "lift") && s.was === s.title && s.wasSteps.length === s.steps.length ? s.wasSteps : null;
 function exStepHtml(s, st, i, key){
-  const now = exName(st[0]), planned = s.wasSteps && s.wasSteps[i] ? exName(s.wasSteps[i]) : now, al = HP.exAlts(planned);
+  const was = exWas(s), now = exName(st[0]), planned = was && was[i] ? exName(was[i]) : now, al = HP.exAlts(planned);
   if (!al.list.length && planned === now) return '<li><span>' + escU(st[0]) + '</span></li>';
   const opts = [planned].concat(al.list).filter((x, j, a) => a.indexOf(x) === j);
   return '<li class="exl"><span>' + escU(st[0]) + (now !== planned ? '<em class="exwas">instead of ' + esc(planned) + '</em>' : '') + '</span>' +
@@ -4390,7 +4517,7 @@ function swapExercise(key, i, name){
   const d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || !s.o) return;
   if (name === "__other"){ openChange(key); if (chg){ chg.tab = "ex"; chg.ex = i; chgRender(); } return; }
   const scheme = exScheme(s.steps[i][0]), steps = s.steps.map((st, j) => j === i ? [name + (scheme ? " " + scheme : ""), null, null] : st);
-  const back = s.wasSteps && steps.every((st, j) => st[0] === s.wasSteps[j]);
+  const was = exWas(s), back = was && steps.every((st, j) => st[0] === was[j]);
   chg = {key};
   setCustom(back ? null : {...s, steps}, back ? exName(s.steps[i][0]) + " is back to " + name + "." : exName(s.steps[i][0]) + " swapped for " + name + ".");
 }
@@ -4433,7 +4560,7 @@ function sessHtml(s, key, big){
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
   if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
   const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs);
-  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && ADJ[r.level][s.type];
+  const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
   const tstat = t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '';
   const stats = s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div><div><b>' + (s.min ? s.min + ' min' : '~50 min') + '</b><span>Time</span></div>'
     : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
@@ -4795,7 +4922,10 @@ function renderPlan(){
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
   let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)); return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b><i></i></button>'; }).join("") + '</div>' +
-    (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section><div class="days">'
+    (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>'
+      // a ride or swim plan has no running (Dec 7): its third number is the week's longest ride, or its swim yards
+      : plan.multi === "bike" ? '<div><span>Long ride</span><b>' + ((lr => lr ? durTxt(lr) : '–')(Math.max(0, ...w.days.flatMap(d => d.sessions.filter(x => x.type === "bike").map(x => x.min || 0))))) + '</b></div>'
+      : plan.multi === "swim" ? '<div><span>Swim yd</span><b>' + comma(w.days.reduce((t, d) => t + d.sessions.reduce((u, x) => u + (x.yd || 0), 0), 0)) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section><div class="days">'
       : '<div class="wkstats"><div><span>' + uDC() + '</span><b>' + uDn(w.miles) + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
   w.days.forEach((d, k) => {
     const t = dayType(d);
@@ -4939,7 +5069,7 @@ function askOpen(hint, kind, about){
    so a sheet pinned to the bottom ends up behind it. While a sheet is open, its backdrop follows the visible area
    (visualViewport) and --vvh tells the coach's message list how much room is left. */
 function fitSheets(){
-  const vv = window.visualViewport, b = $(".back:not(.out)"); if (!vv) return;
+  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv) return;
   document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
   if (!b) return;
   b.style.top = Math.round(vv.offsetTop) + "px"; b.style.height = Math.round(vv.height) + "px"; b.style.bottom = "auto";
@@ -5220,6 +5350,14 @@ function loadGauge(st){
   const z = st.ratio > 1.5 ? 3 : st.ratio > 1.3 ? 2 : st.ratio >= .8 ? 1 : 0, on = i => i === z ? ' class="on"' : '';
   return '<div class="lgauge" aria-hidden="true"><div class="lg-bar">' + [0, 1, 2, 3].map(i => '<i' + on(i) + '></i>').join('') + '<u style="left:' + Math.max(1, Math.min(99, st.ratio / 2 * 100)).toFixed(1) + '%"></u></div>' +
     '<div class="lg-t">' + ["Low", "Sweet spot", "High", "Too much"].map((l, i) => '<span' + on(i) + '>' + l + '</span>').join('') + '</div></div>';
+}
+/* What a low-readiness day changes in a session (Dec 7, Matthew: "everything should be working towards what they signed up for"):
+   the member's own sport (soccer, CrossFit, a class) gets advice for that sport, not the circuit's "2–3 rounds" or "skip the circuit" */
+function adjOf(level, s){
+  const own = plan && plan.profile.cardio === "own" && s.type === "cardio" && !/^Circuit/.test(s.title) ? s.title.split(" ·")[0] : "";
+  const nm = own === "Your sport" ? "your sport" : own;
+  if (own) return level === 1 ? "Easier today: go easy at " + nm + ", or keep it shorter than usual." : "Recovery day: skip " + nm + " today, or an easy walk instead.";
+  return ADJ[level][s.type];
 }
 function fitState(fs_){
   const cur = fs_[fs_.length - 1], form = cur.ctl - cur.atl, ago = fs_[fs_.length - 29] || fs_[0], trend = cur.ctl - ago.ctl;
@@ -5884,7 +6022,7 @@ async function submitAuth(){
     if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
     loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
     if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
-    else if (!up) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
+    else if (!up && (onbAuto(), !onb)) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
   } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } else authv = {view: a.view, email: a.email, err: e.message}; rr(); }
 }
 function render(){
@@ -6034,8 +6172,9 @@ function plLog(x, key, pre){
   (mode === "account" ? api("POST", "/api/activity", x).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual"}))
     .then(saved => {
       acts.push(saved); save(); render();
-      toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
-      if (canEdit(saved)) aplOpen(saved, true);
+      if (firstEver && day1Done()){}   // Day 1 done (Dec 7) takes the place of the toast and the after-workout sheet the first time
+      else { toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : "Saved and checked off. Nice work.");
+        if (canEdit(saved)) aplOpen(saved, true); }
       if (mode === "account" && coachOn) waitForReview(saved.id);
     })
     .catch(e => { aw = {open: true, err: e.message, busy: false, pre}; plForm(); });
@@ -6151,6 +6290,7 @@ function settingsScreen(k){
       '<div class="scards">' + invite +
       card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
       card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + ' · Apple Health and more') +
+      (plan && !plan.profile.sample ? card("", "Setup guide", "Connect your gear, pick your start day and see your first workout", "", "onbopen") : '') +
       trainCard +
       card("set-notif", "Notifications", pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries') +
       helpCard + '</div>' + look +
@@ -6309,7 +6449,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "199";
+const APP_VERSION = "201";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -6530,8 +6670,10 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-07.2";
+const NEW_ID = "2026-12-07.4";
 const NEWS = [
+  ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
+  ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
   ["bike", "Connect Wahoo", "Settings, Devices and apps, Wahoo: tap Connect and sign in to Wahoo. Rides and runs from your Wahoo bike computer, trainer or watch come in on their own a minute or two after you finish, and a ride that also goes to Strava shows up once.", "set-watch", null, "2026-12-07.2"],
   ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
@@ -6603,7 +6745,7 @@ const NEWS = [
   ["heart", "Optional: cycle-aware training", "Adjusts hard days to your cycle and how you feel. Stays on your phone. Look for the invite on Today.", null, "f"]
 ];
 function whatsNew(force){
-  if (!plan || mode === "sample" || setup || $(".back")) return;
+  if (!plan || mode === "sample" || setup || $(".back") || onb) return;
   let seen = "", off = ""; try { seen = localStorage.getItem("hy-new") || ""; off = localStorage.getItem("hy-nonew") || ""; } catch(e){}
   if (!force && (seen === NEW_ID || off)) return;   // hy-nonew: automated tests
   // First look on this device (a new member): nothing to catch up on. Before Nov 20 they got every entry since Nov 14,
@@ -6672,7 +6814,7 @@ function addToCal(){
 }
 const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 function askNotif(first){
-  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back")) return;
+  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
   if (ios && !(first && isIOS && !standalone())) return;
   const denied = !ios && Notification.permission === "denied"; let last = 0; try { last = +localStorage.getItem("hy-nask") || 0; } catch(e){}
@@ -6698,10 +6840,248 @@ function askNotif(first){
    Before, the only ask came on a later open, which most new members never made. */
 function firstRemind(){
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // a brand-new member has no "What's new" to catch up on
+  // Dec 7: a first plan opens the onboarding flow (it leads with the first workout); the reminder sheet stays for everyone else
+  if (onbWant() && !(uset.onb && uset.onb.done)){ setTimeout(() => { const m = onbIsMeta(); onbOpen(m ? 2 : 0, m ? "meta_day1" : "auto"); }, 400); return; }
   setTimeout(() => { if (pushOK()) checkPush().then(() => askNotif(true)); else askNotif(true); }, 1200);
 }
+/* ---------- Post-plan onboarding (Dec 7, 2026) ----------
+   Matthew, Dec 7: "All 4 sign-ups this week built a plan and none logged a workout, so this is the drop to fix." Right after a
+   first plan is built: three screens, one tap each, all skippable. 1 Connect your gear (the existing connect flows), 2 When do
+   you start (startChoices: Today, Tomorrow, Jan 1; the plan shifts like the start-day picker), 3 Your first workout (Start opens
+   the phone coach for a run, Mark done checks anything else off, a later start adds the first 2 weeks to the calendar). After
+   the first workout ever, a short "Day 1 done" with what's next.
+   Progress is settings.onb on the server (POST /api/onboarding): a connect that leaves for Strava, Garmin, Oura or WHOOP comes
+   back to screen 1 with that one marked Connected, any phone picks up where they stopped, and a finished (or closed) flow never
+   opens on its own again. Settings > Setup guide opens it any time. It opens on its own after a first plan, to a member mid-flow,
+   and once to a member who joined in the last 14 days with a plan and no workout yet. ?src=meta_day1 sign-ups land on screen 3.
+   Events: onboarding_step (screen, what they did, device, how it opened), codes only. No emails, no pushes.
+   Automated browsers never get it on their own (like the first-run split), so other tests and the daily sign-up check are
+   unchanged; tests turn it on with localStorage hy-onb-test (tests/onboarding.mjs). */
+const ONB_SCR = ["gear", "start", "first"];
+const ONB_RET = (() => { try { const q = new URLSearchParams(location.search);   // read before stravaReturn & co. tidy the address
+  if (q.get("strava")) return {dev: "strava", ok: q.get("strava") === "connected"};
+  if (q.get("garmin")) return {dev: "garmin", ok: q.get("garmin") === "connected"};
+  const d = q.get("device"); if (d === "oura" || d === "whoop") return {dev: d, ok: q.get("r") === "connected"};
+} catch(e){} return null; })();
+let onb = null;   // {i: 0-2 the screens, 3 Day 1 done; via; sent: events already sent; base: connected at open; just: id that just connected}
+const onbWant = () => mode === "account" && !!API && (!navigator.webdriver || (() => { try { return !!localStorage.getItem("hy-onb-test"); } catch(e){ return false; } })());
+const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_day1" || new URLSearchParams(location.search).get("src") === "meta_day1"; } catch(e){ return false; } };
+/* haptics: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one light tap (iOS 17.4+) */
+let hapEl = null;
+function haptic(){
+  try {
+    if (navigator.vibrate){ navigator.vibrate(8); return; }
+    if (!isIOS) return;
+    if (!hapEl){ hapEl = document.createElement("label"); hapEl.setAttribute("aria-hidden", "true"); hapEl.style.cssText = "position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+      hapEl.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.appendChild(hapEl); }
+    hapEl.click();
+  } catch(e){}
+}
+function onbLog(step, act, dev){
+  if (mode !== "account" || !API) return Promise.resolve();
+  const k = step + ":" + act + ":" + (dev || "");
+  if (onb && (act === "seen" || act === "connected")){ if (onb.sent[k]) return Promise.resolve(); onb.sent[k] = 1; }
+  if (ONB_SCR.includes(step)) uset.onb = {...(uset.onb || {}), s: step};
+  return api("POST", "/api/onboarding", {step, act, dev: dev || undefined, via: onb ? onb.via : "auto"}).then(j => { if (j && j.onb) uset.onb = j.onb; }).catch(() => {});
+}
+function onbGear(){
+  const D = id => devices.find(d => d.id === id) || {}, ah = !!(healthLink && healthLink.on);
+  return [
+    {g: "w", id: "garmin", name: "Garmin Connect", sub: "Workouts, sleep and HRV from your watch", on: garmin.connected, can: garmin.available},
+    {g: "w", id: "strava", name: "Strava", sub: "Any watch, plus COROS and Zwift", on: strava.connected, can: strava.available},
+    {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isIOS ? "Through an iPhone Shortcut" : "On iPhone, through a Shortcut", on: ah && !!healthLink.last_used, wait: ah && !healthLink.last_used, can: !!SHORTCUT_URL && isIOS},
+    {g: "r", id: "oura", name: "Oura", sub: "Sleep, HRV and readiness", on: !!D("oura").connected, can: !!D("oura").available},
+    {g: "r", id: "whoop", name: "WHOOP", sub: "Sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
+}
+const ONB_CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function onbGearHtml(){
+  const L = onbGear(), any = L.some(x => x.on);
+  const row = x => '<div class="onb-row' + (x.can || x.on || x.wait ? '' : ' off') + '">' + appTile({id: x.tile || x.id}) + '<div><b>' + x.name + '</b><span>' + x.sub + '</span></div>' +
+    (x.on ? '<span class="onb-ok' + (onb.just === x.id ? ' pop' : '') + '"><i>' + ONB_CHK + '</i>Connected</span>' : x.wait ? '<span class="onb-wait">Waiting for sync</span>'
+      : x.can ? '<button class="onb-con" type="button" data-act="onbcon" data-dev="' + x.id + '" aria-label="Connect ' + x.name + '">Connect</button>'
+      : '<span class="onb-wait">' + (x.id === "apple" && !isIOS ? 'iPhone only' : 'Soon') + '</span>') + '</div>';
+  return '<h2 class="onb-h" id="onb-h" tabindex="-1">Connect your gear</h2><p class="onb-s">Workouts check off on their own, and your plan adjusts to how you slept.</p>' +
+    '<p class="onb-g">Workouts</p><div class="onb-list">' + L.filter(x => x.g === "w").map(row).join("") + '</div>' +
+    '<p class="onb-g">Recovery</p><div class="onb-list">' + L.filter(x => x.g === "r").map(row).join("") + '</div>' +
+    '<p class="onb-soon">Coming soon: <b>Wahoo</b>, <b>Polar</b> and <b>Suunto</b></p>' +
+    '<div class="onb-foot">' + (any ? '<button class="onb-cta" type="button" data-act="onbnext">Continue</button>' : '<button class="onb-cta alt" type="button" data-act="onbskip">Skip for now</button>') + '</div>';
+}
+/* screen 2: the start day, through the same choices and plan shift as the plan builder's start-day question */
+const dayIn = (pl, d) => { for (const w of pl.weeks) for (const x of w.days) if (x.date === d) return x; return null; };
+function onbStartOf(){ const so = HP.startOnOf(plan.profile); return so && so > TODAY ? so : TODAY; }
+function onbProfFrom(date){ const p = {...plan.profile}; delete p.startOn; if (date > TODAY) p.startOn = date; p.start = mondayOf(date); return p; }
+function onbChoices(){
+  const all = startChoices(plan.profile), cs = all.filter(c => ["today", "tomorrow", "jan1"].includes(c[0]));
+  if (!cs.some(c => c[0] === "jan1")){ const m = all.find(c => c[0] === "monday"); if (m) cs.push(m); }   // after Jan 1 has passed
+  return cs;
+}
+function onbFirstIn(pl, from){ for (let k = 0; k < 14; k++){ const d = addDays(from, k), x = dayIn(pl, d); if (x && x.sessions.length) return {date: d, s: x.sessions[0]}; } return null; }
+const onbMin = s => s.type === "lift" ? s.min || 50 : (() => { const t = estTime(s); return t ? Math.max(5, Math.round(t / 300) * 5) : s.min || null; })();
+function onbStartHtml(){
+  if (trainedYet()) return '<h2 class="onb-h" id="onb-h" tabindex="-1">Your plan is under way</h2><p class="onb-s">You started ' + fmtD(HP.startOnOf(plan.profile) || plan.start) + '. To change your start day, open Settings, then Race, training days and lifting.</p>' +
+    '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbstart" data-v="keep">Continue</button></div>';
+  const cur = onbStartOf();
+  const opt = c => { const pl = c[2] === cur ? plan : buildPlan(onbProfFrom(c[2])), f = onbFirstIn(pl, c[2]), m = f && onbMin(f.s);
+    const what = f ? f.s.title.split(" ·")[0] + (f.date === c[2] ? (m ? ', ' + m + ' min' : '') : ' on ' + DAYF[dow(f.date)].slice(0, 3)) : '';
+    return '<button class="onb-opt" type="button" data-act="onbstart" data-v="' + c[0] + '" aria-pressed="' + (c[2] === cur) + '"><b>' + (c[0] === "jan1" ? "Jan 1" : c[0] === "monday" ? "Next Monday" : c[1]) + '</b>' +
+      '<small>' + DAYF[dow(c[2])] + ', ' + fmtD(c[2]) + '</small>' + (what ? '<em>' + esc(what) + '</em>' : '') + '</button>'; };
+  return '<h2 class="onb-h" id="onb-h" tabindex="-1">When do you start?</h2><p class="onb-s">Days before your start stay empty, so nothing counts as missed.</p>' +
+    '<div class="onb-opts" role="group" aria-label="Start day">' + onbChoices().map(opt).join("") + '</div>' +
+    '<div class="onb-foot"><button class="onb-skip" type="button" data-act="onbstart" data-v="keep">Skip</button></div>';
+}
+/* screen 3: the first session. Today's, or the start day's; on a rest day it offers the next one now (the Do it today swap) */
+function onbFirst(){
+  const from = onbStartOf(), today = dayOf(TODAY);
+  if (from === TODAY && today && today.sessions.length) return {date: TODAY, s: today.sessions[0], now: true, done: !!done[TODAY + "-0"] || !!dayMatches(TODAY)[0]};
+  const f = onbFirstIn(plan, from); if (!f) return null;
+  if (from === TODAY && fwNow(f.date)) return {...f, now: true, swap: true};
+  return {...f, now: false};
+}
+const onbPlay = s => ["easy", "long", "workout", "walk"].includes(s.type) && !!(s.steps && s.steps.length);   // a run the phone coach can talk through
+function onbWeekHtml(f){
+  const d1 = f ? (f.swap ? TODAY : f.date) : onbStartOf(), mon = mondayOf(d1), so = HP.startOnOf(plan.profile);
+  const mins = d => { if (f && f.swap && d === TODAY) return onbMin(f.s) || 30; if (f && f.swap && d === f.date) return 0;
+    const x = dayOf(d); return x ? x.sessions.reduce((t, s) => t + (onbMin(s) || 30), 0) : 0; };
+  const days = [0, 1, 2, 3, 4, 5, 6].map(k => addDays(mon, k)), mm = days.map(mins), top = Math.max(30, ...mm);
+  return '<div class="onb-wk" aria-label="Your first week">' + days.map((d, k) => '<div class="' + (d === d1 ? 'd1' : so && d < so ? 'pre' : !mm[k] ? 'rest' : '') + '">' +
+    '<u style="height:' + Math.max(12, Math.round(mm[k] / top * 100)) + '%"></u><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d).getUTCDate() + '</b></div>').join("") + '</div>';
+}
+function onbFirstHtml(){
+  const f = onbFirst(), pr = plan.profile, nm = ((me && me.name) || pr.name || "").split(" ")[0];
+  const when = !f ? '' : f.now ? (f.swap ? 'Today, moved up from ' + DAYF[dow(f.date)] : 'Today') : f.date === addDays(TODAY, 1) ? 'Tomorrow' : DAYF[dow(f.date)] + ', ' + fmtD(f.date);
+  const goal = '<p class="onb-goal">Goal: <b>' + esc(HP.raceName(pr)) + '</b>' + (plan.raceDate ? ' on ' + fmtD(plan.raceDate) : '') + '. ' + plan.weeks.length + ' weeks.</p>';
+  let card = '', cta = '', note = '';
+  if (f){
+    const s = f.s, m = onbMin(s), mi = s.mi ? Math.round(s.mi * 10) / 10 : null, play = f.now && onbPlay(s);
+    const st = (mi && s.type !== "lift" ? '<div><b>' + mi + '<small>mi</small></b><span>Distance</span></div>' : s.type === "lift" ? '<div><b>' + s.steps.length + '</b><span>Exercises</span></div>' : '') + (m ? '<div><b>' + m + '<small>min</small></b><span>About</span></div>' : '');
+    note = f.done ? 'Done. Nice work.' : !f.now ? 'Add it to your calendar and your phone reminds you 30 minutes before.' : play ? 'Your phone talks you through it. No watch needed.' : 'Do it, then tap Mark done.';
+    card = '<article class="onb-card"><span class="when">' + esc(when) + '</span><h3>' + esc(s.title.split(" ·")[0]) + '</h3>' + (st ? '<div class="st">' + st + '</div>' : '') + '<p>' + note + '</p>' +
+      (f.now && !f.swap && !f.done ? '<button class="onb-see" type="button" data-act="onbsee">See the full workout</button>' : '') + '</article>';
+    cta = f.done ? '<button class="onb-cta" type="button" data-act="onbnot">Go to Today</button>'
+      : !f.now ? '<button class="onb-cta" type="button" data-act="onbgo">' + ic("cal") + 'Add to calendar</button>'
+      : '<button class="onb-cta" type="button" data-act="onbgo">' + ic(play ? "run" : "check") + (play ? 'Start' : 'Mark done') + '</button>';
+  } else cta = '<button class="onb-cta" type="button" data-act="onbnot">Go to Today</button>';
+  return '<h2 class="onb-h" id="onb-h" tabindex="-1">' + (nm ? 'Ready, ' + esc(nm) + '.' : 'You\'re ready.') + '</h2>' + goal + onbWeekHtml(f) + card +
+    '<div class="onb-foot">' + cta + (f && !f.done ? '<button class="onb-skip" type="button" data-act="onbnot">Not now</button>' : '') + '</div>';
+}
+/* after the first workout ever: Day 1 done, and what's next */
+function onbDay1Html(){
+  let nx = null; for (let k = 1; k <= 14 && !nx; k++){ const d = addDays(TODAY, k), x = dayOf(d); if (x && x.sessions.length) nx = {date: d, s: x.sessions[0]}; }
+  const tm = addDays(TODAY, 1), m = nx && onbMin(nx.s);
+  const next = nx ? '<div class="onb-next"><i>' + ic(nx.s.type === "lift" ? "bolt" : "cal") + '</i><div><b>' + (nx.date === tm ? 'Tomorrow' : DAYF[dow(nx.date)]) + ': ' + esc(nx.s.title.split(" ·")[0]) + '</b><span>' +
+    (m ? 'About ' + m + ' min. ' : '') + (nx.date === tm ? 'It\'s on Today when you open the app.' : 'Rest until then. Sleep and food do the work.') + '</span></div></div>' : '';
+  return '<svg class="onb-ck" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="44"/><path d="M27 45l11 11 23-24"/></svg>' +
+    '<h2 class="onb-h" id="onb-h" tabindex="-1">Day 1 done.</h2><p class="onb-s">That\'s the hardest one. Every session from here builds on it.</p>' + next +
+    '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbd1">See Today</button></div>';
+}
+function onbPaint(dir){
+  const el = $("#onb"); if (!el || !onb) return;
+  const vp = el.querySelector(".onb-vp"), old = vp.querySelector(".onb-p:not(.gone)"), p = document.createElement("div");
+  p.className = "onb-p" + (onb.i === 3 ? " onb-d1" : "");
+  p.innerHTML = [onbGearHtml, onbStartHtml, onbFirstHtml, onbDay1Html][onb.i]();
+  vp.appendChild(p);
+  if (old){ if (dir && !reduceMotion){ old.classList.add("gone", dir + "-out"); p.classList.add(dir + "-in"); setTimeout(() => old.remove(), 380); } else old.remove(); }
+  el.querySelectorAll(".onb-dots i").forEach((d, k) => { d.className = k === onb.i ? "now" : k < onb.i ? "past" : ""; });
+  el.querySelector(".onb-dots").style.visibility = onb.i === 3 ? "hidden" : "";
+  el.querySelector('[data-act="onbback"]').style.visibility = onb.i === 0 || onb.i === 3 ? "hidden" : "";
+  el.classList.toggle("onb-grow", onb.i === 2); el.classList.toggle("onb-draw", onb.i === 3);
+  const h = p.querySelector(".onb-h"); if (h && dir) try { h.focus({preventScroll: true}); } catch(e){}
+  onbLog(onb.i === 3 ? "day1" : ONB_SCR[onb.i], "seen");
+}
+function onbRefresh(){   // a device connected while screen 1 is open: repaint it in place and count the connection once
+  if (!onb || onb.i !== 0) return;
+  onbGear().forEach(x => { if (x.on && !onb.base.includes(x.id)){ onb.base.push(x.id); onb.just = x.id; onbLog("gear", "connected", x.id); } });
+  const p = $("#onb .onb-p:not(.gone)"); if (p) p.innerHTML = onbGearHtml();
+}
+function onbOpen(i, via, resumed){
+  if (onb || mode !== "account" || !plan || plan.profile.sample) return;
+  closeMenu(); const wn = document.getElementById("wnpill"); if (wn) wn.remove();
+  const tt = $(".toast"); if (tt){ clearTimeout(toastT); tt.remove(); }   // the flow says it itself; a toast would sit on its button
+  onb = {i, via: via || "auto", sent: {}, base: onbGear().filter(x => x.on).map(x => x.id), just: null};
+  if (ONB_RET && ONB_RET.ok && i === 0){ onb.base = onb.base.filter(x => x !== ONB_RET.dev); }   // just back from connecting: count it
+  const el = document.createElement("div"); el.id = "onb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "onb-h");
+  el.className = reduceMotion ? "" : "onb-in";
+  el.innerHTML = '<div class="onb-top"><button type="button" data-act="onbback" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+    '<div class="onb-dots" aria-hidden="true"><i></i><i></i><i></i></div><button class="x" type="button" data-act="onbx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="onb-vp"></div>';
+  document.body.appendChild(el);
+  if (resumed) onbLog("flow", "resume"); else if (via === "settings") onbLog("flow", "open");
+  onbPaint(null);
+  if (i === 0 && ONB_RET && ONB_RET.ok) onbRefresh();
+}
+function onbGo(i, dir){ if (!onb) return; haptic(); onb.i = i; onb.just = null; onbPaint(dir || "fwd"); }
+function onbClose(){
+  const el = $("#onb"), pill = $("#onbpill"); onb = null; if (pill) pill.remove();
+  if (el){ if (reduceMotion) el.remove(); else { el.className = "onb-out"; setTimeout(() => el.remove(), 240); } }
+  if (setup || authv) return;
+  scr = null; tab = "today"; render(); window.scrollTo(0, 0);
+}
+/* the first workout ever, from anywhere in the app: the Day 1 done screen (in the flow, or on its own) */
+function day1Done(){
+  if (!onbWant() || !plan) return false;
+  if (onb){ const el = $("#onb"); if (el) el.hidden = false; const pl = $("#onbpill"); if (pl) pl.remove(); onb.i = 3; onbPaint("fwd"); return true; }
+  onbOpen(3, "auto"); return !!onb;
+}
+function onbCal(from){
+  const c = HP.calIcs(plan, {from, days: CAL_DAYS, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
+  if (!c.n){ toast("No workouts in your first 2 weeks to add."); return; }
+  const url = URL.createObjectURL(new Blob([c.text], {type: "text/calendar"})), a = document.createElement("a");
+  a.href = url; a.download = "mileset-workouts.ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast("Your first 2 weeks are on their way to your calendar, each with an alert 30 minutes before.");
+}
+function onbAuto(){   // after the account loads: pick up a flow they left, or show it once to a new member who hasn't trained
+  if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL) return;
+  const o = uset.onb || {}, meta = onbIsMeta(); if (o.done) return;
+  if (o.s){ onbOpen(Math.max(0, ONB_SCR.indexOf(o.s)), o.v || (meta ? "meta_day1" : "auto"), true); return; }
+  const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
+  if (!trainedYet() && j0 && daysBetween(j0, TODAY) <= 14) onbOpen(meta ? 2 : 0, meta ? "meta_day1" : "auto");
+}
+function onbAct(act, a){
+  if (act === "onbopen"){ onbOpen(0, "settings"); return true; }
+  if (!onb) return act.startsWith("onb");
+  if (act === "onbx"){ onbLog("flow", "close"); uset.onb = {...(uset.onb || {}), done: TODAY}; onbClose(); return true; }
+  if (act === "onbback"){ if (onb.i > 0 && onb.i < 3) onbGo(onb.i - 1, "back"); return true; }
+  if (act === "onbnext" || act === "onbskip"){ onbLog("gear", act === "onbnext" ? "next" : "skip"); onbGo(1); return true; }
+  if (act === "onbshow"){ const el = $("#onb"); if (el) el.hidden = false; a.remove(); onbRefresh(); return true; }
+  if (act === "onbcon"){
+    const id = a.dataset.dev; haptic(); a.disabled = true; a.textContent = "Opening";
+    const go_ = () => {
+      if (id === "apple"){ const el = $("#onb"); if (el) el.hidden = true; go("set-health");
+        const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
+      const ep = id === "strava" ? "/api/strava/start" : id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
+      api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
+    };
+    Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
+    return true;
+  }
+  if (act === "onbstart"){
+    const v = a.dataset.v; haptic();
+    if (v !== "keep"){ const c = onbChoices().find(x => x[0] === v); if (!c) return true;
+      document.querySelectorAll("#onb .onb-opt").forEach(b => b.setAttribute("aria-pressed", String(b === a)));
+      if (c[2] !== onbStartOf() && !trainedYet()){ const prof = onbProfFrom(c[2]), prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+        api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); }); }
+    }
+    onbLog("start", v); setTimeout(() => onbGo(2), v === "keep" ? 0 : 220); return true;
+  }
+  if (act === "onbsee"){ onbLog("first", "skip"); onbClose(); go("session"); return true; }
+  if (act === "onbnot"){ onbLog("first", "skip"); onbClose(); return true; }
+  if (act === "onbd1"){ onbLog("day1", "next"); onbClose(); return true; }
+  if (act === "onbgo"){
+    const f = onbFirst(); if (!f){ onbClose(); return true; }
+    a.classList.add("tap"); haptic();
+    if (!f.now){ onbLog("first", "cal"); onbCal(f.date); onbClose(); return true; }
+    if (f.swap) doMove(f.date, TODAY, "Your first workout is on today.");
+    const s = (dayOf(TODAY) || {sessions: []}).sessions[0], key = TODAY + "-0"; if (!s){ onbClose(); return true; }
+    if (onbPlay(s)){ onbLog("first", "start"); onbClose(); setTimeout(() => playerOpen(s, key), 260); return true; }
+    onbLog("first", "done");
+    done[key] = 1; save(); render();
+    api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); });
+    onb.i = 3; onbPaint("fwd"); return true;
+  }
+  return false;
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && onb && !$("#onb[hidden]")){ const x = $('#onb [data-act="onbx"]'); if (x) x.click(); } });
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  if (b && b.classList.contains("askback") && !reduceMotion){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
+  if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
@@ -7058,6 +7438,7 @@ document.addEventListener("click", ev => {
   if (ev.target.classList && ev.target.classList.contains("back")){ closeMenu(); return; }
   const a = ev.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
+  if (/^onb/.test(act || "") && onbAct(act, a)) return;   // post-plan onboarding (Dec 7)
   if (act === "intent" && setup){ const v = a.dataset.v; setup.intent = setup.intent === v ? null : v; introOff = true; render();
     const c = document.querySelector('.welcome [data-act="intent"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
   if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
@@ -7148,7 +7529,7 @@ document.addEventListener("click", ev => {
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
     if (on) done[k] = 1; else delete done[k]; save(); render();   // in place: only the card changes, and the tick draws itself (below)
     if (on && !reduceMotion) requestAnimationFrame(() => { const p = app.querySelector(".tdy .hdone .ic path, .tdy .hdone .ic polyline"); if (p) { p.style.strokeDasharray = 30; try { p.animate([{strokeDashoffset: 30}, {strokeDashoffset: 0}], {duration: 380, delay: 120, easing: "ease-out", fill: "backwards"}); } catch(e){} } });
-    if (firstEver) toast("First workout checked off. The first one is the hardest. Nice work.");
+    if (firstEver && !day1Done()) toast("First workout checked off. The first one is the hardest. Nice work.");
     if (mode === "account") api("PUT", "/api/done", {key: k, done: on, variant: on ? frGet() || undefined : undefined}).catch(e => { if (on) delete done[k]; else done[k] = 1; render(); toast(e.message); });
     return;
   }
@@ -7352,6 +7733,8 @@ document.addEventListener("click", ev => {
   }
   if (act === "wxset"){ wxState = "pick"; wxErr = ""; go("weather"); return; }
   if (act === "pwk" || act === "tcp"){ tcPick(a); return; }
+  if (act === "rstat"){ scr = null; actSel = null; recM = a.dataset.k; tab = "recovery"; render();   // Today's Readiness numbers open their chart
+    const el = document.querySelector(".rtrend"); window.scrollTo(0, el ? Math.max(0, el.getBoundingClientRect().top + window.scrollY - 96) : 0); return; }
   if (act === "recm"){ recM = a.dataset.k; render(); return; }
   if (act === "recn"){ recN = +a.dataset.n === 30 ? 30 : 14; render(); return; }
   if (act === "progm"){ progM = a.dataset.k; render(); return; }
@@ -7614,7 +7997,9 @@ document.addEventListener("click", ev => {
     if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = uM() ? "Distance should be 0 to 95 km." : "Distance should be 0 to 60 miles."; chgRender(); return; }
     if (o.min !== "" && !(min > 0 && min <= 600)){ chg.err = "Time should be 1 to 600 minutes."; chgRender(); return; }
     if (o.type !== "lift" && !mi && !min){ chg.err = "Add a distance or a time so your week adds up."; chgRender(); return; }
-    const run = ["easy", "long", "workout"].includes(o.type), lines = o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12);
+    const isRun = x => ["easy", "long", "workout", "race"].includes(x), s0 = chgSess(), pre = s0 ? s0.steps.map(x => x[0]).join("\n").trim() : null;
+    const run = isRun(o.type), kept = !(s0 && pre === o.steps && run !== isRun(s0.type));   // the planned run's steps don't carry over to a strength or ride (or back)
+    const lines = kept ? o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12) : [];
     setCustom({type: o.type, title: o.title, mi: run ? mi : 0, min, k: o.type === "long" ? "L" : o.type === "workout" ? "T" : "E", own: 1, why: "Your own workout.",
       steps: (lines.length ? lines : [o.title]).map((t, i) => [t, run && lines.length <= 1 && mi ? mi : null, run && o.type !== "workout" && lines.length <= 1 ? (o.type === "long" ? "L" : "E") : null])}, "Your workout is set.");
     return;
@@ -7629,7 +8014,7 @@ document.addEventListener("click", ev => {
     const date = a.dataset.date, d = dayOf(date); if (!d) return;
     const keys = d.sessions.map((x, i) => date + "-" + i).filter(k => !done[k]), firstEver = keys.length && !trainedYet();
     keys.forEach(k => { done[k] = 1; }); save(); render();
-    toast(firstEver ? "First workout checked off. The first one is the hardest. Nice work." : "Checked off. Nice work.");
+    if (!(firstEver && day1Done())) toast(firstEver ? "First workout checked off. The first one is the hardest. Nice work." : "Checked off. Nice work.");
     if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
   }
@@ -7793,7 +8178,7 @@ function hideSplash(){
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local") setTimeout(whatsNew, 1600);
 if (pendingMove) setTimeout(moveFlow, 300);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); })
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
