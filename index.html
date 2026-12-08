@@ -6816,7 +6816,7 @@ function firstRemind(){
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   const bar = $("#askbar"), from = b && !b.dataset.gone && b.classList.contains("askback") && bar && !bar.hidden ? bar.getBoundingClientRect() : null, m = from ? askMorph(b, from, true) : null;
   document.body.classList.remove("asking");
-  if (m){ b.classList.add("out", "shrink"); b.querySelector("input") && b.querySelector("input").blur(); m.finished.then(() => b.remove(), () => b.remove()); }   // back into the coach bar
+  if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); b.querySelector("input") && b.querySelector("input").blur(); m.finished.then(() => b.remove(), () => b.remove()); }   // back into the coach bar
   else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
