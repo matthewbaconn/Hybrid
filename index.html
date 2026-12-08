@@ -5840,7 +5840,7 @@ const CARDIO_ORDER = ["hyrox", "tri", "run", "bike", "swim", "other"], CARDIO_NA
 function pickInfo(st){
   const ps = st.picks || (st.intent ? [st.intent] : []), cardio = CARDIO_ORDER.find(x => ps.includes(x)) || null;
   const lift = ps.includes("strength"), lose = ps.includes("lose"), fit = ps.includes("fitter");
-  const lifts = lift ? (cardio ? 2 : 3) : cardio === "hyrox" ? 2 : cardio || lose || fit ? 0 : null;   // no Strength tap, no lifting, except HYROX (Matthew, Dec 8: "Keep strength for HYROX")
+  const lifts = lift ? (cardio ? 2 : 3) : cardio === "hyrox" || lose ? 2 : cardio || fit ? 0 : null;   // no Strength tap, no lifting, except HYROX (Matthew, Dec 8: "Keep strength for HYROX")
   return {ps, cardio, lift, lose, fit, lifts, any: ps.length > 0};
 }
 function pickSummary(st){
@@ -6160,11 +6160,12 @@ const D1_GOALS = [["5k", "5K"], ["10k", "10K"], ["half", "Half marathon"], ["mar
 /* Get fitter on the Day 1 screen (Dec 6, 2026; Matthew: "it only gives you activities for your goal options, want if someone wants just to
    maintain or lose weight"): the everyday plan question 1 has (goal "everyday" + bodyGoal), no race, no distance. */
 const D1_FIT = [["fit-lose", "Lose weight"], ["fit-maintain", "Maintain and get fitter"], ["fit-gain", "Build muscle"]];
-/* Sports that need strength (Dec 8; Matthew: "Keep strength for anything that requires strength like hyrox"): HYROX, and a
+/* Sports that need strength (Dec 8; Matthew: "Keep strength for anything that requires strength like hyrox"): HYROX, Lose weight, and a
    "Something else" sport that is contact, combat, climbing, CrossFit-style or a lifting sport. They start on 2 lifting days
    without a Strength tap; every other sport starts on none (no strength day unless they tap Strength). */
 const STRENGTH_FAMS = ["field", "ice", "combat", "climb", "func"], STRENGTH_SPORT = /\b(power ?lifting|weight ?lifting|olympic lifting|strongman|bodybuilding|body building|calisthenics|throwing|shot put|discus|javelin|sprinting|sprints?)\b/i;
-const d1NeedsLift = d => d.sport === "hyrox" || d.sport === "other" && !!d.other && (STRENGTH_FAMS.includes(HP.sportFamily(d.other)) || STRENGTH_SPORT.test(d.other));
+const d1NeedsLift = d => d.sport === "hyrox" || d.goal === "fit-lose" ||   // Lose weight too (Matthew, Dec 8: "Yes add strength to lose weight too")
+   d.sport === "other" && !!d.other && (STRENGTH_FAMS.includes(HP.sportFamily(d.other)) || STRENGTH_SPORT.test(d.other));
 const d1NoRace = d => d.sport === "other" || d.goal === "fitness" || /^fit-/.test(d.goal || "");
 const D1_SPORTS = [["fit", "Get fitter"]].concat(FR_SPORTS.filter(x => x[0] !== "lift"));   // Other stays: it asks what you do   // the Day 1 screen asks lifting days on its own row
 const d1Dists = sp => sp === "run" ? D1_GOALS : sp === "fit" ? D1_FIT : SPORT_DISTS[sp] || null;

@@ -115,8 +115,8 @@ try {
     t((await p.innerText(".wi-hint")).includes(lbl), "welcome '" + chip + "' chip hint names " + lbl);
     await p.click('[data-act="d1"]');
     // Dec 8 (Matthew: "keep out irrelevant boxes"): they already said Lose weight, so no goal or focus row is asked again
-    t(await p.locator('[data-act="d1pick"][data-k="sport"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="goal"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="lifts"]').count() === 0 && await p.locator('[data-act="d1lift"]').count() === 1,
-      "welcome '" + chip + "' chip: no goal, focus or lifting row (Add strength days instead)");
+    t(await p.locator('[data-act="d1pick"][data-k="sport"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="goal"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="lifts"][data-v="2"][aria-pressed="true"]').count() === 1,
+      "welcome '" + chip + "' chip: no goal or focus row; keeps strength, 2 lifting days picked");
     await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
     t((await p.innerText(".d1 .obh")).includes(lbl), "welcome '" + chip + "' chip builds a " + lbl + " week");
     await ctx.close();
