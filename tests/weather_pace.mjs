@@ -15,14 +15,14 @@ const prof = {name: "Casey", goal: "half", raceDate: add(today, 84), days: [dw(t
   lifts: 0, liftExp: "Some", weight: 160, start: HP.addDays(mon, -7 * 3), built: HP.addDays(mon, -7 * 3), pv: 2, age: 30};
 const me = {user: {id: "u1", name: "Casey Runner", email: "casey@example.com", terms_at: "2026-11-01T10:00:00Z", created: prof.built}, profile: prof, activities: [], done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: false},
   health_link: {on: false}, push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, health: [], food: [], devices: [], settings: {tz: "America/New_York", run_time: "07:00", morning: "07:00", ai: false, lat: 40.7, lon: -74, place: "Test City"}, founding: null};
-const forecast = (tf, df) => { const time = [], T = [], D = []; for (let d = 0; d < 3; d++) for (let h = 0; h < 24; h++){ time.push(add(today, d) + "T" + String(h).padStart(2, "0") + ":00"); T.push(tf); D.push(df); }
-  return {current: {temperature_2m: tf, apparent_temperature: tf, dew_point_2m: df, weather_code: 1}, daily: {temperature_2m_min: [tf - 8], temperature_2m_max: [tf + 6]}, hourly: {time, temperature_2m: T, apparent_temperature: T, dew_point_2m: D, precipitation_probability: T.map(() => 0), weather_code: T.map(() => 1)}}; };
+const forecast = (tf, df, wind = 0) => { const time = [], T = [], D = []; for (let d = 0; d < 3; d++) for (let h = 0; h < 24; h++){ time.push(add(today, d) + "T" + String(h).padStart(2, "0") + ":00"); T.push(tf); D.push(df); }
+  return {current: {temperature_2m: tf, apparent_temperature: tf, dew_point_2m: df, weather_code: 1}, daily: {temperature_2m_min: [tf - 8], temperature_2m_max: [tf + 6]}, hourly: {time, temperature_2m: T, apparent_temperature: T, dew_point_2m: D, precipitation_probability: T.map(() => 0), weather_code: T.map(() => 1), wind_speed_10m: T.map(() => wind)}}; };
 const b = await chromium.launch();
-async function todayCard(tf, df, venue){
+async function todayCard(tf, df, venue, wind){
   const ctx = await b.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}), p = await ctx.newPage(); p.on("pageerror", e => console.log("page error: " + e.message));
   await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "preview"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-theme", "dark"); } catch(e){} });
   await p.route(/fonts\.g|tile\.openstreetmap|geocoding/, r => r.abort());
-  await p.route(/api\.open-meteo\.com/, r => r.fulfill({json: forecast(tf, df)}));
+  await p.route(/api\.open-meteo\.com/, r => r.fulfill({json: forecast(tf, df, wind)}));
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()); return r.fulfill({json: u.pathname === "/api/me" ? me : {ok: true}}); });
   await p.goto("http://localhost:8148/"); await p.waitForTimeout(2800);
   if (venue) await p.evaluate(v => { const e = document.querySelector('[data-act="venue"][data-v="' + v + '"]'); if (e) e.click(); }, venue), await p.waitForTimeout(500);
@@ -34,7 +34,7 @@ async function todayCard(tf, df, venue){
   r.stats = hs;
   await ctx.close(); return r;
 }
-const mild = await todayCard(58, 44), hot = await todayCard(88, 74), treadmill = await todayCard(88, 74, "treadmill");
+const mild = await todayCard(58, 44), hot = await todayCard(88, 74), treadmill = await todayCard(88, 74, "treadmill"), windy = await todayCard(58, 44, null, 20), cold = await todayCard(20, 10), calm = await todayCard(58, 44, null, 5);
 console.log("mild:", JSON.stringify(mild)); console.log("hot:", JSON.stringify(hot));
 const secs = txt => { const m = /(\d+):(\d\d)[–-](\d+):(\d\d)/.exec(txt || ""); return m ? [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]] : null; };
 const pm = secs(mild && mild.stats), ph = secs(hot && hot.stats), sm = secs(mild && mild.steps), sh = secs(hot && hot.steps);   // first range found on the Plan tab
@@ -43,5 +43,9 @@ t(mild && !/for the heat/.test(mild.note), "a mild morning shows no heat note");
 t(hot && /paces include [0-9.]+% for heat/.test(hot.note), "a hot, humid morning says paces are slower for the heat");
 t(pm && ph && ph[0] > pm[0] + 10 && ph[1] > pm[1] + 10, "easy pace range is slower when hot (" + pm + " -> " + ph + ")");
 t(sm && sh && sh[0] > sm[0] + 10, "the workout card's step pace is slower when hot too (" + sm + " -> " + sh + ")");
+const pw = secs(windy && windy.stats), pc = secs(cold && cold.stats);
+t(windy && /paces include [0-9.]+% for wind 20 mph/.test(windy.note) && pw && pw[0] > pm[0] + 20, "a 20 mph wind slows paces and says so (" + pm + " -> " + pw + ")");
+t(cold && /paces include [0-9.]+% for cold/.test(cold.note) && pc && pc[0] > pm[0] + 8, "a 20°F morning slows paces a little and says so (" + pm + " -> " + pc + ")");
+t(calm && !/paces include/.test(calm.note) && secs(calm.stats)[0] === pm[0], "a light 5 mph breeze changes nothing");
 t(treadmill && !/for the heat/.test(treadmill.note || ""), "a treadmill run gets no heat note");
 await b.close(); srv.close(); console.log(bad ? bad + " failed" : "all passed"); process.exit(bad ? 1 : 0);
