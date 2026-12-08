@@ -986,7 +986,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 /* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
    are white at .8 (about 12:1) so they stay quieter than the buttons. The opacity is on each logo, not the row: on the row it would
    isolate the group and Garmin's mix-blend-mode would show its black field. */
-.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww img{height:11px}.welcome .ww .ww-s{height:11px}.welcome .ww .ww-w{height:11px}.welcome .ww .ww-g{height:33px;margin:-11px}.welcome .ww b{font-size:13px}
+.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww img{height:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}.welcome .ww b{font-size:12px}
 @media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s,.welcome .ww img.ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
 .wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
 .wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
@@ -1003,6 +1003,11 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .ww{display:grid;justify-items:center;gap:10px;margin:20px 0 20px;font-size:13px;color:var(--muted);text-align:center}
 .ww-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px;max-width:100%}
 .ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}
+.ww .ww-lt{display:none} html[data-theme="light"] .ww .ww-lt{display:block} html[data-theme="light"] .ww .ww-dk{display:none}
+#authform > .ww{margin:6px 0 0;gap:8px;font-size:12px;width:100%;min-width:0} #authform > .ww .ww-row{gap:8px 14px;width:100%} #authform > .ww .ww-row>*{opacity:.75}
+#authform > .ww img{height:10px} #authform > .ww .ww-g{height:30px;margin:-10px} #authform > .ww b{font-size:12px}
+.oldicon{margin:0 0 4px;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--muted)}
+.oldicon b{color:var(--ink)} .oldicon a{display:inline-block;margin-top:8px;font-weight:600;color:var(--accent-2,#E0565C)}
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
 
@@ -1091,6 +1096,10 @@ a.scard{text-decoration:none;color:var(--ink)}
 .fbwrap{display:grid}
 /* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
 #authform > .btn.primary{background:#BE383E}
+#authform .gsi{display:grid;gap:12px;margin-inline:20px}
+#authform .gsi-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:13px}
+#authform .gsi-or:before,#authform .gsi-or:after{content:"";flex:1;height:1px;background:var(--line)}
+#authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
 .view > .hello{padding-top:6px;padding-bottom:0}
 .view > .hello > .wxs,.view > .hello > .racecd{width:calc(100% + 40px);max-width:none;margin-inline:-20px;border-radius:0;border-left:0;border-right:0;padding-inline:20px}
@@ -2238,8 +2247,12 @@ html[data-theme="light"]{color-scheme:light}
 /* partner logos (Dec 6): the white Strava mark vanished on a light page, so Light uses Strava's own orange version; the
    "Connects to" row keeps the dark-field logos (Garmin's tag, WHOOP's wordmark) on a small dark strip, untouched */
 html[data-theme="light"] .cws img,html[data-theme="light"] .cwsline img{content:url(brand/compatible-strava-orange.svg)}
-html[data-theme="light"] .ww-row{background:#111214;border-radius:12px;padding:12px 18px}
-html[data-theme="light"] .ww-row b{color:#fff}
+html[data-theme="light"] .ww-row b{color:var(--ink)}
+html[data-theme="light"] .ww .ww-w{filter:brightness(0)}
+html[data-theme="light"] .ww .ww-g{filter:invert(1);mix-blend-mode:multiply}
+/* Dec 7 (Matthew: "the black is just ugly"): light mode drops the black pill. Strava shows its own orange badge for light
+   backgrounds; the WHOOP and Garmin marks are drawn in ink (the Garmin file is white on black: inverted, its white
+   background then disappears into the page). */
 html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;padding:0}
 html[data-theme="light"] .tc.hero{background:none}
 /* tinted light (Matthew, Dec 6, T2): a pink-grey page with white cards and maroon-grey section labels. Cards stand out by their fill, as in Dark
@@ -2585,7 +2598,7 @@ async function api(method, path, data){
   catch(e){ if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token){ signedOut(); toast(j.error || "Please log in again."); }
-  if (!r.ok) throw new Error(j.error || "Something went wrong. Try again.");
+  if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
   if (method === "GET" && path === "/api/me") meCacheSet(j);
   return j;
 }
@@ -6257,21 +6270,28 @@ function renderAuth(){
         '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>' +
         '<button class="linkbtn" type="button" data-act="authlogin" style="justify-self:center">Back to log in</button>') + '</form>';
   if (a.view === "reset") return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">Pick a new password</h2>' +
-    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" type="password" autocomplete="new-password" minlength="8" maxlength="200"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
-    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
+    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" name="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="200"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
+    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button>' +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Cancel</button></form>';
-  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + (up ? worksWith() : '') +
+  return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">' + (up ? 'Create your account' : 'Welcome back') + '</h2>' + oldIconNote() +
     (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' + (up ? previewWeek(pendingProf) : '') : '') +
     (up ? foundBanner() : '') + (up ? '<div class="q"><label for="a-name">First name</label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || "") + '"></div>' : '') +
-    '<div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
-    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
+    // Dec 7 (Matthew: "a remember password checkbox and then users phones will remember it"): the phone's own password
+    // manager (iCloud Keychain, Google Password Manager) does the remembering. "username" + "current-password" or
+    // "new-password", with names, is what it looks for to offer to save the password and fill it next time (Face ID).
+    '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || "") + '"></div>' +
+    '<div class="q"><label for="a-pass">Password</label><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '">' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
     (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
+    (GSI.cid ? '<div class="gsi"><p class="gsi-or"><span>or</span></p><div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div></div>' : '') +
     (up ? '' : '<button class="linkbtn" type="button" data-act="authforgot" style="justify-self:center">Forgot your password?</button>') +
     '<button class="linkbtn" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '" style="justify-self:center">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
+    // Dec 7 (Matthew: "the black is just ugly and the location of it is too"; then "I want the 'already have an account' above
+    // the integrations"): a quiet line under the buttons and the log-in link, not a box above the form
+    (up ? worksWith() : '') +
     (up ? '<p class="sub" style="text-align:center">Your plan and food log are saved to your account so they follow you to any phone. You can delete your account and everything in it from Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') +
     '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Back</button></form>';
 }
@@ -6307,18 +6327,68 @@ async function submitAuth(){
   try {
     const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
-    if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
-    token = j.token; tokenStore.set(token); authv = null; loading = true; render();
-    // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
-    if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
-    loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
-    if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
-    else if (!up && (onbAuto(), !onb)) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
+    // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
+    try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
+    await authFinish(j, up);
   } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } else authv = {view: a.view, email: a.email, err: e.message}; rr(); }
+}
+/* Dec 7 (Matthew asked that passwords save under the Mileset app, not under the old site address): every link and browser tab already lands on app.milesetapp.com, so passwords save under Mileset. A Home Screen
+   icon added before the Nov 21 move still runs at the old address, and a password typed there is saved under it, so its
+   log-in and sign-up screens say so and point to the new address. */
+function oldIconNote(){
+  if (!isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
+  return '<p class="oldicon"><b>This is the old Mileset icon.</b> Your phone would save your password under the old address. Open Mileset in Safari at app.milesetapp.com, log in there, then tap Share and Add to Home Screen for the new icon.<br><a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">Open app.milesetapp.com</a></p>';
+}
+/* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
+async function authFinish(j, up){
+  if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
+  token = j.token; tokenStore.set(token); authv = null; loading = true; render();
+  // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
+  if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
+  loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
+  if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
+  else if (!up && (onbAuto(), !onb)) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
+}
+/* Sign in with Google (Dec 7). The server says whether it's on (GOOGLE_CLIENT_ID); the button is Google's own, drawn by
+   Google's script, which loads only on the log-in and sign-up screens. A new account needs the 18+ / terms box ticked, as
+   with email; a Google email with no account on the log-in screen moves to sign-up and asks for the box. */
+const GSI = {cid: undefined, js: null, init: false};
+function gsiCfg(){ if (GSI.cid !== undefined || !API) return; GSI.cid = null;
+  api("GET", "/api/auth/google/config").then(j => { GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null; if (GSI.cid && authv) gsiRedraw(); }).catch(() => {}); }
+// Dec 8: the answer can land after the member started typing; redraw with the Google button but keep what's in the boxes and where the cursor is
+function gsiRedraw(){
+  const keep = {}, f = document.activeElement && document.activeElement.id;
+  document.querySelectorAll("#authform input").forEach(i => { if (i.id) keep[i.id] = i.type === "checkbox" ? i.checked : i.value; });
+  render();
+  for (const id in keep){ const i = document.getElementById(id); if (i){ if (i.type === "checkbox") i.checked = keep[id]; else i.value = keep[id]; } }
+  if (f){ const e = document.getElementById(f); if (e) e.focus(); }
+}
+function gsiMount(){
+  const draw = () => { const box = document.getElementById("gbtn"); if (!box || !window.google || !google.accounts || !google.accounts.id) return;
+    if (!GSI.init){ google.accounts.id.initialize({client_id: GSI.cid, callback: r => gsiDone(r && r.credential), ux_mode: "popup", itp_support: true}); GSI.init = true; }
+    if (box.dataset.on) return; box.dataset.on = "1";
+    google.accounts.id.renderButton(box, {type: "standard", theme: "outline", size: "large", shape: "rectangular",
+      text: authv && authv.view === "signup" ? "signup_with" : "continue_with", logo_alignment: "left", width: Math.max(220, Math.min(400, box.clientWidth || 320))}); };
+  if (!GSI.cid || !document.getElementById("gbtn")) return;
+  if (window.google && google.accounts) return draw();
+  if (!GSI.js){ GSI.js = document.createElement("script"); GSI.js.src = "https://accounts.google.com/gsi/client"; GSI.js.async = true; GSI.js.onload = draw; GSI.js.onerror = () => { GSI.js = null; }; document.head.appendChild(GSI.js); }
+}
+async function gsiDone(cred){
+  const a = authv; if (!a || !cred || a.busy) return; const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
+  if (up){ a.name = v("a-name").trim(); a.email = v("a-email").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
+  if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Google."; render(); return; }
+  a.busy = true; a.err = ""; render();
+  try {
+    const j = await api("POST", "/api/auth/google", up ? {credential: cred, agree: true, name: a.name || undefined, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()} : {credential: cred});
+    await authFinish(j, !!j.created);
+  } catch(e){ loading = false;
+    const b = authv || (authv = {view: a.view});
+    b.busy = false; b.err = e.message; if (e.status === 409 && b.view === "login") b.view = "signup";   // a Google email with no account yet: sign up, with the box
+    render(); }
 }
 function render(){
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
-  if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); return; }
+  if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); if (mode === "none") frSend(setup.fr ? (setup.step === -2 ? "fr_days" : setup.step === -3 ? "fr_week_seen" : "") : "");
     gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : setup.step === -2 && !setup.fr ? "d1_ask" : setup.step === -3 && !setup.fr ? "d1_show" : ""); return; }
@@ -6850,10 +6920,11 @@ const SOON = ["polar", "suunto", "wahoo"];
    black field, so it is shown with mix-blend-mode: screen: the black field drops out on the dark page and the logo's own pixels are untouched. */
 function worksWith(){
   return '<p class="ww"><span class="ww-row">' +
-    '<img class="ww-s" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
+    '<img class="ww-s ww-dk" src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37">' +
+    '<img class="ww-s ww-lt" src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37">' +   // Strava's own badge for light backgrounds
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
-    '<b>Oura</b></span></p>';
+    '<b>Oura</b></span></p>';   // Oura stays text-only and Wahoo has no logo until each allows it (brand/README.txt)
 }
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
@@ -7036,8 +7107,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08.2";
+const NEW_ID = "2026-12-08.9";
 const NEWS = [
+  ["check", "Sign in with Google", "Log in or create your account with one tap on Continue with Google. Logging in with your email? Your phone now offers to save your password and fills it in next time.", null, null, "2026-12-08.9"],
   ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-08.2"],
   ["heart", "Apple Watch runs through Strava", "Settings, Devices and apps, Apple Health: connect Strava, then turn on Health in Strava's settings. Your Apple Watch workouts come in on their own, and the screen shows when each part last synced.", "set-health", null, "2026-12-08"],
   ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
