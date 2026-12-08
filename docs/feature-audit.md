@@ -113,7 +113,7 @@ first workout (below).
 - Recovery tab: readiness today, 14- or 30-day trends of readiness, sleep, HRV and resting HR, and how the plan adapts.
 
 ## 6. Food and fueling
-- Fuel today: calories left and protein, carbs and fat against targets set from your body, activity and training.
+- Fuel today: calories left and protein, carbs and fat against targets set from your body, activity and training. Protein is 0.9 g per lb of body weight (1.0 when gaining); when losing toward a goal more than 15% below current weight it is 1.0 g per lb of goal weight, with a one-line why under the macros.
 - Food log for the last 30 days by meal.
 - AI food read from a description or a photo.
 - Manual entry and barcode scan (Open Food Facts).
