@@ -32,7 +32,7 @@ const lowText = p => p.evaluate(() => {
   const cv = document.createElement("canvas").getContext("2d");
   const rgba = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = "#000"; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
-  const bgOf = el => { for (let e = el; e; e = e.parentElement){ const cs = getComputedStyle(e); if (/gradient|url\(/.test(cs.backgroundImage)) return null; const c = rgba(cs.backgroundColor); if (c[3] > 0.6) return c; } return rgba(getComputedStyle(document.body).backgroundColor); };
+  const bgOf = el => { if (el.closest && el.closest("#tabbar [aria-current=\"page\"]") && document.querySelector("#tabbar.lens-on .tb-lens")) return null; /* the red lens slides behind the current tab: a gradient fill, like the skip below */ for (let e = el; e; e = e.parentElement){ const cs = getComputedStyle(e); if (/gradient|url\(/.test(cs.backgroundImage)) return null; const c = rgba(cs.backgroundColor); if (c[3] > 0.6) return c; } return rgba(getComputedStyle(document.body).backgroundColor); };
   const out = [];
   for (const el of document.querySelectorAll("#app *, #tabbar *")){
     if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
