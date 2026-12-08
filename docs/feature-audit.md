@@ -22,6 +22,9 @@ first workout (below).
 - Sample runner mode: a demo plan with sample workouts and watch data, nothing saved.
 - Website calculator handoff: `?goal=` and `?gt=` pre-fill the goal and goal time.
 - Sign-up source and referral capture (`?src=`, `?ref=`, referring site), sent with sign-up.
+- Sign in with Google (Dec 7, 2026): "Continue with Google" on log in and sign-up, on (Dec 7: `GOOGLE_CLIENT_ID` in api/wrangler.toml, Google Cloud project mileset-search); empty turns it off; a new account still needs the 18+ / terms box. Sign in with Apple: not built (needs a paid Apple developer account).
+- Password managers (Dec 7): the log-in and sign-up forms are marked for iCloud Keychain and Google Password Manager, so phones offer to save the password and fill it next time. Passwords save under app.milesetapp.com (every link and browser tab lands there); a Home Screen icon from before the Nov 21 move still runs at app.hybrdrunning.com, so its log-in and sign-up screens show a note pointing to the new address. `.well-known/assetlinks.json` tells Google Password Manager both addresses share logins.
+- "Connects to" logos (Strava badge, Garmin, WHOOP, Oura, Wahoo, each in its own wordmark; Wahoo comes in through Strava until its direct link is live): welcome screen foot and under the sign-up buttons (moved from the top of the form Dec 7); no box behind them in light mode, Strava's orange badge there.
 - Create account: first name, email, password, optional "where did you hear about Mileset", 18+ and terms checkbox.
 - Plan preview on the sign-up screen ("Preview your hybrid week") when the plan was built first.
 - Log in, password reset by emailed link (1 hour), Terms, Health and safety, Privacy.
@@ -188,7 +191,7 @@ What gets in the way, from the code:
 2. **Body stats are required for every goal.** Height, age and weight must be typed before the account, even for a 5K runner; it's the only step with several required fields.
 3. **iPhone members leave Day 1 with no reminder.** Notifications on iPhone need Add to Home Screen first, so most iPhone visitors get no reminder at all; the server's one "first workout" push or email is the only nudge, and a failed push is never retried.
 4. **Today is crowded on day 1** (pause, invite and fuel cards before any training).
-5. **Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".
+5. ~~**Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".~~ Fixed Dec 7 (claude/fix-lift-counts): saving a lift session's weights checks it off, and the app and HQ funnel count logged lift sets as training.
 6. ~~**The phone-run path needs an extra Save** at the end and misses the first-workout toast.~~ Fixed Dec 2 (claude/fix-phone-run-logs-itself): a finished phone session logs and checks off by itself.
 7. **Race search is hidden before sign-up**, so a visitor who skips the date gets a plan for a made-up race 12 weeks out.
 

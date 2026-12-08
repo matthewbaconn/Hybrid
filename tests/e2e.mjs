@@ -76,6 +76,10 @@ page.on("pageerror", e => consoleErrors.push("[" + step + "] " + e.message));
 // problem, not the app's (Nov 15 nightly: open-meteo timed out -> 2 false failures on a commit that passed an hour before).
 const OUTSIDE = /open-meteo\.com/;
 const outsideTrouble = [];
+// Google's sign-in script (Dec 8): the test server carries the real GOOGLE_CLIENT_ID, and Google refuses its button on a localhost
+// origin (403 + "origin is not allowed"), which stalled the log-in screens. Stand in a do-nothing Google here; tests/signin_ui.mjs
+// checks the real button wiring with its own fake.
+await page.route(/accounts\.google\.com\/gsi\//, r => r.fulfill({contentType: "text/javascript", body: "window.google={accounts:{id:{initialize(){},renderButton(){},prompt(){},cancel(){},disableAutoSelect(){}}}};"}));
 if (process.env.E2E_BLOCK_OUTSIDE) await page.route(OUTSIDE, r => process.env.E2E_BLOCK_OUTSIDE === "503" ? r.fulfill({status: 503, body: "down"}) : r.abort("timedout"));   // test of the test: weather service "down" (timeout, or E2E_BLOCK_OUTSIDE=503) must give a not-run, never a failure
 const outsideInFlight = new Set();
 page.on("request", r => { if (OUTSIDE.test(r.url())) outsideInFlight.add(r.url()); });
