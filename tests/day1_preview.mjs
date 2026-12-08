@@ -93,8 +93,9 @@ try {
   t(focus.join("|") === "Lose weight|Maintain and get fitter|Build muscle" && /Focus/.test(await p.innerText(".d1")), "Get fitter shows its Focus: " + focus.join(", "));
   await p.click('[data-act="d1pick"][data-k="goal"][data-v="fit-lose"]');
   t(await p.locator("#d1-date").count() === 0, "Get fitter asks for no race date");
-  t(/longer session day/i.test(await p.innerText(".d1")) && !/long run day/i.test(await p.innerText(".d1")), "question 3 asks for the longer session day, not a long run");
-  await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
+  // running is optional (#350): Get fitter has no long session, so it asks no long day at all
+  t(!(await p.locator('.d1 [data-act="d1pick"][data-k="longDay"]').count()) && !/long run day/i.test(await p.innerText(".d1")), "Get fitter asks no long run or long session day");
+  await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]');
   await shot(p, "after-4-fit-ask-phone");
   await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
   const fitTxt = await p.innerText(".d1");
