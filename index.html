@@ -4530,7 +4530,9 @@ function mywAct(act, a){
       sets.push({ex: e.n, weight: wt, reps: r, sets: e.s || null, hit: r == null || !e.r || r >= e.r}); });
     if (bad){ toast(bad); return true; }
     if (!sets.length){ toast("Type a weight or reps for at least one exercise."); return true; }
+    const firstEver = !trainedYet();
     const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === TODAY && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date: TODAY, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); save(); render();
+      if (firstEver){ toast("First workout logged. The first one is the hardest. Nice work."); return; }
       const ups = sets.filter(x => { const h = mywHist(x.ex).filter(y => y.date < TODAY); const p = h[h.length - 1]; return p && (x.weight > (p.weight || 0) || (x.weight === p.weight && (x.reps || 0) > (p.reps || 0))); }).length;
       const noReps = sets.filter(x => x.weight != null && x.reps == null).length;
       if (noReps) { toast("Saved. " + noReps + (noReps === 1 ? " exercise has" : " exercises have") + " no reps. Type the reps you did to track them."); return; }
@@ -5003,7 +5005,7 @@ function heroSummary(day, sub){
    Same rule as the server's funnel count. Without a sign-up date (an older cached session) any workout counts, as before. */
 function trainedYet(){
   const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
-  return !!Object.keys(done).length || planActs().some(a => String(a.date || "") >= j0);
+  return !!Object.keys(done).length || planActs().some(a => String(a.date || "") >= j0) || liftLog.some(x => String(x.date || "") >= j0);   // logged lift sets count (Dec 7)
 }
 function dayOne(){
   if (!plan || trainedYet()) return null;
@@ -8141,7 +8143,12 @@ document.addEventListener("click", ev => {
       sets.push({ex: exName(st[0]), weight: w, reps: r, sets: tg.sets, hit: r == null || !tg.reps || r >= tg.reps}); });
     if (bad){ toast(bad); return; }
     if (!sets.length){ toast("Type a weight or reps for at least one exercise."); return; }
-    const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); delete liftOpen[key]; save(); toast("Saved. Next time Mileset suggests what to try."); render(); };
+    // Logging the session's lifts is doing it (Dec 7, "Count lifting as training"): it checks the session off, like a finished
+    // phone run (plLog). Checked off once: an already-done session or a second save changes nothing.
+    const firstEver = !trainedYet(), tick = !done[key];
+    const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); delete liftOpen[key];
+      if (tick){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
+      save(); toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : tick ? "Saved and checked off. Next time Mileset suggests what to try." : "Saved. Next time Mileset suggests what to try."); render(); };
     if (mode === "account") api("PUT", "/api/lifts", {date, sets}).then(apply).catch(e => toast(e.message)); else apply();
     return;
   }
