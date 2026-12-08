@@ -14,6 +14,6 @@
   p.className = "jan"; p.id = "janline";
   a.href = "https://app.milesetapp.com/?src=start-jan&go=plan&start=jan1"; a.textContent = "Claim my spot \u2192";
   if (cnt && cnt.parentNode === f){ p.appendChild(cnt); f.hidden = true; }
-  p.appendChild(document.createTextNode(" to join free for life, and your plan starts Jan 1. ")); p.appendChild(a);
+  p.appendChild(document.createTextNode(" to lock in free for life. Start your plan on Jan 1. ")); p.appendChild(a);
   f.parentNode.insertBefore(p, f.nextSibling);
 } catch(e){} })();
