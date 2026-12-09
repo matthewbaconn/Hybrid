@@ -90,7 +90,9 @@ const measure = p => p.evaluate(() => {
   const name = el => (el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "") + " \"" + (el.textContent || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 34) + "\"");
   const scroller = el => { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement){ const ox = getComputedStyle(e).overflowX; if (ox === "auto" || ox === "scroll") return true; } return false; };
   const fixed = el => { for (let e = el; e && e !== document.body; e = e.parentElement){ const ps = getComputedStyle(e).position; if (ps === "fixed" || ps === "sticky") return true; } return false; };
-  const all = [...document.querySelectorAll("#app *")].filter(vis);
+  // the Plan week row slides between weeks (Dec 8, #444): the weeks that are not showing sit outside its clipped window on purpose
+  const offWeek = el => { const v = el.closest(".strip-vp"); if (!v) return false; const a = v.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.right <= a.left + 1 || r.left >= a.right - 1; };
+  const all = [...document.querySelectorAll("#app *")].filter(vis).filter(el => !offWeek(el));
   // 1. sticks out sideways
   for (const el of all){ const r = el.getBoundingClientRect(); if ((r.right > W + 1 || r.left < -1) && !scroller(el) && !fixed(el)) out.side.push(name(el) + " " + Math.round(r.left) + ".." + Math.round(r.right)); }
   // 2. siblings on top of each other (rows, buttons, cards and sections in normal flow)
@@ -178,7 +180,9 @@ const measure2 = p => p.evaluate(() => {
   const filled = e => { const cs = getComputedStyle(e), bg = cs.backgroundColor; return (!!bg && bg !== "transparent" && !/,\s*0\)$/.test(bg)) || (cs.backgroundImage && cs.backgroundImage !== "none"); };
   const bordered = e => { const cs = getComputedStyle(e); return /inset/.test(cs.boxShadow) || parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none" && !/,\s*0\)$/.test(cs.borderTopColor); };
   const rad = e => parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0;
-  const all = [...document.querySelectorAll("#app *")].filter(vis);
+  // the Plan week row slides between weeks (Dec 8, #444): the weeks that are not showing sit outside its clipped window on purpose
+  const offWeek = el => { const v = el.closest(".strip-vp"); if (!v) return false; const a = v.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.right <= a.left + 1 || r.left >= a.right - 1; };
+  const all = [...document.querySelectorAll("#app *")].filter(vis).filter(el => !offWeek(el));
   const ownText = el => [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
   const textRect = el => { const tn = ownText(el); if (!tn.length) return null; const rg = document.createRange(); rg.setStartBefore(tn[0]); rg.setEndAfter(tn[tn.length - 1]); return rg.getBoundingClientRect(); };
   const lines = el => { const tops = new Set(); ownText(el).forEach(n => { const rg = document.createRange(); rg.selectNodeContents(n); [...rg.getClientRects()].forEach(q => { if (q.width > 1) tops.add(Math.round(q.top / 4)); }); }); return tops.size; };

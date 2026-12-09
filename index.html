@@ -2347,6 +2347,12 @@ html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards >
 html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
 /* the sliding 7-day row (Dec 8) */
 .strip-vp{margin-inline:-8px;overflow:hidden}.strip-vp .strip{margin-inline:0;flex:0 0 100%}.strip-track{display:flex;will-change:transform}
+/* secondary actions (Dec 8, Matthew: "give those a slight color ... around the whole app"): Move, Change workout and the other text
+   buttons are a soft red, set apart from body text without shouting like the solid red buttons */
+:root{--act:#E8858A}html[data-theme="light"]{--act:#A8464D}
+.linkbtn:not(.inl),.tdy .linkbtn:not(.inl),.card .linkbtn:not(.inl),.tdy .ds > .card .linkbtn,.tdy .srcq > .linkbtn,.rc-links .linkbtn,.pc .ph .linkbtn,.card-h .linkbtn.r,.view .linkbtn:not(.inl),.day-h .mvb,.tdy .dact,.exsw,.mvtoday{color:var(--act)!important}   /* !important: the light theme paints its own twins of older greys and reds, later in the page */
+.linkbtn .ic{color:inherit}
+.welcome .linkbtn{color:var(--muted)!important}.tdy .hfirst .linkbtn{color:#fff!important}
 /* coach morph (Dec 8): the bars sink away while the coach is open */
 body .askbar,body .tabbar{transition:opacity .3s cubic-bezier(.32,.72,0,1),transform .38s cubic-bezier(.32,.72,0,1)}
 body .tabbar button,body .tabbar button span,body .tabbar button .ic{transition:color .16s ease-out}
@@ -4899,8 +4905,12 @@ function stepHtml(st, offs, tm){
   const pc0 = k ? (k === "E" || k === "L" ? pace(plan.P, k) : uPn(plan.P[k] + off + (plus || 0))) + uPU() : '';
   if (tm && k && plan.P[k] != null){
     const tg = HP.targetOf(plan.profile), hr = tg === "hr" ? HP.hrFor(k, zonesNow(), plan.profile.goal) : null;
-    return '<li><span>' + escU(text) + ' <b class="pc">' + tmOf(k, off, plus) + ' ' + uSU() + '</b><i class="talk">' + (hr ? 'Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm · ' : '') + 'about ' + pc0 + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i></span></li>';
+    return '<li><span>' + escU(text) + ' <b class="pc">' + tmOf(k, off, plus) + ' ' + uSU() + '</b><i class="talk">1% incline · ' + (hr ? 'Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm · ' : '') + 'about ' + pc0 + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i></span></li>';
   }
+  // treadmill card (Dec 8, merged into the step list): hill sprints and strides have no pace key, so they get a belt speed and
+  // incline of their own (hills about threshold speed at 6%, strides about fast speed at 1%), the numbers the watch's notes carry
+  const hill = tm && !k && /hill/i.test(text), stride = tm && !k && !hill && /stride/i.test(text);
+  if (hill || stride) return '<li><span>' + escU(hill ? String(text).replace(/,?\s*walk back down/i, ", walk 45 s between") : text) + ' <b class="pc">' + tmSpd(hill ? plan.P.T : plan.P.R) + ' ' + uSU() + '</b><i class="talk">' + (hill ? '6% incline' : '1% incline') + '</i></span></li>';
   const pc = pc0, tg = HP.targetOf(plan.profile), hr = tg === "hr" && k ? HP.hrFor(k, zonesNow(), plan.profile.goal) : null;
   const main = !k ? '' : tg === "feel" && TALK[k] ? '<b class="pc">' + TALK[k].split(" · ").reverse().join(" · ") + '</b><i class="talk">about ' + pc + '</i>'
     : hr ? '<b class="pc">Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm</b><i class="talk">about ' + pc + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i>'
@@ -4931,7 +4941,7 @@ function estTime(s, offs){
 function venueHtml(s, key){
   const v = s.venue || "outside";
   return '<div class="venue"><div class="seg" role="group" aria-label="Where are you running this">' + [["outside", "Outside"], ["treadmill", "Treadmill"]].map(([k, l]) => '<button type="button" data-act="venue" data-key="' + key + '" data-v="' + k + '" aria-pressed="' + (v === k) + '">' + l + '</button>').join("") + '</div>' +
-    '<p class="vnote">' + (v === "treadmill" ? 'Set a 1% incline. Speeds below are in ' + uSU() + (garmin.connected ? '; your Garmin gets it labeled Treadmill' : '') + '.' + ((s.steps || []).some(x => /hill/i.test(x[0])) ? ' For the hills, raise it to 6–8% and walk or stand for the recoveries.' : '') : 'Paces below are for running outside' + (garmin.connected ? ', and your Garmin has them' : '') + '.') + '</p></div>';
+    '<p class="vnote">' + (v === "treadmill" ? 'Set a 1% incline. Speeds below are in ' + uSU() + (garmin.connected ? '; your Garmin gets it labeled Treadmill' : '') + '.' + ((s.steps || []).some(x => /hill/i.test(x[0])) ? ' Hill steps go to 6%; walk or stand for the recoveries.' : '') : 'Paces below are for running outside' + (garmin.connected ? ', and your Garmin has them' : '') + '.') + '</p></div>';
 }
 /* A session of the member's own sport (CrossFit, Orangetheory, Pilates…; HP.ownSport): the class is theirs, so the app doesn't call it a
    Circuit, doesn't promise it's easy and doesn't offer the voice coach (it has no steps to call). Dec 6 journey sweep. */
@@ -7093,7 +7103,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "219";
+const APP_VERSION = "220";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7302,7 +7312,7 @@ function healthStepsV1(){
       Add Shortcut, then Connect: Mileset opens it with a one-time setup code, so nothing is typed or pasted; tap Allow.
       Then one picture card for the daily automation. Until the new Shortcut's link is published (SHORTCUT2_URL), this
       path shows the current Shortcut's steps (healthStepsV1). */
-const SHORTCUT2_URL = "https://www.icloud.com/shortcuts/0783a304f3bc44f3af17bfdb0e27c92f", SHORTCUT2_NAME = "Apple Health to Mileset";
+const SHORTCUT2_URL = "https://www.icloud.com/shortcuts/f4b2826732f04f8b8fde9120e4545878", SHORTCUT2_NAME = "Apple Health to Mileset";
 const APPLE_STALE_H = 48;
 const appleRecLast = () => healthLink && healthLink.on ? healthLink.last_used || null : null;
 const appleRecStale = () => { const l = appleRecLast(); return !!(l && Date.now() - Date.parse(l) > APPLE_STALE_H * 3600e3); };
@@ -7396,9 +7406,10 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-08.13";
+const NEW_ID = "2026-12-09.2";
 const NEWS = [
-  ["fork", "Add food from Today", "Tap Add food at the top of Today and pick one: scan a barcode, take a photo of your food, or type it in. You land on your food diary with the new food right there.", null, null, "2026-12-08.13"],
+  ["fork", "Add food from Today", "Tap Add food at the top of Today and pick one: scan a barcode, take a photo of your food, or type it in. You land on your food diary with the new food right there.", null, null, "2026-12-09.2"],
+  ["run", "Treadmill speeds and incline", "On a run day, tap Treadmill under the workout: each step shows the belt speed and incline to set.", "session", null, "2026-12-08.13"],
   ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. If last night isn't in yet, Today has a Sync now button.", "set-health", null, "2026-12-08.12"],
   ["fork", "Protein that fits your goal", "If you're losing a lot of weight, your protein target now comes from your goal weight. See it in Food.", "fuel", null, "2026-12-08.11"],
   ["spark", "A new tab bar and coach bar", "The tabs sit on frosted glass and a red highlight slides to the one you tap; Today wears the Mileset mark. Tap Message your coach and the chat grows out of the bar, then shrinks back into it when you close it.", null, null, "2026-12-08.10"],
