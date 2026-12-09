@@ -1,0 +1,8 @@
+{
+  "appId": "com.milesetapp.mileset",
+  "appName": "Mileset",
+  "webDir": "www",
+  "server": {
+    "hostname": "mileset.local"
+  }
+}

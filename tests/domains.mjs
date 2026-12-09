@@ -94,6 +94,9 @@ for (const o of ["https://app.milesetapp.com", "https://milesetapp.com", "https:
   ok(allowOrigin(o, OFF) === o && ORIGINS.includes(o), "CORS allows " + o);
 ok(allowOrigin("https://evil.com", OFF) === "https://app.hybrdrunning.com" && allowOrigin("https://evil.com", ON) === "https://app.milesetapp.com", "CORS: anyone else gets the canonical app origin, never their own");
 ok(allowOrigin("https://app.milesetapp.com.evil.com", ON) === "https://app.milesetapp.com", "CORS: look-alike hosts refused");
+ok(allowOrigin("capacitor://mileset.local", OFF) === "capacitor://mileset.local" &&
+  returnFor("capacitor://mileset.local") === "mileset://oauth/" &&
+  returnFor("capacitor://unknown.local") === null, "only the bundled iOS origin gets the native OAuth return");
 ok(returnFor("https://app.milesetapp.com") === "https://app.milesetapp.com/" && returnFor("https://app.hybrdrunning.com") === "https://app.hybrdrunning.com/", "Strava/Garmin send people back to the app address they started from");
 ok(returnFor("https://milesetapp.com") === null && returnFor("https://evil.com") === null, "sign-in returns only to an app address");
 ok(siteKind("milesetapp.com") === "site" && siteKind("app.milesetapp.com") === "app" && siteKind("hybrdrunning.com") === "site" && siteKind("www.milesetapp.com") === null, "visit counter covers both domains");

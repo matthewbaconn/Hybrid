@@ -2524,7 +2524,7 @@ const px = (() => {
   let loaded = false;
   // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
   // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
-  const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
+  const skip = () => { try { return !!window.MilesetIOS || !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
   const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
   // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
   try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
@@ -2743,6 +2743,7 @@ async function api(method, path, data){
   return j;
 }
 function loadAccount(j){
+  if (window.MilesetIOS && j.user) loadLocalWorkouts(j.user.id);
   calSt = null; me = j.user; mode = "account"; clearObj(done); clearObj(food);
   (j.done || []).forEach(k => done[k] = 1);
   (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x)); foodReady = true;
@@ -2760,7 +2761,14 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(){
+  if (window.MilesetIOS){
+    const id = me?.id || localStorage.getItem("ms-device-account");
+    if (id){ localStorage.removeItem("ms-reminder-" + id); localStorage.removeItem(healthKeyFor(id)); }
+    localStorage.removeItem("ms-device-account"); iosMarks = {}; iosReminderKey = "";
+    window.MilesetIOS.reminders.sync([], "").catch(() => {});
+  }
+  calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -2774,9 +2782,11 @@ const stvOpenLine = () => stvFull() ? '<b>Strava is full right now.</b> Strava l
    the button joins the waitlist in one tap, instead of sending the member through Strava's sign-in to find out. */
 const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
 const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
+function openProvider(url){ if (window.MilesetIOS) return window.MilesetIOS.openProvider(url); location.href = url; }
+if (window.MilesetIOS) addEventListener("ios-provider-dismissed", () => render());
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
-  location.href = j.url; }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+  return openProvider(j.url); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
@@ -2830,7 +2840,21 @@ function devMap(list){ if (!list) return null; const m = {}; list.forEach(x => m
 const sigOn = d => HP.devSignals(dev, d);
 const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig);
 const dayMatches = date => plan ? HP.dayMatches(plan, planActs(), date) : {};
-const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
+let iosMarks = {}, iosHealthMessage = "";
+function healthKeyFor(id){ return "ms-local-workouts-" + id; }
+function loadLocalWorkouts(id){
+  localStorage.setItem("ms-device-account", id);
+  try { iosMarks = JSON.parse(localStorage.getItem(healthKeyFor(id))) || {}; } catch { iosMarks = {}; }
+  iosHealthMessage = ""; iosReminderMessage = "";
+}
+function localWorkoutDone(date, i){
+  if (!window.MilesetIOS || !me || !plan) return false;
+  const stamp = iosMarks[date + "-" + i];
+  if (!stamp) return false;
+  const session = dayOf(date)?.sessions[i];
+  return !!session && stamp === JSON.stringify([session.type, session.title]);
+}
+const sessDone = (date, i, m) => localWorkoutDone(date, i) || !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
 const fuelFor = (p, day, date) => HP.fuel(plan, weights, acts, date || TODAY);
 let fbCache = null, fbKey = "";
 // Paces follow the runs (Dec 2): plan.P moves with HP.applyAuto, recomputed when the runs change; plan.P0 keeps the setup paces
@@ -4262,6 +4286,19 @@ function mealNow(){ const h = new Date().getHours(); return h < 11 ? "Breakfast"
 const n0 = x => { x = +x; return isFinite(x) && x >= 0 ? Math.round(x) : 0; };
 function eaten(date){ return (food[date] || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal:0, protein:0, carbs:0, fat:0}); }
 function captureFood(){ const t = document.getElementById("food-text"), m = document.getElementById("food-meal"); if (t) fs.text = t.value; if (m) fs.meal = m.value; }
+// The same Food and Fuel entry points open the native capture/review flow in the bundled app.
+if (window.MilesetIOS) document.addEventListener("click", event => {
+  if (event.target.id !== "food-photo") return;
+  event.preventDefault();
+  captureFood();
+  const account = token, date = fdate, meal = fs.meal || mealNow();
+  function checkContext(){ if (!account || token !== account || fdate !== date || !aiSt.on) throw new Error("Reopen Food to continue with the current account and date."); }
+  window.MilesetIOS.mealPhoto({
+    analyze(photo){ checkContext(); return askFood(fs.text.trim(), photo); },
+    async save(items){ checkContext(); await addFood(meal, items); render(); },
+    manual(){ fs.photo = null; fs.err = ""; if (fsh && $(".sheet.fadd")) { fsh.view = "manual"; foodSheetRender(); } else { fs.manual = true; render(); } }
+  });
+}, true);
 async function shrink(file){
   const url = URL.createObjectURL(file);
   try {
@@ -4909,13 +4946,14 @@ const app = $("#app"), bar = $("#tabbar");
 const ua = navigator.userAgent || "";
 const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Line\/|GSA\//.test(ua);
-const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const standalone = () => !!window.MilesetIOS || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let installEvt = null, guideOpen = false;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
+if (!window.MilesetIOS) addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
 addEventListener("appinstalled", () => { installEvt = null; toast("Mileset is on your home screen."); render(); });
 const isPhone = isIOS || /Android/.test(ua);
 const showGetApp = () => !standalone() && (!!installEvt || isPhone);
 function openInstall(){
+  if (window.MilesetIOS) return;
   const b = document.createElement("div"); b.className = "back";
   const steps = inApp
     ? '<p class="sub">This page is open inside another app. Tap the <b style="color:var(--ink)">•••</b> or compass button and choose <b style="color:var(--ink)">Open in Safari</b>' + (isIOS ? '' : ' (or Chrome)') + ', then tap <b style="color:var(--ink)">Get app</b> again.</p>'
@@ -5041,7 +5079,7 @@ function startHtml(s, key){
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
 }
 function sessHtml(s, key, big){
-  const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match;
+  const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match || localWorkoutDone(date, idx);
   const P = HP.paceOn(plan, date, isDone);   // your own training paces apply from the day you set them; done and past workouts keep theirs
   const F = fb(), future = !match && date >= TODAY, note = future ? F.notes[key] : null;
   let offs = future ? F.offs : (F.assess[key] || {}).offsBefore;
@@ -5074,6 +5112,7 @@ function sessHtml(s, key, big){
     (match ? '<p class="matched">' + ic("check") + '<span>Done' + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
         (as && s.type !== "lift" ? '<div class="assess v-' + VERDICT[as.verdict][1] + '"><b>' + VERDICT[as.verdict][0] + '</b><span>' + escU(as.why) + '</span></div>' : '') +
         (rv ? reviewHtml(rv, match) : '')
+      : localWorkoutDone(date, idx) ? '<p class="matched">' + ic("check") + ' Done · Apple Health on this iPhone</p>'
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big && !play ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
 }
 /* Treadmill learner (Dec 8, Matthew): someone who runs on a treadmill most days shouldn't have to find Settings > Running to stop
@@ -5198,7 +5237,7 @@ function heroSummary(day, sub){
     '<div class="hgo"><button class="hbtn pri hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hbtn glass hsee" type="button" data-act="pauseopen">More days</button></div></article>';
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
-    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), tt = estTime(s, heatOffs(s, TODAY, F.offs, P), P), adj = r && r.level && ADJ[r.level][s.type];
+    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key] || localWorkoutDone(TODAY, i), P = HP.paceOn(plan, TODAY, isDone), tt = estTime(s, heatOffs(s, TODAY, F.offs, P), P), adj = r && r.level && ADJ[r.level][s.type];
     const kp = headPace(s, heatOffs(s, TODAY, F.offs, P), P);
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
@@ -6717,6 +6756,7 @@ async function gsiDone(cred){
     render(); }
 }
 function render(){
+  if (window.MilesetIOS && me && plan) syncWorkoutReminders();
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
@@ -7320,7 +7360,9 @@ function settingsScreen(k){
       (strava.connected ? row("", "Disconnect Strava", strava.name ? esc(strava.name) : "", "run", "stdisc", "danger") : '') +
       devices.filter(d => d.connected).map(d => row("", "Disconnect " + esc(d.name), "", "watch", "devdisc", "danger").replace('data-act="devdisc"', 'data-act="devdisc" data-dev="' + esc(d.id) + '"')).join('') +
       (healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
-    return healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
+    return (window.MilesetIOS ? '<section class="card"><h3>Apple Health workouts</h3><p class="sub">Match workouts from the last 30 days to your plan on this iPhone. Only matching completion marks are saved here.</p><button class="btn block" type="button" data-act="iosworkouts">Import workouts</button>' +
+      (Object.keys(iosMarks).length ? '<button class="linkbtn" type="button" data-act="iosclearworkouts">Clear imported marks</button>' : '') +
+      '<p role="status">' + esc(iosHealthMessage) + '</p></section>' : '') + healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
   }
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
   if (k === "set-report") return reportForm();
@@ -7836,11 +7878,30 @@ function autoStep(step){
     '<p class="fine">Turn off Notify When Run if you don\'t want a banner each morning.</p>');
 }
 /* ---------- notifications (web push) ---------- */
-const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushOK = () => !window.MilesetIOS && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let pushState = {on: false, checked: false};
 async function checkPush(){ try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no worker")), 1500))]), sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === "granted", checked: true}; } catch(e){ pushState = {on: false, checked: true}; } }
+let iosReminderKey = "", iosReminderMessage = "";
+function syncWorkoutReminders(){
+  if (!window.MilesetIOS || !me || !plan) return;
+  const id = me.id, time = localStorage.getItem("ms-reminder-" + id) || "";
+  const dates = time ? plan.weeks.flatMap(w => w.days.filter(d => d.sessions.length && d.date >= TODAY && d.date <= addDays(TODAY, 30)).map(d => d.date)) : [];
+  const key = JSON.stringify([id, time, dates, new Date().getDate(), new Date().getTimezoneOffset()]);
+  if (key === iosReminderKey) return;
+  iosReminderKey = key;
+  window.MilesetIOS.reminders.sync(dates, time).catch(e => {
+    if (iosReminderKey !== key || me?.id !== id) return;
+    localStorage.removeItem("ms-reminder-" + id); iosReminderMessage = e.message || "Couldn’t schedule reminders."; if (scr === "set-notif") render();
+  });
+}
 function notifHtml(){
   let h = '<div class="nset"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bell") + '<span class="lbl">Notifications</span></div>';
+  if (window.MilesetIOS && me){
+    const time = localStorage.getItem("ms-reminder-" + me.id);
+    return h + '<p class="sub">One local reminder on planned workout days. The lock screen shows “Your reminder is ready.”</p><label>Reminder time <input type="time" id="ios-reminder-time" value="' + esc(time || "09:00") + '"></label>' +
+      '<button class="btn block" type="button" data-act="iosreminder">' + (time ? 'Save reminder time' : 'Turn on local reminders') + '</button>' +
+      (time ? '<button class="linkbtn" type="button" data-act="iosreminderoff">Turn off reminders</button>' : '') + '<p role="status">' + esc(iosReminderMessage) + '</p></div>';
+  }
   if (!pushInfo.key) return h + '<p class="sub">Notifications are being set up.</p></div>';
   if (!pushOK()) return h + '<p class="sub">' + (isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
   if (Notification.permission === "denied") return h + '<p class="sub">Notifications are blocked for Mileset. Turn them on in your phone\'s Settings → Notifications, then come back.</p></div>';
@@ -8260,7 +8321,7 @@ function onbAct(act, a){
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
       if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
       const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
-      api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
+      api("POST", ep).then(j => { return openProvider(j.url); }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
     };
     Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
     return true;
@@ -8448,7 +8509,7 @@ function renderMore(){
    before Dec 5. "Got it" hides it for good. */
 const OLD_APP_HOST = "app.hybrdrunning.com";
 function redSplashTip(){
-  if (!isStandalone || mode !== "account" || !me) return '';
+  if (window.MilesetIOS || !isStandalone || mode !== "account" || !me) return '';
   const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
   if (!oldHost && !oldPic) return '';
   try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
@@ -8877,13 +8938,13 @@ document.addEventListener("click", ev => {
       render(); }).catch(e => { gwBusy = false; render(); toast(e.message); });
     return;
   }
-  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { return openProvider(j.url); }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "devdisc"){
     const id = a.dataset.dev, n = DEV_NAME[id] || "this device";
     if (!confirm("Disconnect " + n + "? Mileset stops getting your " + n + " data and deletes the " + n + " workouts and sleep it saved.")) return;
     api("POST", "/api/device/" + encodeURIComponent(id) + "/disconnect").then(() => { acts = acts.filter(x => x.source !== id); devices = devices.map(d => d.id === id ? {...d, connected: false} : d); refreshMe(); render(); toast(n + " disconnected."); }).catch(e => toast(e.message)); return;
   }
-  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { return openProvider(j.url); }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "gmdisc"){
     if (!confirm("Disconnect Garmin? Mileset stops getting your Garmin data and deletes the Garmin workouts and sleep it saved.")) return;
     api("POST", "/api/garmin/disconnect").then(() => { garmin.connected = false; acts = acts.filter(x => x.source !== "garmin"); refreshMe(); render(); toast("Garmin disconnected."); }).catch(e => toast(e.message)); return;
@@ -9066,6 +9127,34 @@ document.addEventListener("click", ev => {
   if (act === "memf"){ memf[a.dataset.k] = a.dataset.v; render(); return; }
   if (act === "go"){ if (a.dataset.scr === "set-report" && reportView && reportView.sent) reportView = null; go(a.dataset.scr); return; }
   if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-paces") pzEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; go(up); return; }
+  if (window.MilesetIOS && me && act === "iosreminder"){
+    const id = me.id, time = document.getElementById("ios-reminder-time")?.value;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || "")){ toast("Choose a reminder time."); return; }
+    a.disabled = true;
+    window.MilesetIOS.reminders.authorize().then(granted => {
+      if (me?.id !== id) return;
+      if (granted) localStorage.setItem("ms-reminder-" + id, time); else localStorage.removeItem("ms-reminder-" + id);
+      iosReminderKey = ""; iosReminderMessage = granted ? "Local reminders enabled." : "Reminders are off. You can allow notifications in iPhone Settings."; render();
+    }).catch(() => { if (me?.id === id){ iosReminderMessage = "Couldn’t enable reminders."; render(); } });
+    return;
+  }
+  if (window.MilesetIOS && me && act === "iosreminderoff"){
+    localStorage.removeItem("ms-reminder-" + me.id); iosReminderKey = ""; iosReminderMessage = "Local reminders off."; render(); return;
+  }
+  if (window.MilesetIOS && act === "iosworkouts" && me && plan){
+    const id = me.id; a.disabled = true;
+    window.MilesetIOS.readWorkouts().then(({workouts}) => {
+      if (me?.id !== id || !plan) return;
+      iosMarks = window.MilesetIOS.healthMarks(workouts, dayOf, acts, done, dayMatches);
+      localStorage.setItem(healthKeyFor(id), JSON.stringify(iosMarks));
+      const count = Object.keys(iosMarks).length;
+      iosHealthMessage = count ? count + " plan session(s) marked complete on this iPhone." : "No matching workouts available. You can mark sessions complete manually.";
+    }).catch(e => { if (me?.id === id) iosHealthMessage = e.message || "Couldn’t read workouts."; }).finally(() => { if (me?.id === id) render(); });
+    return;
+  }
+  if (window.MilesetIOS && act === "iosclearworkouts" && me){
+    localStorage.removeItem(healthKeyFor(me.id)); iosMarks = {}; iosHealthMessage = "Imported marks cleared."; render(); return;
+  }
   if (act === "hlmake"){ api("POST", "/api/import-key").then(j => { healthKey = j.key; healthLink = {on: true, last_used: null}; go("set-health"); }).catch(e => toast(e.message)); return; }
   if (act === "rpsend"){
     const v = reportView; v.text = ($("#rp-text") || {}).value || "";
@@ -9395,6 +9484,7 @@ document.addEventListener("change", ev => {
   if (sk === "run_time"){ uset.run_time = ev.target.value; safeRender(); }
   if (sk && mode === "account"){ const v = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value; api("PUT", "/api/settings", {[sk]: v}).then(j => { uset = j.settings || uset; }).catch(e => toast(e.message)); return; }
   if (ev.target.id === "food-photo"){
+    if (window.MilesetIOS) return;
     const file = ev.target.files && ev.target.files[0]; if (!file) return;
     captureFood();
     shrink(file).then(d => { fs.photo = d; fs.err = ""; if (fsh && fsh.quick){ fsh.view = "describe"; foodAddNow(); } else render(); }).catch(e => { fs.err = e.message; render(); });
@@ -9542,6 +9632,6 @@ if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; re
 })();
 </script>
 <script>setTimeout(() => document.documentElement.classList.add("mo-done"), 2600);</script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>if (!window.MilesetIOS && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>

@@ -11,7 +11,7 @@ import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRI
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
-import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
+import { IOS_ORIGIN, SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS } from "./apple_health.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
@@ -2325,7 +2325,7 @@ async function route(req, env, path, ctx){
     if (ctx && !/@example\.com$/.test(email)){
       // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
       // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
-      const px = b.px && typeof b.px === "object" ? b.px : null;
+      const px = req.headers.get("Origin") !== IOS_ORIGIN && b.px && typeof b.px === "object" ? b.px : null;
       // Dec 7 fix: a missing or malformed key no longer skips without a trace: one warning per Worker copy, never the key
       if (px && !capiReady(env)) capiWarnOnce(env);
       if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
