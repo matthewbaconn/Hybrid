@@ -6,6 +6,8 @@
 //   1. every tab: tap it, then flick the page down and back up
 //   2. every screen (all of SCR_T in index.html): open it, flick it, then swipe back from the left edge
 //   3. every pop-up card a tab's buttons open: tap the button, then pull the card down to close it
+// In light mode every tab, screen and card is also checked for text or icons that fade into the background (looksOff); each one
+// flagged fails the tour, is listed under looks_off in the report and gets a picture in <shots>/looks-off/.
 // For each gesture: every frame is timed (requestAnimationFrame), and after it the page is checked for glitches: the swipe
 // landed where it should, nothing is left moved, dimmed, doubled or stuck on screen, no sideways overflow, the page still
 // scrolls, and no page errors.
@@ -41,7 +43,7 @@ const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebK
 // buttons the tour never taps: they leave the app, sign out, delete, disconnect, send or pay (all answered by stand-ins anyway)
 const SKIP_ACT = /logout|signout|delete|^del|disc|hloff|reset|leave|remove|wipe|share|copy|scheme|strava|garmin|oura|whoop|wahoo|connect|link|pay|buy|send|email|export|csv|download|print|install|sync|import|cam|photo|scan|mic|voice|gps|play|record|^gotab$/i;
 
-let fails = 0; const report = [];
+let fails = 0; const report = [], looks = [];
 const T0 = Date.now(), el_ = () => process.env.GT_TIME ? " [" + Math.round((Date.now() - T0) / 1000) + "s]" : "";
 const ok = (c, m, d) => { if (c) console.log("ok   " + m + el_()); else { fails++; console.log("FAIL " + m + (d !== undefined ? "  " + JSON.stringify(d).slice(0, 400) : "")); } };
 const stats = fr => { const s = fr.slice().sort((a, b) => a - b); return {n: s.length, p95: Math.round(s[Math.floor(s.length * .95)] || 0), worst: Math.round(s[s.length - 1] || 0), over50: s.filter(x => x > 50).length}; };
@@ -76,6 +78,36 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
   const scrNow = () => p.evaluate(() => { const h = document.querySelector("#app .scrbar h1"); return h ? h.textContent || "(untitled)" : null; });
   const sheetOpen = () => p.evaluate(() => !!document.querySelector(".back:not(.out) .sheet, .back:not(.out) [role=dialog]"));
   // leftovers after a gesture settles: anything moved, dimmed, doubled, stuck or wider than the phone
+  // Light mode only (Dec 9, Matthew: the Today tab "is not looking right" in light mode): text under 3:1 or an icon under 1.6:1
+  // against what's behind it. Anything flagged fails the tour and gets its own picture in <shots>/looks-off/ for the nightly fix.
+  const looksOff = async where => { if (theme !== "light") return;
+    const bad = await p.evaluate(() => {
+      const cv = document.createElement("canvas").getContext("2d");
+      const rgba = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = "#000"; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+      const ratio = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+      const bgOf = el => { if (el.closest("#tabbar [aria-current=\"page\"]") && document.querySelector("#tabbar.lens-on .tb-lens")) return null;
+        for (let e = el; e; e = e.parentElement){ const cs = getComputedStyle(e); if (/gradient|url\(/.test(cs.backgroundImage)) return null; const c = rgba(cs.backgroundColor); if (c[3] > 0.6) return c; }
+        return rgba(getComputedStyle(document.body).backgroundColor); };
+      const shown = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || cs.visibility === "hidden" || el.closest("[disabled], .vh, .sr-only, .thm-sw, #splash")) return false;
+        let o = 1; for (let e = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o >= 0.5; };
+      const out = [];
+      for (const el of document.querySelectorAll("#app *, #tabbar *, .back:not(.out) *")){
+        if (el instanceof SVGElement && el.tagName !== "svg") continue;
+        const svg = el.tagName === "svg";
+        if (!svg && ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+        if (!shown(el) || (!svg && el.closest("[aria-hidden=\"true\"]"))) continue;
+        const cs = getComputedStyle(el), paint = svg ? (cs.stroke && cs.stroke !== "none" && !/url\(/.test(cs.stroke) ? cs.stroke : cs.fill) : cs.color;
+        if (!paint || paint === "none" || /url\(/.test(paint)) continue;
+        const bg = bgOf(el), fg = rgba(paint); if (!bg || fg[3] < 0.3) continue;
+        const r = ratio(fg, bg); if (r < (svg ? 1.6 : 3)) out.push((svg ? "icon in " + ((el.closest("[data-tab],[data-act],[data-scr]") || el.parentElement).textContent.trim().slice(0, 24) || "?") : el.textContent.trim().slice(0, 30)) + " (" + r.toFixed(2) + ":1)");
+      }
+      return [...new Set(out)].slice(0, 8);
+    });
+    if (bad.length && SHOTS){ const d = path.join(SHOTS, "looks-off"); fs.mkdirSync(d, {recursive: true}); await p.screenshot({path: path.join(d, where.replace(/[^a-z0-9-]/gi, "_") + ".png")}); }
+    if (bad.length) looks.push({where, bad});
+    ok(!bad.length, "Light: everything on " + where + " is easy to see", bad);
+  };
   const glitches = () => p.evaluate(() => { const a = document.getElementById("app"), out = [];
     if (a && a.style.transform && !/none|translate\(0(px)?, ?0(px)?\)/.test(a.style.transform)) out.push("app left moved: " + a.style.transform);
     if (a && /swip/.test(a.className)) out.push("app left in swipe state: " + a.className);
@@ -125,6 +157,7 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
     await measured("tap the " + tb + " tab", "tap", async () => { await tapAt(`#tabbar [data-tab="${tb}"]`); await sleep(600); });
     await measured("flick through " + tb, "move", flick, async () => { const g = await glitches(); ok(!g.length, T + ": " + tb + " is clean after flicking", g); });
     await shot("tab-" + tb);
+    await looksOff("the " + tb + " tab");
   }
   await tapAt('#tabbar [data-tab="today"]'); await sleep(500);
 
@@ -137,6 +170,7 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
     const res = await measured("open " + s, "tap", async () => { await p.evaluate(s => { const x = document.createElement("button"); x.type = "button"; x.dataset.act = "go"; x.dataset.scr = s; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, s); await sleep(700); return {scr: await scrNow(), title: await title()}; });
     if (!res || !res.scr){ console.log("     (" + s + " doesn't open on its own for this member; skipped)"); continue; }
     opened++;
+    await looksOff("the " + s + " screen");
     await measured("flick through " + s, "move", flick);
     await measured("swipe back from " + s, "move", async () => { await swipeBack(); return {scr: await scrNow(), title: await title()}; },
       async r => { ok(r && r.scr !== res.scr, T + ": swiping back leaves " + s, r); const g = await glitches(); ok(!g.length, T + ": nothing left behind after swiping back from " + s, g); });
@@ -164,6 +198,7 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
       const st = stats(fr.slice(1)), opn = {name: T + ": open the card behind " + act + " (" + tb + ")", kind: "tap", ...st, first: Math.round(fr[0] || 0), smooth: (fr[0] || 0) <= 250 && st.over50 <= 3};
       report.push(opn); ok(opn.smooth, opn.name + " opens smoothly (first frame " + opn.first + " ms, " + opn.over50 + " slow frames)", opn);
       await shot("card-" + act);
+      await looksOff("the card behind " + act);
       await measured("pull down the card behind " + act, "move", pullDown, async r => {
         ok(r && r.card != null && r.card >= r.finger * .6, T + ": the card behind " + act + " follows the finger while pulled (finger " + (r && r.finger) + " px, card " + (r && r.card) + " px)", r);
         const still = await sheetOpen(); ok(!still, T + ": the card behind " + act + " closes on the first pull down", r);
@@ -177,7 +212,7 @@ for (const theme of QUICK ? ["dark"] : ["dark", "light"]){
 }
 await b.close(); srv.close();
 const out = SHOTS ? path.join(SHOTS, "gesture-report.json") : path.join(ROOT, "gesture-report.json");
-fs.mkdirSync(path.dirname(out), {recursive: true}); fs.writeFileSync(out, JSON.stringify({when: new Date().toISOString(), fails, gestures: report}, null, 1));
+fs.mkdirSync(path.dirname(out), {recursive: true}); fs.writeFileSync(out, JSON.stringify({when: new Date().toISOString(), fails, looks_off: looks, gestures: report}, null, 1));
 const slow = report.filter(r => !r.smooth);
 console.log(`\n${report.length} gestures timed; ${slow.length} over the limit` + (slow.length ? ":\n" + slow.map(r => "  - " + r.name + " (p95 " + r.p95 + ", worst " + r.worst + ", first " + r.first + ")").join("\n") : ""));
 console.log(fails ? fails + " gesture check(s) failed" : "gesture tour: all checks pass");
