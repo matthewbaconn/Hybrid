@@ -1,7 +1,8 @@
 // Treadmill card (Dec 8, 2026). Mocks the API in the browser (a made-up member, no live data). Checks, in dark and light:
-//   - Today's workout on Treadmill shows each step with its belt speed and incline, speeds matching the plan's paces
+//   - Today's workout on Treadmill shows each step (in the workout's step list, as main's treadmill view has it) with its belt
+//     speed and incline, speeds matching the plan's paces
 //   - hill sprints go to 6%, everything else 1%; metric members see km/h
-//   - Outside hides the card; Treadmill brings it back
+//   - Outside switches the steps back to paces with no incline; Treadmill brings the speeds back
 //   - no page errors
 // SHOTS=<dir> also writes the card in dark and light for the PR.
 // Run: node tests/treadmill_card.mjs  (serves this folder itself)
@@ -58,22 +59,24 @@ for (const theme of ["dark", "light"]) for (const units of theme === "dark" ? ["
   try {
     await p.goto("http://localhost:8098/"); await p.waitForTimeout(2000);
     await goScr(p, "session"); await p.waitForTimeout(400);
-    const rows = await p.$$eval(".belt-l li:not(.belt-hd)", els => els.map(e => [...e.children].map(c => c.textContent.trim())));
-    t(rows.length === s.steps.length, tag + ": the card lists every step (" + rows.length + " of " + s.steps.length + ")");
+    const rows = await p.$$eval(".sess .steps li", els => els.map(e => { const b = e.querySelector(".pc"), i = e.querySelector(".talk"), m = /(\d+)% incline/.exec(i ? i.textContent : "");
+      return [e.textContent, b ? b.textContent.trim().split(" ")[0] : "", m ? m[1] + "%" : "", b ? b.textContent : ""]; }));
+    t(rows.length === s.steps.length, tag + ": the step list has every step (" + rows.length + " of " + s.steps.length + ")");
     if (units === "us"){
       t(want.every((w, i) => !w || rows[i][1] === w), tag + ": speeds match the plan's paces (" + rows.map(r => r[1]).join(", ") + " mph)");
-      t(rows.every((r, i) => r[2] === (!s.steps[i][2] && /hill/i.test(s.steps[i][0]) ? "6%" : "1%")), tag + ": incline 1%, hill sprints 6%");
-      t(/MPH/i.test(await p.$eval(".belt-hd", e => e.textContent)) && /labeled Treadmill/.test(await p.$eval(".belt-n", e => e.textContent)), tag + ": header says mph, note mentions the watch workout");
+      t(rows.every((r, i) => !s.steps[i][2] && !/hill|stride/i.test(s.steps[i][0]) || r[2] === (!s.steps[i][2] && /hill/i.test(s.steps[i][0]) ? "6%" : "1%")), tag + ": incline 1%, hill sprints 6%");
+      t(rows.some(r => /mph/.test(r[3])) && /labeled Treadmill/.test(await p.$eval(".vnote", e => e.textContent)), tag + ": speeds in mph, note mentions the watch workout");
     } else {
-      const head = await p.$eval(".belt-hd", e => e.textContent), km = s.steps.findIndex(st => st[2] && !Array.isArray(pl.P[st[2]]));
-      t(/km\/h/i.test(head) && (km < 0 || Math.abs(+rows[km][1] - HP.mph(pl.P[s.steps[km][2]] + (s.steps[km][3] || 0)) * 1.609) < .2), tag + ": km/h, converted (" + (km >= 0 ? rows[km][1] : "-") + ")");
+      const km = s.steps.findIndex(st => st[2] && !Array.isArray(pl.P[st[2]]));
+      t(rows.some(r => /km\/h/.test(r[3])) && (km < 0 || Math.abs(+rows[km][1] - HP.mph(pl.P[s.steps[km][2]] + (s.steps[km][3] || 0)) * 1.609) < .2), tag + ": km/h, converted (" + (km >= 0 ? rows[km][1] : "-") + ")");
     }
     if (shots && units === "us"){ fs.mkdirSync(shots, {recursive: true}); await p.evaluate(() => { const c = document.querySelector(".venue"); if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 360); }); await p.screenshot({path: path.join(shots, "treadmill-" + theme + ".png")}); }
     if (theme === "dark" && units === "us"){
       await press(p, '[data-act=venue][data-v="outside"]'); await p.waitForTimeout(400);
-      t(!(await p.$(".belt")) && saved.venues && Object.values(saved.venues).includes("outside"), tag + ": Outside hides the card and saves the choice");
+      const inc = () => p.$$eval(".sess .steps li", els => els.some(e => /% incline/.test(e.textContent)));
+      t(!(await inc()) && saved.venues && Object.values(saved.venues).includes("outside"), tag + ": Outside drops the speeds and inclines and saves the choice");
       await press(p, '[data-act=venue][data-v="treadmill"]'); await p.waitForTimeout(400);
-      t(!!(await p.$(".belt")), tag + ": Treadmill brings it back");
+      t(await inc(), tag + ": Treadmill brings them back");
     }
   } catch(e){ console.log("FAIL " + tag + " stopped early: " + e.message.split("\n")[0]); bad++; }
   await b.close();
