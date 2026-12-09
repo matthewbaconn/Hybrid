@@ -7755,10 +7755,10 @@ function autoStep(step){
   const a = hAuto.get(), al = a.m === "alarm";
   const seg = '<div class="seg hauto" role="group" aria-label="When it syncs">' + [["alarm", "My alarm"], ["time", "A set time"]].map(([k, l]) => '<button type="button" data-act="hauto" data-m="' + k + '" aria-pressed="' + (a.m === k) + '">' + l + '</button>').join("") + '</div>' +
     (al ? '' : '<label class="hautot">Every day at <input type="time" data-hauto="1" value="' + a.t + '"></label>');
-  const taps = al ? ["Automation", "New Automation (+)", "Alarm", "Is Stopped", "Run Immediately", "Next", "Search " + SHORTCUT2_NAME]
-    : ["Automation", "New Automation (+)", "Time of Day", hAutoTime(a.t) + ", Daily", "Run Immediately", "Next", "Search " + SHORTCUT2_NAME];
+  const taps = al ? ["Shortcuts app", "Automation", "+", "Alarm", "Is Stopped", "Run Immediately", SHORTCUT2_NAME]
+    : ["Shortcuts app", "Automation", "+", "Time of Day", esc(hAutoTime(a.t)) + ", Daily", "Run Immediately", SHORTCUT2_NAME];
   return step("auto", "Sync it every morning", (al ? "It syncs as you turn off your alarm, so last night is in before you open Mileset." : "It syncs at " + hAutoTime(a.t) + " every day. Pick a time after you're usually up.") + " Set it once in Shortcuts:",
-    seg + '<ol class="htaps">' + taps.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>' +
+    seg + appleCrumbs(taps) +
     '<div class="row"><a class="btn primary" href="shortcuts://" data-act="hautoopen">Open Shortcuts</a><button class="btn" type="button" data-act="hautocopy">Copy the name</button></div>' +
     '<p class="fine">Turn off Notify When Run if you don\'t want a banner each morning.</p>');
 }
