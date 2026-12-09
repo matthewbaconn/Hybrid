@@ -126,7 +126,7 @@ t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded 
 t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");
 t(/class="abtn"[^>]*gmconnect|gmconnect[^>]*class="abtn"|class="abtn" type="button" data-act="gmconnect"/.test(appJs), "Garmin uses the one compact Connect button");
 t(!/strava-connect/.test(appJs + read("sw.js") + read("home/index.html")) && !existsSync(join(ROOT, "brand/strava-connect.svg")), "the Connect with Strava artwork is gone (the button is optional under guideline 1.1)");
-t(/class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava"/.test(appJs) && !/class="stbtn"/.test(appJs), "Strava uses the same compact Connect button as the others");
+t(/class="abtn" type="button" data-act="stconnect" aria-label="(?:Connect Strava"|' \+ \(stvFull\(\) \? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect')/.test(appJs) && !/class="stbtn"/.test(appJs), "Strava uses the same compact Connect button as the others");
 t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use the Connect with Strava button/.test(README), "the code comment and README quote Strava guideline 1.1 correctly");
 
 // Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.

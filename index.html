@@ -59,6 +59,8 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-y:none}
+/* Touch screens (Dec 8, Matthew: "why is there a scroll bar on the right side on my phone"): no scrollbar track on a phone or tablet, the page and its inner lists still scroll by touch. Mouse and keyboard users keep theirs. */
+@media (hover:none) and (pointer:coarse){html,*{scrollbar-width:none}html::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}}
 body{touch-action:pan-x pan-y pinch-zoom}
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 html,body{overflow-x:clip;max-width:100%}
@@ -2769,8 +2771,7 @@ const stvOpenLine = () => stvFull() ? '<b>Strava is full right now.</b> Strava l
 /* Strava full (Dec 8, Matthew: "Is the waiting list showing for people that can't connect Strava?"): when all spots are taken
    the button joins the waitlist in one tap, instead of sending the member through Strava's sign-in to find out. */
 const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
-const stvBtn = () => stvFull() ? '<button class="abtn" type="button" data-act="stconnect" aria-label="Join the Strava waitlist">Join waitlist</button>'
-  : '<button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button>';
+const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
   location.href = j.url; }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
@@ -7496,7 +7497,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "223";
+const APP_VERSION = "224";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
