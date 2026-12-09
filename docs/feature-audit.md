@@ -165,7 +165,8 @@ first workout (below).
 ## 11. Settings, help and the app itself
 - Account and profile: body and goals, email, password, delete account.
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
-- Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
+- Devices and apps (Dec 8, 2026 redesign): grouped lists like the rest of Settings. Linked first (status and last sync), then Connect a watch or app (the whole row is the button; Join waitlist when Strava is full), then Works through Strava and Works through Apple Health as compact rows, then Workouts on your watch and Sleep and recovery from, and Disconnect rows at the bottom. Light and Dark.
+- Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
 - Tab bar (Dec 8): frosted glass in Dark and Light, a red highlight that slides to the tab you tap, the Mileset mark on Today.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
