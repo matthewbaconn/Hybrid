@@ -64,6 +64,9 @@ try {
        INSERT INTO garmin_links (user_id, garmin_user_id, access_token, refresh_token, expires_at, permissions, connected) VALUES ('${id.Planonly}', 'g-fd-${t0}', 'x', 'y', 0, 'ACTIVITY_EXPORT', '${day(-9)}');
        UPDATE users SET last_seen = '${day(-5)}T18:00:00.000Z' WHERE id IN ('${id.Planonly}', '${id.Noplan}');
        UPDATE users SET last_seen = '${day(-10)}T09:30:00.000Z' WHERE id = '${id.Old}';`);
+  // Onboarding screens reached (Dec 8): Old stopped on the start screen, Checked finished the flow and trained, Planonly never saw it
+  sql(`UPDATE settings SET data = json_set(data, '$.onb', json('{"v":"auto","s":"start"}')) WHERE user_id = '${id.Old}';
+       UPDATE settings SET data = json_set(data, '$.onb', json('{"v":"auto","s":"first","done":"${day(-8)}"}')) WHERE user_id = '${id.Checked}';`);
   const before = {done: sql("SELECT COUNT(*) AS n FROM done")[0].n, acts: sql("SELECT COUNT(*) AS n FROM activities")[0].n, profiles: sql("SELECT COUNT(*) AS n FROM profiles")[0].n};
 
   const tick = async () => { for (let k = 0; k < 4; k++){ try { if ((await fetch(API + "/__scheduled?cron=*+*+*+*+*")).ok) break; } catch(e){} await sleep(1000); } await sleep(4000); };
@@ -99,6 +102,9 @@ try {
   ok(sql("SELECT COUNT(*) AS n FROM done")[0].n === before.done && sql("SELECT COUNT(*) AS n FROM activities")[0].n === before.acts && sql("SELECT COUNT(*) AS n FROM profiles")[0].n === before.profiles, "member data unchanged");
   const owner = await (await fetch(API + "/api/admin/funnel", {headers: {Authorization: "Bearer " + tok.Owner}})).json();
   ok(owner.funnel && owner.funnel.workout === 3 && owner.funnel.trained === 3 && owner.funnel.checked_off === 1 && owner.funnel.returned === 3 && owner.funnel.stuck === 2 && owner.funnel.stuck_back === 1 && owner.funnel.pm_shown === 3 && owner.funnel.pm_sent === 1, "owner's Members funnel: workout = trained (" + JSON.stringify(owner.funnel) + ")");
+  const ob = owner.funnel && owner.funnel.onb || {};
+  ok(ob.seen === 2 && ob.stuck_none === 1 && ob.stuck_start === 1 && ob.stuck_gear === 0 && ob.stuck_first === 0 && ob.stuck_done === 0, "owner funnel: where the stuck members stopped in onboarding (Planonly never saw it, Old stopped at start; Checked trained so isn't stuck) (" + JSON.stringify(ob) + ")");
+  ok(ob.stuck_none + ob.stuck_gear + ob.stuck_start + ob.stuck_first + ob.stuck_done === owner.funnel.stuck, "the onboarding split adds up to the stuck total");
   const other = await fetch(API + "/api/admin/funnel", {headers: {Authorization: "Bearer " + tok.Checked}});
   ok(other.status === 403, "a member can't read the funnel (" + other.status + ")");
   // Workout #1 and #2 within 7 days per source (Nov 28): distinct training days in days 0-6 after sign-up, plan holders only.

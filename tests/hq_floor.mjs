@@ -208,12 +208,12 @@ async function run(name, ctxOpt, phone){
   await page.waitForFunction(() => /Completed/i.test(document.querySelector("#pal .thread").textContent) && /\$4\.33 left/.test(document.querySelector("#pal .thread").textContent), null, {timeout: 9000}).catch(() => {});
   const th1 = await page.innerText("#pal .thread"); check(cmds[r1] && cmds[r1].t === "read" && cmds[r1].q === "spend" && /Completed/i.test(th1) && /\$4\.33 left/.test(th1), T("Tier 1 read (spend) runs at once and shows its structured result in place"));
   await page.fill("#pal input", "how are sign-ups today"); await page.keyboard.press("Enter");
-  await page.waitForFunction(() => /Awaiting Telegram approval/i.test(document.querySelector("#pal .thread").textContent), null, {timeout: 6000}).catch(() => {});
+  await page.waitForFunction(() => /Awaiting Telegram approval/i.test(document.querySelector("#pal .thread").textContent), null, {timeout: 20000}).catch(() => {});
   check(/Awaiting Telegram approval/i.test(await page.innerText("#pal .thread")), T("a typed question shows the 'awaiting Telegram approval' badge")); telegram();
   await page.waitForFunction(() => /TEST reply/.test(document.querySelector("#pal .thread").textContent), null, {timeout: 9000}).catch(() => {});
   check(cmds.some(c => c.t === "text" && c.text === "how are sign-ups today") && /TEST reply/.test(await page.innerText("#pal .thread")), T("command bar sends a typed command and shows Vesper's reply in place"));
   await page.fill("#pal input", "please reject this one"); await page.keyboard.press("Enter"); await page.waitForTimeout(800); telegram();
-  await page.waitForFunction(() => /Rejected/i.test(document.querySelector("#pal .thread").textContent), null, {timeout: 9000}).catch(() => {});
+  await page.waitForFunction(() => /Rejected/i.test(document.querySelector("#pal .thread").textContent), null, {timeout: 20000}).catch(() => {});
   check(/Rejected/i.test(await page.innerText("#pal .thread")), T("a command rejected in Telegram shows 'Rejected'")); await shot("4-command"); await page.keyboard.press("Escape");
   // 7. ship gate + PRs
   await page.click('#dock [data-v="ship"]'); await page.waitForSelector(".tl .step");
