@@ -50,11 +50,12 @@ function runJan(now, endHref){
   els.founding = founding;
   const attrs = {};
   els["final-h"] = {textContent: "Your next block starts Monday."}; els["final-p"] = {textContent: "Answer a few questions"};
-  els.endgo = {href: endHref || "https://app.milesetapp.com/?src=home-end&go=plan", textContent: "Build my free plan", getAttribute: k => attrs[k] || null, setAttribute(k, v){ attrs[k] = v; }};
+  if (endHref !== "nolinks") els["links-jan"] = {href: "https://app.milesetapp.com/?src=ig&go=plan&start=jan1", style: {display: "none"}};
+  els.endgo = {href: (endHref && endHref !== "nolinks" ? endHref : "") || "https://app.milesetapp.com/?src=home-end&go=plan", textContent: "Build my free plan", getAttribute: k => attrs[k] || null, setAttribute(k, v){ attrs[k] = v; }};
   const doc = {getElementById: id => els[id] || null, createElement: mk, createTextNode: s => ({text: s}), head: {appendChild(){}}};
   class D extends Date { constructor(...a){ super(...(a.length ? a : [now])); } static now(){ return now; } }
   vm.runInNewContext(readFileSync(new URL("../home/jan.js", import.meta.url), "utf8"), {document: doc, Date: D});
-  return {founding, made, end: els.endgo, endH: els["final-h"]};
+  return {founding, made, end: els.endgo, endH: els["final-h"], lj: els["links-jan"]};
 }
 {
   const a = runJan(Date.parse("2026-12-10T15:00:00Z")), p = a.founding.parentNode.inserted[0];
@@ -72,6 +73,8 @@ function runJan(now, endHref){
   t(b.end.href === "https://app.milesetapp.com/?src=home-end&go=plan" && b.endH.textContent === "Your next block starts Monday.", "after Jan 1 the closing section is back to Monday");
   const r = runJan(Date.parse("2026-12-10T15:00:00Z"), "https://app.milesetapp.com/?src=ig&go=plan&ref=1a2b3c4d");
   t(r.end.href === "https://app.milesetapp.com/?src=start-jan-end&go=plan&start=jan1&ref=1a2b3c4d", "an invite's ref is kept on the closing link");
+  t(a.lj.style.display === "" && a.lj.href === "https://app.milesetapp.com/?src=links-jan&go=plan&start=jan1", "December: the bio-link page shows its Jan 1 row with its own ?src=links-jan");
+  t(b.lj.style.display === "none", "after Jan 1 the bio-link Jan 1 row stays hidden");
 }
 
 // 5. the worker's morning, bedtime, weekly and wake pushes wait for Day 1 (the guards sit in api/worker.js)
