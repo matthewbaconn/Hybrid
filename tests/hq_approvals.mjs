@@ -166,7 +166,7 @@ async function run(){
   await shot("1-list");
   { check(await page.locator("#t-approvals #inbox").count() === 0, "Approvals is only the list to approve: Vesper's messages are not repeated there");
     await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(200);
-    { const ib = await txt("#t-overview #inbox"), raw = await page.innerHTML("#t-overview #inbox").catch(() => "");
+    { const ib = await page.textContent("#t-overview #inbox").catch(() => "")   /* Dec 9: in the collapsed Activity log */, raw = await page.innerHTML("#t-overview #inbox").catch(() => "");
       check(/From Vesper/.test(ib) && /TEST budget stop <b>bold<\/b>/.test(ib) && !/<b>bold/.test(raw) && /Urgent/.test(ib) && /New/.test(ib) && /TEST installed #360/.test(ib),
         "From Vesper: Vesper's messages show on Home, urgent and new marked, text never run as HTML"); }
     check(await page.evaluate(() => !Object.keys(localStorage).some(k => /TEST budget stop/.test(localStorage.getItem(k) || ""))), "From Vesper is never written to this device's storage");
@@ -363,7 +363,7 @@ async function run(){
   // change he already approved, a staged-ad card, a backlog item and the held change itself in GitHub's list are not on that
   // list, so they never count; the change he approved shows in Home's Ship gate box as "Approved, going live" with its state.
   { const needsN = () => page.evaluate(() => ({home: HQ.home.needs ? HQ.home.needs(HQ.v2.homeCtx()).n : +((document.querySelector("#hneeds .hoff") || {}).textContent || "0").replace(/\D.*/, ""), list: (HQ.v2.approvals() || {items: []}).items.filter(i => i.st === "waiting").length,
-      core: +((document.querySelector("#hcore .hbig") || {}).dataset || {}).n}));
+      core: +((document.querySelector("#hneeds") || {}).dataset || {}).n}));   // Dec 9: the Needs you section carries the count (the core left Home)
     const before = JSON.parse(JSON.stringify(items));                       // put back afterwards: the layout checks below need waiting items
     for (const it of Object.values(items)) if (it.st === "waiting") Object.assign(it, {st: "declined", upd: now(), via: "HQ"});
     items["ship:192"].st = "approved";
@@ -375,9 +375,9 @@ async function run(){
     await page.click("#tabs [data-tab=overview]"); await settle(() => /Nothing needs you/.test((document.querySelector("#hneeds") || {}).textContent || "") && !!document.querySelector("#hgoing"));
     const z = await needsN();
     check(z.list === 0 && z.home === z.list && z.core === z.list, `Needs you count == the Approvals list (read_waiting) when nothing waits (home ${z.home}, core ${z.core}, list ${z.list})`);
-    check(/Nothing needs you/.test(await txt("#hneeds")) && /Nothing needs you/.test(await txt("#hcore")) && !/needs? you\.|wait only for your OK|waits only for your OK/.test((await txt("#hcore")).replace(/Nothing needs you\./, "")),
+    check(/Nothing needs you/.test(await txt("#hneeds")) && !/needs? you\.|wait only for your OK|waits only for your OK/.test((await txt("#home")).replace(/Nothing needs you\./, "")),
       "with nothing waiting, Home says \"Nothing needs you\" and nothing else on Home claims he's needed");
-    check(/Approved, going live #192/.test(await txt("#hgoing")) && /waiting for the ship gate|in line|Next to go live|Re-testing|Sent back/.test(await txt("#hgoing")) && !/#192/.test(await txt("#hneeds")),
+    check(/Approved, going live #192/.test(await page.textContent("#hgoing").catch(() => "")) && /waiting for the ship gate|in line|Next to go live|Re-testing|Sent back/.test(await page.textContent("#hgoing").catch(() => "")) && !/#192/.test(await txt("#hneeds")),
       "the change he already approved shows in the Ship gate box as \"Approved, going live\" with its state, never in Needs you");
     items["install:470"] = {id: "install:470", kind: "install", n: 470, sha: "nnn470", title: "TEST one real ask", st: "waiting", at: now() - 5};
     await page.evaluate(() => HQ.v2.refreshApprovals());
