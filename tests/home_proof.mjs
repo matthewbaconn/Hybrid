@@ -14,12 +14,10 @@ const press = H.match(/<p class="press"><a href="([^"]+)"([^>]*)>([^<]+)<\/a><\/
 t(!!press && press[1] === "https://the5krunner.com/2026/12/05/mileset-run-lift-training-plan-garmin/" && /target="_blank"/.test(press[2]) && /rel="noopener"/.test(press[2]) && press[3] === "As featured in The 5K Runner", "press line links to The 5K Runner, new tab, noopener");
 t(H.indexOf('class="press"') > H.indexOf('id="herogo"') && H.indexOf('class="press"') < H.indexOf('class="ww"'), "press line sits under the hero button");
 
-// 2. live proof line: filled from the one /api/founding fetch, hidden by default, no hard-coded count
-t((H.match(/api\/founding/g) || []).length === 1, "one /api/founding request (the spots line and the proof line share it)");
-const proof = H.match(/<p class="proof" id="fproof" hidden><strong id="fnum"><\/strong>([^<]*)<\/p>/);
-t(!!proof && /^ athletes have joined as Founding members$/.test(proof[1]), "proof line is hidden, its number empty in the HTML");
+// 2. spots line: filled from the one /api/founding fetch; no separate "athletes have joined" line (Dec 8, Matthew: the spots left already says it)
+t((H.match(/api\/founding/g) || []).length === 1, "one /api/founding request (the spots line)");
+t(!/id="fproof"|id="fnum"/.test(H) && !/athletes have joined/i.test(H), "no separate member-count line on the homepage");
 t(!/\d+\s+athletes have joined/i.test(H) && !/\d+\s+(Founding )?members? (have )?joined/i.test(H), "no hard-coded member count in the HTML");
-t(/n >= 5/.test(H) && /Number\(j\.max\) - Number\(j\.left\)/.test(H), "count is max - left, shown from 5 up only");
 
 // 3. member quotes: ships empty
 const q = JSON.parse(fs.readFileSync(path.join(root, "home/founding/quotes.json"), "utf8"));
