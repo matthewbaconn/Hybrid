@@ -165,7 +165,8 @@ first workout (below).
 ## 11. Settings, help and the app itself
 - Account and profile: body and goals, email, password, delete account.
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
-- Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
+- Devices and apps (Dec 8, 2026 redesign): grouped lists like the rest of Settings. Linked first (status and last sync), then Connect a watch or app (the whole row is the button; Join waitlist when Strava is full), then Works through Strava and Works through Apple Health as compact rows, then Workouts on your watch and Sleep and recovery from, and Disconnect rows at the bottom. Light and Dark.
+- Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
 - Tab bar (Dec 8): frosted glass in Dark and Light, a red highlight that slides to the tab you tap, the Mileset mark on Today.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
@@ -196,7 +197,7 @@ What gets in the way, from the code:
 1. **Landing on a rest day.** The plan starts on Monday of this week, so a new member can open Today on a rest day with nothing to do but "See it in your plan". The Day-1 reminder sheet only shows when today has a session.
 2. **Body stats are required for every goal.** Height, age and weight must be typed before the account, even for a 5K runner; it's the only step with several required fields.
 3. **iPhone members leave Day 1 with no reminder.** Notifications on iPhone need Add to Home Screen first, so most iPhone visitors get no reminder at all; the server's one "first workout" push or email is the only nudge, and a failed push is never retried.
-4. **Today is crowded on day 1** (pause, invite and fuel cards before any training).
+4. ~~**Today is crowded on day 1** (pause, invite and fuel cards before any training).~~ Fixed Dec 7 (claude/day-one-today): until the first logged workout, Today shows only the workout (or Your first workout with Do it today on a rest day), a not-checked-off day, the AI-consent ask, the header's Add food button (Dec 9) and the coach bar; the rest comes back after the first workout.
 5. ~~**Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".~~ Fixed Dec 7 (claude/fix-lift-counts): saving a lift session's weights checks it off, and the app and HQ funnel count logged lift sets as training.
 6. ~~**The phone-run path needs an extra Save** at the end and misses the first-workout toast.~~ Fixed Dec 2 (claude/fix-phone-run-logs-itself): a finished phone session logs and checks off by itself.
 7. **Race search is hidden before sign-up**, so a visitor who skips the date gets a plan for a made-up race 12 weeks out.
