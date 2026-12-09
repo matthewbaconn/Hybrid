@@ -141,6 +141,30 @@ const SCENES = {
       await ctx.close();
     }
   },
+  // Strava full (Dec 8): all spots taken, the member is not linked and not waiting. Connections shows "Strava is full right now"
+  // and a Join waitlist button; tapping it puts them on the list (mocked #1) without a trip to Strava. Then the Today card.
+  async stravafull(view){
+    const {p, ctx} = await page(view, {...me(REST), strava_full: true}, {"hy-nask": String(Date.now())});
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev\/api\/strava\/start/, r => r.fulfill({json: {waitlist: {position: 1, open: false}}}));
+    await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(700);
+    await show(p, ".icard"); await shot(p, "strava-full-" + view);
+    await click(p, '[data-act=stconnect]'); await p.waitForTimeout(900); await shot(p, "strava-full-joined-" + view);
+    await ctx.close();
+  },
+  // Devices and apps (Dec 8 redesign, Matthew: "redesign the look of that devices and apps section so it matches the rest of the app ...
+  // easy to navigate, make it work for light and dark mode"): More > Settings > Devices and apps, whole screen, for a new member
+  // (nothing linked) and a linked one (Strava, Garmin, Apple Health), in Light and Dark.
+  async devices(view){
+    const ago = h => new Date(Date.now() - h * 36e5).toISOString();
+    const states = {new: {}, full: {strava_full: true}, linked: {strava: {available: true, connected: true, name: "Casey R.", last_sync: ago(2), apple_seen: ago(3)},
+      garmin: {available: true, connected: true, last_push: ago(1), workouts: 4}, sleep: {sources: ["garmin", "apple"], pref: "auto"}, health_link: {on: true, last_used: ago(9)}}};
+    for (const [st, extra] of Object.entries(states)) for (const th of ["dark", "light"]){
+      const {p, ctx} = await page(view, {...me(REST), ...extra}, {"hy-nask": String(Date.now()), "hy-theme": th});
+      await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-watch"]'); await p.waitForTimeout(900);
+      await shot(p, "devices-" + st + "-" + th + "-" + view, {fullPage: true});
+      await ctx.close();
+    }
+  },
   // Workout recap (Dec 7 redesign): the screen the after-workout notification opens, for a strength session and a run, in
   // Light and Dark, at the top and scrolled to the bottom (Done and Back to my week). A Garmin workout with its coach's note.
   async recap(view){

@@ -44,13 +44,20 @@ try {
   const id = "ahw-" + hex(4), token = hex(32);
   sql(`INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES ('${id}', '${id}@example.com', 'T', 'x', 'x', '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z'); INSERT INTO sessions (token_hash, user_id, created, expires) VALUES ('${sha(token)}', '${id}', '2026-11-01T00:00:00Z', '2099-01-01T00:00:00Z')`);
   const code = (await call("/api/apple/setup", {token})).j.code;
-  let key = null, empty = 0; const bad = [];
+  let key = null, empty = 0, lastMsg = ""; const bad = [];
   for (let k = 0; k < 56; k++){ const p = win(k); if (!p.sleep.start && !p.hrv.date && !p.rhr.date) empty++;
-    const r = await call("/api/apple/sync", {body: {...p, code, ...(key ? {key} : {})}}); if (r.j.key) key = r.j.key; if (r.status !== 200 || !r.j.ok) bad.push(k + ":" + r.status + ":" + (r.j.message || r.j.error)); }
+    const r = await call("/api/apple/sync", {body: {...p, code, ...(key ? {key} : {})}}); if (r.j.key) key = r.j.key; lastMsg = r.j.message || ""; if (r.status !== 200 || !r.j.ok) bad.push(k + ":" + r.status + ":" + (r.j.message || r.j.error)); }
   ok(!!key, "first window traded the code for a key");
   ok(!bad.length, "all 56 windows answered ok (" + empty + " of them empty) " + bad.slice(0, 3).join(" | "));
   const me = (await call("/api/me", {method: "GET", token})).j, h = (me.health || []).filter(x => x.sleep_h > 0);
   ok(h.length >= 13, "nights with sleep in /api/me: " + h.length + "; latest " + JSON.stringify(h.sort((a, b) => a.date < b.date ? 1 : -1)[0]));
+  ok(/^Synced 7 days to Mileset/.test(lastMsg), "the last post's message (the one the Shortcut shows) counts the week, not the empty oldest window: " + lastMsg);
+  // a member whose iPhone hands the Shortcut nothing (Health switch off) is told where the switch is
+  const id2 = "ahw-" + hex(4), token2 = hex(32);
+  sql(`INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES ('${id2}', '${id2}@example.com', 'T', 'x', 'x', '2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z'); INSERT INTO sessions (token_hash, user_id, created, expires) VALUES ('${sha(token2)}', '${id2}', '2026-11-01T00:00:00Z', '2099-01-01T00:00:00Z')`);
+  const code2 = (await call("/api/apple/setup", {token: token2})).j.code, blank = {tz: TZ, workouts: [], sleep: {start: "", end: "", value: "", source: ""}, hrv: {date: "", value: ""}, rhr: {date: "", value: ""}};
+  const nothing = await call("/api/apple/sync", {body: {...blank, code: code2}});
+  ok(nothing.status === 200 && nothing.j.ok && /Data Access & Devices > Shortcuts, tap Turn On All/.test(nothing.j.message || ""), "nothing from Apple Health: ok, and the message names the Health switch: " + nothing.j.message);
   const second = await call("/api/apple/sync", {body: {...win(0), code, key}});
   ok(second.status === 200 && second.j.ok, "a later post that still carries the used code works with the key");
 } finally { stop(); }

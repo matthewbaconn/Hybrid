@@ -200,7 +200,7 @@ try {
     ok(junk.status === 200 && junk.j.ok === false && /Nothing readable came in/.test(junk.j.message), "a post with nothing readable says so (never a silent ok)", junk.j);
     ok(/Nothing readable/.test((await me(m)).health_link.err || ""), "and the app's status shows the problem");
     const empty = await sync(m, {});
-    ok(empty.status === 200 && empty.j.ok && /nothing new/.test(empty.j.message), "an empty run is fine and says Apple Health had nothing new", empty.j.message);
+    ok(empty.status === 200 && empty.j.ok && /Synced \d+ days? to Mileset|Turn On All/.test(empty.j.message), "an empty run is fine and says what Mileset holds (or where the Health switch is)", empty.j.message);
     const jm = await me(m);
     ok(!jm.health_link.err && Date.now() - Date.parse(jm.health_link.last_used) < 60e3, "an empty run still counts as synced and clears the old problem");
     ok(!(jm.health || []).some(h => h.date === D(4)), "an empty day stays empty (no made-up numbers)");
