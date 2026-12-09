@@ -2547,9 +2547,10 @@ const px = (() => {
   // adset_id, ad_id, placement, site_source_name; Instagram's igsh/brid). Before, any of them cost the PageView.
   const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term|id)|campaign_id|adset_id|ad_id|placement|site_source_name|igsh|igshid|brid|mibextid)$/, DONE = "ms-px-cr", fired = new Set();
   let loaded = false;
-  // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
-  // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
-  const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
+  // privacy: never in the native iOS app, never with Global Privacy Control, never in a European time zone
+  // (EU/EEA, UK, Switzerland need consent first; the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
+  const capIOS = () => { try { const c = window.Capacitor; return !!(c && ((typeof c.isNativePlatform === "function" && c.isNativePlatform()) || c.isNative) && (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios")); } catch(e){ return false; } };
+  const skip = () => { try { return capIOS() || !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
   const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
   // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
   try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}

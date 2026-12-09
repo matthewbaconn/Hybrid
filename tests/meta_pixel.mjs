@@ -127,6 +127,10 @@ for (const href of ["https://app.milesetapp.com/?src=ig_intro_ad&utm_x=runner%40
 { const b = browser({webdriver: true}); ok(b.px.view() === false && b.px.signedUp(EID) === false, "off for automated browsers (the daily sign-up test never counts as a real sign-up)"); }
 { const b = browser({href: "http://localhost:8000/", store: {"ms-px-test": "1"}}); ok(b.px.view() === true, "tests can turn it on with ms-px-test"); }
 
+{ const b = browser({href: "https://app.milesetapp.com/", store: {"ms-px-test": "1"}});
+  b.ctx.window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios"};
+  ok(b.px.view() === false && b.px.signedUp(EID) === false && b.px.body(EID) === undefined && b.fb().length === 0, "native iOS app: no Meta Pixel and no server-side sign-up event"); }
+
 // ---------- EU/UK and Global Privacy Control: no pixel ----------
 for (const tz of ["Europe/London", "Europe/Berlin", "Europe/Dublin", "Atlantic/Reykjavik", "Atlantic/Canary"]){
   const b = browser({tz, store: {"ms-px-test": "1"}}); ok(b.px.view() === false && b.px.signedUp(EID) === false && b.fb().length === 0, "app: nothing in " + tz); }
