@@ -3,6 +3,7 @@
 import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
 import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must parse (a broken // line once stalled #388)
+import zonesBad from "./pace_zones.mjs";   // Dec 8: your own training paces
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
@@ -77,6 +78,10 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const pm = HP.buildPlan({goal, raceDate: goal === "everyday" ? null : "2027-03-07", days: [0, 1, 3, 4, 6], longDay: 6, weekly: 15, longest: 6, hours: 6, lifts: 2, fitLevel: "some", liftDays: [1, 4]}, today);
   t(pm.weeks.slice(0, 4).every(w => [1, 4].every(d => w.days[d].sessions.some(s => s.type === "lift"))), goal + ": lifts land on the pinned Tue + Fri");
 }
+{ // Shorter base for seasoned runners (Dec 8): tests/short_base.mjs runs here too, so the pull-request checks cover it
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./short_base.mjs", import.meta.url).pathname], {encoding: "utf8"});
+  t(r.status === 0, "short base: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
+}
 // Picked cardio days on everyday strength plans (Nov 29: a member couldn't change his cardio days). One cardio session on
 // each picked day and none on the others; lifts go to the other days first; no pick = the plan exactly as before.
 { const cardioOn = w => w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0);
@@ -125,6 +130,10 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(HP.keepMiOf({...base, keepMi: 200}) === 50 && HP.keepMiOf({...base, keepMi: 2}) === 6, "kept miles are held between 6 and 50");
   const cd = HP.buildPlan({...base, keepMi: 24, cardioDays: [1, 3, 6]}, today);
   t(cd.weeks.every(w => w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join() === "1,3,6"), "keep mileage + picked cardio days: runs only on those days");
+}
+{ // Paces that follow runs with no heart rate (Dec 8): tests/pace_evidence.mjs runs here too, so the pull-request checks cover it
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./pace_evidence.mjs", import.meta.url).pathname], {encoding: "utf8"});
+  t(r.status === 0, "pace evidence: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
 // Nov 17: easy pace is optional in setup ("leave it blank"). Blank = paces from current miles, slower for fewer miles;
 // older profiles without a pace keep the 10:00 default (their plans don't change).
@@ -429,11 +438,11 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(n > 50 && !badPace.length, "every multi-part workout's header pace is one of its step paces, the fastest (" + n + " checked" + (badPace.length ? "; off: " + badPace.slice(0, 3).join(", ") : "") + ")");
   t(n > 50 && !badTime.length, "every workout's time adds up its steps" + (badTime.length ? " (off: " + badTime.slice(0, 3).join(", ") + ")" : ""));
   const { readFileSync } = await import("node:fs"), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  t(/headPace\(s, offs\)/.test(html) && /kp = headPace\(s, heatOffs\(s, TODAY, F\.offs\)\)/.test(html) && /HP\.workoutSecs\(plan\.P, s, offs\)/.test(html) && /function headPace[\s\S]{0,500}st\[3\]/.test(html), "the workout card and Today card take pace (extra s/mi included) and time from the steps");
+  t(/headPace\(s, offs(, P)?\)/.test(html) && /kp = headPace\(s, heatOffs\(s, TODAY, F\.offs(, P)?\)(, P)?\)/.test(html) && /HP\.workoutSecs\((plan\.)?P, s, offs\)/.test(html) && /function headPace[\s\S]{0,500}st\[3\]/.test(html), "the workout card and Today card take pace (extra s/mi included) and time from the steps");
   t(/mi \* plPace\(k, plus\)/.test(html) && /uPn\(st\.c != null/.test(html), "the phone voice coach shows and times each step at that step's own pace");
 }
 { // Drills for your sport (Dec 7): tests/sport_drills.mjs runs here too, so the pull-request checks cover it
   const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./sport_drills.mjs", import.meta.url).pathname], {encoding: "utf8"});
   t(r.status === 0, "sport drills: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
-bad += unitsBad + syntaxBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad + zonesBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

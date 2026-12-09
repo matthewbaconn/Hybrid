@@ -95,7 +95,7 @@ if (!process.env.NO_BROWSER){
       if (/\/api\/signup/.test(url)){ sent.push(x.request().postDataJSON()); return x.fulfill({status: 400, json: {error: "test stop"}}); }
       return x.fulfill({json: {left: 80}}); });
     await p.goto("http://localhost:8099/index.html" + (query || "")); await p.waitForTimeout(700);
-    await p.click('[data-act="authsignup"]');
+    await p.click('.welcome [data-act="authlogin"]'); await p.click('#authform [data-act="authsignup"]');   // Dec 8: the welcome has Continue + Log in; a no-plan sign-up starts from Log in
     await p.fill("#a-name", "Src Test"); await p.fill("#a-email", "q" + Date.now() + "@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree");
     return {p, sent};
   };
