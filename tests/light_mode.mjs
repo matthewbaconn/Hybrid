@@ -42,6 +42,17 @@ const lowText = p => p.evaluate(() => {
     const fg = rgba(cs.color), L1 = lum(fg), L2 = lum(bg), ratio = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
     if (ratio < 3) out.push(el.textContent.trim().slice(0, 30) + " (" + ratio.toFixed(2) + ":1)");
   }
+  // icons too (Dec 9: the Today mark in the tab bar was white on the light bar): a drawn icon must stand out from what's behind it
+  for (const el of document.querySelectorAll("#app svg, #tabbar svg")){
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || cs.visibility === "hidden" || +cs.opacity < 0.5 || el.closest("[disabled], .vh, .sr-only, .thm-sw")) continue;
+    let o = 1; for (let e = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; if (o < 0.5) continue;
+    const paint = cs.stroke && cs.stroke !== "none" && !/url\(/.test(cs.stroke) ? cs.stroke : cs.fill; if (!paint || paint === "none" || /url\(/.test(paint)) continue;
+    const bg = bgOf(el); if (!bg) continue;
+    const fg = rgba(paint); if (fg[3] < 0.3) continue;
+    const L1 = lum(fg), L2 = lum(bg), ratio = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05);
+    if (ratio < 1.6) out.push("icon " + ((el.closest("[data-tab],[data-act],[class]") || el).getAttribute("data-tab") || (el.closest("[class]") || el).getAttribute("class") || "svg").slice(0, 30) + " (" + ratio.toFixed(2) + ":1)");
+  }
   return out;
 });
 // More's outer cards (Tinted, Dec 6): the card edge must stay soft. A dark outline came back when the light twin of a border shorthand was
@@ -143,7 +154,7 @@ for (const [name, go] of [["Today", p => TAB(p, "today")], ["Plan", p => TAB(p, 
   if (name === "Today") await L.p.evaluate(() => scrollTo(0, 0));
   if (name === "Plan" || name === "More"){ const ol = await outlined(L.p); t(!ol.length, "Light, " + name + ": cards are filled surfaces, not boxed in with outline strokes", ol.slice(0, 6).join(" | ")); }
   if (name === "Today" || name === "More"){ const dk = await darkBorders(L.p); t(!dk.length, "Light, " + name + ": no row or bar gets a near-black border", dk.slice(0, 6).join(" | ")); }
-  for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text is readable", low.slice(0, 8).join(" | "));
+  for (const y of [0, 700]){ await L.p.evaluate(y => scrollTo(0, y), y); await L.p.waitForTimeout(150); const low = await lowText(L.p); t(!low.length, "Light, " + name + (y ? " (scrolled)" : "") + ": every piece of text and every icon is readable", low.slice(0, 8).join(" | "));
     const red = await redLabels(L.p); redSeen += red.n; t(!red.out.length, "Light, " + name + (y ? " (scrolled)" : "") + ": labels and icons on red fills stay white", red.out.slice(0, 8).join(" | ")); }
 }
 t(redSeen > 0, "the red-fill check found red buttons to look at (" + redSeen + ")");
