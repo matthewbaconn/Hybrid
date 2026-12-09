@@ -12,7 +12,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04     # the browser-test tool doesn't support the newest runner image yet
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +24,18 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test the live app
         run: node tests/e2e.mjs
+      # Matthew, Dec 9: "make sure everything's running smooth like a official app ... no lagging, glitching, or any kind of
+      # stutter ... swiping back, swiping down little boxes, anything like that". Every tab, screen and pop-up card, swiped with
+      # a real finger at 4x slower CPU, every frame timed; then the focused swipe-back, card and coach-bar swipe tests.
+      - name: Gesture tour (every tab, screen and pop-up card; lag, glitches and stutter)
+        if: always()
+        run: node tests/gesture_tour.mjs --shots e2e-shots/gestures
+      - name: Swipe tests (swipe back, pull-down cards, coach bar)
+        if: always()
+        run: |
+          node tests/swipe_back.mjs
+          node tests/smooth.mjs
+          node tests/coach_swipe.mjs
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4
