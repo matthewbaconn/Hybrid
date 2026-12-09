@@ -11,7 +11,7 @@ final class MilesetBridgeController: CAPBridgeViewController {
 final class WorkoutHealth: CAPPlugin, CAPBridgedPlugin {
     let identifier = "WorkoutHealth"
     let jsName = "WorkoutHealth"
-    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "readWorkouts", returnType: CAPPluginReturnPromise)]
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "readWorkouts", returnType: CAPPluginReturnPromise)].compactMap { $0 }
     private let store = HKHealthStore()
 
     @objc func readWorkouts(_ call: CAPPluginCall) {
