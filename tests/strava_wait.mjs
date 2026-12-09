@@ -111,6 +111,8 @@ try {
   const ev = sql("SELECT detail, COUNT(*) AS n FROM events WHERE kind = 'strava_connect' GROUP BY detail");
   const evn = d => (ev.find(x => x.detail === d) || {n: 0}).n;
   ok(evn("limited") >= 5 && evn("cancelled") === 1 && evn("connected") === 1, "every connect try is logged, counts only (" + JSON.stringify(ev) + ")");
+  // a full app is expected demand, not a failure: "limited" must never count against the failure detector
+  ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'strava_connect' AND detail = 'limited' AND ok = 0")[0].n === 0, "waitlist hits are logged ok, not as failures");
 } catch(e){ ok(false, "test crashed: " + (e && e.message)); }
 stop();
 console.log(failed ? failed + " check(s) failed" : "ALL PASS");
