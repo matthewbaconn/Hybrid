@@ -4232,6 +4232,8 @@ function watchWorkoutsHtml(){
   return '<section class="card"><div class="card-h" style="--tone:var(--work)">' + ic("watch") + '<span class="lbl">Workouts on your watch</span>' + (ok ? '<span class="r ok">On</span>' : '') + '</div>' +
     (ok ? '<p class="sub">' + (n ? n + ' upcoming workout' + (n === 1 ? ' is' : 's are') + ' on your Garmin calendar' : 'Your next 7 days of workouts go to your Garmin calendar') + ', with warm-up, reps and pace targets. They update when your plan changes. Sync your watch to load them.</p>' +
           '<button class="btn block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : 'Send to my watch now') + '</button>'
+        : n == null ? '<p class="sub">Mileset puts your next 7 days of runs, rides and swims on your Garmin calendar, with warm-up, reps and pace targets. Tap below, then sync your watch.</p>' +
+          '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : 'Send workouts to my Garmin') + '</button>'
         : '<p class="sub">Mileset can put each planned run, ride and swim on your Garmin, with pace targets and intervals. Garmin needs your OK first: reconnect Garmin and allow <b>Workout import</b>.</p>' +
           '<button class="btn primary block" type="button" data-act="gmconnect">Reconnect Garmin</button><button class="linkbtn" type="button" data-act="gwsync" style="margin-top:8px">I already allowed it, check again</button>') + '</section>';
 }
@@ -5032,7 +5034,9 @@ const garminPush = () => mode === "account" && garmin.connected && garmin.workou
 function startHtml(s, key){
   const tm = s.venue === "treadmill", phone = '<button class="btn block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Use my phone instead</button>';
   if (garminPush()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Garmin</b><span>Open Workouts on your watch and pick ' + escU(s.title.split(" ·")[0]) + (tm ? ' (labeled Treadmill)' : '') + '. It guides each step and checks off here after you sync.</span></div></div>' + phone;
-  if (watchRec()) return '<div class="rec">' + ic("watch") + '<div><b>Record it on your watch</b><span>Start a ' + (tm ? 'treadmill' : '') + ' run on your watch. It checks off here when it syncs.</span></div></div>' + phone.replace('Use my phone instead', 'Or let my phone coach me');
+  // Dec 9: Garmin linked but the workout isn't on it yet: one tap sends it from here (before, only Settings, Devices and apps could)
+  const gsend = mode !== "account" || !garmin.connected ? '' : garmin.workouts === -1 ? '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + ' Allow workouts on my Garmin</button>' : '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (gwBusy ? ' Sending…' : ' Send to my Garmin') + '</button>';
+  if (watchRec()) return '<div class="rec">' + ic("watch") + '<div><b>' + (gsend ? 'Get it on your Garmin' : 'Record it on your watch') + '</b><span>' + (gsend ? 'Send it to your watch with pace targets and each step, then sync your watch.' : 'Start a ' + (tm ? 'treadmill' : '') + ' run on your watch. It checks off here when it syncs.') + '</span></div></div>' + gsend + phone.replace('Use my phone instead', 'Or let my phone coach me');
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
 }
 function sessHtml(s, key, big){
@@ -7514,7 +7518,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "225";
+const APP_VERSION = "226";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

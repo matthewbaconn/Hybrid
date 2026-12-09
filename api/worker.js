@@ -1193,11 +1193,20 @@ async function aiState(env, userId, st){
 /* ---------- Garmin watch workouts (Training API) ----------
    Keeps the next 7 days of planned runs/rides/swims on the athlete's Garmin calendar. Each session is
    stored with a hash of what was sent; when the plan or its feedback changes the workout is replaced. */
+const garminPermList = j => {
+  const ok = a => Array.isArray(a) && a.every(x => typeof x === "string") ? a : null;
+  if (ok(j)) return j;
+  if (j && typeof j === "object") for (const v of Object.values(j)) if (ok(v)) return v;
+  return null;
+};
 async function garminPerms(env, link, tok){
   const r = await fetch((env.GARMIN_API || GARMIN_API) + "/wellness-api/rest/user/permissions", {headers: {Authorization: "Bearer " + tok}}).catch(() => null);
   // Dec 6: a refused permissions call used to return null with no trace; it is a failure now (Garmin's status code only)
   if (!r || !r.ok){ await logEvent(env, "garmin_perms", false, "permissions " + (r ? "HTTP " + r.status : "net")); return null; }
-  const perms = await r.json().catch(() => null);
+  // Dec 9: Garmin's answer isn't always a bare list (9 of 10 links never stored one, so no workout was ever sent):
+  // take the list wherever it sits; an answer we can't read is logged by its shape only and the caller lets Garmin decide
+  const j = await r.json().catch(() => undefined), perms = garminPermList(j);
+  if (!perms) await logEvent(env, "garmin_perms", false, "permissions shape " + (j === undefined ? "not json" : "other"));   // fixed words only (events_safe.mjs)
   if (Array.isArray(perms)) await env.DB.prepare("UPDATE garmin_links SET permissions = ? WHERE user_id = ?").bind(JSON.stringify(perms).slice(0, 500), link.user_id).run();
   return perms;
 }
@@ -1231,8 +1240,9 @@ async function garminWorkouts(env, userId, opts){
   U.plan.hrZones = HP.zonesFrom(st, U.plan.profile && U.plan.profile.age);   // runs by heart rate get bpm targets on the watch
   const tok = await garminToken(env, link);
   let perms = null; try { perms = JSON.parse(link.permissions || "null"); } catch(e){}
-  if (!Array.isArray(perms) || (opts && opts.recheck)) perms = await garminPerms(env, link, tok) || perms;
-  if (!Array.isArray(perms) || !perms.includes("WORKOUT_IMPORT")) return {ok: false, why: "needs_permission"};
+  if (!Array.isArray(perms) || (opts && opts.recheck)) perms = await garminPerms(env, link, tok) || (opts && opts.recheck ? null : perms);
+  // still unknown: send anyway and let Garmin decide (a refused create below returns needs_permission)
+  if (Array.isArray(perms) && !perms.includes("WORKOUT_IMPORT")) return {ok: false, why: "needs_permission"};
   const base = env.GARMIN_API || GARMIN_API, H = {Authorization: "Bearer " + tok, "Content-Type": "application/json"};
   const F = HP.feedback(U.plan, U.acts, today);
   const have = {}; (await env.DB.prepare("SELECT * FROM garmin_workouts WHERE user_id = ? AND date >= ?").bind(userId, today).all()).results.forEach(r => have[r.date + "-" + r.idx] = r);
@@ -2882,7 +2892,7 @@ async function route(req, env, path, ctx){
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
-        workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : null)) : null},
+        workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : gl.results[0].wk || null)) : null},   // unread permissions but workouts on the calendar: it works
       devices: deviceList(env, dl.results, owner),
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
