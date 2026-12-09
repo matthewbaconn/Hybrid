@@ -1,3 +1,5 @@
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { reminderManager } from './reminders.mjs';
 import { healthMarks } from './health.mjs';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
@@ -93,7 +95,7 @@ async function mealPhoto({ analyze, save, manual }) {
 
 if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios') {
   const health = registerPlugin('WorkoutHealth');
-  window.MilesetIOS = { mealPhoto, openProvider, healthMarks, readWorkouts: () => health.readWorkouts() };
+  window.MilesetIOS = { reminders: reminderManager(LocalNotifications), mealPhoto, openProvider, healthMarks, readWorkouts: () => health.readWorkouts() };
   App.addListener('appUrlOpen', ({ url }) => receive(url, false));
   App.getLaunchUrl().then(result => result?.url && receive(result.url, true));
 }
