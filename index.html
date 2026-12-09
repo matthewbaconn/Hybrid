@@ -2107,6 +2107,21 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .sheet.fadd .slist{background:var(--d-surf2)}
 .fa-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .sheet.fadd .srow > div{flex:1;min-width:0}
+button.cam{border:0}
+.fa-fail{background:color-mix(in srgb,var(--crit) 12%,transparent);border:1px solid color-mix(in srgb,var(--crit) 35%,transparent);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.fa-fail b{font:600 15px/1.3 var(--f-body);color:var(--ink)}
+.fa-fail p{margin:0;font:400 14px/1.45 var(--f-body);color:var(--ink)}
+.fa-fail .fbtns{flex-wrap:wrap}
+.fa-consent{background:var(--d-surf2);border-radius:14px;padding:14px;display:grid;gap:10px}
+.fa-consent b{font:700 17px/1.25 var(--f-display);color:var(--ink)}
+.fa-consent p{margin:0;font:400 14px/1.45 var(--f-body);color:var(--d-t2)}
+.fa-est{display:grid;gap:10px}
+.fa-item{background:var(--d-surf2);border-radius:14px;padding:12px;display:grid;gap:10px}
+.fa-item-hd{display:flex;align-items:center;gap:8px}
+.fa-item-hd input{flex:1;min-width:0;min-height:42px;padding:0 10px}
+.fa-item-hd .fd-x{flex:none}
+.fa-tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 2px 2px;font:600 14px/1.3 var(--f-body);color:var(--d-t2)}
+.fa-tot b{color:var(--ink);font-family:var(--f-num)}
 /*ENDALLCSS*/
 /* Type (Dec 5): titles and big figures (20px and up) use the condensed cut, like a race bib; body text stays at normal width.
    Instrument Sans for words, Archivo (the MILESET wordmark's face) for figures. The font shorthand resets width, so it is set here. */
@@ -2495,6 +2510,16 @@ const setupDraft = {
 // forward a browser tab there and carry the login along (#move=<token>) and the #part it was opened with (&then=...).
 // An icon on the Home Screen stays where it is: its login, workout reminders and the icon itself belong to that address.
 const isStandalone = (() => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){ return false; } })();
+const isNativeIOS = (() => {
+  try {
+    const c = window.Capacitor;
+    return !!(c && ((typeof c.isNativePlatform === "function" && c.isNativePlatform()) || c.isNative) &&
+      (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios"));
+  } catch(e){ return false; }
+})();
+const capPlugin = name => {
+  try { return isNativeIOS && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name] || null; } catch(e){ return null; }
+};
 const hash0 = location.hash;   // the #part it was opened with, before anything below rewrites it
 const noMailHop = q => q.replace(/([?&])m=1(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // ?m=1 marks an email link (below)
 const noHop = q => q.replace(/([?&])hn=[a-f0-9]{16}(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // &hn= is the one-time check below
@@ -2522,9 +2547,10 @@ const px = (() => {
   // adset_id, ad_id, placement, site_source_name; Instagram's igsh/brid). Before, any of them cost the PageView.
   const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term|id)|campaign_id|adset_id|ad_id|placement|site_source_name|igsh|igshid|brid|mibextid)$/, DONE = "ms-px-cr", fired = new Set();
   let loaded = false;
-  // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
-  // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
-  const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
+  // privacy: never in the native iOS app, never with Global Privacy Control, never in a European time zone
+  // (EU/EEA, UK, Switzerland need consent first; the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
+  const capIOS = () => { try { const c = window.Capacitor; return !!(c && ((typeof c.isNativePlatform === "function" && c.isNativePlatform()) || c.isNative) && (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios")); } catch(e){ return false; } };
+  const skip = () => { try { return capIOS() || !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
   const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
   // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
   try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
@@ -2760,7 +2786,7 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -2776,7 +2802,34 @@ const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
 const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
-  location.href = j.url; }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+  openOAuth(j.url, "strava", onFail); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+let _oauthBusy = false;
+function openOAuth(url, kind, onDone){
+  if (!isNativeIOS){ location.href = url; return; }
+  const Browser = capPlugin("Browser"), App = capPlugin("App");
+  if (!Browser || typeof Browser.open !== "function"){ window.open(url, "_blank"); if (onDone) onDone(); return; }
+  const prev = {garmin: !!garmin.connected, strava: !!strava.connected, dev: kind && devices.some(d => d.id === kind && d.connected)};
+  let settled = false, finH = null, appH = null;
+  const finish = async (fromActive) => {
+    if (settled) return;
+    if (fromActive && !_oauthBusy) return;
+    settled = true; _oauthBusy = false;
+    if (finH && finH.remove) finH.remove().catch(() => {});
+    if (appH && appH.remove) appH.remove().catch(() => {});
+    if (onDone) onDone();
+    try { await refreshMe(); } catch(e){}
+    safeRender();
+    if (kind === "garmin" && !prev.garmin && garmin.connected) toast("Garmin linked. New workouts and sleep come in automatically after your watch syncs.");
+    else if (kind === "strava" && !prev.strava && strava.connected) toast("Strava connected. Pulling in your recent workouts…");
+    else if (kind && DEV_NAME[kind] && !prev.dev && devices.some(d => d.id === kind && d.connected)) toast(DEV_NAME[kind] + " linked. Pulling in your last two weeks…");
+  };
+  _oauthBusy = true;
+  Promise.resolve(Browser.addListener("browserFinished", () => finish(false))).then(h => { finH = h; }).catch(() => {});
+  if (App && typeof App.addListener === "function"){
+    Promise.resolve(App.addListener("appStateChange", st => { if (st && st.isActive) setTimeout(() => finish(true), 600); })).then(h => { appH = h; }).catch(() => {});
+  }
+  Browser.open({url, presentationStyle: "popover"}).catch(() => { _oauthBusy = false; if (onDone) onDone(); toast("Couldn't open sign-in page."); });
+}
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
@@ -3683,9 +3736,10 @@ function waitForReview(id){
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
 async function refreshMe(){
-  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
+  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]), dev0 = JSON.stringify([garmin, strava, devices]);
+    acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || garmin; devices = j.devices || devices; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
-    if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender();
+    if (JSON.stringify([acts, reviews]) !== before || (scr === "set-health" && JSON.stringify(healthLink) !== hl0) || (scr === "set-watch" && JSON.stringify([garmin, strava, devices]) !== dev0)) safeRender();
     if (onb && onb.i === 0) onbRefresh(); } catch(e){}
 }
 async function stravaSync(quiet){
@@ -3758,7 +3812,7 @@ const verHash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31
 let myVer = null, newVer = false, lastVerCheck = 0;
 fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t) myVer = verHash(t); }).catch(() => {});
 function checkVersion(){
-  if (myVer == null || document.visibilityState !== "visible" || Date.now() - lastVerCheck < 20e3) return;
+  if (isNativeIOS || myVer == null || document.visibilityState !== "visible" || Date.now() - lastVerCheck < 20e3) return;
   lastVerCheck = Date.now();
   fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t && verHash(t) !== myVer){ newVer = true; reloadIfIdle(); } }).catch(() => {});
 }
@@ -4257,11 +4311,35 @@ function syncLine(short){   // short (Today): the first linked source and notifi
    the key never reaches this page). Only signed-in accounts can use photo reading; otherwise manual entry. */
 const aiOn = () => mode === "account";
 const MEALS = ["Breakfast","Lunch","Dinner","Snack"];
-let fs = {busy:false, photo:null, text:"", meal:null, err:"", manual:false, note:""}, fdate = TODAY;
+const FOOD_AI_CONSENT_KEY = "hy-food-ai-consent";
+const hasFoodAiConsent = () => { try { return localStorage.getItem(FOOD_AI_CONSENT_KEY) === "1"; } catch(e){ return false; } };
+const setFoodAiConsent = () => { try { localStorage.setItem(FOOD_AI_CONSENT_KEY, "1"); } catch(e){} };
+let fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}, fdate = TODAY;
 function mealNow(){ const h = new Date().getHours(); return h < 11 ? "Breakfast" : h < 15 ? "Lunch" : h < 21 ? "Dinner" : "Snack"; }
 const n0 = x => { x = +x; return isFinite(x) && x >= 0 ? Math.round(x) : 0; };
 function eaten(date){ return (food[date] || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal:0, protein:0, carbs:0, fat:0}); }
-function captureFood(){ const t = document.getElementById("food-text"), m = document.getElementById("food-meal"); if (t) fs.text = t.value; if (m) fs.meal = m.value; }
+function captureFood(){
+  const t = document.getElementById("food-text"), m = document.getElementById("food-meal");
+  if (t) fs.text = t.value;
+  if (m) fs.meal = m.value;
+  if (fs.est && Array.isArray(fs.est.items)){
+    fs.est.items.forEach((it, i) => {
+      const nm = document.getElementById("est-name-" + i);
+      if (nm) it.name = nm.value.slice(0, 80);
+      ["cal", "protein", "carbs", "fat"].forEach(k => {
+        const el = document.getElementById("est-" + k + "-" + i);
+        if (el) it[k] = n0(el.value);
+      });
+    });
+  }
+}
+async function shrinkDataUrl(dataUrl){
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Couldn't read that photo.")); i.src = dataUrl; });
+  const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .8);
+}
 async function shrink(file){
   const url = URL.createObjectURL(file);
   try {
@@ -4278,7 +4356,10 @@ async function askFood(text, photo){
     const body = {text: text || ""};
     if (photo){ body.image = photo.split(",")[1]; body.mediaType = "image/jpeg"; }
     let r;
-    try { r = await fetch(API + "/api/food/analyze", {method:"POST", headers:{"Content-Type":"application/json", Authorization: "Bearer " + token}, body: JSON.stringify(body), signal: ctl.signal}); }
+    try {
+      const req = fetch(API + "/api/food/analyze", {method:"POST", headers:{"Content-Type":"application/json", Authorization: "Bearer " + token}, body: JSON.stringify(body), signal: ctl.signal});
+      r = isNativeIOS ? await Promise.race([req, new Promise((_, rej) => setTimeout(() => { const er = new Error("Aborted"); er.name = "AbortError"; rej(er); }, 45000))]) : await req;
+    }
     catch(e){ if (e.name === "AbortError") throw e; throw new Error("Couldn't reach the server. Check your signal and try again."); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || (r.status === 429 ? "Too many requests. Wait a minute and try again." : "Couldn't read that right now."));
@@ -4288,12 +4369,75 @@ async function askFood(text, photo){
   } catch(e){ throw e.name === "AbortError" ? new Error("That took too long. Check your signal and try again.") : e; }
   finally { clearTimeout(timer); }
 }
+function foodAnalyzeForReview(){
+  if (!fs.text.trim() && !fs.photo){ fs.err = "Type what you ate or take a photo."; fs.errKind = ""; render(); return; }
+  if (fs.photo && !hasFoodAiConsent()){
+    if (fsh) fsh.view = "aiconsent";
+    render(); return;
+  }
+  fs.busy = true; fs.err = ""; fs.errKind = ""; fs.note = ""; fs.est = null; render();
+  askFood(fs.text.trim(), fs.photo).then(r => {
+    fs.busy = false; fs.err = ""; fs.errKind = ""; fs.note = r.note || "";
+    fs.est = {items: r.items.map(x => ({name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}))};
+    if (fsh) fsh.view = "estimate";
+    render();
+  }).catch(e => {
+    fs.busy = false; fs.errKind = "ai-fail";
+    fs.err = e.message || "Couldn't read that photo right now. Try again, retake it, or enter the numbers manually.";
+    if (fsh && fsh.view === "menu") fsh.view = "describe";
+    render();
+  });
+}
+async function nativeFoodPhoto(sourcePref){
+  captureFood();
+  const Camera = capPlugin("Camera");
+  if (!Camera || typeof Camera.getPhoto !== "function"){
+    fs.errKind = "cam-err"; fs.err = "Native camera isn't available here. Enter the meal manually instead.";
+    render(); return;
+  }
+  const src = sourcePref === "camera" ? "CAMERA" : sourcePref === "photos" ? "PHOTOS" : "PROMPT";
+  fs.err = ""; fs.errKind = "";
+  try {
+    const res = await Camera.getPhoto({
+      quality: 80, width: 1024, height: 1024, correctOrientation: true, allowEditing: false,
+      resultType: "dataUrl", source: src,
+      promptLabelHeader: "Meal photo", promptLabelPhoto: "Choose from library", promptLabelPicture: "Take photo", promptLabelCancel: "Cancel"
+    });
+    const raw = res && (res.dataUrl || (res.base64String ? "data:image/" + (res.format || "jpeg") + ";base64," + res.base64String : ""));
+    if (!raw) throw new Error("No photo was returned.");
+    fs.photo = await shrinkDataUrl(raw);
+    fs.err = ""; fs.errKind = ""; fs.est = null;
+    if (!fsh) openFoodAdd(false);
+    if (!hasFoodAiConsent()){ fsh.view = "aiconsent"; render(); return; }
+    fsh.view = "describe";
+    foodAnalyzeForReview();
+  } catch(e){
+    const msg = String((e && e.message) || e || "");
+    if (/cancel/i.test(msg)) return;
+    if (/camera/i.test(msg) && /denied|permission|restricted|access/i.test(msg)){
+      fs.errKind = "cam-perm";
+      fs.err = "Camera access is turned off for Mileset. Open iPhone Settings → Mileset → Camera to allow access, or choose a photo from your library or enter the meal manually.";
+    } else if (/photo/i.test(msg) && /denied|permission|restricted|access/i.test(msg)){
+      fs.errKind = "photo-perm";
+      fs.err = "Photo Library access is turned off for Mileset. Open iPhone Settings → Mileset → Photos to allow access, or take a new photo or enter the meal manually.";
+    } else if (/simulator|not available/i.test(msg)){
+      fs.errKind = "cam-unavail";
+      fs.err = "The camera isn't available on this device. Choose a photo from your library or enter the meal manually.";
+    } else {
+      fs.errKind = "cam-err";
+      fs.err = msg || "Couldn't open the camera. Try again or enter the meal manually.";
+    }
+    if (!fsh) openFoodAdd(false);
+    render();
+  }
+}
 function foodAddNow(){
+  if (isNativeIOS){ foodAnalyzeForReview(); return; }
   if (!fs.text.trim() && !fs.photo){ fs.err = "Type what you ate or add a photo."; render(); return; }
   fs.busy = true; fs.err = ""; fs.note = ""; render();
   askFood(fs.text.trim(), fs.photo).then(r => {
     const meal = fs.meal || mealNow();
-    return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", manual:false, note: r.note}; render(); });
+    return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note: r.note, est:null, saving:false}; render(); });
   }).catch(e => { fs.busy = false; fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
 }
 async function addFood(meal, items){
@@ -4329,7 +4473,8 @@ function foodCard(inner){
   if (ai){
     form += '<textarea id="food-text" maxlength="500" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
       (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">✕</button></div>' : '') +
-      '<div class="fbtns"><label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>' +
+      '<div class="fbtns">' + (isNativeIOS ? '<button class="cam" type="button" data-act="nativephoto">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span></button>'
+        : '<label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>') +
       '<button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : 'Add food') + '</button></div>' +
       '<p class="err" role="alert">' + esc(fs.err) + '</p>' + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') +
       '<p class="fine">Read by AI. Check the label when you can.</p>' +
@@ -4410,9 +4555,22 @@ function renderFood(){
 }
 /* The add sheet: photo, describe, scan a barcode, recent foods, or type the numbers. The photo, describe, barcode and manual
    handlers are the Fuel screen's own (same element ids); this just lays them out in a sheet and closes it once a food is added. */
+function foodFailHtml(){
+  if (!fs.err) return '';
+  if (!isNativeIOS) return '<p class="err" role="alert">' + esc(fs.err) + '</p>';
+  const k = fs.errKind || "";
+  const title = k === "cam-perm" ? "Camera access needed" : k === "photo-perm" ? "Photo library access needed" : k === "cam-unavail" ? "Camera unavailable" : k === "ai-fail" ? "Couldn't estimate meal" : "Something went wrong";
+  const acts = [];
+  if (k === "cam-perm" || k === "cam-unavail") acts.push('<button class="btn" type="button" data-act="nativephoto" data-src="photos">Choose from library</button>');
+  else if (k === "photo-perm") acts.push('<button class="btn" type="button" data-act="nativephoto" data-src="camera">Take a photo</button>');
+  else if (k === "ai-fail"){ acts.push('<button class="btn" type="button" data-act="fretry">Try again</button>'); acts.push('<button class="btn" type="button" data-act="nativephoto">Retake photo</button>'); }
+  else acts.push('<button class="btn" type="button" data-act="nativephoto">Try again</button>');
+  acts.push('<button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button>');
+  return '<div class="fa-fail" role="alert"><b>' + title + '</b><p>' + esc(fs.err) + '</p><div class="fbtns">' + acts.join("") + '</div></div>';
+}
 function openFoodAdd(quick){
-  closeMenu(); bc = null; fsh = {view: fs.photo && !quick ? "describe" : "menu", n: (food[fdate] || []).length, quick: !!quick};
-  if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; }
+  closeMenu(); bc = null; fsh = {view: fs.est && isNativeIOS && !quick ? "estimate" : fs.photo && !quick ? (isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe") : "menu", n: (food[fdate] || []).length, quick: !!quick};
+  if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; fs.errKind = ""; fs.est = null; fs.note = ""; }
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fadd" role="dialog" aria-modal="true" aria-labelledby="fa-h"></div>';
   document.body.appendChild(b); foodSheetRender();
@@ -4423,26 +4581,54 @@ function foodSheetRender(){
     setTimeout(() => { if (tab !== "food" || scr) return; render(); const r = $(".fd-r.fd-new"); if (r) r.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); setTimeout(() => { foodNew = null; }, 2400); }, 0); return; }
   const ai = aiOn() && aiSt.on, meal = fs.meal || mealNow();
   if (bc && fsh.view !== "barcode") fsh.view = "barcode"; else if (!bc && fsh.view === "barcode") fsh.view = "menu";
-  if (fsh.view === "menu" && fs.photo) fsh.view = "describe";
-  const v = fsh.view, row = (icon, t, s, act, val) => '<button class="srow" type="button" data-act="' + act + '" data-v="' + val + '">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '</button>';
+  if (fsh.view === "menu" && fs.est && isNativeIOS) fsh.view = "estimate";
+  else if (fsh.view === "menu" && fs.photo) fsh.view = isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe";
+  const v = fsh.view, row = (icon, t, s, act, val) => '<button class="srow" type="button" data-act="' + act + '"' + (val ? ' data-v="' + val + '"' : '') + '>' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '</button>';
   const file = (icon, t, s, id, cap) => '<label class="srow fa-file">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '<input type="file" id="' + id + '" accept="image/*"' + (cap ? ' capture="environment"' : '') + ' aria-label="' + t + '"></label>';
+  const photoRow = (t, s) => isNativeIOS ? row("camera", t, s, "nativephoto", "") : file("camera", t, s, "food-photo", !!fsh.quick);
   const rec = recentFoods();
   const manual = '<div class="manual"><label class="nm">Food<input id="m-name" placeholder="Chicken burrito bowl"></label>' + ['cal:Calories', 'protein:Protein g', 'carbs:Carbs g', 'fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div><button class="btn primary block" type="button" data-act="fsave">Save food</button>';
   let body = '';
   // from Today's Add food (Dec 8, Matthew: "three options ... scan a bar code ... put the food in manually or just scan the food")
   if (v === "menu" && fsh.quick) body = '<div class="slist">' + file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) +
-    (ai ? file("camera", "Take a photo of your food", "Snap your plate and Mileset reads it", "food-photo", true) : "") + row("scale", "Enter it yourself", "Type the food, calories and macros", "fsv", "manual") + '</div>' +
+    (ai ? photoRow("Take a photo of your food", isNativeIOS ? "Camera or photo library, then review the estimate" : "Snap your plate and Mileset reads it") : "") + row("scale", "Enter it yourself", "Type the food, calories and macros", "fsv", "manual") + '</div>' +
+    foodFailHtml() +
     '<button class="linkbtn fa-more" type="button" data-act="fsmore">Describe it or pick a recent food</button>' + (ai ? '<p class="fine">Photo reads are estimates and can be off. Check the label when you can.</p>' : '');
-  else if (v === "menu") body = '<div class="slist">' + (ai ? file("camera", "Photo", "Snap your plate and Mileset reads it", "food-photo", false) + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
+  else if (v === "menu") body = '<div class="slist">' + (ai ? photoRow("Photo", isNativeIOS ? "Take a photo or choose from your library" : "Snap your plate and Mileset reads it") + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
     file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
+    foodFailHtml() +
     (ai ? '<p class="fine">Photo and text reads are estimates and can be off. Check the label when you can.</p>' : mode === "account" ? '<p class="fine">The AI coach is off in Settings, so photo and text reads are hidden.</p>' : mode === "sample" ? '<p class="fine">Create an account to log food with a photo. Sample entries aren\'t saved.</p>' : '');
+  else if (v === "aiconsent") body = '<div class="fform">' +
+    (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
+    '<div class="fa-consent"><b>Send meal photo to AI?</b><p>Mileset sends this meal photo (and any note you add) to our AI provider (Anthropic) to estimate calories and macros. Photos are used only for this estimate and are not used to train AI models.</p></div>' +
+    '<textarea id="food-text" maxlength="500" aria-label="Optional note about your meal" placeholder="Optional details, e.g. 2 tbsp olive oil, half portion">' + esc(fs.text) + '</textarea>' +
+    '<button class="btn primary block" type="button" data-act="faiconsent">Allow and estimate meal</button>' +
+    '<div class="fbtns"><button class="btn" type="button" data-act="nativephoto">Choose another photo</button><button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button></div></div>';
+  else if (v === "estimate" && fs.est){
+    const items = fs.est.items || [];
+    const tot = items.reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0});
+    body = '<div class="fform">' +
+      (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
+      (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') +
+      '<p class="fine" style="margin:0">Review or edit the AI estimate before saving to your diary.</p>' +
+      '<div class="fa-est">' + items.map((x, i) => '<div class="fa-item"><div class="fa-item-hd"><input id="est-name-' + i + '" maxlength="80" aria-label="Food name" value="' + esc(x.name) + '"><button class="fd-x" type="button" data-act="festdel" data-i="' + i + '" aria-label="Remove item">' + D_X + '</button></div>' +
+        '<div class="manual">' + [['cal','Calories'], ['protein','Protein g'], ['carbs','Carbs g'], ['fat','Fat g']].map(([k, l]) => '<label>' + l + '<input id="est-' + k + '-' + i + '" inputmode="numeric" value="' + n0(x[k]) + '"></label>').join("") + '</div></div>').join("") + '</div>' +
+      '<div class="fa-tot"><span>Estimated total</span><b>' + comma(tot.cal) + ' cal · P ' + tot.protein + ' · C ' + tot.carbs + ' · F ' + tot.fat + '</b></div>' +
+      '<button class="linkbtn" type="button" data-act="festadd">Add another item</button>' +
+      foodFailHtml() +
+      '<button class="btn primary block" type="button" data-act="festsave"' + (fs.saving ? ' disabled aria-busy="true"' : '') + '>' + (fs.saving ? 'Saving…' : 'Save to diary') + '</button>' +
+      '<div class="fbtns"><button class="btn" type="button" data-act="nativephoto">Retake photo</button><button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button></div></div>';
+  }
   else if (v === "describe") body = '<div class="fform"><textarea id="food-text" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
     (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
-    '<div class="fbtns"><label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label><button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : 'Add food') + '</button></div>' +
-    '<p class="err" role="alert">' + esc(fs.err) + '</p>' + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') + '</div>';
+    (fs.busy ? skBox("Estimating your meal", 2, true) : '') +
+    '<div class="fbtns">' + (isNativeIOS ? '<button class="cam" type="button" data-act="nativephoto">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span></button>'
+      : '<label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>') +
+    '<button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : isNativeIOS ? 'Estimate meal' : 'Add food') + '</button></div>' +
+    foodFailHtml() + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') + '</div>';
   else if (v === "barcode") body = '<div class="bcwrap">' + barcodeHtml() + '</div>';
   else if (v === "recent") body = '<div class="slist">' + rec.map((x, i) => '<button class="srow" type="button" data-act="frecent" data-i="' + i + '"><div><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span></button>').join("") + '</div>';
-  else body = '<div class="fform">' + manual + '<p class="err" role="alert">' + esc(fs.err) + '</p></div>';
+  else body = '<div class="fform">' + manual + foodFailHtml() + '</div>';
   el.innerHTML = '<div class="fa-hd">' + (v !== "menu" ? '<button class="iconbtn" type="button" data-act="fsv" data-v="menu" aria-label="Back to the add choices"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' : '') +
     '<h2 id="fa-h">Add food<small>' + esc(foodDayWord(fdate)) + '</small></h2><button class="iconbtn" type="button" data-act="close" aria-label="Close">' + D_X + '</button></div>' +
     '<label class="fa-meal"><span>Meal</span><select id="food-meal">' + MEALS.map(m => '<option value="' + m + '"' + (m === meal ? ' selected' : '') + '>' + MEAL_H[m].replace("Snacks", "Snack") + '</option>').join("") + '</select></label>' + body;
@@ -4909,13 +5095,16 @@ const app = $("#app"), bar = $("#tabbar");
 const ua = navigator.userAgent || "";
 const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Line\/|GSA\//.test(ua);
-const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const standalone = () => isNativeIOS || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let installEvt = null, guideOpen = false;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
-addEventListener("appinstalled", () => { installEvt = null; toast("Mileset is on your home screen."); render(); });
+if (!isNativeIOS){
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
+  addEventListener("appinstalled", () => { installEvt = null; toast("Mileset is on your home screen."); render(); });
+}
 const isPhone = isIOS || /Android/.test(ua);
-const showGetApp = () => !standalone() && (!!installEvt || isPhone);
+const showGetApp = () => !isNativeIOS && !standalone() && (!!installEvt || isPhone);
 function openInstall(){
+  if (isNativeIOS) return;
   const b = document.createElement("div"); b.className = "back";
   const steps = inApp
     ? '<p class="sub">This page is open inside another app. Tap the <b style="color:var(--ink)">•••</b> or compass button and choose <b style="color:var(--ink)">Open in Safari</b>' + (isIOS ? '' : ' (or Chrome)') + ', then tap <b style="color:var(--ink)">Get app</b> again.</p>'
@@ -6666,7 +6855,7 @@ async function submitAuth(){
    icon added before the Nov 21 move still runs at the old address, and a password typed there is saved under it, so its
    log-in and sign-up screens say so and point to the new address. */
 function oldIconNote(){
-  if (!isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
+  if (isNativeIOS || !isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
   return '<p class="oldicon"><b>This is the old Mileset icon.</b> Your phone would save your password under the old address. Open Mileset in Safari at app.milesetapp.com, log in there, then tap Share and Add to Home Screen for the new icon.<br><a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">Open app.milesetapp.com</a></p>';
 }
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
@@ -6683,7 +6872,7 @@ async function authFinish(j, up){
    Google's script, which loads only on the log-in and sign-up screens. A new account needs the 18+ / terms box ticked, as
    with email; a Google email with no account on the log-in screen moves to sign-up and asks for the box. */
 const GSI = {cid: undefined, js: null, init: false};
-function gsiCfg(){ if (GSI.cid !== undefined || !API) return; GSI.cid = null;
+function gsiCfg(){ if (isNativeIOS || GSI.cid !== undefined || !API) return; GSI.cid = null;
   api("GET", "/api/auth/google/config").then(j => { GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null; if (GSI.cid && authv) gsiRedraw(); }).catch(() => {}); }
 // Dec 8: the answer can land after the member started typing; redraw with the Google button but keep what's in the boxes and where the cursor is
 function gsiRedraw(){
@@ -7519,7 +7708,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "227";
+const APP_VERSION = "228";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7836,13 +8025,13 @@ function autoStep(step){
     '<p class="fine">Turn off Notify When Run if you don\'t want a banner each morning.</p>');
 }
 /* ---------- notifications (web push) ---------- */
-const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushOK = () => !isNativeIOS && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let pushState = {on: false, checked: false};
 async function checkPush(){ try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no worker")), 1500))]), sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === "granted", checked: true}; } catch(e){ pushState = {on: false, checked: true}; } }
 function notifHtml(){
   let h = '<div class="nset"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bell") + '<span class="lbl">Notifications</span></div>';
   if (!pushInfo.key) return h + '<p class="sub">Notifications are being set up.</p></div>';
-  if (!pushOK()) return h + '<p class="sub">' + (isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
+  if (!pushOK()) return h + '<p class="sub">' + (isNativeIOS ? 'Push notifications aren\'t enabled in this iOS app build yet. Use your calendar link below for workout alerts.' : isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
   if (Notification.permission === "denied") return h + '<p class="sub">Notifications are blocked for Mileset. Turn them on in your phone\'s Settings → Notifications, then come back.</p></div>';
   if (!pushState.on) return h + '<p class="sub">Morning check-in reminder, a summary after every workout, a Monday recap and a bedtime reminder.</p><button class="btn primary block" type="button" data-act="pushon">Turn on notifications</button></div>';
   const tg = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] ? ' checked' : '') + '><span>' + label + '</span></label>';
@@ -8025,7 +8214,7 @@ function addToCal(){
 }
 const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 function askNotif(first){
-  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
+  if (isNativeIOS || mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
   if (ios && !(first && isIOS && !standalone())) return;
   const denied = !ios && Notification.permission === "denied"; let last = 0; try { last = +localStorage.getItem("hy-nask") || 0; } catch(e){}
@@ -8260,7 +8449,7 @@ function onbAct(act, a){
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
       if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
       const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
-      api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
+      api("POST", ep).then(j => { openOAuth(j.url, id, () => { a.disabled = false; a.textContent = "Connect"; }); }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
     };
     Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
     return true;
@@ -8448,7 +8637,7 @@ function renderMore(){
    before Dec 5. "Got it" hides it for good. */
 const OLD_APP_HOST = "app.hybrdrunning.com";
 function redSplashTip(){
-  if (!isStandalone || mode !== "account" || !me) return '';
+  if (isNativeIOS || !isStandalone || mode !== "account" || !me) return '';
   const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
   if (!oldHost && !oldPic) return '';
   try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
@@ -8549,7 +8738,7 @@ function pmReport(k){
   if (mode !== "account" || pmRep[k] || cur === k || cur === "sent" || cur === "skip" || (k === "shown" && cur)) return;
   pmRep[k] = 1; api("PUT", "/api/settings", {pm: k}).then(j => { uset = j.settings || uset; }).catch(() => {});
 }
-function partnerUrl(){ return location.origin + location.pathname + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=ref-week1"; }
+function partnerUrl(){ return (isNativeIOS ? "https://app.milesetapp.com/" : location.origin + location.pathname) + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=ref-week1"; }
 /* Your invite link: the member's own link and how many joined through it (counts only, never names) */
 let inv = null, revOpen = false;
 function loadInvites(){
@@ -8571,7 +8760,7 @@ function rewardHtml(r){
    member's link has a known source by surface: invite-today (Today card), invite-more, invite-settings, invite-page (Your
    invite link > Share), invite-copy (the link shown and copied there), invite-crew (crew invite). ref-week1 stays on the
    partner ask. The API still files a bare ?ref= (older links) as src=invite. */
-function inviteUrl(tag){ return location.origin + location.pathname + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=" + (tag || "invite-copy"); }
+function inviteUrl(tag){ return (isNativeIOS ? "https://app.milesetapp.com/" : location.origin + location.pathname) + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=" + (tag || "invite-copy"); }
 function invitesHtml(){
   if (!inv || inv.stale){ if (!inv || !inv.busy){ inv = {busy: true, d: inv && inv.d}; api("GET", "/api/invites").then(j => { inv = {d: j}; if (scr === "invites") render(); }).catch(e => { inv = {err: e.message}; if (scr === "invites") render(); }); } }
   const d = inv && inv.d;
@@ -8877,13 +9066,13 @@ document.addEventListener("click", ev => {
       render(); }).catch(e => { gwBusy = false; render(); toast(e.message); });
     return;
   }
-  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { openOAuth(j.url, id, () => { a.disabled = false; }); }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "devdisc"){
     const id = a.dataset.dev, n = DEV_NAME[id] || "this device";
     if (!confirm("Disconnect " + n + "? Mileset stops getting your " + n + " data and deletes the " + n + " workouts and sleep it saved.")) return;
     api("POST", "/api/device/" + encodeURIComponent(id) + "/disconnect").then(() => { acts = acts.filter(x => x.source !== id); devices = devices.map(d => d.id === id ? {...d, connected: false} : d); refreshMe(); render(); toast(n + " disconnected."); }).catch(e => toast(e.message)); return;
   }
-  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { openOAuth(j.url, "garmin", () => { a.disabled = false; }); }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "gmdisc"){
     if (!confirm("Disconnect Garmin? Mileset stops getting your Garmin data and deletes the Garmin workouts and sleep it saved.")) return;
     api("POST", "/api/garmin/disconnect").then(() => { garmin.connected = false; acts = acts.filter(x => x.source !== "garmin"); refreshMe(); render(); toast("Garmin disconnected."); }).catch(e => toast(e.message)); return;
@@ -9115,7 +9304,22 @@ document.addEventListener("click", ev => {
   if (act === "fwsee"){ const d = a.dataset.date, wi = weekOf(d); wkSel = wi >= 0 ? wi : null; setTab("plan", true); setTimeout(() => { const el = document.getElementById("d-" + d); if (el) el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"}); }, 450); return; }
   if (act === "goday"){ if (performance.now() - wkNoClick < 400) return; const el = document.getElementById("d-" + a.dataset.date); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); return; }
   if (act === "fadd"){ captureFood(); foodAddNow(); return; }
-  if (act === "fnophoto"){ captureFood(); fs.photo = null; render(); return; }
+  if (act === "nativephoto"){ nativeFoodPhoto(a.dataset.src || "prompt"); return; }
+  if (act === "faiconsent"){ captureFood(); setFoodAiConsent(); if (fsh) fsh.view = "describe"; foodAnalyzeForReview(); return; }
+  if (act === "fretry"){ captureFood(); foodAnalyzeForReview(); return; }
+  if (act === "festdel"){ captureFood(); if (fs.est && fs.est.items){ fs.est.items.splice(+a.dataset.i, 1); if (!fs.est.items.length){ fs.est = null; if (fsh) fsh.view = "describe"; } } render(); return; }
+  if (act === "festadd"){ captureFood(); if (fs.est && fs.est.items && fs.est.items.length < 12){ fs.est.items.push({name: "", cal: 0, protein: 0, carbs: 0, fat: 0}); } render(); return; }
+  if (act === "festsave"){
+    captureFood();
+    const items = ((fs.est && fs.est.items) || []).map(x => ({name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    if (!items.length){ fs.err = "Give at least one item a name before saving."; fs.errKind = ""; render(); return; }
+    fs.saving = true; fs.err = ""; fs.errKind = ""; render();
+    const meal = fs.meal || mealNow();
+    addFood(meal, items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; render(); })
+      .catch(e => { fs.saving = false; fs.err = e.message || "Couldn't save that meal right now. Try again."; fs.errKind = ""; render(); });
+    return;
+  }
+  if (act === "fnophoto"){ captureFood(); fs.photo = null; fs.est = null; fs.err = ""; fs.errKind = ""; if (fsh && fsh.view === "aiconsent") fsh.view = "menu"; render(); return; }
   if (act === "fmanual"){ captureFood(); fs.manual = !fs.manual; render(); return; }
   if (act === "fsave"){
     captureFood();
@@ -9250,7 +9454,7 @@ document.addEventListener("click", ev => {
   if (act === "faddopen"){ openFoodAdd(); return; }
   if (act === "todayfood"){ fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); openFoodAdd(true); return; }   // the diary is underneath, so the new food shows there
   if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
-  if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; if (a.dataset.v === "manual") fs.manual = true; foodSheetRender(); return; }
+  if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; fs.errKind = ""; if (a.dataset.v === "manual") fs.manual = true; if (a.dataset.v === "menu"){ fs.est = null; if (fs.photo && !hasFoodAiConsent()) fs.photo = null; } foodSheetRender(); return; }
   if (act === "frecent"){ const x = recentFoods()[+a.dataset.i]; if (!x) return; addFood(fs.meal || mealNow(), [{name: x.name, cal: x.cal, protein: x.protein, carbs: x.carbs, fat: x.fat}]).then(() => render()).catch(e => toast(e.message)); return; }
   if (act === "gofood"){ foodFrom = true; go(a.dataset.scr); return; }
   if (act === "fday"){ captureFood(); fdate = addDays(fdate, +a.dataset.dir); if (fdate > TODAY) fdate = TODAY; fs.err = ""; fs.note = ""; render(); return; }
@@ -9380,6 +9584,7 @@ document.addEventListener("click", ev => {
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener("input", ev => {
+  if (ev.target.id && ev.target.id.startsWith("est-") && fs.est){ captureFood(); const tot = (fs.est.items || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0}); const tb = $(".fa-tot b"); if (tb) tb.textContent = comma(tot.cal) + " cal · P " + tot.protein + " · C " + tot.carbs + " · F " + tot.fat; return; }
   if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = uDn(+ev.target.value, 0); return; }
   if (ev.target.id === "chg-q" && chg){ chg.q = ev.target.value; const r = $("#chg-res"); if (r) r.innerHTML = chgList(); return; }
   if (!["s-goal", "s-pr", "s-easy", "a-wp"].includes(ev.target.id)) return;
@@ -9539,9 +9744,27 @@ if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; re
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
+if (isNativeIOS){
+  const App = capPlugin("App"), Browser = capPlugin("Browser");
+  if (App && typeof App.addListener === "function"){
+    App.addListener("appUrlOpen", ev => {
+      const raw = ev && ev.url; if (!raw) return;
+      try {
+        const u = new URL(raw), rm = (u.hash || "").match(/^#reset=([a-f0-9]{64})$/);
+        if (rm && API){ resetCode = rm[1]; token = null; loading = false; authv = {view: "reset", code: resetCode}; render(); return; }
+        if (u.searchParams.get("garmin") || u.searchParams.get("strava") || u.searchParams.get("device")){
+          if (Browser && typeof Browser.close === "function") Browser.close().catch(() => {});
+          refreshMe();
+          if (u.searchParams.get("garmin") === "connected") toast("Garmin linked. New workouts and sleep come in automatically after your watch syncs.");
+          if (u.searchParams.get("strava") === "connected") toast("Strava connected. Pulling in your recent workouts…");
+        }
+      } catch(e){}
+    });
+  }
+}
 })();
 </script>
 <script>setTimeout(() => document.documentElement.classList.add("mo-done"), 2600);</script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>if (!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform() && typeof window.Capacitor.getPlatform === "function" && window.Capacitor.getPlatform() === "ios") && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>
