@@ -57,7 +57,8 @@ export function pixelTag({id, host, method, status, contentType, own, embed, cou
    the app says the pixel was allowed for this visitor (not EU/UK/Swiss time zones, not Global Privacy Control, not an
    automated browser), never for a visitor in an EU/EEA/UK/Swiss country, and never for @example.com test accounts.
    Sent: the event name, time and ID, the page address trimmed to link tags, the browser's user agent (Meta requires it
-   for website events) and, if the visitor came from a Meta ad, the ad click ID (fbc). Never: email, name, phone, member
+   for website events), the pixel's random browser ID (fbp, the _fbp cookie; Dec 9) and, if the visitor came from a Meta ad,
+   the ad click ID (fbc). With neither, nothing is sent (Meta refuses it) and meta_capi_skip is logged. Never: email, name, phone, member
    ID, internet address. Off until the META_CAPI_TOKEN secret is set (Events Manager > dataset > Settings > Conversions
    API > Generate access token), and META_CAPI = "off" turns it off. Each send is logged as event kind meta_capi
    (codes only) for HQ's Meta Pixel card. Tested with a fake Meta in tests/meta_pixel.mjs. */
@@ -97,16 +98,22 @@ export function safeSourceUrl(url){
 }
 
 /** The one event for a confirmed sign-up, or null when the event ID isn't a random one. Pure. */
-export function capiSignupEvent({eid, ua, fbc, url, nowSec, src}){
+export function capiSignupEvent({eid, ua, fbc, fbp, url, nowSec, src}){
   if (!EID_RE.test(String(eid || ""))) return null;
   const user_data = {client_user_agent: String(ua || "").slice(0, 400) || "unknown"};
   if (/^fb\.1\.\d{10,14}\.[A-Za-z0-9_-]{8,500}$/.test(String(fbc || ""))) user_data.fbc = String(fbc);
+  // Dec 9 fix: the pixel's own random browser ID (the _fbp cookie, which the browser pixel already sends Meta). Meta refuses
+  // a website event whose only customer key is the user agent, so every sign-up without an ad click failed (6 of 6, Dec 7-9).
+  if (/^fb\.[0-9]\.\d{10,14}\.\d{1,25}$/.test(String(fbp || ""))) user_data.fbp = String(fbp);
   const ev = {event_name: "CompleteRegistration", event_time: Math.floor(+nowSec || Date.now() / 1000), event_id: String(eid),
     action_source: "website", event_source_url: safeSourceUrl(url), user_data};
   // the sign-up's link tag (?src=, as saved on the account) as a custom parameter, so Events Manager can split by channel
   if (/^[a-z0-9_-]{1,48}$/.test(String(src || ""))) ev.custom_data = {src: String(src)};
   return ev;
 }
+
+/** True when Meta can match the event to a browser: an ad click ID or the pixel's browser ID. Without one Meta refuses it. */
+export function capiMatchable(ev){ return !!(ev && ev.user_data && (ev.user_data.fbc || ev.user_data.fbp)); }
 
 /** POST it to Meta. Returns {ok, code}; never throws. ok only when Meta says it received the event. */
 export async function sendCapi(env, ev, fetchFn){

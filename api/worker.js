@@ -4,7 +4,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
-import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
+import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
@@ -152,7 +152,23 @@ async function afterSignup(env, ctx, id, name, email, b){
     ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
     if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
   }
-  return src;   // /api/signup sends it with the Meta Conversions API event (it stays inline there)
+  return src;   // sent with the Meta Conversions API event (metaSignup below)
+}
+
+/* Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no personal
+   data; only when the app says the pixel was allowed (b.px) and the visitor isn't in the EU/EEA/UK, never for @example.com
+   test accounts (api/meta_pixel.mjs). Dec 9 fix: Google sign-ups sent Meta nothing; both sign-up routes now call this. */
+function metaSignup(env, ctx, req, email, b, src){
+  if (!ctx || /@example\.com$/.test(email)) return;
+  const px = b.px && typeof b.px === "object" ? b.px : null;
+  // Dec 7 fix: a missing or malformed key no longer skips without a trace: one warning per Worker copy, never the key
+  if (px && !capiReady(env)) capiWarnOnce(env);
+  if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
+    const ev = capiSignupEvent({eid: px.eid, fbc: px.fbc, fbp: px.fbp, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000, src});
+    // Dec 9 fix: with no ad click ID and no browser ID Meta refuses the event, so it isn't sent (the browser copy still counts)
+    if (ev && !capiMatchable(ev)) ctx.waitUntil(logEvent(env, "meta_capi_skip", true, "no match key"));
+    else if (ev) ctx.waitUntil(sendCapi(env, ev).then(r => logEvent(env, "meta_capi", r.ok, r.code)));
+  }
 }
 /* A Google ID token (a JWT from Google Identity Services), checked the way Google's docs say: RS256 signature against
    Google's published keys, issuer accounts.google.com, audience = our client ID, not expired, and a verified email.
@@ -2322,17 +2338,7 @@ async function route(req, env, path, ctx){
     const id = rand(12), salt = rand(16), t = now();
     await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
     const src = await afterSignup(env, ctx, id, name, email, b);
-    if (ctx && !/@example\.com$/.test(email)){
-      // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
-      // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
-      const px = b.px && typeof b.px === "object" ? b.px : null;
-      // Dec 7 fix: a missing or malformed key no longer skips without a trace: one warning per Worker copy, never the key
-      if (px && !capiReady(env)) capiWarnOnce(env);
-      if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
-        const ev = capiSignupEvent({eid: px.eid, fbc: px.fbc, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000, src});
-        if (ev) ctx.waitUntil(sendCapi(env, ev).then(r => logEvent(env, "meta_capi", r.ok, r.code)));
-      }
-    }
+    metaSignup(env, ctx, req, email, b, src);
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }
   /* Dec 7 (Matthew: "can we also add signing in Apple and google?"; Apple skipped, it needs a paid developer account):
@@ -2351,7 +2357,7 @@ async function route(req, env, path, ctx){
     const email = newEmail(g.email), name = cleanText(b.name || g.given_name || "", 30), id = rand(12), salt = rand(16), t = now();
     // no password yet: a random one nobody knows, so email-and-password login stays closed until they set one
     await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t).run();
-    await afterSignup(env, ctx, id, name, email, b);
+    metaSignup(env, ctx, req, email, b, await afterSignup(env, ctx, id, name, email, b));
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
   }
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
