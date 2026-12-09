@@ -1401,6 +1401,10 @@ function heatPct(tf, df){
   for (let i = 1; i < HEAT.length; i++){ const [a, pa] = HEAT[i - 1], [b, pb] = HEAT[i]; if (x <= b) return pa + (pb - pa) * (x - a) / (b - a); }
   return HEAT[HEAT.length - 1][1];
 }
+/* wind and cold (Dec 8, Matthew: "add wind and cold too"). Wind on a loop costs more going out than it gives back: nothing under 6 mph, then
+   0.4% per mph over, up to 5%. Cold: nothing at 32°F and above, then 0.2% per degree below, up to 3%. Both are added to the heat slowdown. */
+function windPct(mph){ return mph == null || !(mph > 6) ? 0 : Math.min(.05, (mph - 6) * .004); }
+function coldPct(tf){ return tf == null || !(tf < 32) ? 0 : Math.min(.03, (32 - tf) * .002); }
 /* best 3-hour window to run, 5 am–8 pm, today or tomorrow (cooler, drier, less rain wins) */
 function bestWindow(hours, fromKey, lastDay){
   const H = hours.filter(x => x && x.t >= fromKey && x.t.slice(0, 10) <= lastDay && x.temp_f != null).sort((a, b) => a.t.localeCompare(b.t));
@@ -1436,12 +1440,12 @@ function keyPace(P, s, offs){
 }
 function workoutSecs(P, s, offs){
   if (!s || s.type !== "workout" || !(s.mi > 0)) return null;
-  const mid = k => (P[k][0] + P[k][1]) / 2, ez = mid("E");
+  const mid = k => (P[k][0] + P[k][1]) / 2, ez = mid("E") + ((offs || {}).E || 0);
   let t = 0, known = 0;
   for (const st of s.steps || []){
     if (!Array.isArray(st) || !(+st[1] > 0)) continue;
     const k = st[2], mi = +st[1];
-    const c = !k || P[k] == null ? ez : Array.isArray(P[k]) ? mid(k) : P[k] + ((offs || {})[k] || 0) + (st[3] || 0);
+    const c = !k || P[k] == null ? ez : Array.isArray(P[k]) ? mid(k) + ((offs || {})[k] || 0) : P[k] + ((offs || {})[k] || 0) + (st[3] || 0);
     t += mi * c; known += mi;
   }
   if (!known) return null;
@@ -2134,5 +2138,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace};
+root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct};
 })(typeof globalThis !== "undefined" ? globalThis : self);

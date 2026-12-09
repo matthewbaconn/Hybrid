@@ -79,7 +79,7 @@ first workout (below).
 - Drills for your sport (Dec 7): an Other member's typed sport maps to a family (field, court, ice hockey, combat, climbing, functional fitness, yoga/Pilates, dance, snow and skating, paddling, golf, hiking, or general; `HP.sportFamily` in plan.js). Sport days get a warm-up, "Your <sport> practice or game" and optional 10-15 min solo drills by phase; one sport session a week (when there are 2+) becomes a support session in the same slot and minutes (speed & agility, rounds, climber's strength, legs & balance...); lift days swap one or two exercises toward the sport (Nordic curls and Copenhagen planks for field sports, calves and face pulls for court, push work for climbers). Beginners get no sprints or deep jumps. Coach bar chip "What should I work on for <sport>?". tests/sport_drills.mjs.
 - Readiness adaptation: amber trims the session, red means easy or rest.
 - Rough night: easier options as buttons.
-- Heat: outdoor paces slowed for temperature and dew point.
+- Heat, wind and cold: today's outdoor paces (workouts, easy and long runs) slow for temperature and dew point (heat), wind over 6 mph (0.4% per mph, up to 5%) and cold under 32°F (0.2% per degree, up to 3%), with a note on the card; treadmill runs and other days unchanged.
 - Shorter base for seasoned runners (Dec 8): a race time plus 20+ mi a week means 15% of the build in base weeks (at least one) instead of 40%, so real workouts start sooner. Weeks from Dec 14 on; mileage unchanged (tests/short_base.mjs).
 - Pace feedback: paces adjust from how recent workouts went; an extra rep when they came in fast.
 - Paces that follow your runs (Dec 2): every Monday the fitness behind all paces is re-scored from logged and synced runs (workouts vs target and effort, easy runs pace x heart rate or typed effort), max 1.5% faster / 2% slower a week and 8% overall; a race or time trial resets it right away; treadmill, trail, hilly, walk and glitch runs left out; Today card and Training paces note when they move; switch on Training paces. Dec 8: runs with no heart rate count too (4+ mi runs that keep coming in quicker than the easy range), base-week sessions count by feel, and paces from a mileage guess may come down 15% (tests/pace_evidence.mjs).
@@ -165,7 +165,8 @@ first workout (below).
 ## 11. Settings, help and the app itself
 - Account and profile: body and goals, email, password, delete account.
 - Coaching and training: race, training days and lifting; pause; heart-rate zones; running preferences; AI switch.
-- Devices and apps; Notifications; Help, Report a problem, FAQ, How Mileset works.
+- Devices and apps (Dec 8, 2026 redesign): grouped lists like the rest of Settings. Linked first (status and last sync), then Connect a watch or app (the whole row is the button; Join waitlist when Strava is full), then Works through Strava and Works through Apple Health as compact rows, then Workouts on your watch and Sleep and recovery from, and Disconnect rows at the bottom. Light and Dark.
+- Notifications; Help, Report a problem, FAQ, How Mileset works.
 - What's new with "Show me" links.
 - Tab bar (Dec 8): frosted glass in Dark and Light, a red highlight that slides to the tab you tap, the Mileset mark on Today.
 - Appearance: Dark (default), Light or System (follows the phone), in Settings > Appearance; saved on the device, applied before the first paint so it never flashes.
@@ -196,7 +197,7 @@ What gets in the way, from the code:
 1. **Landing on a rest day.** The plan starts on Monday of this week, so a new member can open Today on a rest day with nothing to do but "See it in your plan". The Day-1 reminder sheet only shows when today has a session.
 2. **Body stats are required for every goal.** Height, age and weight must be typed before the account, even for a 5K runner; it's the only step with several required fields.
 3. **iPhone members leave Day 1 with no reminder.** Notifications on iPhone need Add to Home Screen first, so most iPhone visitors get no reminder at all; the server's one "first workout" push or email is the only nudge, and a failed push is never retried.
-4. **Today is crowded on day 1** (pause, invite and fuel cards before any training).
+4. ~~**Today is crowded on day 1** (pause, invite and fuel cards before any training).~~ Fixed Dec 7 (claude/day-one-today): until the first logged workout, Today shows only the workout (or Your first workout with Do it today on a rest day), a not-checked-off day, the AI-consent ask, the header's Add food button (Dec 9) and the coach bar; the rest comes back after the first workout.
 5. ~~**Lift-only logs don't count.** Logging weights without tapping I did it still reads as "never trained".~~ Fixed Dec 7 (claude/fix-lift-counts): saving a lift session's weights checks it off, and the app and HQ funnel count logged lift sets as training.
 6. ~~**The phone-run path needs an extra Save** at the end and misses the first-workout toast.~~ Fixed Dec 2 (claude/fix-phone-run-logs-itself): a finished phone session logs and checks off by itself.
 7. **Race search is hidden before sign-up**, so a visitor who skips the date gets a plan for a made-up race 12 weeks out.

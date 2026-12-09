@@ -59,6 +59,8 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-y:none}
+/* Touch screens (Dec 8, Matthew: "why is there a scroll bar on the right side on my phone"): no scrollbar track on a phone or tablet, the page and its inner lists still scroll by touch. Mouse and keyboard users keep theirs. */
+@media (hover:none) and (pointer:coarse){html,*{scrollbar-width:none}html::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}}
 body{touch-action:pan-x pan-y pinch-zoom}
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 html,body{overflow-x:clip;max-width:100%}
@@ -2248,6 +2250,23 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 #onbpill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:640px){#onb .onb-vp,#onb .onb-top{width:100%;max-width:460px;margin-inline:auto}}
 @media (prefers-reduced-motion:reduce){#onb,#onb *{animation:none!important;transition:none!important}}
+/* Devices and apps (Dec 8 redesign): grouped lists like the rest of Settings. A row is the app's tile, its name and one line, and either its
+   status or the compact Connect button (.abtn). Mini rows for the watches that come in through Strava or Apple Health. */
+.apps{display:grid;gap:24px}.apps .sgroup{gap:8px}
+.arow.icard{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:64px;border:0;border-radius:0;background:none;box-shadow:none;grid-template-columns:none;color:var(--ink);text-align:left;width:100%}
+.arow + .arow:before{left:66px}
+.arow > div{flex:1;min-width:0}.arow > div > span{margin-top:1px;color:var(--d-t2)}.arow > div > span b{display:inline;font-size:inherit;line-height:inherit;font-weight:600;letter-spacing:0;color:var(--ink)}
+.arow .atile{flex:none}.slist .arow .atile .ic{color:inherit}.arow .cws{margin-top:7px}
+.astat{flex:none;display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:13px;font-weight:600;color:var(--d-t2);white-space:nowrap}
+.astat.on{color:var(--ink)}.astat.on:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good)}
+.astat.soon{color:var(--warn)}.astat.wait{color:var(--ink);font-variant-numeric:tabular-nums}
+.arow > .rchev{flex:none;margin-left:-6px;color:var(--d-t2)}
+.arow .abtn{flex:none;min-height:34px;padding:0 15px}
+.arow.amini{min-height:52px;padding:9px 16px;gap:12px}.arow.amini + .arow.amini:before{left:56px}
+.amini .atile{width:28px;height:28px;border-radius:7px}.amini .atile .ic{width:16px;height:16px}.amini b{font-size:15px;line-height:20px}.amini > div > span{font-size:12.5px;line-height:16px}
+.apnote{margin:-12px 4px 0;padding:0;background:none;font-size:13px;line-height:1.45;color:var(--d-t2)}
+.apps + .card,.apps ~ .card{margin-top:0}
+@media (min-width:720px){.arow.icard{padding:14px 20px}.arow + .arow:before{left:70px}}
 </style>
 <script>/* Light look (Matthew, Dec 5: "fix ... light mode"). The app is drawn dark; light is worked out from it here, once, before the first
    paint: every colour in the app's own styles gets a light twin under html[data-theme="light"], so a screen added later is light too
@@ -2728,7 +2747,7 @@ function loadAccount(j){
   (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x)); foodReady = true;
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
-  acts = j.activities || []; strava = j.strava || strava; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
+  acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
@@ -2749,7 +2768,14 @@ let acts = S.acts || [];                    // [{id, source, date, type, name, m
 let stravaWait = null;   // Dec 6: {position, open} while this member is on the Strava waitlist
 const stvWaiting = () => !!(stravaWait && !stravaWait.open);
 const stvWaitLine = () => '<b>On the Strava waitlist · #' + stravaWait.position + '</b> Strava is full right now. You\'re in line automatically: we\'ll notify you when a spot opens, and one tap connects you.';
-const stvOpenLine = () => stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
+const stvOpenLine = () => stvFull() ? '<b>Strava is full right now.</b> Strava lets Mileset connect 10 athletes. Join the waitlist and we\'ll notify you when a spot opens. ' : stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
+/* Strava full (Dec 8, Matthew: "Is the waiting list showing for people that can't connect Strava?"): when all spots are taken
+   the button joins the waitlist in one tap, instead of sending the member through Strava's sign-in to find out. */
+const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
+const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
+function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
+  if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
+  location.href = j.url; }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
@@ -2976,7 +3002,7 @@ function workoutCard(){
       '<p class="err" role="alert">' + esc(aw.err) + '</p><div class="fbtns"><button class="btn" type="button" data-act="atoggle">Cancel</button><button class="btn primary" type="button" data-act="asave"' + (aw.busy ? ' disabled' : '') + '>Save workout</button></div></div>';
   } else h += '<button class="btn block" type="button" data-act="atoggle">' + ic("plus") + 'Log a workout</button>';
   if (mode === "account" && strava.available && !strava.connected)
-    h += stvWaiting() ? '<div class="stv"><p class="sub">' + stvWaitLine() + '</p></div>' : '<div class="stv"><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">' + stvOpenLine() + 'Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
+    h += stvWaiting() ? '<div class="stv"><p class="sub">' + stvWaitLine() + '</p></div>' : '<div class="stv">' + stvBtn() + '<p class="sub">' + stvOpenLine() + 'Runs, rides and lifts come in automatically. Garmin, COROS or Apple Watch? Turn on their upload to Strava and they come through too.</p></div>';
   else if (strava.connected) h += '<button class="linkbtn" type="button" data-act="stsync">Sync Strava now</button>';
   else if (mode !== "account") h += '<p class="fnote">' + (mode === "sample" ? 'Create an account to connect Strava.' : 'Log workouts by hand here.') + '</p>';
   return h + '</section>';
@@ -3104,7 +3130,7 @@ function renderActivities(){
     other: main === "run" ? "Rides, swims, walks and other sports show up here." : main ? "Runs, walks and other sports show up here." : "Walks, rides, runs, classes and your other sports show up here."};
   if (!list.length) h += '<section class="card"><p class="sub">' + (all.length ? EMPTY[actFilter] || 'Nothing here for this filter.' :
     mode === "account" && strava.available && !strava.connected && stvWaiting() ? stvWaitLine() + '</p><p class="sub">You can also log workouts by hand on the Today tab.' :
-    mode === "account" && strava.available && !strava.connected ? stvOpenLine() + 'Connect Strava and your ' + ({run: 'runs', bike: 'rides'}[main] || 'workouts') + ' show up here' + (main === "run" || main === "bike" ? ' with a map of your route' : '') + '. Garmin, COROS and Apple Watch work through Strava too.</p><button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button><p class="sub">You can also log workouts by hand on the Today tab.' :
+    mode === "account" && strava.available && !strava.connected ? stvOpenLine() + 'Connect Strava and your ' + ({run: 'runs', bike: 'rides'}[main] || 'workouts') + ' show up here' + (main === "run" || main === "bike" ? ' with a map of your route' : '') + '. Garmin, COROS and Apple Watch work through Strava too.</p>' + stvBtn() + '<p class="sub">You can also log workouts by hand on the Today tab.' :
     'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
   else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
       h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? uD(rm, 2) : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
@@ -3153,7 +3179,7 @@ function actDetail(a){
   if (a.descr) h += '<p class="adescr">' + esc(a.descr) + '</p>';
   const meta = [a.tag && (TAGS.find(t => t[0] === a.tag) || [])[1], a.gear_id && (gear.find(g => g.id === a.gear_id) || {}).name, a.rpe && 'Felt ' + a.rpe + '/10'].filter(Boolean);
   if (meta.length) h += '<div class="achips adet-chips">' + meta.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>';
-  if (a.note) h += '<p class="anote"><b>Private note</b>' + esc(a.note) + '</p>';
+  if (a.note) h += '<p class="apnote"><b>Private note</b>' + esc(a.note) + '</p>';
   const shareOk = a.mi > 0 || (pts && pts.length > 1);
   if (shareOk || canEdit(a)) h += '<div class="adet-b">' + (canEdit(a) ? '<button class="btn shbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') + (shareOk ? '<button class="btn shbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share image</button>' : '') + '</div>';
   h += '<section class="card astats" style="--tone:var(--' + tone + ')"><div class="agrid">' + actStats(a, true).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + gapNote(a) + (rv ? reviewHtml(rv, a) : '') + summaryHtml(a) + '</section>';
@@ -3656,7 +3682,7 @@ function waitForReview(id){
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
 async function refreshMe(){
-  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = j.strava || strava; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
+  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
     if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender();
     if (onb && onb.i === 0) onbRefresh(); } catch(e){}
@@ -3666,7 +3692,7 @@ async function stravaSync(quiet){
   syncing = true;
   try {
     const j = await api("POST", "/api/strava/sync"), me2 = await api("GET", "/api/me");
-    const before = JSON.stringify([acts, reviews]); acts = me2.activities || []; if (obMine().length) obApply(); strava = me2.strava || strava; stravaWait = me2.strava_wait || null; reviews = me2.reviews || reviews; notes = me2.notes || notes;
+    const before = JSON.stringify([acts, reviews]); acts = me2.activities || []; if (obMine().length) obApply(); strava = {...(me2.strava || strava), full: !!me2.strava_full}; stravaWait = me2.strava_wait || null; reviews = me2.reviews || reviews; notes = me2.notes || notes;
     if (JSON.stringify([acts, reviews]) !== before || !quiet) safeRender();
     if (j.fresh) setTimeout(actPop, 400);   // a workout that just synced gets its after-workout sheet
     if (j.fresh && coachOn) waitForReview(null);
@@ -3708,7 +3734,7 @@ function stravaReturn(){
   if (msg) setTimeout(() => toast(msg, null, q === "limit" ? 9000 : 0), 300);
   // the "a spot just opened" notification: the tap on it starts the Strava sign-in (Strava still asks the member to approve)
   if (q === "spot"){
-    if (stravaWait && stravaWait.open && !strava.connected) setTimeout(() => { api("POST", "/api/strava/start").then(j => { location.href = j.url; }).catch(e => toast(e.message)); }, 300);
+    if (stravaWait && stravaWait.open && !strava.connected) setTimeout(() => stvStart(), 300);
     else if (stravaWait) setTimeout(() => toast("That spot was taken. You're still on the Strava waitlist (#" + stravaWait.position + ") and we'll notify you when the next one opens."), 300);
   }
   if (q === "connected") setTimeout(() => autoSync(), 300);
@@ -4103,12 +4129,12 @@ async function loadWeather(force){
   if (!force){ try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && Date.now() - c.at < 45 * 60e3){ wx = c.data; wxState = "ok"; safeRender(); return; }   /* a saved forecast still has to be drawn: Today used to stay on "Loading…" */ } catch(e){} }
   wxState = "loading";
   try {
-    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + L.lat + "&longitude=" + L.lon + "&hourly=temperature_2m,apparent_temperature,dew_point_2m,precipitation_probability,weather_code&current=temperature_2m,apparent_temperature,dew_point_2m,weather_code&daily=temperature_2m_min,temperature_2m_max&temperature_unit=fahrenheit&timezone=auto&forecast_days=3";
+    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + L.lat + "&longitude=" + L.lon + "&hourly=temperature_2m,apparent_temperature,dew_point_2m,precipitation_probability,weather_code,wind_speed_10m&wind_speed_unit=mph&current=temperature_2m,apparent_temperature,dew_point_2m,weather_code&daily=temperature_2m_min,temperature_2m_max&temperature_unit=fahrenheit&timezone=auto&forecast_days=3";
     const r = await fetch(u); if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json(), h = j.hourly;
     wx = {place: L.place, now: {temp_f: Math.round(j.current.temperature_2m), feels_f: Math.round(j.current.apparent_temperature), dew_f: Math.round(j.current.dew_point_2m), cond: WMO[j.current.weather_code] || "—"},
       today: {lo_f: Math.round(j.daily.temperature_2m_min[0]), hi_f: Math.round(j.daily.temperature_2m_max[0])},
-      hours: h.time.map((t, i) => ({t: t.slice(0, 13) + ":00", temp_f: h.temperature_2m[i], feels_f: h.apparent_temperature[i], dew_f: h.dew_point_2m[i], precip_pct: h.precipitation_probability[i], cond: WMO[h.weather_code[i]] || ""}))};
+      hours: h.time.map((t, i) => ({t: t.slice(0, 13) + ":00", temp_f: h.temperature_2m[i], feels_f: h.apparent_temperature[i], dew_f: h.dew_point_2m[i], precip_pct: h.precipitation_probability[i], wind_mph: h.wind_speed_10m ? h.wind_speed_10m[i] : null, cond: WMO[h.weather_code[i]] || ""}))};
     wx.now.precip_pct = (wx.hours.find(x => x.t.slice(0, 13) === new Date().toISOString().slice(0, 13)) || wx.hours[0] || {}).precip_pct;
     try { localStorage.setItem(key, JSON.stringify({at: Date.now(), data: wx})); } catch(e){}
     wxState = "ok"; wxErr = "";
@@ -4121,8 +4147,11 @@ function heatToday(){
   const hrs = wx.hours.filter(x => x.t >= key && x.t < TODAY + "T" + String(Math.min(23, +rt.slice(0, 2) + 2)).padStart(2, "0") + ":00");
   if (!hrs.length) return null;
   const worst = hrs.reduce((a, b) => (b.temp_f + b.dew_f > a.temp_f + a.dew_f ? b : a));
-  return {pct: HP.heatPct(worst.temp_f, worst.dew_f), temp: Math.round(worst.temp_f), dew: Math.round(worst.dew_f), hour: +worst.t.slice(11, 13)};
+  const heat = HP.heatPct(worst.temp_f, worst.dew_f), windy = Math.max(...hrs.map(x => x.wind_mph || 0)), chill = Math.min(...hrs.map(x => x.temp_f)), wind = HP.windPct(windy), cold = HP.coldPct(chill);
+  return {pct: heat + wind + cold, heat, wind, cold, mph: Math.round(windy), low: Math.round(chill), temp: Math.round(worst.temp_f), dew: Math.round(worst.dew_f), hour: +worst.t.slice(11, 13)};
 }
+/* why today's paces moved, in words: "heat (88°F, dew 74°), wind 15 mph" */
+function weatherWhy(h){ const r = []; if (h.heat >= .005) r.push("heat (" + uT(h.temp) + ", dew " + uTn(h.dew) + "°)"); if (h.wind >= .005) r.push("wind " + h.mph + " mph"); if (h.cold >= .005) r.push("cold (" + uT(h.low) + ")"); return r.join(", ") || "the weather"; }
 const hr12 = h => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
 function setWxLoc(lat, lon, place){
   const L = {lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, place};
@@ -4146,7 +4175,7 @@ function weatherCard(){
     '<div class="wx-bits"><span>Feels ' + uTn(n.feels_f) + '°</span><span>Dew ' + uTn(n.dew_f) + '°</span>' + (n.precip_pct != null ? '<span>Rain ' + n.precip_pct + '%</span>' : '') + '<span>H ' + uTn(wx.today.hi_f) + '° L ' + uTn(wx.today.lo_f) + '°</span></div>';
   if (b) h += '<div class="wx-best"><b>Best time to ' + runWord() + '</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? uTn(b.lo) + '°' : uTn(b.lo) + '–' + uTn(b.hi) + '°') + '</span></div>';
   h += '<label class="tm" style="margin:0">I usually ' + runWord() + ' at<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label>';
-  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point, so today\'s outdoor workout paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
+  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point' + (ht.wind >= .005 ? ' and ' + ht.mph + ' mph wind' : '') + (ht.cold >= .005 ? ' (down to ' + uT(ht.low) + ')' : '') + ', so today\'s outdoor run paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
   return h + '</section>';
 }
 /* placeholder lines while something loads; the label is read out to screen readers */
@@ -4945,7 +4974,7 @@ function headSpeed(s, offs, P){
 function stepHtml(st, offs, tm, P){
   P = P || plan.P;
   const [text, , k, plus] = st, off = (offs && offs[k]) || 0;
-  const pc0 = k ? (k === "E" || k === "L" ? pace(P, k) : uPn(P[k] + off + (plus || 0))) + uPU() : '';
+  const pc0 = k ? (k === "E" || k === "L" ? (off ? uPn(P[k][0] + off) + "–" + uPn(P[k][1] + off) : pace(P, k)) : uPn(P[k] + off + (plus || 0))) + uPU() : '';
   if (tm && k && P[k] != null){
     const tg = HP.targetOf(plan.profile), hr = tg === "hr" ? HP.hrFor(k, zonesNow(), plan.profile.goal) : null;
     return '<li><span>' + escU(text) + ' <b class="pc">' + tmOf(k, off, plus, P) + ' ' + uSU() + '</b><i class="talk">1% incline · ' + (hr ? 'Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm · ' : '') + 'about ' + pc0 + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i></span></li>';
@@ -4962,13 +4991,16 @@ function stepHtml(st, offs, tm, P){
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
 // Dec 8: today's heat adjustment on top of the plan offsets, the same one the opened workout card applies
-function heatOffs(s, date, offs, P){ P = P || plan.P; const heat = date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0; if (!hp) return offs; const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (P[k] && !Array.isArray(P[k])) o[k] = (o[k] || 0) + P[k] * hp; return o; }
+/* Dec 8, Matthew: "pace adjusting based off of the weather, like Runna and Endorphin". Today's outdoor runs slow with temperature + dew point:
+   quality paces by their own seconds, easy and long ranges (offs.E, offs.L) by the easy pace. Treadmill and other days are untouched. */
+function heatFor(s, date){ if (date !== TODAY || !s || !["workout", "easy", "long"].includes(s.type) || s.venue === "treadmill") return null; const h = heatToday(); return h && h.pct >= .01 ? h : null; }
+function heatOffs(s, date, offs, P){ P = P || plan.P; const heat = heatFor(s, date); if (!heat) return offs; const hp = heat.pct, o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (P[k] && !Array.isArray(P[k])) o[k] = (o[k] || 0) + P[k] * hp; for (const k of ["E", "L"]) if (Array.isArray(P[k])) o[k] = (o[k] || 0) + (P[k][0] + P[k][1]) / 2 * hp; return o; }
 // Headline pace (Dec 7): from the workout's main step, its extra s/mi included, as the steps and Garmin have it. A progression
 // run (easy, then a steady finish) shows easy → finish, not the finish pace as if the whole run were at it.
 function headPace(s, offs, P){
   P = P || plan.P;
   if (s.type === "race") return uPn(P.G);
-  if (s.k === "E" || s.k === "L") return uPn(P[s.k][0]) + '–' + uPn(P[s.k][1]);
+  if (s.k === "E" || s.k === "L"){ const w = (offs && offs[s.k]) || 0; return uPn(P[s.k][0] + w) + '–' + uPn(P[s.k][1] + w); }
   const k = P[s.k] != null ? s.k : "T", sts = s.steps || [], st = sts.find(x => x && x[2] === k), plus = (st && st[3]) || 0;
   const fin = uPn(P[k] + ((offs && offs[k]) || 0) + plus);
   return plus && sts.length === 2 && sts[0][2] === "E" && st === sts[1] ? uPn(P.E[0]) + ' → ' + fin : fin;
@@ -4978,8 +5010,8 @@ function estTime(s, offs, P){
   P = P || plan.P;   // your own training paces from the day you set them (#410)
   const ws = HP.workoutSecs(P, s, offs);   // Dec 8: a workout's time adds up its own steps
   if (ws) return ws;
-  const k = s.k && P[s.k] != null ? (Array.isArray(P[s.k]) ? (P[s.k][0] + P[s.k][1]) / 2 : P[s.k]) : P.E[0];
-  const avg = s.type === "workout" ? (P.E[0] + k) / 2 : k;
+  const k = s.k && P[s.k] != null ? (Array.isArray(P[s.k]) ? (P[s.k][0] + P[s.k][1]) / 2 + ((offs && offs[s.k]) || 0) : P[s.k]) : P.E[0];
+  const avg = s.type === "workout" ? (P.E[0] + ((offs && offs.E) || 0) + k) / 2 : k;
   return s.mi * avg;
 }
 function venueHtml(s, key){
@@ -5009,8 +5041,7 @@ function sessHtml(s, key, big){
   const F = fb(), future = !match && date >= TODAY, note = future ? F.notes[key] : null;
   let offs = future ? F.offs : (F.assess[key] || {}).offsBefore;
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
-  const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
-  if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (P[k] && !Array.isArray(P[k])) o[k] = (o[k] || 0) + P[k] * hp; offs = o; }
+  const heat = future ? heatFor(s, date) : null, hp = heat ? heat.pct : 0; if (future) offs = heatOffs(s, date, offs, P);
   const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs, P);
   const ven = big && ["easy", "long", "workout"].includes(s.type) && !isDone, tm = s.venue === "treadmill" && s.type !== "lift";
   const play = big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !ownSess(s);
@@ -5024,7 +5055,7 @@ function sessHtml(s, key, big){
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
     '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
-    (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for heat (' + uT(heat.temp) + ', dew ' + uTn(heat.dew) + '° around ' + hr12(heat.hour) + ').' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' : '') +
+    (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for ' + weatherWhy(heat) + ' around ' + hr12(heat.hour) + '.' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' : '') +
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling and hydration plan</button>' : '') : '') +
@@ -5324,7 +5355,12 @@ function renderToday(){
   // quick tiles: today's rings (opens a sheet) and add food (three choices, then the food diary)
   const linked = watchLinked(), rt = ringsTile();   // the rings tile (readiness, sleep, fuel); tap opens Today's rings
   const st = '<button class="dqt dscan" type="button" data-act="todayfood" aria-label="Add food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Add food</span></button>';
-  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div><div class="dquick">' + rt + st + '</div></section>';
+  /* Day one (Dec 7, feature audit gap 4: "Today is crowded on day 1"): until a member's first logged workout, Today shows
+     only that workout (or, on a rest day, Your first workout with Do it today), a not-checked-off day to tap I did it on,
+     the AI-consent ask, the one quick question, the header's Add food button and the coach bar. Weather, readiness, fuel, weight, the week, the plan rows, invites and the extra
+     questions come back after the first workout. Nothing is removed: Settings, More and every screen stay the same. */
+  const d1o = mode !== "sample" && !trainedYet();
+  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + '<div class="dquick">' + (d1o ? '' : rt) + st + '</div>' + '</section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
   if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
@@ -5368,6 +5404,11 @@ function renderToday(){
   // order: the asks that need an answer first (AI consent, reconnect), the session, weather, readiness; then food, the week, the plan, tomorrow and the one quick question last
   // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
   const wide = matchMedia("(min-width:1024px)").matches;
+  // the one quick question stays (how did you hear, else the day-7 "what's kept you from starting?", which only asks members who haven't trained)
+  // Dec 8: a day-one member who did something else (a class, a ride) can still log it; the This week tile that opens the
+  // workout log waits for the first workout, so without this row there was no way to log one (the phone smoke test caught it)
+  const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
+  if (d1o) return col(head, S(aiCard()) + hero + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
   const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
@@ -6748,7 +6789,7 @@ function countUp(){   /* big numbers count up once, on the first Today render af
 let PL = null;
 /* Dec 8: each step's pace is the one its card line shows (plan offsets, heat and the step's own seconds), not plain plan pace */
 let plOffs = null;
-function plPace(k, plus){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 : v + ((plOffs || {})[k] || 0) + (plus || 0); }
+function plPace(k, plus){ const P = plan.P, v = P[k || "E"] != null ? P[k || "E"] : P.E; return Array.isArray(v) ? (v[0] + v[1]) / 2 + ((plOffs || {})[k || "E"] || 0) : v + ((plOffs || {})[k] || 0) + (plus || 0); }
 function playerSteps(s, offs){
   plOffs = offs || null;
   const out = [], push = (label, sec, k, kind, c) => out.push({label, sec: sec ? Math.max(5, Math.round(sec)) : null, k, kind: kind || "work", c: k ? (c != null ? c : plPace(k)) : null});
@@ -7269,9 +7310,13 @@ function settingsScreen(k){
   if (k === "set-password") return acctForm("password");
   if (k === "set-account") return '<section class="card" style="--tone:var(--crit)"><div class="card-h"><span class="lbl">Delete account</span></div><p class="sub">Removes your plan, food, workouts and everything else for good. This can\'t be undone.</p><button class="btn block" type="button" data-act="delacct" style="color:var(--crit)">Delete my account</button></section>';
   if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>' + (plan ? calCardHtml() : '');
-  if (k === "set-watch") return watchWorkoutsHtml() + healthHtml() + sleepSrcHtml() + (garmin.connected ? '<button class="btn block" type="button" data-act="gmdisc">Disconnect Garmin</button>' : '') +
-    (strava.connected ? '<button class="btn block" type="button" data-act="stdisc">Disconnect Strava' + (strava.name ? ' (' + esc(strava.name) + ')' : '') + '</button>' : '') +
-    devices.filter(d => d.connected).map(d => '<button class="btn block" type="button" data-act="devdisc" data-dev="' + esc(d.id) + '">Disconnect ' + esc(d.name) + '</button>').join('');
+  if (k === "set-watch"){   // Dec 8 redesign: apps first, then what Garmin does on your watch and where sleep comes from, Disconnect last
+    const dis = (garmin.connected ? row("", "Disconnect Garmin", "", "watch", "gmdisc", "danger") : '') +
+      (strava.connected ? row("", "Disconnect Strava", strava.name ? esc(strava.name) : "", "run", "stdisc", "danger") : '') +
+      devices.filter(d => d.connected).map(d => row("", "Disconnect " + esc(d.name), "", "watch", "devdisc", "danger").replace('data-act="devdisc"', 'data-act="devdisc" data-dev="' + esc(d.id) + '"')).join('') +
+      (healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
+    return healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
+  }
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
   if (k === "set-report") return reportForm();
   if (k === "set-reports") return '<section class="card">' + reportsHtml() + '</section>';
@@ -7469,7 +7514,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "223";
+const APP_VERSION = "225";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7585,40 +7630,62 @@ function worksWith(){
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
 function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt brt-' + x.id + (BRAND_LOGOS_LIGHT[x.id] ? ' brt-d' : '') + '" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36">' + (BRAND_LOGOS_LIGHT[x.id] ? '<img class="brt brt-' + x.id + ' brt-l" src="' + BRAND_LOGOS_LIGHT[x.id] + '" alt="" width="36" height="36">' : '') + '</span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
+/* Devices and apps (Dec 8 redesign, Matthew: "redesign the look of that devices and apps section so it matches the rest of the app aesthetically,
+   and easy to navigate, make it work for light and dark mode"). Same grouped lists as the other Settings screens: what's linked first, then
+   what you can add (each with the app's one compact Connect button, .abtn, as Strava's brand guideline and the other screens use), then the watches that come in through Strava or Apple Health, then Disconnect at the bottom.
+   Rows keep the .icard class and the .apps wrapper the tests look for; the light twins come from the app's own light pass. */
 function healthHtml(){
-  const pill = (t, cls) => '<em class="pill2 ' + (cls || '') + '">' + t + '</em>';
   const A = id => APPS.find(x => x.id === id);
-  const card = (x, sub, right, extra, act) => '<div class="icard"' + (act ? ' data-act="' + act + '" role="button" tabindex="0"' : '') + '><div class="icard-r">' + appTile(x) + '<div><b>' + esc(x.id === "garmin" ? "Garmin Connect" : x.name) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>' + right + '</div>' + (extra ? '<div class="icx">' + extra + '</div>' : '') + '</div>';
-  const st = strava.connected && strava.reconnect   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
-    ? card(A("strava"), "Sign in again to keep your workouts syncing", pill("Reconnect", "soon"), '<button class="abtn" type="button" data-act="stconnect" aria-label="Reconnect Strava">Reconnect</button>')
-    : strava.connected
-    ? card(A("strava"), strava.name ? "Linked as " + esc(strava.name) : "Workouts, routes and heart rate sync on their own", pill("Linked", "on"), '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>')
-    : card(A("strava"), stvWaiting() ? stvWaitLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch", strava.available ? '' : pill("Unavailable"), strava.available && !stvWaiting() ? '<button class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava">Connect</button>' : '');
-  const ah = healthLink && healthLink.on;
-  const direct = st +
-    (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5   // Dec 8: Garmin went quiet for 3+ days
-      ? card(A("garmin"), "No data from Garmin in " + Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5) + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect.", pill("Check it", "soon"), mode === "account" ? '<button class="abtn" type="button" data-act="gmconnect" aria-label="Reconnect Garmin">Reconnect</button>' : '')
-      : garmin.connected ? card(A("garmin"), garmin.last_push ? "Linked · last data " + agoText(garmin.last_push) : "Linked · data comes in after your next watch sync", pill("Linked", "on"))
-      : garmin.available && mode === "account" ? card(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.", '', '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')
-      : card(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", pill("Coming soon", "soon"))) +
-    (() => { const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;   // Dec 7: one line per path, the setup screen has the rest
-      const sub = on ? [ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · ") : "Apple Watch runs through Strava, plus sleep and HRV";
-      return card(A("apple-health"), sub, on ? (appleRecStale() ? pill("Fix it", "soon") : pill("Linked", "on")) : '', on ? '' : '<button class="abtn" type="button" data-act="hlsetup" aria-label="Set up Apple Health">Set up</button>', on ? "hlsetup" : ""); })();
-  // Dec 3: a device with its own link (api/devices.mjs) shows here once it's set up, or once it's linked
+  const nm = x => esc(x.id === "garmin" ? "Garmin Connect" : x.name);
+  const stat = (t, cls) => '<em class="astat ' + (cls || '') + '">' + t + '</em>';
+  const CHEV = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
+  // a row: act makes the whole row the button (data-act plus any extra attributes; only Apple Health's setup link), right is the status or a Connect button
+  const row = (x, sub, right, o) => { o = o || {};
+    const inner = appTile(x) + '<div><b>' + nm(x) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + (o.extra || '') + '</div>' + (right || '');
+    return o.act ? '<button class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '" type="button" data-act="' + o.act + '"' + (o.attrs || '') + (o.label ? ' aria-label="' + o.label + '"' : '') + '>' + inner + '</button>'
+      : '<div class="srow arow icard' + (o.cls ? ' ' + o.cls : '') + '">' + inner + '</div>'; };
+  const btn = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
+  const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
+  const linked = [], add = [];
+  // Strava
+  if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
+    linked.push(row(A("strava"), "Sign in again to keep your workouts syncing", stat("Reconnect", "soon") + btn("stconnect", "Reconnect", "Reconnect Strava")));
+  else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on"),
+    {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
+  else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
+  else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine(), stat("#" + stravaWait.position, "wait")));
+  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch", stvBtn()));
+  // Garmin
+  if (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5)   // Dec 8: Garmin went quiet for 3+ days
+    linked.push(row(A("garmin"), "No data from Garmin in " + Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5) + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect.",
+      stat("Check it", "soon") + (mode === "account" ? btn("gmconnect", "Reconnect", "Reconnect Garmin") : "")));
+  else if (garmin.connected) linked.push(row(A("garmin"), garmin.last_push ? "Last data " + agoText(garmin.last_push) : "Data comes in after your next watch sync", stat("Linked", "on")));
+  // Garmin's developer terms: AI use is the member's choice, said before they connect (tests/brand.mjs)
+  else if (garmin.available && mode === "account") add.push(row(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.",
+    '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>'));
+  else add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));
+  // Apple Health: one line per path, the setup screen has the rest
+  { const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
+    if (on) linked.push(row(A("apple-health"), [ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · "),
+      (appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
+    else add.push(row(A("apple-health"), "Apple Watch runs through Strava, plus sleep and HRV", btn("hlsetup", "Set up", "Set up Apple Health"))); }
+  // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
-  const devCard = d => { const x = A(d.id) || {id: d.id, name: d.name};
-    return d.connected ? card(x, d.reconnect ? "Sign in again to keep it syncing" : d.last_sync ? "Linked · last sync " + agoText(d.last_sync) : "Linked · your first sync is on the way", d.reconnect ? pill("Reconnect", "soon") : pill("Linked", "on"),
-        d.reconnect ? '<button class="abtn devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '" aria-label="Reconnect ' + esc(d.name) + '">Reconnect</button>' : '')
-      : card(x, esc(d.brings), '', '<button class="abtn devbtn" type="button" data-act="devconnect" data-dev="' + esc(d.id) + '" aria-label="Connect ' + esc(d.name) + '">Connect</button>'); };
-  const mine = devices.filter(d => own(d.id));
-  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => card(x, note + (SOON.includes(x.id) ? ' <em class="soonl">· Coming soon</em>' : ''), pill(grp === "strava" ? "Via Strava" : "Via Apple Health"))).join("");
-  const vs = via("strava", "Link it to Strava once"), vh = via("health", "Sleep comes in with Apple Health");
-  return '<div class="apps">' + direct + mine.map(devCard).join("") +
-    (mine.length ? '<p class="sub" style="margin-top:6px">Workouts, sleep and recovery from these feed your readiness score and workout checks. The AI coach doesn\'t read them for now.</p>' : '') +
-    (vs ? '<h3>Works through Strava</h3>' + vs : '') +
-    (vh ? '<h3>Works through Apple Health</h3>' + vh : '') +
-    '<p class="sub" style="margin-top:6px">Linking a watch to Strava: in the Strava app, open Settings → Applications, Services, and Devices.</p></div>';
+  devices.filter(d => own(d.id)).forEach(d => { const x = A(d.id) || {id: d.id, name: d.name}, dv = ' data-dev="' + esc(d.id) + '"';
+    if (d.connected && d.reconnect) linked.push(row(x, "Sign in again to keep it syncing", btn("devconnect", "Reconnect", "Reconnect " + esc(d.name), dv), {cls: "devbtn"}));
+    else if (d.connected) linked.push(row(x, d.last_sync ? "Last sync " + agoText(d.last_sync) : "Your first sync is on the way", stat("Linked", "on")));
+    else add.push(row(x, esc(d.brings), btn("devconnect", "Connect", "Connect " + esc(d.name), dv), {cls: "devbtn"})); });
+  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
+  const anyOwn = devices.some(d => d.connected);
+  return '<div class="apps">' +
+    group("Linked", linked.join("")) +
+    group(linked.length ? "Add another" : "Connect a watch or app", add.join("")) +
+    (anyOwn ? '<p class="apnote">Workouts, sleep and recovery from these feed your readiness score and workout checks. The AI coach doesn\'t read them for now.</p>' : '') +
+    group("Works through Strava", via("strava", "Link it to Strava once")) +
+    group("Works through Apple Health", via("health", "Sleep comes in with Apple Health")) +
+    '<p class="apnote">To link a watch to Strava, open the Strava app, then Settings, then Applications, Services, and Devices.</p></div>';
 }
+
 /* Apple Health setup (Dec 6, Matthew: "make the apple health connection easier ... it shouldnt be so confusing"). Three steps with a drawing
    each and a status line on top that says where you are: not set up, waiting for the first sync, or connected with the last sync time.
    The key is never shown. "Run it now" hands it to the Shortcut itself; "Copy my key" is the one paste, next to the step that needs it. */
@@ -7701,7 +7768,8 @@ function healthSteps(){
   if (!strava.available) w += head("", "off", "Strava is unavailable right now", "Try again later.");
   else if (!strava.connected && stvWaiting()) w += head("", "off", "Strava is full right now", "") + '<p class="sub">' + stvWaitLine() + '</p>';
   else if (!strava.connected) w += head("", "off", "Not connected yet", "Two steps, about 20 seconds.") +
-    '<ol class="hsteps">' + step("strava", "Connect Strava", "Sign in and tap Authorize. You come straight back here.", btn(true, "stconnect", "Connect Strava")) + '</ol>';
+    '<ol class="hsteps">' + (stvFull() ? step("strava", "Strava is full right now", "Strava lets Mileset connect 10 athletes. Join the waitlist and we'll notify you when a spot opens.", btn(true, "stconnect", "Join the waitlist"))
+      : step("strava", "Connect Strava", "Sign in and tap Authorize. You come straight back here.", btn(true, "stconnect", "Connect Strava"))) + '</ol>';
   else if (seen) w += head("on", "live", "Apple Health connected", "Last synced " + agoText(strava.apple_seen) + ". New Apple Watch workouts come in on their own.", '<button class="linkbtn" type="button" data-act="ahwsync">Sync now</button>');
   else w += head("", "wait", "Waiting for an Apple Watch workout", "Turn on Strava's Health sync below. This updates once one arrives.", '<button class="linkbtn" type="button" data-act="ahwcheck">Check now</button>') +
     '<ol class="hsteps">' + step("strava", "Open Strava's settings", "In the Strava app, tap You, then the gear.", appleCrumbs(["Strava app", "Settings", "Applications, Services, and Devices", "Health"])) +
@@ -7791,9 +7859,11 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-09.5";
+const NEW_ID = "2026-12-09.7";
 const NEWS = [
-  ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. Then pick when it syncs each morning: when your alarm stops or at a time you choose.", "set-health", null, "2026-12-09.5"],
+  ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. Then pick when it syncs each morning: when your alarm stops or at a time you choose.", "set-health", null, "2026-12-09.7"],
+  ["sun", "Run paces adjust for the weather", "Today's outdoor easy, long and workout paces slow down for heat, humidity, wind and cold, like your watch would. It uses your city and usual run time from the weather card on Today. Treadmill runs stay as planned.", null, null, "2026-12-09.6"],
+  ["watch", "A tidier Devices and apps", "Settings, Devices and apps: what you've linked sits at the top with when it last synced, then what you can add with one tap, then the watches that come in through Strava or Apple Health. Disconnect is at the bottom. Looks right in Light and Dark.", "set-watch", null, "2026-12-09.5"],
   ["gauge", "Set your own training paces", "Settings, Coaching and training, Training paces: type your easy, steady, threshold, interval and repetition paces, or fill them from a recent race. Your workouts, watch and voice coach use them from today. Reset to auto any time.", "set-paces", null, "2026-12-09.4"],
   ["timer", "Guided timer for lift and class days", "Open a lift, circuit or HYROX day and tap Start guided. It calls each set, counts your rest and rounds with a 3-2-1 before every change, then logs the workout. Tap the speaker to turn the voice off.", "session", null, "2026-12-09.3"],
   ["fork", "Add food from Today", "Tap Add food at the top of Today and pick one: scan a barcode, take a photo of your food, or type it in. You land on your food diary with the new food right there.", null, null, "2026-12-09.2"],
@@ -7886,6 +7956,7 @@ function whatsNew(force){
   // First look on this device (a new member): nothing to catch up on. Before Nov 20 they got every entry since Nov 14,
   // and a tap outside the sheet never marked it seen, so it came back on every open and blocked the reminder ask.
   if (!force && !seen){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} return; }
+  if (!force && !trainedYet()) return;   // day one (Dec 7): no What's new pop-up before the first workout; it waits, unseen
   wnPill(false);
   const list = NEWS.filter(x => (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
@@ -8182,7 +8253,8 @@ function onbAct(act, a){
     const go_ = () => {
       if (id === "apple"){ const el = $("#onb"); if (el) el.hidden = true; go("set-health");
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
-      const ep = id === "strava" ? "/api/strava/start" : id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
+      if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
+      const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
       api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
     };
     Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
@@ -9031,7 +9103,7 @@ document.addEventListener("click", ev => {
   if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
     try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
   if (act === "hlsetup"){ go("set-health"); return; }
-  if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
+  if (act === "hloff"){ if (!confirm("Disconnect Apple Health? Your Shortcut stops sending data until you tap Connect again.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ wkSlide(+a.dataset.dir, 0); return; }
   if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }
@@ -9163,7 +9235,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("DELETE", "/api/activity/" + gone.id).catch(e => { acts.splice(i, 0, gone); render(); toast(e.message); });
     return;
   }
-  if (act === "stconnect"){ try { if (scr === "set-health") localStorage.setItem("hy-ah-back", String(Date.now())); } catch(e){} a.disabled = true; api("POST", "/api/strava/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "stconnect"){ try { if (scr === "set-health") localStorage.setItem("hy-ah-back", String(Date.now())); } catch(e){} a.disabled = true; stvStart(() => { a.disabled = false; }); return; }
   if (act === "stsync"){ toast("Syncing Strava…"); stravaSync(false); return; }
   if (act === "stdisc"){
     if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to disconnect"; return; }
@@ -9388,14 +9460,16 @@ document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev
 /* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
    stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
    check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
+var ckinDay = null;   // var: Today can render before this line runs
 function notifLink(h){
   const g = /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";
   if (!(g && ASK_SCREENS.includes(g[1])) && !ckin) return false;
+  if (ckin) ckinDay = TODAY;   // day one hides the check-in on Today; arriving from "Tap to check in" brings it back for the day
   try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
   if (!plan || setup || authv || loading || needsConsent()) return true;
   if ($(".back")) closeMenu();
   if (g){ if (scr !== g[1]) go(g[1]); return true; }
-  if (tab !== "today" || scr) setTab_("today", true);
+  if (tab !== "today" || scr) setTab_("today", true); else render();
   requestAnimationFrame(() => { const c = $(".card.ci") || $("#d-ready"); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); });
   return true;
 }

@@ -117,7 +117,8 @@ t(/<p class="ww"><span class="ww-row">/.test(wf) && !/ww-l(?![a-z-])|>Connects t
 t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
 t(/<p class="ww"><img class="ww-s"/.test(read("home/index.html")) && !/Works with|Connects to/.test(read("home/index.html")), "the homepage logo row has no label (Matthew, Dec 8), so nothing sits next to Strava's 'Compatible with Strava' logo");
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
-t(/card\(A\("garmin"\), "[^"]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");
+// Dec 8: the Devices and apps redesign builds its rows with row(...) instead of card(...); the sentence itself must stay word for word.
+t(/(?:card|row)\(A\("garmin"\), "[^"]*After you connect, you choose whether the AI coach may read them\."/.test(appJs), "the Garmin card says up front that AI use is the member's choice");
 t(/return '<div class="fbwrap"><div class="fbanner">/.test(appJs) && !/\.view > \.fbanner/.test(appJs), "the Founding 100 banner is never a direct child of a screen, so side-padding rules inset its wrapper, not its text");
 t(/mix-blend-mode:screen/.test(appJs) && /mix-blend-mode:screen/.test(read("home/index.html")), "the Garmin tag's black field is dropped with mix-blend-mode: screen (app and homepage)");
 t(/const srcName = /.test(appJs) && !/brand\/(strava|garmin|whoop)[a-z-]*\.(svg|png)[^\n]*(?:a\.source|t\.source)/.test(appJs), "workout sources are plain text, with no logo image next to an activity");
@@ -125,7 +126,7 @@ t(!/class="gmbtn"|class="ahbtn"|src-garmin|gbadge/.test(appJs), "no big branded 
 t(!/Connect with Garmin|CONNECT WITH GARMIN/.test(appJs), "Garmin's button says Connect, not a branded phrase");
 t(/class="abtn"[^>]*gmconnect|gmconnect[^>]*class="abtn"|class="abtn" type="button" data-act="gmconnect"/.test(appJs), "Garmin uses the one compact Connect button");
 t(!/strava-connect/.test(appJs + read("sw.js") + read("home/index.html")) && !existsSync(join(ROOT, "brand/strava-connect.svg")), "the Connect with Strava artwork is gone (the button is optional under guideline 1.1)");
-t(/class="abtn" type="button" data-act="stconnect" aria-label="Connect Strava"/.test(appJs) && !/class="stbtn"/.test(appJs), "Strava uses the same compact Connect button as the others");
+t(/class="abtn" type="button" data-act="stconnect" aria-label="(?:Connect Strava"|' \+ \(stvFull\(\) \? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect')/.test(appJs) && !/class="stbtn"/.test(appJs), "Strava uses the same compact Connect button as the others");
 t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use the Connect with Strava button/.test(README), "the code comment and README quote Strava guideline 1.1 correctly");
 
 // Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.
