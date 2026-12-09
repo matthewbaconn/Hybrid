@@ -2404,9 +2404,11 @@ async function route(req, env, path, ctx){
     const q = new URL(req.url).searchParams, st = q.get("state") || "";
     const row0 = st ? await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? RETURNING user_id, created, ret, provider").bind(st).first() : null, row = row0 && row0.provider == null ? row0 : null;   // Dec 7: used up as it is read
     await env.DB.prepare("DELETE FROM oauth_states WHERE created < ?").bind(new Date(Date.now() - 3600e3).toISOString()).run();
-    const go = code => Response.redirect(appUrl(env, code, row && row.ret), 302);
+    const go = code => { if (ctx) ctx.waitUntil(logEvent(env, "strava_connect", code === "connected", {limit: "limited", noscope: "permissions"}[code] || code)); return Response.redirect(appUrl(env, code, row && row.ret), 302); };
     if (!row || Date.parse(row.created) < Date.now() - 1800e3) return go("expired");
-    if (q.get("error") || !q.get("code")) return go("cancelled");
+    if (q.get("error") || !q.get("code")){   // Strava's own page can refuse when the app is full: that's the waitlist, not a cancel
+      if (await stravaLinked(env) >= stravaCap(env)){ await env.DB.prepare("INSERT OR IGNORE INTO strava_waitlist (user_id, created) VALUES (?, ?)").bind(row.user_id, now()).run(); return go("limit"); }
+      return go("cancelled"); }
     if (!/activity:read/.test(q.get("scope") || "")) return go("noscope");
     const r = await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/token", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET, code: q.get("code"), grant_type: "authorization_code"})});
@@ -2861,13 +2863,13 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT provider, last_sync, status FROM device_links WHERE user_id = ?").bind(user.id)
     ]);
     const prof = p.results[0] ? JSON.parse(p.results[0].data) : null;
-    const sWait = await stravaWait(env, user.id).catch(() => null);
+    const sWait = await stravaWait(env, user.id).catch(() => null), sFull = !s.results[0] && !sWait ? await stravaLinked(env).then(n => n >= stravaCap(env)).catch(() => false) : false;
     const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
     const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
-      ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}),
+      ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
         workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : null)) : null},
       devices: deviceList(env, dl.results, owner),
@@ -3223,6 +3225,13 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/strava/start"){
     if (!env.STRAVA_CLIENT_ID) throw new HttpError(503, "Strava connection isn't set up yet.");
+    // Dec 8 (Matthew: "Is the waiting list showing for people that can't connect Strava?"): all spots taken and no open spot
+    // for this member: one tap puts them on the waitlist, instead of a Strava sign-in that ends in an error
+    if (!(await env.DB.prepare("SELECT 1 FROM strava_links WHERE user_id = ?").bind(user.id).first()) && await stravaLinked(env) >= stravaCap(env)){
+      await env.DB.prepare("INSERT OR IGNORE INTO strava_waitlist (user_id, created) VALUES (?, ?)").bind(user.id, now()).run();
+      await logEvent(env, "strava_connect", false, "limited");
+      return {waitlist: await stravaWait(env, user.id)};
+    }
     const st = rand(16);
     await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret) VALUES (?, ?, ?, ?)").bind(st, user.id, now(), retFor(req)).run();
     const cb = new URL(req.url).origin + "/api/strava/callback";
