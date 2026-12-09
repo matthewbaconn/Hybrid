@@ -69,7 +69,7 @@ ok(/\nif \(API && !token\) px\.view\(\);/.test(app), "the PageView loads for sig
   const catchAt = sub.lastIndexOf("} catch(e){"); ok(catchAt > fire, "the error path never fires it"); }
 
 // run the block in a fake browser
-function browser({href = "https://app.milesetapp.com/", store = {}, webdriver = false, gpc = false, tz = "America/New_York"} = {}){
+function browser({href = "https://app.milesetapp.com/", store = {}, webdriver = false, gpc = false, ios = false, tz = "America/New_York"} = {}){
   const u = new URL(href), calls = [], scripts = [];
   const location = {get hostname(){ return u.hostname; }, get pathname(){ return u.pathname; }, get search(){ return u.search; }, get hash(){ return u.hash; }, get href(){ return u.href; }};
   const ctx = {
@@ -79,13 +79,15 @@ function browser({href = "https://app.milesetapp.com/", store = {}, webdriver = 
     history: {state: null, replaceState(_s, _t, url){ const n = new URL(url, u); u.search = n.search; u.hash = n.hash; u.pathname = n.pathname; }},
     document: {createElement: () => ({}), getElementsByTagName: () => [{parentNode: {insertBefore: el => scripts.push(el)}}]}
   };
-  ctx.window = ctx;
+  ctx.window = ctx; if (ios) ctx.MilesetIOS = {};
   vm.createContext(ctx); vm.runInContext(blk + "\nwindow.px = px;", ctx);
   const realFbq = ctx.window.fbq;   // none yet; wrap after load
   return {ctx, calls, scripts, store, u, px: ctx.px,
     fb(){ return ctx.window.fbq ? ctx.window.fbq.queue.map(a => Array.from(a)) : []; }};
 }
 const EID = "0123abcd-0123-4abc-8abc-0123456789ab";
+{ const b = browser({ios: true, store: {"ms-px-test": "1"}, href: "capacitor://mileset.local/?fbclid=1234567890"});
+  ok(!b.px.view() && !b.px.signedUp(EID) && !b.px.body(EID) && !b.scripts.length && !b.store["ms-fbc"], "native iOS skips all pixel paths even with test mode enabled"); }
 { const b = browser(); ok(b.px.view() === true, "signed-out visitor on a clean address: PageView");
   const q = b.fb(); ok(JSON.stringify(q) === JSON.stringify([["set", "autoConfig", false, ID], ["init", ID], ["track", "PageView"]]), "base code order: auto config off, init (ID only), PageView");
   ok(b.ctx.window.fbq.disableConfigLoading === true && b.ctx.window.fbq.disablePushState === true, "remote settings and history PageViews are off before anything is sent");
