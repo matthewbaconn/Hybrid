@@ -582,10 +582,21 @@ async function appleSync(env, req){
   const err = !got && skips.length ? "Nothing readable came in (" + skips.slice(0, 3).join("; ") + ")." : null;
   await env.DB.prepare("UPDATE import_keys SET v2_last = ?, last_used = ?, last_err = ? WHERE user_id = ?").bind(t, t, err, userId).run();
   await logEvent(env, "health_apple_sync", !err, samples.length + " seen, " + newSamples + " new, " + workouts.length + " workouts, " + wNew + " new, " + wTwin + " already" + (skips.length ? ", " + Object.values(skipped).reduce((a, x) => a + x, 0) + " skipped" : ""));
-  const nDays = Object.keys(saved).length;
+  /* The Shortcut shows the reply to its LAST post, and it sends 6-hour windows newest first, so that reply is about the oldest,
+     usually empty window (Dec 9: members saw "nothing new" after a sync that worked). So the message counts what Mileset now
+     holds from Apple Health for the last APPLE_DAYS days, and when that is nothing it says where iOS hides the Health switch. */
+  let have = 0;
+  if (!err){
+    const today = new Intl.DateTimeFormat("en-CA", {timeZone: tzOk ? tz : (st.tz || "America/New_York"), year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+    const since = new Date(Date.parse(today + "T12:00:00Z") - (APPLE_DAYS - 1) * 864e5).toISOString().slice(0, 10);
+    const r = await env.DB.prepare("SELECT COUNT(DISTINCT date) n FROM health_nights WHERE user_id = ? AND source = 'apple' AND date >= ? AND (sleep_h IS NOT NULL OR hrv IS NOT NULL OR rhr IS NOT NULL)").bind(userId, since).first();
+    have = Math.max(r && r.n || 0, Object.keys(saved).filter(d => d >= since).length);
+  }
+  const wTxt = wNew ? " and " + wNew + " workout" + (wNew === 1 ? "" : "s") : "";
   const message = err ? err + " Update the Apple Health to Mileset Shortcut from Mileset > Apple Health."
-    : !got ? "Synced. Apple Health had nothing new from the last " + APPLE_DAYS + " days."
-    : "Synced " + nDays + " day" + (nDays === 1 ? "" : "s") + (wNew ? " and " + wNew + " workout" + (wNew === 1 ? "" : "s") : "") + " to Mileset.";
+    : have ? "Synced " + have + " day" + (have === 1 ? "" : "s") + wTxt + " to Mileset (the last " + APPLE_DAYS + " days)."
+    : wNew ? "Synced" + wTxt + " to Mileset. No sleep or heart data from the last " + APPLE_DAYS + " days yet."
+    : "Synced, but Apple Health gave Mileset no sleep or heart data from the last " + APPLE_DAYS + " days. On your iPhone open Settings > Health > Data Access & Devices > Shortcuts, tap Turn On All, then tap Sync now.";
   return {ok: !err, message, ...(newKey ? {key: newKey} : {}), days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
 }
 // the Apple Watch via Strava path: Strava's own Apple Health import sets device_name to the watch on each workout
