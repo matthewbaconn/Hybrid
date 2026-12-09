@@ -123,6 +123,20 @@ try {
     ok(sql("SELECT COUNT(*) AS n FROM users WHERE email = '" + email + "' AND email NOT LIKE '%@example.com' AND id NOT IN (SELECT user_id FROM not_members)")[0].n === 0 &&
        sql("SELECT COUNT(*) AS n FROM users WHERE email = '" + email + "'")[0].n === 1, "test account is made but left out of HQ's real-member counts");
     await ctx.close(); }
+
+  // 5. Dec 9 fix: a sign-up with no ad click (no fbclid). Live, every one of these failed at Meta (user agent alone isn't
+  //    enough to match). With the pixel's browser ID (_fbp cookie) it is sent; with neither, it is skipped and logged.
+  { const FBP = "fb.1.1765100000000.1234567890", {ctx, page} = await visit("?src=direct-test");
+    await ctx.addCookies([{name: "_fbp", value: FBP, url: SITE}]);
+    await emailSignup(page, "org-" + Date.now() + "@mileset-test.dev", "Ora");
+    const cr = await crOf(page), ev = metaFor(cr[0] && cr[0][3] && cr[0][3].eventID);
+    ok(!!ev && ev.user_data.fbp === FBP && !("fbc" in ev.user_data), "no ad click: the server copy carries the pixel's browser ID (fbp) and is sent");
+    await ctx.close(); }
+  { const n = metaGot.length, {ctx, page} = await visit("?src=direct-test2");
+    await emailSignup(page, "org2-" + Date.now() + "@mileset-test.dev", "Ola");
+    ok(metaGot.length === n && (await crOf(page)).length === 1, "no ad click and no browser ID: browser event only, no doomed server call");
+    ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'meta_capi_skip'")[0].n >= 1 && sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'meta_capi' AND ok = 0")[0].n === 0, "logged as a skip, never as a failure");
+    await ctx.close(); }
 } catch(e){ ok(false, "test crashed: " + (e && e.stack || e)); }
 finally { await stop(); }
 console.log(failed ? failed + " failed" : "Ads tracking OK");

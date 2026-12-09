@@ -173,6 +173,11 @@ ok(aSkip && aSkip === wSkip, "the app and the website skip the same time zones")
     ok(!("custom_data" in M2.capiSignupEvent({eid: EID, ua: "x", src: "runner@example.com"})) && !("custom_data" in M2.capiSignupEvent({eid: EID, ua: "x", src: "x".repeat(60)})) && !("custom_data" in M2.capiSignupEvent({eid: EID, ua: "x"})), "a malformed or missing tag is left out"); }
   ok(M2.capiSignupEvent({eid: "a1b2c3d4e5f6", ua: "x"}) === null && M2.capiSignupEvent({ua: "x"}) === null, "no random event ID, no event");
   ok(!("fbc" in M2.capiSignupEvent({eid: EID, ua: "x", fbc: "runner@example.com"}).user_data), "a malformed click ID is dropped");
+  // Dec 9: the pixel's browser ID, and "matchable" (Meta refuses a website event whose only key is the user agent)
+  { const FBP = "fb.1.1765100000000.1234567890", e3 = M2.capiSignupEvent({eid: EID, ua: "x", fbp: FBP});
+    ok(e3.user_data.fbp === FBP && M2.capiMatchable(e3), "a sign-up with no ad click carries the pixel's browser ID and can be sent");
+    ok(!("fbp" in M2.capiSignupEvent({eid: EID, ua: "x", fbp: "runner@example.com"}).user_data), "a malformed browser ID is dropped");
+    ok(!M2.capiMatchable(M2.capiSignupEvent({eid: EID, ua: "x"})) && M2.capiMatchable(M2.capiSignupEvent({eid: EID, ua: "x", fbc: FBC})), "user agent alone: not sent; with an ad click ID: sent"); }
   // fake Meta
   let seen = null; const fake = (status, j) => async (url, init) => { seen = {url, init}; return {ok: status < 300, status, json: async () => j}; };
   let r = await M2.sendCapi(env, ev, fake(200, {events_received: 1, fbtrace_id: "x"}));
@@ -197,18 +202,23 @@ ok(aSkip && aSkip === wSkip, "the app and the website skip the same time zones")
   const v2 = read("hq/v2.js"); ok(/function vPixel\(\)/.test(v2) && /\$\{vChannels\(\)\}\$\{vPixel\(\)\}/.test(v2) && /\^https:\\\/\\\/business\\\.facebook\\\.com\\\//.test(v2), "HQ shows the Meta Pixel card on Growth & Money and only links Events Manager");
 }
 // worker wiring: after the account exists, only for real (non-test) sign-ups, only with the app's px body, never EU/UK
-{ const sg = w.slice(w.indexOf('if (M === "POST" && path === "/api/signup"){'), w.indexOf("return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};"));
-  const ins = sg.indexOf("INSERT INTO users"), cap = sg.indexOf("capiSignupEvent("), gate = sg.indexOf('if (ctx && !/@example\\.com$/.test(email)){');
-  ok(ins > 0 && cap > ins && gate > 0 && cap > gate, "the server copy is built only after the account is saved, inside the real-sign-up block (no @example.com tests)");
+// Dec 9: both sign-up routes (email and Google) call metaSignup() after the account is saved
+{ const route = w.slice(w.indexOf('if (M === "POST" && path === "/api/signup"){'), w.indexOf("return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};"));
+  const groute = w.slice(w.indexOf('if (M === "POST" && path === "/api/auth/google"){'), w.indexOf("created: true};"));
+  const sg = w.slice(w.indexOf("function metaSignup("), w.indexOf("function metaSignup(") + 1600);
+  ok(route.indexOf("INSERT INTO users") > 0 && route.indexOf("metaSignup(env, ctx, req, email, b, src)") > route.indexOf("INSERT INTO users"), "email sign-up: the server copy only after the account is saved");
+  ok(groute.indexOf("INSERT INTO users") > 0 && groute.indexOf("metaSignup(env, ctx, req, email, b, await afterSignup(") > groute.indexOf("INSERT INTO users"), "Google sign-up: the same, after the account is saved");
+  ok(sg.includes('if (!ctx || /@example\\.com$/.test(email)) return;'), "never for @example.com test accounts");
+  ok(sg.includes('if (ev && !capiMatchable(ev)) ctx.waitUntil(logEvent(env, "meta_capi_skip"'), "no ad click ID and no browser ID: not sent (Meta refuses it), logged as a skip");
   ok(/if \(px && capiReady\(env\) && !PX_SKIP_COUNTRIES\.has\(String\(\(req\.cf \|\| \{\}\)\.country \|\| ""\)\.toUpperCase\(\)\)\)\{/.test(sg), "only with the app's px body, a key, and never for EU/EEA/UK/Swiss visitors");
-  ok(/capiSignupEvent\(\{eid: px\.eid, fbc: px\.fbc, url: px\.url, ua: req\.headers\.get\("User-Agent"\), nowSec: Date\.now\(\) \/ 1000, src\}\)/.test(sg) && sg.indexOf("const src = ") > 0 && sg.indexOf("const src = ") < sg.indexOf("capiSignupEvent("), "the account's saved ?src= tag goes with it");
+  ok(sg.includes('capiSignupEvent({eid: px.eid, fbc: px.fbc, fbp: px.fbp, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000, src})') && sg.startsWith("function metaSignup(env, ctx, req, email, b, src)"), "the account's saved ?src= tag goes with it");
   ok(/if \(px && !capiReady\(env\)\) capiWarnOnce\(env\);/.test(sg), "a missing or broken key leaves one warning in the Worker log");
-  ok(/capiSignupEvent\(\{eid: px\.eid, fbc: px\.fbc, url: px\.url, ua: req\.headers\.get\("User-Agent"\)/.test(sg) && !/capiSignupEvent\([^)]*(email|name|\bid:|CF-Connecting-IP)/.test(sg), "no email, name, member ID or IP goes into it");
+  ok(/capiSignupEvent\(\{eid: px\.eid, fbc: px\.fbc, fbp: px\.fbp, url: px\.url, ua: req\.headers\.get\("User-Agent"\)/.test(sg) && !/capiSignupEvent\([^)]*(email|name|\bid:|CF-Connecting-IP)/.test(sg), "no email, name, member ID or IP goes into it");
   ok(/logEvent\(env, "meta_capi", r\.ok, r\.code\)/.test(sg) && /ctx\.waitUntil\(sendCapi/.test(sg), "sent in the background (never slows or blocks the sign-up) and logged for HQ"); }
 ok(/fr: frBody\(\), px: px\.body\(a\.pxEid\)\}/.test(app), "the app's sign-up body carries px.body (the event ID) and nothing else new");
 { const b = browser({href: "https://app.milesetapp.com/?src=ig&fbclid=IwAR0abcdefgh&ref=a1b2c3d4"}); const pb = b.px.body(EID);
   ok(pb && pb.eid === EID && pb.url === "https://app.milesetapp.com/?src=ig&fbclid=IwAR0abcdefgh" && /^fb\.1\.\d+\.IwAR0abcdefgh$/.test(pb.fbc), "px.body: event ID, ad click ID from ?fbclid=, address with link tags only");
-  ok(Object.keys(pb).join() === "eid,fbc,url", "px.body has nothing else"); }
+  ok(Object.keys(pb).join() === "eid,fbc,fbp,url", "px.body has nothing else (fbp: the pixel's browser ID, Dec 9)"); }
 { const st = {}; const b = browser({href: "https://app.milesetapp.com/?fbclid=IwAR0abcdefgh", tz: "Europe/Berlin", store: st});
   ok(b.px.body(EID) === undefined && !("ms-fbc" in st), "Europe: no server copy and the ad click ID isn't even stored"); }
 { const b = browser({webdriver: true}); ok(b.px.body(EID) === undefined, "automated browsers: no server copy"); }
