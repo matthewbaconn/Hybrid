@@ -2495,6 +2495,16 @@ const setupDraft = {
 // forward a browser tab there and carry the login along (#move=<token>) and the #part it was opened with (&then=...).
 // An icon on the Home Screen stays where it is: its login, workout reminders and the icon itself belong to that address.
 const isStandalone = (() => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){ return false; } })();
+const isNativeIOS = (() => {
+  try {
+    const c = window.Capacitor;
+    return !!(c && ((typeof c.isNativePlatform === "function" && c.isNativePlatform()) || c.isNative) &&
+      (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios"));
+  } catch(e){ return false; }
+})();
+const capPlugin = name => {
+  try { return isNativeIOS && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name] || null; } catch(e){ return null; }
+};
 const hash0 = location.hash;   // the #part it was opened with, before anything below rewrites it
 const noMailHop = q => q.replace(/([?&])m=1(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // ?m=1 marks an email link (below)
 const noHop = q => q.replace(/([?&])hn=[a-f0-9]{16}(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // &hn= is the one-time check below
@@ -2776,7 +2786,33 @@ const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
 const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
-  location.href = j.url; }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+  openOAuth(j.url, "strava", onFail); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+let _oauthBusy = false;
+function openOAuth(url, kind, onDone){
+  if (!isNativeIOS){ location.href = url; return; }
+  const Browser = capPlugin("Browser"), App = capPlugin("App");
+  if (!Browser || typeof Browser.open !== "function"){ window.open(url, "_blank"); if (onDone) onDone(); return; }
+  const prev = {garmin: !!garmin.connected, strava: !!strava.connected, dev: kind && devices.some(d => d.id === kind && d.connected)};
+  let settled = false, finH = null, appH = null;
+  const finish = async (fromActive) => {
+    if (settled) return;
+    if (fromActive && !_oauthBusy) return;
+    settled = true; _oauthBusy = false;
+    if (finH && finH.remove) finH.remove().catch(() => {});
+    if (appH && appH.remove) appH.remove().catch(() => {});
+    if (onDone) onDone();
+    try { await refreshMe(); } catch(e){}
+    if (kind === "garmin" && !prev.garmin && garmin.connected) toast("Garmin linked. New workouts and sleep come in automatically after your watch syncs.");
+    else if (kind === "strava" && !prev.strava && strava.connected) toast("Strava connected. Pulling in your recent workouts…");
+    else if (kind && DEV_NAME[kind] && !prev.dev && devices.some(d => d.id === kind && d.connected)) toast(DEV_NAME[kind] + " linked. Pulling in your last two weeks…");
+  };
+  _oauthBusy = true;
+  Promise.resolve(Browser.addListener("browserFinished", () => finish(false))).then(h => { finH = h; }).catch(() => {});
+  if (App && typeof App.addListener === "function"){
+    Promise.resolve(App.addListener("appStateChange", st => { if (st && st.isActive) setTimeout(() => finish(true), 600); })).then(h => { appH = h; }).catch(() => {});
+  }
+  Browser.open({url, presentationStyle: "popover"}).catch(() => { _oauthBusy = false; if (onDone) onDone(); toast("Couldn't open sign-in page."); });
+}
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
@@ -3758,7 +3794,7 @@ const verHash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31
 let myVer = null, newVer = false, lastVerCheck = 0;
 fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t) myVer = verHash(t); }).catch(() => {});
 function checkVersion(){
-  if (myVer == null || document.visibilityState !== "visible" || Date.now() - lastVerCheck < 20e3) return;
+  if (isNativeIOS || myVer == null || document.visibilityState !== "visible" || Date.now() - lastVerCheck < 20e3) return;
   lastVerCheck = Date.now();
   fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t && verHash(t) !== myVer){ newVer = true; reloadIfIdle(); } }).catch(() => {});
 }
@@ -4278,7 +4314,10 @@ async function askFood(text, photo){
     const body = {text: text || ""};
     if (photo){ body.image = photo.split(",")[1]; body.mediaType = "image/jpeg"; }
     let r;
-    try { r = await fetch(API + "/api/food/analyze", {method:"POST", headers:{"Content-Type":"application/json", Authorization: "Bearer " + token}, body: JSON.stringify(body), signal: ctl.signal}); }
+    try {
+      const req = fetch(API + "/api/food/analyze", {method:"POST", headers:{"Content-Type":"application/json", Authorization: "Bearer " + token}, body: JSON.stringify(body), signal: ctl.signal});
+      r = isNativeIOS ? await Promise.race([req, new Promise((_, rej) => setTimeout(() => { const er = new Error("Aborted"); er.name = "AbortError"; rej(er); }, 45000))]) : await req;
+    }
     catch(e){ if (e.name === "AbortError") throw e; throw new Error("Couldn't reach the server. Check your signal and try again."); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || (r.status === 429 ? "Too many requests. Wait a minute and try again." : "Couldn't read that right now."));
@@ -6683,7 +6722,7 @@ async function authFinish(j, up){
    Google's script, which loads only on the log-in and sign-up screens. A new account needs the 18+ / terms box ticked, as
    with email; a Google email with no account on the log-in screen moves to sign-up and asks for the box. */
 const GSI = {cid: undefined, js: null, init: false};
-function gsiCfg(){ if (GSI.cid !== undefined || !API) return; GSI.cid = null;
+function gsiCfg(){ if (isNativeIOS || GSI.cid !== undefined || !API) return; GSI.cid = null;
   api("GET", "/api/auth/google/config").then(j => { GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null; if (GSI.cid && authv) gsiRedraw(); }).catch(() => {}); }
 // Dec 8: the answer can land after the member started typing; redraw with the Google button but keep what's in the boxes and where the cursor is
 function gsiRedraw(){
@@ -7519,7 +7558,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "227";
+const APP_VERSION = "228";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -8260,7 +8299,7 @@ function onbAct(act, a){
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
       if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
       const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
-      api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
+      api("POST", ep).then(j => { openOAuth(j.url, id, () => { a.disabled = false; a.textContent = "Connect"; }); }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
     };
     Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
     return true;
@@ -8549,7 +8588,7 @@ function pmReport(k){
   if (mode !== "account" || pmRep[k] || cur === k || cur === "sent" || cur === "skip" || (k === "shown" && cur)) return;
   pmRep[k] = 1; api("PUT", "/api/settings", {pm: k}).then(j => { uset = j.settings || uset; }).catch(() => {});
 }
-function partnerUrl(){ return location.origin + location.pathname + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=ref-week1"; }
+function partnerUrl(){ return (isNativeIOS ? "https://app.milesetapp.com/" : location.origin + location.pathname) + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=ref-week1"; }
 /* Your invite link: the member's own link and how many joined through it (counts only, never names) */
 let inv = null, revOpen = false;
 function loadInvites(){
@@ -8571,7 +8610,7 @@ function rewardHtml(r){
    member's link has a known source by surface: invite-today (Today card), invite-more, invite-settings, invite-page (Your
    invite link > Share), invite-copy (the link shown and copied there), invite-crew (crew invite). ref-week1 stays on the
    partner ask. The API still files a bare ?ref= (older links) as src=invite. */
-function inviteUrl(tag){ return location.origin + location.pathname + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=" + (tag || "invite-copy"); }
+function inviteUrl(tag){ return (isNativeIOS ? "https://app.milesetapp.com/" : location.origin + location.pathname) + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=" + (tag || "invite-copy"); }
 function invitesHtml(){
   if (!inv || inv.stale){ if (!inv || !inv.busy){ inv = {busy: true, d: inv && inv.d}; api("GET", "/api/invites").then(j => { inv = {d: j}; if (scr === "invites") render(); }).catch(e => { inv = {err: e.message}; if (scr === "invites") render(); }); } }
   const d = inv && inv.d;
@@ -8877,13 +8916,13 @@ document.addEventListener("click", ev => {
       render(); }).catch(e => { gwBusy = false; render(); toast(e.message); });
     return;
   }
-  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { openOAuth(j.url, id, () => { a.disabled = false; }); }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "devdisc"){
     const id = a.dataset.dev, n = DEV_NAME[id] || "this device";
     if (!confirm("Disconnect " + n + "? Mileset stops getting your " + n + " data and deletes the " + n + " workouts and sleep it saved.")) return;
     api("POST", "/api/device/" + encodeURIComponent(id) + "/disconnect").then(() => { acts = acts.filter(x => x.source !== id); devices = devices.map(d => d.id === id ? {...d, connected: false} : d); refreshMe(); render(); toast(n + " disconnected."); }).catch(e => toast(e.message)); return;
   }
-  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { openOAuth(j.url, "garmin", () => { a.disabled = false; }); }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "gmdisc"){
     if (!confirm("Disconnect Garmin? Mileset stops getting your Garmin data and deletes the Garmin workouts and sleep it saved.")) return;
     api("POST", "/api/garmin/disconnect").then(() => { garmin.connected = false; acts = acts.filter(x => x.source !== "garmin"); refreshMe(); render(); toast("Garmin disconnected."); }).catch(e => toast(e.message)); return;
@@ -9539,9 +9578,27 @@ if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; re
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
+if (isNativeIOS){
+  const App = capPlugin("App"), Browser = capPlugin("Browser");
+  if (App && typeof App.addListener === "function"){
+    App.addListener("appUrlOpen", ev => {
+      const raw = ev && ev.url; if (!raw) return;
+      try {
+        const u = new URL(raw), rm = (u.hash || "").match(/^#reset=([a-f0-9]{64})$/);
+        if (rm && API){ resetCode = rm[1]; token = null; loading = false; authv = {view: "reset", code: resetCode}; render(); return; }
+        if (u.searchParams.get("garmin") || u.searchParams.get("strava") || u.searchParams.get("device")){
+          if (Browser && typeof Browser.close === "function") Browser.close().catch(() => {});
+          refreshMe();
+          if (u.searchParams.get("garmin") === "connected") toast("Garmin linked. New workouts and sleep come in automatically after your watch syncs.");
+          if (u.searchParams.get("strava") === "connected") toast("Strava connected. Pulling in your recent workouts…");
+        }
+      } catch(e){}
+    });
+  }
+}
 })();
 </script>
 <script>setTimeout(() => document.documentElement.classList.add("mo-done"), 2600);</script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>if (!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform() && typeof window.Capacitor.getPlatform === "function" && window.Capacitor.getPlatform() === "ios") && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>
