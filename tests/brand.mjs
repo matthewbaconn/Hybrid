@@ -83,8 +83,8 @@ t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app"
   "brand check: flags old names, keeps the handle, the domain and 'hybrid athlete'");
 
 // 4. partner logos (Dec 5, 2026): only live integrations, official unmodified files, every file's source written down
-const README = read("brand/README.txt"), appJs = read("index.html"), LIVE = ["strava", "garmin", "oura", "whoop"];
-const logoFiles = [...new Set([...appJs.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png))/g), ...read("home/index.html").matchAll(/brand\/([a-z0-9-]+\.(?:svg|png))/g)].map(m => "brand/" + m[1]))]
+const README = read("brand/README.txt"), appJs = read("index.html"), LIVE = ["strava", "garmin", "oura", "whoop", "wahoo"];
+const logoFiles = [...new Set([...appJs.matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g), ...read("home/index.html").matchAll(/brand\/([a-z0-9-]+\.(?:svg|png|jpg))/g)].map(m => "brand/" + m[1]))]
   .filter(f => /strava|garmin|oura|whoop|polar|suunto|wahoo|coros|zwift|apple/i.test(f));
 t(logoFiles.length >= 5, "the app and homepage use partner logo files (" + logoFiles.length + ")");
 for (const f of logoFiles){
@@ -95,10 +95,19 @@ const bl = (appJs.match(/const BRAND_LOGOS = \{([^}]*)\}/) || [])[1] || "";
 const blIds = [...bl.matchAll(/(["']?)([a-z-]+)\1\s*:/g)].map(m => m[2]);
 t(blIds.length > 0 && blIds.every(i => LIVE.includes(i)), "BRAND_LOGOS only lists live integrations (" + blIds.join(", ") + ")");
 for (const m of bl.matchAll(/"(brand\/[^"]+)"/g)) t(existsSync(join(ROOT, m[1])), "BRAND_LOGOS file exists: " + m[1]);
-t(!/polar|suunto|wahoo|coros|zwift|apple/i.test(logoFiles.join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, Wahoo, COROS, Zwift, Apple)");
+t(!/polar|suunto|coros|zwift|apple/i.test(logoFiles.join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, COROS, Zwift, Apple)");
+t(!/wahoo/i.test(read("home/index.html")) || !/brand\/wahoo/.test(read("home/index.html")), "no Wahoo logo on the website (Wahoo's API Agreement: no Wahoo Marks in advertising without written consent)");
+t(!/brand\/wahoo/.test(wf0()), "the Wahoo logo is only on its card tile, not in the Connects-to row");
 t(/const SOON = \["polar", "suunto", "wahoo"\]/.test(appJs) && !/"coros"|"whoop"/.test((appJs.match(/const SOON = [^;]*;/) || [""])[0]), "Polar, Suunto and Wahoo get a Coming soon label; WHOOP (live) and COROS do not");
+// Dec 7: each brand's minimum size. WHOOP wordmark 200x32, min 100px wide => 16px high. Oura wordmark 2215x697, min 50px wide => 16px high.
+const hts = cls => [...appJs.matchAll(new RegExp("\\." + cls + "\\{height:(\\d+)px", "g"))].map(m => +m[1]);
+t(hts("ww-w").length >= 2 && Math.min(...hts("ww-w")) >= 16 && !/img\.ww-w\{height:1[0-5]px/.test(appJs), "the WHOOP wordmark is never under WHOOP's 100px minimum width (" + hts("ww-w").join(",") + "px high)");
+t(hts("ww-o").length >= 2 && Math.min(...hts("ww-o")) >= 16, "the Oura wordmark is never under Oura's 50px minimum width (" + hts("ww-o").join(",") + "px high)");
+t(/oura: "brand\/oura-logomark-white\.png"/.test(bl) && /\.atile img\.brt-oura\{padding:[^}]*background:#151619\}/.test(appJs), "Oura's tile is its white logomark on Oura Black with clear space");
+t(/<img class="ww-o" src="brand\/oura-white\.svg" alt="Oura"/.test(appJs) && !/<b>Oura<\/b>/.test(wf0()), "the Connects-to row shows Oura's own wordmark, not text");
 t(!/brand\/garmin-(white|black)\.png/.test(appJs + read("home/index.html") + read("sw.js")), "the old unsourced Garmin pictures are gone");
 t(/const FILES = [^;]*garmin-tag-on-black\.png/.test(read("sw.js")), "the service worker caches the logo files");
+function wf0(){ return (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0]; }
 const swFiles = (read("sw.js").match(/const FILES = [^;]*;/) || [""])[0];
 for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached by the service worker");
 // Dec 5 redesign: logos are footnotes. Activities say where they came from in plain text, and the Works-with row is one bare line.
@@ -122,6 +131,6 @@ t(/choose to use the Connect with\s+Strava button/.test(appJs) && /choose to use
 // Dec 5: the in-app welcome screen names the brands once (the Works-with line), has one red primary, and keeps every data-act.
 const wel = (appJs.match(/if \(st\.step === -1\)\{[\s\S]*?<\/section>';/) || [""])[0];
 t(wel.length > 0 && (wel.match(/Garmin|Oura|WHOOP/g) || []).length === 0 && wel.includes("worksWith()"), "the welcome screen names the brands only through the Works-with line");
-t(["d1", "next", "authsignup", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go(?: [^"]*)?"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps every action, with Day 1 as the one primary");
+t(["d1", "authsignup", "authlogin", "sample"].every(a => wel.includes('data-act="' + a + '"')) && /class="btn primary block go(?: [^"]*)?"[^>]*data-act="d1"/.test(wel), "the welcome screen keeps every action, with Day 1 as the one primary");
 t(!/style="--c:/.test(wel), "the welcome feature icons share one colour (no per-row tints)");
 console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

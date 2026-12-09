@@ -45,11 +45,17 @@ Name: **Apple Health to Mileset**. Settings (ⓘ): Show in Share Sheet off; Rece
 3. **Repeat with Each** item in `Chunks` (the item is days back from today):
    1. `To` = **Adjust Date** Current Date, subtract (Repeat Item) days. `From` = Adjust Date `To`, subtract `Span` days.
    2. **Find Health Samples**: Sleep Analysis, Start Date is between `From` and `To`, sort by Start Date.
-      **Repeat with Each** sample: **Dictionary** {start: Format Date(Start Date, ISO 8601), end: Format Date(End Date,
-      ISO 8601), value: Value, source: Source} → **Add to Variable** `Sleep`.
-   3. Same for **Heart Rate Variability** → {date: ISO Start Date, value: Value} → `HRV`, and **Resting Heart Rate** → `RHR`.
-   4. **Find Workouts** with Start Date between `From` and `To` → {start, end (ISO 8601), type: Type, duration: Duration,
-      distance: Distance, energy: Active Energy} → `Workouts`.
+      **No Repeat loop** (Dec 8: the first published Shortcut looped over every sample to build one Dictionary each. A
+      month of Apple Watch sleep stages is 1,000 to 2,000 samples, so the first run's 90 days meant thousands of loop steps
+      before the first post; a member's Connect sat at about three quarters on the progress bar and never finished).
+      Instead send columns: one **Dictionary** `Sleep` = {start: Health Samples › Start Date › Date Format ISO 8601
+      (include time), end: Health Samples › End Date › ISO 8601, value: Health Samples › Value, source: Health Samples ›
+      Source}. A list placed in a text field becomes one item per line, and the server reads each key as a column
+      (api/apple_health.mjs `rows`), so the whole month is one step.
+   3. Same for **Heart Rate Variability** → Dictionary `HRV` = {date: Start Date ISO 8601, value: Value}, and **Resting
+      Heart Rate** → `RHR` the same way. Still no loops.
+   4. Workouts: leave `workouts` empty for now (Apple Watch runs come in through Strava). If added later, use the same
+      column shape: {start, end, type, duration, distance, energy}.
    5. **Get Contents of URL**: the address above, Method **POST**, Request Body **JSON**: `key` = `Key` (or `code` = `Code`
       when `Key` has no value), `sleep` = `Sleep`, `hrv` = `HRV`, `rhr` = `RHR`, `workouts` = `Workouts`.
    6. **Get Dictionary Value** `key` from the result. **If** it has any value: **Save File** to `Mileset/key.txt`
@@ -62,6 +68,9 @@ Name: **Apple Health to Mileset**. Settings (ⓘ): Show in Share Sheet off; Rece
 Share → **Copy iCloud Link**. Put that link in `SHORTCUT2_URL`.
 
 ## Test it on a staging account before sharing
+
+0. Time it: on a phone with an Apple Watch and a few months of sleep, the first run (Connect) should finish in under
+   30 seconds. If the progress bar stalls, look for a Repeat loop that crept back in.
 
 1. Sign in to a test account in Mileset on the iPhone. Apple Health → Recovery → Add Shortcut → **Connect** → Allow.
 2. The notification should say it synced up to 90 days; Mileset's Recovery tab shows last night; Apple Health on that
