@@ -2425,7 +2425,7 @@ async function route(req, env, path, ctx){
     const q = new URL(req.url).searchParams, st = q.get("state") || "";
     const row0 = st ? await env.DB.prepare("DELETE FROM oauth_states WHERE state = ? RETURNING user_id, created, ret, provider").bind(st).first() : null, row = row0 && row0.provider == null ? row0 : null;   // Dec 7: used up as it is read
     await env.DB.prepare("DELETE FROM oauth_states WHERE created < ?").bind(new Date(Date.now() - 3600e3).toISOString()).run();
-    const go = code => { if (ctx) ctx.waitUntil(logEvent(env, "strava_connect", code === "connected", {limit: "limited", noscope: "permissions"}[code] || code)); return Response.redirect(appUrl(env, code, row && row.ret), 302); };
+    const go = code => { if (ctx) ctx.waitUntil(logEvent(env, "strava_connect", code === "connected" || code === "limit", {limit: "limited", noscope: "permissions"}[code] || code)); return Response.redirect(appUrl(env, code, row && row.ret), 302); };
     if (!row || Date.parse(row.created) < Date.now() - 1800e3) return go("expired");
     if (q.get("error") || !q.get("code")){   // Strava's own page can refuse when the app is full: that's the waitlist, not a cancel
       if (await stravaLinked(env) >= stravaCap(env)){ await env.DB.prepare("INSERT OR IGNORE INTO strava_waitlist (user_id, created) VALUES (?, ?)").bind(row.user_id, now()).run(); return go("limit"); }
@@ -3250,7 +3250,7 @@ async function route(req, env, path, ctx){
     // for this member: one tap puts them on the waitlist, instead of a Strava sign-in that ends in an error
     if (!(await env.DB.prepare("SELECT 1 FROM strava_links WHERE user_id = ?").bind(user.id).first()) && await stravaLinked(env) >= stravaCap(env)){
       await env.DB.prepare("INSERT OR IGNORE INTO strava_waitlist (user_id, created) VALUES (?, ?)").bind(user.id, now()).run();
-      await logEvent(env, "strava_connect", false, "limited");
+      await logEvent(env, "strava_connect", true, "limited");
       return {waitlist: await stravaWait(env, user.id)};
     }
     const st = rand(16);
