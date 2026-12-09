@@ -53,6 +53,9 @@ features stay as they are (never remove something members use without his yes); 
   (atomic). Tested with a mocked AI in `tests/ai_guard.mjs`.
   D1 database `hybrid`, migrations in `api/migrations/` (numbered, add only, never edit old ones).
 - `brand/ig/`: Instagram images (public URLs Buffer can fetch). `home/`: website. `mail/outbox.json`: a one-off member email (the API cron sends it once per id). The weekly member email is written and sent by the Worker itself (`weeklyAuto` in api/worker.js, Nov 23): Fridays 10:00 ET (Mondays until Dec 4, 2026; first Friday Dec 11) it drafts from the What's new list, Matthew gets a [Test] copy with a cancel link, members get it 2 hours later, and Matthew always gets the members' copy too. `WEEKLY_AUTO="0"` turns it off; `tests/weekly_auto.mjs`.
+- HQ "AI report" (Dec 9): `hq/report.js` exports the whole business state, counts only, as Markdown/JSON for any AI, from
+  HQ's existing reads (no endpoint, no AI call). For an outside AI assessment, Matthew taps AI report > Copy in HQ.
+  A new business number goes into `/api/hq-state` or Vesper's office first, then one line there. docs/hq-ai-report.md.
 - `tests/e2e.mjs` (Playwright), `tests/health.sh`. GitHub Actions: `nightly.yml`, `api.yml` (deploys
   the Worker on push to main), `events.yml` (reads the live event log: use it, not raw DB queries).
 - Merging to `main` deploys: Pages serves the app/site, `api.yml` deploys the Worker and runs migrations.

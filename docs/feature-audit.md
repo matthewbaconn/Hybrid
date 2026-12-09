@@ -181,6 +181,7 @@ first workout (below).
 - Home page sample week: pick a goal (half, 5K, marathon, HYROX, triathlon, get fitter) and the week changes; the main button opens a plan for that goal.
 - Members screen in the app (Matthew only, More > Members, Dec 7): each member's linked apps (Strava, Garmin, Apple Health, Oura, WHOOP, COROS, Polar, Suunto, Wahoo) with last sync and a red flag when a link needs a reconnect or has sent nothing for 48h+; training by the one trained definition (first workout, last 7 days, total, last); plan, sport, race, food logging, check-ins; join date, source, Founding number, sign-in, email status. Filters: not trained, no plan after 48h, linked app broken; sort newest or most active. Totals match HQ.
 - HQ (Matthew only): overview, growth and money, office live board, approvals with his owner passcode, system and logs.
+  AI report (Dec 9): the header's "AI report" button exports the whole business state (counts only) as Markdown or JSON for any AI (docs/hq-ai-report.md).
 - Tracking: sign-up source, page views, the daily funnel (signed up, plan, trained, 72-hour activation, day-7 active).
 
 ## Not built yet (often asked for elsewhere)
