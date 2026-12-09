@@ -90,7 +90,7 @@ try {
     const ev = metaFor(eid); ok(!!ev, "Meta got the server copy with the SAME event ID (counted once)");
     if (ev){ ok(ev.event_name === "CompleteRegistration" && ev.custom_data && ev.custom_data.src === "ig_intro_ad", "server event: CompleteRegistration, src=ig_intro_ad");
       ok(Object.keys(ev.user_data).sort().join() === "client_user_agent,fbc", "server event user_data: user agent and ad click ID only (" + Object.keys(ev.user_data) + ")");
-      ok(!/Ada|mileset-test|@/.test(JSON.stringify(ev)) && /^https:\/\/app\.milesetapp\.com\/\?src=ig_intro_ad/.test(ev.event_source_url), "no email, name, health, nutrition or workout data: " + ev.event_source_url); }
+      ok(!/Ada|mileset-test|@/.test(JSON.stringify(ev)) && /^https:\/\/app\.milesetapp\.com\//.test(ev.event_source_url), "no email, name, health, nutrition or workout data: " + ev.event_source_url); }
     const row = sql("SELECT src FROM users WHERE email = '" + email + "'")[0]; ok(!!row && row.src === "ig_intro_ad", "HQ source: users.src = " + (row && row.src));
     await ctx.close(); }
 

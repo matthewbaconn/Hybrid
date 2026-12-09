@@ -2545,7 +2545,7 @@ const px = (() => {
     body(eid){ if (!on() || !/^[a-f0-9-]{32,36}$/.test(String(eid || ""))) return undefined;
       let fbc = "", fbp = ""; try { fbc = localStorage.getItem("ms-fbc") || ""; } catch(e){}
       // Dec 9 fix: the pixel's own random browser ID (_fbp cookie); Meta refuses a server copy with no ad click ID and no browser ID
-      try { fbp = (document.cookie.match(/(?:^|;s*)_fbp=(fb.[0-9].d{10,14}.d{1,25})(?:;|$)/) || [])[1] || ""; } catch(e){}
+      try { fbp = (document.cookie.match(/(?:^|;\s*)_fbp=(fb\.[0-9]\.\d{10,14}\.\d{1,25})(?:;|$)/) || [])[1] || ""; } catch(e){}
       return {eid, fbc: fbc || undefined, fbp: fbp || undefined, url: location.origin + location.pathname + safeQ()}; },
     // call only with the server's answer to a sign-up in hand; the same event ID never fires twice (memory + this browser)
     signedUp(eid){

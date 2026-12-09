@@ -60,7 +60,8 @@ const blk = (app.match(/\/\* px:start[\s\S]*?\/\* px:end \*\//) || [""])[0];
 ok(blk.length > 500, "the app's pixel block is there");
 ok(!PII.test(blk.replace(/\/\*[\s\S]*?\*\//g, "")), "no personal data in the app's pixel code");
 ok(/window\.fbq\.disableConfigLoading = true;/.test(blk), "the app never loads the remote settings either (no form-field matching on the sign-up form)");
-ok((app.match(/px\.signedUp\(/g) || []).length === 1 && (app.match(/px\.view\(/g) || []).length === 1, "one place fires the sign-up event, one place the PageView");
+// Dec 9: two places fire the sign-up event, the email form and the Google button, each only for a new account
+ok((app.match(/px\.signedUp\(/g) || []).length === 2 && /if \(up && j && j\.token && j\.user\) px\.signedUp\(a\.pxEid\);/.test(app) && /if \(up && j && j\.created\) px\.signedUp\(a\.pxEid\);/.test(app) && (app.match(/px\.view\(/g) || []).length === 1, "the sign-up event fires from the email form and the Google button (new accounts only), one place the PageView");
 ok(/\nif \(API && !token\) px\.view\(\);/.test(app), "the PageView loads for signed-out visitors only");
 { const sub = (app.match(/async function submitAuth\(\)\{[\s\S]*?\n\}\n/) || [""])[0];
   const call = sub.indexOf('await api("POST", up ? "/api/signup"'), fire = sub.indexOf("px.signedUp(");
