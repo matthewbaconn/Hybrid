@@ -87,7 +87,9 @@ function rows(x){
   if (typeof x !== "object") return [];
   const keys = Object.keys(x).slice(0, 20), cols = {}; let n = 0;
   for (const k of keys){ const v = x[k]; cols[k] = Array.isArray(v) ? v.map(String) : String(v == null ? "" : v).split(/\r?\n/); n = Math.max(n, cols[k].length); }
-  const out = []; for (let i = 0; i < Math.min(n, MAX_ITEMS); i++){ const r = {}; for (const k of keys) r[k] = cols[k][i] ?? ""; out.push(r); } return out;
+  /* a line that is blank in every column is no item at all (Dec 9): a 6-hour window with no samples sends each column as an
+     empty string, and reading that as one unreadable item made the post "not ok" and stopped the Shortcut's loop */
+  const out = []; for (let i = 0; i < Math.min(n, MAX_ITEMS); i++){ const r = {}; for (const k of keys) r[k] = cols[k][i] ?? ""; if (keys.some(k => String(r[k]).trim() !== "")) out.push(r); } return out;
 }
 const pick = (r, ...ks) => { for (const k of ks){ if (r[k] != null && String(r[k]).trim() !== "") return String(r[k]).trim(); } return ""; };
 async function sha(s){ return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32); }
