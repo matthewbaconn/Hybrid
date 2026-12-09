@@ -5325,10 +5325,10 @@ function renderToday(){
   const st = '<button class="dqt dscan" type="button" data-act="todayfood" aria-label="Add food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Add food</span></button>';
   /* Day one (Dec 7, feature audit gap 4: "Today is crowded on day 1"): until a member's first logged workout, Today shows
      only that workout (or, on a rest day, Your first workout with Do it today), a not-checked-off day to tap I did it on,
-     the AI-consent ask, the one quick question and the coach bar. Weather, readiness, fuel, weight, the week, the plan rows, invites and the extra
+     the AI-consent ask, the one quick question, the header's Add food button and the coach bar. Weather, readiness, fuel, weight, the week, the plan rows, invites and the extra
      questions come back after the first workout. Nothing is removed: Settings, More and every screen stay the same. */
   const d1o = mode !== "sample" && !trainedYet();
-  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + (d1o ? '' : '<div class="dquick">' + rt + st + '</div>') + '</section>';
+  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + '<div class="dquick">' + (d1o ? '' : rt) + st + '</div>' + '</section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
   if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));

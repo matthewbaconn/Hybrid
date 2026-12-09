@@ -57,7 +57,7 @@ async function open(prof, x = {}){
 }
 const view = p => p.evaluate(() => { const a = document.querySelector("#app"), txt = a ? a.innerText : "", has = s => !!document.querySelector(s);
   return {txt, hero: has(".tdy .dhero .hub-hero:not(.hrest)"), rest: has(".tdy .hub-hero.hrest"), fwc: has(".tdy .fwc"), fwnow: has('.tdy [data-act="fwnow"]'), start: has(".tdy .hstart"), did: has(".tdy .hcheck"),
-    quick: has(".tdy .dquick"), wx: has(".tdy .dwx"), ready: has("#d-ready"), fuel: /\bFuel\b/.test(txt) && has(".tdy .dfuel"), week: /This week/.test(txt), pause: has('.tdy [data-act="pauseopen"]'), move: has('.tdy [data-act="mvopen"]'),
+    quick: has(".tdy .dquick .drings"), food: has('.tdy .dquick [data-act="todayfood"]'), wx: has(".tdy .dwx"), ready: has("#d-ready"), fuel: /\bFuel\b/.test(txt) && has(".tdy .dfuel"), week: /This week/.test(txt), pause: has('.tdy [data-act="pauseopen"]'), move: has('.tdy [data-act="mvopen"]'),
     tomorrow: has(".tdy .dtm") || [...document.querySelectorAll(".tdy .dh span")].some(e => e.textContent === "Tomorrow"), invite: has(".tdy .invc"), ai: has(".tdy .aiask"), askbar: has("#askbar:not([hidden])"), wnew: has(".sheet.wnew") }; });
 
 try {
@@ -71,6 +71,7 @@ try {
     if (theme === "dark" && !train) t(v.fwnow, tag + ": Do it today is offered");
     t(!v.quick && !v.wx && !v.ready && !v.fuel && !v.week && !v.pause && !v.move && !v.tomorrow && !v.invite,
       tag + ": no extra cards before the first workout " + JSON.stringify({quick: v.quick, wx: v.wx, ready: v.ready, fuel: v.fuel, week: v.week, pause: v.pause, move: v.move, tomorrow: v.tomorrow, invite: v.invite}));
+    t(v.food, tag + ": Add food stays in the header (nutrition is half of Mileset; Dec 9)");
     t(v.askbar, tag + ": the coach bar shows");
     t(await p.locator('#app .d1log [data-scr="workouts"]').isVisible(), tag + ": Log a different workout opens the workout log (Dec 8)");
     await ctx.close();
