@@ -1,0 +1,11 @@
+@font-face {font-family:Archivo;src:url(home/fonts/archivo.woff2);font-weight:100 900}
+@font-face {font-family:"Instrument Sans";src:url(home/fonts/instrument-sans.woff2);font-weight:400 700}
+dialog.meal-review {width:min(92vw,28rem); max-height:80vh; overflow:auto; padding:1.2rem; border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink)}
+.meal-review::backdrop {background:#000a}
+.meal-review form,.meal-review fieldset {display:grid;gap:.75rem}
+.meal-review fieldset {grid-template-columns:1fr 1fr;border:1px solid var(--line);padding:.75rem}
+.meal-review label {display:grid;gap:.25rem;min-width:0}
+.meal-review label:first-of-type {grid-column:1/-1}
+.meal-review input {width:100%;min-width:0;font-size:16px}
+.meal-review img {max-height:22vh;max-width:100%;margin:auto}
+.meal-review [role=alert] {color:var(--ink)}

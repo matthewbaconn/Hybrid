@@ -31,7 +31,7 @@ jobs:
           mkdir -p ../site
           rsync -a ./ ../site/ \
             --exclude .git --exclude .github --exclude .claude --exclude api --exclude tests \
-            --exclude 'CLAUDE*.md' --exclude .gitignore --exclude node_modules
+            --exclude 'CLAUDE*.md' --exclude .gitignore --exclude node_modules --exclude /mobile/
           echo "files: $(find ../site -type f | wc -l)"
 
       - uses: actions/setup-node@v4

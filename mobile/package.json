@@ -1,0 +1,24 @@
+{
+  "name": "mileset-ios",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "sync": "npm run build && cap sync ios"
+  },
+  "type": "module",
+  "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/camera": "^8.2.7",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "overrides": {
+    "tar": "8.0.2"
+  }
+}

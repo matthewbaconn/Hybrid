@@ -2524,7 +2524,7 @@ const px = (() => {
   let loaded = false;
   // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
   // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
-  const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
+  const skip = () => { try { return !!window.MilesetIOS || !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
   const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
   // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
   try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
@@ -2774,9 +2774,10 @@ const stvOpenLine = () => stvFull() ? '<b>Strava is full right now.</b> Strava l
    the button joins the waitlist in one tap, instead of sending the member through Strava's sign-in to find out. */
 const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
 const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
+function openProvider(url){ if (window.MilesetIOS) return window.MilesetIOS.openProvider(url); location.href = url; }
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
-  location.href = j.url; }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+  return openProvider(j.url); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
@@ -4262,6 +4263,19 @@ function mealNow(){ const h = new Date().getHours(); return h < 11 ? "Breakfast"
 const n0 = x => { x = +x; return isFinite(x) && x >= 0 ? Math.round(x) : 0; };
 function eaten(date){ return (food[date] || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal:0, protein:0, carbs:0, fat:0}); }
 function captureFood(){ const t = document.getElementById("food-text"), m = document.getElementById("food-meal"); if (t) fs.text = t.value; if (m) fs.meal = m.value; }
+// The same Food and Fuel entry points open the native capture/review flow in the bundled app.
+if (window.MilesetIOS) document.addEventListener("click", event => {
+  if (event.target.id !== "food-photo") return;
+  event.preventDefault();
+  captureFood();
+  const account = token, date = fdate, meal = fs.meal || mealNow();
+  function checkContext(){ if (!account || token !== account || fdate !== date || !aiSt.on) throw new Error("Reopen Food to continue with the current account and date."); }
+  window.MilesetIOS.mealPhoto({
+    analyze(photo){ checkContext(); return askFood(fs.text.trim(), photo); },
+    async save(items){ checkContext(); await addFood(meal, items); render(); },
+    manual(){ fs.photo = null; fs.err = ""; if (fsh && $(".sheet.fadd")) { fsh.view = "manual"; foodSheetRender(); } else { fs.manual = true; render(); } }
+  });
+}, true);
 async function shrink(file){
   const url = URL.createObjectURL(file);
   try {
@@ -4909,13 +4923,14 @@ const app = $("#app"), bar = $("#tabbar");
 const ua = navigator.userAgent || "";
 const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Line\/|GSA\//.test(ua);
-const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const standalone = () => !!window.MilesetIOS || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let installEvt = null, guideOpen = false;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
+if (!window.MilesetIOS) addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
 addEventListener("appinstalled", () => { installEvt = null; toast("Mileset is on your home screen."); render(); });
 const isPhone = isIOS || /Android/.test(ua);
 const showGetApp = () => !standalone() && (!!installEvt || isPhone);
 function openInstall(){
+  if (window.MilesetIOS) return;
   const b = document.createElement("div"); b.className = "back";
   const steps = inApp
     ? '<p class="sub">This page is open inside another app. Tap the <b style="color:var(--ink)">•••</b> or compass button and choose <b style="color:var(--ink)">Open in Safari</b>' + (isIOS ? '' : ' (or Chrome)') + ', then tap <b style="color:var(--ink)">Get app</b> again.</p>'
@@ -7836,11 +7851,12 @@ function autoStep(step){
     '<p class="fine">Turn off Notify When Run if you don\'t want a banner each morning.</p>');
 }
 /* ---------- notifications (web push) ---------- */
-const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushOK = () => !window.MilesetIOS && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let pushState = {on: false, checked: false};
 async function checkPush(){ try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no worker")), 1500))]), sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === "granted", checked: true}; } catch(e){ pushState = {on: false, checked: true}; } }
 function notifHtml(){
   let h = '<div class="nset"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bell") + '<span class="lbl">Notifications</span></div>';
+  if (window.MilesetIOS) return h + '<p class="sub">Workout notifications are unavailable in this iOS version.</p></div>';
   if (!pushInfo.key) return h + '<p class="sub">Notifications are being set up.</p></div>';
   if (!pushOK()) return h + '<p class="sub">' + (isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
   if (Notification.permission === "denied") return h + '<p class="sub">Notifications are blocked for Mileset. Turn them on in your phone\'s Settings → Notifications, then come back.</p></div>';
@@ -8260,7 +8276,7 @@ function onbAct(act, a){
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
       if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
       const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
-      api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
+      api("POST", ep).then(j => { return openProvider(j.url); }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
     };
     Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
     return true;
@@ -8448,7 +8464,7 @@ function renderMore(){
    before Dec 5. "Got it" hides it for good. */
 const OLD_APP_HOST = "app.hybrdrunning.com";
 function redSplashTip(){
-  if (!isStandalone || mode !== "account" || !me) return '';
+  if (window.MilesetIOS || !isStandalone || mode !== "account" || !me) return '';
   const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
   if (!oldHost && !oldPic) return '';
   try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
@@ -8877,13 +8893,13 @@ document.addEventListener("click", ev => {
       render(); }).catch(e => { gwBusy = false; render(); toast(e.message); });
     return;
   }
-  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { return openProvider(j.url); }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "devdisc"){
     const id = a.dataset.dev, n = DEV_NAME[id] || "this device";
     if (!confirm("Disconnect " + n + "? Mileset stops getting your " + n + " data and deletes the " + n + " workouts and sleep it saved.")) return;
     api("POST", "/api/device/" + encodeURIComponent(id) + "/disconnect").then(() => { acts = acts.filter(x => x.source !== id); devices = devices.map(d => d.id === id ? {...d, connected: false} : d); refreshMe(); render(); toast(n + " disconnected."); }).catch(e => toast(e.message)); return;
   }
-  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { return openProvider(j.url); }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "gmdisc"){
     if (!confirm("Disconnect Garmin? Mileset stops getting your Garmin data and deletes the Garmin workouts and sleep it saved.")) return;
     api("POST", "/api/garmin/disconnect").then(() => { garmin.connected = false; acts = acts.filter(x => x.source !== "garmin"); refreshMe(); render(); toast("Garmin disconnected."); }).catch(e => toast(e.message)); return;
@@ -9395,6 +9411,7 @@ document.addEventListener("change", ev => {
   if (sk === "run_time"){ uset.run_time = ev.target.value; safeRender(); }
   if (sk && mode === "account"){ const v = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value; api("PUT", "/api/settings", {[sk]: v}).then(j => { uset = j.settings || uset; }).catch(e => toast(e.message)); return; }
   if (ev.target.id === "food-photo"){
+    if (window.MilesetIOS) return;
     const file = ev.target.files && ev.target.files[0]; if (!file) return;
     captureFood();
     shrink(file).then(d => { fs.photo = d; fs.err = ""; if (fsh && fsh.quick){ fsh.view = "describe"; foodAddNow(); } else render(); }).catch(e => { fs.err = e.message; render(); });
@@ -9542,6 +9559,6 @@ if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; re
 })();
 </script>
 <script>setTimeout(() => document.documentElement.classList.add("mo-done"), 2600);</script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>if (!window.MilesetIOS && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>

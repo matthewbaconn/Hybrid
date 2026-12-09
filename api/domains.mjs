@@ -16,7 +16,8 @@ export const OLD = {site: "hybrdrunning.com", www: "www.hybrdrunning.com", app: 
 const OLDEST = {site: "hybridrunnin.com", www: "www.hybridrunnin.com", app: "app.hybridrunnin.com"};
 
 export const SITE_HOSTS = new Set([...Object.values(NEW), ...Object.values(OLD), ...Object.values(OLDEST)]);
-export const ORIGINS = ["https://" + NEW.app, "https://" + NEW.site, "https://" + NEW.www, "https://" + OLD.app, "https://" + OLD.site,
+export const IOS_ORIGIN = "capacitor://mileset.local";
+export const ORIGINS = [IOS_ORIGIN, "https://" + NEW.app, "https://" + NEW.site, "https://" + NEW.www, "https://" + OLD.app, "https://" + OLD.site,
   "https://" + OLDEST.app, "https://matthewbaconn.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
 const APP_ORIGINS = new Set(["https://" + NEW.app, "https://" + OLD.app, "https://" + OLDEST.app]);
 
@@ -29,6 +30,7 @@ export const siteHome = env => "https://" + (isLive(env) ? NEW.site : OLD.site) 
 export function allowOrigin(origin, env){ return ORIGINS.includes(origin) ? origin : appHome(env).replace(/\/$/, ""); }
 /** Where a Strava/Garmin sign-in sends the person back: the app address they started from. */
 export function returnFor(origin){
+  if (origin === IOS_ORIGIN) return "mileset://oauth/";
   if (APP_ORIGINS.has(origin)) return origin + "/";
   return origin === "https://matthewbaconn.github.io" ? origin + "/Hybrid/" : null;
 }
