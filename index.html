@@ -610,6 +610,16 @@ a.srow{text-decoration:none;box-sizing:border-box}
 .seg button{border:0;background:none;border-radius:4px;min-height:40px;font-weight:600;font-size:14px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
 .hrin{display:grid;gap:8px;font-weight:600}
+.pzl{display:grid;gap:2px;margin:12px 0 4px}
+.pzr{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)} .pzr:first-child{border-top:0}
+.pzr label{display:grid;gap:2px;min-width:0} .pzr label b{font-weight:650} .pzr label span{color:var(--muted);font-size:13px;line-height:1.35}
+.pzr .pza{color:var(--ink);font-variant-numeric:tabular-nums}
+.pzi{display:grid;justify-items:end;gap:4px;flex:none} .pzi input{width:92px;text-align:center;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.pzi input,.pzrace input{border:1px solid var(--line)} .pzi input:not(:placeholder-shown){border-color:var(--accent-2)} .pzi .linkbtn{min-height:0;padding:2px 0;font-size:13px} .pzt{font-size:13px;color:var(--muted)}
+.pzrace{display:grid;gap:8px;font-weight:600;margin:14px 0 12px} .pzrace input{max-width:160px;font-size:19px;font-weight:700}
+.pzp{border-top:1px solid var(--line);margin-top:4px;padding-top:10px} .pzp .sub b{color:var(--ink)}
+.pzv{display:grid;grid-template-columns:1fr auto;column-gap:12px;padding:8px 0;border-top:1px solid var(--line)} .pzv:first-child{border-top:0}
+.pzv span{color:var(--muted);font-size:14px} .pzv b{font-variant-numeric:tabular-nums;color:var(--accent-2)} .pzv i{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--muted)}
 .hrin span{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:500} .hrin input{max-width:140px;font-size:22px;font-weight:700}
 .zones{display:grid;gap:8px}
 .zr{display:flex;align-items:center;gap:14px;background:var(--sunk);border-radius:6px;padding:12px 14px;border-left:4px solid var(--zc)}
@@ -959,7 +969,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 /* Devices and apps (Dec 5): compact cards, one quiet button style, logos as footnotes. Tile | text | action; the action sits under the text on a phone and at the right of the row on a wide screen. */
 .icard{grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;padding:14px 16px;border-radius:12px}
 .icard-r{display:contents}.icard-r>.atile{grid-column:1;grid-row:1}.icard-r>div{grid-column:2;grid-row:1}.icard-r>.pill2{grid-column:3;grid-row:1}
-.icard .atile{width:36px;height:36px;border-radius:9px}.icard .atile .ic{width:20px;height:20px}.atile img.brt{padding:0;background:#000}
+.icard .atile{width:36px;height:36px;border-radius:9px}.icard .atile .ic{width:20px;height:20px}.atile img.brt{padding:0;background:#000}.atile img.brt-oura{padding:8px 9px;background:#151619}.atile img.brt-whoop{background:transparent}.atile img.brt-wahoo.brt-l{background:transparent}.atile img.brt-l{display:none}
 .icard-r b{font-size:16px}.icard-r>div span{font-size:13px;margin-top:2px}
 .icx{grid-column:2 / -1;grid-row:2;justify-self:start;display:flex;align-items:center}
 @media (min-width:720px){.icard:not(:has(.pill2)) .icx{grid-column:3;grid-row:1;justify-self:end}}
@@ -993,8 +1003,8 @@ button:active,.opt input:active + span{transform:scale(.96)}
 /* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
    are white at .8 (about 12:1) so they stay quieter than the buttons. The opacity is on each logo, not the row: on the row it would
    isolate the group and Garmin's mix-blend-mode would show its black field. */
-.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww img{height:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}.welcome .ww b{font-size:12px}
-@media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s,.welcome .ww img.ww-w{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
+.welcome .ww{margin:0;gap:8px;font-size:12px}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww-row>.ww-w,.welcome .ww-row>.ww-o{opacity:1}.welcome .ww img{height:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-w{height:16px}.welcome .ww .ww-o{height:16px;margin:0 4px}.welcome .ww .ww-g{height:30px;margin:-10px}.welcome .ww b{font-size:12px}
+@media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
 .wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
 .wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
 .wi-run .wi.rise{animation-name:wi-rise}
@@ -1038,14 +1048,15 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .setup>.ww{margin:6px 0 14px}
 .ww{display:grid;justify-items:center;gap:10px;margin:20px 0 20px;font-size:13px;color:var(--muted);text-align:center}
 .ww-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px;max-width:100%}
-.ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}
+.ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}.ww .ww-o{height:16px;margin:0 4px}
 .ww .ww-lt{display:none} html[data-theme="light"] .ww .ww-lt{display:block} html[data-theme="light"] .ww .ww-dk{display:none}
 #authform > .ww{margin:6px 0 0;gap:8px;font-size:12px;width:100%;min-width:0} #authform > .ww .ww-row{gap:8px 14px;width:100%} #authform > .ww .ww-row>*{opacity:.75}
 #authform > .ww img{height:10px} #authform > .ww .ww-g{height:30px;margin:-10px} #authform > .ww b{font-size:12px}
 .oldicon{margin:0 0 4px;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--muted)}
 .oldicon b{color:var(--ink)} .oldicon a{display:inline-block;margin-top:8px;font-weight:600;color:var(--accent-2,#E0565C)}
+.ww .ww-ot{display:none} html[data-theme="light"] .ww .ww-ot{display:inline} html[data-theme="light"] .ww img.ww-o{display:none}   /* Oura ships only a white wordmark: light mode names it in text */
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:15px;line-height:1;color:#fff;letter-spacing:.02em}
-@media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
+@media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-o{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:17px}}
 
 /* tab bar: Today in the middle, bigger */
 .tabbar{align-items:end}
@@ -2356,6 +2367,7 @@ html[data-theme="light"] .ww .ww-g{filter:invert(1);mix-blend-mode:multiply}
 /* Dec 7 (Matthew: "the black is just ugly"): light mode drops the black pill. Strava shows its own orange badge for light
    backgrounds; the WHOOP and Garmin marks are drawn in ink (the Garmin file is white on black: inverted, its white
    background then disappears into the page). */
+html[data-theme="light"] .atile img.brt-l{display:block}html[data-theme="light"] .atile img.brt-d{display:none}
 html[data-theme="light"] .tdy .hfirst{background:none;border:0;border-radius:0;padding:0}
 html[data-theme="light"] .tc.hero{background:none}
 /* tinted light (Matthew, Dec 6, T2): a pink-grey page with white cards and maroon-grey section labels. Cards stand out by their fill, as in Dark
@@ -4943,27 +4955,29 @@ function swapExercise(key, i, name){
   setCustom(back ? null : {...s, steps}, back ? exName(s.steps[i][0]) + " is back to " + name + "." : exName(s.steps[i][0]) + " swapped for " + name + ".");
 }
 /* Treadmill (Dec 8, Matthew: "when you hit either one, it changes the main bits, not just a little wording below it"): on the
-   treadmill a run is set by belt speed, so speed leads everywhere the pace did (stats, steps, Today card, the voice coach). */
+   treadmill a run is set by belt speed, so speed leads everywhere the pace did (stats, steps, Today card, the voice coach).
+   P = the member's own training paces for that day (#410), plan.P when not given. */
 const tmSpd = v => Array.isArray(v) ? uSn(HP.mph(Math.max(v[0], v[1]))) + "–" + uSn(HP.mph(Math.min(v[0], v[1]))) : String(uSn(HP.mph(v)));
-const tmOf = (k, off, plus) => k === "E" || k === "L" ? tmSpd(plan.P[k]) : tmSpd(plan.P[k] + (off || 0) + (plus || 0));
-function headSpeed(s, offs){
-  const P = plan.P;
+const tmOf = (k, off, plus, P) => { P = P || plan.P; return k === "E" || k === "L" ? tmSpd(P[k]) : tmSpd(P[k] + (off || 0) + (plus || 0)); };
+function headSpeed(s, offs, P){
+  P = P || plan.P;
   if (s.type === "race") return tmSpd(P.G);
   if (s.k === "E" || s.k === "L") return tmSpd(P[s.k]);
-  const k = P[s.k] != null ? s.k : "T", sts = s.steps || [], st = sts.find(x => x && x[2] === k), plus = (st && st[3]) || 0, fin = tmOf(k, offs && offs[k], plus);
+  const k = P[s.k] != null ? s.k : "T", sts = s.steps || [], st = sts.find(x => x && x[2] === k), plus = (st && st[3]) || 0, fin = tmOf(k, offs && offs[k], plus, P);
   return plus && sts.length === 2 && sts[0][2] === "E" && st === sts[1] ? tmSpd(P.E[1]) + ' → ' + fin : fin;
 }
-function stepHtml(st, offs, tm){
+function stepHtml(st, offs, tm, P){
+  P = P || plan.P;
   const [text, , k, plus] = st, off = (offs && offs[k]) || 0;
-  const pc0 = k ? (k === "E" || k === "L" ? pace(plan.P, k) : uPn(plan.P[k] + off + (plus || 0))) + uPU() : '';
-  if (tm && k && plan.P[k] != null){
+  const pc0 = k ? (k === "E" || k === "L" ? pace(P, k) : uPn(P[k] + off + (plus || 0))) + uPU() : '';
+  if (tm && k && P[k] != null){
     const tg = HP.targetOf(plan.profile), hr = tg === "hr" ? HP.hrFor(k, zonesNow(), plan.profile.goal) : null;
-    return '<li><span>' + escU(text) + ' <b class="pc">' + tmOf(k, off, plus) + ' ' + uSU() + '</b><i class="talk">1% incline · ' + (hr ? 'Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm · ' : '') + 'about ' + pc0 + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i></span></li>';
+    return '<li><span>' + escU(text) + ' <b class="pc">' + tmOf(k, off, plus, P) + ' ' + uSU() + '</b><i class="talk">1% incline · ' + (hr ? 'Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm · ' : '') + 'about ' + pc0 + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i></span></li>';
   }
   // treadmill card (Dec 8, merged into the step list): hill sprints and strides have no pace key, so they get a belt speed and
   // incline of their own (hills about threshold speed at 6%, strides about fast speed at 1%), the numbers the watch's notes carry
   const hill = tm && !k && /hill/i.test(text), stride = tm && !k && !hill && /stride/i.test(text);
-  if (hill || stride) return '<li><span>' + escU(hill ? String(text).replace(/,?\s*walk back down/i, ", walk 45 s between") : text) + ' <b class="pc">' + tmSpd(hill ? plan.P.T : plan.P.R) + ' ' + uSU() + '</b><i class="talk">' + (hill ? '6% incline' : '1% incline') + '</i></span></li>';
+  if (hill || stride) return '<li><span>' + escU(hill ? String(text).replace(/,?\s*walk back down/i, ", walk 45 s between") : text) + ' <b class="pc">' + tmSpd(hill ? P.T : P.R) + ' ' + uSU() + '</b><i class="talk">' + (hill ? '6% incline' : '1% incline') + '</i></span></li>';
   const pc = pc0, tg = HP.targetOf(plan.profile), hr = tg === "hr" && k ? HP.hrFor(k, zonesNow(), plan.profile.goal) : null;
   const main = !k ? '' : tg === "feel" && TALK[k] ? '<b class="pc">' + TALK[k].split(" · ").reverse().join(" · ") + '</b><i class="talk">about ' + pc + '</i>'
     : hr ? '<b class="pc">Z' + hr.zone + ' · ' + hr.lo + '–' + hr.hi + ' bpm</b><i class="talk">about ' + pc + (TALK[k] ? ' · ' + TALK[k].split(" · ")[0] : '') + '</i>'
@@ -4972,23 +4986,24 @@ function stepHtml(st, offs, tm){
 }
 const minOnly = s => s.type === "race" ? !!s.multi : !s.mi;
 // Dec 8: today's heat adjustment on top of the plan offsets, the same one the opened workout card applies
-function heatOffs(s, date, offs){ const heat = date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0; if (!hp) return offs; const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; return o; }
+function heatOffs(s, date, offs, P){ P = P || plan.P; const heat = date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0; if (!hp) return offs; const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (P[k] && !Array.isArray(P[k])) o[k] = (o[k] || 0) + P[k] * hp; return o; }
 // Headline pace (Dec 7): from the workout's main step, its extra s/mi included, as the steps and Garmin have it. A progression
 // run (easy, then a steady finish) shows easy → finish, not the finish pace as if the whole run were at it.
-function headPace(s, offs){
-  const P = plan.P;
+function headPace(s, offs, P){
+  P = P || plan.P;
   if (s.type === "race") return uPn(P.G);
   if (s.k === "E" || s.k === "L") return uPn(P[s.k][0]) + '–' + uPn(P[s.k][1]);
   const k = P[s.k] != null ? s.k : "T", sts = s.steps || [], st = sts.find(x => x && x[2] === k), plus = (st && st[3]) || 0;
   const fin = uPn(P[k] + ((offs && offs[k]) || 0) + plus);
   return plus && sts.length === 2 && sts[0][2] === "E" && st === sts[1] ? uPn(P.E[0]) + ' → ' + fin : fin;
 }
-function estTime(s, offs){
+function estTime(s, offs, P){
   if (minOnly(s)) return s.min ? s.min * 60 : null;
-  const ws = HP.workoutSecs(plan.P, s, offs);   // Dec 8: a workout's time adds up its own steps
+  P = P || plan.P;   // your own training paces from the day you set them (#410)
+  const ws = HP.workoutSecs(P, s, offs);   // Dec 8: a workout's time adds up its own steps
   if (ws) return ws;
-  const k = s.k && plan.P[s.k] != null ? (Array.isArray(plan.P[s.k]) ? (plan.P[s.k][0] + plan.P[s.k][1]) / 2 : plan.P[s.k]) : plan.P.E[0];
-  const avg = s.type === "workout" ? (plan.P.E[0] + k) / 2 : k;
+  const k = s.k && P[s.k] != null ? (Array.isArray(P[s.k]) ? (P[s.k][0] + P[s.k][1]) / 2 : P[s.k]) : P.E[0];
+  const avg = s.type === "workout" ? (P.E[0] + k) / 2 : k;
   return s.mi * avg;
 }
 function venueHtml(s, key){
@@ -5014,12 +5029,13 @@ function startHtml(s, key){
 }
 function sessHtml(s, key, big){
   const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match;
+  const P = HP.paceOn(plan, date, isDone);   // your own training paces apply from the day you set them; done and past workouts keep theirs
   const F = fb(), future = !match && date >= TODAY, note = future ? F.notes[key] : null;
   let offs = future ? F.offs : (F.assess[key] || {}).offsBefore;
   if (future && F.extra[key]) s = {...s, steps: HP.withExtraRep(s.steps)};
   const heat = future && date === TODAY && s.type === "workout" && !s.base && s.venue !== "treadmill" ? heatToday() : null, hp = heat && heat.pct >= .01 ? heat.pct : 0;
-  if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (plan.P[k] && !Array.isArray(plan.P[k])) o[k] = (o[k] || 0) + plan.P[k] * hp; offs = o; }
-  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs);
+  if (hp){ const o = {...(offs || {})}; for (const k of HP.PACE_KEYS) if (P[k] && !Array.isArray(P[k])) o[k] = (o[k] || 0) + P[k] * hp; offs = o; }
+  const as = match ? F.assess[key] : null, rv = match ? reviewFor(match) : null, t = estTime(s, offs, P);
   const ven = big && ["easy", "long", "workout"].includes(s.type) && !isDone, tm = s.venue === "treadmill" && s.type !== "lift";
   const play = big && !isDone && date === TODAY && s.steps && s.steps.length && s.type !== "lift" && s.type !== "race" && !ownSess(s);
   const r = date === TODAY ? readiness(checkins[TODAY], sigOn(TODAY)) : null, adj = r && r.level && adjOf(r.level, s);
@@ -5028,9 +5044,9 @@ function sessHtml(s, key, big){
     : minOnly(s) ? (s.yd ? '<div><b>' + comma(s.yd) + ' yd</b><span>Distance</span></div>' : s.bmi ? '<div><b>~' + uD(s.bmi) + '</b><span>At an easy pace</span></div>' : s.type === "race" ? '<div><b>' + esc(HP.raceName(plan.profile)) + '</b><span>Event</span></div>' : '') + tstat + '<div><b>' + (s.type === "race" ? 'Steady' : ownSess(s) ? 'By feel' : s.type === "hyrox" ? 'Hard' : /hard|threshold|interval|race effort|7–8/i.test(s.steps.map(x => x[0]).join(" ")) ? 'Mixed' : 'Easy') + '</b><span>Effort</span></div>'
     : '<div><b>' + uD(s.mi) + '</b><span>Distance</span></div>' + (t ? '<div><b>' + fmtTime(t).replace(/:\d\d$/, "") + (t >= 3600 ? '' : ' min') + '</b><span>About</span></div>' : '') +
       (HP.targetOf(plan.profile) === "hr" && HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal) ? (r0 => '<div><b>Z' + r0.zone + '</b><span>' + r0.lo + '–' + r0.hi + ' bpm</span></div>')(HP.hrFor(s.type === "race" ? "G" : s.k, zonesNow(), plan.profile.goal)) :
-      (tm ? '<div><b>' + headSpeed(s, offs) + '<small> ' + uSU() + '</small></b><span>Treadmill speed</span></div>' : '<div><b>' + headPace(s, offs) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>'));
+      (tm ? '<div><b>' + headSpeed(s, offs, P) + '<small> ' + uSU() + '</small></b><span>Treadmill speed</span></div>' : '<div><b>' + headPace(s, offs, P) + '</b><span>' + (s.type === "race" ? "Goal pace" : "Target pace") + '</span></div>'));
   return '<div class="sess t-' + s.type + '">' + (big ? '<span class="chip">' + esc(s && s.label ? s.label : typeName(s)) + '</span>' : '') +
-    '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm)).join("") + '</ul>' +
+    '<h3 class="sess-t">' + heroTitle(s.title) + '</h3>' + (ven ? venueHtml(s, key) : '') + '<div class="stats">' + stats + '</div><ul class="steps">' + s.steps.map((st, i) => s.type === "lift" && s.o && !match && !isDone && date >= TODAY ? exStepHtml(s, st, i, key) : stepHtml(st, offs, tm, P)).join("") + '</ul>' +
     (future && s.k && F.offs[s.k] ? '<p class="fbnote">' + ic("gauge") + '<span>Reps ' + Math.abs(uPO(F.offs[s.k])) + ' s' + uPU() + ' ' + (F.offs[s.k] < 0 ? 'faster' : 'slower') + ' than the original plan, from how your last workouts went.</span></p>' : '') +
     (hp ? '<p class="fbnote">' + ic("sun") + '<span>Outdoors today: paces include ' + Math.round(hp * 1000) / 10 + '% for heat (' + uT(heat.temp) + ', dew ' + uTn(heat.dew) + '° around ' + hr12(heat.hour) + ').' + (ven ? ' Running inside? Tap Treadmill.' : '') + '</span></p>' : '') +
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
@@ -5170,11 +5186,11 @@ function heroSummary(day, sub){
     '<div class="hgo"><button class="hbtn pri hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hbtn glass hsee" type="button" data-act="pauseopen">More days</button></div></article>';
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
-    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], tt = estTime(s, heatOffs(s, TODAY, F.offs)), adj = r && r.level && ADJ[r.level][s.type];
-    const kp = headPace(s, heatOffs(s, TODAY, F.offs));
+    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), tt = estTime(s, heatOffs(s, TODAY, F.offs, P), P), adj = r && r.level && ADJ[r.level][s.type];
+    const kp = headPace(s, heatOffs(s, TODAY, F.offs, P), P);
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
-      : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([s.venue === "treadmill" && s.type !== "race" ? ["Speed", headSpeed(s, heatOffs(s, TODAY, F.offs)) + ' ' + uSU()] : [s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
+      : [["Distance", uD(s.mi)]].concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : []).concat([s.venue === "treadmill" && s.type !== "race" ? ["Speed", headSpeed(s, heatOffs(s, TODAY, F.offs, P), P) + ' ' + uSU()] : [s.type === "race" ? "Goal pace" : "Pace", kp + uPU()]]);
     const inner = !isDone && s.type !== "race";   // the card holds its own "I did it" button: then the card isn't a button itself, "See the workout" is
     const d1 = inner && !i ? dayOne() : null;   // never trained: one tap starts Day 1 (Day-1 nudge, Nov 24)
     const unit = v => String(v).replace(/ (mi|km|min|yd)$/, '<small>$1</small>').replace(/\/(mi|km)$/, '<small>/$1</small>');
@@ -5771,7 +5787,8 @@ function renderTraining(part){
       (p.goalSec < plan.pred[p.goal] * .95 ? 'That is ambitious from where you are now; the plan builds toward it.' : p.goalSec > plan.pred[p.goal] * 1.03 ? 'You are already on track for this. Consider aiming a little faster.' : 'Right in line with your current fitness.') + '</p>' : '') + '</section>');
   const Z = [["Easy and long runs","Most of your running. Conversational.","E","z1"],["Marathon pace","Long steady efforts.","M","z2"],["Threshold","Comfortably hard, about an hour's race effort.","T","z3"],["Interval","Hard reps, 3–5 min.","I","z4"],["Fast","Short reps and strides.","R","z5"]];
   S.paces = '<section class="card" style="--tone:var(--work)"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your training paces</span><span class="r">' + (uM() ? 'per km' : 'per mile') + '</span></div><div class="paces">' +
-    Z.map(z => '<div class="pz" style="--tc:var(--' + z[3] + ')"><div><b>' + z[0] + '</b><span>' + z[1] + '</span></div><em>' + pace(P, z[2]) + '</em></div>').join("") + '</div>' + autoPaceHtml() + '</section>';
+    Z.map(z => '<div class="pz" style="--tc:var(--' + z[3] + ')"><div><b>' + z[0] + '</b><span>' + z[1] + (plan.paces && plan.paces[z[2]] != null ? ' Set by you.' : '') + '</span></div><em>' + pace(P, z[2]) + '</em></div>').join("") + '</div>' + autoPaceHtml() +
+    '<button class="linkbtn" type="button" data-act="go" data-scr="set-paces">Set your own paces</button></section>';
   // mileage chart (Matthew, Nov 18: "refine this"): planned volume as a faded bar, what you've actually done as the
   // solid part, a value over every bar, labels centred under their bar, the current week marked, and only the
   // phases this plan has in the legend
@@ -7224,7 +7241,7 @@ function settingsScreen(k){
     row("set-health-info", "Health and safety", "Read before changing how you eat or train", "heart") + row("set-terms", "Terms of use", "", "flag") + '<a class="srow" href="privacy.html" target="_blank" rel="noopener">' + ic("lock") + '<div><b>Privacy policy</b><span>What we collect and how it\'s used</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></a>');
   const training = group("Your plan", row("", "Race, training days and lifting", plan ? HP.raceName(pr) + (plan.raceDate ? ' · ' + fmtD(plan.raceDate) : '') + ' · rebuilds your plan' : '', "cal", "edit") +
     (plan ? row("", "Pause my plan", HP.pauseOn(plan, TODAY) ? 'Paused until ' + fmtD(HP.pauseOn(plan, TODAY).to) : 'Sick, hurt or away: rest days, then an easy week back', "moon", "pauseopen") : '') +
-    row("set-hr", "Heart rate zones", hrSummary(), "heart") + row("set-run", plan && !planRuns() ? "Workout time" : "Running", (plan && planRuns() ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && planRuns() && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + (plan && !planRuns() ? 'Usual workout time ' : 'Usual run time ') + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
+    row("set-hr", "Heart rate zones", hrSummary(), "heart") + (plan && planRuns() ? row("set-paces", "Training paces", HP.hasZones(plan.paces) ? 'Yours · interval ' + uPn(plan.P.I) + uPU() : 'Auto, from your runs', "gauge") : '') + row("set-run", plan && !planRuns() ? "Workout time" : "Running", (plan && planRuns() ? ({pace: "By pace", hr: "By heart rate", feel: "By feel"})[HP.targetOf(plan.profile)] + ' · ' : '') + (plan && planRuns() && plan.profile.venue === "treadmill" ? 'Treadmill · ' : '') + (plan && !planRuns() ? 'Usual workout time ' : 'Usual run time ') + hr12(+String(uset.run_time || "07:00").slice(0, 2)) + (wxLoc() ? ' · ' + esc(wxLoc().place || 'weather on') : ''), "sun"));
   const card = (to, title, sub, icon, act) => '<button class="scard" type="button" data-act="' + (act || 'go') + '"' + (to ? ' data-scr="' + to + '"' : '') + '>' + '<div><b>' + title + '</b><span>' + sub + '</span></div><i>' + (icon ? ic(icon) : '›') + '</i></button>';
   const invite = API ? card("", "Invite a friend", "Send them Mileset. It's free to try.", "share", "invite").replace('class="scard"', 'class="scard hi"').replace('data-act="invite"', 'data-act="invite" data-from="settings"') : '';
   const helpCard = card("set-help", "Help and support", "Report a problem, how Mileset works, health and safety, terms and privacy");
@@ -7257,6 +7274,7 @@ function settingsScreen(k){
     '<p class="sub">Off: no coach chat, no morning note, no AI workout reviews and no meal prep ideas. Food photo estimates and race search only send what you type or snap. Runs that come only through Strava never go to AI either way.</p></section>' : '');
   if (k === "set-help") return '<div class="scards" style="margin-bottom:14px">' + mailCard() + '</div>' + help;
   if (k === "set-hr") return hrScreen();
+  if (k === "set-paces") return pacesScreen();
   if (k === "set-health-info") return '<section class="card legal">' + legalHtml("health") + '</section>';
   if (k === "set-terms") return '<section class="card legal">' + legalHtml("terms") + '</section>';
   if (k === "set-profile") return profileForm();
@@ -7354,6 +7372,82 @@ function hrRead(){
   document.querySelectorAll(".zp").forEach(el => { const x = parseInt(el.value, 10); if (Number.isFinite(x)) e["pct_" + m][+el.dataset.zi] = x; });
 }
 
+/* ---------- your own training paces (Dec 8, 2026) ----------
+   Settings, Coaching and training, Training paces. One box per zone, blank = auto (the paces your setup and runs give).
+   A typed pace overrides that zone from today on (HP.applyPaces / HP.paceOn): every future run, the watch workouts and the
+   voice coach use it; past and completed workouts keep theirs. A recent race can fill every box (VDOT, HP.zonesFromRace),
+   shown first and saved only with Save paces. Stored as profile.paces in seconds per mile; typed in the member's units. */
+let pzEdit = null;
+const PZ_HINT = {E: "Easy and long runs. Type the middle of your range.", M: "Long steady efforts and marathon-pace work.", T: "Comfortably hard, about an hour's race effort.", I: "Hard reps of 3 to 5 minutes.", R: "Short fast reps and strides."};
+const pzStr = s => s > 0 ? uPn(s) : "";
+function pzAuto(){ return HP.zonesOf(plan.Pauto || plan.P); }
+function pzStart(){
+  const ov = plan.paces || {}, v = {};
+  HP.ZONES.forEach(k => { v[k] = ov[k] != null ? pzStr(ov[k]) : ""; });
+  return {v, dist: "5k", time: "", prev: null, err: "", rerr: ""};
+}
+function pzRead(){
+  const e = pzEdit; if (!e) return;
+  HP.ZONES.forEach(k => { const el = document.getElementById("pz-" + k); if (el) e.v[k] = el.value.trim(); });
+  const t = document.getElementById("pz-race"); if (t) e.time = t.value.trim();
+}
+// the typed boxes as seconds per mile; {bad: zone} when a box can't be read
+function pzParse(){
+  const out = {};
+  for (const k of HP.ZONES){ const s = pzEdit.v[k]; if (!s){ out[k] = null; continue; }
+    const t = parseTime(s), mi = t ? HU.paceIn(t, units()) : null; if (!mi) return {bad: k}; out[k] = mi; }
+  return out;
+}
+function pacesScreen(){
+  if (!plan || !planRuns()) return '<section class="card"><p class="sub">Your plan has no runs, so there are no paces to set.</p></section>';
+  const e = pzEdit || (pzEdit = pzStart()), A = pzAuto(), Pa = plan.Pauto || plan.P, ph = uM() ? "5:30" : "8:45";
+  const autoTxt = k => k === "E" ? uPn(Pa.E[0]) + "–" + uPn(Pa.E[1]) : uPn(A[k]);
+  let h = '<section class="card pzs"><div class="card-h">' + ic("gauge") + '<span class="lbl">Your zones</span><span class="r">min' + uPU() + '</span></div>' +
+    '<p class="sub">Blank boxes follow your runs. A pace you type counts from today on: your workouts, your watch and the voice coach. Finished workouts keep theirs.</p><div class="pzl">' +
+    HP.ZONES.map(k => { const mine = !!e.v[k];
+      return '<div class="pzr"><label for="pz-' + k + '"><b>' + esc(HP.ZONE_NAME[k]) + '</b><span>' + PZ_HINT[k] + '</span><span class="pza">Auto ' + autoTxt(k) + uPU() + '</span></label>' +
+        '<div class="pzi"><input id="pz-' + k + '" inputmode="numeric" autocomplete="off" placeholder="' + uPn(A[k]) + '" value="' + esc(e.v[k]) + '" aria-describedby="pzh-' + k + '">' +
+        (mine ? '<button class="linkbtn" type="button" data-act="pzreset" data-k="' + k + '">Reset to auto</button>' : '<span class="pzt" id="pzh-' + k + '">Auto</span>') + '</div></div>'; }).join("") + '</div>' +
+    (e.err ? '<p class="err" role="alert">' + esc(e.err) + '</p>' : '') +
+    '<div class="fbtns"><button class="btn" type="button" data-act="pzresetall">Reset all to auto</button><button class="btn primary" type="button" data-act="pzsave">Save paces</button></div></section>';
+  h += '<section class="card pzs"><div class="card-h">' + ic("flag") + '<span class="lbl">Fill from a recent race</span></div><p class="sub">A race or all-out time trial from the last 3 months. Nothing changes until you save.</p>' +
+    '<div class="seg" role="group" aria-label="Race distance">' + [["5k", "5K"], ["10k", "10K"], ["half", "Half"], ["marathon", "Marathon"]].map(([d, l]) => '<button type="button" data-act="pzdist" data-v="' + d + '" aria-pressed="' + (e.dist === d) + '">' + l + '</button>').join("") + '</div>' +
+    '<label class="pzrace" for="pz-race">Your time<input id="pz-race" inputmode="numeric" autocomplete="off" placeholder="' + ({"5k": "22:30", "10k": "47:00", "half": "1:45:00", "marathon": "3:40:00"}[e.dist]) + '" value="' + esc(e.time) + '"></label>' +
+    (e.rerr ? '<p class="err" role="alert">' + esc(e.rerr) + '</p>' : '') +
+    (e.prev ? '<div class="pzp" aria-live="polite"><p class="sub">From a ' + RACES[e.dist].name + ' in <b>' + fmtTime(e.prev.t) + '</b> (VDOT ' + e.prev.z.vdot + '):</p><div class="pzl">' +
+      HP.ZONES.map(k => '<div class="pzv"><span>' + esc(HP.ZONE_NAME[k]) + '</span><b>' + uPn(e.prev.z[k]) + uPU() + '</b><i>' + (A[k] === e.prev.z[k] ? 'same as auto' : Math.abs(uPO(A[k] - e.prev.z[k])) + ' s ' + (e.prev.z[k] < A[k] ? 'faster' : 'slower') + ' than auto') + '</i></div>').join("") +
+      '</div><button class="btn block" type="button" data-act="pzuse">Put these in my zones</button><p class="fine">Then check them and tap Save paces.</p></div>'
+      : '<button class="btn block" type="button" data-act="pzcalc">Show my paces</button>') + '</section>';
+  return h;
+}
+function pzAct(act, a){
+  const e = pzEdit; if (!e) return false;
+  if (act === "pzdist"){ pzRead(); e.dist = a.dataset.v; e.prev = null; e.rerr = ""; render(); return true; }
+  if (act === "pzreset"){ pzRead(); e.v[a.dataset.k] = ""; e.err = ""; render(); return true; }
+  if (act === "pzcalc"){ pzRead(); const t = parseTime(e.time), z = t ? HP.zonesFromRace(e.dist, t) : null;
+    e.prev = z ? {t: HP.raceTime(t, RACES[e.dist].mi), z} : null; e.rerr = z ? "" : (e.time ? "That time doesn't fit a " + RACES[e.dist].name.toLowerCase() + ". Type it like " + ({"5k": "22:30", "10k": "47:00", "half": "1:45:00", "marathon": "3:40:00"}[e.dist]) + "." : "Type your race time first.");
+    render(); return true; }
+  if (act === "pzuse"){ pzRead(); if (e.prev) HP.ZONES.forEach(k => { e.v[k] = pzStr(e.prev.z[k]); }); e.prev = null; e.err = ""; render(); return true; }
+  if (act === "pzresetall" || act === "pzsave"){
+    pzRead();
+    let zones = {};
+    if (act === "pzsave"){
+      const r = pzParse(); if (r.bad){ e.err = "Type " + HP.ZONE_NAME[r.bad].toLowerCase() + " pace like " + (uM() ? "5:30" : "8:45") + ", or leave it blank for auto."; render(); return true; }
+      const err = HP.paceCheck(pzAuto(), r); if (err){ e.err = err; render(); return true; }
+      zones = r;
+    }
+    const prof = {...plan.profile}, old = HP.cleanPaces(prof.paces), next = HP.nextPaces(prof.paces, zones, TODAY);
+    if (JSON.stringify(old) === JSON.stringify(next) || (!old && !HP.hasZones(next))){ pzEdit = null; toast("Nothing changed."); go("set-train"); return true; }
+    if (next) prof.paces = next; else delete prof.paces;
+    const prev = plan; plan = buildPlan(prof); paceSync(); fbCache = null; pzEdit = null; save();
+    toast((HP.hasZones(next) ? "Your paces are saved." : "Back to auto paces.") + (garmin.connected ? " Your Garmin workouts update too." : ""));
+    go("set-train");
+    if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(err => { plan = prev; fbCache = null; render(); toast(err.message); });
+    return true;
+  }
+  return false;
+}
+
 /* ---------- health and safety + terms (privacy policy: privacy.html) ----------
    Mileset gives general fitness and nutrition information (Florida's exemption for general wellness advice,
    s. 468.505(1)(n)): it never presents itself as a dietitian or nutritionist and isn't for people whose doctor
@@ -7402,7 +7496,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "222";
+const APP_VERSION = "223";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7492,10 +7586,14 @@ const APPS = [
 /* Official logos (Dec 5): footnotes, not features. Every file's source and guideline is in brand/README.txt.
    BRAND_LOGOS: the card tile. Garmin: the Garmin Connect tile (Garmin API Brand Guidelines, "Authenticating applications": the full
    name "Garmin Connect" with the tile). WHOOP: its Puck, the icon WHOOP provides for small scale. Strava has no square mark and its
-   guidelines bar using a Strava logo as an icon, so it keeps the plain tile. Oura: no downloadable official file (its logo is only
-   in Oura's brand portal), so it stays text. Apple Health: licensed to HealthKit apps only and Mileset uses a Shortcut, so no Apple logo.
+   guidelines bar using a Strava logo as an icon, so it keeps the plain tile. Oura (Dec 7): its white logomark from Oura's public
+   brand portal on Oura Black (#151619) with clear space round it; the white wordmark in the Connects-to row at 16px+ high, so it is
+   never under Oura's 50px digital minimum. WHOOP's wordmark is 16px high everywhere (100px wide, WHOOP's minimum). Wahoo (Dec 7):
+   the whole files from the Wahoo Fitness Media Kit, uncropped (its terms: "used in full"), white-on-black in dark, black in light;
+   card tile only, never in the Connects-to row or on the website (Wahoo API Agreement: no Wahoo Marks in advertising without OK). Apple Health: licensed to HealthKit apps only and Mileset uses a Shortcut, so no Apple logo.
    Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
-const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg"};
+const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg", oura: "brand/oura-logomark-white.png", wahoo: "brand/wahoo-white-on-black.jpg"};
+const BRAND_LOGOS_LIGHT = {whoop: "brand/whoop-puck-black.svg", wahoo: "brand/wahoo-black.png"};   /* light theme: WHOOP's black Puck (WHOOP: white or black only); Wahoo's black-on-transparent file */
 const SOON = ["polar", "suunto", "wahoo"];
 /* Logo row (Matthew, Dec 8: no label, it read "Works with Compatible with Strava"): the bare white logos at one height on their own centred row, so a 360px phone wraps
    them as whole logos under the label rather than mid-line. The label isn't "Works with", so it never reads "Works with ... Compatible
@@ -7507,11 +7605,13 @@ function worksWith(){
     '<img class="ww-s ww-lt" src="brand/compatible-strava-orange.svg" alt="Compatible with Strava" width="437" height="37">' +   // Strava's own badge for light backgrounds
     '<img class="ww-g" src="brand/garmin-tag-on-black.png" alt="Garmin" width="842" height="290">' +
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
-    '<b>Oura</b></span></p>';   // Oura stays text-only and Wahoo has no logo until each allows it (brand/README.txt)
+    '<img class="ww-o" src="brand/oura-white.svg" alt="Oura" width="2215" height="697">' +
+    '<b class="ww-ot">Oura</b>' +
+    '</span></p>';
 }
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
-function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36"></span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
+function appTile(x){ if (BRAND_LOGOS[x.id]) return '<span class="atile"><img class="brt brt-' + x.id + (BRAND_LOGOS_LIGHT[x.id] ? ' brt-d' : '') + '" src="' + BRAND_LOGOS[x.id] + '" alt="" width="36" height="36">' + (BRAND_LOGOS_LIGHT[x.id] ? '<img class="brt brt-' + x.id + ' brt-l" src="' + BRAND_LOGOS_LIGHT[x.id] + '" alt="" width="36" height="36">' : '') + '</span>'; const L = APP_LOOK[x.id] || ["#24262D", "watch"]; return '<span class="atile" style="background:' + L[0] + ';color:' + (L[2] || '#fff') + '">' + ic(L[1]) + '</span>'; }
 /* Devices and apps (Dec 8 redesign, Matthew: "redesign the look of that devices and apps section so it matches the rest of the app aesthetically,
    and easy to navigate, make it work for light and dark mode"). Same grouped lists as the other Settings screens: what's linked first, then
    what you can add (each with the app's one compact Connect button, .abtn, as Strava's brand guideline and the other screens use), then the watches that come in through Strava or Apple Health, then Disconnect at the bottom.
@@ -7633,7 +7733,7 @@ function healthStepsV1(){
       Add Shortcut, then Connect: Mileset opens it with a one-time setup code, so nothing is typed or pasted; tap Allow.
       Then one picture card for the daily automation. Until the new Shortcut's link is published (SHORTCUT2_URL), this
       path shows the current Shortcut's steps (healthStepsV1). */
-const SHORTCUT2_URL = "https://www.icloud.com/shortcuts/f4b2826732f04f8b8fde9120e4545878", SHORTCUT2_NAME = "Apple Health to Mileset";
+const SHORTCUT2_URL = "https://www.icloud.com/shortcuts/9c3e388ae7e84528a90404d7a3deb69a", SHORTCUT2_NAME = "Apple Health to Mileset";
 const APPLE_STALE_H = 48;
 const appleRecLast = () => healthLink && healthLink.on ? healthLink.last_used || null : null;
 const appleRecStale = () => { const l = appleRecLast(); return !!(l && Date.now() - Date.parse(l) > APPLE_STALE_H * 3600e3); };
@@ -7731,6 +7831,7 @@ async function pushOn(){
 const NEW_ID = "2026-12-09.5";
 const NEWS = [
   ["watch", "A tidier Devices and apps", "Settings, Devices and apps: what you've linked sits at the top with when it last synced, then what you can add with one tap, then the watches that come in through Strava or Apple Health. Disconnect is at the bottom. Looks right in Light and Dark.", "set-watch", null, "2026-12-09.5"],
+  ["gauge", "Set your own training paces", "Settings, Coaching and training, Training paces: type your easy, steady, threshold, interval and repetition paces, or fill them from a recent race. Your workouts, watch and voice coach use them from today. Reset to auto any time.", "set-paces", null, "2026-12-09.4"],
   ["timer", "Guided timer for lift and class days", "Open a lift, circuit or HYROX day and tap Start guided. It calls each set, counts your rest and rounds with a 3-2-1 before every change, then logs the workout. Tap the speaker to turn the voice off.", "session", null, "2026-12-09.3"],
   ["fork", "Add food from Today", "Tap Add food at the top of Today and pick one: scan a barcode, take a photo of your food, or type it in. You land on your food diary with the new food right there.", null, null, "2026-12-09.2"],
   ["run", "Treadmill speeds and incline", "On a run day, tap Treadmill under the workout: each step shows the belt speed and incline to set.", "session", null, "2026-12-08.13"],
@@ -8160,8 +8261,8 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
-  "set-hr": "Heart rate zones", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password",  "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
-const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
+  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password",  "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
+const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
 let navDir = null;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let noVT = false;
@@ -8925,7 +9026,7 @@ document.addEventListener("click", ev => {
   if (act === "rdyjump"){ const el = document.getElementById("d-ready"); if (el){ el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); } return; }
   if (act === "memf"){ memf[a.dataset.k] = a.dataset.v; render(); return; }
   if (act === "go"){ if (a.dataset.scr === "set-report" && reportView && reportView.sent) reportView = null; go(a.dataset.scr); return; }
-  if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; go(up); return; }
+  if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-paces") pzEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; go(up); return; }
   if (act === "hlmake"){ api("POST", "/api/import-key").then(j => { healthKey = j.key; healthLink = {on: true, last_used: null}; go("set-health"); }).catch(e => toast(e.message)); return; }
   if (act === "rpsend"){
     const v = reportView; v.text = ($("#rp-text") || {}).value || "";
@@ -8939,6 +9040,7 @@ document.addEventListener("click", ev => {
   if (act === "rpdone"){ const id = a.dataset.id; reports = reports.filter(r => r.id !== id); render(); api("DELETE", "/api/report/" + id).catch(e => toast(e.message)); return; }
   if (act === "hrm"){ hrRead(); hrEdit.method = a.dataset.m; hrEdit.err = ""; render(); return; }
   if (act === "hrreset"){ hrRead(); hrEdit["pct_" + hrEdit.method] = HR_DEF[hrEdit.method].slice(); render(); return; }
+  if (/^pz/.test(act) && pzAct(act, a)) return;
   if (act === "hrsave"){
     hrRead(); const e = hrEdit, m = e.method, base = m === "lthr" ? e.lthr : e.max, pc = e["pct_" + m];
     if (!(base >= (m === "lthr" ? 100 : 120) && base <= (m === "lthr" ? 220 : 230))){ e.err = "Enter your " + (m === "lthr" ? "threshold" : "max") + " heart rate in bpm."; render(); return; }
