@@ -7312,7 +7312,8 @@ function settingsScreen(k){
   if (k === "set-watch"){   // Dec 8 redesign: apps first, then what Garmin does on your watch and where sleep comes from, Disconnect last
     const dis = (garmin.connected ? row("", "Disconnect Garmin", "", "watch", "gmdisc", "danger") : '') +
       (strava.connected ? row("", "Disconnect Strava", strava.name ? esc(strava.name) : "", "run", "stdisc", "danger") : '') +
-      devices.filter(d => d.connected).map(d => row("", "Disconnect " + esc(d.name), "", "watch", "devdisc", "danger").replace('data-act="devdisc"', 'data-act="devdisc" data-dev="' + esc(d.id) + '"')).join('');
+      devices.filter(d => d.connected).map(d => row("", "Disconnect " + esc(d.name), "", "watch", "devdisc", "danger").replace('data-act="devdisc"', 'data-act="devdisc" data-dev="' + esc(d.id) + '"')).join('') +
+      (healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
     return healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
   }
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
@@ -7512,7 +7513,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "224";
+const APP_VERSION = "225";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9085,7 +9086,7 @@ document.addEventListener("click", ev => {
   if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
     try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
   if (act === "hlsetup"){ go("set-health"); return; }
-  if (act === "hloff"){ if (!confirm("Turn this off? Your Shortcut will stop sending data.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
+  if (act === "hloff"){ if (!confirm("Disconnect Apple Health? Your Shortcut stops sending data until you tap Connect again.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ wkSlide(+a.dataset.dir, 0); return; }
   if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }
