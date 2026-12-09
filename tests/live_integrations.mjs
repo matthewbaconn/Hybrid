@@ -50,8 +50,11 @@ try {
 
   // 3. every live Connect button gives a real sign-in link
   const cb = name => encodeURIComponent(API + name);
-  const st = await call("POST", "/api/strava/start", {token});
-  if (j2.strava && j2.strava.available) ok(st.s === 200 && /^https:\/\/www\.strava\.com\/oauth\//.test(st.j.url || "") && /client_id=\d+/.test(st.j.url) && st.j.url.includes(cb("/api/strava/callback")), "Connect Strava gives a Strava sign-in link with our callback", st.j.url || st);
+  // Dec 9: Strava caps the app (STRAVA_CAP); while it's full, Connect is the waitlist, so check that answer and don't ask for a
+  // sign-in link (that would also put this robot on the waitlist). /api/me says strava_full when the cap is reached.
+  if (j2.strava_full) ok(j2.strava && j2.strava.available, "Strava is full: Connect offers the waitlist (no sign-in link while capped)", j2.strava);
+  const st = j2.strava_full ? null : await call("POST", "/api/strava/start", {token});
+  if (st && j2.strava && j2.strava.available) ok(st.s === 200 && /^https:\/\/www\.strava\.com\/oauth\//.test(st.j.url || "") && /client_id=\d+/.test(st.j.url) && st.j.url.includes(cb("/api/strava/callback")), "Connect Strava gives a Strava sign-in link with our callback", st.j.url || st);
   const gm = await call("POST", "/api/garmin/start", {token});
   if (gm.s !== 503) ok(gm.s === 200 && /^https:\/\/connect\.garmin\.com\//.test(gm.j.url || "") && /client_id=[^&]+/.test(gm.j.url) && gm.j.url.includes(cb("/api/garmin/callback")), "Connect Garmin gives a Garmin sign-in link with our callback", gm.j.url || gm);
   const hosts = {oura: "cloud.ouraring.com", whoop: "api.prod.whoop.com", coros: "open.coros.com", polar: "flow.polar.com", suunto: "cloudapi-oauth.suunto.com", wahoo: "api.wahooligan.com"};
