@@ -69,7 +69,7 @@
 
 /* ---------- the course ---------- */
 .hcourse{padding:16px 20px 18px;background:linear-gradient(170deg,rgba(229,72,77,.1),transparent 50%),var(--pan);border-color:rgba(92,225,230,.22)}
-.hrun{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;position:relative}
+.hrun{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;position:relative}
 .hrun::before{content:"";position:absolute;left:14px;right:14px;top:19px;height:2px;opacity:.55;background:linear-gradient(90deg,var(--sky),var(--brand),var(--amber),var(--cyan),var(--pink))}
 .hrun::after{content:"";position:absolute;left:14px;top:16px;width:60px;height:8px;border-radius:8px;background:radial-gradient(closest-side,#fff,rgba(255,255,255,0));opacity:.7;animation:hrunlight 7s linear infinite;animation-delay:var(--t,0s)}
 .hst{position:relative;min-width:0}

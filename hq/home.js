@@ -74,6 +74,9 @@ function stages(C){ const hs = C.M.hs, a = hs.activation || {}, r = hs.retention
     {k: "join", c: "red", big: nf(a.signed_up), l: "Joined", s: su.d7 != null ? "+" + nf(su.d7) + " this week" : "members", note: f.max ? nf(f.claimed) + " of " + nf(f.max) + " Founding spots" : "", spark: spark(D),
       say: `${plural(a.signed_up, "member")} so far${su.d7 != null ? ", " + nf(su.d7) + " of them this week" : ""}.${wkJoin}`},
     {k: "plan", c: "amber", big: nf(a.with_plan), l: "Made a plan", s: mem && a.with_plan != null ? pc(a.with_plan, mem) + "% of members" : "", say: ofM(a.with_plan, "made a plan")},
+    // Dec 9: started (docs/metrics.md): logged a workout, synced a run from Garmin or Strava, or logged a meal. The same number as ceo_state's funnel.started
+    {k: "start", c: "cyan", big: nf(a.started), l: "Started", s: mem && a.started != null ? nf(a.started) + " of " + nf(mem) + " started" : "", note: mem && a.started != null ? pc(a.started, mem) + "% of members" : "",
+      say: a.started == null ? "Waiting for the live numbers." : ofM(a.started, "started: logged a workout, synced a run from Garmin or Strava, or logged a meal")},
     {k: "first", c: "cyan", big: nf(a.first_workout), l: "First workout", s: mem && a.first_workout != null ? pc(a.first_workout, mem) + "% of members" : "", note: st != null ? nf(st) + " joined 3+ days ago, not yet" : "",
       say: ofM(a.first_workout, "did a first workout") + (st ? ` ${plural(st, "member")} joined 3+ days ago and ${st === 1 ? "hasn't" : "haven't"} trained yet` + (hs.stalled_72h.with_plan != null ? `; ${nf(hs.stalled_72h.with_plan)} built a plan and ${nf(hs.stalled_72h.app_emailed)} got the app's first-workout email.` : ".") : "") +
         // Dec 7: one true workout count (docs/metrics.md): any check-off, lift log or synced workout, the same numbers Vesper reads

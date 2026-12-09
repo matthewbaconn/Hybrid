@@ -111,7 +111,7 @@ async function run(name, ctxOpt, phone){
     [iso(70), "vesper", "member_email", "Day 1 nudge went to 2 new members"]];
   const tel = () => ({pc_kdf: KDF, ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
   const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed, active_d7: 7},
-    activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
+    activation: {signed_up: claimed, first_workout: 9, started: 11, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
     stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
     visits: {site_7d: 415, app_7d: 120, days: Array.from({length: 14}, (_, i) => [day(i - 13), 30 + i, 8])}, history: Array.from({length: 10}, (_, i) => [day(i - 9), 10 + i, 8 + i, 4 + (i >> 1), 2]),
     server: {cron_last_ok: iso(30), events_24h: [{kind: "push", ok: 12, failed: 0}, {kind: "weekly_email", ok: 1, failed: 0}]},
@@ -186,7 +186,9 @@ async function run(name, ctxOpt, phone){
   // 3a. the home page (Dec 1 redesign): the course, what needs him, workers, today, channels, usage, all on one screen
   const course = await txt("#hcourse");
   check(/535[\s\S]*Visits[\s\S]*18[\s\S]*Joined[\s\S]*Made a plan[\s\S]*9[\s\S]*First workout[\s\S]*30%[\s\S]*week 2/i.test(course) && /18 of 100 Founding spots/.test(course), T("home: the course from visits to week 2 (" + course.replace(/\s+/g, " ").slice(0, 120) + ")"));
-  check(await page.locator("#hcourse .hst").count() === 5 && await page.locator("#hcourse .hspark polyline").count() === 0, T("home: five stages, and no sparkline while every day had the same sign-ups"));
+  // Dec 9: Started, the one "started" count (docs/metrics.md), shown as X of N, next to First workout (its own count)
+  check(/11[\s\S]*Started[\s\S]*11 of 18 started/.test(course) && /First workout/.test(course), T("home: Started shows 11 of 18 started, First workout still its own stage"));
+  check(await page.locator("#hcourse .hst").count() === 6 && await page.locator("#hcourse .hspark polyline").count() === 0, T("home: six stages (Started, Dec 9), and no sparkline while every day had the same sign-ups"));
   check(/Needs you/.test(home) && /waiting for your OK|Nothing is waiting/.test(await txt("#hneeds")) && await page.locator("#hcore .hcn .hbig").count() === 1, T("home: the core shows what needs him, and a Needs you panel lists it"));
   check(await page.locator("#hcore .hleg").count() === 3 && /Spend today/.test(await txt("#hcore")) && /Founding spots/.test(await txt("#hcore")), T("home: the core's rings are named: spend, workers on target, Founding spots"));
   // the HUD is tappable: a stage shows its read-out, a worker opens its detail

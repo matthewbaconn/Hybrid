@@ -14,7 +14,7 @@ import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" p
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS } from "./apple_health.mjs";
-import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
+import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 const HP = globalThis.HP;
@@ -382,10 +382,10 @@ async function site(req, host, env, ctx){
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
-// Post-plan onboarding (Dec 7): screens gear (connect your gear), start (when do you start), first (your first workout),
-// then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
-const ONB_SCREENS = ["gear", "start", "first"];
-const ONB_ACTS = {gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
+// Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
+// first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+const ONB_SCREENS = ["meal", "gear", "start", "first"];
+const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
   first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
@@ -1620,6 +1620,9 @@ async function funnelCounts(env){
     // older runs is not training WITH Mileset; Matthew, Nov 18: "accurate measurements of actual member behavior").
     // Dec 7: the ONE definition of "trained" lives in api/trained.mjs (docs/metrics.md): check-off, lift log or synced/logged workout.
     "SUM(" + P + " AND " + trainedEver("u") + ") AS trained, " +
+    // Dec 9 (Matthew approved): the ONE "started" definition (api/trained.mjs, docs/metrics.md): a logged workout, a Garmin or
+    // Strava sync, or a logged meal, on or after the sign-up day. Every real member counts, plan or not. HQ and ceo_state both read this.
+    "SUM(" + startedEver("u") + ") AS started, " +
     // Stuck between plan and first workout (Nov 25): plan holders who never trained, split by what could reach them.
     // stuck_back also counts last_seen (any app open), since a member who stays logged in never makes a new session.
     "SUM(" + S + ") AS stuck, " +
@@ -1631,6 +1634,7 @@ async function funnelCounts(env){
     // gear, start, first), whether they finished it (onb.done), or never saw it. Counts only, so the next fix can target one step.
     "SUM(" + P + " AND " + ONB("v") + " IS NOT NULL) AS onb_seen, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NULL) AS stuck_onb_none, " +
+    "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'meal' AND " + ONB("done") + " IS NULL) AS stuck_onb_meal, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'gear' AND " + ONB("done") + " IS NULL) AS stuck_onb_gear, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'start' AND " + ONB("done") + " IS NULL) AS stuck_onb_start, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'first' AND " + ONB("done") + " IS NULL) AS stuck_onb_first, " +
@@ -1655,13 +1659,13 @@ async function funnelCounts(env){
     "SUM(EXISTS(SELECT 1 FROM users r WHERE r.ref = u.id AND r.id != u.id AND " + REAL("r.") + ")) AS referrers " +
     "FROM users u WHERE " + REAL("u.")).bind(cut, wk, new Date(Date.now() - 3 * 864e5).toISOString()).first();
   const n = k => f[k] || 0;
-  return {signed_up: n("signed_up"), plan: n("plan"), workout: n("trained"), checked_off: n("checked_off"), trained: n("trained"),
+  return {signed_up: n("signed_up"), plan: n("plan"), workout: n("trained"), checked_off: n("checked_off"), trained: n("trained"), started: n("started"),
           trained_7d: n("trained_7d"), d7_eligible: n("d7_eligible"), active_d7: n("active_d7"),
           returned: n("returned"), via_invite: n("via_invite"), referrers: n("referrers"),
           act72_eligible: n("act72_eligible"), act72: n("act72"),
           stuck: n("stuck"), stuck_back: n("stuck_back"), stuck_push: n("stuck_push"), stuck_linked: n("stuck_linked"), stuck_nudged: n("stuck_nudged"),
           pm_shown: n("pm_shown"), pm_sent: n("pm_sent"), pm_skip: n("pm_skip"),
-          onb: {seen: n("onb_seen"), stuck_none: n("stuck_onb_none"), stuck_gear: n("stuck_onb_gear"), stuck_start: n("stuck_onb_start"),
+          onb: {seen: n("onb_seen"), stuck_none: n("stuck_onb_none"), stuck_meal: n("stuck_onb_meal"), stuck_gear: n("stuck_onb_gear"), stuck_start: n("stuck_onb_start"),
                 stuck_first: n("stuck_onb_first"), stuck_done: n("stuck_onb_done")}};
 }
 
@@ -1718,12 +1722,16 @@ async function saveFunnelDaily(env){
   // before migration 0040 (q7) runs, the row is written without it
   // Dec 7: workouts_7d and synced_7d (migration 0051) from the one "trained" definition (api/trained.mjs); an older database without them keeps writing the rest
   let tc = null; try { tc = await trainedCounts(env, REAL); } catch(e){ console.log("trained counts", e && e.message); }
-  try { if (!tc) throw new Error("no trained counts"); await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, workouts_7d, synced_7d", [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d)]); }
+  // Dec 9: started (migration 0055), the one "started" count Vesper's ceo_state shows; an older database writes the row without it
+  const wide = sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, workouts_7d, synced_7d";
+  try { if (!tc) throw new Error("no trained counts"); await put(wide + ", started", [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d), f.started]); }
+  catch(e8){
+  try { if (!tc) throw new Error("no trained counts"); await put(wide, [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d)]); }
   catch(e7){
   try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7", [...pmv, bySrc, q7]); }
   catch(eq){ try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source", [...pmv, bySrc]); }
   catch(e0){ try { await put(sc + ", pm_shown, pm_sent, pm_skip", pmv); }
-  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } }
+  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } } }
 }
 
 /* Sync watch (Dec 8, Matthew: "I wanna be sure peoples workouts are going to be synced with the app when they are completed
