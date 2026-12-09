@@ -47,8 +47,10 @@ function loadThread(id){ if (M.th[id] && M.th[id].st !== "failed") return; M.th[
   Promise.resolve(HQ.ask({t: "read", q: "mail", tid: id})).then(rec => { if (!rec){ M.th[id] = {st: "failed"}; draw(); return; }
     wait(rec, r => { M.th[id] = r.st === "completed" && r.result && r.result.thread ? {st: "ok", t: r.result.thread} : {st: "failed"}; draw(); }); }, () => { M.th[id] = {st: "failed"}; draw(); }); }
 // the office's mail desk shows the count; it asks for a fresh desk at most every 5 minutes
-function tellOffice(){ try { if (HQ.office && HQ.office.mail) HQ.office.mail(); } catch(e){} }
-function warm(){ if (M.busy || Date.now() - M.at < 5 * 60e3) return; if (M.err && Date.now() - (M.tried || 0) < 60e3) return; load(M.at > 0); }
+function tellOffice(){ try { if (HQ.office && HQ.office.mail) HQ.office.mail(); } catch(e){} try { if (HQ.v2 && HQ.v2.redraw) HQ.v2.redraw(); } catch(e){} }   // Dec 7: Home's "Needs you" shows the mail count too
+// Dec 7 (Matthew: "the inbox is laggy and not up to date"): mail was only read every 5 minutes and only while the Office tab was open, so the
+// first look was always stale. Now it is read as soon as HQ opens (Home asks too) and again every 90 seconds while HQ is on screen.
+function warm(){ if (document.visibilityState === "hidden" || M.busy || Date.now() - M.at < 90e3) return; if (M.err && Date.now() - (M.tried || 0) < 60e3) return; load(M.at > 0); }
 
 // ---------- the sheet ----------
 function sheet(){ let el = $("#mi-sheet"); if (el) return el;
@@ -186,7 +188,7 @@ function onKey(e){ if (e.key === "Escape"){ e.preventDefault(); e.stopPropagatio
   if (e.shiftKey && i <= 0){ e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1){ e.preventDefault(); f[0].focus(); } }
 
 function open(from){ const el = sheet(); M.ret = from || document.activeElement; el.hidden = false; document.documentElement.classList.add("mi-lock");
-  if (!res() || Date.now() - M.at > 90e3) load(!!res()); draw(); }
+  if (!res() || Date.now() - M.at > 30e3) load(!!res()); draw(); }
 function close(){ const el = $("#mi-sheet"); if (!el || el.hidden) return; el.hidden = true; document.documentElement.classList.remove("mi-lock");
   const b = M.ret; if (b && b.isConnected && b.focus) b.focus({preventScroll: true}); }
 

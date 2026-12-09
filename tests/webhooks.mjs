@@ -93,6 +93,8 @@ const SUBTESTS = [
   ["notif_links.mjs", "notification links test failed", false, [8345], 30],
   // Dec 8: swiping back from the left edge shows the screen you came from underneath, stays smooth, lands at your old scroll.
   ["swipe_back.mjs", "swipe-back test failed", false, [8343], 30],
+  // Dec 8: every Strava workout comes in (a notice reads its own activity, late uploads, reconnect, the daily sync watch).
+  ["strava_hooks.mjs", "strava sync test failed", true, [8863, 9963], 70],
   // Post-plan onboarding (Dec 7): progress, finish and codes-only events for /api/onboarding, on its own local API.
   ["onboarding_api.mjs", "onboarding server test failed", true, [8825], 40],
   // Sign in with Google (Dec 7): Google ID token checks and accounts on its own local API, then the log-in / sign-up
