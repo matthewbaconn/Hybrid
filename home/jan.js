@@ -3,6 +3,15 @@
    ?src=start-jan (this script runs after the first-touch one) so sign-ups from it can be counted. */
 (function(){ try {
   if (Date.now() >= Date.parse("2027-01-01T05:00:00Z")) return;
+  // Dec 9 (Duet growth push, scaling the start-jan winner): until Jan 1 the closing section at the bottom of the page offers
+  // the same Jan 1 start instead of "starts Monday". Its own ?src=start-jan-end, so it can be counted apart from the top line.
+  var eh = document.getElementById("final-h"), ep = document.getElementById("final-p"), eg = document.getElementById("endgo");
+  if (eh && eg && eg.getAttribute && eg.getAttribute("data-jan") !== "1"){
+    eh.textContent = "Your next block starts Jan 1.";
+    if (ep) ep.textContent = "Claim a free-for-life spot now. Your plan and your food targets start on Jan 1.";
+    var to = "https://app.milesetapp.com/?src=start-jan-end&go=plan&start=jan1", rf = /[?&]ref=([a-f0-9]{8})(&|$)/.exec(eg.href || "");
+    eg.href = rf ? to + "&ref=" + rf[1] : to; eg.textContent = "Start on Jan 1"; eg.setAttribute("data-jan", "1");
+  }
   var f = document.getElementById("founding"); if (!f || document.getElementById("janline")) return;
   var st = document.createElement("style");
   st.textContent = ".jan{margin-top:24px;max-width:32em;padding:14px 16px;border-left:2px solid var(--red);border-radius:10px;background:var(--raise);font-size:15px;line-height:1.55;color:var(--muted)}" +
