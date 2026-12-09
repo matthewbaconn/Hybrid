@@ -20,7 +20,7 @@ async function app(qs){
   // Dec 2: a calculator hand-off (?goal=) now opens straight on question 1; anything else still shows the welcome page first.
   // Dec 3: a hand-off without a goal time whose goal fits the Day 1 screen opens there; its Skip keeps the goal.
   if (await p.locator('.d1 [data-act="d1full"]').count()){ await p.click('[data-act="d1full"]'); await p.waitForSelector("#s-name"); }
-  if (await p.locator(".welcome h1").count()){ await p.click('[data-act="next"]'); await p.waitForSelector("#s-name"); }
+  if (await p.locator(".welcome h1").count()){ await p.click('.welcome [data-act="d1"]'); await p.click('.d1 [data-act="d1full"]'); await p.waitForSelector("#s-name"); }   // Dec 8: welcome Continue -> Day 1 -> full questions
   const goal = await p.evaluate(() => (document.querySelector('input[name="goal"]:checked') || {}).value || "");
   const gt = await p.locator("#s-goal").count() ? await p.inputValue("#s-goal") : null;
   await ctx.close(); return {goal, gt, calls};

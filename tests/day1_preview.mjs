@@ -33,8 +33,8 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({path: path.join
 const tomorrow = new Date(Date.now() + 864e5), dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 try {
   let {ctx, p, calls} = await open("/index.html?src=ig_bio");
-  t(await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="next"]').count() === 1 && await p.locator('.welcome [data-act="authsignup"]').count() === 1,
-    "welcome: 'See my Day 1 first' added; Build my free plan, Create account and Log in are still there");
+  t(await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="authlogin"]').count() === 1 && await p.locator('.welcome .btn.primary').count() === 1,
+    "welcome (Dec 8): one primary button to the Day 1 screen, plus Log in");
   await shot(p, "after-1-welcome-phone");
   await p.click('[data-act="d1"]');
   t(await p.locator('.d1 [data-act="d1show"]').isDisabled(), "the Show button waits until goal, lifting days and long-run day are all picked");
@@ -46,12 +46,12 @@ try {
   await shot(p, "after-2-ask-phone");
   await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
   const day = await p.innerText(".d1day");
-  t(/Day 1/.test(day) && /Tomorrow/.test(day) && day.includes(dayNames[tomorrow.getDay()]) || /Day 1/.test(day) && !/Tomorrow/.test(day), "Day 1 card names the day (" + day.split("\n").slice(0, 2).join(" | ") + ")");
+  t(/Tomorrow/.test(day) && day.includes(dayNames[tomorrow.getDay()]) || /Today/.test(day), "Day 1 card names the day (" + day.split("\n").slice(0, 2).join(" | ") + ")");
   t(await p.locator(".d1day h3").count() >= 1 && await p.locator(".d1day .d1steps li").count() >= 1, "Day 1 shows the workout and its steps (an easy run has just one step)");
-  t(await p.locator("#a-preview li").count() === 7 && /3 lifting days/.test(await p.innerText("#a-preview")), "the rest of the first week is shown, with their 3 lifting days");
+  t(await p.locator("#a-preview li").count() === 7 && /3 lifting days/.test(await p.innerText(".d1 .obh")), "the rest of the first week is shown, with their 3 lifting days");
   const btn = (await p.innerText('[data-act="d1save"]')).trim();
   t(btn === "Save my plan, free for life", "button reads 'Save my plan, free for life' when the live count has spots (" + btn + ")");
-  t(/80 spots left/.test(await p.innerText(".d1")), "it shows the live Founding count from the server (80)");
+  t(/80 left/.test(await p.innerText(".d1")), "it shows the live Founding count from the server (80)");
   t(!calls.some(c => /POST \/api\/(signup|login)|PUT \/api\/profile/.test(c)), "seeing Day 1 sends nothing and makes no account");
   await shot(p, "after-3-day1-phone");
   await p.click('[data-act="d1back"]'); await p.waitForSelector('[data-act="d1show"]');
@@ -109,15 +109,49 @@ try {
     "saving Get fitter + Lose weight saves goal everyday + bodyGoal lose, no race (" + JSON.stringify(savedProfile && {g: savedProfile.goal, b: savedProfile.bodyGoal}) + ")");
   await ctx.close();
   // the welcome chips pre-select it: Lose weight -> Get fitter + Lose weight, Get fitter -> Get fitter + Maintain and get fitter
-  for (const [chip, v, lbl] of [["lose", "fit-lose", "Lose weight"], ["fitter", "fit-maintain", "Maintain and get fitter"]]){
+  for (const [chip, v, lbl] of [["lose", "fit-lose", "Lose weight"]]){
     ({ctx, p} = await open("/index.html?fr=current"));
     await p.click('.welcome [data-act="intent"][data-v="' + chip + '"]');
     t((await p.innerText(".wi-hint")).includes(lbl), "welcome '" + chip + "' chip hint names " + lbl);
     await p.click('[data-act="d1"]');
-    t(await p.locator('[data-act="d1pick"][data-k="sport"][data-v="fit"][aria-pressed="true"]').count() === 1 && await p.locator('[data-act="d1pick"][data-k="goal"][data-v="' + v + '"][aria-pressed="true"]').count() === 1,
-      "welcome '" + chip + "' chip pre-selects Get fitter + " + lbl);
+    // Dec 8 (Matthew: "keep out irrelevant boxes"): they already said Lose weight, so no goal or focus row is asked again
+    t(await p.locator('[data-act="d1pick"][data-k="sport"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="goal"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="lifts"][data-v="2"][aria-pressed="true"]').count() === 1,
+      "welcome '" + chip + "' chip: no goal or focus row; keeps strength, 2 lifting days picked");
+    await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+    t((await p.innerText(".d1 .obh")).includes(lbl), "welcome '" + chip + "' chip builds a " + lbl + " week");
     await ctx.close();
   }
+
+  // Dec 8: the Day 1 screen asks only what fits the welcome taps (sport row, distance/focus, lifting days)
+  for (const [picks, want] of [[["run"], {sport: 0, goal: 5, lifts: 0, add: 1}], [["run", "strength"], {sport: 0, goal: 5, lifts: 5, add: 0}], [["strength"], {sport: 0, goal: 3, lifts: 5, add: 0}],
+      [["hyrox"], {sport: 0, goal: 0, lifts: 5, add: 0}], [["tri"], {sport: 0, goal: 4, lifts: 0, add: 1}], [["bike"], {sport: 0, goal: 3, lifts: 0, add: 1}], [["swim"], {sport: 0, goal: 3, lifts: 0, add: 1}], [["run", "bike", "strength"], {sport: 2, goal: 5, lifts: 5, add: 0}]]){
+    ({ctx, p} = await open("/index.html?fr=current"));
+    for (const v of picks) await p.click('.welcome [data-act="intent"][data-v="' + v + '"]');
+    await p.click('[data-act="d1"]'); await p.waitForSelector(".d1");
+    const got = {sport: await p.locator('[data-act="d1pick"][data-k="sport"]').count(), goal: await p.locator('[data-act="d1pick"][data-k="goal"]').count(),
+      lifts: await p.locator('[data-act="d1pick"][data-k="lifts"]').count(), add: await p.locator('[data-act="d1lift"]').count()};
+    t(JSON.stringify(got) === JSON.stringify(want) && await p.locator('.d1 [data-act="d1show"]').isEnabled(), picks.join(" + ") + ": only its own questions, ready to show (" + JSON.stringify(got) + ")");
+    if (!picks.includes("strength") && !picks.includes("hyrox")){ await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); t(!/Strength|strength ·|Lift/.test(await p.innerText("#a-preview")) && !/Lifts?\b/.test(await p.innerText(".d1stats")), picks.join(" + ") + ": no Strength tap, no strength day in the week"); await p.click('[data-act="d1back"]'); await p.waitForSelector('[data-act="d1show"]'); }
+    if (picks.join() === "hyrox"){ t(await p.locator('[data-act="d1pick"][data-k="lifts"][data-v="2"][aria-pressed="true"]').count() === 1, "hyrox: keeps strength, 2 lifting days picked"); await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); t(/2\s*Lifts/.test(await p.innerText(".d1stats")), "hyrox: the week has 2 lifts"); }
+    if (got.add){ await p.click('[data-act="d1lift"]'); t(await p.locator('[data-act="d1pick"][data-k="lifts"]').count() === 5, picks.join(" + ") + ": Add strength days opens the lifting row"); }
+    await ctx.close();
+  }
+
+  // Dec 8 ("Keep strength for anything that requires strength like hyrox"): Something else -> CrossFit or boxing keeps 2 lifting
+  // days, Rowing gets none; HYROX with None picked by hand gets none
+  for (const [sport, want] of [["CrossFit", 2], ["Boxing", 2], ["Rowing", 0]]){
+    ({ctx, p} = await open("/index.html?fr=current"));
+    await p.click('.welcome [data-act="intent"][data-v="other"]'); await p.click('[data-act="d1"]'); await p.fill("#d1-other", sport);
+    await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+    const st = await p.innerText(".d1stats"), m = /(\d+)\s*Lifts?/.exec(st);
+    t((m ? +m[1] : 0) === want, "Something else, " + sport + ": " + want + " lifting days (" + st.replace(/\s+/g, " ") + ")");
+    await ctx.close();
+  }
+  ({ctx, p} = await open("/index.html?fr=current"));
+  await p.click('.welcome [data-act="intent"][data-v="hyrox"]'); await p.click('[data-act="d1"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="0"]');
+  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+  t(!/Lifts?\b/.test(await p.innerText(".d1stats")) && !/HYROX strength/.test(await p.innerText("#a-preview")), "HYROX with None picked by hand: no strength day");
+  await ctx.close();
 
   // a signed-in member sees nothing new
   ctx = await b.newContext({viewport: {width: 390, height: 844}}); p = await ctx.newPage();

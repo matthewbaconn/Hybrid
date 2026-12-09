@@ -67,8 +67,9 @@ try {
     if (process.env.FR && !/[?&]fr=/.test(page.url())) await page.goto(page.url() + (page.url().includes("?") ? "&" : "?") + "fr=" + process.env.FR);
     // a visitor from the site goes straight to question 1 (Dec 2); otherwise the welcome page shows first
     // Dec 3: a site visitor may open on the Day 1 screen instead; its "Skip" link goes to question 1
-    await page.waitForSelector('#s-name, .welcome [data-act="next"], .d1 [data-act="d1full"], [data-act="frday"]', {timeout: 30000});
-    if (!await page.locator("#s-name").count() && !await page.locator('.welcome [data-act="next"]').count() && !await page.locator('.d1 [data-act="d1full"]').count() && !await page.locator('[data-act="frday"]').count())
+    // Dec 8: the welcome's one main button is Continue (data-act d1), to the Day 1 screen; "next" is kept for an app still cached on a phone
+    await page.waitForSelector('#s-name, .welcome [data-act="d1"], .welcome [data-act="next"], .d1 [data-act="d1full"], [data-act="frday"]', {timeout: 30000});
+    if (!await page.locator("#s-name").count() && !await page.locator('.welcome [data-act="d1"], .welcome [data-act="next"]').count() && !await page.locator('.d1 [data-act="d1full"]').count() && !await page.locator('[data-act="frday"]').count())
       throw new Error('the app opened without its "Build my free plan" button or the first plan question');
   });
   await run("Build a plan", async () => {
@@ -79,6 +80,7 @@ try {
       if (await page.locator("#a-preview li").count() !== 7) throw new Error("the new first run's week did not show seven days");
       await page.click('[data-act="frsave"]'); return;
     }
+    if (await page.locator('.welcome [data-act="d1"]').count()){ await page.click('.welcome [data-act="d1"]'); await page.waitForSelector('.d1 [data-act="d1full"]'); }
     if (await page.locator('.d1 [data-act="d1full"]').count()) await page.click('.d1 [data-act="d1full"]');
     else if (!await page.locator("#s-name").count()) await page.click('.welcome [data-act="next"]');
     await page.waitForSelector("#s-name"); await page.fill("#s-name", "Signuptest");

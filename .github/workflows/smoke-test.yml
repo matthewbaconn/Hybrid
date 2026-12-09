@@ -75,9 +75,11 @@ jobs:
           call GET /api/me | jq -e '(.lifts | length) == 1 and (.crews | length) == 0' > /dev/null || { echo "::error::/me missing lifts or crews"; exit 1; }
           echo "strength log, crews and race search guard work"
           if [ "$(echo "$me" | jq .strava.available)" = true ]; then
-            u=$(call POST /api/strava/start | jq -r .url)
+            r=$(call POST /api/strava/start); u=$(echo "$r" | jq -r '.url // empty')
+            if [ -z "$u" ] && [ "$(echo "$r" | jq 'has("waitlist")')" = true ]; then echo "::notice::Strava is full, so the test member was put on the waitlist (as designed)."; else
             echo "$u" | grep -q "redirect_uri=https%3A%2F%2Fhybrid-api.hybridapp.workers.dev%2Fapi%2Fstrava%2Fcallback" || { echo "::error::Strava start URL looks wrong: $u"; exit 1; }
             code=$(curl -s -o /dev/null -w '%{http_code}' "$u"); echo "Strava authorize page answered HTTP $code"
+            fi
             echo "::notice::Connect Strava is on."
           fi
           call DELETE /api/account | jq -e .ok > /dev/null && deleted=1
