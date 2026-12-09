@@ -62,6 +62,12 @@ const LOWVOL_FROM = "2026-11-16";   // first week with the low-mileage run-day c
 // what they run now (week 1 at most +20% or +2 mi), with shorter runs and walk breaks, instead of a flat 8-9 mi week.
 // Plans built before keep their shape (members' check-offs are keyed to their sessions) until they rebuild.
 const PLAN_V = 2;
+// Shorter base for seasoned runners (Dec 8, 2026). A runner who gave a race time and already runs 20+ mi a week spends the
+// first 15% of the build in base weeks (at least one) instead of 40%, so real workouts start in week 2 or 3, not week 4 or 5.
+// Only weeks starting on or after SHORT_BASE_FROM follow it, so no week that has already started changes for anyone.
+const SHORT_BASE_FROM = "2026-12-14";
+const seasoned = p => !!(p && p.prDist && p.prSec && (p.weekly || 0) >= 20);
+const baseShare = (p, ws) => seasoned(p) && ws >= SHORT_BASE_FROM ? .15 : .4;
 const LONG_CAP = {"5k":9, "10k":11, "half":13, "marathon":20, "50k":22, "fitness":10};
 const LONG_GOAL = {"5k":7, "10k":9, "half":12, "marathon":20, "50k":22, "fitness":7};   // longest run reached at peak
 const PEAK = {"5k":[1.25,18,40], "10k":[1.3,22,45], "half":[1.35,28,50], "marathon":[1.4,35,55], "50k":[1.45,38,60], "fitness":[1.2,15,35]};
@@ -165,13 +171,14 @@ function buildPlan(p, today){
   const cands = runDays.filter(d => d !== longDay && gap(d, longDay) >= 2).sort((a, b) => (Math.abs(a - 2) - Math.abs(b - 2)) || (gap(b, longDay) - gap(a, longDay)));
   const q1 = cands.length ? cands[0] : runDays.find(d => d !== longDay);
   const q2c = cands.filter(d => d !== q1 && gap(d, q1) >= 2);
-  const q2 = runDays.length >= 5 && q2c.length ? q2c[0] : null;
+  // a second workout in Build and Peak weeks: 5+ run days, or 4 for a seasoned runner (Dec 8), so their week is not mostly easy miles
+  const q2 = (runDays.length >= 5 || (runDays.length === 4 && seasoned(p))) && q2c.length ? q2c[0] : null;
   const weeks = []; let prevLong = Math.max(3, p.longest || 3), wIdx = {q:0, b:0};
   for (let i = 0; i < N; i++){
     const ws = addDays(start, i * 7);
     let phase, miles;
     if (i < B){
-      phase = i < B * .4 ? "Base" : i < B * .85 ? "Build" : "Peak";
+      phase = i < Math.max(1, B * baseShare(p, ws)) ? "Base" : i < B * .85 ? "Build" : "Peak";
       miles = s0 + (peak - s0) * (B === 1 ? (lowStart ? 0 : 1) : i / (B - 1));
       if (lowStart && prevM != null) miles = Math.min(miles, Math.max(prevM * 1.15, prevM + 1.5));   // gentle climb from what was planned
       if (lowStart) topM = Math.max(topM, miles);
@@ -724,6 +731,9 @@ function buildMulti(p, today){
     // extra lifting days the person asked for (multisport: at most 2, HYROX 3)
     const wantL = Math.min(kind === "hyrox" ? 3 : 2, p.lifts || 0), haveL = list.filter(x => x.s.type === "lift").length, LK = ["full", "upper", "lower"];
     for (let k = haveL; k < wantL && raceIdx == null && kind !== "fit"; k++){ const L = LIFTS[LK[k % 3]]; list.push({s: S("lift", L.title + (light ? " · light" : ""), 45, L.steps, "Strength keeps you durable while endurance volume climbs.")}); }
+    // no lifting asked for (Dec 8; Matthew: "No strength day unless they pick Strength"): a sign-up that didn't tap Strength
+    // carries noLift, and its week has no lift sessions until they set lifting days themselves (then p.lifts > 0 wins)
+    if (p.noLift && !p.lifts) for (let k = list.length - 1; k >= 0; k--) if (list[k].s.type === "lift") list.splice(k, 1);
     // place: race week fixed → long on long day (+ brick) → second long next to it → hard days spread out → the rest on the emptiest days (max 2 a day)
     const put = (d, s) => wk[d].sessions.push(s), free = days.filter(d => d !== raceIdx);
     list.filter(x => x.fixed != null).forEach(x => put(x.fixed, x.s));
@@ -1055,12 +1065,14 @@ function withExtraRep(steps){
      way (at most 5%); more than 20% off the current estimate is treated as bad data
    - plan workouts: rep pace against the pace the model gives that effort, weighted by how hard it felt
    - easy and long runs: pace x heart rate against the member's own first runs in the window (so a wrong max HR cancels
-     out), or with no watch a typed effort (easy at a quick pace = fitter, hard at an easy pace = tired)
+     out), or with no watch a typed effort (easy at a quick pace = fitter, hard at an easy pace = tired), or with neither,
+     runs of 4+ mi that keep coming in quicker than the easy range (Dec 8; three in a week to count)
+   - base-week sessions by how hard they felt (Dec 8)
    Training evidence lands once a week (Monday) and needs a workout or two qualifying easy runs. It moves paces at most
-   1.5% faster or 2% slower a week, and 8% from the last race or the profile; under 0.4% is left alone. Ignored:
+   1.5% faster or 2% slower a week, and 8% from the last race or the profile (15% faster when the profile paces were a guess); under 0.4% is left alone. Ignored:
    treadmill, trail and hilly runs (over 50 ft/mi), walks and stop-start runs, impossible paces, the second copy of a run
    synced from both Garmin and Strava. profile.autoPace === false keeps the profile's paces. Rule-based, no AI. */
-const AUTO_LOOK = 56, AUTO_UP = .015, AUTO_DOWN = .02, AUTO_MAX = .08, AUTO_MIN = .004, MAR_MI = 26.219;
+const AUTO_LOOK = 56, AUTO_UP = .015, AUTO_DOWN = .02, AUTO_MAX = .08, AUTO_GUESS = .15, AUTO_MIN = .004, MAR_MI = 26.219;
 const AUTO_RACES = ["5k", "10k", "half", "marathon"];
 const paceSet = pM => fitnessFrom({prDist: "marathon", prSec: pM * MAR_MI});
 const isRunAct = a => !!a && a.type === "run" && a.mi > 0 && a.minutes > 0;
@@ -1107,6 +1119,8 @@ function autoPaces(plan, acts, today){
   plan.P = Pplan;
   const maxHr = maxHrFor(p);
   let pM = pM0, pA = pM0, hrBase = null, hrSeed = [];
+  // paces from a guess (no race time, no easy pace typed) can be well off, so they may come down further: 15%, not 8% (Dec 8)
+  let cap = (p.prDist && p.prDist !== "none" && p.prSec) || p.easyPace ? AUTO_MAX : AUTO_GUESS;
   const say = (date, to, why) => { if (Math.abs(to / pM - 1) < AUTO_MIN) return; out.changes.push({date, from: pM, to, why}); pM = to; };
   let ws = mondayOf(from);
   while (ws <= today){
@@ -1119,7 +1133,7 @@ function autoPaces(plan, acts, today){
         const imp = riegel(r.t, r.d, MAR_MI) / MAR_MI, ch = imp / pM - 1;
         if (Math.abs(ch) > .2){ out.skipped++; continue; }
         const to = ch < 0 ? imp : pM * (1 + Math.min(ch / 2, .05));
-        out.used.race++; say(addDays(a.date, 1), to, "From your " + RACES[r.key].name + " in " + fmtTime(r.t) + " on " + fmtD(a.date) + "."); pA = pM;
+        out.used.race++; say(addDays(a.date, 1), to, "From your " + RACES[r.key].name + " in " + fmtTime(r.t) + " on " + fmtD(a.date) + "."); pA = pM; cap = AUTO_MAX;
         continue;
       }
       if (!flatOk(a)){ out.skipped++; continue; }
@@ -1137,7 +1151,12 @@ function autoPaces(plan, acts, today){
         }
         continue;
       }
-      if (s && (s.type === "workout" || s.type === "race")) continue;
+      if (s && s.type === "workout" && s.base && !s.own && rpe && !raceOf(a, s)){   // base weeks (Dec 8): no paces to grade, but how hard it felt counts
+        const ch = rpe <= 4 ? -.02 : rpe >= 9 ? .03 : 0;
+        if (ch) ev.push({kind: "feelW", w: .15, x: pM * (1 + ch)});
+        continue;
+      }
+      if (s && (s.type === "race" || (s.type === "workout" && !(s.base && s.k === "E")))) continue;   // a base easy run with strides counts as an easy run
       // easy, long and extra runs at a steady effort
       if (a.mi < 2 || secs < 900 || pc < P.T + 10 || pc > P.E[1] + 90){ out.skipped++; continue; }
       const hr = +a.avg_hr || 0;
@@ -1147,8 +1166,13 @@ function autoPaces(plan, acts, today){
         const imp = hrBase.pM * pc * hr / hrBase.e;
         if (Math.abs(imp / pM - 1) > .06){ out.skipped++; continue; }
         if (ev.filter(e => e.kind === "hr").length < 4) ev.push({kind: "hr", w: .1, x: imp});
+      } else if (!hr && (!rpe || (rpe >= 5 && rpe <= 6)) && a.mi >= 4 && pc < P.E[0] - 20 && ev.filter(e => e.kind === "paceE").length < 4){
+        // no watch heart rate (Dec 8): steady runs of 4+ mi, again and again quicker than the easy range, with no effort typed
+        // or a moderate one (5-6 of 10), mean the paces are behind. Each counts a little; one quick run alone never moves
+        // anything (a week needs 2).
+        ev.push({kind: "paceE", w: .1, x: Math.max(pM * .95, pc - 45)});
       } else if (rpe && !hr){
-        if (rpe <= 3 && pc < pM + 75) ev.push({kind: "feelE", w: .08, x: Math.max(pM * .95, pc - 75)});
+        if (rpe <= 4 && pc < pM + 75) ev.push({kind: "feelE", w: .08, x: Math.max(pM * .95, pc - 75)});
         else if (rpe >= 7 && pc > pM + 70) ev.push({kind: "feelE", w: .08, x: Math.min(pM * 1.05, pc - 60)});
       }
     }
@@ -1156,14 +1180,15 @@ function autoPaces(plan, acts, today){
     if (we < today && W >= .2){
       const target = (pM + ev.reduce((t, e) => t + e.w * e.x, 0)) / (1 + W);
       let to = Math.min(pM * (1 + AUTO_DOWN), Math.max(pM * (1 - AUTO_UP), target));
-      to = Math.min(pA * (1 + AUTO_MAX), Math.max(pA * (1 - AUTO_MAX), to));
+      to = Math.min(pA * (1 + AUTO_MAX), Math.max(pA * (1 - cap), to));
       const faster = to < pM, pull = {};
       ev.forEach(e => { const d = (e.x - pM) * e.w; if (faster ? d < 0 : d > 0) pull[e.kind] = (pull[e.kind] || 0) + Math.abs(d); });
       const top = Object.keys(pull).sort((a, b) => pull[b] - pull[a])[0];
       const WHY = {workout: faster ? "Your workouts came in faster than target." : "Your workouts came in slower than target.",
         feelW: faster ? "Your workouts felt easier than planned." : "Your workouts felt very hard.",
         hr: faster ? "Your easy runs got quicker at the same heart rate." : "Your easy runs took a higher heart rate at the same pace.",
-        feelE: faster ? "Your easy runs felt easy at a quicker pace." : "Your easy runs felt hard."};
+        feelE: faster ? "Your easy runs felt easy at a quicker pace." : "Your easy runs felt hard.",
+        paceE: "Your runs keep coming in quicker than your easy range."};
       ev.forEach(e => out.used[e.kind === "workout" || e.kind === "feelW" ? "workout" : "easy"]++);
       if (top) say(addDays(we, 1), to, WHY[top]);
     }
@@ -1477,7 +1502,7 @@ function garminWorkout0(plan, s, offs, extra, date){
   const speed = sec => Math.round(MI_M / sec * 1000) / 1000;
   const mode = targetOf(plan.profile), hz = mode === "hr" ? plan.hrZones || zonesFrom(null, plan.profile && plan.profile.age) : null;
   const paceTarget = (k, plus) => {
-    if (mode === "feel") return {targetType: "OPEN"};
+    if (mode === "feel" || (s.venue === "treadmill" && mode === "pace")) return {targetType: "OPEN"};   // treadmill (Dec 8): wrist pace indoors is a guess, so no pace alerts; the belt speed is in the step's note. Heart rate still works indoors
     if (mode === "hr"){ const r = hrFor(k, hz, plan.profile.goal); return r ? {targetType: "HEART_RATE", targetValueLow: r.lo, targetValueHigh: r.hi} : {targetType: "OPEN"}; }
     if (!k || P[k] == null) return {targetType: "OPEN"};
     if (Array.isArray(P[k])) return {targetType: "PACE", targetValueLow: speed(Math.max(P[k][0], P[k][1]) + 15), targetValueHigh: speed(Math.min(P[k][0], P[k][1]))};
@@ -1490,6 +1515,13 @@ function garminWorkout0(plan, s, offs, extra, date){
   const repeat = (n, inner) => { const r = {type: "WorkoutRepeatStep", stepOrder: ++order, repeatType: "REPEAT_UNTIL_STEPS_CMPLT", repeatValue: n, skipLastRestStep: true, steps: []}; r.steps = inner(); return r; };
   const dur = (txt) => { const m = /(\d+(?:\.\d+)?)\s*(min|s|sec)\b/.exec(txt); return m ? {durationType: "TIME", durationValue: Math.round(+m[1] * (m[2] === "min" ? 60 : 1))} : null; };
   const out = [];
+  // treadmill (Dec 8): each step's note carries the belt speed and incline, the numbers the app's treadmill card shows
+  const tm = s.venue === "treadmill", belt = (k, plus, L) => {
+    if (!tm) return L;
+    const hill = !k && /hill/i.test(L), sp = k === "E" || k === "L" ? mph(P[k][1]) + "–" + mph(P[k][0]) : k && P[k] != null ? mph(P[k] + (off[k] || 0) + (plus || 0))
+      : hill ? mph(P.T) : !k && /stride/i.test(L) ? mph(P.R) : null;
+    return sp ? L + " · belt " + sp + " mph, " + (hill ? 6 : 1) + "%" : L;
+  };
   if (s.mi > 0 && s.type !== "race" || (s.type === "race" && s.mi > 0)){
     steps0.forEach((st, idx) => {
       const [label, mi, k, plus] = st, L = String(label), low = L.toLowerCase();
@@ -1503,14 +1535,13 @@ function garminWorkout0(plan, s, offs, extra, date){
         const restM = /(\d+)\s*m\b/.exec(restTxt), restT = dur(restTxt);
         const rest = restM ? {durationType: "DISTANCE", durationValue: +restM[1], durationValueType: "METER"} : restT || {durationType: "OPEN"};
         const tgt = /stride|sprint/.test(low) || !k ? {targetType: "OPEN"} : paceTarget(k, plus);
-        out.push(repeat(n, () => [step({intensity: "INTERVAL", description: L, ...work, ...tgt}), step({intensity: "RECOVERY", description: restTxt ? restTxt : (/walk/.test(low) ? "Walk back" : "Recover, then press lap"), ...rest})]));
+        out.push(repeat(n, () => [step({intensity: "INTERVAL", description: belt(k, plus, L), ...work, ...tgt}), step({intensity: "RECOVERY", description: restTxt ? restTxt : (/walk/.test(low) ? "Walk back" : "Recover, then press lap"), ...rest})]));
         return;
       }
-      if (mi > 0) out.push(step({intensity, description: L, durationType: "DISTANCE", durationValue: Math.round(mi * MI_M), durationValueType: "METER", ...paceTarget(k, plus)}));
-      else out.push(step({intensity, description: L, durationType: "OPEN"}));
+      if (mi > 0) out.push(step({intensity, description: belt(k, plus, L), durationType: "DISTANCE", durationValue: Math.round(mi * MI_M), durationValueType: "METER", ...paceTarget(k, plus)}));
+      else out.push(step({intensity, description: belt(k, plus, L), durationType: "OPEN"}));
     });
-    const tm = s.venue === "treadmill";
-    return {workoutName: ((tm ? "Treadmill · " : "") + s.title).slice(0, 80), description: ((tm ? "Treadmill: 1% incline. " : "") + "Mileset · " + (s.why || "")).slice(0, 1024), sport: "RUNNING", workoutProvider: "Mileset", workoutSourceId: "HYBRD",
+    return {workoutName: ((tm ? "Treadmill · " : "") + s.title).slice(0, 80), description: ((tm ? "Treadmill: set the belt speed and incline in each step; no pace alerts indoors. " : "") + "Mileset · " + (s.why || "")).slice(0, 1024), sport: "RUNNING", workoutProvider: "Mileset", workoutSourceId: "HYBRD",
       isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "RUNNING", poolLength: null, poolLengthUnit: null, steps: out}]};
   }
   // time-based sessions (rides, swims, cardio, walk-runs): one step with the plan's instructions
