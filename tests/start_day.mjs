@@ -43,15 +43,19 @@ for (const goal of ["5k", "10k", "half", "marathon", "hyrox", "tri_sprint", "tri
 }
 
 // 4. "Starting in January?" line on the homepage: shows until Jan 1, once, with the right link, never after
-function runJan(now){
+function runJan(now, endHref){
   const els = {}, made = [];
   const mk = tag => { const e = {tag, children: [], style: {}, setAttribute(){}, appendChild(c){ this.children.push(c); return c; }, set id(v){ this._id = v; els[v] = this; }, get id(){ return this._id; }}; made.push(e); return e; };
   const founding = {parentNode: {inserted: [], insertBefore(n){ this.inserted.push(n); }}, nextSibling: null};
   els.founding = founding;
+  const attrs = {};
+  els["final-h"] = {textContent: "Your next block starts Monday."}; els["final-p"] = {textContent: "Answer a few questions"};
+  if (endHref !== "nolinks") els["links-jan"] = {href: "https://app.milesetapp.com/?src=ig&go=plan&start=jan1", style: {display: "none"}};
+  els.endgo = {href: (endHref && endHref !== "nolinks" ? endHref : "") || "https://app.milesetapp.com/?src=home-end&go=plan", textContent: "Build my free plan", getAttribute: k => attrs[k] || null, setAttribute(k, v){ attrs[k] = v; }};
   const doc = {getElementById: id => els[id] || null, createElement: mk, createTextNode: s => ({text: s}), head: {appendChild(){}}};
   class D extends Date { constructor(...a){ super(...(a.length ? a : [now])); } static now(){ return now; } }
   vm.runInNewContext(readFileSync(new URL("../home/jan.js", import.meta.url), "utf8"), {document: doc, Date: D});
-  return {founding, made};
+  return {founding, made, end: els.endgo, endH: els["final-h"], lj: els["links-jan"]};
 }
 {
   const a = runJan(Date.parse("2026-12-10T15:00:00Z")), p = a.founding.parentNode.inserted[0];
@@ -65,6 +69,12 @@ function runJan(now){
   const els = {};
   const again = (() => { const r = runJan(Date.parse("2026-12-10T15:00:00Z")); return r; })();
   t(again.founding.parentNode.inserted.length === 1, "a second page load starts clean (one line)");
+  t(a.end.href === "https://app.milesetapp.com/?src=start-jan-end&go=plan&start=jan1" && a.endH.textContent === "Your next block starts Jan 1.", "December: the closing section offers the Jan 1 start with its own ?src=start-jan-end");
+  t(b.end.href === "https://app.milesetapp.com/?src=home-end&go=plan" && b.endH.textContent === "Your next block starts Monday.", "after Jan 1 the closing section is back to Monday");
+  const r = runJan(Date.parse("2026-12-10T15:00:00Z"), "https://app.milesetapp.com/?src=ig&go=plan&ref=1a2b3c4d");
+  t(r.end.href === "https://app.milesetapp.com/?src=start-jan-end&go=plan&start=jan1&ref=1a2b3c4d", "an invite's ref is kept on the closing link");
+  t(a.lj.style.display === "" && a.lj.href === "https://app.milesetapp.com/?src=links-jan&go=plan&start=jan1", "December: the bio-link page shows its Jan 1 row with its own ?src=links-jan");
+  t(b.lj.style.display === "none", "after Jan 1 the bio-link Jan 1 row stays hidden");
 }
 
 // 5. the worker's morning, bedtime, weekly and wake pushes wait for Day 1 (the guards sit in api/worker.js)

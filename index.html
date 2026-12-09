@@ -1133,6 +1133,7 @@ a.scard{text-decoration:none;color:var(--ink)}
 .wn{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.wn svg{width:20px;height:20px;color:var(--accent-2);margin-top:2px}.wn b{display:block}.wn p{margin:3px 0 0;font-size:14px;color:var(--muted);line-height:1.45}.wn .linkbtn{padding:6px 0 0;font-size:14px}
 #wnpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:45;padding:11px 18px;border-radius:999px;border:1px solid var(--accent-2);background:#1b1d26;color:var(--ink);font:700 14px/1 var(--f-body);box-shadow:0 10px 26px rgba(0,0,0,.55)}
 .chgl{margin:12px 0 6px;font:700 12px/1 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.seg.hauto{display:flex;width:100%;margin:10px 0 8px}.seg.hauto button{flex:1;padding:10px 6px;font-size:14px}.hautot{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:15px;white-space:nowrap}.hautot input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}.htaps{margin:6px 0 12px;padding-left:22px;font-size:15px;line-height:1.7}.htaps li::marker{color:var(--muted)}
 .venue{margin:14px 0 4px}.venue .seg{display:flex;width:100%;border-radius:12px;padding:3px;background:var(--surface,transparent);gap:3px}.venue .seg button{flex:1;padding:10px 0;border-radius:9px;font-size:15px}.venue .vnote{margin:8px 2px 0;font-size:13px;color:var(--muted)}
 .rec{display:flex;gap:12px;align-items:flex-start;margin:14px 0 10px;padding:14px;border-radius:14px;background:var(--accent-soft,rgba(255,255,255,.05));border:1px solid var(--line)}.rec>svg{flex:none;width:22px;height:22px;margin-top:2px;color:var(--accent)}.rec b{display:block;font-size:16px;margin-bottom:3px}.rec span{display:block;font-size:14px;color:var(--muted);line-height:1.4}.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{padding:8px 14px;background:transparent;border:0;color:var(--muted);font:600 14px/1 inherit}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
 .rpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
@@ -7812,9 +7813,22 @@ function appleNudge(){
     : row("ahrun", "", "Sync last night", "Sleep, HRV and resting heart rate aren't in yet. Tap to sync.");
   return '<section class="ds" id="d-ahnudge"><div class="dh"><span>Apple Health</span><button class="dact" type="button" data-act="ahnudgeoff">Not now</button></div><div class="dg">' + rows + '</div></section>';
 }
+/* Daily sync (Dec 8, Matthew: "they can choose the time of day or alarm on the app"). iOS has no link or file that creates an
+   automation (only the Shortcuts app can), so Mileset does the rest: the member picks when, and gets the exact taps for that
+   choice, a button that opens Shortcuts and one that copies the Shortcut's name for the search box. Saved on this phone. */
+const hAuto = {get(){ let v = null; try { v = JSON.parse(localStorage.getItem("hy-hauto") || "null"); } catch(e){} return v && (v.m === "alarm" || v.m === "time") ? {m: v.m, t: /^\d\d:\d\d$/.test(v.t || "") ? v.t : "07:00"} : {m: "alarm", t: "07:00"}; },
+  set(v){ try { localStorage.setItem("hy-hauto", JSON.stringify(v)); } catch(e){} }};
+const hAutoTime = t => { const [h, m] = t.split(":").map(Number); return ((h + 11) % 12 + 1) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM"); };
 function autoStep(step){
-  return step("auto", "Run it every morning", "Do this once. It syncs when your alarm stops, so last night is in before you open Mileset. No alarm? Pick Time of Day, after you're usually up.",
-    appleCrumbs(["Shortcuts app", "Automation", "+", "Alarm", "Is Stopped", "Run Immediately", SHORTCUT2_NAME]));
+  const a = hAuto.get(), al = a.m === "alarm";
+  const seg = '<div class="seg hauto" role="group" aria-label="When it syncs">' + [["alarm", "My alarm"], ["time", "A set time"]].map(([k, l]) => '<button type="button" data-act="hauto" data-m="' + k + '" aria-pressed="' + (a.m === k) + '">' + l + '</button>').join("") + '</div>' +
+    (al ? '' : '<label class="hautot">Every day at <input type="time" data-hauto="1" value="' + a.t + '"></label>');
+  const taps = al ? ["Shortcuts app", "Automation", "+", "Alarm", "Is Stopped", "Run Immediately", SHORTCUT2_NAME]
+    : ["Shortcuts app", "Automation", "+", "Time of Day", esc(hAutoTime(a.t)) + ", Daily", "Run Immediately", SHORTCUT2_NAME];
+  return step("auto", "Sync it every morning", (al ? "It syncs as you turn off your alarm, so last night is in before you open Mileset." : "It syncs at " + hAutoTime(a.t) + " every day. Pick a time after you're usually up.") + " Set it once in Shortcuts:",
+    seg + appleCrumbs(taps) +
+    '<div class="row"><a class="btn primary" href="shortcuts://" data-act="hautoopen">Open Shortcuts</a><button class="btn" type="button" data-act="hautocopy">Copy the name</button></div>' +
+    '<p class="fine">Turn off Notify When Run if you don\'t want a banner each morning.</p>');
 }
 /* ---------- notifications (web push) ---------- */
 const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -7845,8 +7859,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-09.6";
+const NEW_ID = "2026-12-09.7";
 const NEWS = [
+  ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. Then pick when it syncs each morning: when your alarm stops or at a time you choose.", "set-health", null, "2026-12-09.7"],
   ["sun", "Run paces adjust for the weather", "Today's outdoor easy, long and workout paces slow down for heat, humidity, wind and cold, like your watch would. It uses your city and usual run time from the weather card on Today. Treadmill runs stay as planned.", null, null, "2026-12-09.6"],
   ["watch", "A tidier Devices and apps", "Settings, Devices and apps: what you've linked sits at the top with when it last synced, then what you can add with one tap, then the watches that come in through Strava or Apple Health. Disconnect is at the bottom. Looks right in Light and Dark.", "set-watch", null, "2026-12-09.5"],
   ["gauge", "Set your own training paces", "Settings, Coaching and training, Training paces: type your easy, steady, threshold, interval and repetition paces, or fill them from a recent race. Your workouts, watch and voice coach use them from today. Reset to auto any time.", "set-paces", null, "2026-12-09.4"],
@@ -9080,6 +9095,8 @@ document.addEventListener("click", ev => {
     api("POST", "/api/apple/setup").then(j => { healthPending = Date.now(); goScheme("shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT2_NAME) + "&input=text&text=" + encodeURIComponent(j.code)); })
       .catch(e => toast(e.message)).finally(() => { a.disabled = false; }); return; }
   if (act === "ahnudgeoff"){ try { localStorage.setItem("hy-ahnudge", TODAY); } catch(e){} safeRender(); return; }
+  if (act === "hauto"){ hAuto.set({...hAuto.get(), m: a.dataset.m}); render(); return; }
+  if (act === "hautocopy"){ if (navigator.clipboard) navigator.clipboard.writeText(SHORTCUT2_NAME).then(() => toast("Copied. Paste it in the search box when Shortcuts asks which one to run."), () => toast(SHORTCUT2_NAME)); else toast(SHORTCUT2_NAME); return; }
   if (act === "ahrun"){ healthPending = Date.now(); goScheme("shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT2_NAME)); return; }
   if (act === "hkadd"){ hkAdded.set(); setTimeout(() => { if (scr === "set-health") render(); }, 600); return; }
   if (act === "hlcheck"){ refreshMe().then(() => { if (!healthLink.last_used) toast("Nothing yet. Run the Shortcut, then check again."); }); return; }
@@ -9367,6 +9384,7 @@ document.addEventListener("input", ev => {
 document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.exsw){ const v = ev.target.value; if (v) swapExercise(ev.target.dataset.exsw, +ev.target.dataset.i, v); return; }
   if (ev.target.dataset && ev.target.dataset.ai){ setAi(ev.target.checked); return; }
+  if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }
   const sk = ev.target.dataset && ev.target.dataset.set;
   if (sk === "run_time" && mode !== "account"){ uset.run_time = ev.target.value; render(); return; }
   if (sk === "run_time"){ uset.run_time = ev.target.value; safeRender(); }
