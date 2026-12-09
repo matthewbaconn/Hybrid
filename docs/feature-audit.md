@@ -92,6 +92,7 @@ first workout (below).
 ## 4. Workouts (running and strength)
 - Today's session screen with Outside or Treadmill (Dec 8: a card with each step's belt speed and incline, km/h for metric, hill sprints at 6%; the Garmin workout's steps carry the same belt speed and incline), heat note, race splits and race fueling on race day.
 - Start with my phone: a voice coach that calls each step, counts down, vibrates, tracks GPS distance, keeps the screen awake; finishing (half the planned time or more) saves the workout, checks off the session and opens the how-did-it-feel sheet by itself; finishing earlier opens a pre-filled log.
+- Start guided (Dec 7) on lift days and on circuit, HYROX and rounds days: a full-screen timer. Lifts: exercise, "Set 2 of 4" and reps, Done set starts a rest countdown (the plan's rest, else about 2–2½ min for main lifts, 75 s accessories, 60 s core), Skip rest and +30 s, next-exercise preview, timed holds count down. Rounds: the session's own words ("N rounds, X s on and Y s off: a · b", "N × X min, Y rest", "N × (…)", HYROX rotating stations) become a work/rest timeline with a 3-2-1 at each change; untimed parts wait for Done. Pause, end early, then Save and check off (minutes, and for lifts the weights form after). Voice coach and beeps are two switches on the timer and in Settings, Coaching and training, shared with Start with my phone and kept on the phone (hy-voice, hy-beep); vibrates where the phone allows; keeps the screen awake.
 - Strength sessions with a Swap per exercise, log weights and reps, suggested next weight and reps.
 - My workouts: build up to 30 custom workouts, log them, see progress per exercise.
 - Log a workout: run, strength, bike, swim or another sport; an easy-ish sport can stand in for an easy run.
@@ -184,7 +185,7 @@ first workout (below).
 ## Not built yet (often asked for elsewhere)
 Workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, a home-screen widget, native
 Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts straight from the
-Shortcut (built on the server, waiting for the v2 Shortcut link), guided timers for lift days, training load that counts lifting, HYROX station workouts with distance
+Shortcut (built on the server, waiting for the v2 Shortcut link), training load that counts lifting, HYROX station workouts with distance
 targets. The daily feature scout ranks these against what people ask for.
 
 ## Biggest gap: from plan to first workout
@@ -213,5 +214,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, custom_paces
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces
 <!-- scout-have:end -->
