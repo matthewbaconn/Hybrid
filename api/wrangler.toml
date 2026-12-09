@@ -33,6 +33,16 @@ namespace_id = "1101"
   limit = 10
   period = 60
 
+# Apple Health Shortcut posts (Dec 9): iOS blocks one request carrying more than about a hundred Health items, so the
+# Shortcut sends one day per post; a first Connect is 30 posts in under a minute. Per Shortcut key, not per person or IP.
+[[ratelimits]]
+name = "APPLE_LIMITER"
+namespace_id = "1102"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
 [vars]
 APP_URL = "https://app.milesetapp.com/"
 # The domain switch (api/domains.mjs). "off": milesetapp.com serves alongside hybrdrunning.com, nothing moves.

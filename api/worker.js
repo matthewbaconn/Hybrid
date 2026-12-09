@@ -533,7 +533,8 @@ async function appleSync(env, req){
   const krow = kh ? await env.DB.prepare("SELECT user_id FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
   if (krow){
     userId = krow.user_id;
-    await limit(env, "apple-sync:" + kh.slice(0, 16));   // per Shortcut, so many members on one network never block each other
+    // per Shortcut, so many members on one network never block each other; its own, roomier limit (Dec 9): one day per post
+    await limit({LIMITER: env.APPLE_LIMITER || env.LIMITER}, "apple-sync:" + kh.slice(0, 16));
   } else if (code){
     await limit(env, "apple-code:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const row = code.length >= 20 && code.length <= 80 ? await env.DB.prepare("DELETE FROM apple_setup WHERE code_hash = ? RETURNING user_id, created").bind(await sha256(code)).first() : null;   // used up as it is read

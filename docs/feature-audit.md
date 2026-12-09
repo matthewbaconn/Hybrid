@@ -84,13 +84,15 @@ first workout (below).
 - Pace feedback: paces adjust from how recent workouts went; an extra rep when they came in fast.
 - Paces that follow your runs (Dec 2): every Monday the fitness behind all paces is re-scored from logged and synced runs (workouts vs target and effort, easy runs pace x heart rate or typed effort), max 1.5% faster / 2% slower a week and 8% overall; a race or time trial resets it right away; treadmill, trail, hilly, walk and glitch runs left out; Today card and Training paces note when they move; switch on Training paces. Dec 8: runs with no heart rate count too (4+ mi runs that keep coming in quicker than the easy range), base-week sessions count by feel, and paces from a mileage guess may come down 15% (tests/pace_evidence.mjs).
 - Run by pace, heart rate or feel; treadmill per run or as the default.
+- Your own training paces (Dec 8): Settings, Coaching and training, Training paces: easy, steady/marathon, threshold/tempo, interval/5K and repetition/mile, each showing its auto pace; a typed pace overrides that zone from today (workout screens, Garmin workouts, voice coach), Reset to auto per zone or all; fill every zone from a recent 5K/10K/half/marathon (VDOT-style), previewed before saving; order checked, 3:00-20:00/mi; past and completed workouts keep their paces.
 - Move a day within a week, put it back, move a missed day forward, skip.
 - Pause the plan for 3 days to 2 weeks, then an easier week back.
 - Change goal, rebuild from this week, logs kept.
 
 ## 4. Workouts (running and strength)
-- Today's session screen with Outside or Treadmill (mph and incline), heat note, race splits and race fueling on race day.
+- Today's session screen with Outside or Treadmill (Dec 8: a card with each step's belt speed and incline, km/h for metric, hill sprints at 6%; the Garmin workout's steps carry the same belt speed and incline), heat note, race splits and race fueling on race day.
 - Start with my phone: a voice coach that calls each step, counts down, vibrates, tracks GPS distance, keeps the screen awake; finishing (half the planned time or more) saves the workout, checks off the session and opens the how-did-it-feel sheet by itself; finishing earlier opens a pre-filled log.
+- Start guided (Dec 7) on lift days and on circuit, HYROX and rounds days: a full-screen timer. Lifts: exercise, "Set 2 of 4" and reps, Done set starts a rest countdown (the plan's rest, else about 2–2½ min for main lifts, 75 s accessories, 60 s core), Skip rest and +30 s, next-exercise preview, timed holds count down. Rounds: the session's own words ("N rounds, X s on and Y s off: a · b", "N × X min, Y rest", "N × (…)", HYROX rotating stations) become a work/rest timeline with a 3-2-1 at each change; untimed parts wait for Done. Pause, end early, then Save and check off (minutes, and for lifts the weights form after). Voice coach and beeps are two switches on the timer and in Settings, Coaching and training, shared with Start with my phone and kept on the phone (hy-voice, hy-beep); vibrates where the phone allows; keeps the screen awake.
 - Strength sessions with a Swap per exercise, log weights and reps, suggested next weight and reps.
 - My workouts: build up to 30 custom workouts, log them, see progress per exercise.
 - Log a workout: run, strength, bike, swim or another sport; an easy-ish sport can stand in for an easy run.
@@ -121,6 +123,7 @@ first workout (below).
 - Meal prep and grocery list: 2 AI preps a week sized to your targets, for your eating style.
 - More menu shortcuts (Dec 4): Food log and calorie targets (the Fuel screen), Meal prep and grocery list, and the HYROX calculator (opens milesetapp.com/hyrox-pace-calculator in a new tab). None of them is part of the first run.
 - Food tab (Dec 6, `food` in the bottom bar): one place for everything food. A 7-day strip (tap a day to see its meals, each bar is how much of that day's target was eaten), calories left as a ring with protein, carbs and fat bars, what training adds to that day's target ("Long run day · +480 cal", from the plan's planned burn until a workout is logged), the day's meals by Breakfast, Lunch, Dinner and Snacks with remove, one Add food button (a sheet with photo, describe, scan a barcode, recent foods, or type the numbers; photo and describe are hidden when the AI coach is off), a 7-day average of calories and protein against the targets, and Plan ahead rows to Meal prep, Grocery list and Race fueling. It reads the same food log, targets and plan as the Fuel screen and adds no AI calls, endpoints or data. The bar is Plan, Food, Today (dead centre), Progress, Activities; More is the ••• button next to the settings gear in the header (bare icons, a dot under it while More is open).
+- Add food from Today (Dec 8, `todayfood` in index.html): the Add food button at the top of Today opens the Food tab with three choices: scan a barcode, take a photo of your food (read straight away, no extra tap; shown when the AI coach is on), or enter it yourself. A link opens the other ways (describe it, recent foods). Once the food is added the sheet closes on the food diary and the new entry lights up for a moment. Before this, the Today button sent every photo to the barcode reader, so a photo of a plate always failed.
 - Race fueling and hydration plan (carbs, fluid and sodium per hour, gels and bottles).
 - Sweat test.
 - Weigh-ins with a 7-day average, body weight chart, calories over the last 7 days, 14-day calorie check.
@@ -182,7 +185,7 @@ first workout (below).
 ## Not built yet (often asked for elsewhere)
 Workout export as FIT or GPX files (CSV export is built), workouts that work fully offline, a home-screen widget, native
 Wear OS, Coros or Polar links (they come through Strava today), Apple Health workouts straight from the
-Shortcut (built on the server, waiting for the v2 Shortcut link), guided timers for lift days, training load that counts lifting, HYROX station workouts with distance
+Shortcut (built on the server, waiting for the v2 Shortcut link), training load that counts lifting, HYROX station workouts with distance
 targets. The daily feature scout ranks these against what people ask for.
 
 ## Biggest gap: from plan to first workout
@@ -211,5 +214,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces
 <!-- scout-have:end -->
