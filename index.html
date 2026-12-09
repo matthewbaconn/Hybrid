@@ -5332,7 +5332,12 @@ function renderToday(){
   // quick tiles: today's rings (opens a sheet) and add food (three choices, then the food diary)
   const linked = watchLinked(), rt = ringsTile();   // the rings tile (readiness, sleep, fuel); tap opens Today's rings
   const st = '<button class="dqt dscan" type="button" data-act="todayfood" aria-label="Add food"><span class="qcirc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="lab">Add food</span></button>';
-  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div><div class="dquick">' + rt + st + '</div></section>';
+  /* Day one (Dec 7, feature audit gap 4: "Today is crowded on day 1"): until a member's first logged workout, Today shows
+     only that workout (or, on a rest day, Your first workout with Do it today), a not-checked-off day to tap I did it on,
+     the AI-consent ask, the one quick question, the header's Add food button and the coach bar. Weather, readiness, fuel, weight, the week, the plan rows, invites and the extra
+     questions come back after the first workout. Nothing is removed: Settings, More and every screen stay the same. */
+  const d1o = mode !== "sample" && !trainedYet();
+  const head = '<section class="hello dhead"><div class="dtxt"><div class="ddate">' + DAYF[dow(TODAY)] + ', ' + fmtD(TODAY) + '</div><h1><span class="ttl">Today</span><span class="greet">' + g.h + '</span></h1>' + cd + '</div>' + '<div class="dquick">' + (d1o ? '' : rt) + st + '</div>' + '</section>';
   const wxS = '<section class="ds hello dwx"><div class="dg">' + wxStrip() + '</div></section>';
   if (TODAY < first || HP.preStart(plan, TODAY)) return col(head, wxS + startsCard(first));
   if (TODAY > last) return col(head, wxS + S('<div class="dg"><div class="dp"><b>Plan complete</b><p class="dsub">Nice work. Open settings to build your next plan.</p></div></div>'));
@@ -5376,6 +5381,11 @@ function renderToday(){
   // order: the asks that need an answer first (AI consent, reconnect), the session, weather, readiness; then food, the week, the plan, tomorrow and the one quick question last
   // desktop (two columns): the plan rows and tomorrow sit under the session, so the columns come out about even; phones keep one list in this order
   const wide = matchMedia("(min-width:1024px)").matches;
+  // the one quick question stays (how did you hear, else the day-7 "what's kept you from starting?", which only asks members who haven't trained)
+  // Dec 8: a day-one member who did something else (a class, a ride) can still log it; the This week tile that opens the
+  // workout log waits for the first workout, so without this row there was no way to log one (the phone smoke test caught it)
+  const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
+  if (d1o) return col(head, S(aiCard()) + hero + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
   const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
@@ -7881,6 +7891,7 @@ function whatsNew(force){
   // First look on this device (a new member): nothing to catch up on. Before Nov 20 they got every entry since Nov 14,
   // and a tap outside the sheet never marked it seen, so it came back on every open and blocked the reminder ask.
   if (!force && !seen){ try { localStorage.setItem("hy-new", NEW_ID); } catch(e){} return; }
+  if (!force && !trainedYet()) return;   // day one (Dec 7): no What's new pop-up before the first workout; it waits, unseen
   wnPill(false);
   const list = NEWS.filter(x => (!x[4] || plan.profile.sex === x[4]) && (force || !seen || (x[5] || "2026-11-14") > seen));
   if (!list.length) return;
@@ -9381,14 +9392,16 @@ document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev
 /* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
    stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
    check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
+var ckinDay = null;   // var: Today can render before this line runs
 function notifLink(h){
   const g = /^#go=([a-z-]{1,24})$/.exec(h || ""), ckin = h === "#checkin";
   if (!(g && ASK_SCREENS.includes(g[1])) && !ckin) return false;
+  if (ckin) ckinDay = TODAY;   // day one hides the check-in on Today; arriving from "Tap to check in" brings it back for the day
   try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
   if (!plan || setup || authv || loading || needsConsent()) return true;
   if ($(".back")) closeMenu();
   if (g){ if (scr !== g[1]) go(g[1]); return true; }
-  if (tab !== "today" || scr) setTab_("today", true);
+  if (tab !== "today" || scr) setTab_("today", true); else render();
   requestAnimationFrame(() => { const c = $(".card.ci") || $("#d-ready"); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); });
   return true;
 }
