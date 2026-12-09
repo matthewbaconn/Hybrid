@@ -5093,13 +5093,16 @@ const app = $("#app"), bar = $("#tabbar");
 const ua = navigator.userAgent || "";
 const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Line\/|GSA\//.test(ua);
-const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const standalone = () => isNativeIOS || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let installEvt = null, guideOpen = false;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
-addEventListener("appinstalled", () => { installEvt = null; toast("Mileset is on your home screen."); render(); });
+if (!isNativeIOS){
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
+  addEventListener("appinstalled", () => { installEvt = null; toast("Mileset is on your home screen."); render(); });
+}
 const isPhone = isIOS || /Android/.test(ua);
-const showGetApp = () => !standalone() && (!!installEvt || isPhone);
+const showGetApp = () => !isNativeIOS && !standalone() && (!!installEvt || isPhone);
 function openInstall(){
+  if (isNativeIOS) return;
   const b = document.createElement("div"); b.className = "back";
   const steps = inApp
     ? '<p class="sub">This page is open inside another app. Tap the <b style="color:var(--ink)">•••</b> or compass button and choose <b style="color:var(--ink)">Open in Safari</b>' + (isIOS ? '' : ' (or Chrome)') + ', then tap <b style="color:var(--ink)">Get app</b> again.</p>'
@@ -6850,7 +6853,7 @@ async function submitAuth(){
    icon added before the Nov 21 move still runs at the old address, and a password typed there is saved under it, so its
    log-in and sign-up screens say so and point to the new address. */
 function oldIconNote(){
-  if (!isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
+  if (isNativeIOS || !isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
   return '<p class="oldicon"><b>This is the old Mileset icon.</b> Your phone would save your password under the old address. Open Mileset in Safari at app.milesetapp.com, log in there, then tap Share and Add to Home Screen for the new icon.<br><a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">Open app.milesetapp.com</a></p>';
 }
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
@@ -8026,7 +8029,7 @@ async function checkPush(){ try { const reg = await Promise.race([navigator.serv
 function notifHtml(){
   let h = '<div class="nset"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bell") + '<span class="lbl">Notifications</span></div>';
   if (!pushInfo.key) return h + '<p class="sub">Notifications are being set up.</p></div>';
-  if (!pushOK()) return h + '<p class="sub">' + (isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
+  if (!pushOK()) return h + '<p class="sub">' + (isNativeIOS ? 'Push notifications aren\'t enabled in this iOS app build yet. Use your calendar link below for workout alerts.' : isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
   if (Notification.permission === "denied") return h + '<p class="sub">Notifications are blocked for Mileset. Turn them on in your phone\'s Settings → Notifications, then come back.</p></div>';
   if (!pushState.on) return h + '<p class="sub">Morning check-in reminder, a summary after every workout, a Monday recap and a bedtime reminder.</p><button class="btn primary block" type="button" data-act="pushon">Turn on notifications</button></div>';
   const tg = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] ? ' checked' : '') + '><span>' + label + '</span></label>';
@@ -8209,7 +8212,7 @@ function addToCal(){
 }
 const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 function askNotif(first){
-  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
+  if (isNativeIOS || mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
   if (ios && !(first && isIOS && !standalone())) return;
   const denied = !ios && Notification.permission === "denied"; let last = 0; try { last = +localStorage.getItem("hy-nask") || 0; } catch(e){}
@@ -8632,7 +8635,7 @@ function renderMore(){
    before Dec 5. "Got it" hides it for good. */
 const OLD_APP_HOST = "app.hybrdrunning.com";
 function redSplashTip(){
-  if (!isStandalone || mode !== "account" || !me) return '';
+  if (isNativeIOS || !isStandalone || mode !== "account" || !me) return '';
   const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
   if (!oldHost && !oldPic) return '';
   try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
