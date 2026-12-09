@@ -72,6 +72,12 @@ async function loadChecks(pr){ if (!pr || !pr.sha) return null; const c = S.chec
   try { const j = await get(GH + "/commits/" + pr.sha + "/check-runs"); const runs = (j.check_runs || []).map(r => ({name: r.name, st: r.status === "completed" ? r.conclusion : "running"}));
     S.checks[pr.sha] = {at: Date.now(), runs, ok: runs.length ? runs.every(r => ["success", "neutral", "skipped"].includes(r.st)) : null, bad: runs.some(r => ["failure", "timed_out", "cancelled"].includes(r.st))}; emit(); }
   catch(e){} return S.checks[pr.sha] || null; }
+// Dec 9: one PR's state, for an approval whose PR has scrolled out of the 30 most recently updated (S.order). Without it a PR
+// that merged a day ago read as "didn't go through" forever. Cached 30 minutes; same shape as an S.order entry.
+async function loadPr(n){ n = +n; if (!n) return null; S.prx = S.prx || {}; const c = S.prx[n]; if (c && (c.busy || Date.now() - c.at < 30 * 60e3)) return c.v || null;
+  S.prx[n] = {at: Date.now(), busy: true, v: c && c.v};
+  try { const p = await get(GH + "/pulls/" + n); S.prx[n] = {at: Date.now(), v: {n: p.number, t: p.title, url: p.html_url, ref: (p.head && p.head.ref) || "", sha: (p.head && p.head.sha) || "", draft: !!p.draft, open: p.state === "open", c: p.created_at, m: p.merged_at, b: String(p.body || "").slice(0, 700)}}; emit(); }
+  catch(e){ S.prx[n] = {at: Date.now(), v: c && c.v}; } return S.prx[n].v || null; }
 async function loadLive(){ try { S.live = await get(API + "/api/founding"); S.liveAt = Date.now(); } catch(e){} }
 // The owner's own Mileset account, read on this device only (same browser sign-in as the app). Never sent to Vesper.
 async function loadMe(){ let t = null; try { t = localStorage.getItem("hp-token"); } catch(e){}
@@ -379,6 +385,6 @@ function model(){
   return {P, pub, h2, o, x, desks, mode, queue, needs, yours, drafts, shipped, nextRun, calls: live, spend, quiet, health, incidents, ok, locked: !S.priv,
           feed: (P.f || []).slice(0, 60), me: P.me || null, hs: S.hs || null}; }
 
-return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, askPasscode, needsPw, pcText, pcAnswer, pcKdf, phrase, plain, ago, when, money, syncNow, loadChecks, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
+return {S, API, CAP, ROLE, IOS_BROWSER, OPEN, offlineCount, keyStr, model, send, ask, sendSigned, askPasscode, needsPw, pcText, pcAnswer, pcKdf, phrase, plain, ago, when, money, syncNow, loadChecks, loadPr, ls, optv, tier, blocked, pauseState, relayAge, FINAL,
         on: f => subs.push(f), setToast: f => { toastFn = f; }, toast: (t, k) => toast(t, k), start: () => { start(); return tick(true); }, isFix, isHeld};
 })();
