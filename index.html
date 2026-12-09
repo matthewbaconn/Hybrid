@@ -2761,7 +2761,14 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ if (window.MilesetIOS && me){ localStorage.removeItem("ms-reminder-" + me.id); iosReminderKey = ""; window.MilesetIOS.reminders.sync([], "").catch(() => {}); localStorage.removeItem(healthKeyFor(me.id)); iosMarks = {}; } calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(){
+  if (window.MilesetIOS){
+    const id = me?.id || localStorage.getItem("ms-device-account");
+    if (id){ localStorage.removeItem("ms-reminder-" + id); localStorage.removeItem(healthKeyFor(id)); }
+    localStorage.removeItem("ms-device-account"); iosMarks = {}; iosReminderKey = "";
+    window.MilesetIOS.reminders.sync([], "").catch(() => {});
+  }
+  calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -2776,6 +2783,7 @@ const stvOpenLine = () => stvFull() ? '<b>Strava is full right now.</b> Strava l
 const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
 const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
 function openProvider(url){ if (window.MilesetIOS) return window.MilesetIOS.openProvider(url); location.href = url; }
+if (window.MilesetIOS) addEventListener("ios-provider-dismissed", () => render());
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
   return openProvider(j.url); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
@@ -2835,6 +2843,7 @@ const dayMatches = date => plan ? HP.dayMatches(plan, planActs(), date) : {};
 let iosMarks = {}, iosHealthMessage = "";
 function healthKeyFor(id){ return "ms-local-workouts-" + id; }
 function loadLocalWorkouts(id){
+  localStorage.setItem("ms-device-account", id);
   try { iosMarks = JSON.parse(localStorage.getItem(healthKeyFor(id))) || {}; } catch { iosMarks = {}; }
   iosHealthMessage = ""; iosReminderMessage = "";
 }

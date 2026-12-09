@@ -14,11 +14,16 @@ async function openProvider(url) {
 async function receive(url, cold) {
   const link = new URL(url);
   if (link.protocol !== 'mileset:' || link.host !== 'oauth' || link.pathname !== '/') return;
-  if (!['garmin', 'strava', 'device'].some(key => link.searchParams.has(key))) return;
+  const query = new URLSearchParams();
+  for (const key of ['garmin', 'strava', 'device', 'r']) {
+    const value = link.searchParams.get(key);
+    if (value && /^[a-z]{1,24}$/.test(value)) query.set(key, value);
+  }
+  if (!['garmin', 'strava', 'device'].some(key => query.has(key))) return;
   if (cold && sessionStorage.getItem('ios-return') === url) return;
   sessionStorage.setItem('ios-return', url);
   await Browser.close().catch(() => {});
-  location.replace('/index.html' + link.search + '#today');
+  location.replace('/index.html?' + query.toString() + '#today');
 }
 
 async function mealPhoto({ analyze, save, manual }) {
@@ -96,6 +101,7 @@ async function mealPhoto({ analyze, save, manual }) {
 if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios') {
   const health = registerPlugin('WorkoutHealth');
   window.MilesetIOS = { reminders: reminderManager(LocalNotifications), mealPhoto, openProvider, healthMarks, readWorkouts: () => health.readWorkouts() };
+  Browser.addListener('browserFinished', () => window.dispatchEvent(new Event('ios-provider-dismissed')));
   App.addListener('appUrlOpen', ({ url }) => receive(url, false));
   App.getLaunchUrl().then(result => result?.url && receive(result.url, true));
 }
