@@ -4,6 +4,8 @@
 <dict>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Read workouts from the past 30 days to mark matching Mileset plan sessions complete on this iPhone.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Mileset uses your camera to photograph a meal for your food diary. You choose whether to send it for an AI estimate.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

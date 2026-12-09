@@ -2743,6 +2743,7 @@ async function api(method, path, data){
   return j;
 }
 function loadAccount(j){
+  if (window.MilesetIOS && j.user) loadLocalWorkouts(j.user.id);
   calSt = null; me = j.user; mode = "account"; clearObj(done); clearObj(food);
   (j.done || []).forEach(k => done[k] = 1);
   (j.food || []).forEach(x => (food[x.date] = food[x.date] || []).push(x)); foodReady = true;
@@ -2760,7 +2761,7 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(){ if (window.MilesetIOS && me){ localStorage.removeItem(healthKeyFor(me.id)); iosMarks = {}; } calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -2831,7 +2832,20 @@ function devMap(list){ if (!list) return null; const m = {}; list.forEach(x => m
 const sigOn = d => HP.devSignals(dev, d);
 const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig);
 const dayMatches = date => plan ? HP.dayMatches(plan, planActs(), date) : {};
-const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
+let iosMarks = {}, iosHealthMessage = "";
+function healthKeyFor(id){ return "ms-local-workouts-" + id; }
+function loadLocalWorkouts(id){
+  try { iosMarks = JSON.parse(localStorage.getItem(healthKeyFor(id))) || {}; } catch { iosMarks = {}; }
+  iosHealthMessage = "";
+}
+function localWorkoutDone(date, i){
+  if (!window.MilesetIOS || !me || !plan) return false;
+  const stamp = iosMarks[date + "-" + i];
+  if (!stamp) return false;
+  const session = dayOf(date)?.sessions[i];
+  return !!session && stamp === JSON.stringify([session.type, session.title]);
+}
+const sessDone = (date, i, m) => localWorkoutDone(date, i) || !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
 const fuelFor = (p, day, date) => HP.fuel(plan, weights, acts, date || TODAY);
 let fbCache = null, fbKey = "";
 // Paces follow the runs (Dec 2): plan.P moves with HP.applyAuto, recomputed when the runs change; plan.P0 keeps the setup paces
@@ -5056,7 +5070,7 @@ function startHtml(s, key){
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
 }
 function sessHtml(s, key, big){
-  const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match;
+  const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match || localWorkoutDone(date, idx);
   const P = HP.paceOn(plan, date, isDone);   // your own training paces apply from the day you set them; done and past workouts keep theirs
   const F = fb(), future = !match && date >= TODAY, note = future ? F.notes[key] : null;
   let offs = future ? F.offs : (F.assess[key] || {}).offsBefore;
@@ -5089,6 +5103,7 @@ function sessHtml(s, key, big){
     (match ? '<p class="matched">' + ic("check") + '<span>Done' + (actLine(match) ? ' · ' + actLine(match) : ' · ' + esc(match.name)) + '</span></p>' +
         (as && s.type !== "lift" ? '<div class="assess v-' + VERDICT[as.verdict][1] + '"><b>' + VERDICT[as.verdict][0] + '</b><span>' + escU(as.why) + '</span></div>' : '') +
         (rv ? reviewHtml(rv, match) : '')
+      : localWorkoutDone(date, idx) ? '<p class="matched">' + ic("check") + ' Done · Apple Health on this iPhone</p>'
       : '<div class="row"><button class="btn ' + (isDone ? 'done' : big && !play ? 'primary' : '') + '" type="button" data-act="done" data-key="' + key + '">' + (isDone ? ic("check") + 'Done' : 'Mark as done') + '</button></div>') + '</div>';
 }
 /* Treadmill learner (Dec 8, Matthew): someone who runs on a treadmill most days shouldn't have to find Settings > Running to stop
@@ -5213,7 +5228,7 @@ function heroSummary(day, sub){
     '<div class="hgo"><button class="hbtn pri hstart" type="button" data-act="pauseend">' + ic("run") + 'I\'m back: start today</button><button class="hbtn glass hsee" type="button" data-act="pauseopen">More days</button></div></article>';
   if (!day.sessions.length) return '<article class="hub-hero hero hrest t-rest" style="cursor:default"><h3>Rest day</h3><p class="hcoach">An easy walk or mobility is plenty. Sleep and food do the work today.</p></article>';
   return day.sessions.map((s, i) => {
-    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key], P = HP.paceOn(plan, TODAY, isDone), tt = estTime(s, heatOffs(s, TODAY, F.offs, P), P), adj = r && r.level && ADJ[r.level][s.type];
+    const key = TODAY + "-" + i, isDone = !!m[i] || !!done[key] || localWorkoutDone(TODAY, i), P = HP.paceOn(plan, TODAY, isDone), tt = estTime(s, heatOffs(s, TODAY, F.offs, P), P), adj = r && r.level && ADJ[r.level][s.type];
     const kp = headPace(s, heatOffs(s, TODAY, F.offs, P), P);
     const stats = s.type === "lift" ? [["Exercises", s.steps.length], ["Time", s.min ? s.min + ' min' : "~50 min"]]
       : minOnly(s) ? [].concat(s.yd ? [["Distance", comma(s.yd) + ' yd']] : s.bmi ? [["About", uD(s.bmi)]] : []).concat(tt ? [["Time", fmtTime(tt).replace(/:\d\d$/, "") + (tt >= 3600 ? '' : ' min')]] : [])
@@ -7335,7 +7350,9 @@ function settingsScreen(k){
       (strava.connected ? row("", "Disconnect Strava", strava.name ? esc(strava.name) : "", "run", "stdisc", "danger") : '') +
       devices.filter(d => d.connected).map(d => row("", "Disconnect " + esc(d.name), "", "watch", "devdisc", "danger").replace('data-act="devdisc"', 'data-act="devdisc" data-dev="' + esc(d.id) + '"')).join('') +
       (healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
-    return healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
+    return (window.MilesetIOS ? '<section class="card"><h3>Apple Health workouts</h3><p class="sub">Match workouts from the last 30 days to your plan on this iPhone. Only matching completion marks are saved here.</p><button class="btn block" type="button" data-act="iosworkouts">Import workouts</button>' +
+      (Object.keys(iosMarks).length ? '<button class="linkbtn" type="button" data-act="iosclearworkouts">Clear imported marks</button>' : '') +
+      '<p role="status">' + esc(iosHealthMessage) + '</p></section>' : '') + healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
   }
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
   if (k === "set-report") return reportForm();
@@ -9082,6 +9099,20 @@ document.addEventListener("click", ev => {
   if (act === "memf"){ memf[a.dataset.k] = a.dataset.v; render(); return; }
   if (act === "go"){ if (a.dataset.scr === "set-report" && reportView && reportView.sent) reportView = null; go(a.dataset.scr); return; }
   if (act === "back"){ if (scr === "set-hr") hrEdit = null; if (scr === "set-paces") pzEdit = null; if (scr === "set-profile") pf = null; if (/^set-(email|password)$/.test(scr)) af = null; const up = upOf(scr); if (scr === "set-report") reportView = null; if (!up) foodFrom = false; go(up); return; }
+  if (window.MilesetIOS && act === "iosworkouts" && me && plan){
+    const id = me.id; a.disabled = true;
+    window.MilesetIOS.readWorkouts().then(({workouts}) => {
+      if (me?.id !== id || !plan) return;
+      iosMarks = window.MilesetIOS.healthMarks(workouts, dayOf, acts, done, dayMatches);
+      localStorage.setItem(healthKeyFor(id), JSON.stringify(iosMarks));
+      const count = Object.keys(iosMarks).length;
+      iosHealthMessage = count ? count + " plan session(s) marked complete on this iPhone." : "No matching workouts available. You can mark sessions complete manually.";
+    }).catch(e => { if (me?.id === id) iosHealthMessage = e.message || "Couldn’t read workouts."; }).finally(() => { if (me?.id === id) render(); });
+    return;
+  }
+  if (window.MilesetIOS && act === "iosclearworkouts" && me){
+    localStorage.removeItem(healthKeyFor(me.id)); iosMarks = {}; iosHealthMessage = "Imported marks cleared."; render(); return;
+  }
   if (act === "hlmake"){ api("POST", "/api/import-key").then(j => { healthKey = j.key; healthLink = {on: true, last_used: null}; go("set-health"); }).catch(e => toast(e.message)); return; }
   if (act === "rpsend"){
     const v = reportView; v.text = ($("#rp-text") || {}).value || "";
