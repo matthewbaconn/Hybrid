@@ -3,6 +3,7 @@
 import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
 import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must parse (a broken // line once stalled #388)
+import zonesBad from "./pace_zones.mjs";   // Dec 8: your own training paces
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
@@ -437,11 +438,11 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(n > 50 && !badPace.length, "every multi-part workout's header pace is one of its step paces, the fastest (" + n + " checked" + (badPace.length ? "; off: " + badPace.slice(0, 3).join(", ") : "") + ")");
   t(n > 50 && !badTime.length, "every workout's time adds up its steps" + (badTime.length ? " (off: " + badTime.slice(0, 3).join(", ") + ")" : ""));
   const { readFileSync } = await import("node:fs"), html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  t(/headPace\(s, offs\)/.test(html) && /kp = headPace\(s, heatOffs\(s, TODAY, F\.offs\)\)/.test(html) && /HP\.workoutSecs\(plan\.P, s, offs\)/.test(html) && /function headPace[\s\S]{0,500}st\[3\]/.test(html), "the workout card and Today card take pace (extra s/mi included) and time from the steps");
+  t(/headPace\(s, offs(, P)?\)/.test(html) && /kp = headPace\(s, heatOffs\(s, TODAY, F\.offs(, P)?\)(, P)?\)/.test(html) && /HP\.workoutSecs\((plan\.)?P, s, offs\)/.test(html) && /function headPace[\s\S]{0,500}st\[3\]/.test(html), "the workout card and Today card take pace (extra s/mi included) and time from the steps");
   t(/mi \* plPace\(k, plus\)/.test(html) && /uPn\(st\.c != null/.test(html), "the phone voice coach shows and times each step at that step's own pace");
 }
 { // Drills for your sport (Dec 7): tests/sport_drills.mjs runs here too, so the pull-request checks cover it
   const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./sport_drills.mjs", import.meta.url).pathname], {encoding: "utf8"});
   t(r.status === 0, "sport drills: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
-bad += unitsBad + syntaxBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+bad += unitsBad + syntaxBad + zonesBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
