@@ -17,6 +17,9 @@ const TZ_OFF = (o => o > 12 ? o - 24 : o)(12 - new Date().getUTCHours()), TZID =
 process.env.TZ = TZID;
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
 // Mail desk pictures also go into the CI log as JPEG text (test data only), so a session that can't download artifacts can still show them.
+// A review picture of one HQ card: HQ redraws cards when data refreshes, which can detach the element mid-shot.
+// Re-find it and try again; after 3 tries skip the picture (it is for review only, never a test result).
+const pic = async (page, sel, opts) => { for (let i = 0; i < 3; i++) { try { return await page.locator(sel).screenshot({timeout: 8000, ...opts}); } catch (e) { if (i === 2) { console.log(`picture skipped: ${sel} (${String(e.message).split("\n")[0]})`); return null; } await page.waitForTimeout(400); } } };
 const logShot = async (page, name, el) => { if (!process.env.GITHUB_ACTIONS) return; const b = await (el ? page.locator(el).screenshot({type: "jpeg", quality: 72}) : page.screenshot({type: "jpeg", quality: 72})); console.log(`SHOT ${name}.jpg ${b.toString("base64")}`); };
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
@@ -239,7 +242,7 @@ async function run(name, ctxOpt, phone){
     check(/Sign-ups sent by the server\s*3/.test(px) && /11/.test(px) && /1 failed/.test(px) && /http 400/.test(px), T("Meta Pixel card shows sign-ups sent, failures and the last error code"));
     check(/Page views\s*412/.test(px) && /Sign-ups\s*12/.test(px), T("Meta Pixel card shows Meta's own 7-day totals"));
     check(await page.evaluate(() => { const a = document.querySelector("#pixel a"); return !!a && a.href.startsWith("https://business.facebook.com/events_manager2/") && a.target === "_blank" && /noopener/.test(a.rel); }), T("Meta Pixel card links Events Manager in a new tab"));
-    if (SHOTS) await page.locator("#pixel").screenshot({path: `${SHOTS}/${name}-pixel.png`}); }
+    if (SHOTS) await pic(page, "#pixel", {path: `${SHOTS}/${name}-pixel.png`}); }
   // Dec 9: the creator pages card (counts per creator, and the owner-only add/edit form)
   { window_cr.length = 0; const cr = await txt("#creators");
     check(/Creator pages/.test(cr) && /Maya Test/.test(cr) && /\/c\/maya · on/.test(cr) && /\/c\/test-creator · off/.test(cr), T("Creator pages card lists each creator with its link and on/off"));
@@ -312,7 +315,7 @@ async function run(name, ctxOpt, phone){
   check(rows[0] === "Retention" && rows.includes("Run clubs & gyms") && /retired/.test(sc), T("Worker Scorecard ranked by progress to target, retired worker shown (" + rows.join(", ") + ")"));
   const scv = await page.$$eval("#score .hbar", L => Object.fromEntries(L.map(h => [h.querySelector("b").textContent, h.querySelector(".v").textContent])));
   check(scv["Retention"] === "9 / 18" && scv["Organic social"] === "5 sign-ups, 1 first workout" && scv["Search & app store"] === "0 sign-ups, 0 first workouts" && !/\bof\b|None|undefined|null|NaN/.test(Object.values(scv).join(" ")), T("scorecard numbers: growth workers show their sign-ups text, Retention keeps value / of (" + JSON.stringify(scv) + ")"));
-  if (SHOTS) await page.locator("#score").screenshot({path: `${SHOTS}/${name}-4b-score.png`, style: "#bar, #toast { visibility: hidden !important; }"});
+  if (SHOTS) await pic(page, "#score", {path: `${SHOTS}/${name}-4b-score.png`, style: "#bar, #toast { visibility: hidden !important; }"});
   const dir = await page.$$eval("#score .drow", L => L.map(r => r.textContent.trim()));
   check(dir.length === 2 && /^✓\s*Directive checklist in HQ · done Dec 2/.test(dir[0]) && /^○\s*Retention email off$/.test(dir[1]) && /1 of 2 done/.test(sc + await txt("#score")),
     T("directive checklist: shown inside the Growth workers card, ticks and done dates (" + JSON.stringify(dir) + ")"));
@@ -322,7 +325,7 @@ async function run(name, ctxOpt, phone){
   check(/Social media/.test(soc) && /\b73\b/.test(soc) && /@hybrdrunning · 21 posts/.test(soc) && /Mileset Page/.test(soc) && /195/.test(soc) && /Accounts reached/.test(soc), T("Social media: Instagram and Facebook followers and the last 7 days"));
   check((await page.$$eval('#socials [data-soc=instagram] .sposts .row', L => L.length)) === 2 && /Reel/.test(soc) && /38 reached · 90 views · 4 likes · 0 comments · 1 save(?!s)/.test(soc) && (await page.$$eval('#socials a.so', L => L.map(a => a.target + " " + a.rel + " " + a.href))).every(x => /^_blank noopener noreferrer https:\/\/www\.(instagram|facebook)\.com\//.test(x)), T("Social media: recent posts with their numbers and an Open link to each"));
   check(/TikTok/.test(await txt('#socials [data-soc=tiktok]')) && /Not connected yet/.test(await txt('#socials [data-soc=tiktok]')) && await page.locator("#socials .bars").count() === 2 && /Read only/.test(soc), T("Social media: TikTok says not connected yet, followers and reach charts, read only"));
-  if (SHOTS) await page.locator("#socials").screenshot({path: `${SHOTS}/${name}-4a-social.png`, style: "#bar, #toast { visibility: hidden !important; }"});
+  if (SHOTS) await pic(page, "#socials", {path: `${SHOTS}/${name}-4a-social.png`, style: "#bar, #toast { visibility: hidden !important; }"});
   check(/Instagram bio link/.test(await txt("#sources")) && /Invite from member Chloe/.test(await txt("#sources")) && /Not tagged/.test(await txt("#sources")) && /Instagram/.test(await txt("#sources")) && /415 website/.test(await txt("#history")) && await page.locator("#history .bars").count() === 2, T("sign-up sources in plain words, daily spend history and visits"));
   check(await page.locator("#history .bars .val").count() === 44 && (await page.$$eval("#history .bars:not(.money) .val", L => L.map(e => e.textContent)))[13] === "51", T("every bar in Day by day shows its number (30 spend + 14 visits)"));
   // 6a. Duet usage (Matthew, Dec 1: "make sure that we're tracking the duet usage on my headquarters")
@@ -377,7 +380,7 @@ async function run(name, ctxOpt, phone){
     T("Meta ads card: green/yellow/red on CPC, CTR, CPM, frequency and cost per sign-up ($26 with no sign-ups is red), none on spend or reach, none with no data, and a key"));
   const gc = await page.evaluate(() => [...document.querySelectorAll("#adscard td[data-g]")].map(e => e.dataset.g + "=" + getComputedStyle(e).color));
   check(gc.some(x => x === "good=rgb(63, 207, 142)") && gc.some(x => x.startsWith("okay=rgb(245, 184, 74)")) && gc.some(x => x.startsWith("bad=rgb(255, 90, 106)")), T("Meta ads card: good is green, okay yellow, needs a look red"));
-  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
+  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await pic(page, "#adscard", {path: SHOTS + "/" + name + "-meta-ads-card.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
   const scw = await txt("#score");
   check(/Did today:/.test(scw) && /Next:/.test(scw) && /Sonnet/.test(scw) && /Draft for review/.test(scw) && /run on their own at 8:35, 14:05, 19:05/.test(scw) && /AI today: \$0\.09 of \$0\.60/.test(scw) && !/on your go|waiting on you/i.test(scw),
     T("Growth workers: each shows Did today and Next, the models used, and the daily runs (never 'waiting on you')"));
@@ -392,7 +395,7 @@ async function run(name, ctxOpt, phone){
   const adr = await txt("#adscard");
   check(/Last reported/.test(adr) && /Not a live read/.test(adr) && /no Meta key/.test(adr) && /budget lowered to \$5\/day/.test(adr) && /5 h ago/.test(adr) && !/Live\b/.test(adr.replace(/live read/i, "")),
     T("Meta ads card: with no Meta key, the latest ads notes labelled 'last reported' with their time"));
-  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card-reported.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
+  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await pic(page, "#adscard", {path: SHOTS + "/" + name + "-meta-ads-card-reported.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
   PRIV.hq2.ads = adsBefore;
   await page.reload(); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
 
@@ -470,7 +473,7 @@ async function run(name, ctxOpt, phone){
   await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao .ao-pop").hidden);
   await tap("boss"); await wait(() => !document.querySelector("#ao .ao-pop").hidden);
   check(/Your desk/.test(await txt("#ao .ao-pop")) && await page.locator("#ao .ao-pop [data-ao-apv]").count() === 1, T("live office: your desk lists what waits, with Open Approvals"));
-  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4c-office-pop.png`});
+  if (SHOTS) await pic(page, "#ao", {path: `${SHOTS}/${name}-4c-office-pop.png`});
   await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao .ao-pop").hidden);
   await page.click('#ao [data-ao-z="in"]'); await page.waitForTimeout(500);
   check((await page.evaluate(() => HQ.office.cam().s)) > 1.4 && await page.isVisible('#ao [data-ao-z="fit"]'), T("live office: zoom in works, with a way back to the whole office"));
@@ -483,7 +486,7 @@ async function run(name, ctxOpt, phone){
   check(await page.evaluate(() => HQ.office.focus()) === null, T("live office: Escape steps back out of the room"));
   check(await page.getAttribute("#ao [data-ao-snd]", "aria-pressed") === "false" && await page.evaluate(() => HQ.office.sound()) === false, T("live office: sound starts off"));
   await page.waitForTimeout(500);
-  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4d-office.png`});
+  if (SHOTS) await pic(page, "#ao", {path: `${SHOTS}/${name}-4d-office.png`});
   await page.click("#ao [data-ao-full]"); await wait(() => !document.querySelector("#ao-amb").hidden && document.querySelector("#ao-amb .aa-stage canvas"));
   await wait(() => [...document.querySelectorAll("#ao-amb .aa-tick dd")].map(d => d.textContent).join() === "19,9,81,1");
   check([...await page.locator("#ao-amb .aa-tick dd").allInnerTexts()].join() === "19,9,81,1" && /Members[\s\S]*First workouts[\s\S]*Founding spots left[\s\S]*Sign-ups/.test(await txt("#ao-amb .aa-tick")), T("full screen: live ticker with members, first workouts, Founding spots left and sign-ups"));
@@ -502,7 +505,7 @@ async function run(name, ctxOpt, phone){
   const deskId = await page.evaluate(() => (HQ.office.objects().find(o => o.k === "mail" && o.room === "front") || {}).id || "");
   check(deskId && await page.evaluate(() => HQ.office.mailDesk()), T("mail desk: a mail desk stands in the front office (" + (deskId || await page.evaluate(() => HQ.office.objects().map(o => o.k + "@" + o.room).join(" "))) + ")"));
   check(/^3$/.test((await txt('#ao [data-ao-mail] .ao-mn')).trim()) && /3 new replies/.test(await page.getAttribute('#ao [data-ao-mail]', "aria-label")), T("mail desk: the mail button carries the new-reply count"));
-  if (SHOTS){ await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4g-office-mail-desk.png`}); await logShot(page, `${name}-4g-office-mail-desk`, "#ao"); }
+  if (SHOTS){ await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await pic(page, "#ao", {path: `${SHOTS}/${name}-4g-office-mail-desk.png`}); await logShot(page, `${name}-4g-office-mail-desk`, "#ao"); }
   await tap("obj:" + deskId); await wait(() => HQ.inbox.isOpen() && document.querySelectorAll("#mi-sheet [data-mi-open]").length);
   const mi = await txt("#mi-sheet");
   check(await page.evaluate(() => HQ.inbox.isOpen()) && /Mail desk/.test(mi) && /2 people have replied to our emails, 1 waiting on us \(3 new\)/.test(mi), T("mail desk: tapping the desk opens the inbox with a plain summary"));
