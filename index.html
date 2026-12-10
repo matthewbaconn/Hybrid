@@ -644,12 +644,14 @@ input,select{width:100%;min-height:48px;border-radius:6px;border:1px solid trans
 input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(190,50,55,.3)}
 input::placeholder{color:var(--muted);opacity:.8}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* side-by-side questions: when one label wraps to two lines, both boxes still line up (the label row takes the extra room) */
+.two > .q{grid-template-rows:1fr;grid-auto-rows:auto}.two > .q > label,.two > .q > .ql{align-self:end}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .keepmi{display:grid;gap:6px;margin-top:6px}.keepmi label{font-size:15px;color:var(--muted)}.keepmi label b{font-size:22px;color:var(--ink);margin-right:2px}
 .keepmi input[type=range]{width:100%;accent-color:var(--accent-2);min-height:32px}.keepmi-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
 .opt{position:relative}
 .opt input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
-.opt span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--sunk);font-weight:600;border:1px solid transparent;transition:background-color .15s,color .15s}
+.opt span{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 16px;border-radius:6px;background:var(--sunk);font-weight:600;border:1px solid transparent;transition:background-color .15s,color .15s}
 .opt input:checked + span{background:var(--accent-soft);border-color:var(--accent);color:#F3C9CA}
 .opt input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
 .opts.days .opt span{min-width:46px;justify-content:center;padding:0 10px}
@@ -1458,13 +1460,13 @@ a.scard{text-decoration:none;color:var(--ink)}
 .tdy .eg:first-child:not(:last-child) span{justify-content:flex-start}.tdy .eg:last-child:not(:first-child) span{justify-content:flex-end}
 .tdy .eg span.ehide b{visibility:hidden}
 .tdy .hs{display:grid;margin-top:20px;padding:16px 0;border-top:.5px solid rgba(255,255,255,.12);border-bottom:.5px solid rgba(255,255,255,.12)}
-.tdy .hs3{grid-template-columns:.8fr .8fr 1.7fr}.tdy .hs3.hsr{grid-template-columns:minmax(max-content,.8fr) minmax(max-content,.8fr) max-content}.tdy .hs2{grid-template-columns:1fr 1fr}.tdy .hs1{grid-template-columns:1fr}
+.tdy .hs3{grid-template-columns:minmax(min-content,.8fr) minmax(min-content,.8fr) minmax(0,1.7fr)}.tdy .hs3.hsr{grid-template-columns:minmax(max-content,.8fr) minmax(max-content,.8fr) max-content}.tdy .hs2{grid-template-columns:1fr 1fr}.tdy .hs1{grid-template-columns:1fr}
 /* narrow phones: a pace range (9:46–10:36 /mi) won't fit a third of the row, so it moves to its own row under distance and time */
 /* the same when it still doesn't fit on a wider phone (larger text, long times): fitHs() adds .hsw */
 @media (max-width:379px){.tdy .hs3.hsr{grid-template-columns:1fr 1fr;row-gap:12px}
   .tdy .hs3.hsr div:last-child{grid-column:1 / -1;padding:12px 0 0;border-left:0;border-top:.5px solid rgba(255,255,255,.12)}}
-.tdy .hs3.hsr.hsw{grid-template-columns:1fr 1fr;row-gap:12px}
-.tdy .hs3.hsr.hsw div:last-child{grid-column:1 / -1;padding:12px 0 0;border-left:0;border-top:.5px solid rgba(255,255,255,.12)}
+.tdy .hs3.hsw{grid-template-columns:1fr 1fr;row-gap:12px}
+.tdy .hs3.hsw div:last-child{grid-column:1 / -1;padding:12px 0 0;border-left:0;border-top:.5px solid rgba(255,255,255,.12)}
 .tdy .hs div{min-width:0}
 .tdy .hs div + div{padding-left:14px;border-left:.5px solid rgba(255,255,255,.12)}
 .tdy .hs b{display:flex;align-items:baseline;height:24px;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.4px;white-space:nowrap;color:#fff}
@@ -6836,7 +6838,7 @@ let hsRO = null;
 function fitHs(){
   const fit = h => { h.classList.remove("hsw"); const L = h.getBoundingClientRect().left; if ([...h.children].some(c => c.getBoundingClientRect().left - L + c.scrollWidth > h.clientWidth + 2)) h.classList.add("hsw"); };
   if (hsRO) hsRO.disconnect();
-  const rows = app.querySelectorAll(".tdy .hs3.hsr"); rows.forEach(fit);
+  const rows = app.querySelectorAll(".tdy .hs3"); rows.forEach(fit);   // Dec 10: every three-stat row, not only pace ranges
   if (rows.length && window.ResizeObserver){ hsRO = new ResizeObserver(es => es.forEach(e => fit(e.target.closest(".hs")))); rows.forEach(h => [h, ...h.children].forEach(n => hsRO.observe(n))); }
 }
 /* Effort bar labels: the first sits flush left, the last flush right, the rest centred under their block. Where two would
@@ -7598,7 +7600,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "230";
+const APP_VERSION = "231";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
