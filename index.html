@@ -2539,9 +2539,9 @@ const px = (() => {
   // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
   // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
   const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
-  const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
+  const on = () => { try { return (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)) && !skip();   /* (perf, Dec 10, 2026) cheap checks first: the time zone lookup is slow on a phone's first call, and most visits don't need it */ } catch(e){ return false; } };
   // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
-  try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
+  try { const fc = new URLSearchParams(location.search).get("fbclid"); if (/^[A-Za-z0-9_-]{8,500}$/.test(fc || "") && !skip()) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
   const safeQ = () => { const q = new URLSearchParams(location.search), o = new URLSearchParams(); for (const [k, v] of q) if (SAFE.test(k)) o.append(k, v); const t = o.toString(); return t ? "?" + t : ""; };
   const clean = () => safeQ() === location.search && /^(#[a-z0-9-]*)?$/.test(location.hash);
   function load(){
@@ -3833,7 +3833,7 @@ addEventListener("focus", () => autoSync());
    never while you're typing, and land back on the same screen. No closing and reopening. */
 const verHash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
 let myVer = null, newVer = false, lastVerCheck = 0;
-fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t) myVer = verHash(t); }).catch(() => {});
+fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t) (window.requestIdleCallback || setTimeout)(() => { myVer = verHash(t); }, {timeout: 4000}); }).catch(() => {});   // (perf, Dec 10, 2026) hashing the whole page is ~20 ms of work: do it when the phone is idle, not during the first paint
 function checkVersion(){
   if (myVer == null || document.visibilityState !== "visible" || Date.now() - lastVerCheck < 20e3) return;
   lastVerCheck = Date.now();
@@ -5645,7 +5645,9 @@ function tabLens(instant){
   l.style.transform = "translateX(" + a.offsetLeft + "px)"; l.style.width = a.offsetWidth + "px"; bar.classList.add("lens-on");
   if (!bar.classList.contains("lens-anim")) requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("lens-anim")));
 }
-addEventListener("resize", () => tabLens(true));
+/* (perf, Dec 10, 2026) resize and keyboard events can fire many times a frame: do the work once per frame */
+const perFrame = fn => { let q = 0; return () => { if (q) return; q = requestAnimationFrame(() => { q = 0; fn(); }); }; };
+addEventListener("resize", perFrame(() => tabLens(true)));
 function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = MARK; } document.body.classList.toggle("has-ask", show); }
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
 function askLabel(a){   // what a proposed change would do, in the app's own words; null = not possible on this plan right now
@@ -5715,7 +5717,7 @@ function fitSheets(){
   b.style.top = Math.round(vv.offsetTop) + "px"; b.style.height = Math.round(vv.height) + "px"; b.style.bottom = "auto";
   const log = b.querySelector(".ask-log"); if (log) log.scrollTop = log.scrollHeight;
 }
-if (window.visualViewport){ visualViewport.addEventListener("resize", fitSheets); visualViewport.addEventListener("scroll", fitSheets); }
+if (window.visualViewport){ const fs1 = perFrame(fitSheets); visualViewport.addEventListener("resize", fs1); visualViewport.addEventListener("scroll", fs1); }
 /* the coach bar's first suggestion is about what they signed up for (Dec 7, Matthew: "everything should be working towards what they
    signed up for"): their race by name, their weight goal, or their own sport next to lifting */
 function goalQ(){
@@ -6820,11 +6822,10 @@ function render(){
   paceSync();
   bar.hidden = false; askBarShow(!scr);
   bar.querySelectorAll("[data-tab]").forEach(b => b.dataset.tab === (tab === "recovery" ? "training" : tab) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  tabLens();
   if (scr && !SCR_T[scr]) scr = null;
   const keepMaps = {}; app.querySelectorAll(".amap[data-map]").forEach(e => { if (e._map) keepMaps[e.dataset.map + "|" + (e.dataset.big || "")] = e; });   // reuse live maps: no flash, no re-download
   app.innerHTML = (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>';
-  { const tp = app.querySelector(".wrap > .top, #app > .top"); if (tp) document.documentElement.style.setProperty("--toph", tp.offsetHeight + "px"); }
+  { const tp = app.querySelector(".wrap > .top, #app > .top"), th = tp ? tp.offsetHeight : 0; tabLens(); if (tp) document.documentElement.style.setProperty("--toph", th + "px"); }   // (perf, Dec 10, 2026) the tab lens is placed after the new screen is built, so one layout serves both reads (it used to force an extra one on the old screen)
   app.querySelectorAll(".amap[data-map]").forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && app.querySelector(".amap[data-map]")) mountMaps();
   countUp(); fitEffort(); fitHs();
@@ -6854,7 +6855,7 @@ function fitEffort(){
         else break; } }
   });
 }
-addEventListener("resize", () => { if (tab === "today" && !scr) fitEffort(); });
+addEventListener("resize", perFrame(() => { if (tab === "today" && !scr) fitEffort(); }));
 matchMedia("(min-width:1024px)").addEventListener("change", () => { if (tab === "today" && !scr && plan) render(); });   // Today's two-column split
 if (document.fonts) document.fonts.ready.then(() => { if (tab === "today" && !scr) fitEffort(); });
 let counted = false;
@@ -7598,7 +7599,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "230";
+const APP_VERSION = "231";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
