@@ -405,8 +405,11 @@ function vOffice(){ const K = officeDesks().sort((a, b) => (RANK[a.st] - RANK[b.
     NEEDS MATTHEW change he approved) that aren't live yet, each with where it stands. Status only: none of these is an ask, so none
     is ever counted in Needs you. A merged change is live and drops off; a closed one was sent back and says so. */
 function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.queue || [], O = S.order || [], nextRun = M.m.nextRun;
-  const add = (n, title, fail) => { n = +n; if (!n || seen.has(n)) return; seen.add(n); const p = O.find(x => x.n === n);
+  const add = (n, title, fail) => { n = +n; if (!n || seen.has(n)) return; seen.add(n);
+    const p = O.find(x => x.n === n) || (S.prx && S.prx[n] && S.prx[n].v) || null;   // Dec 9: older than the recent 30, read it on its own
+    if (!p && HQ.loadPr) HQ.loadPr(n);
     if (p && p.m) return;                                                            // merged: it's live
+    if (!p && HQ.loadPr) return;                                                     // not read yet: say nothing rather than a false alarm
     if (L && L.items.some(i => i.st === "waiting" && (i.id === "ship:" + n || i.id === "golive:" + n))) return;   // still his to approve: Needs you has it
     const k = Q.findIndex(x => x.n === n), c = p && p.sha ? S.checks[p.sha] : null; if (p && p.open && !c) HQ.loadChecks(p);
     const st = fail ? ["Approved, but it didn't go through: " + plain(fail), "bad"] : p && !p.open ? ["Sent back, not live: the gate closed it", "bad"]
