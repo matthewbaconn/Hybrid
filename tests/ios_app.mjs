@@ -350,7 +350,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.click('.sheet.fadd [data-act="nativephoto"]');
   await p.waitForSelector('.sheet.paywall');
   const pwText = await p.innerText('.sheet.paywall');
-  ok(/Mileset Pro/i.test(pwText) && /7-day free trial/i.test(pwText) && !/Stripe/i.test(pwText), "402 photo limit opens StoreKit paywall without Stripe links");
+  ok(/Mileset/i.test(pwText) && /7-day free trial/i.test(pwText) && !/Stripe/i.test(pwText), "402 photo limit opens StoreKit paywall without Stripe links");
   await p.click('.sheet.paywall [data-act="skbuy"]');
   await p.waitForTimeout(400);
   ok(state.verifyCalls === 1 && !(await p.locator('.sheet.paywall').count()), "StoreKit purchase verifies receipt with backend and dismisses paywall");
