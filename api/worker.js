@@ -1321,7 +1321,7 @@ async function garminWorkouts(env, userId, opts){
   for (let d = 0; d < 7; d++){
     const date = HP.addDays(today, d), day = HP.dayOf(U.plan, date); if (!day) continue;
     const done = HP.dayMatches(U.plan, U.acts, date);
-    day.sessions.forEach((s, i) => { if (done[i]) return; const w = HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref); if (w) want[date + "-" + i] = {date, i, w}; });
+    day.sessions.forEach((s, i) => { if (done[i] || s.skipped) return; const w = HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref); if (w) want[date + "-" + i] = {date, i, w}; });
   }
   let added = 0, removed = 0, failed = 0, calls = 0;
   const drop = async r => {

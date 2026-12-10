@@ -601,7 +601,7 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .srow .ic{color:var(--muted);width:20px;height:20px}
 .srow div{flex:1;min-width:0} .srow b{display:block;font-weight:600;font-size:15.5px} .srow span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .srow > i{font-style:normal;color:var(--muted);font-size:20px}
-.day-h .mvb + .chip{display:none} .day-h .mvb{color:#EC8589;margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:13.5px;min-height:32px;padding:0 4px} .day-h .mvb + .chip{margin-left:6px} .mvb .ic{width:15px;height:15px}
+.day-h .mvb + .chip{display:none} .day-h .mvb{color:#EC8589;margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:13.5px;min-height:32px;padding:0 4px} .day-h .mvb + .chip{margin-left:6px} .day-h .skb{color:#EC8589;font-size:13.5px;min-height:32px;padding:0 4px;margin-left:2px} .day-h .mvb + .skb + .chip{display:none} .mvb .ic{width:15px;height:15px}
 .mvl{display:grid;gap:8px} .mvo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--sunk);border:0;border-left:4px solid var(--tc,var(--rest));border-radius:7px;padding:12px 14px;color:var(--ink);min-height:56px}
 .mvo div{flex:1;min-width:0} .mvo b{display:block;font-weight:600;font-size:15px} .mvo span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .mvo em{display:block;font-style:normal;font-size:12.5px;color:var(--warn,#E8A33D);margin-top:4px} .mvo .okm{display:block;font-style:normal;font-size:12.5px;color:var(--good,#4CAF7A);margin-top:4px} .mvo > i{font-style:normal;color:var(--muted);font-size:20px}
@@ -1753,7 +1753,7 @@ body{font-variant-numeric:tabular-nums}
 .wkstats div{background:var(--d-surf2);border-radius:10px}
 .day{background:var(--d-surf)}
 .day-h{background:none;border-bottom:.5px solid var(--d-sep);padding:14px 16px}
-.day-h b:before{background:#5A5A5F}.day-h .mvb{color:var(--d-t2)}
+.day-h b:before{background:#5A5A5F}.day-h .mvb,.day-h .skb{color:var(--d-t2)}
 .day-b{padding:14px 16px}
 .day.today .day-h,.day.now .day-h{background:rgba(190,56,62,.1)}
 .steps li::before{background:#5A5A5F}
@@ -1795,7 +1795,7 @@ body{font-variant-numeric:tabular-nums}
 @media (min-width:1024px){.wrap:not(:has(.tdy)){max-width:720px}}
 .iconbtn,.arrow{min-width:44px;min-height:44px;width:44px;height:44px}
 .strip{gap:2px}.sd{min-height:58px}
-.linkbtn:not(.inl){min-height:44px;display:inline-flex;align-items:center}.day-h .mvb{min-height:44px}
+.linkbtn:not(.inl){min-height:44px;display:inline-flex;align-items:center}.day-h .mvb,.day-h .skb{min-height:44px}
 .afilt button,.mseg button,.seg button,.wrng button,.pseg .mseg button{min-height:44px}
 .rpe{grid-template-columns:repeat(5,1fr);gap:6px}.rpe button{min-height:44px}
 .segsw button,.prog-h button{min-height:44px}
@@ -5118,6 +5118,7 @@ function startHtml(s, key){
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
 }
 function sessHtml(s, key, big){
+  if (s.skipped){ const dt = key.slice(0, 10); return '<div class="sess skipped t-' + esc(s.type) + '"><h3 class="sess-t">' + esc(s.title) + ' <span class="chip">Skipped</span></h3><p class="muted">Skipped. It stays here for your history and is not counted in your week.</p>' + (dt >= addDays(TODAY, -7) ? '<button class="linkbtn" type="button" data-act="unskip" data-date="' + dt + '">Put it back</button>' : '') + '</div>'; }
   const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match;
   const P = HP.paceOn(plan, date, isDone);   // your own training paces apply from the day you set them; done and past workouts keep theirs
   const F = fb(), future = !match && date >= TODAY, note = future ? F.notes[key] : null;
@@ -5471,12 +5472,13 @@ function renderToday(){
     d.sessions.forEach((s, i) => { const dn = sessDone(d.date, i, m), amt = plan.multi ? (s.min || 0) / 60 : s.mi || 0;
       if (m[i]) used.add(m[i].id);
       if (dn){ wn++; wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; if (m[i]) wlast = m[i]; else if (!wlast || wlast.date <= d.date) wlast = {name: s.title.split(" ·")[0], date: d.date}; }
-      if (d.date < TODAY || dn) wplan += amt; });
+      if (!s.skipped && (d.date < TODAY || dn)) wplan += amt; });
     actsOn(d.date).forEach(a => { if (!used.has(a.id)){ wn++; wlast = a; } }); });
   const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? esc(String(wlast.name || "Workout").replace(/^(Morning|Afternoon|Evening|Night|Lunch)\s+(?=\S)/i, "")) : 'Log one, or sync Strava') + '</div></div>' +
     (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : uDC()) + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : uDn(wdone) + ' <small>of ' + uD(w.miles) + '</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
   const mvT = day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length && !day.sessions.some((s, i) => sessDone(TODAY, i, dayMatches(TODAY)));
-  const rowsH = (mvT ? '<button class="dr dico" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
+  const skT = canSkip(TODAY);
+  const rowsH = (skT ? '<button class="dr dico" type="button" data-act="skipday" data-date="' + TODAY + '"><span class="di">' + ic("moon") + '</span><span class="dgrow">Skip today\'s workout</span>' + D_CHEV + '</button>' : '') + (mvT ? '<button class="dr dico" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
     (day.paused ? '' : '<button class="dr dico" type="button" data-act="pauseopen"><span class="di">' + ic("moon") + '</span><span class="dgrow">Sick, hurt or away? Pause your plan</span>' + D_CHEV + '</button>');
   const planS = rowsH ? '<section class="ds"><div class="dh"><span>Plan</span></div><div class="dg">' + rowsH + '</div></section>' : '';
   const pmHtml = partnerCard();   // growth move 12: one ask right after the 3rd workout, in place of the general invite card
@@ -5534,7 +5536,7 @@ function renderPlan(){
       : '<div class="wkstats"><div><span>' + uDC() + '</span><b>' + uDn(w.miles) + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
   w.days.forEach((d, k) => {
     const t = dayType(d);
-    h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + '<span class="chip">' + esc(dayLab(d, t)) + '</span></header><div class="day-b">' +
+    h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + skipBtn(d.date) + '<span class="chip">' + esc(dayLab(d, t)) + '</span></header><div class="day-b">' +
       (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
   });
   return h + '</div>';
@@ -5609,14 +5611,14 @@ function setCustom(sess, msg){
    Stored as profile.swaps (see applySwaps in plan.js), so reminders and the Garmin calendar follow.
    Only days from today on, never race day, and never a day with anything done or logged. */
 function canMove(date){
-  const d = plan && dayOf(date); if (!d || d.paused || date < TODAY || d.sessions.some(s => s.type === "race")) return false;
+  const d = plan && dayOf(date); if (!d || d.paused || date < TODAY || d.sessions.some(s => s.type === "race" || s.skipped)) return false;   // a skipped day is put back before it moves
   const m = dayMatches(date); return !d.sessions.some((s, i) => sessDone(date, i, m)) && !liftLog.some(x => x.date === date);
 }
 /* a missed day: up to 7 days back, planned sessions, nothing done or logged. It can move to a day from today on. */
 function untouched(date){ const d = plan && dayOf(date); if (!d) return false; const m = dayMatches(date); return !d.sessions.some((s, i) => sessDone(date, i, m)) && !liftLog.some(x => x.date === date); }
 /* never a day from before the member built this plan (activation incident, Nov 19: a runner who joined on a Thursday
    opened Today to "Missed Tuesday" on day one, for a week that started before they signed up) */
-function missedDay(date){ const d = plan && dayOf(date); return !!d && date < TODAY && !HP.cleanPauses(plan.profile.pauses).some(x => x.from > date && x.from <= TODAY) && date >= addDays(TODAY, -7) && date >= (plan.profile.built || "") && d.sessions.length > 0 && !d.sessions.some(s => s.type === "race") && untouched(date); }
+function missedDay(date){ const d = plan && dayOf(date); return !!d && date < TODAY && !HP.cleanPauses(plan.profile.pauses).some(x => x.from > date && x.from <= TODAY) && date >= addDays(TODAY, -7) && date >= (plan.profile.built || "") && d.sessions.some(s => !s.skipped) && !d.sessions.some(s => s.type === "race") && untouched(date); }
 const canMoveFrom = date => canMove(date) || missedDay(date);
 function moveTargets(date){
   const out = []; for (let k = -7; k <= 7; k++){ const x = addDays(date, k), d = k && x >= TODAY && dayOf(x); if (d && canMove(x)) out.push(d); }
@@ -5626,6 +5628,26 @@ const dayLabel = d => d.sessions.length ? d.sessions.map(s => s.title).join(" + 
 const dayShort = date => date === TODAY ? "Today" : date === addDays(TODAY, 1) ? "Tomorrow" : date === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(date)];
 const dayName = date => date === TODAY ? "Today" : date === addDays(TODAY, 1) ? "Tomorrow" : date === addDays(TODAY, -1) ? "Yesterday" : DAYF[dow(date)] + (Math.abs(daysBetween(TODAY, date)) > 6 || weekOf(date) !== weekOf(TODAY) ? " " + fmtD(date) : "");
 function moveBtn(date){ return canMoveFrom(date) && moveTargets(date).length ? '<button class="linkbtn mvb" type="button" data-act="mvopen" data-date="' + date + '" aria-label="Move ' + dayName(date) + ' to another day">' + ic("swap") + 'Move</button>' : ''; }
+/* Skip (Dec 10): the same for every workout type. Today, a future day, or a missed day from the last week; nothing done or logged. */
+const canSkip = date => { const d = plan && dayOf(date); return !!d && !d.paused && d.sessions.some(s => !s.skipped && s.type !== "race") && !d.sessions.some(s => s.type === "race") && (canMove(date) || missedDay(date)); };
+function skipBtn(date){ return canSkip(date) ? '<button class="linkbtn skb" type="button" data-act="skipday" data-date="' + date + '" aria-label="Skip ' + dayName(date) + '">Skip</button>' : ''; }
+function doSkip(date, on){
+  const d = dayOf(date); if (!d) return;
+  const prof = {...plan.profile}, ks = new Set(HP.skipKeys(prof));
+  d.sessions.forEach((x, i) => { const k = date + "-" + i; if (on ? (!x.skipped && x.type !== "race" && !done[k]) : x.skipped) on ? ks.add(k) : ks.delete(k); });
+  if (ks.size > 200){ toast("Too many skipped workouts on this plan. Rebuild it in Settings to start fresh."); return; }
+  const arr = [...ks].sort(); if (arr.length) prof.skips = arr; else delete prof.skips;
+  const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+  toast(on ? dayName(date) + "'s workout skipped. It stays on your plan as skipped." + (garmin.connected ? " Your Garmin calendar updates too." : "") : "Put back.", on ? () => undoPlan(prev, "Put back.") : null);
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+}
+/* the best open day to move to: the nearest day that adds no warning (swapCheck), a rest day first */
+function bestDay(date){
+  const missed = missedDay(date); let best = null;
+  moveTargets(date).forEach(o => { if (HP.swapCheck(plan, date, o.date, missed).length) return;
+    const sc = Math.abs(daysBetween(date, o.date)) + (o.sessions.length ? 3 : 0) + (o.date < date ? .5 : 0); if (!best || sc < best.sc) best = {d: o.date, sc}; });
+  return best && best.d;
+}
 function lastSwap(date){ const sw = plan.profile.swaps || []; for (let i = sw.length - 1; i >= 0; i--) if (sw[i][0] === date || sw[i][1] === date) return {i, a: sw[i][0], b: sw[i][1]}; return null; }
 function movedNote(date){ const l = lastSwap(date); if (!l) return ''; const o = l.a === date ? l.b : l.a; if (date < TODAY && o >= TODAY) return ''; return 'Moved from ' + DAYF[dow(o)] + (weekOf(o) !== weekOf(date) ? ' ' + fmtD(o) : ''); }
 function isLastSwap(a, b){ const sw = plan.profile.swaps || [], x = sw[sw.length - 1]; return !!x && ((x[0] === a && x[1] === b) || (x[0] === b && x[1] === a)); }
@@ -5845,7 +5867,8 @@ function mvRender(){
       (missed && dp.sessions.length ? '<em>' + esc(sessShort(dp.sessions)) + ' on ' + dayShort(pk).replace(/^(Today|Tomorrow)$/, m => m.toLowerCase()) + ' is skipped so the week doesn\'t pile up.</em>' : '') +
       warn.map(w => '<em>' + esc(w) + '</em>').join("") + (!warn.length && !(missed && dp.sessions.length) ? '<i class="okm">' + ic("check") + 'Fits your week</i>' : '') + '</div>' +
       '<button class="btn primary block" type="button" data-act="mvpick" data-a="' + date + '" data-b="' + pk + '">Move to ' + dayShort(pk).replace("Today", "today").replace("Tomorrow", "tomorrow") + '</button>';
-  } else pv = '<p class="mvhint">' + (ok.size ? 'Tap the day you can do it.' : 'No open days within a week. Days that are done, logged or race day stay put.') + '</p>';
+  } else if (ok.size && bestDay(date)){ const bd = bestDay(date); pv = '<button class="btn block" type="button" data-act="mvbest" data-d="' + bd + '">Best open day: ' + dayShort(bd) + ' ' + fmtD(bd) + '</button><p class="mvhint">It doesn\'t land next to a hard day or the day before your long run. Or tap another day.</p>'; }
+  else pv = '<p class="mvhint">' + (ok.size ? 'Tap the day you can do it.' : 'No open days within a week. Days that are done, logged or race day stay put.') + '</p>';
   el.innerHTML = '<h2 id="mv-h">Move ' + label + ' workout</h2>' +
     '<p class="sub"><b style="color:var(--ink)">' + esc(dayLabel(d)) + '</b>' + (missed ? ' didn\'t happen. Pick a day in the next week.' : '. Swaps with the day you pick.') + '</p>' + cal + pv +
     (canUndo ? '<button class="btn block" type="button" data-act="mvpick" data-a="' + date + '" data-b="' + o2 + '">Put it back (' + dayShort(o2) + ')</button>' : '') +
@@ -7598,7 +7621,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "229";
+const APP_VERSION = "230";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7943,8 +7966,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-09.7";
+const NEW_ID = "2026-12-10";
 const NEWS = [
+  ["swap", "Skip or move any workout", "Every workout card, runs, long runs, strength, HYROX, swim and bike alike, has Move and Skip. Moving checks the days around it. A skipped workout stays on your plan as skipped and doesn't count as missed.", "plan", null, "2026-12-10"],
   ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. Then pick when it syncs each morning: when your alarm stops or at a time you choose.", "set-health", null, "2026-12-09.7"],
   ["sun", "Run paces adjust for the weather", "Today's outdoor easy, long and workout paces slow down for heat, humidity, wind and cold, like your watch would. It uses your city and usual run time from the weather card on Today. Treadmill runs stay as planned.", null, null, "2026-12-09.6"],
   ["watch", "A tidier Devices and apps", "Settings, Devices and apps: what you've linked sits at the top with when it last synced, then what you can add with one tap, then the watches that come in through Strava or Apple Health. Disconnect is at the bottom. Looks right in Light and Dark.", "set-watch", null, "2026-12-09.5"],
@@ -8472,7 +8496,7 @@ function renderScreen(){
   else if (s === "workouts") h = workoutCard();
   else if (s === "weather") h = weatherCard();
   else if (s === "weight") h = weighCard() + (p ? bodyCards() : '') + '<section class="card"><label class="tgl"><input type="checkbox" id="w-ask"' + (wAsk() ? ' checked' : '') + '><span>Ask me on Today each morning</span></label><p class="sub">Shows a quick weigh-in on Today until you\'ve weighed in.</p></section>';
-  else if (s === "session") h = day ? sessionCard(day) + (day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length ? '<button class="btn block mvtoday" type="button" data-act="mvopen" data-date="' + TODAY + '">' + ic("swap") + 'Can\'t train today? Move it</button>' : '') : '<p class="sub">Nothing planned today.</p>';
+  else if (s === "session") h = day ? sessionCard(day) + (day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length ? '<button class="btn block mvtoday" type="button" data-act="mvopen" data-date="' + TODAY + '">' + ic("swap") + 'Can\'t train today? Move it</button>' : '') + (canSkip(TODAY) ? '<button class="btn block mvtoday" type="button" data-act="skipday" data-date="' + TODAY + '">Skip today</button>' : '') : '<p class="sub">Nothing planned today.</p>';
   else if (s === "p-load") h = plan ? loadDetail() : '';
   else if (s === "p-fit") h = plan ? fitDetail() : '';
   else if (s === "p-focus") h = plan ? focusDetail() : '';
@@ -9432,7 +9456,10 @@ document.addEventListener("click", ev => {
     if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
   }
-  if (act === "mskip"){ try { localStorage.setItem("hy-mskip-" + a.dataset.date, "1"); } catch(e){} render(); return; }
+  if (act === "mskip"){ doSkip(a.dataset.date, true); return; }
+  if (act === "skipday"){ closeMenu(); if (canSkip(a.dataset.date)) doSkip(a.dataset.date, true); return; }
+  if (act === "unskip"){ doSkip(a.dataset.date, false); return; }
+  if (act === "mvbest"){ if (mv){ mv.pick = a.dataset.d; mvRender(); } return; }
   if (act === "mvpick"){ doMove(a.dataset.a, a.dataset.b); return; }
   if (act === "aiset"){ a.disabled = true; setAi(a.dataset.v === "1"); return; }
   if (act === "sleepset"){ a.disabled = true; setSleepSrc(a.dataset.v); return; }
