@@ -1005,7 +1005,7 @@ await check("Log out and back in (data kept)", async () => {
   if (after !== before) throw new Error("food items " + before + " → " + after); return after + " food items, weight " + w;
 });
 await check("Delete account", async () => {
-  await settings(); await open("set-acct"); await open("set-account"); await page.click('[data-act="delacct"]'); await page.click('[data-act="delacct"]');
+  await settings(); await open("set-acct"); await open("set-account"); await page.click('[data-act="delacct"]'); await page.click('[data-act="delacctgo"]');   // iOS build 2: the button opens a sheet that lists what goes, then "Delete my account for good"
   await page.waitForSelector(".welcome h1", {timeout: 10000});
   await page.click('[data-act="authlogin"]'); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('#authform [type="submit"]');
   await page.waitForSelector("#authform .err:not(:empty)", {timeout: 10000}); return await page.innerText("#authform .err");
