@@ -19,6 +19,8 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const monthOf = d => MONTHS[+d.slice(5, 7) - 1] + " " + d.slice(0, 4);
 const allDays = [0, 1, 2, 3, 4, 5, 6].filter(d => d !== dw(add(today, 1)));
 const prof = {name: "Casey", goal: "half", raceDate: add(monday, 7 * 14 + 6), weekly: 20, longest: 8, prDist: "none", days: allDays, longDay: dw(add(today, 2)), lifts: 2, liftExp: "Some", weight: 170, start: add(monday, -14), built: add(monday, -14), pv: 2};
+// PREFILL=1 (screenshots only): a busy day and an added race this month, so the grid shows their marks. The save checks expect an empty start.
+if (process.env.PREFILL){ prof.busy = [add(today, 5)]; prof.events = [{date: add(today, 9), name: "Jingle 5K"}]; }
 const me = (profile, extra) => ({user: {id: "u1", name: "Casey Runner", email: "u1@t.test", terms_at: "2026-11-01T10:00:00Z"}, profile, activities: [], done: [add(today, -9) + "-0"], features: {},
   strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: {key: "", devices: 0}, ...extra});
 const W = +process.env.W || 390, DARK = !!process.env.SHOTS_DARK;
@@ -119,6 +121,7 @@ try {
     // pause
     await p.click('.calm [data-act="pauseopen"]'); await p.waitForTimeout(350);
     t(!!(await p.$(".sheet.pzs")) && await p.$$eval(".back", e => e.length) === 1, "Pause training opens the Time off sheet (one sheet)");
+    await shot(p, "calendar-pause");
     await p.click('.pzs [data-act="close"]'); await p.waitForTimeout(250);
     // busy days
     await openMenu(p); await p.click('.calm [data-act="calbz"]'); await p.waitForTimeout(350);

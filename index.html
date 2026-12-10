@@ -2410,7 +2410,7 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .ptitle .calbtn .ic{width:22px;height:22px}
 .ptitle .calbtn:active{background:var(--d-surf2)}
 .cal-sb{position:relative}
-.cal-top{position:absolute;top:0;right:-10px;display:flex;align-items:center;gap:0}
+.cal-top{position:absolute;top:0;right:1px;display:flex;align-items:center;gap:0}
 .cal-more{width:44px;height:44px;border:0;background:none;border-radius:50%;color:var(--ink);display:grid;place-items:center;padding:0}
 .cal-more .ic{width:22px;height:22px;fill:currentColor;stroke:none}
 .cal-more:active{background:var(--d-surf2)}
@@ -2427,9 +2427,9 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .cal-m{flex:0 0 100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,60px)}
 .cd{border:0;background:none;padding:3px 0 0;display:grid;grid-template-rows:32px 21px;gap:3px;justify-items:center;align-content:start;min-width:0;color:var(--ink);font:inherit;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .cd b{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font:600 16px/1 var(--f-body)}
-.cd.now b{background:var(--d-red);color:#fff}
+.cd.now b{background:var(--ink);color:#0A0B0F} html[data-theme="light"] .cd.now b{color:#fff}
 .cd.off{color:var(--d-t2);opacity:.5}
-.cd:not(.off):active b{background:var(--d-surf2)}.cd.now:active b{background:var(--d-red)}
+.cd:not(.off):active b{background:var(--d-surf2)}.cd.now:active b{background:var(--ink)}
 .cd:focus-visible{outline:none}.cd:focus-visible b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--d-t2)}
 .cd .wbk{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:21px;min-width:0}
 .cal-key{margin-top:14px;padding-top:10px;border-top:.5px solid var(--d-sep)}
@@ -5768,7 +5768,7 @@ function calMenu(){
     row("calev", "flag", "Add race or event", "A race or event, shown on its day.") +
     row("calbz", "cal", "Mark busy days", "Days you can't train. Workouts move around.") +
     row("calmv", "swap", "Move a workout", "Give a coming session a new day.") +
-    row("calkey", "gauge", keyOn() ? "Hide color key" : "Show color key", "What the marks under each date mean.") +
+    row("calkey", "help", keyOn() ? "Hide color key" : "Show color key", "What the marks under each date mean.") +
     row("calwk", "bars", "Weekly totals", "Planned and done, week by week.") + '</div><button class="btn block" type="button" data-act="close">Close</button>');
 }
 function calApply(prof, msg, undoMsg){   // the save pattern of savePause: rebuild, save, toast with undo, then the server
@@ -6174,6 +6174,8 @@ function savePause(list, msg){
 }
 function setPause(){
   const e = pzEntry(); if (!e) return;
+  // dates that can't work say so in plain words instead of doing nothing (an overlap still replaces the old entry, as before)
+  const bad = HP.pauseCheck([], e, TODAY); if (bad){ toast(bad); return; }
   const end = e.open ? addDays(e.from, HP.OPEN_MAX - 1) : e.to; if (end < TODAY) return;
   const rest = HP.cleanPauses(plan.profile.pauses).filter(x => !(pzs.edit && x.from === pzs.edit.from) && (x.to < e.from || x.from > end));
   const back = e.open ? null : addDays(e.to, 1);
@@ -8345,6 +8347,8 @@ async function pushOn(){
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
 const NEW_ID = "2026-12-10.2";
 const NEWS = [
+  ["cal", "Your plan as a month calendar", "On Plan, tap the calendar button next to the week arrows. Swipe between months, tap the month name to jump to any month, and tap a day to open its workouts.", "cal", null, "2026-12-10.2"],
+  ["flag", "Races, busy days and weekly totals", "In the calendar, tap the three dots. Add a race and it shows as a gold diamond with an easy day before it. Mark days you can't train and those workouts move to open days that week. Weekly totals shows miles and sessions done against planned.", "cal", null, "2026-12-10.2"],
   ["cal", "Your week in color", "The 7-day row on Plan shows a colored block under each date for every session: solid when done, outlined when planned, struck through when missed. Tap What the colors mean under the row for the key.", "plan", null, "2026-12-10.2"],
   ["moon", "Time off when you're sick, hurt or away", "Settings, Time off, or press and hold a day on Plan. Pick a reason and until when, even until I'm back. Nothing counts as missed, reminders stay quiet, and your first 1 to 2 weeks back ease you in.", "plan", null, "2026-12-10.2"],
   ["swap", "Skip or move any workout", "Every workout card, runs, long runs, strength, HYROX, swim and bike alike, has Move and Skip. Moving checks the days around it. A skipped workout stays on your plan as skipped and doesn't count as missed.", "plan", null, "2026-12-10"],
