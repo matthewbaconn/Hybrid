@@ -150,6 +150,7 @@ function buildPlan(p, today){
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
   P.G = goalSec ? goalSec / RACES[goal].mi : (goal !== "fitness" ? predOf(fit.pred, goal) / RACES[goal].mi : P.T);
   let start = p.start || mondayOf(today), N, raceDate = null;
+  const from = mondayOf(start);   // the member's own start: base weeks fill in up to a capped build (leadIn)
   if (goal !== "fitness" && p.raceDate){
     raceDate = p.raceDate;
     N = Math.floor(daysBetween(start, raceDate) / 7) + 1;
@@ -329,7 +330,7 @@ function buildPlan(p, today){
     if (lowStart && i < B && !isLight) prevM = wkMi;   // the next week grows from what this week really planned
     weeks.push({n: i + 1, start: ws, phase, miles: wkMi, days});
   }
-  return applyPaces(applyVenues(applyStart(applyPause(applySwaps(applyCustom(frTidy({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today})))))));
+  return applyPaces(applyVenues(applyStart(applyPause(applySwaps(applyCustom(frTidy(leadIn({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today}, from))))))));
 }
 
 
@@ -572,6 +573,7 @@ function buildMulti(p, today){
   P.G = P.T;
   const easyPace = (P.E[0] + P.E[1]) / 2, runMin = mi => Math.round(mi * easyPace / 60);
   let start = p.start || mondayOf(today), N, raceDate = null;
+  const from = mondayOf(start);   // see leadIn
   if (p.raceDate && kind !== "fit"){ raceDate = p.raceDate; N = Math.floor(daysBetween(start, raceDate) / 7) + 1; if (N > 24){ start = addDays(mondayOf(raceDate), -23 * 7); N = 24; } }
   else N = kind === "fit" ? 52 : 12;   // everyday plans run a year in 12-week blocks
   const TW = TAPER_W[goal] || [.65], short = !!raceDate && N <= Math.max(2, TW.length), tw = short ? N : Math.min(TW.length, Math.max(0, N - 2)), B = short ? 0 : Math.max(1, N - tw);
@@ -796,7 +798,7 @@ function buildMulti(p, today){
     const totMin = wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.min || 0), 0), 0);
     weeks.push({n: i + 1, start: ws, phase: kind === "fit" ? phase.replace("Base", "Foundation").replace("Peak", "Push") : phase, miles: half(wk.reduce((a, d) => a + d.sessions.reduce((b, s) => b + (s.mi || 0), 0), 0)), hours: Math.round(totMin / 6) / 10, days: wk});
   }
-  return {profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today, multi: kind};
+  return leadIn({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today, multi: kind}, from);
 }
 
 /* ============ shared tracking logic (app + server) ============ */
@@ -1754,6 +1756,23 @@ function easeBack(s, back){
   }
   const tip = String((ADJ[1] && ADJ[1][s.type]) || "Keep it all easy and cut it by about a third.").replace(/^Easier today: /, "");
   return {...s, back: 1, why: why + " " + tip.charAt(0).toUpperCase() + tip.slice(1)};
+}
+/* A race over 24 weeks out (Dec 10, Matthew chose base weeks): the plan's build stays 24 weeks counted back from the race, so
+   its ramp, peak and taper don't change, and every week from the member's own start up to it repeats that build's first week
+   as a Base week. Before, those weeks were empty: a member who started in December for a November race had nothing planned,
+   on the app or the watch, until June. Weeks are renumbered from 1 and plan.start moves back with them (weekIdx). */
+function leadIn(plan, from){
+  const first = plan.weeks[0];
+  if (!first || !from || from >= first.start) return plan;
+  const k = Math.floor(daysBetween(from, first.start) / 7); if (k < 1) return plan;
+  const base = addDays(first.start, -k * 7), lead = [];
+  for (let i = 0; i < k; i++){
+    const ws = addDays(base, i * 7), w = JSON.parse(JSON.stringify(first));
+    w.start = ws; w.phase = "Base"; w.lead = 1; w.days.forEach((d, j) => { d.date = addDays(ws, j); });
+    lead.push(w);
+  }
+  plan.weeks = lead.concat(plan.weeks); plan.weeks.forEach((w, i) => { w.n = i + 1; }); plan.start = base;
+  return plan;
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"): a visitor can claim a Founding spot now and choose when Day 1 is
    (tomorrow, next Monday, Jan 1). p.startOn holds that date. Week 1 is the week it falls in (the app sets p.start to its
