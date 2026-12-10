@@ -31,5 +31,12 @@ The demo account already includes an active half-marathon hybrid plan, 5 logged 
 The first 100 early members who created Mileset accounts before Jan 1, 2027 receive lifetime complimentary access ("Founding Member"), recognized directly via their account status from the server without requiring an in-app purchase or any external purchase prompt.
 
 ## Sign in with Apple & Account Deletion
-- **Sign in with Apple** appears on the Sign Up and Log In screens (`Continue with Apple` / `Sign up with Apple`) and links automatically to matching email accounts.
-- **Account Deletion** is in **Settings -> Account and profile -> Delete account**, displays a clear list of everything permanently deleted from our servers, includes a direct link to Apple Subscription Management if an Apple subscription is active, and permanently removes all user records upon confirmation.
+- **Sign in with Apple** appears on the Sign Up and Log In screens (`Continue with Apple` / `Sign up with Apple`) and links automatically to matching email accounts. When signing up/signing in with Apple, the server exchanges the authorization code for an encrypted refresh token so it can call Apple's REST token revocation endpoint (`appleid.apple.com/auth/revoke`) upon account deletion.
+- **Account Deletion** is in **Settings -> Account and profile -> Delete account**, displays a clear list of everything permanently deleted from our servers, includes a direct link to Apple Subscription Management if an Apple subscription is active, revokes any stored Apple Sign-In token, and permanently removes all user records upon confirmation.
+
+## Privacy, Export Compliance & Device Targeting
+- **Device family:** iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
+- **Export compliance:** `ITSAppUsesNonExemptEncryption = NO` (standard Apple HTTPS/TLS only).
+- **Analytics & Ad Attribution:** Meta Pixel and Meta server-side Conversions API are completely disabled inside the iOS app. Mileset never tracks users across third-party apps or websites and does not display an ATT prompt.
+- **Permission timing:** Camera, Photo Library, Apple Health, and Local Notifications permissions are requested only when the member explicitly taps the related feature.
+- **Support URL:** `https://milesetapp.com/support` · **Privacy Policy:** `https://milesetapp.com/privacy` · **Terms of Use:** `https://milesetapp.com/terms`

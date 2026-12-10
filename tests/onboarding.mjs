@@ -67,7 +67,7 @@ try {
     t((await p.$$("#onb .onb-dots i")).length === 3 && !!(await p.$("#onb .onb-dots i:first-child.now")), "three progress dots, the first one current");
     t(await head(p) === "Connect your gear", "screen 1: Connect your gear");
     const rows = await p.$$eval("#onb .onb-p:not(.gone) .onb-row b", e => e.map(x => x.textContent));
-    t(JSON.stringify(rows) === JSON.stringify(["Garmin Connect", "Strava", "Apple Health", "Oura", "WHOOP"]), "Workouts: Garmin, Strava, Apple Health; Recovery: Oura, WHOOP (" + rows.join(", ") + ")");
+    t(JSON.stringify(rows) === JSON.stringify(["Garmin Connect", "Apple Health", "Strava", "Oura", "WHOOP"]), "Workouts: Garmin, Apple Health, Strava; Recovery: Oura, WHOOP (" + rows.join(", ") + ")");
     t(/COROS and Zwift/.test(await txt(p, "#onb .onb-p:not(.gone)")), "Strava says it covers COROS and Zwift");
     t(!!(await p.$('#onb [data-act="onbcon"][data-dev="strava"]')) && !!(await p.$('#onb [data-act="onbcon"][data-dev="garmin"]')), "Connect buttons for Strava and Garmin (the existing connect flows)");
     t(/Coming soon: Wahoo, Polar and Suunto/.test(await txt(p, "#onb .onb-soon")), "Wahoo, Polar and Suunto shown as coming soon");
@@ -158,7 +158,7 @@ try {
     await ctx.close(); }
   // 8. back from connecting Strava
   { const {p, ctx, calls} = await open(me(runToday, {settings: {onb: {s: "gear", v: "auto"}}, strava: {available: true, connected: true, name: "Casey"}}), {url: "/?strava=connected#today"});
-    t(await head(p) === "Connect your gear" && /Connected/.test(await txt(p, "#onb .onb-row:nth-child(2)")), "back from Strava: screen 1 with Strava marked Connected");
+    t(await head(p) === "Connect your gear" && /Connected/.test(await txt(p, "#onb .onb-row:nth-child(3)")), "back from Strava: screen 1 with Strava marked Connected");
     t(steps(calls).filter(x => x === "gear connected strava").length === 1, "the connection is counted once");
     t((await txt(p, "#onb .onb-p:not(.gone) .onb-cta")).trim() === "Continue", "with something connected the button reads Continue");
     await shot(p, "1b-gear-connected");

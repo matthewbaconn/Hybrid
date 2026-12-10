@@ -206,7 +206,7 @@ const authBase = (env, id, url) => env && env[up(id) + "_BASE"] ? env[up(id) + "
 // a device is offered only when all its keys are set
 export function available(env, id){ const d = DEVICES[id]; return !!(d && !d.docsPending && env && env[up(id) + "_CLIENT_ID"] && env[up(id) + "_CLIENT_SECRET"] && (!d.extraKey || env[d.extraKey])); }
 // sources whose data may never reach the AI (Strava, and every device here until its terms are checked)
-export const NO_AI = new Set(["strava", ...DEVICE_IDS.filter(id => !DEVICES[id].ai)]);
+export const NO_AI = new Set(["strava", "apple", ...DEVICE_IDS.filter(id => !DEVICES[id].ai)]);
 // what the app shows in Settings > Devices and apps
 // a device this account may connect: set up, and not held to the owner's account (Wahoo while it is on its Sandbox app)
 export const openFor = (env, id, isOwner) => available(env, id) && (!DEVICES[id].ownerOnly || !DEVICES[id].ownerOnly(env) || !!isOwner);
