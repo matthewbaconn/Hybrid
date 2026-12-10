@@ -80,7 +80,7 @@ Branch: `gemini/ios-v5` (cut from latest `origin/gemini/ios-v4`, merged `690958b
 
 ### B. Associated Domains & Apple Review (macOS / App Store Connect)
 1. In Xcode -> **Signing & Capabilities**: verify **Associated Domains** (`applinks:app.milesetapp.com`, `webcredentials:app.milesetapp.com`) is enabled cleanly for your Team.
-2. Replace `$(APPLE_TEAM_ID)` in `.well-known/apple-app-site-association` with your 10-character Apple Team ID before deploying `.well-known`.
+2. Done in review: `.well-known/apple-app-site-association` now uses Team ID 64M99NJFKH, and the reset link matches on the `#reset=` fragment.
 3. Run the Xcode simulator & TestFlight verification steps in [IOS-README.md](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/IOS-README.md) and review [docs/apple-review-checklist.md](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/docs/apple-review-checklist.md).
 
 ---

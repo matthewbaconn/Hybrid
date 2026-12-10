@@ -24,7 +24,7 @@ Pre-submission audit against Apple App Review Guidelines and common fitness, nut
    - Verify product IDs `mileset_monthly` (`$12.99/mo`, 7-day introductory free trial) and `mileset_yearly` (`$79.99/yr`, 7-day introductory free trial) are *Ready to Submit* alongside the binary, and attach screenshots from `ios/store/subscription-review/`.
 3. **Xcode Capabilities & Config (macOS)**
    - Set **Team** & **Team ID** in Xcode Signing & Capabilities, ensuring `Sign in with Apple`, `HealthKit`, `In-App Purchase`, and `Associated Domains` (`applinks:app.milesetapp.com`, `webcredentials:app.milesetapp.com`) are active.
-   - Replace `$(APPLE_TEAM_ID)` in `.well-known/apple-app-site-association` on the live site before submitting.
+   - `.well-known/apple-app-site-association` already has Team ID 64M99NJFKH; check it loads at https://app.milesetapp.com/.well-known/apple-app-site-association after merge.
    - Set `GOOGLE_IOS_CLIENT_ID` in Cloudflare Worker secrets and `GOOGLE_IOS_URL_SCHEME` in Xcode build settings (`Info.plist`) per `docs/build5-summary.md`.
 4. **URLs & Age Rating**
    - **Privacy Policy URL:** `https://milesetapp.com/privacy`
