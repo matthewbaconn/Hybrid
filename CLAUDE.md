@@ -141,6 +141,7 @@ what the change is, and then when I say yes, it should go right away ... I want 
   only `hq/`, `tests/`, `docs/`, `tools/`, `vesper-hud/`, `.claude/` or root `*.md` files. One public file makes the
   whole PR public. Undo and revert PRs (`claude/undo-<n>`, `claude/revert-<n>`) keep the hourly path, and so do bug
   fixes (below).
+- Before opening a PR, run `node tools/pr_body_check.mjs --title "<title>" --branch <branch> <body.md>` (or `--pr <n>` after). It applies these rules, so the PR isn't left off his list for a formatting slip (Dec 10: #514 and #516 both had 5 sentences). Edit only the PR body to fix it.
 - Every PR body has a section headed exactly `## For Matthew`: 2 to 4 plain sentences, no jargon, saying what changes,
   what members or the public will see, and how to undo it ("say undo <n>" or Rollback in HQ). Name any HOLD reason
   there too (money, member data, emails). Describe only what the diff does; never a member's details. Example:
