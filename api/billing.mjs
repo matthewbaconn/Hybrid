@@ -249,3 +249,46 @@ export async function verifyAppleIdToken(env, idToken){
   }
   return claims;
 }
+
+/* ---------- Stripe Checkout, Customer Portal & Webhook Signature Verification ---------- */
+function safeHexEq(a, b){
+  const sa = String(a || "").toLowerCase(), sb = String(b || "").toLowerCase();
+  if (sa.length !== sb.length || !sa.length) return false;
+  let d = 0;
+  for (let i = 0; i < sa.length; i++) d |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  return d === 0;
+}
+
+export async function verifyStripeSignature(rawBody, sigHeader, secret, nowSec = Math.floor(Date.now() / 1000)){
+  if (!secret || !sigHeader || typeof rawBody !== "string") return false;
+  const parts = String(sigHeader).split(",").map(x => x.trim());
+  const tPart = parts.find(p => p.startsWith("t="));
+  const v1Parts = parts.filter(p => p.startsWith("v1=")).map(p => p.slice(3));
+  if (!tPart || !v1Parts.length) return false;
+  const ts = parseInt(tPart.slice(2), 10);
+  if (!Number.isFinite(ts) || Math.abs(nowSec - ts) > 300) return false;
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
+  const mac = hex(await crypto.subtle.sign("HMAC", key, enc.encode(ts + "." + rawBody)));
+  return v1Parts.some(v => safeHexEq(v, mac));
+}
+
+export async function stripePost(env, apiPath, formObj){
+  if (!env.STRIPE_SECRET_KEY) throw new Error("stripe_not_configured");
+  const base = String(env.STRIPE_API_BASE || "https://api.stripe.com").replace(/\/+$/, "");
+  const body = new URLSearchParams();
+  for (const [k, v] of Object.entries(formObj || {})){
+    if (v !== undefined && v !== null) body.set(k, String(v));
+  }
+  const r = await fetch(base + apiPath, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: body.toString(),
+    signal: AbortSignal.timeout(15000)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || ("stripe_http_" + r.status));
+  return j;
+}

@@ -60,7 +60,7 @@ export function isCloud(asn, org){
 export const SITE_PAGES = new Set(["/", "/5k-plan-for-beginners", "/ambassadors", "/calorie-calculator-for-runners", "/carb-loading-calculator", "/fueling-calculator",
   "/half-marathon-plan-for-lifters", "/hyrox-pace-calculator", "/hyrox-training-plan", "/links",
   "/marathon-plan-that-adapts-to-sleep", "/marathon-plan-with-lifting", "/race-pace-calculator", "/running-and-strength-training-plan", "/runna-alternative-with-food-tracking",
-  "/strava-plus-nutrition", "/terms", "/train-together", "/training-app-with-food-tracking", "/training-load-check",
+  "/strava-plus-nutrition", "/support", "/terms", "/train-together", "/training-app-with-food-tracking", "/training-load-check",
   "/triathlon-training-plan", "/privacy", "app:/"]);
 export function isSitePage(p){ return SITE_PAGES.has(p) || /^\/founding\/[a-z0-9][a-z0-9-]{0,59}$/.test(String(p || "")); }
 

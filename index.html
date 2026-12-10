@@ -5053,6 +5053,7 @@ function mealTargets(){
 function groceryDone(){ try { return JSON.parse(localStorage.getItem("hy-groc-" + (mealplan && mealplan.id)) || "{}"); } catch(e){ return {}; } }
 function mealsHtml(){
   if (mode !== "account") return '<section class="card"><p class="sub">Create a free account to make meal prep plans and grocery lists.</p></section>';
+  if (aiSt && aiSt.available && !aiSt.on) return '<section class="card"><div class="card-h">' + ic("spark") + '<span class="lbl">AI coach is off</span></div><p class="sub">' + (aiSt.needs ? 'Approve the AI coach on Today or in Settings before generating meal prep plans with AI.' : 'You turned off AI coach features. Turn it on in Settings → Coaching and training to make meal prep plans.') + '</p><button class="btn block" type="button" data-act="go" data-scr="set-train">AI settings</button></section>';
   const t = mealTargets(), v = mpv || (mpv = {diet: mealplan ? mealplan.diet : "any", avoid: mealplan ? mealplan.avoid : "", time: "normal", open: !mealplan});
   let h = '';
   if (mealplan){
@@ -7770,9 +7771,25 @@ function settingsScreen(k){
     return group("Membership", row("", "Upgrade to Mileset Pro", "7-day free trial · unlimited food photos & coach", "spark", "openpaywall") +
       row("", "Restore purchases", "", "check", "skrestore"));
   };
+  const webSubGroup = () => {
+    if (isNativeIOS || mode !== "account" || !ent.paywall) return '';
+    if (ent.tier === "founding" || founding) return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
+    if (ent.tier === "referral" && ent.referral_free_until){
+      const dStr = fmtD(ent.referral_free_until.slice(0, 10));
+      return group("Membership", row("", "Creator gift pass", "Your free month ends " + dStr, "spark") +
+        row("", "Subscribe now ($12.99/mo or $79.99/yr)", "Billing starts after " + dStr, "bolt", "stripecheckout"));
+    }
+    if (ent.tier === "paid" && ent.source === "stripe"){
+      return group("Membership", row("", "Mileset Pro", (ent.trial ? "7-day free trial · " : "") + (ent.expires_at ? "Renews " + fmtD(ent.expires_at.slice(0, 10)) : "Active"), "spark") +
+        row("", "Manage subscription", "Update card or cancel via Stripe", "gear", "stripeportal"));
+    }
+    if (ent.tier === "paid") return group("Membership", row("", "Mileset Pro", "Active" + (ent.expires_at ? " · renews " + fmtD(ent.expires_at.slice(0, 10)) : ""), "spark"));
+    return group("Membership", row("", "Upgrade to Mileset Pro · $12.99/mo", "7-day free trial · unlimited food photos & coach", "spark", "stripecheckout") +
+      row("", "Annual plan · $79.99/yr", "7-day free trial · save 48%", "bolt", "stripecheckout-yr"));
+  };
   if (k === "settings"){
     if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
-      iosSubGroup() +
+      iosSubGroup() + webSubGroup() +
       '<div class="scards">' + invite +
       card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
       card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + (isNativeIOS && hkState.connected ? ' · Apple Health linked' : '') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + (isNativeIOS ? ' · and more' : ' · Apple Health and more')) +
@@ -7785,7 +7802,7 @@ function settingsScreen(k){
     return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + look + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
   }
   if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
-      iosSubGroup() +
+      iosSubGroup() + webSubGroup() +
       group("Sign-in", row("set-email", "Email", esc(me.email), "user") + row("set-password", "Password", "Change your password", "lock")) +
       group("", row("set-account", "Delete account", "Removes everything for good", "flag", "", "danger"))
     : group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : ''), "scale")));
@@ -7973,7 +7990,7 @@ function pzAct(act, a){
    Mileset gives general fitness and nutrition information (Florida's exemption for general wellness advice,
    s. 468.505(1)(n)): it never presents itself as a dietitian or nutritionist and isn't for people whose doctor
    is treating a condition with a special diet. */
-const LEGAL_DATE = "November 12, 2026", HELPLINE = "866-662-1235";
+const LEGAL_DATE = "December 9, 2026", HELPLINE = "866-662-1235";
 function legalHtml(k){
   const P = t => '<p>' + t + '</p>', L = items => '<ul>' + items.map(x => '<li>' + x + '</li>').join("") + '</ul>', H = t => '<h3>' + t + '</h3>';
   if (k === "health") return H("General information only") +
@@ -7990,9 +8007,10 @@ function legalHtml(k){
     H("Not medical or dietetic advice") + P("Mileset provides general information only, as described in the Health and safety notice. Decisions about your training, eating and health are yours. Talk to a qualified professional before making changes, especially if you have a medical condition.") +
     H("Use at your own risk") + P("Exercise and changes to how you eat carry risk, including injury. Mileset is provided \"as is\", without warranties of any kind. To the fullest extent the law allows, Mileset and its creator aren't liable for any injury, illness, loss or damage that comes from using the app or relying on its information.") +
     H("AI features") + P("Food reading, coach notes and workout reviews are generated by AI. They can be inaccurate and aren't reviewed by a person before you see them.") +
+    H("Subscriptions") + P("Training plans, manual workouts, device sync, and 3 daily meal photo estimates stay free. Paid Mileset Pro plans ($12.99/month or $79.99/year) include a 7-day free trial for new subscribers and auto-renew unless canceled at least 24 hours before renewal in Apple Account Settings or your web billing portal. Founding 100 members receive Pro free for life; creator referral members receive their first month free.") +
     H("Your account") + P("Keep your password private. Don't misuse the app, try to break it, or access other people's accounts. Mileset may change or remove features, and may close accounts that misuse it. You can delete your account at any time in Settings.") +
     H("Changes") + P("These terms may be updated. If something important changes, the app will ask you to agree again.") +
-    H("Questions") + P("Use Settings → Report a problem.") + '<p class="sub">Updated ' + LEGAL_DATE + '</p>';
+    H("Questions") + P("Use Settings → Report a problem or email <a href=\"mailto:hello@milesetapp.com\">hello@milesetapp.com</a>.") + '<p class="sub">Updated ' + LEGAL_DATE + '</p>';
   return '';
 }
 const DOC_T = {health: "Health and safety", terms: "Terms of use"};
@@ -9693,6 +9711,22 @@ document.addEventListener("click", ev => {
   if (act === "skpick"){ skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
   if (act === "skbuy"){ buySubscription(); return; }
   if (act === "skrestore"){ restoreSubscriptions(); return; }
+  if (act === "stripecheckout" || act === "stripecheckout-yr"){
+    if (isNativeIOS) return;
+    a.disabled = true;
+    api("POST", "/api/billing/stripe/checkout", {plan: act === "stripecheckout-yr" ? "yearly" : "monthly"})
+      .then(j => { if (j && j.url) location.href = j.url; else a.disabled = false; })
+      .catch(e => { a.disabled = false; toast(e.message || "Could not start checkout."); });
+    return;
+  }
+  if (act === "stripeportal"){
+    if (isNativeIOS) return;
+    a.disabled = true;
+    api("POST", "/api/billing/stripe/portal", {})
+      .then(j => { if (j && j.url) location.href = j.url; else a.disabled = false; })
+      .catch(e => { a.disabled = false; toast(e.message || "Could not open billing portal."); });
+    return;
+  }
   if (act === "skmanage"){ manageAppleSubscriptions(); return; }
   if (act === "exturl"){ if (a.dataset.url) openOAuth(a.dataset.url); return; }
   if (act === "hkconnect"){ hkConnect(); return; }

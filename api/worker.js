@@ -16,7 +16,8 @@ import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, paywallOn, verifyAppleJws,
-  cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, txGrossCents, verifyAppleIdToken
+  cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, txGrossCents, verifyAppleIdToken,
+  verifyStripeSignature, stripePost
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
@@ -807,11 +808,11 @@ const sleepSrcOk = v => v === "garmin" || v === "apple" || isDevice(v);
    missed keeps whatever the other trackers brought, so nothing goes blank. forAi: the coach's copy. Device numbers never
    reach the AI (api/devices.mjs), so there only Garmin and Apple Health can swap with each other, and never on a device day. */
 async function sleepPick(env, userId, rows, pref, since, forAi){
-  if (!sleepSrcOk(pref) || (forAi && isDevice(pref))) return rows;
+  if (!sleepSrcOk(pref) || (forAi && (isDevice(pref) || NO_AI.has(pref)))) return rows;
   const n = (await env.DB.prepare("SELECT date, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND source = ? AND date >= ? AND sleep_h IS NOT NULL").bind(userId, pref, since).all()).results;
   const by = {}; n.forEach(x => by[x.date] = x);
   return rows.map(r => {
-    const x = by[r.date]; if (!x || r.source === pref || (forAi && isDevice(r.source))) return r;
+    const x = by[r.date]; if (!x || r.source === pref || (forAi && (isDevice(r.source) || NO_AI.has(r.source)))) return r;
     const o = {...r, sleep_src: pref}; NIGHT_KEYS.forEach(k => { if (x[k] != null) o[k] = x[k]; }); return o;
   });
 }
@@ -1215,8 +1216,10 @@ async function settingsOf(env, userId){
 const AI_OFF_MSG = "Your AI coach is off. Turn it on in Settings, Coaching and training.";
 async function aiState(env, userId, st){
   const s = st || await settingsOf(env, userId), asked = typeof s.ai === "boolean";
-  const g = asked ? null : await env.DB.prepare("SELECT 1 FROM garmin_links WHERE user_id = ?").bind(userId).first();
-  return {on: asked ? s.ai : !g, asked, needs: !asked && !!g};
+  if (asked) return {on: s.ai, asked: true, needs: false};
+  if (env.AI_ASK_ALL === "1") return {on: false, asked: false, needs: true};
+  const g = await env.DB.prepare("SELECT 1 FROM garmin_links WHERE user_id = ?").bind(userId).first();
+  return {on: !g, asked: false, needs: !!g};
 }
 /* ---------- Garmin watch workouts (Training API) ----------
    Keeps the next 7 days of planned runs/rides/swims on the athlete's Garmin calendar. Each session is
@@ -2350,14 +2353,7 @@ async function route(req, env, path, ctx){
     const id = rand(12), salt = rand(16), t = now();
     await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
     const src = await afterSignup(env, ctx, id, name, email, b);
-    // Creator referrals: App links (?ref_code= / c/<code>) carry referral_code and grant 30 days free from sign-up.
-  const rcode = cleanReferralCode(b.referral_code || (src && /^c[-_]([a-z0-9_-]+)/i.test(src) ? src.replace(/^c[-_]/i, "") : ""));
-  if (rcode){
-    try { await env.DB.prepare("UPDATE users SET referral_code = ?, referral_free_until = COALESCE(referral_free_until, ?) WHERE id = ?").bind(rcode, referralExpiryIso(new Date().toISOString()), id).run(); }
-    catch(e){ console.log("referral_code", e && e.message); }
-  }
-  const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
-  if (ctx && !/@example\.com$/.test(email) && !notMember){
+    if (ctx && !/@example\.com$/.test(email)){
       // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
       // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
       const px = b.px && typeof b.px === "object" ? b.px : null;
@@ -2449,12 +2445,58 @@ async function route(req, env, path, ctx){
     await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
     return {ok: true};
   }
-  /* Stripe webhook stub for future web subscriptions (left disabled until STRIPE_WEBHOOK_SECRET & STRIPE_BILLING_ENABLED are set) */
+  /* Public Stripe webhook (authenticated via Stripe-Signature HMAC-SHA256) */
   if (M === "POST" && path === "/api/billing/stripe/webhook"){
-    if (!env.STRIPE_WEBHOOK_SECRET || env.STRIPE_BILLING_ENABLED !== "1"){
-      throw new HttpError(404, "Stripe web checkout is not enabled yet.");
+    if (!env.STRIPE_WEBHOOK_SECRET || !paywallOn(env)) throw new HttpError(404, "Stripe web billing is not enabled yet.");
+    const raw = await req.text();
+    const ok = await verifyStripeSignature(raw, req.headers.get("Stripe-Signature"), env.STRIPE_WEBHOOK_SECRET);
+    if (!ok) throw new HttpError(401, "Invalid Stripe signature.");
+    let ev; try { ev = JSON.parse(raw); } catch { throw new HttpError(400, "Bad webhook JSON."); }
+    const type = String(ev && ev.type || ""), obj = (ev && ev.data && ev.data.object) || {};
+    const metaUid = obj.client_reference_id || (obj.metadata && obj.metadata.user_id) || (obj.subscription_details && obj.subscription_details.metadata && obj.subscription_details.metadata.user_id) || null;
+    const custId = obj.customer ? String(obj.customer) : null;
+    let u = metaUid ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(metaUid)).first() : null;
+    if (!u && custId) u = await env.DB.prepare("SELECT * FROM users WHERE stripe_customer_id = ?").bind(custId).first();
+    if (!u){ await logEvent(env, "stripe_webhook", true, type + ": unmatched"); return {ok: true}; }
+    if (custId && u.stripe_customer_id !== custId){
+      await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
     }
-    throw new HttpError(501, "Stripe webhook verification stub not active.");
+    if (u.plan !== "founding"){
+      if (type === "checkout.session.completed"){
+        await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
+          .bind(custId, u.id).run();
+      } else if (type === "customer.subscription.created" || type === "customer.subscription.updated"){
+        const st = String(obj.status || "");
+        const active = st === "active" || st === "trialing";
+        const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
+        await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
+          .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
+      } else if (type === "customer.subscription.deleted"){
+        await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
+      } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
+        const gross = Number(obj.amount_paid || 0);
+        const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
+        const pEnd = line0 && line0.period && line0.period.end ? new Date(line0.period.end * 1000).toISOString() : null;
+        const pId = line0 && line0.price ? String(line0.price.id || "") : "stripe";
+        if (pEnd){
+          await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
+            .bind(pEnd, u.id).run();
+        }
+        await recordSubscriptionPayment(env, {
+          id: rand(12), user: u, txId: String(obj.id || ev.id), source: "stripe", productId: pId,
+          grossCents: gross, currency: String(obj.currency || "usd").toUpperCase(),
+          paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0
+        });
+      } else if (type === "charge.refunded"){
+        const invId = obj.invoice ? String(obj.invoice) : null;
+        if (invId){
+          await env.DB.prepare("UPDATE subscription_payments SET amount_cents = 0, net_cents = 0, commission_cents = 0, commission_eligible = 0 WHERE tx_id = ?").bind(invId).run();
+        }
+        if (obj.refunded === true) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
+      }
+    }
+    await logEvent(env, "stripe_webhook", true, type || "unknown");
+    return {ok: true};
   }
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
   if (M === "GET" && devCb && isDevice(devCb[1])){
@@ -3118,6 +3160,44 @@ async function route(req, env, path, ctx){
     const freshUser = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
     await logEvent(env, "apple_purchase", true, String(tx.productId || ""));
     return {entitlement: entitlementOf(env, freshUser || user, founding)};
+  }
+  /* Web subscriptions with Stripe (gated behind PAYWALL_ENABLED) */
+  if (M === "POST" && path === "/api/billing/stripe/checkout"){
+    if (!paywallOn(env) || !env.STRIPE_SECRET_KEY) throw new HttpError(404, "Web billing is not enabled yet.");
+    const founding = await foundingNo(env, user.id);
+    if (user.plan === "founding" || founding != null) throw new HttpError(400, "Founding members have Mileset Pro free for life.");
+    const b = await body(req);
+    const priceId = b.plan === "yearly" ? env.STRIPE_PRICE_YEARLY : env.STRIPE_PRICE_MONTHLY;
+    if (!priceId) throw new HttpError(503, "Subscription price is not configured yet.");
+    const home = appHome(env);
+    const refEndMs = user.referral_free_until ? Date.parse(user.referral_free_until) : 0;
+    const form = {
+      mode: "subscription",
+      "line_items[0][price]": priceId,
+      "line_items[0][quantity]": 1,
+      client_reference_id: user.id,
+      "metadata[user_id]": user.id,
+      "metadata[referral_code]": user.referral_code || "",
+      "subscription_data[metadata][user_id]": user.id,
+      "subscription_data[metadata][referral_code]": user.referral_code || "",
+      success_url: home + "?sub=ok#set-acct",
+      cancel_url: home + "#set-acct"
+    };
+    if (user.stripe_customer_id) form.customer = user.stripe_customer_id;
+    else form.customer_email = user.email;
+    if (refEndMs > Date.now() + 172800e3) form["subscription_data[trial_end]"] = Math.floor(refEndMs / 1000);
+    else form["subscription_data[trial_period_days]"] = 7;
+    const sess = await stripePost(env, "/v1/checkout/sessions", form);
+    return {url: sess.url};
+  }
+  if (M === "POST" && path === "/api/billing/stripe/portal"){
+    if (!paywallOn(env) || !env.STRIPE_SECRET_KEY) throw new HttpError(404, "Web billing is not enabled yet.");
+    if (!user.stripe_customer_id) throw new HttpError(400, "No web subscription is linked to your account.");
+    const sess = await stripePost(env, "/v1/billing_portal/sessions", {
+      customer: user.stripe_customer_id,
+      return_url: appHome(env) + "#set-acct"
+    });
+    return {url: sess.url};
   }
   /* Native iOS Apple HealthKit sync (Bearer session auth, direct SDK data): de-dupes against Garmin/Strava within 5 min */
   if (M === "POST" && path === "/api/healthkit/sync"){

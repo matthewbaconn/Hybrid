@@ -2,130 +2,87 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy Policy – Mileset</title>
-<meta name="description" content="How Mileset collects, uses, and protects your data, including data from Garmin, Strava, Oura and WHOOP.">
+<meta name="description" content="How Mileset collects, uses, and protects your nutrition, training, Apple Health, Garmin, Strava, WHOOP, Oura, Wahoo, and Polar data.">
 <meta name="robots" content="noindex, follow">
 <link rel="canonical" href="https://milesetapp.com/privacy">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #171213;
-    --surface: #211a1b;
-    --line: #3a2d2e;
-    --text: #efe7e5;
-    --muted: #b3a5a3;
-    --maroon: #800000;
-    --maroon-light: #d9746f;
     color-scheme: dark;
+    --bg: #0A0B0F; --surface: #14161D; --line: rgba(255,255,255,.10); --text: #F5F6FA; --muted: #9A9DA8;
+    --maroon: #800000; --maroon-light: #E8545A; --ring: inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light; --bg: #F3F3F5; --surface: #FFFFFF; --line: rgba(0,0,0,.10); --text: #1B1B1F; --muted: #5E5E63; --maroon-light: #B02A30; --ring: 0 0 0 1px rgba(0,0,0,.06);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 24px; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
-    font-variation-settings: "wdth" 100;
-    font-size: 17px;
-    line-height: 1.6;
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 16.5px; line-height: 1.6; -webkit-font-smoothing: antialiased;
     padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   }
-  .bar { height: 10px; background: var(--maroon); }
-  header, main, footer { max-width: 720px; margin: 0 auto; padding: 0 22px; }
-  header { padding-top: 56px; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
-  .brand {
-    display: inline-block;
-    font-weight: 800;
-    font-variation-settings: "wdth" 115;
-    color: var(--text);
-    text-decoration: none;
-    letter-spacing: 0.01em;
-    margin-bottom: 40px;
-  }
-  .brand span { display: inline-block; width: 12px; height: 12px; background: var(--maroon); margin-right: 8px; vertical-align: 1px; }
-  h1 {
-    font-size: clamp(3.2rem, 14vw, 6rem);
-    line-height: 0.92;
-    font-weight: 900;
-    font-variation-settings: "wdth" 62;
-    margin: 0 0 18px;
-    letter-spacing: -0.01em;
-  }
-  .meta { color: var(--muted); margin: 0; }
-  .summary {
-    margin: 36px 0 0;
-    background: var(--surface);
-    border-left: 4px solid var(--maroon);
-    border-radius: 3px;
-    padding: 20px 22px;
-  }
+  .bar { height: 4px; background: var(--maroon); }
+  header, main, footer { max-width: 740px; margin: 0 auto; padding: 0 22px; }
+  header { padding-top: 44px; padding-bottom: 32px; border-bottom: 1px solid var(--line); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); text-decoration: none; margin-bottom: 28px; }
+  .brand span { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--maroon); }
+  h1 { font-size: clamp(2.4rem, 9vw, 4rem); line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 12px; }
+  .meta { color: var(--muted); margin: 0; font-size: 15px; }
+  .summary { margin: 26px 0 0; background: var(--surface); border-left: 4px solid var(--maroon); border-radius: 10px; box-shadow: var(--ring); padding: 18px 20px; }
   .summary p { margin: 0; }
-  nav { padding: 28px 0; border-bottom: 1px solid var(--line); }
-  nav p { margin: 0 0 10px; color: var(--muted); font-size: 15px; }
+  nav { padding: 24px 0; border-bottom: 1px solid var(--line); }
+  nav p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
   nav ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-  nav a {
-    display: inline-block;
-    padding: 6px 12px;
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    color: var(--text);
-    text-decoration: none;
-    font-size: 15px;
-  }
-  nav a:hover { border-color: var(--maroon-light); }
-  section { padding: 36px 0 8px; }
-  h2 {
-    font-size: 1.6rem;
-    line-height: 1.15;
-    font-weight: 800;
-    font-variation-settings: "wdth" 75;
-    margin: 0 0 14px;
-  }
-  h3 { font-size: 1.05rem; font-weight: 700; margin: 22px 0 6px; }
+  nav a { display: inline-block; padding: 6px 12px; background: var(--surface); box-shadow: var(--ring); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 14px; }
+  nav a:hover { box-shadow: 0 0 0 1px var(--maroon-light); }
+  section { padding: 30px 0 6px; border-bottom: 1px solid var(--line); }
+  section:last-of-type { border-bottom: 0; }
+  h2 { font-size: 1.45rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 12px; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 20px 0 6px; }
   p, li { color: var(--text); }
   ul.list { padding-left: 20px; margin: 10px 0; }
   ul.list li { margin-bottom: 8px; }
-  ul.list li::marker { color: var(--maroon-light); }
   a { color: var(--maroon-light); }
-  a:focus-visible { outline: 2px solid var(--maroon-light); outline-offset: 3px; }
-  .provider {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    padding: 16px 18px;
-    margin-bottom: 10px;
-  }
+  .provider { background: var(--surface); box-shadow: var(--ring); border-radius: 12px; padding: 15px 18px; margin-bottom: 10px; }
   .provider strong { display: block; margin-bottom: 4px; }
   .provider p { margin: 0; color: var(--muted); }
-  footer { padding-top: 40px; padding-bottom: 60px; margin-top: 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+  footer { padding: 32px 22px 56px; color: var(--muted); font-size: 14.5px; }
 </style>
 </head>
 <body>
 <div class="bar"></div>
 
 <header>
-  <a class="brand" href="./"><span></span>Mileset</a>
-  <h1>Privacy<br>Policy</h1>
-  <p class="meta">Effective December 7, 2026</p>
+  <a class="brand" href="/"><span></span>Mileset</a>
+  <h1>Privacy Policy</h1>
+  <p class="meta">Last updated: December 9, 2026</p>
   <div class="summary">
-    <p>Mileset uses your training data to build and adjust your plan. We don't sell your data, we don't show ads, and you can disconnect Garmin, Strava, Oura or WHOOP or delete your account at any time.</p>
+    <p>Mileset uses your meal logs, training schedule, and recovery metrics to calculate your daily fuel targets and adjust your plan. We never sell your personal or health data, never use health metrics for advertising, and let you disconnect any integration or delete your entire account at any time.</p>
   </div>
 </header>
 
 <nav aria-label="Sections">
-  <p>Jump to</p>
+  <p>Sections &amp; integrations</p>
   <ul>
-    <li><a href="#collect">What we collect</a></li>
-    <li><a href="#use">How we use it</a></li>
-    <li><a href="#ai">AI and your data</a></li>
-    <li><a href="#garmin">Garmin data</a></li>
-    <li><a href="#oura">Oura and WHOOP data</a></li>
-    <li><a href="#providers">Service providers</a></li>
-    <li><a href="#retention">Keeping and deleting data</a></li>
+    <li><a href="#collect">Data we collect</a></li>
+    <li><a href="#apple-health">Apple Health</a></li>
+    <li><a href="#garmin">Garmin</a></li>
+    <li><a href="#strava">Strava</a></li>
+    <li><a href="#whoop">WHOOP</a></li>
+    <li><a href="#oura">Oura</a></li>
+    <li><a href="#wahoo">Wahoo</a></li>
+    <li><a href="#polar">Polar</a></li>
+    <li><a href="#suunto">Suunto</a></li>
+    <li><a href="#ai">AI (Claude)</a></li>
+    <li><a href="#meta">Meta Pixel</a></li>
+    <li><a href="#providers">Providers &amp; payments</a></li>
+    <li><a href="#retention">Deletion &amp; retention</a></li>
+    <li><a href="#children">Age limit</a></li>
     <li><a href="#contact">Contact</a></li>
   </ul>
 </nav>
@@ -133,148 +90,123 @@
 <main>
   <section id="about">
     <h2>About Mileset</h2>
-    <p>Mileset is a training app for people who combine running and strength training. It builds a personalized plan from your goals and background and adjusts it as you train. This policy explains what data Mileset collects, how it's used, and the choices you have.</p>
+    <p>Mileset is a hybrid athlete nutrition and training platform operated in the United States. It combines adaptive daily calorie and macro targets, meal photo logging, and integrated running and strength training. Questions or privacy requests can be sent anytime to <a href="mailto:hello@milesetapp.com">hello@milesetapp.com</a>.</p>
   </section>
 
   <section id="collect">
-    <h2>What we collect</h2>
-    <h3>Information you give us</h3>
+    <h2>Data we collect &amp; how we use it</h2>
+    <h3>Information you enter directly</h3>
     <ul class="list">
-      <li>Account details, such as your name and email address.</li>
-      <li>Your goals, training background, schedule, and preferences.</li>
-      <li>Optional entries such as body weight, food logs, and food photos.</li>
+      <li><strong>Account information:</strong> Email address, optional name, Sign in with Apple / Google identifiers, password hash (salted PBKDF2-SHA256), terms acceptance timestamp, subscription status, and referral code (if you joined via a creator link).</li>
+      <li><strong>Training &amp; body profile:</strong> Training goals, race dates, schedule, body weight, height, age, biological sex (for BMR calculation), and workout/strength logs.</li>
+      <li><strong>Food &amp; nutrition diary:</strong> Meals, calories, protein, carbs, fat, barcode lookups, and food photos you choose to submit for AI estimation.</li>
+      <li><strong>Optional local-only data:</strong> If you enable cycle-aware training, cycle dates and symptoms stay strictly on your device in local storage and are never sent to Mileset servers.</li>
     </ul>
-    <h3>Information from connected services</h3>
-    <p>Only if you choose to connect them:</p>
+    <h3>Location &amp; technical information</h3>
     <ul class="list">
-      <li><strong>Garmin:</strong> activities (type, distance, pace, heart rate, splits, GPS route) and daily health metrics such as sleep, heart rate variability, resting heart rate, and stress.</li>
-      <li><strong>Strava:</strong> your activities and basic profile information.</li>
-      <li><strong>Oura:</strong> daily sleep, readiness, heart rate variability, resting heart rate and workouts, plus the account ID Oura uses to link your account (only the ID is kept).</li>
-      <li><strong>WHOOP:</strong> daily recovery, sleep, heart rate variability, resting heart rate and workouts, plus the account ID WHOOP uses to link your account (only the ID is kept).</li>
-      <li><strong>Apple Health:</strong> if you set up the Mileset iPhone Shortcut, the daily numbers it sends, such as sleep, heart rate variability, resting heart rate, and workouts.</li>
-      <li><strong>Cycle-aware training (optional):</strong> if you turn it on, your period dates, cycle length and the symptoms you tap are stored only on your own phone (in the app's local storage). They are never sent to Mileset's servers, never shared and never used for ads. Turning the feature off erases them.</li>
+      <li><strong>Weather location (optional):</strong> If you set a city or share location for pace heat adjustments, we store rounded coordinates (~1 km precision) with your settings.</li>
+      <li><strong>Crews (optional):</strong> Crew members only see your chosen nickname and weekly total for one selected metric—never your email, weight, food diary, or workout routes.</li>
+      <li><strong>App &amp; site diagnostics:</strong> Session tokens (stored as SHA-256 hashes), notification preferences, anonymized daily page-view counters on the website, and scrubbed server error logs.</li>
     </ul>
-    <h3>Ambassador applications</h3>
-    <p>If you apply to be a Mileset ambassador on the website, we keep your name, email, Instagram or TikTok handle and what you write only to review your application. You can ask us to delete it by emailing milesetapp@gmail.com.</p>
-    <h3>Technical information</h3>
-    <p>Basic technical data needed to run the service, such as sign-in sessions, notification settings, and error logs. If you joined through a friend's invite link, we note who invited you. If you arrived through a tagged link (for example from our Instagram or website), we note that source on your account, so we know which channels bring new members.</p>
-    <h3>Location (optional)</h3>
-    <p>If you set a city or share your location for the weather, we store an approximate position (rounded to about a kilometre) with your settings. If you turn on phone GPS during a workout, your position is used on your phone to measure distance; the route isn't saved. Routes from Garmin or Strava activities are stored as described above.</p>
-    <h3>Website visits</h3>
-    <p>We count how many times each page of the website is opened per day, and how many browsers visit each day with one broad label for where they came from (such as Google, Instagram, an email or typing the address). These are counters only: no IP address, nothing about you. To count a browser once a day rather than on every page, the website sets one cookie that holds only today's date (the same value for everyone), which expires after two days. The public website (milesetapp.com, not the app) also uses Microsoft Clarity to see how people use its pages, such as where they click and how far they scroll, so we can make the website clearer. Clarity sets its own cookies and Microsoft handles that data under its own privacy statement. The other is a cookie our own team sets on its own browsers so that our visits aren't counted; it holds the same value for everyone and never reaches your browser unless you open a page with ?count=off or ?me=1.</p>
-    <p>To see whether Mileset is working for people, our server tells PostHog, a product analytics service, when an account is created (with the link it came from, such as an Instagram post), when a member logs a workout by hand in Mileset (only the kind of workout, such as a run), and when the first workout is checked off in the app (only that it happened). Before you sign up, the app also counts which first-run step you reached (such as picking your training days or seeing your week) with which of two versions of the first run you saw and the kind of link you came from. To count one visit across those steps, the app keeps a random code in your browser's storage, and our server turns it into a coded ID before PostHog sees it; when you sign up, that coded ID is tied to your account's coded ID. PostHog gets coded IDs that can't be turned back into your account or your browser, never your name, email, internet address, the days or goals you picked, or workout numbers, and never anything from Garmin or Strava. No PostHog script or cookie runs in the app or on the website.</p>
-    <h3>Measuring our ads (Meta Pixel)</h3>
-    <p>The public website, and the app's screens before you sign up or log in, use the Meta Pixel so we can see whether our Facebook and Instagram ads lead to sign-ups and show them to people more likely to sign up. It tells Meta that a page was opened and, once, that an account was created, with a random event code. When an account is created, our server also sends Meta that same event (the random code, the link tags of the page, your browser's name and version, and Meta's ad click code if you arrived from one of our ads), so it's counted even if your browser blocked the pixel. The Meta Pixel sets Meta's own cookies, and Meta can link these visits to a Facebook or Instagram account you're logged in to, under Meta's own privacy policy. We never send Meta your name, email, phone number, internet address from our server, or account ID, and automatic matching of form details is turned off. It doesn't run once you're logged in, it doesn't run for visitors in the European Union, the European Economic Area, the UK or Switzerland, or in browsers that send Global Privacy Control, and it never receives anything from your training, health, Garmin, Strava, Oura or WHOOP data. You can limit it in your browser or in your Facebook and Instagram ad settings.</p>
   </section>
 
-  <section id="use">
-    <h2>How we use it</h2>
-    <ul class="list">
-      <li>To build your training plan and adjust upcoming workouts based on how recent ones went.</li>
-      <li>To estimate readiness and recovery from your sleep and health metrics.</li>
-      <li>To show your activity history, routes, and progress.</li>
-      <li>To set nutrition targets and log meals, including from photos you upload.</li>
-      <li>To send notifications you've turned on, such as workout summaries.</li>
-      <li>To email you about your account (such as a welcome email, password resets, and a one-time check-in about a week after you sign up if you haven't set up a plan yet) and occasional member updates. Every email except password resets has an unsubscribe link.</li>
-      <li>To generate coaching notes using an AI provider (see Service providers).</li>
-    </ul>
-    <p>We do not sell your data or share it with other companies for their own marketing. We don't use your account, training or health data for advertising; the only advertising tool is the Meta Pixel described above, which measures whether our ads bring sign-ups.</p>
-    <h3>Crews</h3>
-    <p>If you create or join a crew, the other members of that crew see the nickname you chose and your weekly total for the crew's metric (for example minutes or run miles). Nothing else about you is shared with them. Activities from Strava are not counted in crew totals.</p>
-  </section>
-
-  <section id="ai">
-    <h2>AI and your data</h2>
-    <p><strong>Mileset's coach is AI.</strong> With your permission, Mileset sends the relevant parts of your plan, workouts, sleep and recovery numbers (including data from Garmin) to an AI provider, Anthropic, to write your coaching notes, workout reviews and meal prep ideas and to answer the questions you ask the coach. Data is sent one request at a time and is not used to train AI models.</p>
-    <p><strong>It is your choice.</strong> If you connect Garmin, Mileset asks for your OK before your training, health or Garmin data is processed by AI, and the AI coach stays off until you answer. You can turn the AI coach on or off at any time in Settings → Coaching and training. When it is off, none of your training, health or Garmin data is sent to the AI provider; your plan, paces, readiness score and targets keep working, because they are fixed rules in the app, not AI.</p>
-    <p>Food photo estimates and race search send only what you type or photograph at that moment. Data from Strava, Oura or WHOOP is never sent to the AI provider, whatever you choose.</p>
+  <section id="apple-health">
+    <h2>Apple Health</h2>
+    <p><strong>iPhone App (HealthKit):</strong> After you explicitly tap <em>Connect</em> in Settings → Devices and apps → Apple Health, the iPhone app reads HealthKit workouts (runs, walks, rides, swims, strength sessions), distance, duration, average/max heart rate, active energy, daily steps, resting heart rate, heart rate variability (HRV), and sleep analysis. When you log a manual workout, you may choose to save it back to Apple Health. Separately, you may opt in to writing logged food energy and macros (calories, protein, carbs, fat) to Apple Health.</p>
+    <p><strong>Website (iPhone Shortcut):</strong> Members using the web app can optionally send workouts, sleep, resting heart rate, and HRV using the Apple Health to Mileset Shortcut with a revocable import key.</p>
+    <p><strong>Strict HealthKit rules:</strong> Apple Health data is used solely to calculate readiness, display your health history, mark completed plan sessions, and tune your nutrition targets. We <strong>never</strong> sell HealthKit data, <strong>never</strong> use it for advertising, and <strong>never</strong> share it with third parties except service providers strictly needed to store and process it on your behalf. You can disconnect Apple Health anytime inside Mileset Settings or iOS Settings → Health.</p>
   </section>
 
   <section id="garmin">
-    <h2>Garmin data</h2>
-    <p>Mileset only accesses your Garmin data after you connect your Garmin account and approve access. We use it only to provide Mileset's features to you. We don't sell it, use it for advertising, or share it with anyone other than the service providers listed below, and only as needed to run Mileset.</p>
-    <p>Mileset does not send your Garmin data to Strava or any other fitness platform. You can disconnect Garmin in Mileset's settings or in your Garmin Connect account at any time. When you disconnect, we stop collecting new Garmin data and delete the Garmin data we've stored within 30 days.</p>
+    <h2>Garmin</h2>
+    <p><strong>Data read:</strong> When you authorize Garmin Connect, Mileset reads activities (sport, distance, duration, pace, splits, heart rate, GPS track) and daily wellness metrics (sleep, HRV, resting heart rate, Body Battery, stress).</p>
+    <p><strong>Purpose &amp; retention:</strong> Used to check off workouts, show workout recaps, and adjust recovery and daily calories. Kept until you disconnect Garmin or delete your account.</p>
+    <p><strong>Disconnecting:</strong> Disconnect in Settings → Devices and apps → Disconnect Garmin (or in Garmin Connect Account Settings). Disconnecting stops future syncs and removes stored Garmin data within 30 days. We never sell Garmin data and never forward it to Strava or other platforms.</p>
+  </section>
+
+  <section id="strava">
+    <h2>Strava</h2>
+    <p><strong>Data read:</strong> When you connect Strava, Mileset reads your authorized activities (sport, distance, time, splits, heart rate, summary polyline route) and athlete first name.</p>
+    <p><strong>Purpose &amp; rules:</strong> Used only to display your activities, update your training week completion, and calculate training calorie burn. In compliance with Strava API rules, Strava data is <strong>never</strong> sent to Anthropic or any AI provider, <strong>never</strong> shared in Crew totals, and <strong>never</strong> sold. Disconnect anytime in Settings → Devices and apps to immediately delete stored Strava links and activities.</p>
+  </section>
+
+  <section id="whoop">
+    <h2>WHOOP</h2>
+    <p><strong>Data read:</strong> Only after you connect WHOOP and approve OAuth access: daily recovery scores, sleep duration and quality, strain/workouts, heart rate variability (HRV), resting heart rate, and your WHOOP user ID for webhook matching.</p>
+    <p><strong>Purpose:</strong> Used strictly to display your recovery metrics and automatically adjust your Mileset training plan and daily recovery readiness for you.</p>
+    <p><strong>Storage, no advertising &amp; deletion:</strong> Encrypted OAuth tokens and synced recovery/workout records are stored in Cloudflare D1 only while WHOOP remains connected. WHOOP data is <strong>never</strong> sold, <strong>never</strong> used for advertising or marketing, and <strong>never</strong> sent to AI providers. Disconnecting WHOOP in Settings → Devices and apps revokes our token with WHOOP and deletes stored WHOOP records immediately (full account deletion also deletes all WHOOP data). WHOOP privacy questions: <a href="mailto:hello@milesetapp.com">hello@milesetapp.com</a>.</p>
   </section>
 
   <section id="oura">
-    <h2>Oura and WHOOP data</h2>
-    <p>Mileset only accesses your Oura or WHOOP data after you connect that account and approve access. We use it only to show your sleep and recovery in Mileset and adjust your training. We don't sell it, use it for advertising, send it to the AI provider, or share it with anyone other than the service providers listed below, and only as needed to run Mileset.</p>
-    <p>You can disconnect Oura or WHOOP in Mileset's settings (Devices and apps) at any time. When you do, Mileset tells that company to end its access and deletes the data from that device it has stored.</p>
+    <h2>Oura</h2>
+    <p><strong>Data read:</strong> Sleep duration and score, readiness score, HRV, resting heart rate, workouts, and Oura account ID (after OAuth approval).</p>
+    <p><strong>Purpose &amp; retention:</strong> Used to calculate readiness and show sleep history; never sent to AI and never sold. Disconnecting Oura in Settings revokes access and deletes stored Oura records.</p>
+  </section>
+
+  <section id="wahoo">
+    <h2>Wahoo</h2>
+    <p><strong>Data read:</strong> Completed workouts (runs, rides, duration, distance, calories, heart rate) synced via Wahoo OAuth and webhook notifications.</p>
+    <p><strong>Purpose &amp; retention:</strong> Used to check off planned workouts, deduplicate duplicates against Strava/Garmin, and update calorie targets. Never sent to AI and never sold. Disconnecting Wahoo in Settings revokes tokens and deletes stored Wahoo workouts.</p>
+  </section>
+
+  <section id="polar">
+    <h2>Polar</h2>
+    <p><strong>Data read:</strong> Training exercises, sleep duration/score, Nightly Recharge status, HRV, and resting heart rate from Polar AccessLink.</p>
+    <p><strong>Purpose &amp; retention:</strong> Used for workout tracking and readiness recovery; never sent to AI and never sold. Disconnecting Polar deregisters your AccessLink user and deletes stored Polar data.</p>
+  </section>
+
+  <section id="suunto">
+    <h2>Suunto</h2>
+    <p><strong>Data read:</strong> Workouts (sport, duration, distance, energy, heart rate) and sleep/recovery metrics when Suunto is enabled and connected.</p>
+    <p><strong>Purpose &amp; retention:</strong> Used to display workouts and compute readiness; never sent to AI and never sold. Disconnecting removes stored Suunto links and data.</p>
+  </section>
+
+  <section id="ai">
+    <h2>AI and your data (Anthropic Claude)</h2>
+    <p>Mileset uses Anthropic's Claude API under commercial API terms that prohibit Anthropic from training models on your data.</p>
+    <ul class="list">
+      <li><strong>Explicit permission first:</strong> On iPhone, Mileset asks your explicit consent before sending any meal photo to AI. For coaching notes, Q&amp;A, workout reviews, and AI meal prep, members with Garmin (and all members via <em>Settings → Coaching and training → AI coach</em>) choose whether AI may read their training and recovery numbers.</li>
+      <li><strong>Turning AI off:</strong> Turning the AI coach off stops all coaching/review/meal-prep requests to Anthropic immediately. Your training plan, paces, readiness score, and nutrition targets continue working locally using fixed rules.</li>
+      <li><strong>Device restrictions:</strong> Data synced from Strava, WHOOP, Oura, Wahoo, Polar, and Suunto is never sent to Anthropic regardless of AI coach settings.</li>
+    </ul>
+  </section>
+
+  <section id="meta">
+    <h2>Meta Pixel &amp; ad measurement</h2>
+    <p>On the <strong>public website and signed-out web app only</strong>, Mileset uses the Meta Pixel and server-side Conversions API to measure whether Facebook/Instagram ads lead to account sign-ups. It sends a random event code, page URL tags, browser user-agent, and ad click ID (if present)—<strong>never your name, email</strong>, password, phone number, or any training or health data.</p>
+    <p><strong>Where it is OFF:</strong> Meta Pixel and server-side sign-up events are completely <strong>disabled inside the Mileset iPhone app</strong>, are disabled for logged-in members, are disabled in the European Union / EEA / UK / Switzerland, and respect browser Global Privacy Control (GPC) signals.</p>
   </section>
 
   <section id="providers">
-    <h2>Service providers</h2>
-    <p>We use a small number of providers to run Mileset. They process data only on our behalf.</p>
-    <div class="provider">
-      <strong>Cloudflare</strong>
-      <p>Runs Mileset's backend and sign-in, and stores account data, training plans, and synced activity and health data.</p>
-    </div>
-    <div class="provider">
-      <strong>Anthropic</strong>
-      <p>AI provider that writes coaching notes, workout reviews, answers to your questions, meal prep ideas, and food-photo estimates. Notes, reviews, answers and meal prep ideas are written from the relevant workout, recovery, and meal data only while your AI coach is on (see <a href="#ai">AI and your data</a>); a food-photo estimate sends only the photo or text you give at that moment. Data is sent per request under Anthropic's commercial terms, which do not allow it to be used to train their models. Data from Strava, Oura or WHOOP is never sent to the AI provider.</p>
-    </div>
-    <div class="provider">
-      <strong>GitHub</strong>
-      <p>Hosts the app's website files, and holds a daily backup of Mileset's database for up to 30 days. The backup is encrypted before it leaves our systems, and only Mileset's owner holds the key.</p>
-    </div>
-    <div class="provider">
-      <strong>Garmin, Strava, Oura and WHOOP</strong>
-      <p>Provide your data to Mileset only when you connect them. Their own privacy policies cover how they handle your data.</p>
-    </div>
-    <div class="provider">
-      <strong>PostHog</strong>
-      <p>Product analytics. Receives a coded ID, the first-run steps you reached before signing up and which version of the first run you saw, when an account was created and the link it came from, that your first workout was checked off, and the kind of workout when you log one by hand. Never your name, email, internet address, the days or goals you picked, workout numbers, or any Garmin, Strava, Oura or WHOOP data.</p>
-    </div>
-    <div class="provider">
-      <strong>Meta</strong>
-      <p>Ad measurement (the Meta Pixel, and the same sign-up event sent by our server) on the website and the app's screens before sign-up or log-in: that a page was opened, and once that an account was created, with a random event code, your browser's name and version, and Meta's ad click code if you came from our ad. Never your name, email, phone number, account ID, or any training, health, Garmin, Strava, Oura or WHOOP data.</p>
-    </div>
-    <div class="provider">
-      <strong>Sentry</strong>
-      <p>Error reports. When Mileset's server hits an error, Sentry receives the kind of error and where in our code it happened, with email addresses, links, codes and internet addresses removed. It isn't sent your account details or the request you made.</p>
-    </div>
-    <div class="provider">
-      <strong>Resend</strong>
-      <p>Sends Mileset's emails, using your name and email address.</p>
-    </div>
-    <div class="provider">
-      <strong>Your browser's push service</strong>
-      <p>If you turn on notifications, your browser or phone maker's push service (such as Apple or Google) delivers them.</p>
-    </div>
-    <div class="provider">
-      <strong>Lookups your phone makes directly</strong>
-      <p>A few features fetch public information straight from your phone or browser, so those services see your internet address and what was asked for, but not your Mileset account: Open-Meteo (weather and city search, using your approximate location), OpenStreetMap (map images when you view a route), Open Food Facts (the barcode you scan) and Google Fonts (the app's typefaces).</p>
-    </div>
+    <h2>Service providers, analytics &amp; payments</h2>
+    <div class="provider"><strong>Cloudflare</strong><p>Hosts our API, website, and D1 database (account records, plans, nutrition logs, synced device records).</p></div>
+    <div class="provider"><strong>Apple (In-App Purchase) &amp; Stripe (Web Subscriptions)</strong><p>Process subscription billing for Mileset Pro. Apple handles iOS billing directly via StoreKit 2 (we verify signed transaction identifiers and record payment/commission amounts without ever seeing card details). Stripe handles optional web checkout and billing portal management (no Stripe checkout or pricing is shown in the iOS app).</p></div>
+    <div class="provider"><strong>PostHog</strong><p>Server-side product analytics receiving a coded ID (derived from a random code stored on your device before sign-up), the anonymous first-run step you reached, account creation channel, manual workout kind, and that your first workout was checked off. Never receives your name, email, IP address, or wearable data.</p></div>
+    <div class="provider"><strong>Microsoft Clarity</strong><p>Runs on the public marketing website (never inside the logged-in app or iPhone app) to inspect layout usability via aggregated clicks and scroll depth.</p></div>
+    <div class="provider"><strong>Resend</strong><p>Sends transactional account emails (welcome email, password resets, optional weekly check-ins) from <code>hello@milesetapp.com</code>.</p></div>
+    <div class="provider"><strong>Sentry</strong><p>Receives scrubbed backend crash stack traces with emails, tokens, and IP addresses stripped.</p></div>
+    <div class="provider"><strong>GitHub</strong><p>Hosts static site assets and encrypted daily database backups retained for up to 30 days (owner-held key).</p></div>
+    <div class="provider"><strong>Direct device lookups</strong><p>Weather (Open-Meteo), route map tiles (OpenStreetMap), and food barcode lookup (Open Food Facts) query public APIs directly from your device without sending your Mileset account.</p></div>
   </section>
 
   <section id="retention">
-    <h2>Keeping and deleting data</h2>
-    <p>We keep your data while your account is active. You can delete your account at any time in Settings → Account and profile → Delete account; this removes your account and its data from the live service right away and disconnects Garmin and Strava. Encrypted backups made before that day are deleted automatically within 30 days. You can also email us to ask, and we'll delete your account and all associated data, including data from Garmin and Strava, within 30 days.</p>
-  </section>
-
-  <section id="security">
-    <h2>Security</h2>
-    <p>Data is sent over encrypted connections (HTTPS) and stored with access limited to what's needed to run Mileset. No system is perfectly secure, but we take reasonable steps to protect your information.</p>
+    <h2>Retention &amp; deleting your account</h2>
+    <p>Your data is kept while your account is active. You can permanently delete your account anytime in <strong>Settings → Account and profile → Delete account</strong>: this immediately deletes your profile, plan, workouts, meal logs, food photos quota, notification settings, and wearable tokens/records, and disconnects third-party links. Encrypted backups purge within 30 days. You may also request deletion by emailing <a href="mailto:hello@milesetapp.com">hello@milesetapp.com</a>.</p>
   </section>
 
   <section id="children">
     <h2>Children</h2>
-    <p>Mileset is for adults 18 and older, as set out in the terms of use. We don't knowingly collect data from anyone under 18, and we'll delete an account if we learn it belongs to someone under 18.</p>
-  </section>
-
-  <section id="changes">
-    <h2>Changes to this policy</h2>
-    <p>If we change this policy, we'll update the date at the top. For significant changes, we'll let users know in the app.</p>
+    <p>Mileset does not knowingly collect personal information from children under 13 (and our Terms require users to be 18 or older). If we learn an account belongs to someone under 13 or 18, we will promptly delete it.</p>
   </section>
 
   <section id="contact">
     <h2>Contact</h2>
-    <p>Questions or deletion requests: <a href="mailto:milesetapp@gmail.com">milesetapp@gmail.com</a></p>
+    <p>Mileset (United States)<br>Privacy inquiries, data export, WHOOP/Garmin/HealthKit questions, or deletion requests: <a href="mailto:hello@milesetapp.com">hello@milesetapp.com</a></p>
   </section>
 </main>
 
 <footer>
-  <p>© 2026 Mileset</p>
+  <p>© 2026 Mileset · <a href="/">Home</a> · <a href="/support">Support</a> · <a href="/terms">Terms of Use</a></p>
 </footer>
 </body>
 </html>
