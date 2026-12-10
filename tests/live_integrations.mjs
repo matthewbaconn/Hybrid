@@ -75,9 +75,14 @@ try {
 finally {
   if (token){
     const del = await call("DELETE", "/api/account", {token, body: {password: pass}}).catch(() => ({s: 0}));
-    ok(del.s === 200, "the throwaway account is deleted", del.s);
-    const gone = await call("GET", "/api/me", {token}).catch(() => ({s: 0}));
-    ok(gone.s === 401, "…and can't be used any more", gone.s);
+    ok(del.s === 200, "the throwaway account is deleted", {status: del.s, error: del.j && del.j.error});
+    // Dec 10: one live run got a 409 here right after a 200 delete, and the re-run passed; the Worker has no 409 on
+    // GET /api/me, so it came from outside our code. Ask once more after a short pause before calling it a failure, and
+    // print what came back (status and the error text, never a token) so a real failure can be traced.
+    let gone = await call("GET", "/api/me", {token}).catch(() => ({s: 0, j: {}}));
+    if (gone.s !== 401){ console.log("note: after delete /api/me answered " + gone.s + " " + JSON.stringify(gone.j.error || "").slice(0, 120) + "; asking once more");
+      await new Promise(r => setTimeout(r, 3000)); gone = await call("GET", "/api/me", {token}).catch(() => ({s: 0, j: {}})); }
+    ok(gone.s === 401, "…and can't be used any more", {status: gone.s, error: gone.j.error});
   }
 }
 console.log(failed ? failed + " integration check(s) failed" : "integrations: all checks pass");
