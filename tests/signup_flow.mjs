@@ -99,7 +99,14 @@ try {
     if (!await page.locator("#a-agree").count()) throw new Error("the 18+ / terms box is missing");
   });
   await run("Create the account", async () => {
-    await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.check("#a-agree");
+    // Dec 10: on the live app the Google sign-in config lands just after the form opens and redraws it (gsiRedraw); typing
+    // that starts mid-redraw goes into the box being replaced and is lost ("Enter a valid email."). A real member's
+    // typing is kept by the redraw; the test checks what the boxes hold and types again until it sticks.
+    for (let i = 0; i < 4; i++){
+      await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.check("#a-agree");
+      await page.waitForTimeout(300);
+      if (await page.inputValue("#a-email") === email && await page.inputValue("#a-pass") === pass && await page.isChecked("#a-agree")) break;
+    }
     await page.click('#authform [type="submit"]');
     try { await page.waitForSelector(".hub-hero", {timeout: 30000}); }
     catch(e){
