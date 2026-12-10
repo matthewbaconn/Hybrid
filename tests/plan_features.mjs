@@ -6,7 +6,6 @@ import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must par
 import zonesBad from "./pace_zones.mjs";   // Dec 8: your own training paces
 import prBad from "./pr_body_check.mjs";   // Dec 10: the PR format checker
 import v3Bad from "./plan_v3.mjs";   // Dec 10: plan engine v3 (ramp, cutbacks, taper, short days, paces, re-planning)
-import v3Bad from "./plan_v3.mjs";   // Dec 10: plan engine v3 (ramp, cutbacks, taper, short days, paces, re-planning)
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
