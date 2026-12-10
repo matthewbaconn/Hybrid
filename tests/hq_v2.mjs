@@ -169,22 +169,22 @@ async function run(name, ctxOpt, phone){
   check(hsCalls > 0, T("the page reads /api/hq-state"));
 
   // 2b. How Mileset is doing: bar graphs he can read and tap, from /api/hq-state only
-  await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#pulse");   // Dec 9: the charts moved from Home to the top of Growth & Money
-  await wait(() => document.querySelectorAll("#pulse [data-chart=mem] .vcol").length > 0);
-  const mem = "#pulse [data-chart=mem]", vis = "#pulse [data-chart=vis]", ro = s => txt(s + " .ro");
+  await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#t-growth #pulse");   // Dec 10: read the Growth pane's copy only (a slow load can leave a hidden fallback #pulse on Home). Dec 9: the charts moved from Home to the top of Growth & Money
+  await wait(() => document.querySelectorAll("#t-growth #pulse [data-chart=mem] .vcol").length > 0);
+  const mem = "#t-growth #pulse [data-chart=mem]", vis = "#t-growth #pulse [data-chart=vis]", ro = s => txt(s + " .ro");
   check(await page.locator(mem + " .vcol").count() === 9 && /Last 9 days: 9 joined · 4 first workouts/.test(await ro(mem)), T("graph: new members and first workouts per day, from the nightly running totals (" + await ro(mem) + ")"));
   check(await page.locator(vis + " .vcol").count() === 14 && /Last 14 days: 511 website visits · 112 app visits/.test(await ro(vis)), T("graph: visits per day, website and app stacked (" + await ro(vis) + ")"));
-  check(await page.locator("#pulse .fgrid i").count() === 100 && await page.locator("#pulse .fgrid i.on").count() === 18, T("graph: Founding 100 as 100 squares, 18 filled"));
-  const pu = await txt("#pulse");
+  check(await page.locator("#t-growth #pulse .fgrid i").count() === 100 && await page.locator("#t-growth #pulse .fgrid i.on").count() === 18, T("graph: Founding 100 as 100 squares, 18 filled"));
+  const pu = await txt("#t-growth #pulse");
   check(!/From joining to training/.test(pu) && /Where members come from/.test(pu) && /Instagram bio link/.test(pu), T("graph: where members come from, in plain words (the funnel lives in the course above)"));
   await page.locator(mem + " .vcol").nth(8).click(); await page.waitForTimeout(100);
   const r1 = await ro(mem);
   check(/^[A-Z][a-z]{2} \d{1,2}: 1 joined · \d+ first workouts?$/.test(r1.trim()) && await page.locator(mem + " .vcol.on").count() === 1, T("tapping a bar shows that day's exact numbers (" + r1.trim() + ")"));
   await page.locator(mem + " .vcol").nth(8).click(); await page.waitForTimeout(100);
   check(/Last 9 days/.test(await ro(mem)) && !(await page.locator(mem + " .vcol.on").count()), T("tapping the same bar again goes back to the totals"));
-  await page.click("#pulse [data-range='28']"); await page.waitForTimeout(150);
-  check(await page.getAttribute("#pulse [data-range='28']", "aria-pressed") === "true" && await page.locator(vis + " .vcol").count() === 14, T("4-week button switches the range (visits stay at the 14 days the server keeps)"));
-  await page.click("#pulse [data-range='14']"); await page.waitForTimeout(150);
+  await page.click("#t-growth #pulse [data-range='28']"); await page.waitForTimeout(150);
+  check(await page.getAttribute("#t-growth #pulse [data-range='28']", "aria-pressed") === "true" && await page.locator(vis + " .vcol").count() === 14, T("4-week button switches the range (visits stay at the 14 days the server keeps)"));
+  await page.click("#t-growth #pulse [data-range='14']"); await page.waitForTimeout(150);
   await shot("2b-pulse");
   await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#home");
 
