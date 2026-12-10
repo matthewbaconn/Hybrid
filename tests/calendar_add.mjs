@@ -6,6 +6,7 @@
 //   - the first-plan reminder sheet offers it too
 // Run: node tests/calendar_add.mjs  (serves this folder itself)
 import {chromium} from "playwright";
+import {runTo} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -54,9 +55,8 @@ try {
       strava: {available: false, connected: false}, push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, settings: {tz: "America/New_York"}} : {ok: true}}); });
   await q.goto("http://localhost:" + PORT + "/"); await q.waitForSelector("#s-date", {timeout: 15000});
   await q.click('label.opt:has(input[value="10k"])'); await q.fill("#s-date", add(today, 70));
-  await q.click('[data-act="next"]'); await q.waitForSelector("#s-weekly"); await q.click('[data-act="next"]'); await q.waitForSelector("#s-ft");
-  await q.fill("#s-ft", "5"); await q.fill("#s-in", "9"); await q.fill("#s-age", "30"); await q.fill("#s-w", "160");
-  await q.click('[data-act="next"]'); await q.waitForSelector("#s-week", {timeout: 5000}); await q.click('[data-act="next"]');
+  await q.click('[data-act="next"]'); await q.waitForSelector("#s-weekly");   // Dec 10: the running questions are one per screen
+  await runTo(q, "build", {body: {ft: 5, in: 9, age: 30, w: 160}});
   await q.waitForSelector(".nask", {timeout: 8000});
   t(!!(await q.$(".nask [data-act=calics]")), "the first-plan reminder sheet offers it too");
   await ctx2.close();

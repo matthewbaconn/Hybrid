@@ -14,6 +14,7 @@
 //     leads; once the member has trained, the check-in is back above today's card
 // Run: node tests/day1_start.mjs  (serves this folder itself). SHOTS=<dir> saves phone screenshots.
 import {chromium} from "playwright";
+import {runTo, runDays} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -110,15 +111,11 @@ try {
     await p.fill("#s-date", new Date(Date.now() + 70 * 864e5).toISOString().slice(0, 10));
     await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly");
     await p.fill("#s-weekly", "12"); await p.fill("#s-longest", "5");
-    await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft", {timeout: 5000});
-    await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "27"); await p.fill("#s-w", "160");
-    await p.click('[data-act="next"]'); await p.waitForSelector("#s-long");
     const td = dw(today), pick = withToday ? [td, (td + 2) % 7, (td + 4) % 7] : [(td + 1) % 7, (td + 3) % 7, (td + 5) % 7];
     // lifting days start ticked with the plan's own picks (#198 week grid); keep them on the run days so "no session
     // today" really has none (Dec 2: a seeded lift on today made this check fail on Wednesdays)
-    await p.evaluate(pick => { document.querySelectorAll('input[name="days"]').forEach(x => { x.checked = pick.includes(+x.value); });
-      document.querySelectorAll('input[name="liftDays"]').forEach(x => { x.checked = x.checked && pick.includes(+x.value); }); }, pick);
-    await p.click('[data-act="next"]');
+    const body = {body: {ft: 5, in: 9, age: 27, w: 160}};   // Dec 10: one running question per screen (tests/run_walk.mjs)
+    await runDays(p, pick, body); await runTo(p, "build", body);
     await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(2600);
   }
   { const {p, ctx} = await open(me(null), {asked: false, wait: false});
