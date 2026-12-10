@@ -19,6 +19,27 @@
     var lr = /[?&]ref=([a-f0-9]{8})(&|$)/.exec(lj.href || ""), lt = "https://app.milesetapp.com/?src=links-jan&go=plan&start=jan1";
     lj.href = lr ? lt + "&ref=" + lr[1] : lt; lj.style.display = "";
   }
+  // Dec 10 (Matthew: "Yes add it"): the plan and calculator pages load this script with data-jan="<page>". Until Jan 1 their
+  // red "Start free" card gets one more line under the button that opens the plan builder on Jan 1. Each page keeps its own
+  // ?src=start-jan-<page> (this script runs after the first-touch one) so sign-ups from every page can be counted apart.
+  var me = document.currentScript, pg = me && me.getAttribute && me.getAttribute("data-jan");
+  if (pg && /^[a-z0-9-]{1,24}$/.test(pg) && !document.getElementById("janline")){
+    var cta = document.querySelector("section.cta");
+    if (cta){
+      var cs = document.createElement("style");
+      cs.textContent = ".cta .jan-cta{margin:14px 0 0;font-size:14.5px;line-height:1.5;color:#ffe3e4}" +
+        ".cta .jan-cta a{color:#fff;font-weight:700;text-decoration:underline;text-decoration-color:rgba(255,255,255,.55);text-underline-offset:3px;white-space:nowrap}.cta .jan-cta a:hover{text-decoration-color:#fff}";
+      document.head.appendChild(cs);
+      var cp = document.createElement("p"), ca = document.createElement("a"), cr = null;
+      try { cr = localStorage.getItem("ms-ref"); } catch(e){}
+      var cu = "https://app.milesetapp.com/?src=start-jan-" + pg + "&go=plan&start=jan1";
+      cp.className = "jan-cta"; cp.id = "janline";
+      ca.href = cr && /^[a-f0-9]{8}$/.test(cr) ? cu + "&ref=" + cr : cu; ca.textContent = "Start on Jan 1 \u2192";
+      cp.appendChild(document.createTextNode("Starting in January? Your plan and food targets can start on Jan 1. ")); cp.appendChild(ca);
+      cta.appendChild(cp);
+    }
+    return;
+  }
   var f = document.getElementById("founding"); if (!f || document.getElementById("janline")) return;
   var st = document.createElement("style");
   st.textContent = ".jan{margin-top:24px;max-width:32em;padding:14px 16px;border-left:2px solid var(--red);border-radius:10px;background:var(--raise);font-size:15px;line-height:1.55;color:var(--muted)}" +
