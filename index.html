@@ -5118,7 +5118,7 @@ function startHtml(s, key){
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
 }
 function sessHtml(s, key, big){
-  if (s.skipped){ const dt = key.slice(0, 10); return '<div class="sess skipped t-' + esc(s.type) + '"><h3 class="sess-t">' + esc(s.title) + ' <span class="chip">Skipped</span></h3><p class="muted">Skipped. It stays here for your history and is not counted in your week.</p>' + (dt >= addDays(TODAY, -7) ? '<button class="linkbtn" type="button" data-act="unskip" data-date="' + dt + '">Put it back</button>' : '') + '</div>'; }
+  if (s.skipped){ const dt = key.slice(0, 10); return '<div class="sess skipped t-' + esc(s.type) + '"><h3 class="sess-t">' + esc(s.title) + ' <span class="chip">Skipped</span></h3><p class="muted">Skipped. It stays here for your history and is not counted in your week.</p>' + (dt >= addDays(TODAY, -7) && (dayOf(dt).sessions.findIndex(x => x.skipped) === +key.slice(11)) ? '<button class="linkbtn" type="button" data-act="unskip" data-date="' + dt + '">Put it back</button>' : '') + '</div>'; }
   const date = key.slice(0, 10), idx = +key.slice(11), match = dayMatches(date)[idx], manualDone = !!done[key], isDone = manualDone || !!match;
   const P = HP.paceOn(plan, date, isDone);   // your own training paces apply from the day you set them; done and past workouts keep theirs
   const F = fb(), future = !match && date >= TODAY, note = future ? F.notes[key] : null;
@@ -7621,7 +7621,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "230";
+const APP_VERSION = "231";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

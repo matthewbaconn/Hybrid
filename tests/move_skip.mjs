@@ -75,4 +75,10 @@ t(HP.skipKeys({skips: ["2026-11-10-0", "junk", 5]}).size === 1, "skipKeys keeps 
 // 5. The Worker's push loop skips skipped sessions
 import {readFileSync} from "node:fs";
 t(/if \(done\[i\] \|\| s\.skipped\) return;/.test(readFileSync(new URL("../api/worker.js", import.meta.url), "utf8")), "Worker push leaves skipped sessions out, so they are removed from the watch");
+// a two-session day (run + lift): skipping the day flags both, and the app shows one Put it back (first skipped session only)
+const two = days(pl).find(d => d.date >= fromDay && d.sessions.length >= 2 && d.sessions.every(s => s.type !== "race"));
+if (two){
+  const p2 = mk({...base, skips: two.sessions.map((s, i) => two.date + "-" + i)}), d2 = HP.dayOf(p2, two.date);
+  t(d2.sessions.every(s => s.skipped === 1) && d2.sessions.findIndex(s => s.skipped) === 0, "a two-session day skips both sessions; the first one carries the single Put it back");
+}
 export default bad;

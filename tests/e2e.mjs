@@ -189,7 +189,8 @@ await check("Skip a run (Skip next to Move on a run card, stays as skipped, put 
   await page.locator("#d-" + d + " .skb").click(); await page.waitForTimeout(500);
   if (!(await page.locator("#d-" + d + " .sess.skipped").count())) throw new Error("the run isn't shown as skipped");
   if (await page.locator("#d-" + d + " .mvb").count()) throw new Error("a skipped day still offers Move");
-  await page.locator("#d-" + d + " [data-act=unskip]").click(); await page.waitForTimeout(500);
+  if ((await page.locator("#d-" + d + " [data-act=unskip]").count()) !== 1) throw new Error("a skipped day should show one Put it back");
+  await page.locator("#d-" + d + " [data-act=unskip]").first().click(); await page.waitForTimeout(500);
   if (await page.locator("#d-" + d + " .sess.skipped").count()) throw new Error("put back didn't restore the run");
   return d + " skipped and put back";
 });
