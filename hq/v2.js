@@ -244,6 +244,36 @@ function vPixel(){ const P = M.hs && M.hs.meta_pixel;
   if (link) h += `<a class="btn small gap" href="${esc(link)}" target="_blank" rel="noopener">Open in Events Manager</a>`;
   return h + `</section>`; }
 
+// Creator gift pages (Dec 9): the list with each creator's visits, sign-ups and how many started a plan (counts only, from
+// /api/hq-state creators), and a small form to add or edit one. Writes go to the owner-only /api/admin/creators with
+// the owner's own sign-in on this device (the same one HQ's "You" card uses); nobody else can change a creator.
+const CR = {msg: "", busy: false};
+const crOwner = () => !!(S.me && S.me.owner);
+function vCreators(){ const L = M.hs && M.hs.creators;
+  let h = `<section class="card" id="creators"><h2>Creator pages</h2><p class="sub">Each creator's page is app.milesetapp.com/c/their-code. Sign-ups come from the code they signed up with; started means they built a plan.</p>`;
+  if (!L) return h + empty(M.hs ? "The server hasn't reported creators yet." : "Waiting for the live numbers.") + `</section>`;
+  h += L.length ? `<table><thead><tr><th>Creator</th><th class="num">Visits</th><th class="num">Sign-ups</th><th class="num">Started</th><th></th></tr></thead><tbody>${L.map(c => `<tr><td><b>${esc(c.name)}</b><br><span class="xs mut">/c/${esc(c.code)} · ${c.active ? "on" : "off"}</span></td><td class="num">${esc(c.visits)}</td><td class="num">${esc(c.signed_up)}</td><td class="num">${esc(c.started)}</td><td><button class="btn small" type="button" data-cr-edit="${esc(c.code)}">Edit</button></td></tr>`).join("")}</tbody></table>` : empty("No creators yet.");
+  if (!crOwner()) return h + `<p class="xs mut" style="margin:10px 0 0">To add or edit a creator, sign in to Mileset on this device as the owner (open the app here, then come back).</p></section>`;
+  return h + `<h3>Add or edit a creator</h3><div class="stack">
+    <input id="cr-code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Code, like maya (2-24 letters, digits, dashes)" aria-label="Creator code">
+    <input id="cr-name" type="text" autocomplete="off" placeholder="Name shown on the page, like Maya" aria-label="Creator name" style="margin-top:8px">
+    <input id="cr-photo" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Photo link (https://…)" aria-label="Photo link" style="margin-top:8px">
+    <input id="cr-clip" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Background clip link (short MP4, optional)" aria-label="Clip link" style="margin-top:8px">
+    <label class="pick" style="margin-top:8px"><input id="cr-active" type="checkbox" checked><span class="t">Page is on</span></label>
+    <div class="row2" style="margin-top:8px"><button class="btn small yes" type="button" data-cr-save${CR.busy ? " disabled" : ""}>Save creator</button></div>
+    <p id="cr-msg" class="dim sm" style="margin:8px 0 0">${esc(CR.msg)}</p></div></section>`; }
+async function crSave(){
+  let t = null; try { t = localStorage.getItem("hp-token"); } catch(e){}
+  const v = id => ($("#" + id) || {}).value || "", body = {code: v("cr-code").trim(), name: v("cr-name").trim(), photo_url: v("cr-photo").trim(), clip_url: v("cr-clip").trim(), active: !!($("#cr-active") || {}).checked};
+  CR.busy = true; CR.msg = "Saving…"; draw();
+  try { const r = await fetch(HQ.API + "/api/admin/creators", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + t}, body: JSON.stringify(body)}), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Couldn't save (" + r.status + ").");
+    if (M.hs) M.hs.creators = j.creators; CR.msg = "Saved. " + body.name + "'s page: app.milesetapp.com/c/" + body.code.toLowerCase(); }
+  catch(e){ CR.msg = e.message || "Couldn't save."; }
+  CR.busy = false; draw(); }
+function crEdit(code){ const c = ((M.hs && M.hs.creators) || []).find(x => x.code === code); if (!c) return; const set = (id, val) => { const e = $("#" + id); if (e) e.value = val; };
+  set("cr-code", c.code); set("cr-name", c.name); set("cr-photo", c.photo || ""); set("cr-clip", c.clip || ""); const a = $("#cr-active"); if (a) a.checked = !!c.active; CR.msg = "Editing " + c.name + ". Change what you need, then Save."; const m = $("#cr-msg"); if (m) m.textContent = CR.msg; }
+
 function blockers(){ const parts = [], f = M.fails;
   // Dec 7: with the Approvals tab on, only changes ON that list wait for him; a held change he already approved is status
   const W = apvLive() ? new Set(apWaiting().map(i => i.kind + ":" + i.n)) : null;
@@ -542,7 +572,7 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
   const R = (ig && ig.reach_days) || [];
   h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
   return h + `</section>`; }
-function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vPixel()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vCreators()}${vPixel()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
 // How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
 // today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
@@ -897,6 +927,8 @@ function devSend(id){ const i = $("#ask-" + id), v = String((i && i.value) || ""
   HQ.send({t: "text", text: "From HQ, for the " + name + " (" + tool + "): " + v}, name + ": " + cut(v, 60)).then(r => { if (r && i) i.value = ""; }); }
 document.addEventListener("click", e => {
   if (e.target.closest("#ugo")) return tryUnlock();
+  if (e.target.closest("[data-cr-save]")) return crSave();
+  const ce = e.target.closest("[data-cr-edit]"); if (ce) return crEdit(ce.dataset.crEdit);
   if (e.target.closest("[data-inbox-refresh]")){ loadApv(true); draw(); return; }
   if (e.target.closest("[data-gosoc]")){ setTab("growth"); return setTimeout(() => { const el = $("#socials"); if (el) el.scrollIntoView({block: "start"}); }, 60); }
   const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();

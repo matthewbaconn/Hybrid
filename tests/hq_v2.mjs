@@ -96,6 +96,7 @@ const faceCheck = async (page, cs, pw) => { const need = await page.evaluate(cs 
   return {n: ch.length, free: fr.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
     reads: fr.filter(c => "pw" in c || "pc" in c || c.pk).length, ...seen}; };
 
+const window_cr = [];   // creator saves the page sent
 async function run(name, ctxOpt, phone){
   PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
   const browser = await chromium.launch(), ctx = await browser.newContext({timezoneId: TZID, ...ctxOpt}), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
@@ -119,6 +120,7 @@ async function run(name, ctxOpt, phone){
     github: {ok: true, pulls: PULLS, runs: RUNS},
     meta_pixel: {pixel_id: "2638138973279384", website_on: true, server_on: true, server: {sent_24h: 3, failed_24h: 0, sent_7d: 11, failed_7d: 1, last_ok: new Date().toISOString(), last_fail: {at: new Date(Date.now() - 2 * 864e5).toISOString(), code: "http 400"}},
       meta_d7: {PageView: 412, CompleteRegistration: 12}, meta_why: null, events_manager: "https://business.facebook.com/events_manager2/list/dataset/2638138973279384/overview"},
+    creators: [{code: "maya", name: "Maya Test", photo: "https://cdn.example.test/m.jpg", clip: null, active: true, visits: 40, signed_up: 7, started: 5}, {code: "test-creator", name: "Test Creator", photo: "brand/creator-test.svg", clip: null, active: false, visits: 0, signed_up: 0, started: 0}],
     not_connected: [{key: "claude_usage", what: "Claude Ultra usage", why: "no live source reaches HQ yet"}, {key: "mrr", what: "MRR", why: "pricing isn't live"}, {key: "meta_ads", what: "Meta Ads", why: "no server access yet"}]}; };
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
   const json = (route, obj, status = 200) => route.fulfill({status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(obj)});
@@ -129,6 +131,7 @@ async function run(name, ctxOpt, phone){
     if (/\/pulls\?/.test(u)) return json(route, PULLS.map(p => ({number: p.n, title: p.t, html_url: p.url, head: {ref: p.ref, sha: p.sha}, draft: p.draft, state: p.open ? "open" : "closed", created_at: p.c, merged_at: p.m, body: p.b})));
     if (/check-runs/.test(u)) return json(route, {check_runs: [{name: "Ship Gate Guard", status: "completed", conclusion: checksGuard}, {name: "checks", status: "completed", conclusion: "success"}]});
     if (/actions\/runs/.test(u)) return json(route, {workflow_runs: []});
+    if (/\/api\/admin\/creators$/.test(u) && q.method() === "POST"){ window_cr.push(JSON.parse(q.postData() || "{}")); return json(route, {creators: [{code: "maya", name: "Maya Test", photo: null, clip: null, active: true, visits: 40, signed_up: 7, started: 5}, {code: "kai", name: "Kai New", photo: null, clip: null, active: true, visits: 0, signed_up: 0, started: 0}]}); }
     if (/\/api\/founding/.test(u)) return json(route, {left: 100 - claimed, max: 100, members: claimed});
     if (/\/api\/me$/.test(u)) return json(route, {error: "no"}, 401);
     if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 9, ...seal(tel(), "mileset-hq-tel-v1")}, now: new Date().toISOString()});
@@ -226,6 +229,18 @@ async function run(name, ctxOpt, phone){
     check(/Page views\s*412/.test(px) && /Sign-ups\s*12/.test(px), T("Meta Pixel card shows Meta's own 7-day totals"));
     check(await page.evaluate(() => { const a = document.querySelector("#pixel a"); return !!a && a.href.startsWith("https://business.facebook.com/events_manager2/") && a.target === "_blank" && /noopener/.test(a.rel); }), T("Meta Pixel card links Events Manager in a new tab"));
     if (SHOTS) await page.locator("#pixel").screenshot({path: `${SHOTS}/${name}-pixel.png`}); }
+  // Dec 9: the creator pages card (counts per creator, and the owner-only add/edit form)
+  { window_cr.length = 0; const cr = await txt("#creators");
+    check(/Creator pages/.test(cr) && /Maya Test/.test(cr) && /\/c\/maya · on/.test(cr) && /\/c\/test-creator · off/.test(cr), T("Creator pages card lists each creator with its link and on/off"));
+    check(await page.evaluate(() => [...document.querySelectorAll("#creators tbody tr")].map(r => [...r.querySelectorAll("td.num")].map(c => c.textContent.trim()).join(",")).join("|")) === "40,7,5|0,0,0", T("Creator pages card shows visits, sign-ups and started for each"));
+    check(!(await page.locator("#cr-code").count()) && /sign in to Mileset on this device as the owner/.test(cr), T("without the owner's sign-in there is no add/edit form"));
+    await page.evaluate(() => { HQ.S.me = {owner: true}; localStorage.setItem("hp-token", "owner-token"); }); await page.click("#tabs [data-tab=overview]"); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#cr-code");
+    await page.click('[data-cr-edit="maya"]'); check(await page.inputValue("#cr-code") === "maya" && await page.inputValue("#cr-name") === "Maya Test", T("Edit fills the form with that creator"));
+    await page.fill("#cr-code", "kai"); await page.fill("#cr-name", "Kai New"); await page.fill("#cr-photo", "https://cdn.example.test/k.jpg"); await page.click("[data-cr-save]"); await page.waitForFunction(() => /Saved/.test((document.querySelector("#cr-msg") || {}).textContent || ""));
+    check(window_cr.length === 1 && window_cr[0].code === "kai" && window_cr[0].name === "Kai New" && window_cr[0].photo_url === "https://cdn.example.test/k.jpg" && window_cr[0].active === true, T("Save sends the creator to the owner-only endpoint"));
+    check(/Kai New/.test(await txt("#creators")) && /app\.milesetapp\.com\/c\/kai/.test(await txt("#cr-msg")), T("after Save the list shows the new creator and its link"));
+    await page.evaluate(() => { HQ.S.me = null; localStorage.removeItem("hp-token"); });
+    if (SHOTS) await page.locator("#creators").screenshot({path: `${SHOTS}/${name}-creators.png`}); }
   check(await page.locator("#socials").count() === 1 && await page.locator("#channels").count() === 1, T("Growth & Money has the Social media section and the accounts card"));
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#missing");
   const ms = await txt("#missing");
