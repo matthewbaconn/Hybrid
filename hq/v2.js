@@ -156,6 +156,7 @@ function bars(days, valIdx, cls, what){ const v = days.map(d => +d[valIdx] || 0)
 
 function drawBar(){ morph($("#beats"), M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join(""));
   const a = S.hsAt || S.telAt || S.at; $("#synced").textContent = S.busy ? "Syncing…" : a ? "Updated " + ago(a) : "";
+  { const al = $("#alerts"), onHome = UI.tab === "overview" && !!HQ.home; if (al.hidden !== onHome){ al.hidden = onHome; al.style.display = onHome ? "none" : ""; } }   // Dec 9: Home lists them under Needs you
   morph($("#alerts"), M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join("")); }
 
 // ---------- Tab 1: Overview ----------
@@ -418,10 +419,12 @@ function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.qu
 const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.test(p.b || "");
 function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: vInbox(), M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: A ? +A.waiting || 0 : 0,
   apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [],
-  social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
+  social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew, srcName, isOpen: k => UI.open.has(k)}; }
 // Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
 // list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
-function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox()) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`) + `<div class="gap">${vPulse()}</div>`; }
+// Dec 9 (Matthew: "HQ is scattered and hard to read"): Home is six sections (hq/home.js); the day-by-day charts moved to the
+// top of Growth & Money, so no number shows twice on Home.
+function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
 
 // ---------- Tab 2: Growth & Money ----------
 // Dec 1 (Matthew's master directive): the roadmap's Directive checklist, inside the Growth workers card (no new board).
@@ -572,7 +575,7 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
   const R = (ig && ig.reach_days) || [];
   h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
   return h + `</section>`; }
-function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vCreators()}${vPixel()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+function vGrowth(){ return `${HQ.home ? `<div class="gap">${vPulse()}</div>` : ""}${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vPixel()}${vCreators()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
 // How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
 // today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
