@@ -7500,8 +7500,27 @@ function openPaywall(feature){
     }).catch(() => {});
   }
 }
+/* Creator gift month (Dec 10 fix): a member who joined through a creator link has everything unlocked until referral_free_until.
+   Apple can't start a subscription on a later date, and the 7-day trial would bill before the gift ends, so during the gift
+   month the paywall offers no purchase: it shows the end date and says plans open then. Restore purchases still works. */
+function giftUntil(){
+  const u = ent && ent.tier === "referral" && ent.referral_free_until ? Date.parse(ent.referral_free_until) : NaN;
+  return u > Date.now() ? ent.referral_free_until : null;
+}
 function renderPaywall(feature){
   const sh = $(".sheet.paywall"); if (!sh) return;
+  const gift = giftUntil();
+  if (gift){
+    const gd = fmtD(gift.slice(0, 10));
+    sh.innerHTML =
+      '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2 id="pw-h">Your free month runs until ' + esc(gd) + '</h2>' +
+      '<p class="sub">Everything in Mileset is unlocked until then, food photos, coaching and meal prep included. You can choose a plan here from ' + esc(gd) + ', so nothing is charged during your free month.</p></div>' +
+      '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
+        '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
+        '<button class="btn primary" type="button" data-act="close">Got it</button>' +
+      '</div>';
+    return;
+  }
   const yr = skPriceOf("mileset_yearly", "$79.99"), mo = skPriceOf("mileset_monthly", "$12.99");
   const yrObj = skProducts.find(x => x.id === "mileset_yearly");
   const yrEq = yrObj && yrObj.price ? ("~" + new Intl.NumberFormat(undefined, {style: "currency", currency: "USD"}).format(yrObj.price / 12) + "/mo") : "~$6.67/mo";
@@ -7538,6 +7557,7 @@ function renderPaywall(feature){
 }
 async function buySubscription(){
   if (skBusy) return;
+  if (giftUntil()){ renderPaywall(); return; }   // no purchase during the creator gift month (see giftUntil)
   const sk = capPlugin("MilesetStoreKit");
   if (!sk || typeof sk.purchase !== "function"){ toast("In-app purchases require the iOS App Store build."); return; }
   skBusy = true; renderPaywall();
@@ -8310,7 +8330,8 @@ function settingsScreen(k){
     }
     if (ent.tier === "referral" && ent.referral_free_until){
       const dStr = fmtD(ent.referral_free_until.slice(0, 10));
-      return group("Membership", row("", "Creator gift pass", "Your free month ends " + dStr, "spark") + row("", "Upgrade or choose a plan", "Unlimited photos, AI coach and meal prep", "bolt", "openpaywall"));
+      return group("Membership", row("", "Creator gift pass", "Your free month ends " + dStr, "spark") + row("", "Choose a plan from " + dStr, "Nothing is charged during your free month", "bolt", "openpaywall") +
+        row("", "Restore purchases", "", "check", "skrestore"));
     }
     if (ent.tier === "paid"){
       return group("Membership", row("", "Mileset Pro", (ent.trial ? "7-day free trial · " : "") + (ent.expires_at ? "Renews " + fmtD(ent.expires_at.slice(0, 10)) : "Active"), "spark") +
