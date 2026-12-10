@@ -5574,13 +5574,16 @@ function wkBlocks(d, mm){
 function stripHtml(w){ return '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)), wb = wkBlocks(d, mm);
   return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '" aria-label="' + DAYF[k] + ' ' + fmtD(d.date) + (wb.lab ? ': ' + esc(wb.lab) : ': rest') + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b>' + wb.h + '</button>'; }).join("") + '</div>'; }
 /* the colour key under the row: tucked away until asked for, and it stays the way the member left it (hy-wkkey) */
+/* the key's panel on its own, so the month calendar shows the same key */
+function wkLegendHtml(){
+  const sw = (cls, t) => '<li><em class="wb ' + cls + '"></em><span>' + t + '</span></li>';
+  return '<div class="wkkey-p" id="wkkey-p"><ul class="wkkey-l" aria-label="Kinds of session">' + HP.WK_CATS.map(c => sw('c-' + c + ' s-done', WK_LAB[c])).join("") + '</ul>' +
+    '<ul class="wkkey-l" aria-label="What each block shows">' + sw('c-easy s-done', 'Done') + sw('c-easy s-planned', 'Planned') + sw('c-easy s-missed', 'Missed') + sw('c-easy s-skipped', 'Skipped') + sw('c-away s-away', 'Time off') + '</ul>' +
+    '<p class="wkkey-h">Press and hold a day to move it, skip it or take time off.</p></div>';
+}
 function wkKey(){
   let on = false; try { on = localStorage.getItem("hy-wkkey") === "1"; } catch(e){}
-  const sw = (cls, t) => '<li><em class="wb ' + cls + '"></em><span>' + t + '</span></li>';
-  return '<div class="wkkey' + (on ? ' open' : '') + '"><button class="linkbtn wkkey-t" type="button" data-act="wkkey" aria-expanded="' + on + '" aria-controls="wkkey-p">' + (on ? 'Hide colors' : 'What the colors mean') + '</button>' +
-    (on ? '<div class="wkkey-p" id="wkkey-p"><ul class="wkkey-l" aria-label="Kinds of session">' + HP.WK_CATS.map(c => sw('c-' + c + ' s-done', WK_LAB[c])).join("") + '</ul>' +
-      '<ul class="wkkey-l" aria-label="What each block shows">' + sw('c-easy s-done', 'Done') + sw('c-easy s-planned', 'Planned') + sw('c-easy s-missed', 'Missed') + sw('c-easy s-skipped', 'Skipped') + sw('c-away s-away', 'Time off') + '</ul>' +
-      '<p class="wkkey-h">Press and hold a day to move it, skip it or take time off.</p></div>' : '') + '</div>';
+  return '<div class="wkkey' + (on ? ' open' : '') + '"><button class="linkbtn wkkey-t" type="button" data-act="wkkey" aria-expanded="' + on + '" aria-controls="wkkey-p">' + (on ? 'Hide colors' : 'What the colors mean') + '</button>' + (on ? wkLegendHtml() : '') + '</div>';
 }
 function stripTrack(wi){ const ix = [wi - 1, wi, wi + 1].filter(i => i >= 0 && i < plan.weeks.length);
   return '<div class="strip-vp"><div class="strip-track" data-at="' + ix.indexOf(wi) + '" style="transform:translateX(' + (-100 * ix.indexOf(wi)) + '%)">' + ix.map(i => stripHtml(plan.weeks[i])).join("") + '</div></div>'; }
