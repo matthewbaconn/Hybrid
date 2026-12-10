@@ -1059,6 +1059,8 @@ async function garminPush(env, data, ctx, trusted){
     if (!woke[u] || v.calendarDate > woke[u]) woke[u] = v.calendarDate;
     const x = v.lastNightAvg; await saveHealth(env, u, v.calendarDate, {hrv: x >= 5 && x <= 300 ? Math.round(x) : null}, "garmin");
   }
+  // last_push / garmin_push = Garmin's INBOUND data (dailies, sleeps, ...), never our outbound workout send: that is
+  // garmin_workouts rows and events kind garmin_workout (hq_state.mjs garmin.workouts_out)
   for (const u of Object.keys(seen)) await env.DB.prepare("UPDATE garmin_links SET last_push = ? WHERE user_id = ?").bind(now(), u).run();
   await logEvent(env, "garmin_push", true, Object.keys(data).filter(k => Array.isArray(data[k])).map(k => (GARMIN_TYPES.has(k) ? k : "other") + ":" + data[k].length).join(",").slice(0, 120));
   for (const [u, list] of Object.entries(fresh)) ctx.waitUntil(afterNewActivities(env, u, list, "garmin", quiet[u] || []).catch(e => console.log("garmin review", e && e.stack || e)));
@@ -1348,6 +1350,9 @@ async function garminWorkouts(env, userId, opts){
     if (sid) added++;
   }
   if (added || removed || failed) await logEvent(env, "garmin_workout", failed === 0, added + " sent, " + removed + " removed, " + failed + " failed");
+  // Dec 10: a run with nothing to send left no trace, so a member whose plan hasn't begun (a race over 24 weeks out puts
+  // week 1 later, plan.js buildPlan) looked like a push we skipped. It is an ok outcome, logged so checks can tell it apart.
+  else if (!Object.keys(want).length) await logEvent(env, "garmin_workout", true, "0 sent, nothing planned next 7 days");
   return {ok: failed === 0, added, removed, failed, upcoming: Object.keys(want).length};
 }
 async function loadUser(env, userId, today){

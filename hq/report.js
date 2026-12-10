@@ -259,6 +259,7 @@ function build(inp){
     asks_waiting: M(P ? (P.a || []).slice(0, 15).map(a => ({kind: scrub(a.k, 20), title: scrubP(a.title, 160), waiting: scrubP(a.why, 160)})) : null, "verified", VS, "now"),
     hourly_cron_last_ok: M(hs && hs.server ? isoOf(hs.server.cron_last_ok) : null, "verified", DB),
     server_events_24h: M(ev.length ? ev.map(e => ({kind: scrub(e.kind, 40), ok: num(e.ok), failed: num(e.failed)})) : null, "verified", DB, "last 24 hours"),
+    garmin: M(hs && hs.garmin ? scrubObj(hs.garmin) : null, "verified", DB, "last 24 hours", "data_in_24h counts Garmin's inbound health pushes; workouts_out counts our workout sends to the watch (on_watch: links with a workout on the calendar)."),
     workflows_latest: M(latest.length ? latest : null, "verified", GH, "latest run of each workflow on main"),
     failing_workflows: M(latest.filter(r => /failure|timed_out|cancelled|startup_failure/.test(r.result)).map(r => r.workflow), "verified", GH),
     vesper_relay_minutes_since_checkin: M(relayAge, "verified", "Vesper heartbeat", null, "Normally checks in every minute."),
