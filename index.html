@@ -4310,9 +4310,9 @@ function watchWorkoutsHtml(){
   return '<section class="card"><div class="card-h" style="--tone:var(--work)">' + ic("watch") + '<span class="lbl">Workouts on your watch</span>' + (ok ? '<span class="r ok">On</span>' : '') + '</div>' +
     (ok ? '<p class="sub">' + (n ? n + ' upcoming workout' + (n === 1 ? ' is' : 's are') + ' on your Garmin calendar' : 'Your next 7 days of workouts go to your Garmin calendar') + ', with warm-up, reps and pace targets. They update when your plan changes. Sync your watch to load them.</p>' +
           '<button class="btn block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : 'Send to my watch now') + '</button>'
-        : n == null ? '<p class="sub">Mileset puts your next 7 days of runs, rides and swims on your Garmin calendar, with warm-up, reps and pace targets. Tap below, then sync your watch.</p>' +
+        : n == null ? '<p class="sub">Mileset puts your next 7 days of workouts on your Garmin calendar, runs, strength, rides and swims, with warm-up, reps and pace targets. Tap below, then sync your watch.</p>' +
           '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : 'Send workouts to my Garmin') + '</button>'
-        : '<p class="sub">Mileset can put each planned run, ride and swim on your Garmin, with pace targets and intervals. Garmin needs your OK first: reconnect Garmin and allow <b>Workout import</b>.</p>' +
+        : '<p class="sub">Mileset can put each planned workout on your Garmin, with pace targets and intervals. Garmin needs your OK first: reconnect Garmin and allow <b>Workout import</b>.</p>' +
           '<button class="btn primary block" type="button" data-act="gmconnect">Reconnect Garmin</button><button class="linkbtn" type="button" data-act="gwsync" style="margin-top:8px">I already allowed it, check again</button>') + '</section>';
 }
 function syncLine(short){   // short (Today): the first linked source and notifications, one line
