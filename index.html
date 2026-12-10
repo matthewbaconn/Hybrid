@@ -2416,20 +2416,41 @@ body .tabbar button,body .tabbar button span,body .tabbar button .ic{transition:
 body .tabbar button[aria-current="page"],body .tabbar button[aria-current="page"] span,body .tabbar button[aria-current="page"] .ic{transition:color .34s cubic-bezier(.32,.72,0,1) .14s}
 body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{opacity:0;transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){body.asking .tabbar,body.asking .askbar{transform:none}}
-/* week view colours (Dec 10, 2026): one block per session under each date in the 7-day row. The kinds take the plan's own
-   type accents (zones for runs, the neutral ink for strength); state is the shape, not a new colour: solid = done, outline =
-   planned, a struck grey outline = missed, a thin grey line = skipped, a rose hatch = time off. No status green here. */
-:root{--wk-easy:var(--z1);--wk-tempo:var(--z3);--wk-long:var(--z2);--wk-strength:#D1D1D6;--wk-cross:var(--z4);--wk-race:var(--z5);--wk-away:#B98D91;--wk-miss:#6C6C71}
-html[data-theme="light"]{--wk-easy:#5D76A0;--wk-tempo:#A9822F;--wk-long:#8470B4;--wk-strength:#4A4A4E;--wk-cross:#B05F3C;--wk-race:#B23E40;--wk-away:#A26A70;--wk-miss:#A9A9AE}
+/* week view colours (Dec 10, 2026): one block per session under each date in the 7-day row, one colour per KIND of session
+   (the same everywhere a kind is shown small: the 7-day row, the day cards' dots, Today's labels, the key, the month calendar).
+   easy = blue, tempo or intervals = amber, long = indigo, strength = brand red, cardio = cyan, race = gold (and a diamond, so it never
+   rests on hue alone), rest = gray. State is the shape, not a new colour: solid = done, outline = planned, faded with a strike = missed,
+   a thin line = skipped, gray hatch = time off, dashed bar = busy. No green anywhere. Checked by tests/cat_colors.mjs. */
+:root{--cat-easy:#36A1F9;--cat-tempo:#FA921F;--cat-long:#6F5ED4;--cat-strength:#E0434A;--cat-cross:#16E6FC;--cat-race:#EDD338;--cat-rest:#8E8E93}
+html[data-theme="light"]{--cat-easy:#1C61CB;--cat-tempo:#DE6B02;--cat-long:#151172;--cat-strength:#BE383E;--cat-cross:#08A2B3;--cat-race:#A88F03;--cat-rest:#707076}
+:root{--wk-easy:var(--cat-easy);--wk-tempo:var(--cat-tempo);--wk-long:var(--cat-long);--wk-strength:var(--cat-strength);--wk-cross:var(--cat-cross);--wk-race:var(--cat-race);--wk-rest:var(--cat-rest);--wk-away:#8E8E93;--wk-miss:#6C6C71}
+html[data-theme="light"]{--wk-away:#9A9AA0;--wk-miss:#A9A9AE}
+/* kind colour for small dots and labels only: --kc is set per session type, the big surfaces keep reading --tc */
+.t-easy{--kc:var(--cat-easy)}.t-workout{--kc:var(--cat-tempo)}.t-long{--kc:var(--cat-long)}.t-lift{--kc:var(--cat-strength)}.t-race{--kc:var(--cat-race)}.t-rest{--kc:var(--cat-rest)}
+.t-bike,.t-swim,.t-cardio,.t-walk,.t-hyrox{--kc:var(--cat-cross)}
+.tw{color:var(--kc,var(--tcx,var(--d-t2)))}
+.tw:before,.day-h .chip:before,.sess > .chip:before{background:var(--kc,var(--tc,#8E8E93))}
+.day-h .chip,.sess > .chip{color:var(--kc,var(--tcx,var(--d-t2)))!important}
+.day-h b:before{background:var(--kc,var(--tc))}
+.steps li::before{background:var(--kc,var(--tc,var(--muted)))}
+.pvw .pvs::before{background:var(--cat-rest)}
+.pvw .pvs[style*="--easy)"]::before{background:var(--cat-easy)}.pvw .pvs[style*="--work)"]::before{background:var(--cat-tempo)}.pvw .pvs[style*="--long)"]::before{background:var(--cat-long)}.pvw .pvs[style*="--lift)"]::before{background:var(--cat-strength)}.pvw .pvs[style*="--race)"]::before{background:var(--cat-race)}
+.pvw .pvs[style*="--swim)"]::before,.pvw .pvs[style*="--bike)"]::before,.pvw .pvs[style*="--hyrox)"]::before,.pvw .pvs[style*="--cardio)"]::before,.pvw .pvs[style*="--walk)"]::before{background:var(--cat-cross)}
 .strip .sd{padding-bottom:6px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .sd .wbk{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:21px;min-width:0}
 .wb{display:block;width:20px;height:5px;border-radius:3px;background:var(--wc);box-sizing:border-box;flex:none;font-style:normal}
-.wb.c-easy{--wc:var(--wk-easy)}.wb.c-tempo{--wc:var(--wk-tempo)}.wb.c-long{--wc:var(--wk-long)}.wb.c-strength{--wc:var(--wk-strength)}.wb.c-cross{--wc:var(--wk-cross)}.wb.c-race{--wc:var(--wk-race)}
+.wb.c-easy{--wc:var(--wk-easy)}.wb.c-tempo{--wc:var(--wk-tempo)}.wb.c-long{--wc:var(--wk-long)}.wb.c-strength{--wc:var(--wk-strength)}.wb.c-cross{--wc:var(--wk-cross)}.wb.c-race{--wc:var(--wk-race)}.wb.c-rest{--wc:var(--wk-rest)}
 .wb.s-planned{background:transparent;box-shadow:inset 0 0 0 1.5px var(--wc)}
-.wb.s-missed{background:linear-gradient(162deg,transparent 41%,var(--wk-miss) 41% 59%,transparent 59%);box-shadow:inset 0 0 0 1.5px var(--wk-miss)}
+.wb.s-missed{background:linear-gradient(162deg,transparent 41%,var(--wc) 41% 59%,transparent 59%),color-mix(in srgb,var(--wc) 22%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--wc) 45%,transparent)}
 .wb.s-skipped{height:2px;margin:1.5px 0;background:var(--wk-miss)}
 .wb.s-none{background:var(--wk-miss);opacity:.4}
 .wb.s-away{height:13px;background:repeating-linear-gradient(135deg,var(--wk-away) 0 2px,transparent 2px 4.5px);box-shadow:inset 0 0 0 1px var(--wk-away)}
+/* race: a diamond, so it reads without colour */
+.wb.c-race{width:9px;height:9px;border-radius:2px;transform:rotate(45deg);margin:1px 0}
+.wb.c-race.s-missed{background:color-mix(in srgb,var(--wc) 22%,transparent)}
+/* rest: a small hollow dot; busy: a dashed bar. Neither is a session, both stay quiet */
+.wb.c-rest{width:6px;height:6px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1.5px var(--wk-rest);opacity:.55;margin:0}
+.wb.c-busy{height:3px;margin:1px 0;border-radius:0;background:repeating-linear-gradient(90deg,var(--wk-away) 0 4px,transparent 4px 7px)}
 .wkkey{margin:-14px 0 -6px;display:grid;justify-items:start}
 .wkkey-t{font-size:13px;min-height:36px;padding:0 2px}
 .wkkey-p{width:100%;display:grid;gap:10px;padding:4px 2px 6px;animation:wkkey-in .22s cubic-bezier(.2,.8,.2,1)}
@@ -2437,7 +2458,7 @@ html[data-theme="light"]{--wk-easy:#5D76A0;--wk-tempo:#A9822F;--wk-long:#8470B4;
 .wkkey-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
 .wkkey-l + .wkkey-l{padding-top:10px;border-top:.5px solid var(--d-sep)}
 .wkkey-l li{display:flex;align-items:center;gap:8px;font-size:13px;line-height:17px;color:var(--d-t2);min-width:0}
-.wkkey-l li .wb{flex:none}
+.wkkey-l li .wkkey-s{flex:none;width:20px;display:grid;place-items:center;font-style:normal}.wkkey-l li span{white-space:nowrap}
 .wkkey-h{margin:0;font-size:12.5px;line-height:17px;color:var(--d-t2)}
 @media (prefers-reduced-motion:reduce){.wkkey-p{animation:none}}
 /* day menu (press and hold a day) and the time-off sheet */
@@ -5563,22 +5584,24 @@ function startsCard(first){
 /* the 7-day row: last, this and next week side by side, so a swipe slides the row itself (Dec 8: "smooth, slide through the 7 day periods") */
 /* week view colours (Dec 10, 2026): under each date, one small block per session in its kind's colour (HP.dayBlocks):
    solid = done, outline = planned, struck grey = missed, thin line = skipped, hatched = time off. Press and hold a day for its menu. */
-const WK_LAB = {easy: "Easy run", tempo: "Tempo or intervals", long: "Long run", strength: "Strength", cross: "Cross-training", race: "Race"};
+const WK_LAB = {easy: "Easy run", tempo: "Tempo or intervals", long: "Long run", strength: "Strength", cross: "Cardio or cross-training", race: "Race day", rest: "Rest", busy: "Busy, can't train"};
+const WK_KEY = {easy: "Easy run", tempo: "Tempo, intervals", long: "Long run", strength: "Strength", cross: "Cardio", race: "Race day", rest: "Rest"};
 const WK_ST = {done: "done", planned: "planned", missed: "missed", skipped: "skipped", none: "not tracked"};
 const PZ_WHY = {sick: "Sick", injured: "Injured", surgery: "Surgery or recovery", travel: "Travel", other: "Other"};
 function wkBlocks(d, mm){
   const bl = HP.dayBlocks(plan, d.date, d.sessions.map((q, qi) => sessDone(d.date, qi, mm)), TODAY);
-  const lab = bl.map(x => x.state === "away" ? "time off" + (x.why ? ", " + PZ_WHY[x.why].toLowerCase() : "") : (x.cat === "cross" ? "Cardio or cross-training" : WK_LAB[x.cat]) + " " + WK_ST[x.state]).join(", ");
-  return {bl, lab, h: '<span class="wbk" aria-hidden="true">' + bl.slice(0, 3).map(x => '<em class="wb c-' + x.cat + ' s-' + x.state + '"></em>').join("") + '</span>'};
+  const rest = !bl.length && !d.pre && !d.paused, mk = x => '<em class="wb c-' + x.cat + ' s-' + x.state + '"></em>';
+  const lab = bl.map(x => x.state === "away" ? "time off" + (x.why && PZ_WHY[x.why] ? ", " + PZ_WHY[x.why].toLowerCase() : "") : x.cat === "busy" ? "busy, can't train" : WK_LAB[x.cat] + " " + WK_ST[x.state]).join(", ") || (rest ? "rest" : "");
+  return {bl, lab, h: '<span class="wbk" aria-hidden="true">' + (rest ? '<em class="wb c-rest s-rest"></em>' : bl.slice(0, 3).map(mk).join("")) + '</span>'};
 }
 function stripHtml(w){ return '<div class="strip">' + w.days.map((d, k) => { const t = dayType(d), mm = dayMatches(d.date), dn = d.sessions.length > 0 && d.sessions.every((q, qi) => sessDone(d.date, qi, mm)), wb = wkBlocks(d, mm);
-  return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '" aria-label="' + DAYF[k] + ' ' + fmtD(d.date) + (wb.lab ? ': ' + esc(wb.lab) : ': rest') + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b>' + wb.h + '</button>'; }).join("") + '</div>'; }
+  return '<button class="sd t-' + t + (d.date === TODAY ? ' now on' : '') + (dn ? ' dn' : '') + '" type="button" data-act="goday" data-date="' + d.date + '" aria-label="' + DAYF[k] + ' ' + fmtD(d.date) + (wb.lab ? ': ' + esc(wb.lab) : d.pre ? ': before your plan starts' : ': rest') + '"><span>' + DAYS[k].slice(0, 1) + '</span><b>' + parseD(d.date).getUTCDate() + '</b>' + wb.h + '</button>'; }).join("") + '</div>'; }
 /* the colour key under the row: tucked away until asked for, and it stays the way the member left it (hy-wkkey) */
 /* the key's panel on its own, so the month calendar shows the same key */
 function wkLegendHtml(){
-  const sw = (cls, t) => '<li><em class="wb ' + cls + '"></em><span>' + t + '</span></li>';
-  return '<div class="wkkey-p" id="wkkey-p"><ul class="wkkey-l" aria-label="Kinds of session">' + HP.WK_CATS.map(c => sw('c-' + c + ' s-done', WK_LAB[c])).join("") + '</ul>' +
-    '<ul class="wkkey-l" aria-label="What each block shows">' + sw('c-easy s-done', 'Done') + sw('c-easy s-planned', 'Planned') + sw('c-easy s-missed', 'Missed') + sw('c-easy s-skipped', 'Skipped') + sw('c-away s-away', 'Time off') + '</ul>' +
+  const sw = (cls, t) => '<li><i class="wkkey-s"><em class="wb ' + cls + '"></em></i><span>' + t + '</span></li>';
+  return '<div class="wkkey-p" id="wkkey-p"><ul class="wkkey-l" aria-label="Kinds of session">' + HP.WK_CATS.concat("rest").map(c => sw('c-' + c + (c === "rest" ? ' s-rest' : ' s-done'), WK_KEY[c])).join("") + '</ul>' +
+    '<ul class="wkkey-l" aria-label="What each block shows">' + sw('c-easy s-done', 'Done') + sw('c-easy s-planned', 'Planned') + sw('c-easy s-missed', 'Missed') + sw('c-easy s-skipped', 'Skipped') + sw('c-away s-away', 'Time off') + sw('c-busy s-busy', "Busy") + '</ul>' +
     '<p class="wkkey-h">Press and hold a day to move it, skip it or take time off.</p></div>';
 }
 function wkKey(){
