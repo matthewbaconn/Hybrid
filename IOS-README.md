@@ -4,33 +4,36 @@ Mileset's iOS app packages the web UI locally inside Capacitor 8 (`ios/App/`) pa
 
 ---
 
-## 1. What's Included (Build 1 + Build 2)
+## 1. What's Included (Build 1 + Build 2 + Build 3)
 
 ### Native iOS (`ios/App/`)
-- **Xcode Project & Capabilities:** `MilesetViewController.swift`, `App.entitlements` (HealthKit + Sign in with Apple), `Info.plist` (`NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription`, Camera, Photo Library), `PrivacyInfo.xcprivacy`, complete multi-size `AppIcon.appiconset` (no alpha channel), dark `#07080B` `LaunchScreen.storyboard`, rubber-banding/bounce disabled.
+- **Xcode Project & Capabilities:** `MilesetViewController.swift`, `App.entitlements` (HealthKit + Sign in with Apple), `TARGETED_DEVICE_FAMILY = 1` (iPhone only, Debug + Release), `Info.plist` (`ITSAppUsesNonExemptEncryption = NO`, `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription`, Camera, Photo Library), `PrivacyInfo.xcprivacy`, complete multi-size `AppIcon.appiconset` + `store-assets/AppStoreIcon-1024.png` (24-bit RGB, zero transparency), dark `#07080B` `LaunchScreen.storyboard`, rubber-banding/bounce disabled.
 - **HealthKit (`MilesetHealthKitPlugin.swift`):**
   - Reads workouts (run, walk, ride, strength, swim), distance, duration, avg/max heart rate, active energy, steps, resting HR, HRV, and sleep.
   - Background delivery observer (`HKObserverQuery` + `enableBackgroundDelivery`) enabled only after tapping Connect.
   - Writes manual Mileset workouts back to Apple Health (when user accepts after logging), plus separate opt-in permission for writing logged meals (calories/protein/carbs/fat) to Apple Health.
 - **StoreKit 2 (`MilesetStoreKitPlugin.swift` + `Mileset.storekit`):**
   - Products: `mileset_monthly` (\$12.99/mo, 7-day free trial) & `mileset_yearly` (\$79.99/yr, 7-day free trial) in subscription group **Mileset**.
-  - Native paywall UI (`index.html`), Restore Purchases, `AppStore.showManageSubscriptions`, and background `Transaction.updates` listener.
+  - Native paywall UI (`index.html`), Restore Purchases, `AppStore.showManageSubscriptions`, and background `Transaction.updates` listener. No Stripe/web pricing is ever shown inside the iOS app.
 - **Sign in with Apple (`MilesetAppleAuthPlugin.swift`):**
-  - Native `ASAuthorizationController` prompt on Sign Up / Log In screens with email-matching account linking on backend (`POST /api/auth/apple`).
-- **Native Polish:** Local notifications (`@capacitor/local-notifications`) with user-selected daily workout & meal times, Haptics (`@capacitor/haptics`) on workout completion and meal save, native Share sheet (`@capacitor/share` + `@capacitor/filesystem`), offline saved-plan banner, and Meta Pixel / ATT completely disabled on iOS.
+  - Native `ASAuthorizationController` prompt on Sign Up / Log In screens with `authorizationCode` exchange for an encrypted `apple_refresh_token` and automatic REST revocation (`appleid.apple.com/auth/revoke`) upon account deletion (`DELETE /api/account`).
+- **Native Polish:** Local notifications (`@capacitor/local-notifications`) with user-selected daily workout & meal times, Haptics (`@capacitor/haptics`) on workout completion and meal save, native Share sheet (`@capacitor/share` + `@capacitor/filesystem`), serving-size scaling (`0.5×`/`1×`/`1.5×`/`2×`) on AI meal photo estimates, unsaved meal/workout draft recovery across expired `401` sessions, offline saved-plan banner, and Meta Pixel / Conversions API completely disabled for iOS traffic.
 
-### Cloudflare Backend (`api/`)
-- Migration `api/migrations/0055_subscriptions_referrals.sql`:
-  - Entitlement fields (`plan`, `source`, `expires_at`, `trial`, `apple_orig_tx_id`, `stripe_customer_id`, `apple_sub`, `referral_code`, `referral_free_until`) + Founding 100 backfill.
-  - `food_photo_usage` (3/day free limit resetting at midnight in member's local timezone).
-  - `subscription_payments` (records referral payments and calculates 30% net creator commission during member's first 12 months).
-- New routes in `api/worker.js` + `api/billing.mjs`:
-  - `POST /api/auth/apple` (Apple JWKS RS256 verification + `apple_sub` + email linking)
-  - `POST /api/billing/apple/verify` (ECDSA P-256 `x5c` JWS verification -> entitlement update)
-  - `POST /api/billing/apple/notifications` (App Store Server Notifications V2 webhook)
-  - `POST /api/billing/stripe/webhook` (disabled stub for future web checkout)
-  - `POST /api/healthkit/sync` (normalizes samples/steps/workouts + dedups against Garmin/Strava within 5 min)
-  - Feature flag `PAYWALL_ENABLED` is **OFF by default** so `app.milesetapp.com` behavior is untouched until enabled.
+### Cloudflare Backend (`api/`) & Website (`home/`, `privacy.html`)
+- Migrations `0055_subscriptions_referrals.sql` and `0056_apple_refresh_token.sql`.
+- **Subscriptions & Web Checkout (behind `PAYWALL_ENABLED`, default OFF):**
+  - `POST /api/billing/stripe/checkout`, `POST /api/billing/stripe/portal`, and HMAC-verified `POST /api/billing/stripe/webhook`.
+  - Records referral-attributed payments & 30% net commission inside first 12 months in `subscription_payments` for both Apple and Stripe sources.
+- **Launch Website Pages (live on merge):** Rewritten [privacy.html](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/privacy.html) (per-integration anchors `#garmin`, `#strava`, `#whoop`, `#oura`, `#wahoo`, `#polar`, `#suunto`, `#apple-health`, `#ai`, `#meta`), updated [home/terms.html](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/home/terms.html), new [home/support.html](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/home/support.html) (`/support`), food-first copy updates, hidden empty Testimonials / Ambassadors / Partners blocks until populated, clarified Apple Health (native iOS vs web Shortcut) & Strava limited spots, and `IOS_LAUNCH_BANNER` flag (default OFF).
+- **App Store Storefront Assets (`store-assets/`):** `store-assets/AppStoreIcon-1024.png` (no alpha), 6 framed screenshots at `6.9"` (`1320x2868`) & `6.7"` (`1290x2796`) in `store-assets/screenshots/`, generated by `tools/store-screenshots.mjs`, plus complete metadata in [store-assets/listing.md](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/store-assets/listing.md).
+
+### Environment Variables & Secrets Checklist (Never hardcoded in repo)
+- `PAYWALL_ENABLED` (`1` when turning on subscriptions & 3/day photo quota)
+- `IOS_LAUNCH_BANNER` (`1` when showing "Coming to the App Store in January" banner on `milesetapp.com/`)
+- `AI_ASK_ALL` (`1` optional global AI opt-in enforcement before coach calls)
+- `APPLE_BUNDLE_ID` (`com.milesetapp.app`), `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY` (ES256 `.p8` PEM), `APPLE_CLIENT_ID`
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`
+- `APP_REVIEW_PASSWORD` (used only when running `tools/seed-app-review.mjs`)
 
 ---
 
@@ -40,7 +43,7 @@ Mileset's iOS app packages the web UI locally inside Capacitor 8 (`ios/App/`) pa
 
 1. **Pull branch and sync assets:**
    ```bash
-   git checkout gemini/ios-v2
+   git checkout gemini/ios-v3
    npm ci
    npm run ios:sync
    ```
@@ -72,8 +75,8 @@ Mileset's iOS app packages the web UI locally inside Capacitor 8 (`ios/App/`) pa
 3. **App Store Server Notifications V2 (App Store Connect -> App Information):**
    - Production & Sandbox Server URL: `https://app.milesetapp.com/api/billing/apple/notifications` (Version 2 Notifications).
 4. **Backend Migration & Secrets (when ready to launch):**
-   - Apply D1 migration `0055_subscriptions_referrals.sql` (`cd api && npx wrangler d1 migrations apply hybrid --remote`).
-   - Optionally set `APPLE_BUNDLE_ID=com.milesetapp.app` and `PAYWALL_ENABLED=1` in Cloudflare when flipping the paywall live.
+   - Apply D1 migrations `0055_subscriptions_referrals.sql` and `0056_apple_refresh_token.sql` (`cd api && npx wrangler d1 migrations apply hybrid --remote`).
+   - Configure Sign in with Apple revocation secrets (`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY`, `APPLE_CLIENT_ID`), Stripe Checkout/Webhook secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`), and feature flags (`PAYWALL_ENABLED=1`, `IOS_LAUNCH_BANNER=1` when ready).
 5. **Seed App Review Demo Account:**
    ```bash
    APP_REVIEW_PASSWORD="your-strong-password" node tools/seed-app-review.mjs --remote
@@ -86,12 +89,18 @@ Mileset's iOS app packages the web UI locally inside Capacitor 8 (`ios/App/`) pa
 
 ## 4. Test Commands (Cross-platform)
 ```bash
-# Backend billing, JWS cryptography, referrals, Apple Sign In & HealthKit dedup tests:
+# Backend billing, Stripe webhooks, AI consent, iOS readiness & launch-risk tests:
 cd api && node ../tests/billing.mjs
+cd api && node ../tests/stripe_and_ai.mjs
+cd api && node ../tests/ios_readiness.mjs
 
-# Web & design tests (macOS / Linux):
+# Web, brand, design & launch-risk Playwright tests (macOS / Linux):
 node tests/design_guard.mjs
 node tests/syntax_all.mjs
 node tests/meta_pixel.mjs
 node tests/ios_app.mjs
+node tests/launch_risks.mjs
+
+# Read-only Garmin workout delivery check (pass --remote for prod D1):
+node tools/garmin-delivery-check.mjs --remote
 ```

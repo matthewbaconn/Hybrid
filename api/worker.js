@@ -396,13 +396,8 @@ async function site(req, host, env, ctx){
     // Dec 7: plus the Meta Pixel base code (init + one PageView), same rules, no personal data (api/meta_pixel.mjs)
     pixelTag({id: pixelId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req), embed, country: (req.cf || {}).country});
   const iosBanner = env && env.IOS_LAUNCH_BANNER === "1" && siteKind(host) === "site" && u.pathname === "/" && req.method === "GET" && r.status === 200 && /html/i.test(r.headers.get("Content-Type") || "");
-  if (tag || iosBanner){
-    h.delete("Content-Length"); h.delete("ETag");
-    let body = await r.text();
-    if (tag) body = addClarity(body, tag);
-    if (iosBanner) body = body.replace('<main id="top">', '<div class="ios-launch-banner" role="region" aria-label="iPhone app launch" style="background:#800000;color:#fff;text-align:center;padding:10px 16px;font:600 14px/1.4 var(--sans)"><a href="https://app.milesetapp.com/?src=ios-banner" style="color:#fff;text-decoration:none">Mileset for iPhone — <strong>Coming to the App Store in January</strong></a></div><main id="top">');
-    return new Response(body, {status: r.status, headers: h});
-  }
+  if (iosBanner){ h.delete("Content-Length"); h.delete("ETag"); const txt = (await r.text()).replace('<main id="top">', '<div class="ios-launch-banner" role="region" aria-label="iPhone app launch" style="background:#800000;color:#fff;text-align:center;padding:10px 16px;font:600 14px/1.4 var(--sans)"><a href="https://app.milesetapp.com/?src=ios-banner" style="color:#fff;text-decoration:none">Mileset for iPhone — <strong>Coming to the App Store in January</strong></a></div><main id="top">'); return new Response(tag ? addClarity(txt, tag) : txt, {status: r.status, headers: h}); }
+  if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
 }
 /* Website visits: one counter per page per day. Counts only: no IP, no cookie, nothing about the person.
