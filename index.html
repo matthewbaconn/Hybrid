@@ -627,7 +627,7 @@ a.srow{text-decoration:none;box-sizing:border-box}
 .zr{display:flex;align-items:center;gap:14px;background:var(--sunk);border-radius:6px;padding:12px 14px;border-left:4px solid var(--zc)}
 .zr > i{font-style:normal;font:800 18px var(--f-display);color:var(--zc);width:28px}
 .zr div{flex:1;min-width:0} .zr b{display:block;font-weight:600} .zr span{font-size:13px;color:var(--muted)}
-.zr .zp{width:52px;min-height:30px;padding:0 6px;font-size:14px;text-align:center;display:inline-block;margin:0 2px}
+.zr .zp{background:var(--surface);width:52px;min-height:30px;padding:0 6px;font-size:14px;text-align:center;display:inline-block;margin:0 2px}
 .zr em{font-style:normal;font-weight:700;white-space:nowrap}
 .dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(1.45) contrast(.92) saturate(.75)}   /* Nov 18: a little brighter */
 .shbtn{display:flex;align-items:center;justify-content:center;gap:8px}.shbtn svg{width:18px;height:18px}
@@ -2402,6 +2402,10 @@ html[data-theme="light"] .askbar .go{background:#BE383E;color:#fff}
 html[data-theme="light"] #gtimer .gt-main{color:#fff}
 /* the step up from a card to the tiles and buttons on it (a grey one, as in Dark); More's icon tiles are grey squares as in Dark, the first no longer pink */
 html[data-theme="light"],html[data-theme="light"] .tdy{--d-surf2:#EEEEF1}
+/* answer boxes on a white card (Dec 10, Matthew: "make sure all the words in the boxes are centered and not falling out"): in Light the
+   boxes were white on the white card, so the words floated with no box; they take the same grey step as the tiles */
+html[data-theme="light"] .card :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select),html[data-theme="light"] .card .opt input:not(:checked) + span,html[data-theme="light"] .card .zr{background:var(--d-surf2)}
+html[data-theme="light"] #app .zr .zp{background:var(--surface)}
 html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards > .scard.hi .mi{background:var(--d-surf2);color:var(--ink)}
 html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
 /* the sliding 7-day row (Dec 8) */
