@@ -7,6 +7,7 @@
 //   - an everyday "lose weight" plan still needs height and age (its calorie targets depend on them)
 // Run: node tests/quick_setup.mjs  (serves this folder itself)
 import {chromium} from "playwright";
+import {runTo} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -38,7 +39,7 @@ try {
   await p.fill("#s-date", new Date(Date.now() + 70 * 864e5).toISOString().slice(0, 10));
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly");
   await p.fill("#s-weekly", "12"); await p.fill("#s-longest", "5");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft", {timeout: 5000});
+  await runTo(p, "body"); await p.waitForSelector("#s-ft", {timeout: 5000});   // Dec 10: one running question per screen
   const lbl = await p.evaluate(() => [document.querySelector('label[for="s-ft"]').textContent, document.querySelector('label[for="s-age"]').textContent]);
   t(lbl.every(x => /optional/.test(x)), "10K plan: Height and Age are marked optional (" + lbl.join(" / ") + ")");
   await p.fill("#s-w", "160"); await p.fill("#s-ft", "5");
@@ -46,8 +47,8 @@ try {
   t(/leave height and age both empty/.test(await err(p)) && !!(await p.$("#s-ft")), "height without age: a clear message, still on the body step (" + await err(p) + ")");
   t(await p.inputValue("#s-w") === "160", "the weight they typed is still there after the message");
   await p.fill("#s-ft", "");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000});
-  t(true, "weight alone moves on to the week step");
+  await p.click('[data-act="next"]'); await p.waitForSelector('section.rsetup[data-rs="preview"]', {timeout: 5000});
+  t(true, "weight alone moves on to the plan preview");
   await p.click('[data-act="next"]'); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1500);
   t(!!state.saved && state.saved.weight === 160 && state.saved.heightIn == null && state.saved.age == null, "the plan builds and saves weight with no height or age (" + JSON.stringify(state.saved && {w: state.saved.weight, h: state.saved.heightIn, a: state.saved.age}) + ")");
   await p.locator('[data-tab="more"]:visible').first().click();   /* Dec 8: More is in the header (#322) */ await p.click('.scard:has-text("Food log and calorie targets")'); await p.waitForTimeout(400);

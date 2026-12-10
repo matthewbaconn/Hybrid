@@ -125,6 +125,15 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     // Dec 7: the one true workout count, live (same function the app's daily row and Vesper's ceo_state use)
     safe(() => trainedCounts(env, REAL), null)]);
 
+  // Dec 10: Garmin, both directions kept apart. garmin_links.last_push and events kind garmin_push are Garmin's INBOUND
+  // health pushes (dailies, sleeps): they never showed that our OUTBOUND workout send ran. Outbound = garmin_workouts rows
+  // and events kind garmin_workout ("nothing planned" = an ok run with no session in the next 7 days). Counts only.
+  const [gl, gs] = await Promise.all([
+    safe(() => DB.prepare("SELECT COUNT(*) AS links, SUM(last_push > ?) AS data_in_24h, " +
+      "SUM(EXISTS(SELECT 1 FROM garmin_workouts w WHERE w.user_id = g.user_id AND w.date >= ? AND w.schedule_id IS NOT NULL)) AS on_watch, " +
+      "SUM(NOT EXISTS(SELECT 1 FROM garmin_workouts w WHERE w.user_id = g.user_id)) AS never_sent FROM garmin_links g").bind(c1, day(nowMs - 864e5)).first(), null),
+    safe(() => DB.prepare("SELECT SUM(ok = 1 AND detail NOT LIKE '%nothing planned%') AS sent_ok, SUM(ok = 1 AND detail LIKE '%nothing planned%') AS nothing_planned, " +
+      "SUM(ok = 0) AS failed FROM events WHERE kind = 'garmin_workout' AND ts > ?").bind(c1).first(), null)]);
   const n = v => +v || 0, f = funnel || {};
   const v7 = visits.filter(r => r.day >= day(nowMs - 6 * 864e5));
   const claimed = left == null ? null : d.FOUNDING_MAX - left;
@@ -133,6 +142,8 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     founding: {max: d.FOUNDING_MAX, claimed, left, ends: d.FOUNDING_END},
     members: {total: members, ...f},
     activation: {signed_up: n(f.signed_up), first_workout: n(f.trained), with_plan: n(f.plan),
+                 // Dec 9: the one "started" count (api/trained.mjs startedEver), the same funnelCounts number funnel_daily.started and ceo_state carry
+                 started: n(f.started),
                  rate: f.signed_up ? Math.round(1000 * n(f.trained) / f.signed_up) / 10 : null,
                  within_72h: {eligible: n(f.act72_eligible), trained: n(f.act72)}},
     training: tc ? {trained_ever: n(tc.trained_ever), trained_7d: n(tc.trained_7d), workouts_7d: n(tc.workouts_7d), synced_7d: tc.synced_7d || {}} : null,
@@ -148,6 +159,8 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     amb_apps_new: amb ? n(amb.n_new) : 0, amb_apps_7d: amb ? n(amb.d7) : 0,
     guest_steps_7d: Object.fromEntries(guest.map(r => [r.step, n(r.n)])),
     history: hist.slice().reverse().map(r => [r.day, n(r.signed_up), n(r.plan), n(r.trained), n(r.stuck)]),
+    garmin: gl ? {links: n(gl.links), data_in_24h: n(gl.data_in_24h),
+                  workouts_out: {on_watch: n(gl.on_watch), never_sent: n(gl.never_sent), runs_24h: n(gs && gs.sent_ok), nothing_planned_24h: n(gs && gs.nothing_planned), failed_24h: n(gs && gs.failed)}} : null,
     server: {cron_last_ok: cron, events_24h: events.map(r => ({kind: r.kind, ok: r.ok_24h, failed: n(r.failed_24h)}))},
     vesper: {relay_last_seen: tel ? tel.at : null, office_at: state ? state.at : null, tel: sealed(tel), state: sealed(state)},
     github: gh,

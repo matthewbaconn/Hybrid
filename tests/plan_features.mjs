@@ -4,6 +4,8 @@ import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
 import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must parse (a broken // line once stalled #388)
 import zonesBad from "./pace_zones.mjs";   // Dec 8: your own training paces
+import prBad from "./pr_body_check.mjs";   // Dec 10: the PR format checker
+import v3Bad from "./plan_v3.mjs";   // Dec 10: plan engine v3 (ramp, cutbacks, taper, short days, paces, re-planning)
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const today = "2026-11-14";
@@ -445,4 +447,12 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./sport_drills.mjs", import.meta.url).pathname], {encoding: "utf8"});
   t(r.status === 0, "sport drills: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
-bad += unitsBad + syntaxBad + zonesBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
+// Dec 10: every kind of session reaches the watch (strength, walks and HYROX days were left off), except a multisport race day
+for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
+  const gp = HP.buildPlan({goal: g, raceDate: "2027-03-07", days: [0, 1, 3, 4, 6], longDay: 6, hours: 6, lifts: 2, weekly: 25, longest: 10, weight: 170}, "2026-11-02"), miss = new Set();
+  gp.weeks.flatMap(w => w.days).forEach(d => d.sessions.forEach(s => { if (s.type !== "race" && !HP.garminWorkout(gp, s, {}, false, d.date)) miss.add(s.type); }));
+  t(!miss.size, g + ": every non-race session type has a watch workout" + (miss.size ? " (missing " + [...miss] + ")" : ""));
+}
+const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
+t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].description === "Back squat 4 × 5", "a strength day goes to the watch as one step per exercise");
+bad += unitsBad + syntaxBad + zonesBad + prBad + v3Bad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);

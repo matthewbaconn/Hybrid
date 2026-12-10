@@ -1,6 +1,9 @@
 // Post-plan onboarding, in the app (Dec 7, 2026, Matthew: "All 4 sign-ups this week built a plan and none logged a workout").
 // Mocks the API in the browser (no live data), on an iPhone-sized screen. Checks:
-//   - a new member with a plan and no workout gets the flow: 3 progress dots, Connect your gear (Garmin, Strava, Apple Health,
+//   - a new member with a plan and no workout gets the flow: 4 progress dots, Log your first meal first (Dec 9): today's
+//     calorie and protein target, Log your first meal opens the Food tab's add sheet and its photo picker; a photo read and
+//     saved brings the flow back showing the meal (meal log, meal saved counted); closing the sheet comes back to the meal
+//     screen; Skip for now goes on to Connect your gear (Garmin, Strava, Apple Health,
 //     Oura, WHOOP; Wahoo, Polar, Suunto coming soon), Skip for now goes to When do you start
 //   - When do you start: Today, Tomorrow and Jan 1 (Next Monday once Jan 1 has passed), today picked; Tomorrow shifts the plan
 //     (PUT /api/profile with startOn) and screen 3 offers Add to calendar; Back, then Today, shifts it back and offers Start
@@ -12,7 +15,7 @@
 //   - the first workout checked off on Today shows Day 1 done
 //   - every step posts onboarding_step codes; nothing shows to automated browsers without the test flag (other tests unchanged)
 //   - every screen fits a 390x844 phone: the main button is on screen, nothing scrolls sideways; no page errors
-// Run: node tests/onboarding.mjs  (serves this folder itself). SHOTS=<dir> saves phone screenshots.
+// Run: node tests/onboarding.mjs  (serves this folder itself). SHOTS=<dir> saves phone screenshots; THEME=light takes them in the light look.
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -33,16 +36,18 @@ const me = (profile, extra) => ({user: user(today), profile, activities: [], don
   push: {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U", devices: 0}, ...extra});
 const b = await chromium.launch();
 async function open(j, {flag = true, src = null, url = "/"} = {}){
-  const ctx = await b.newContext({viewport: {width: 390, height: 844}, hasTouch: true}), p = await ctx.newPage(), calls = [];
+  const ctx = await b.newContext({viewport: {width: 390, height: 844}, hasTouch: true, deviceScaleFactor: process.env.SHOTS ? 2 : 1}), p = await ctx.newPage(), calls = [];
   p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
-  await ctx.addInitScript(([flag, src]) => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now()));
-    if (flag) localStorage.setItem("hy-onb-test", "1"); if (src) localStorage.setItem("hp-src", src); } catch(e){} }, [flag, src]);
+  await ctx.addInitScript(([flag, src, theme]) => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now()));
+    if (flag) localStorage.setItem("hy-onb-test", "1"); if (src) localStorage.setItem("hp-src", src); if (theme) localStorage.setItem("hy-theme", theme); } catch(e){} }, [flag, src, process.env.THEME || ""]);
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   let onb = (j.settings && j.settings.onb) || {};
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const q = r.request(), u = new URL(q.url()).pathname; let body = null; try { body = q.postDataJSON(); } catch(e){}
     calls.push({m: q.method(), u, body});
-    if (u === "/api/onboarding"){ const s = body.step; if (["gear", "start", "first"].includes(s)) onb = {...onb, s}; if (!onb.v) onb.v = body.via || "auto";
+    if (u === "/api/onboarding"){ const s = body.step; if (["meal", "gear", "start", "first"].includes(s)) onb = {...onb, s}; if (!onb.v) onb.v = body.via || "auto";
       if ((s === "first" && body.act !== "seen") || (s === "flow" && body.act === "close")) onb.done = today; return r.fulfill({json: {onb}}); }
+    if (u === "/api/food/analyze") return r.fulfill({json: {items: [{name: "Chicken rice bowl", cal: 640, protein: 42, carbs: 70, fat: 18}], note: ""}});
+    if (u === "/api/food" && q.method() === "POST") return r.fulfill({json: {items: body.items.map((x, k) => ({...x, id: "f" + k, date: body.date, meal: body.meal}))}});
     return r.fulfill({json: u === "/api/me" ? j : u === "/api/founding" ? {left: 80, max: 100, members: 20} : {}}); });
   await p.goto("http://localhost:" + PORT + url);
   await p.waitForSelector("#tabbar", {timeout: 15000});
@@ -64,8 +69,15 @@ try {
   // 1. a new member, run today: the whole flow
   { const {p, ctx, calls} = await open(me(runToday));
     t(!!(await p.$("#onb[role=dialog][aria-modal=true]")), "a new member with a plan and no workout gets the flow (a dialog)");
-    t((await p.$$("#onb .onb-dots i")).length === 3 && !!(await p.$("#onb .onb-dots i:first-child.now")), "three progress dots, the first one current");
-    t(await head(p) === "Connect your gear", "screen 1: Connect your gear");
+    t((await p.$$("#onb .onb-dots i")).length === 4 && !!(await p.$("#onb .onb-dots i:first-child.now")), "four progress dots, the first one current");
+    t(await head(p) === "Log your first meal", "screen 1: Log your first meal");
+    t(/Log your first meal/.test(await txt(p, "#onb .onb-p:not(.gone) .onb-cta")) && !!(await p.$('#onb .onb-p:not(.gone) .onb-cta[data-act="onbmeal"]')), "the main button is Log your first meal");
+    t((await txt(p, "#onb .onb-p:not(.gone) .onb-skip")).trim() === "Skip for now", "Skip for now under it");
+    t(/Today's fuel/.test(await txt(p, "#onb .onb-card .when")) && /cal/.test(await txt(p, "#onb .onb-card .st")) && /protein/.test(await txt(p, "#onb .onb-card .st")), "today's calorie and protein target from the plan (" + (await txt(p, "#onb .onb-card .st")).replace(/\s+/g, " ") + ")");
+    t(!(await p.$eval("#onb .onb-p:not(.gone)", e => e.innerHTML)).match(/#[0-9a-f]{3,6}\b|rgb\(/i), "the meal screen sets no colours of its own (the flow's red and greys only)");
+    await fits(p, "meal screen"); await shot(p, "0-meal");
+    await tap(p, '[data-act="onbmealskip"]');
+    t(await head(p) === "Connect your gear" && !!(await p.$("#onb .onb-dots i:nth-child(2).now")), "Skip for now goes to Connect your gear, second dot current");
     const rows = await p.$$eval("#onb .onb-p:not(.gone) .onb-row b", e => e.map(x => x.textContent));
     t(JSON.stringify(rows) === JSON.stringify(["Garmin Connect", "Strava", "Apple Health", "Oura", "WHOOP"]), "Workouts: Garmin, Strava, Apple Health; Recovery: Oura, WHOOP (" + rows.join(", ") + ")");
     t(/COROS and Zwift/.test(await txt(p, "#onb .onb-p:not(.gone)")), "Strava says it covers COROS and Zwift");
@@ -82,7 +94,7 @@ try {
     t(clip.squashed === 0 && clip.reach && clip.foot, "screen 1 on a 664px-tall screen: no list is squashed, the last row (WHOOP) scrolls fully into view above the button, and the button stays on screen (" + JSON.stringify(clip) + ")");
     await p.evaluate(() => { document.querySelector("#onb .onb-p:not(.gone)").scrollTop = 0; }); await p.setViewportSize({width: 390, height: 844}); await p.waitForTimeout(300);
     await tap(p, '[data-act="onbskip"]');
-    t(await head(p) === "When do you start?" && !!(await p.$("#onb .onb-dots i:nth-child(2).now")), "Skip for now goes to screen 2, second dot current");
+    t(await head(p) === "When do you start?" && !!(await p.$("#onb .onb-dots i:nth-child(3).now")), "Skip for now goes to When do you start, third dot current");
     const opts = await p.$$eval("#onb .onb-p:not(.gone) .onb-opt b", e => e.map(x => x.textContent));
     t(opts[0] === "Today" && opts[1] === "Tomorrow" && (opts[2] === "Jan 1" || opts[2] === "Next Monday") && opts.length === 3, "Today, Tomorrow and Jan 1 (" + opts.join(", ") + ")");
     t(await p.$eval('#onb .onb-opt[data-v="today"]', e => e.getAttribute("aria-pressed")) === "true", "today is picked to start with");
@@ -105,12 +117,41 @@ try {
     await tap(p, '[data-act="onbgo"]');
     t(!(await p.$("#onb")) && !!(await p.$("#player")), "Start closes the flow and opens the phone coach");
     const ev = steps(calls);
-    t(["gear seen", "gear skip", "start seen", "start tomorrow", "first seen", "start today", "first start"].every(x => ev.includes(x)), "onboarding_step events: " + ev.join(", "));
+    t(["meal seen", "meal skip", "gear seen", "gear skip", "start seen", "start tomorrow", "first seen", "start today", "first start"].every(x => ev.includes(x)), "onboarding_step events: " + ev.join(", "));
     t(ev.filter(x => x === "first seen").length === 1, "a screen seen twice is counted once");
+    await ctx.close(); }
+  // 1b. Log your first meal: the Food photo flow, then back to the flow with the meal shown
+  { const {p, ctx, calls} = await open(me(runToday));
+    const [fc] = await Promise.all([p.waitForEvent("filechooser", {timeout: 5000}).catch(() => null), p.click('#onb .onb-p:not(.gone) [data-act="onbmeal"]')]);
+    await p.waitForTimeout(400);
+    t(!!fc, "Log your first meal opens the photo picker (snap or choose a photo)");
+    t(!!(await p.$("#onb[hidden]")) && !!(await p.$(".sheet.fadd")) && !!(await p.$('#tabbar [data-tab="food"][aria-current], #tabbar [data-tab="food"].on, #tabbar [data-tab="food"][aria-selected="true"]')) , "the flow steps aside for the Food tab's own Add food sheet");
+    if (fc) await fc.setFiles(path.join(root, "icon-192.png"));
+    await p.waitForSelector(".sheet.fadd .thumb img", {timeout: 5000}).catch(() => {});
+    t(!!(await p.$(".sheet.fadd .thumb img")) && !!(await p.$('.sheet.fadd [data-act="fadd"]')), "the photo shows in the sheet with Add food (and a box to add words)");
+    await shot(p, "0b-meal-photo");
+    await p.click('.sheet.fadd [data-act="fadd"]');
+    await p.waitForSelector("#onb:not([hidden]) .onb-p:not(.gone) .onb-card", {timeout: 8000}).catch(() => {}); await p.waitForTimeout(500);
+    t(calls.some(c => c.u === "/api/food/analyze" && c.body.image) && calls.some(c => c.m === "POST" && c.u === "/api/food" && c.body.items[0].name === "Chicken rice bowl"), "the photo is read and the meal saved through the existing food endpoints");
+    t(await head(p) === "First meal logged." && /Chicken rice bowl/.test(await txt(p, "#onb .onb-card")) && /640/.test(await txt(p, "#onb .onb-card .st")), "the flow comes back: First meal logged, with the meal and its calories (" + (await txt(p, "#onb .onb-card")).replace(/\s+/g, " ").slice(0, 120) + ")");
+    t(!(await p.$(".sheet.fadd")) && !(await p.$("#onbpill")), "the sheet is closed, nothing left over");
+    await fits(p, "meal logged"); await shot(p, "0c-meal-logged");
+    await tap(p, '[data-act="onbmealnext"]');
+    t(await head(p) === "Connect your gear", "Continue goes on to Connect your gear");
+    t(["meal seen", "meal log", "meal saved", "meal next"].every(x => steps(calls).includes(x)), "meal seen, log, saved and next are counted: " + steps(calls).join(", "));
+    t(!calls.some(c => /push|mail|notify/.test(c.u)), "no push, email or nudge is sent");
+    await ctx.close(); }
+  // 1c. the Food sheet closed without a meal: back to the meal screen
+  { const {p, ctx, calls} = await open(me(runToday));
+    await Promise.all([p.waitForEvent("filechooser", {timeout: 5000}).catch(() => null), p.click('#onb .onb-p:not(.gone) [data-act="onbmeal"]')]);
+    await p.waitForTimeout(400);
+    await p.click('.sheet.fadd [data-act="close"]'); await p.waitForTimeout(500);
+    t(!(await p.$("#onb[hidden]")) && await head(p) === "Log your first meal" && !(await p.$(".sheet.fadd")), "closing the sheet brings back the meal screen, Skip for now still there");
+    t(!steps(calls).includes("meal saved"), "nothing counted as saved");
     await ctx.close(); }
   // 2. lift day: Mark done, then Day 1 done
   { const {p, ctx, calls} = await open(me(liftToday));
-    await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]');
+    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]');
     t((await txt(p, "#onb .onb-p:not(.gone) .onb-cta")).trim() === "Mark done", "a lift today: one button, Mark done");
     await tap(p, '[data-act="onbgo"]');
     t(calls.some(c => c.m === "PUT" && c.u === "/api/done" && c.body.done === true && c.body.key === today + "-0"), "Mark done checks today's session off");
@@ -122,7 +163,7 @@ try {
     await ctx.close(); }
   // 3. rest day today: the first workout moves up
   { const {p, ctx, calls} = await open(me(restToday));
-    await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]');
+    await tap(p, '[data-act="onbmealskip"]'); await tap(p, '[data-act="onbskip"]'); await tap(p, '.onb-opt[data-v="today"]');
     t(/^Today, moved up from /.test(await txt(p, "#onb .onb-card .when")), "rest day today: screen 3 offers the next workout today (" + (await txt(p, "#onb .onb-card .when")) + ")");
     t(!!(await p.$(".onb-wk .d1")), "the week preview marks today as Day 1");
     await tap(p, '[data-act="onbgo"]');
@@ -143,7 +184,8 @@ try {
     await p.click('[data-act="menu"][aria-label="Settings"]'); await p.waitForTimeout(600);
     t(/Setup guide/.test(await txt(p, ".scards")), "Settings has Setup guide");
     await p.click('[data-act="onbopen"]'); await p.waitForTimeout(500);
-    t(await head(p) === "Connect your gear" && steps(calls).includes("flow open"), "Setup guide opens it on screen 1 (counted as opened from Settings)");
+    t(await head(p) === "Log your first meal" && steps(calls).includes("flow open"), "Setup guide opens it on screen 1, the first meal (counted as opened from Settings)");
+    await tap(p, '[data-act="onbmealskip"]');
     t(calls.filter(c => c.u === "/api/onboarding").every(c => c.body.via === "settings"), "its steps are tagged settings");
     await tap(p, '[data-act="onbskip"]');
     t(/under way/.test(await head(p)), "a member who has trained can't restart their plan here: Your plan is under way");
@@ -152,7 +194,7 @@ try {
     await ctx.close(); }
   // 7. ?src=meta_day1 sign-ups land on screen 3
   { const {p, ctx, calls} = await open(me(runToday), {src: "meta_day1"});
-    t(/^Ready, /.test(await head(p)) && !!(await p.$("#onb .onb-dots i:nth-child(3).now")), "meta_day1: opens straight on screen 3");
+    t(/^Ready, /.test(await head(p)) && !!(await p.$("#onb .onb-dots i:nth-child(4).now")), "meta_day1: opens straight on the first-workout screen (unchanged)");
     t(calls.filter(c => c.u === "/api/onboarding").every(c => c.body.via === "meta_day1"), "its steps are tagged meta_day1");
     await shot(p, "5-meta-day1");
     await ctx.close(); }
