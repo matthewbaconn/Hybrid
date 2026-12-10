@@ -185,6 +185,22 @@ await check("Move a day (calendar picker, preview, saved, put back)", async () =
   if (await label(from) !== before) throw new Error("put back didn't restore");
   await tab("today"); return from + " → " + to + " · " + pv.replace(/\n/g, " ").slice(0, 90);
 });
+await check("Skip a run (Skip next to Move on a run card, stays as skipped, put back)", async () => {
+  await tab("plan"); await page.waitForSelector(".day-h");
+  const d = await page.evaluate(() => { const c = [...document.querySelectorAll(".card.day")].find(x => /\bt-(easy|long|workout)\b/.test(x.className) && x.querySelector(".mvb") && x.querySelector(".skb")); return c ? c.id.slice(2) : null; });
+  if (!d) return "skipped: no future run day with Move and Skip on this plan";
+  for (const th of ["dark", "light", "dark"]){   // load each theme the way the app does (stored choice + reload), not by flipping the attribute
+    await page.evaluate(t => localStorage.setItem("hy-theme", t), th); await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await tab("plan"); await page.waitForSelector("#d-" + d);
+    await page.locator("#d-" + d).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await page.locator("#d-" + d).screenshot({path: SHOTS + "/run-card-move-skip-" + th + ".png"});
+  }
+  await page.locator("#d-" + d + " .skb").click(); await page.waitForTimeout(500);
+  if (!(await page.locator("#d-" + d + " .sess.skipped").count())) throw new Error("the run isn't shown as skipped");
+  if (await page.locator("#d-" + d + " .mvb").count()) throw new Error("a skipped day still offers Move");
+  if ((await page.locator("#d-" + d + " [data-act=unskip]").count()) !== 1) throw new Error("a skipped day should show one Put it back");
+  await page.locator("#d-" + d + " [data-act=unskip]").first().click(); await page.waitForTimeout(500);
+  if (await page.locator("#d-" + d + " .sess.skipped").count()) throw new Error("put back didn't restore the run");
+  return d + " skipped and put back";
+});
 await check("Change a workout (similar option, saved, back to planned)", async () => {
   await tab("plan"); await page.waitForSelector(".day-h");
   const btn = page.locator('[data-act="chgopen"]').first(); if (!(await btn.count())) throw new Error("no Change workout button");
