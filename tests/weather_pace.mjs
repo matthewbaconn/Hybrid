@@ -39,7 +39,11 @@ console.log("mild:", JSON.stringify(mild)); console.log("hot:", JSON.stringify(h
 const secs = txt => { const m = /(\d+):(\d\d)[–-](\d+):(\d\d)/.exec(txt || ""); return m ? [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]] : null; };
 const pm = secs(mild && mild.stats), ph = secs(hot && hot.stats);
 // The Plan tab can draw more than one workout card (other days sit first on some weekdays). Today's card is the first one whose mild pace equals the Today card's pace.
-const blocks = x => ((x && x.steps) || "").split(" || "), bi = pm ? blocks(mild).findIndex(x => { const r = secs(x); return r && r[0] === pm[0] && r[1] === pm[1]; }) : -1;
+// Other days' cards can carry the same mild pace as today's, so match on both sides: the card whose mild pace equals the
+// mild Today card AND whose hot pace equals the hot Today card (Dec 10: picking the first mild match alone failed on some weekdays).
+const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+const blocks = x => ((x && x.steps) || "").split(" || "), mi = pm ? blocks(mild).map((x, i) => same(secs(x), pm) ? i : -1).filter(i => i >= 0) : [];
+let bi = mi.find(i => same(secs(blocks(hot)[i]), ph)); if (bi === undefined) bi = mi.length ? mi[0] : -1;
 const sm = bi >= 0 ? secs(blocks(mild)[bi]) : null, sh = bi >= 0 ? secs(blocks(hot)[bi]) : null;
 t(!!mild && !!hot && !!mild.stats, "today has an outdoor run card");
 t(mild && !/for the heat/.test(mild.note), "a mild morning shows no heat note");
