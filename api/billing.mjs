@@ -7,7 +7,11 @@ const dec = new TextDecoder();
 
 export const APPLE_BUNDLE_ID = "com.milesetapp.app";
 export const APPLE_PRODUCTS = new Set(["mileset_monthly", "mileset_yearly"]);
-export const FREE_FOOD_PHOTOS_PER_DAY = 3;
+export const FREE_FOOD_PHOTOS_PER_DAY = 1;
+export const PAID_FOOD_PHOTOS_PER_DAY = 30;
+export const FREE_COACH_PER_WEEK = 3;
+export const FREE_HISTORY_DAYS = 30;
+export const FREE_MAX_DEVICES = 1;
 export const REFERRAL_FREE_DAYS = 30;
 export const CREATOR_COMMISSION_RATE = 0.30;
 export const CREATOR_COMMISSION_DAYS = 365;
@@ -139,6 +143,25 @@ export function cleanReferralCode(raw){
 export function referralExpiryIso(createdIso){
   const ms = Date.parse(createdIso || "") || Date.now();
   return new Date(ms + REFERRAL_FREE_DAYS * 864e5).toISOString();
+}
+
+export async function connectedDevicesFor(env, userId){
+  const q = async (sql, ...args) => { try { return (await env.DB.prepare(sql).bind(...args).all()).results || []; } catch(e){ return []; } };
+  const [g, s, d, ik, hk] = await Promise.all([
+    q("SELECT connected AS at FROM garmin_links WHERE user_id = ?", userId),
+    q("SELECT COALESCE(last_sync, '9999') AS at FROM strava_links WHERE user_id = ?", userId),
+    q("SELECT provider, connected AS at FROM device_links WHERE user_id = ?", userId),
+    q("SELECT created AS at FROM import_keys WHERE user_id = ?", userId),
+    q("SELECT MIN(updated) AS at FROM health_daily WHERE user_id = ? AND source = 'apple'", userId)
+  ]);
+  const list = [];
+  if (g[0]) list.push({id: "garmin", at: g[0].at || "9999"});
+  if (s[0]) list.push({id: "strava", at: s[0].at || "9999"});
+  for (const r of d) if (r && r.provider) list.push({id: r.provider, at: r.at || "9999"});
+  const appleAt = [ik[0] && ik[0].at, hk[0] && hk[0].at].filter(Boolean).sort()[0];
+  if (ik[0] || (hk[0] && hk[0].at)) list.push({id: "apple", at: appleAt || "9999"});
+  list.sort((a, b) => (a.at || "9999").localeCompare(b.at || "9999") || a.id.localeCompare(b.id));
+  return {list, primary: list[0] ? list[0].id : null};
 }
 
 export function entitlementOf(env, user, foundingNo = null){

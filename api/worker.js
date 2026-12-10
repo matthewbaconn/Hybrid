@@ -15,7 +15,8 @@ import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsT
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
 import {
-  APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, paywallOn, verifyAppleJws,
+  APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
+  FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
   cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
@@ -260,6 +261,32 @@ const REWARD_NEED = 2;   // referral reward: training partners who joined throug
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
 
 /* ---------- AI food reading ---------- */
+async function userEntitlement(env, user){
+  const fno = paywallOn(env) ? await foundingNo(env, user.id) : null;
+  return entitlementOf(env, user, fno);
+}
+async function requireDeviceSlot(env, user, devId){
+  if (!paywallOn(env)) return;
+  const ent = await userEntitlement(env, user);
+  if (ent.active) return;
+  const devs = await connectedDevicesFor(env, user.id);
+  if (devs.list.length >= FREE_MAX_DEVICES && !devs.list.some(d => d.id === devId)){
+    throw new HttpError(402, "Free accounts include 1 active device connection. Upgrade to Mileset to connect all your watches and apps.", {code: "PAYWALL", feature: "devices"});
+  }
+}
+async function isDevicePaused(env, user, devId){
+  if (!paywallOn(env)) return false;
+  const ent = await userEntitlement(env, user);
+  if (ent.active) return false;
+  const devs = await connectedDevicesFor(env, user.id);
+  return devs.list.length > FREE_MAX_DEVICES && devs.primary !== devId && devs.list.some(d => d.id === devId);
+}
+async function requireDeviceActive(env, user, devId){
+  if (await isDevicePaused(env, user, devId)){
+    throw new HttpError(402, "This connection is paused on the Free plan. Upgrade to Mileset to sync all your devices.", {code: "PAYWALL", feature: "devices"});
+  }
+}
+
 async function analyze(env, user, b){
   const text = typeof b.text === "string" ? b.text.slice(0, 500) : "";
   const image = typeof b.image === "string" ? b.image : "";
@@ -278,7 +305,7 @@ async function analyze(env, user, b){
       "INSERT INTO food_photo_usage (user_id, date, count) VALUES (?, ?, 1) " +
       "ON CONFLICT (user_id, date) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count"
     ).bind(user.id, localDay, FREE_FOOD_PHOTOS_PER_DAY).first().catch(() => null);
-    if (!pr) throw new HttpError(402, "You've used all " + FREE_FOOD_PHOTOS_PER_DAY + " free meal photo estimates today. Upgrade to Mileset Pro for unlimited photo estimates, or enter meals manually.", {code: "PAYWALL", feature: "food_photo"});
+    if (!pr) throw new HttpError(402, "You've used today's " + FREE_FOOD_PHOTOS_PER_DAY + " free meal photo estimate. Upgrade to Mileset for up to " + PAID_FOOD_PHOTOS_PER_DAY + " photo reads a day, or enter meals manually.", {code: "PAYWALL", feature: "food_photo"});
     tookPhotoQuota = true;
   }
   const refundPhoto = () => tookPhotoQuota ? env.DB.prepare("UPDATE food_photo_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND date = ?").bind(user.id, localDay).run().catch(() => {}) : Promise.resolve();
@@ -650,6 +677,10 @@ const STRAVA_PAGES = 5;   // up to 500 activities a sync (Dec 6)
 async function stravaSync(env, user, ctx, only){
   const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
   if (!link) throw new HttpError(400, "Strava isn't connected.");
+  if (await isDevicePaused(env, user, "strava")){
+    if (only) return {paused: true, added: 0};
+    throw new HttpError(402, "Strava is paused on the Free plan. Upgrade to Mileset to sync multiple devices.", {code: "PAYWALL", feature: "devices"});
+  }
   const tok = await stravaToken(env, link), base = env.STRAVA_BASE || STRAVA;
   // first sync, or older runs still missing their route map: look back 60 days, otherwise 7 days before the last sync
   // (Dec 8: was 3; a watch that uploads late, like Apple Health through the Strava app, can land days after the workout)
@@ -1080,6 +1111,10 @@ async function deviceToken(env, link){
 async function deviceSync(env, userId, provider, ctx, days){
   const link = await env.DB.prepare("SELECT * FROM device_links WHERE user_id = ? AND provider = ?").bind(userId, provider).first();
   if (!link) return null;
+  if (paywallOn(env)){
+    const u = await env.DB.prepare("SELECT id, email, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(userId).first();
+    if (u && await isDevicePaused(env, u, provider)) return {paused: true, acts: 0, days: 0};
+  }
   const d = DEVICES[provider], tz = (await settingsOf(env, userId)).tz, L = localNow(tz), from = HP.addDays(L.date, -(days || 3)), t = now();
   await env.DB.prepare("UPDATE device_links SET last_try = ? WHERE user_id = ? AND provider = ?").bind(t, userId, provider).run();
   const tok = await deviceToken(env, link);
@@ -1268,6 +1303,14 @@ async function garminBackfill(env, userId, tok){
 async function garminWorkouts(env, userId, opts){
   const link = await env.DB.prepare("SELECT * FROM garmin_links WHERE user_id = ?").bind(userId).first();
   if (!link) return {ok: false, why: "not_connected"};
+  if (paywallOn(env)){
+    const u = await env.DB.prepare("SELECT id, email, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(userId).first();
+    const ent = u ? await userEntitlement(env, u) : {active: false};
+    if (!ent.active){
+      if (opts && opts.recheck) throw new HttpError(402, "Sending workouts to your Garmin watch requires Mileset.", {code: "PAYWALL", feature: "watch_workouts"});
+      return {ok: false, why: "paywall"};
+    }
+  }
   const st = await settingsOf(env, userId), L = localNow(st.tz), today = L.date;
   const U = await loadUser(env, userId, today); if (!U || !U.plan) return {ok: false, why: "no_plan"};
   U.plan.hrZones = HP.zonesFrom(st, U.plan.profile && U.plan.profile.age);   // runs by heart rate get bpm targets on the watch
@@ -2623,6 +2666,10 @@ async function route(req, env, path, ctx){
     const kh = key.length > 20 ? await sha256(key) : null;
     let row = kh ? await env.DB.prepare("SELECT user_id, 'apple' AS kind FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
     if (!row) throw new HttpError(401, "That link isn't valid anymore. Make a new one in Mileset settings.");
+    if (paywallOn(env) && row.kind === "apple"){
+      const u = await env.DB.prepare("SELECT id, email, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(row.user_id).first();
+      if (u && await isDevicePaused(env, u, "apple")) throw new HttpError(402, "Apple Health sync is paused on the Free plan. Upgrade to Mileset to sync multiple devices.", {code: "PAYWALL", feature: "devices"});
+    }
     const src = row.kind === "garmin" ? "garmin" : "apple";
     const get = k => { const v = q.get(k) ?? b[k]; return v == null ? "" : String(v).slice(0, 4000).trim(); };   // Dec 7: a field is a few lines of numbers, never more
     const nums = raw => raw.split(/[\n;|]+/).map(t => t.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(",", ".")).map(t => { const m = t.match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; }).filter(x => !isNaN(x));
@@ -3030,13 +3077,16 @@ async function route(req, env, path, ctx){
     return {ok: true};
   }
   if (M === "GET" && path === "/api/me"){
-    const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
+    const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
+    const histDays = limited ? FREE_HISTORY_DAYS : 60, actDays = limited ? FREE_HISTORY_DAYS : 120;
+    const since = new Date(Date.now() - histDays * 864e5).toISOString().slice(0, 10);
     const [p, d, f] = await env.DB.batch([
       env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT key FROM done WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since)
     ]);
-    const since120 = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+    const since120 = new Date(Date.now() - actDays * 864e5).toISOString().slice(0, 10);
     const [c, w, a, s] = await env.DB.batch([
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
@@ -3056,26 +3106,45 @@ async function route(req, env, path, ctx){
     ]);
     const prof = p.results[0] ? JSON.parse(p.results[0].data) : null;
     const sWait = await stravaWait(env, user.id).catch(() => null), sFull = !s.results[0] && !sWait ? await stravaLinked(env).then(n => n >= stravaCap(env)).catch(() => false) : false;
-    const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
     const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
-    const ent = entitlementOf(env, user, founding);
-    const localDay = localNow(meSet.tz).date;
+    const localDay = localNow(meSet.tz).date, weekStart = HP.mondayOf(localDay);
     const fpRow = await env.DB.prepare("SELECT count FROM food_photo_usage WHERE user_id = ? AND date = ?").bind(user.id, localDay).first().catch(() => null);
     const photoUsed = fpRow ? fpRow.count : 0;
+    const coachRow = await env.DB.prepare("SELECT count FROM coach_weekly_usage WHERE user_id = ? AND week_start = ?").bind(user.id, weekStart).first().catch(() => null);
+    const coachUsed = coachRow ? coachRow.count : 0;
+    const devs = await connectedDevicesFor(env, user.id);
+    const pausedSet = new Set(limited && devs.list.length > FREE_MAX_DEVICES ? devs.list.filter(x => x.id !== devs.primary).map(x => x.id) : []);
     const hkLast = await env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null);
+    const devItems = deviceList(env, dl.results, owner).map(d => d.connected ? {...d, paused: pausedSet.has(d.id)} : d);
+    const photoMax = limited ? FREE_FOOD_PHOTOS_PER_DAY : PAID_FOOD_PHOTOS_PER_DAY;
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
-      strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
+      strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], paused: !!s.results[0] && pausedSet.has("strava"), name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
-      garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
+      garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], paused: !!gl.results[0] && pausedSet.has("garmin"), last_push: gl.results[0] ? gl.results[0].last_push : null,
         workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : gl.results[0].wk || null)) : null},   // unread permissions but workouts on the calendar: it works
-      devices: deviceList(env, dl.results, owner),
+      devices: devItems,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
       owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding,
-      entitlement: ent, food_photos: {used: photoUsed, limit: FREE_FOOD_PHOTOS_PER_DAY, remaining: ent.active ? null : Math.max(0, FREE_FOOD_PHOTOS_PER_DAY - photoUsed), unlimited: ent.active, day: localDay},
-      healthkit: {last_sync: (hkLast && hkLast.t) || (ik.results[0] && ik.results[0].last_used) || null},
-      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
+      entitlement: ent,
+      food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
+      limits: {
+        limited,
+        paywall_enabled: paywallOn(env),
+        auto_adjust: !limited,
+        dynamic_fuel: !limited,
+        watch_workouts: !limited,
+        meal_prep: !limited,
+        race_search: !limited,
+        max_devices: limited ? FREE_MAX_DEVICES : null,
+        primary_device: devs.primary,
+        paused_devices: [...pausedSet],
+        history_days: limited ? FREE_HISTORY_DAYS : null,
+        coach_week: {used: coachUsed, limit: FREE_COACH_PER_WEEK, remaining: limited ? Math.max(0, FREE_COACH_PER_WEEK - coachUsed) : null, unlimited: !limited, week_start: weekStart}
+      },
+      healthkit: {last_sync: (hkLast && hkLast.t) || (ik.results[0] && ik.results[0].last_used) || null, paused: !!(hkLast && hkLast.t && pausedSet.has("apple"))},
+      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, paused: pausedSet.has("apple"), last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
     const b = await body(req), name = cleanText(b.name, 30);
@@ -3230,6 +3299,8 @@ async function route(req, env, path, ctx){
   }
   /* Native iOS Apple HealthKit sync (Bearer session auth, direct SDK data): de-dupes against Garmin/Strava within 5 min */
   if (M === "POST" && path === "/api/healthkit/sync"){
+    await requireDeviceSlot(env, user, "apple");
+    await requireDeviceActive(env, user, "apple");
     const b = await body(req);
     if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid HealthKit payload.");
     const st = await settingsOf(env, user.id), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
@@ -3290,11 +3361,15 @@ async function route(req, env, path, ctx){
     return {ok: true};
   }
   if (M === "POST" && path === "/api/import-key"){
+    await requireDeviceSlot(env, user, "apple");
+    await requireDeviceActive(env, user, "apple");
     const key = "hl_" + rand(24);
     await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = excluded.key_hash, created = excluded.created, last_used = NULL").bind(user.id, await sha256(key), now()).run();
     return {key};
   }
   if (M === "POST" && path === "/api/apple/setup"){
+    await requireDeviceSlot(env, user, "apple");
+    await requireDeviceActive(env, user, "apple");
     // a one-time code for the Shortcut's first run (30 minutes, used once); the app opens the Shortcut with it
     await env.DB.prepare("DELETE FROM apple_setup WHERE user_id = ? OR created < ?").bind(user.id, new Date(Date.now() - APPLE_CODE_MIN * 60e3).toISOString()).run();
     const code = "msc_" + rand(20);
@@ -3517,6 +3592,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/garmin/start"){
     if (!env.GARMIN_CLIENT_ID || !env.GARMIN_CLIENT_SECRET) throw new HttpError(503, "Garmin connection isn't set up yet.");
+    await requireDeviceSlot(env, user, "garmin");
     const st = rand(16), verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), challenge = b64url(await crypto.subtle.digest("SHA-256", enc.encode(verifier)));
     await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, verifier, ret) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), verifier, retFor(req)).run();
     const cb = new URL(req.url).origin + "/api/garmin/callback";
@@ -3530,11 +3606,13 @@ async function route(req, env, path, ctx){
     if (!deviceAvailable(env, id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
     if (devRt[2] === "start"){
       if (!deviceOpen(env, id, (await ownerId(env)) === user.id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
+      await requireDeviceSlot(env, user, id);
       await limit(env, "devstart:" + user.id);
       const st = rand(16);
       await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret, provider) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), retFor(req), id).run();
       return {url: authorizeUrl(env, id, new URL(req.url).origin + "/api/device/" + id + "/callback", st)};
     }
+    await requireDeviceActive(env, user, id);
     await limit(env, "device:" + id + ":" + user.id);
     const r = await deviceSync(env, user.id, id, ctx, 3);
     if (!r) throw new HttpError(400, d.name + " isn't connected.");
@@ -3549,6 +3627,7 @@ async function route(req, env, path, ctx){
       await logEvent(env, "strava_connect", true, "limited");
       return {waitlist: await stravaWait(env, user.id)};
     }
+    await requireDeviceSlot(env, user, "strava");
     const st = rand(16);
     await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret) VALUES (?, ?, ?, ?)").bind(st, user.id, now(), retFor(req)).run();
     const cb = new URL(req.url).origin + "/api/strava/callback";
@@ -3563,6 +3642,10 @@ async function route(req, env, path, ctx){
   }
   /* ---------- race search: Claude + web search, so it covers races worldwide ---------- */
   if (M === "POST" && path === "/api/races/search"){
+    if (paywallOn(env)){
+      const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+      if (!ent.active) throw new HttpError(402, "Race search and taper planning require Mileset.", {code: "PAYWALL", feature: "race_search"});
+    }
     await limit(env, "ai:" + user.id);
     const b = await body(req), q = String(b.q || "").trim().slice(0, 120);
     if (q.length < 3) throw new HttpError(400, "Type a race name, city or sport.");
@@ -3614,22 +3697,39 @@ async function route(req, env, path, ctx){
   /* ---------- meal prep + grocery list (AI) ---------- */
   if (M === "POST" && path === "/api/ask"){
     if (!(await previewOk(env, user, "ask"))) throw new HttpError(404, "Not found.");
-    if (paywallOn(env)){
-      const ent = entitlementOf(env, user, await foundingNo(env, user.id));
-      if (!ent.active) throw new HttpError(402, "Upgrade to Mileset Pro to use the AI coach.", {code: "PAYWALL", feature: "coach"});
-    }
     if (!(await aiState(env, user.id)).on) throw new HttpError(403, AI_OFF_MSG);
     await limit(env, "ai:" + user.id);
     if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "The coach isn't set up yet.");
     const b = await body(req);
-    return await askAnything(env, user, b);
-  }
-  if (M === "POST" && path === "/api/mealplan"){
+    let tookCoach = false, coachWeek = "";
     if (paywallOn(env)){
       const ent = entitlementOf(env, user, await foundingNo(env, user.id));
-      if (!ent.active) throw new HttpError(402, "Upgrade to Mileset Pro for AI meal prep plans.", {code: "PAYWALL", feature: "mealplan"});
+      if (!ent.active){
+        const q = typeof b.q === "string" ? b.q.trim() : "";
+        if (q.length >= 2){
+          const cst = await settingsOf(env, user.id);
+          coachWeek = HP.mondayOf(localNow(cst.tz).date);
+          const cw = await env.DB.prepare(
+            "INSERT INTO coach_weekly_usage (user_id, week_start, count) VALUES (?, ?, 1) " +
+            "ON CONFLICT (user_id, week_start) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count"
+          ).bind(user.id, coachWeek, FREE_COACH_PER_WEEK).first().catch(() => null);
+          if (!cw) throw new HttpError(402, "You've used all " + FREE_COACH_PER_WEEK + " free coach questions this week. Upgrade to Mileset for unlimited coaching.", {code: "PAYWALL", feature: "coach"});
+          tookCoach = true;
+        }
+      }
     }
+    try { return await askAnything(env, user, b); }
+    catch(e){
+      if (tookCoach) await env.DB.prepare("UPDATE coach_weekly_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND week_start = ?").bind(user.id, coachWeek).run().catch(() => {});
+      throw e;
+    }
+  }
+  if (M === "POST" && path === "/api/mealplan"){
     if (!(await aiState(env, user.id)).on) throw new HttpError(403, AI_OFF_MSG);
+    if (paywallOn(env)){
+      const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+      if (!ent.active) throw new HttpError(402, "Upgrade to Mileset for weekly meal prep plans.", {code: "PAYWALL", feature: "mealplan"});
+    }
     await limit(env, "ai:" + user.id);
     if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Meal prep isn't set up yet.");
     const b = await body(req), cal = Math.round(Number(b.cal)), pro = Math.round(Number(b.protein));
