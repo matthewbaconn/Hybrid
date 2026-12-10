@@ -246,8 +246,8 @@ async function run(name, ctxOpt, phone){
     await page.fill("#cr-code", "kai"); await page.fill("#cr-name", "Kai New"); await page.fill("#cr-photo", "https://cdn.example.test/k.jpg"); await page.click("[data-cr-save]"); await page.waitForFunction(() => /Saved/.test((document.querySelector("#cr-msg") || {}).textContent || ""));
     check(window_cr.length === 1 && window_cr[0].code === "kai" && window_cr[0].name === "Kai New" && window_cr[0].photo_url === "https://cdn.example.test/k.jpg" && window_cr[0].active === true, T("Save sends the creator to the owner-only endpoint"));
     check(/Kai New/.test(await txt("#creators")) && /app\.milesetapp\.com\/c\/kai/.test(await txt("#cr-msg")), T("after Save the list shows the new creator and its link"));
-    await page.evaluate(() => { HQ.S.me = null; localStorage.removeItem("hp-token"); });
-    if (SHOTS) await page.locator("#creators").screenshot({path: `${SHOTS}/${name}-creators.png`}); }
+    if (SHOTS) await page.locator("#creators").screenshot({path: `${SHOTS}/${name}-creators.png`, timeout: 8000}).catch(() => {});   // a picture for review only: HQ redrawing under it is not a failure
+    await page.evaluate(() => { HQ.S.me = null; localStorage.removeItem("hp-token"); }); }
   check(await page.locator("#socials").count() === 1 && await page.locator("#channels").count() === 1, T("Growth & Money has the Social media section and the accounts card"));
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#missing");
   const ms = await txt("#missing");
