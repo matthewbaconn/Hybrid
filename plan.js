@@ -145,7 +145,7 @@ function buildPlan(p, today){
   p = cleanTimes(p);
   // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
   if (p && p.longDay == null && Array.isArray(p.days) && p.days.length) p = {...p, longDay: p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : Math.max(...p.days)};
-  if (isMulti(p.goal)) return applyPaces(applyVenues(applyStart(applySkips(applyPause(applySwaps(applyCustom(frTidy(buildMulti(p, today)))))))));
+  if (isMulti(p.goal)) return applyPaces(applyVenues(applyStart(applySkips(applyPause(applyEvents(applyBusy(applySwaps(applyCustom(frTidy(buildMulti(p, today)))))))))));
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
   P.G = goalSec ? goalSec / RACES[goal].mi : (goal !== "fitness" ? predOf(fit.pred, goal) / RACES[goal].mi : P.T);
@@ -329,7 +329,7 @@ function buildPlan(p, today){
     if (lowStart && i < B && !isLight) prevM = wkMi;   // the next week grows from what this week really planned
     weeks.push({n: i + 1, start: ws, phase, miles: wkMi, days});
   }
-  return applyPaces(applyVenues(applyStart(applySkips(applyPause(applySwaps(applyCustom(frTidy({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today}))))))));
+  return applyPaces(applyVenues(applyStart(applySkips(applyPause(applyEvents(applyBusy(applySwaps(applyCustom(frTidy({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today}))))))))));
 }
 
 
@@ -1451,7 +1451,7 @@ function workoutSecs(P, s, offs){
   if (!known) return null;
   return t + Math.max(0, s.mi - known) * ez;
 }
-function sessionMinutes(plan, s){ if (s.min) return s.min; if (s.type === "lift") return 50; const P = plan.P; const ws = workoutSecs(P, s); if (ws) return Math.round(ws / 60); const avg = s.type === "workout" ? (P.E[0] + (P[s.k] && !Array.isArray(P[s.k]) ? P[s.k] : P.E[0])) / 2 : s.type === "race" ? P.G : (P.E[0] + P.E[1]) / 2; return Math.round((s.mi || 0) * avg / 60); }
+function sessionMinutes(plan, s){ if (s.min) return s.min; if (s.event) return 0; if (s.type === "lift") return 50; const P = plan.P; const ws = workoutSecs(P, s); if (ws) return Math.round(ws / 60); const avg = s.type === "workout" ? (P.E[0] + (P[s.k] && !Array.isArray(P[s.k]) ? P[s.k] : P.E[0])) / 2 : s.type === "race" ? P.G : (P.E[0] + P.E[1]) / 2; return Math.round((s.mi || 0) * avg / 60); }
 function fuelTip(plan, s){
   const m = sessionMinutes(plan, s);
   if (s.type === "walk") return {before: "No special food needed. Water if it's hot.", during: "", after: "", gels: 0, grams: 0, minutes: m};
@@ -1792,6 +1792,7 @@ function sessCat(s){
 function dayBlocks(plan, date, doneArr, today){
   const d = plan && dayOf(plan, date); if (!d || d.pre) return [];
   if (d.paused){ const pz = pauseOn(plan, date); return [{cat: "away", state: "away", why: pz && pz.why || null}]; }
+  if (d.busy && !d.sessions.length) return [{cat: "busy", state: "busy"}];   // a busy day whose sessions all moved: one block (not a rest day)
   const built = (plan.profile && plan.profile.built) || "", dn = doneArr || [];
   return d.sessions.map((s, i) => ({cat: sessCat(s), state: dn[i] ? "done" : s.skipped ? "skipped" : date >= today ? "planned" : date < built ? "none" : "missed", back: s.back ? 1 : 0}));
 }
@@ -1953,6 +1954,114 @@ function applyPause(plan){
     if (changed) weekTotals(w);
   });
   return plan;
+}
+/* ============ busy days and extra races (Dec 10, 2026) ============
+   profile.busy = ["YYYY-MM-DD", ...]: days the member can't train. applyBusy moves that day's sessions to the best open day of
+   the SAME plan week, so the week still adds up; it never looks at today, so the result never shifts as days pass. Time off wins:
+   a busy day inside a pause is left to the pause, and a moved session never lands in one. Picking a target day, in order:
+     1. never a busy, paused, before-Day-1, race or extra-race day, and never a day that already has the same kind of
+        session (a run goes to a day with no run, a lift to a day with no lift; a hard session only to a day with no hard one)
+     2. a day where it wouldn't cause a swapCheck-style warning (hard next to hard or the long run, legs before the long run)
+     3. a rest day over a day with a session
+     4. a day after the busy one over a day before it, then the nearest
+   A session with no acceptable day stays on the busy day (s.skipped + s.busy: not missed, not on the watch, not in the miles).
+   A race is never moved. Moved sessions are appended to the target day (so its existing "date-i" keys don't shift) and carry
+   s.busyFrom = the day they came from.
+   profile.events = [{date, name}]: extra races. applyEvents makes that day ONE race session (d.event = {name}) and the day
+   before eases any hard session. The goal race day is never touched by an event. */
+const BUSY_MAX = 120, EVENTS_MAX = 20;
+const okDate = x => typeof x === "string" && ISO_D.test(x) && parseD(x).toISOString().slice(0, 10) === x;
+function cleanBusy(list){
+  return [...new Set((Array.isArray(list) ? list : []).filter(okDate))].sort().slice(-BUSY_MAX);
+}
+function cleanEvents(list){
+  const seen = new Set(), out = [];
+  (Array.isArray(list) ? list : []).forEach(x => {
+    if (!x || !okDate(x.date) || seen.has(x.date)) return;
+    seen.add(x.date); out.push({date: x.date, name: String(x.name == null ? "" : x.name).trim().slice(0, 40).trim() || "Race"});
+  });
+  return out.sort((a, b) => a.date.localeCompare(b.date)).slice(-EVENTS_MAX);
+}
+const isRunSess = s => (s.type === "easy" || s.type === "long" || s.type === "workout") && s.mi > 0;
+function applyBusy(plan){
+  const busy = cleanBusy(plan.profile && plan.profile.busy); if (!busy.length) return plan;
+  const bs = new Set(busy), ps = cleanPauses(plan.profile && plan.profile.pauses), evs = new Set(cleanEvents(plan.profile && plan.profile.events).map(e => e.date).filter(x => x !== plan.raceDate));
+  const paused = date => ps.some(x => date >= x.from && date <= x.to), touched = new Set();
+  const ss = date => { const d = dayOf(plan, date); return d ? d.sessions : []; };
+  const hard = date => ss(date).some(s => !s.skipped && isHard(s)) || evs.has(date);
+  const warn = date => { const p = addDays(date, -1), n = addDays(date, 1), S = ss(date); let c = 0;
+    if (S.some(s => !s.skipped && isHard(s)) && (hard(p) || hard(n))) c++;
+    if (S.some(isLong) && ss(p).some(isLegs)) c++;
+    if (S.some(isLegs) && ss(n).some(isLong)) c++;
+    return c; };
+  plan.weeks.forEach((w, wi) => w.days.forEach(d => {
+    if (!bs.has(d.date) || paused(d.date) || preStart(plan, d.date)) return;
+    const mv = d.sessions.map((s, i) => ({s, i})).filter(x => x.s.type !== "race" && !x.s.skipped);
+    if (!mv.length) return;
+    d.busy = 1; touched.add(wi);
+    mv.sort((a, b) => (isHard(b.s) ? 1 : 0) - (isHard(a.s) ? 1 : 0) || a.i - b.i);   // hard sessions pick first
+    const gone = new Set();
+    mv.forEach(({s, i}) => {
+      const cands = w.days.filter(t => t.date !== d.date && !bs.has(t.date) && !paused(t.date) && !preStart(plan, t.date) && !evs.has(t.date) && !t.sessions.some(x => x.type === "race")
+        && !(isHard(s) && t.sessions.some(x => !x.skipped && isHard(x)))
+        && !t.sessions.some(x => !x.skipped && (isRunSess(s) ? isRunSess(x) : s.type === "lift" ? x.type === "lift" : false)));
+      const rank = cands.map(t => { const b = warn(t.date); t.sessions.push(s); const a = warn(t.date); t.sessions.pop();
+        return {t, k: [a > b ? 1 : 0, t.sessions.some(x => !x.skipped) ? 1 : 0, t.date > d.date ? 0 : 1, Math.abs(daysBetween(d.date, t.date))]}; });
+      rank.sort((x, y) => { for (let j = 0; j < 4; j++) if (x.k[j] !== y.k[j]) return x.k[j] - y.k[j]; return 0; });
+      if (rank.length){ rank[0].t.sessions.push({...s, busyFrom: d.date}); gone.add(i); }
+      else { s.skipped = 1; s.busy = 1; }
+    });
+    d.sessions = d.sessions.filter((s, i) => !gone.has(i));
+  }));
+  touched.forEach(i => weekTotals(plan.weeks[i]));
+  return plan;
+}
+function easeEvent(s, ev){
+  const why = "Easier the day before " + ev + ": keep your legs fresh.";
+  if ((s.type === "easy" || s.type === "long" || s.type === "workout") && s.mi > 0){
+    const mi = Math.max(1, half(Math.min(s.mi, 5))), n = {type: "easy", title: "Easy run · " + mi + " mi", mi, k: "E", steps: [["Easy, you should be able to talk", mi, "E"]], why, was: s.title, o: s.o};
+    if (s.min) n.min = Math.max(10, Math.round(s.min * mi / s.mi));
+    if (s.busyFrom) n.busyFrom = s.busyFrom;
+    return n;
+  }
+  const min = Math.min(s.min || 30, 30), nm = {bike: "ride", swim: "swim"}[s.type] || "circuit";
+  return {type: s.type === "hyrox" ? "cardio" : s.type, title: "Easy " + nm + " · " + min + " min", min, mi: 0, steps: [["Easy and relaxed, keep it light", null, null]], why, was: s.title, o: s.o};
+}
+function applyEvents(plan){
+  const evs = cleanEvents(plan.profile && plan.profile.events).filter(e => e.date !== plan.raceDate); if (!evs.length) return plan;
+  const by = {}; evs.forEach(e => { by[e.date] = e; });
+  plan.weeks.forEach(w => {
+    let changed = false;
+    w.days.forEach(d => {
+      if (preStart(plan, d.date)) return;
+      const e = by[d.date], nx = by[addDays(d.date, 1)];
+      if (e){
+        d.event = {name: e.name};
+        d.sessions = [{type: "race", title: e.name, event: 1, mi: 0, steps: [["Race day: warm up easy, then race your race", null, null]], why: "A race you added. The day before is kept easy.", o: d.date + "-0"}];
+        changed = true;
+      } else if (nx && d.sessions.some(s => !s.skipped && s.type !== "race" && isHard(s))){
+        d.sessions = d.sessions.map(s => !s.skipped && s.type !== "race" && isHard(s) ? easeEvent(s, nx.name) : s); changed = true;
+      }
+    });
+    if (changed) weekTotals(w);
+  });
+  return plan;
+}
+/* a proposed time-off entry, checked in plain words: "" when it is fine. entry.was = the `from` of the entry being edited (left out of the overlap check) */
+function pauseCheck(list, entry, today){
+  const e = entry || {};
+  if (!okDate(e.from)) return "Pick the day your time off starts.";
+  if (daysBetween(e.from, today) > 7) return "Time off can start up to 7 days back. Pick a more recent day.";
+  let to = e.to;
+  if (e.open) to = addDays(e.from, OPEN_MAX - 1);
+  else {
+    if (!okDate(to)) return "Pick the day your time off ends, or choose until I'm back.";
+    if (to < e.from) return "The end day is before the start day.";
+    if (to < today) return "The end day has already passed. Pick today or a later day.";
+    if (daysBetween(e.from, to) >= PAUSE_MAX) return "Time off can be up to " + Math.floor(PAUSE_MAX / 7) + " weeks. Pick an earlier end day.";
+  }
+  const hit = cleanPauses(list).find(x => x.from !== e.was && e.from <= x.to && to >= x.from);
+  return hit ? "That overlaps your time off from " + fmtD(hit.from) + " to " + fmtD(hit.to) + ". Change that one instead." : "";
 }
 /* ============ options when the planned workout doesn't fit ============
    alternatives(plan, s): sessions that do the same job a different way, each with a plain-words note.
@@ -2198,5 +2307,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, pauseNext, rampOf, rampShare, PAUSE_MAX, OPEN_MAX, PAUSE_WHY, BACK_DAYS, WK_CATS, sessCat, dayBlocks, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, applySkips, skipKeys, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct};
+root.HP = {SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, cleanBusy, cleanEvents, BUSY_MAX, EVENTS_MAX, applyBusy, applyEvents, pauseCheck, pauseOn, backFrom, pauseNext, rampOf, rampShare, PAUSE_MAX, OPEN_MAX, PAUSE_WHY, BACK_DAYS, WK_CATS, sessCat, dayBlocks, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, applySkips, skipKeys, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct};
 })(typeof globalThis !== "undefined" ? globalThis : self);
