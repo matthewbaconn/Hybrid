@@ -2424,14 +2424,28 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .cal-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 0 4px;text-align:center;font:500 12px/1 var(--f-body);color:var(--d-t2)}
 .cal-vp{overflow:hidden;touch-action:pan-y;margin-inline:-8px}
 .cal-track{display:flex;will-change:transform}
-.cal-m{flex:0 0 100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,60px)}
-.cd{border:0;background:none;padding:3px 0 0;display:grid;grid-template-rows:32px 21px;gap:3px;justify-items:center;align-content:start;min-width:0;color:var(--ink);font:inherit;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.cal-m{flex:0 0 100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,72px)}
+.cd{border:0;background:none;padding:3px 0 0;display:grid;grid-template-rows:32px 30px;gap:3px;justify-items:center;align-content:start;min-width:0;color:var(--ink);font:inherit;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .cd b{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font:600 16px/1 var(--f-body)}
 .cd.now b{background:var(--ink);color:#0A0B0F} html[data-theme="light"] .cd.now b{color:#fff}
 .cd.off{color:var(--d-t2);opacity:.5}
 .cd:not(.off):active b{background:var(--d-surf2)}.cd.now:active b{background:var(--ink)}
 .cd:focus-visible{outline:none}.cd:focus-visible b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--d-t2)}
 .cd .wbk{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:21px;min-width:0}
+.cd .cls{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:0 1px;box-sizing:border-box}
+/* day labels (Dec 10): one small chip per session in its kind's colour. done = solid fill, planned = tint + edge, missed = faded and struck, skipped = faded line, time off = grey hatch, busy = grey. --ct is the text on a solid fill (>= 4.5:1, checked) */
+.cl{display:block;box-sizing:border-box;height:14px;min-width:0;padding:0 3px 0 5px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font:600 10px/14px var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
+.cl.c-easy{--wc:var(--cat-easy);--ct:#0A0B0F}.cl.c-tempo{--wc:var(--cat-tempo);--ct:#0A0B0F}.cl.c-long{--wc:var(--cat-long);--ct:#fff}.cl.c-strength{--wc:var(--cat-strength);--ct:#0A0B0F}.cl.c-cross{--wc:var(--cat-cross);--ct:#0A0B0F}.cl.c-race{--wc:var(--cat-race);--ct:#0A0B0F}.cl.c-rest{--wc:var(--cat-rest)}
+html[data-theme="light"] .cl.c-easy,html[data-theme="light"] .cl.c-long,html[data-theme="light"] .cl.c-strength{--ct:#fff}
+.cl.s-done{background:var(--wc);color:var(--ct);box-shadow:none}
+.cl.s-missed{opacity:.5;text-decoration:line-through}
+.cl.s-skipped{opacity:.55;text-decoration:line-through;background:none;box-shadow:inset 2px 0 0 var(--wk-miss)}
+.cl.s-none{background:none;color:var(--d-t2);box-shadow:inset 2px 0 0 var(--wk-miss)}
+.cl.c-rest{background:none;box-shadow:none;color:var(--d-t2);padding-left:0;text-align:center;font-weight:500}
+.cl.s-away{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--wk-away) 45%,transparent) 0 2px,transparent 2px 4.5px);box-shadow:inset 0 0 0 1px var(--wk-away);padding-left:3px;text-align:center}
+.cl.s-busy{background:color-mix(in srgb,var(--wk-away) 30%,transparent);box-shadow:inset 0 0 0 1px var(--wk-away);padding-left:3px;text-align:center}
+.cl.cl-more{background:none;box-shadow:none;color:var(--d-t2);padding-left:0;text-align:center;font-weight:500}
+.cl.c-race::before{content:"";display:inline-block;width:5px;height:5px;margin:0 3px 1px 0;border-radius:1px;background:currentColor;transform:rotate(45deg);vertical-align:middle}
 .cal-key{margin-top:14px;padding-top:10px;border-top:.5px solid var(--d-sep)}
 .cal-key .wkkey-p{animation:none}
 .cal-pk{display:grid;gap:14px;animation:cal-in .22s cubic-bezier(.2,.8,.2,1)}
@@ -5694,6 +5708,26 @@ function calOpen(){
   mcal = {ix: mIx(addDays(plan.weeks[Math.max(0, wi)].start, 3)), pick: false, py: 0}; go("cal");
 }
 const CHEV_L = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', CHEV_R = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+/* what a session says on its day cell: its kind and miles ("Easy 3", "Tempo 5", "Long 8"), or Lift, Ride, Swim, Cardio, HYROX, Walk; a race shows its name */
+function calLabel(s){
+  const mi = s.mi > 0 ? " " + +(+s.mi).toFixed(1) : "", ty = s.type;
+  if (ty === "race") return s.event && s.title ? s.title : "Race";
+  if (ty === "long" || s.long) return "Long" + mi;
+  if (ty === "workout") return (/interval/i.test(s.title || "") ? "Intervals" : /hill/i.test(s.title || "") ? "Hills" : "Tempo") + mi;
+  if (ty === "easy") return "Easy" + mi;
+  return {lift: "Lift", bike: "Ride", swim: "Swim", cardio: "Cardio", hyrox: "HYROX", walk: "Walk"}[ty] || "Cardio";
+}
+/* the day cell's labels: at most two lines; more than two shows the first and "+N" */
+function calChips(d, bl){
+  let it;
+  if (d.pre) it = [];
+  else if (!bl.length) it = [['c-rest s-rest', 'Rest']];
+  else if (bl[0].state === "away") it = [['c-away s-away', 'Off']];
+  else if (bl[0].cat === "busy") it = [['c-busy s-busy', 'Busy']];
+  else it = bl.map((x, i) => ['c-' + x.cat + ' s-' + x.state, calLabel(d.sessions[i] || {})]);
+  const more = it.length > 2 ? it.length - 1 : 0, shown = more ? [it[0], ['cl-more', '+' + more]] : it;
+  return '<span class="cls" aria-hidden="true">' + shown.map(x => '<i class="cl ' + x[0] + '">' + esc(x[1]) + '</i>').join("") + '</span>';
+}
 function calMonthHtml(ix){
   const y = Math.floor(ix / 12), m = ix % 12, lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), pre = y + "-" + String(m + 1).padStart(2, "0") + "-";
   let h = '<div class="cal-m" role="group" aria-label="' + MONTHS[m] + ' ' + y + '">' + '<span></span>'.repeat(lead);
@@ -5701,7 +5735,7 @@ function calMonthHtml(ix){
     const date = pre + String(k).padStart(2, "0"), d = dayOf(date);
     if (!d){ h += '<span class="cd off"><b>' + k + '</b></span>'; continue; }
     const wb = wkBlocks(d, dayMatches(date));
-    h += '<button type="button" class="cd' + (date === TODAY ? ' now' : '') + '" data-act="calday" data-date="' + date + '" aria-label="' + DAYF[dow(date)] + ' ' + fmtD(date) + (wb.lab ? ': ' + esc(wb.lab) : ': rest') + '"><b>' + k + '</b>' + wb.h + '</button>';
+    h += '<button type="button" class="cd' + (date === TODAY ? ' now' : '') + '" data-act="calday" data-date="' + date + '" aria-label="' + DAYF[dow(date)] + ' ' + fmtD(date) + (wb.lab ? ': ' + esc(wb.lab) : ': rest') + '"><b>' + k + '</b>' + calChips(d, wb.bl) + '</button>';
   }
   return h + '</div>';
 }

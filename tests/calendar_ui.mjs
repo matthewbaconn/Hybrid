@@ -73,8 +73,8 @@ try {
     t(shape.lead === dw(first), "the 1st sits under the right weekday (lead " + shape.lead + ", want " + dw(first) + ")");
     t(shape.cells === dim, "the month has " + dim + " day cells (" + shape.cells + ")");
     t(shape.n <= 3 && shape.rows === 6, "only prev/current/next months are rendered (" + shape.n + ") on a six-row grid");
-    const marks = await p.$$eval(".cal-m .cd .wb", es => es.length), todayBlocks = await p.$$eval('.cd.now .wb', es => es.length);
-    t(marks > 5 && todayBlocks > 0, "day cells carry the week view's marks (" + marks + " in all, " + todayBlocks + " today)");
+    const marks = await p.$$eval(".cal-m .cd .cl", es => es.length), todayBlocks = await p.$$eval('.cd.now .cl', es => es.length);
+    t(marks > 5 && todayBlocks > 0, "day cells carry a label per session (" + marks + " in all, " + todayBlocks + " today)");
     t(await p.$eval(".cd.now b", e => getComputedStyle(e).backgroundColor) !== "rgba(0, 0, 0, 0)", "today is a filled circle");
     t(!(await p.$('[data-act="caltoday"]')), "Today is hidden on the current month");
     await shot(p, "calendar");
@@ -182,6 +182,25 @@ try {
     t(vis, "this week is scrolled into view");
     t(/\d of \d+ (mi|km)/.test(await txt(p, ".cw-r.now")) && /\d of \d+ sessions/.test(await txt(p, ".cw-r.now")), "this week reads planned against done (" + (await txt(p, ".cw-r.now")).replace(/\n/g, " | ") + ")");
     await shot(p, "calendar-totals");
+    await ctx.close(); }
+  // day labels: what is on each day, in words (Dec 10). A rest day, a planned easy run, a busy day and an added race, at 390 and 320.
+  for (const w of [390, 320]){
+    const bz = add(today, 3), ev = add(today, 6), pr = {...prof, busy: [bz], events: [{date: ev, name: "Jingle Bell 5K Fun Run"}]};
+    const {p, ctx} = await open(me(pr), {viewport: {width: w, height: 760}});
+    await openCal(p);
+    const cell = d => p.$eval('.cd[data-date="' + d + '"]', e => ({lab: [...e.querySelectorAll(".cl")].map(x => x.textContent), cls: [...e.querySelectorAll(".cl")].map(x => x.className)}));
+        const all = await p.$$eval(".cal-m .cd", es => es.filter(e => e.dataset.date >= new Date().toISOString().slice(0, 10)).map(e => [e.dataset.date, [...e.querySelectorAll(".cl")].map(x => x.textContent)]));
+    const easy = all.find(([d, l]) => l.some(x => /^Easy \d/.test(x)));
+    if (w === 390){
+      t(!!easy, "a planned easy day shows a label with its miles (" + (easy && easy[1].join("|")) + ")");
+      const rd = all.find(([d, l]) => l.join() === "Rest"); t(!!rd, "a rest day shows Rest (" + (rd && rd[0]) + ")");
+      t((await cell(bz)).lab.join() === "Busy", "a busy day shows Busy (" + (await cell(bz)).lab.join() + ")");
+      const e = await cell(ev); t(e.lab.join().startsWith("Jingle Bell") && e.cls[0].includes("c-race"), "an added race shows its name (" + e.lab.join() + ")");
+      t(await p.$eval('.cd[data-date="' + bz + '"]', e => !!e.getAttribute("aria-label")) && (await p.$eval('.cd[data-date="' + ev + '"]', e => e.getAttribute("aria-label"))).includes("Race"), "the cell's aria-label still lists the sessions");
+    }
+    const fit = await p.evaluate(() => { const bad = []; document.querySelectorAll(".cal-m .cd").forEach(c => { const r = c.getBoundingClientRect(); c.querySelectorAll(".cl").forEach(l => { const q = l.getBoundingClientRect(); if (q.right > r.right + .5 || q.left < r.left - .5 || q.height > 14.5) bad.push(c.dataset.date); }); });
+      const m = [...document.querySelectorAll(".cal-m")].map(e => e.getBoundingClientRect().height); return {bad, same: new Set(m.map(Math.round)).size === 1, sx: document.documentElement.scrollWidth <= innerWidth}; });
+    t(fit.bad.length === 0 && fit.same && fit.sx, w + "px: labels stay inside their cells, every month is the same height, no sideways scroll" + (fit.bad.length ? " (" + fit.bad.slice(0, 3) + ")" : ""));
     await ctx.close(); }
   // narrow phone: nothing overflows
   { const {p, ctx} = await open(me(prof), {viewport: {width: 320, height: 640}});
