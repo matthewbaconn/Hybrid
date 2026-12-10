@@ -2505,6 +2505,20 @@ function moveApp(host, h = location.hash){ const t0 = tokenStore.get(), then = h
   if (!(t0 && /^[a-f0-9]{64}$/.test(t0)) || !API) return go("#moved");
   fetch(API + "/api/move/start", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + t0}, body: "{}", signal: AbortSignal.timeout(5000)})
     .then(r => r.ok ? r.json() : null).then(j => go(j && /^[a-f0-9]{64}$/.test(j.code || "") ? "#move=" + j.code + (hn ? "&hn=" + hn : "") : "#moved")).catch(() => go("#moved")); }
+/* Creator gift pages (Dec 9): app.milesetapp.com/c/<code> lands here as ?src=creator_<code>; ?ref=<code> (a code that is not a
+   member's 8-character invite) means the same and is shown as ?src=creator_<code>, so the Meta Pixel's PageView and HQ's
+   sources see one tag. The code is kept 30 days in this browser (hp-cr) so it survives the sign-up flow, and goes to the
+   server as referral_code with the sign-up (api/worker.js creatorSignup). Existing hp-src/hp-ref handling is unchanged. */
+const CR = (() => {
+  const KEY = "hp-cr", MAX = 30 * 864e5, RE = /^[a-z0-9][a-z0-9-]{1,23}$/; let url = "";
+  try { const q = new URLSearchParams(location.search), s = String(q.get("src") || "").toLowerCase(), r = String(q.get("ref") || "").toLowerCase(), m = s.match(/^creator_([a-z0-9][a-z0-9-]{1,23})$/);
+    url = m ? m[1] : RE.test(r) && !/^[a-f0-9]{8}$/.test(r) ? r : "";
+    if (url){ localStorage.setItem(KEY, JSON.stringify({c: url, t: Date.now()})); localStorage.setItem("hp-src", "creator_" + url);
+      if (!m){ q.delete("ref"); q.set("src", "creator_" + url); history.replaceState(null, "", location.pathname + "?" + q + location.hash); } }
+  } catch(e){}
+  return {now: url, code(){ try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && RE.test(v.c) && Date.now() - v.t < MAX ? v.c : ""; } catch(e){ return ""; } },
+    clear(){ try { localStorage.removeItem(KEY); } catch(e){} }};
+})();
 try { const rf = new URLSearchParams(location.search).get("ref"); if (/^[a-f0-9]{8}$/.test(rf || "")) localStorage.setItem("hp-ref", rf); } catch(e){}
 try { const sp = new URLSearchParams(location.search), rh = (() => { try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch(e){ return ""; } })(), rs = !rh || rh === location.hostname || sp.get("ref") ? "" : /(^|\.)(hybrdrunning|milesetapp)\.com$/.test(rh) ? "site" : /instagram\.com$/.test(rh) ? "ig" : /(facebook\.com|fb\.com|fb\.me)$/.test(rh) ? "fb" : /(^|\.)google\./.test(rh) ? "google" : /tiktok\.com$/.test(rh) ? "tiktok" : /reddit\.com$/.test(rh) ? "reddit" : /(^t\.co|x\.com|twitter\.com)$/.test(rh) ? "x" : "ref-other", sv = String(sp.get("src") || sp.get("utm_source") || (sp.get("fbclid") ? "fb" : "") || rs).trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-"); if (/^[a-z0-9_-]{1,48}$/.test(sv) && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", sv); } catch(e){}   // first source wins; "." -> "-" and no "@" so ?src=ambassador-<instagram handle> fits (handles never contain "-")
 /* px:start  Meta Pixel (Dec 7, 2026, Matthew: "add the Meta Pixel ... so our ads can optimize for sign-ups"; api/meta_pixel.mjs).
@@ -2581,6 +2595,67 @@ let resetCode = null;
 if (/^#reset=[a-f0-9]{64}$/.test(location.hash)){ resetCode = location.hash.slice(7); try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} }
 let token = API ? tokenStore.get() : null, me = null, mode = API ? "none" : "local", loading = !!token, authv = null;
 if (API && !token) px.view();   // Meta Pixel: one PageView for signed-out visitors (px above)
+/* Creator gift page (Dec 9): "A gift from <creator>" for a signed-out visitor who opened /c/<code> (CR above). A cover goes up at
+   once so the welcome screen never flashes; the creator's name, photo and optional clip come from GET /api/creator/<code>
+   (active creators only). Unknown or switched-off code: the cover comes down and the normal sign-up page is there. The clip
+   loops muted, blurred and darkened over the photo; a pointer, touch or scroll nudges it a few pixels (off with reduced motion).
+   "Get started" opens the existing sign-up flow. Only the app's own tokens: --accent, --ink, --bg, --surface. tests/creators.mjs */
+function creatorPage(){
+  if (!API || token || !CR.now) return;
+  const code = CR.now, still = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){ return false; } })();
+  const st = document.createElement("style");
+  st.textContent = '#cr{position:fixed;inset:0;z-index:9000;overflow-y:auto;overflow-x:hidden;background:var(--bg);color:var(--ink);--wash:rgba(7,8,11,.58);--dim:.55;-webkit-overflow-scrolling:touch}' +
+    'html[data-theme="light"] #cr{--wash:rgba(240,228,228,.72);--dim:.95}' +
+    '#cr .cr-bg{position:fixed;inset:-10%;background:var(--sunk) center/cover no-repeat;filter:blur(22px) brightness(var(--dim)) saturate(1.05);transform:scale(1.18);will-change:transform;pointer-events:none}' +
+    '#cr .cr-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s var(--ease)} #cr .cr-bg video.on{opacity:1}' +
+    '#cr .cr-wash{position:fixed;inset:0;background:var(--wash);pointer-events:none}' +
+    '#cr .cr-main{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:max(28px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));max-width:460px;margin:0 auto;will-change:transform}' +
+    '#cr .cr-ph{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);background:var(--surface);display:grid;place-items:center;font:800 40px/1 var(--f-display);color:var(--ink);overflow:hidden}' +
+    '#cr .cr-pill{display:inline-block;border-radius:999px;padding:7px 14px;background:var(--accent);color:#fff;font:700 12px/1.2 var(--f-body);letter-spacing:.09em}' +
+    '#cr h1{margin:0;font:800 clamp(28px,8.6vw,38px)/1.06 var(--f-display);letter-spacing:-.02em}' +
+    '#cr .cr-sub{margin:0;font-size:16.5px;line-height:1.5;color:var(--ink);opacity:.86}' +
+    '#cr ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:12px;text-align:left;width:100%}' +
+    '#cr li{display:flex;gap:12px;align-items:flex-start;font:600 15.5px/1.4 var(--f-body)} #cr li svg{flex:none;width:22px;height:22px;margin-top:1px;fill:none;stroke:var(--accent-2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}' +
+    '#cr .btn{margin-top:6px;min-height:54px;font-size:17px;max-width:420px} #cr .cr-fine{margin:0;font-size:13.5px;opacity:.78}' +
+    '#cr .cr-in{opacity:0;transform:translateY(8px);transition:opacity .5s var(--ease),transform .5s var(--ease)} #cr.on .cr-in{opacity:1;transform:none}' +
+    '@media (prefers-reduced-motion:reduce){#cr .cr-in{transition:none;opacity:1;transform:none} #cr .cr-bg video{transition:none}}';
+  document.head.appendChild(st);
+  const el = document.createElement("div"); el.id = "cr"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+  el.innerHTML = '<div class="cr-bg" aria-hidden="true"></div><div class="cr-wash"></div><main class="cr-main"></main>';
+  document.body.appendChild(el);
+  const gone = () => { el.remove(); st.remove(); };
+  fetch(API + "/api/creator/" + encodeURIComponent(code), {cache: "no-store"}).then(r => r.ok ? r.json() : null).catch(() => null).then(c => {
+    if (!c || !c.name){ gone(); return; }
+    const name = String(c.name), up = name.toUpperCase(), main = el.querySelector(".cr-main"), bg = el.querySelector(".cr-bg");
+    el.setAttribute("aria-label", "A gift from " + name);
+    const add = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+    const ph = c.photo ? add("img", "cr-ph cr-in") : add("div", "cr-ph cr-in", name.trim().charAt(0).toUpperCase());
+    if (c.photo){ ph.alt = ""; ph.referrerPolicy = "no-referrer"; ph.src = c.photo; ph.onerror = () => { const f = add("div", "cr-ph cr-in", name.trim().charAt(0).toUpperCase()); f.classList.add("on"); ph.replaceWith(f); };
+      bg.style.backgroundImage = 'url("' + c.photo.replace(/["\\\s]/g, "") + '")'; }
+    const ul = add("ul", "cr-in"), CK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.4l3 3 6-6.4"/></svg>';
+    for (const t of ["Running and lifting in one plan", "Food targets that change with your training, with photo meal logging", "Syncs with Garmin, Strava, Apple Health, Oura, WHOOP and more"]){ const li = add("li"); li.innerHTML = CK; li.appendChild(add("span", null, t)); ul.appendChild(li); }
+    const btn = add("button", "btn primary block cr-in", "Get started"); btn.type = "button";
+    main.append(ph, add("span", "cr-pill cr-in", "A GIFT FROM " + up), add("h1", "cr-in", up + " WANTS TO GIVE YOU A MONTH OF MILESET FREE"),
+      add("p", "cr-sub cr-in", "One plan for running and lifting, with food targets that change with your training."), ul, btn, add("p", "cr-fine cr-in", "Free to sign up. Cancel anytime."));
+    main.querySelectorAll(".cr-in").forEach((x, i) => x.style.transitionDelay = (i * 60) + "ms");
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
+    btn.addEventListener("click", () => { gone(); window.scrollTo(0, 0); const go = document.querySelector('[data-act="d1"]'); if (go) go.click(); });
+    // the clip: only when motion and data are fine; the photo shows under it and stays if it can't play
+    let save = false; try { save = !!(navigator.connection && navigator.connection.saveData); } catch(e){}
+    if (c.clip && !still && !save && /^https:\/\//.test(c.clip)){
+      const v = document.createElement("video"); v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.preload = "auto"; v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+      v.onplaying = () => v.classList.add("on"); v.onerror = () => v.remove(); v.src = c.clip; bg.appendChild(v); const pl = v.play(); if (pl && pl.catch) pl.catch(() => v.remove()); }
+    // a few pixels of drift with a pointer, a finger or the scroll; eased, and none with reduced motion
+    if (!still){ let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, sy = 0;
+      const tick = () => { cx += (tx - cx) * .07; cy += (ty - cy) * .07; bg.style.transform = "translate3d(" + (cx * -16).toFixed(2) + "px," + ((cy * -16) - sy * .04).toFixed(2) + "px,0) scale(1.18)"; main.style.transform = "translate3d(" + (cx * 5).toFixed(2) + "px," + (cy * 5).toFixed(2) + "px,0)";
+        raf = Math.abs(tx - cx) + Math.abs(ty - cy) > .003 ? requestAnimationFrame(tick) : 0; };
+      const aim = (x, y) => { tx = Math.max(-1, Math.min(1, (x / innerWidth - .5) * 2)); ty = Math.max(-1, Math.min(1, (y / innerHeight - .5) * 2)); if (!raf) raf = requestAnimationFrame(tick); };
+      el.addEventListener("pointermove", e => aim(e.clientX, e.clientY), {passive: true});
+      el.addEventListener("touchmove", e => { const t = e.touches[0]; if (t) aim(t.clientX, t.clientY); }, {passive: true});
+      el.addEventListener("scroll", () => { sy = el.scrollTop; if (!raf) raf = requestAnimationFrame(tick); }, {passive: true}); }
+  });
+}
+creatorPage();
 // a plan built before signing up (plan first): kept across a reload until an account saves it
 // Calculator -> plan (Nov 29, Matthew's Nov 27 ask): the site's pace and HYROX calculators open the app with ?goal=<race>
 // (and ?gt=<goal seconds> for a running race), so a signed-out visitor's plan starts from the result they just worked out.
@@ -6657,7 +6732,7 @@ async function submitAuth(){
   if (up && !a.pxEid) a.pxEid = px.eid();   // one random event ID per sign-up form, kept across retries
   a.busy = true; a.err = ""; rr();
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
+    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), referral_code: CR.code() || undefined, src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
     // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
     try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
@@ -6674,7 +6749,7 @@ function oldIconNote(){
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
 async function authFinish(j, up){
   if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
-  token = j.token; tokenStore.set(token); authv = null; loading = true; render();
+  token = j.token; tokenStore.set(token); authv = null; loading = true; if (up) CR.clear(); render();
   // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
   if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
   loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
@@ -6712,7 +6787,7 @@ async function gsiDone(cred){
   if (up && !a.pxEid) a.pxEid = px.eid();   // Dec 9 fix: Google sign-ups get the same Meta sign-up event as email ones
   a.busy = true; a.err = ""; render();
   try {
-    const j = await api("POST", "/api/auth/google", up ? {credential: cred, agree: true, name: a.name || undefined, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {credential: cred});
+    const j = await api("POST", "/api/auth/google", up ? {credential: cred, agree: true, name: a.name || undefined, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), referral_code: CR.code() || undefined, src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {credential: cred});
     if (up && j && j.created) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only for an account the server just made
     await authFinish(j, !!j.created);
   } catch(e){ loading = false;
@@ -7523,7 +7598,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "228";
+const APP_VERSION = "229";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
