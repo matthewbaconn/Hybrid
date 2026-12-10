@@ -34,7 +34,7 @@
 ### Section 6: App Store Readiness & Apple Token Revocation
 - Set `TARGETED_DEVICE_FAMILY = 1` (iPhone-only) in Debug & Release in [project.pbxproj](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/ios/App/App.xcodeproj/project.pbxproj).
 - Confirmed `ITSAppUsesNonExemptEncryption = NO` and all plain-language usage strings in [Info.plist](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/ios/App/App/Info.plist).
-- Added [0056_apple_refresh_token.sql](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/api/migrations/0056_apple_refresh_token.sql) (`apple_refresh_token`), `signAppleClientSecret()`, `exchangeAppleAuthCode()`, and `revokeAppleToken()` in [api/billing.mjs](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/api/billing.mjs); wired auth-code exchange in `POST /api/auth/apple` & REST revocation in `DELETE /api/account`.
+- Added [0058_apple_refresh_token.sql](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/api/migrations/0058_apple_refresh_token.sql) (`apple_refresh_token`), `signAppleClientSecret()`, `exchangeAppleAuthCode()`, and `revokeAppleToken()` in [api/billing.mjs](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/api/billing.mjs); wired auth-code exchange in `POST /api/auth/apple` & REST revocation in `DELETE /api/account`.
 - Added belt-and-suspenders `capacitor://` / `ios` CAPI guard in `POST /api/signup` + standalone `location.protocol === "capacitor:"` guard in `index.html`.
 - Verified in [tests/ios_readiness.mjs](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/tests/ios_readiness.mjs).
 
@@ -64,7 +64,7 @@
 ---
 
 ## 3. Required Env Vars & Manual Steps for Matthew
-- **D1 Migrations (production):** `cd api && npx wrangler d1 migrations apply hybrid --remote` (`0055_subscriptions_referrals.sql`, `0056_apple_refresh_token.sql`).
+- **D1 Migrations (production):** `cd api && npx wrangler d1 migrations apply hybrid --remote` (`0057_subscriptions_referrals.sql`, `0058_apple_refresh_token.sql`).
 - **Cloudflare Worker Secrets / Vars:**
   - Subscriptions & Webhooks: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`
   - Sign in with Apple Token Revocation: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY`, `APPLE_CLIENT_ID`, `APPLE_BUNDLE_ID=com.milesetapp.app`

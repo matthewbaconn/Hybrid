@@ -4,7 +4,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { safeDetail, errName, apiErrType, routeOf, GARMIN_TYPES } from "./events_safe.mjs";
 import { visitKind, isSitePage, isRealKind, isAutomation, seenToday, seenCookie, visitSource } from "./visits.mjs";
 import { clarityId, clarityTag, addClarity } from "./clarity.mjs";
-import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
+import { pixelId, pixelTag, capiReady, capiWarnOnce, capiSignupEvent, capiMatchable, sendCapi, PX_SKIP_COUNTRIES } from "./meta_pixel.mjs";
 import { track, reportError, trackFirstRun, linkFirstRun, FR_VARIANTS, FR_STEP_NAMES } from "./growth_tools.mjs";
 import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
@@ -20,7 +20,7 @@ import {
   cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
-import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
+import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 const HP = globalThis.HP;
@@ -136,6 +136,46 @@ async function limitBurst(env, key){
   if (!success) throw new HttpError(429, "Too many tries. Wait a minute and try again.");
 }
 
+/* ---------- Creator gift pages (Dec 9): app.milesetapp.com/c/<code> ----------
+   A creator is a row in `creators` (HQ adds and edits them: owner only). A code is 2-24 lowercase letters, digits and dashes,
+   never 8 hex characters (that shape is a member's invite). Visiting /c/<code> counts one visit and lands on the app with
+   ?src=creator_<code>; the app shows the creator's gift page and sends referral_code with the sign-up. A sign-up with an
+   active creator's code stores users.referral_code and users.referral_free_until (sign-up + 30 days), logs referral_signup,
+   and nothing else changes: there is no paywall yet (the paywall must honor referral_free_until), and Founding 100 members
+   stay free for life whatever it says. Tested by tests/creators.mjs. */
+const CREATOR_RE = /^[a-z0-9][a-z0-9-]{1,23}$/;
+const creatorCode = v => { const c = String(v == null ? "" : v).trim().toLowerCase(); return CREATOR_RE.test(c) && !/^[a-f0-9]{8}$/.test(c) ? c : ""; };
+const CREATOR_DAYS = 30;
+const creatorMedia = (v, clip) => { const t = String(v == null ? "" : v).trim(); if (!t) return null;
+  if (t.length > 400 || /[\s"'<>\\]/.test(t) || !(/^https:\/\/[^/]+\//.test(t) || (!clip && /^brand\/[A-Za-z0-9._-]+$/.test(t)))) throw new HttpError(400, clip ? "The clip must be an https link to an MP4." : "The photo must be an https link or a file in brand/.");
+  return t; };
+async function creatorGet(env, code, activeOnly = true){
+  const c = creatorCode(code); if (!c) return null;
+  const r = await env.DB.prepare("SELECT code, name, photo_url, clip_url, active FROM creators WHERE code = ?").bind(c).first();
+  return r && (!activeOnly || r.active) ? r : null;
+}
+const creatorOut = r => ({code: r.code, name: r.name, photo: r.photo_url || null, clip: r.clip_url || null});
+/* Counts per creator for HQ: visits, sign-ups with the code, and how many of those built a plan ("started"). Counts only. */
+async function creatorStats(env){
+  const rows = (await env.DB.prepare("SELECT c.code, c.name, c.photo_url, c.clip_url, c.active, " +
+    "COALESCE((SELECT SUM(n) FROM creator_visits v WHERE v.code = c.code), 0) AS visits, " +
+    "(SELECT COUNT(*) FROM users u WHERE u.referral_code = c.code AND " + REAL("u.") + ") AS signed_up, " +
+    "(SELECT COUNT(*) FROM users u WHERE u.referral_code = c.code AND " + REAL("u.") + " AND EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)) AS started " +
+    "FROM creators c ORDER BY c.created, c.code").all()).results || [];
+  return rows.map(r => ({code: r.code, name: r.name, photo: r.photo_url || null, clip: r.clip_url || null, active: !!r.active, visits: r.visits || 0, signed_up: r.signed_up || 0, started: r.started || 0}));
+}
+/* A valid, active creator code in a new account's body: store it, start the free month, log the event. Never blocks the sign-up. */
+async function creatorSignup(env, ctx, id, b){
+  try {
+    const c = await creatorGet(env, b.referral_code); if (!c) return null;
+    const until = new Date(Date.now() + CREATOR_DAYS * 864e5).toISOString();
+    await env.DB.prepare("UPDATE users SET referral_code = ?, referral_free_until = ? WHERE id = ?").bind(c.code, until, id).run();
+    const ev = logEvent(env, "referral_signup", true, "creator-" + c.code);
+    if (ctx) ctx.waitUntil(ev); else await ev;
+    return c.code;
+  } catch(e){ console.log("creator", e && e.message); return null; }
+}
+
 /* After a new account is made (email or Google): who invited them, the link source, "where did you hear", the welcome
    email, the owner's notice and the first-run variant. None of it ever blocks the sign-up. */
 async function afterSignup(env, ctx, id, name, email, b){
@@ -146,7 +186,8 @@ async function afterSignup(env, ctx, id, name, email, b){
   // ?src=ambassador-<instagram handle> (Founding Ambassador links): same clean-up as the app ("." -> "-", no "@"), up to 48 chars
   // No ?src=/utm tag and no invite (typed the address, a Home Screen install, a link app that strips referrers):
   // "direct", so every sign-up has a source and none land in "unknown" (Nov 27 tracking audit). A malformed tag is still dropped.
-  const src = String(b.src || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-").slice(0, 48) || (/^[a-f0-9]{8}$/.test(ref) ? "invite" : "direct");
+  const rc = await creatorSignup(env, ctx, id, b);   // creator gift page (Dec 9): referral_code + referral_free_until
+  const src = String(b.src || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-").slice(0, 48) || (rc ? "creator_" + rc : /^[a-f0-9]{8}$/.test(ref) ? "invite" : "direct");
   if (/^[a-z0-9_-]{1,48}$/.test(src)){   // first link source (?src=), for sign-ups by channel; never blocks the sign-up
     try { await env.DB.prepare("UPDATE users SET src = ? WHERE id = ?").bind(src, id).run(); } catch(e){ console.log("src", e && e.message); }
   }
@@ -170,7 +211,25 @@ async function afterSignup(env, ctx, id, name, email, b){
     ctx.waitUntil(track(env, "signed_up", id, {src, variant: fr && fr.variant}));   // PostHog, off until POSTHOG_KEY is set (api/growth_tools.mjs)
     if (fr) ctx.waitUntil(linkFirstRun(env, id, fr.id, fr.variant));
   }
-  return src;   // /api/signup sends it with the Meta Conversions API event (it stays inline there)
+  return src;   // sent with the Meta Conversions API event (metaSignup below)
+}
+
+/* Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no personal
+   data; only when the app says the pixel was allowed (b.px) and the visitor isn't in the EU/EEA/UK, never for @example.com
+   test accounts (api/meta_pixel.mjs). Dec 9 fix: Google sign-ups sent Meta nothing; both sign-up routes now call this. */
+function metaSignup(env, ctx, req, email, b, src){
+  if (!ctx || /@example\.com$/.test(email)) return;
+  // iOS build 3: sign-ups from the iPhone app send nothing to Meta (no tracking without Apple's tracking prompt)
+  const fromIOS = (req.headers.get("Origin") || "").startsWith("capacitor://") || b.ios === true || b.ios === 1 || String((b.px && b.px.url) || "").startsWith("capacitor://");
+  const px = !fromIOS && b.px && typeof b.px === "object" ? b.px : null;
+  // Dec 7 fix: a missing or malformed key no longer skips without a trace: one warning per Worker copy, never the key
+  if (px && !capiReady(env)) capiWarnOnce(env);
+  if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
+    const ev = capiSignupEvent({eid: px.eid, fbc: px.fbc, fbp: px.fbp, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000, src});
+    // Dec 9 fix: with no ad click ID and no browser ID Meta refuses the event, so it isn't sent (the browser copy still counts)
+    if (ev && !capiMatchable(ev)) ctx.waitUntil(logEvent(env, "meta_capi_skip", true, "no match key"));
+    else if (ev) ctx.waitUntil(sendCapi(env, ev).then(r => logEvent(env, "meta_capi", r.ok, r.code)));
+  }
 }
 /* A Google ID token (a JWT from Google Identity Services), checked the way Google's docs say: RS256 signature against
    Google's published keys, issuer accounts.google.com, audience = our client ID, not expired, and a verified email.
@@ -436,6 +495,8 @@ async function site(req, host, env, ctx){
   const cnt = u.searchParams.get("count"), me = u.searchParams.get("me");
   if (cnt === "off" || cnt === "on") return ownSwitch(host, u, cnt === "off");
   if (me === "1" || me === "0") return ownSwitch(host, u, me === "1");   // Dec 6: the "this is me" link milesetapp.com/?me=1 (?me=0 undoes it)
+  { const cm = siteKind(host) === "app" && u.pathname.match(/^\/c\/([^/]+)\/?$/i);   // creator gift page (Dec 9)
+    if (cm) return await creatorLanding(req, env, ctx, u, cm[1]); }
   if (/^\/(\.claude|\.github|CLAUDE(\.local)?\.md|api\/|tests\/|mail\/)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
   const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
@@ -462,6 +523,18 @@ async function site(req, host, env, ctx){
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
 }
+/* /c/<code> on the app's address: an active creator counts one visit (real browsers only, like the site's counters) and lands
+   on the app with ?src=creator_<code> (the app draws the gift page); anything else lands on the normal front door. */
+async function creatorLanding(req, env, ctx, u, raw){
+  const c = await creatorGet(env, raw).catch(() => null), q = new URLSearchParams(u.search);
+  const go = p => new Response(null, {status: 302, headers: {"Location": "/" + (p ? "?" + p : ""), "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
+  if (!c){ q.delete("src"); return go(q.toString()); }
+  const ua = req.headers.get("User-Agent") || "", purpose = req.headers.get("Purpose") || req.headers.get("Sec-Purpose") || "";
+  if (!isOwn(req) && ua && !BOT_UA.test(ua) && !/prefetch|prerender/i.test(purpose))
+    if (ctx) ctx.waitUntil(env.DB.prepare("INSERT INTO creator_visits (code, day, n) VALUES (?, ?, 1) ON CONFLICT(code, day) DO UPDATE SET n = n + 1").bind(c.code, now().slice(0, 10)).run().catch(() => {}));
+  q.set("src", "creator_" + c.code);
+  return go(q.toString());
+}
 /* Website visits: one counter per page per day. Counts only: no IP, no cookie, nothing about the person.
    Real page loads only (GET, 200, HTML, not a known bot or link preview), on the public site and the app's front door.
    Our own browsers (Nov 29, Matthew: "Write the fix"): opening any page with ?count=off sets the fixed cookie ms_own=1
@@ -475,10 +548,10 @@ async function site(req, host, env, ctx){
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
-// Post-plan onboarding (Dec 7): screens gear (connect your gear), start (when do you start), first (your first workout),
-// then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
-const ONB_SCREENS = ["gear", "start", "first"];
-const ONB_ACTS = {gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
+// Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
+// first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+const ONB_SCREENS = ["meal", "gear", "start", "first"];
+const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
   first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
@@ -1085,6 +1158,8 @@ async function garminPush(env, data, ctx, trusted){
     if (!woke[u] || v.calendarDate > woke[u]) woke[u] = v.calendarDate;
     const x = v.lastNightAvg; await saveHealth(env, u, v.calendarDate, {hrv: x >= 5 && x <= 300 ? Math.round(x) : null}, "garmin");
   }
+  // last_push / garmin_push = Garmin's INBOUND data (dailies, sleeps, ...), never our outbound workout send: that is
+  // garmin_workouts rows and events kind garmin_workout (hq_state.mjs garmin.workouts_out)
   for (const u of Object.keys(seen)) await env.DB.prepare("UPDATE garmin_links SET last_push = ? WHERE user_id = ?").bind(now(), u).run();
   await logEvent(env, "garmin_push", true, Object.keys(data).filter(k => Array.isArray(data[k])).map(k => (GARMIN_TYPES.has(k) ? k : "other") + ":" + data[k].length).join(",").slice(0, 120));
   for (const [u, list] of Object.entries(fresh)) ctx.waitUntil(afterNewActivities(env, u, list, "garmin", quiet[u] || []).catch(e => console.log("garmin review", e && e.stack || e)));
@@ -1361,7 +1436,7 @@ async function garminWorkouts(env, userId, opts){
   for (let d = 0; d < 7; d++){
     const date = HP.addDays(today, d), day = HP.dayOf(U.plan, date); if (!day) continue;
     const done = HP.dayMatches(U.plan, U.acts, date);
-    day.sessions.forEach((s, i) => { if (done[i]) return; const w = HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref); if (w) want[date + "-" + i] = {date, i, w}; });
+    day.sessions.forEach((s, i) => { if (done[i] || s.skipped) return; const w = HP.garminWorkout(U.plan, s, F.offs, F.extra[date + "-" + i], date, st.units_pref); if (w) want[date + "-" + i] = {date, i, w}; });
   }
   let added = 0, removed = 0, failed = 0, calls = 0;
   const drop = async r => {
@@ -1388,6 +1463,9 @@ async function garminWorkouts(env, userId, opts){
     if (sid) added++;
   }
   if (added || removed || failed) await logEvent(env, "garmin_workout", failed === 0, added + " sent, " + removed + " removed, " + failed + " failed");
+  // Dec 10: a run with nothing to send left no trace, so a member whose plan hasn't begun (a race over 24 weeks out puts
+  // week 1 later, plan.js buildPlan) looked like a push we skipped. It is an ok outcome, logged so checks can tell it apart.
+  else if (!Object.keys(want).length) await logEvent(env, "garmin_workout", true, "0 sent, nothing planned next 7 days");
   return {ok: failed === 0, added, removed, failed, upcoming: Object.keys(want).length};
 }
 async function loadUser(env, userId, today){
@@ -1731,6 +1809,9 @@ async function funnelCounts(env){
     // older runs is not training WITH Mileset; Matthew, Nov 18: "accurate measurements of actual member behavior").
     // Dec 7: the ONE definition of "trained" lives in api/trained.mjs (docs/metrics.md): check-off, lift log or synced/logged workout.
     "SUM(" + P + " AND " + trainedEver("u") + ") AS trained, " +
+    // Dec 9 (Matthew approved): the ONE "started" definition (api/trained.mjs, docs/metrics.md): a logged workout, a Garmin or
+    // Strava sync, or a logged meal, on or after the sign-up day. Every real member counts, plan or not. HQ and ceo_state both read this.
+    "SUM(" + startedEver("u") + ") AS started, " +
     // Stuck between plan and first workout (Nov 25): plan holders who never trained, split by what could reach them.
     // stuck_back also counts last_seen (any app open), since a member who stays logged in never makes a new session.
     "SUM(" + S + ") AS stuck, " +
@@ -1742,6 +1823,7 @@ async function funnelCounts(env){
     // gear, start, first), whether they finished it (onb.done), or never saw it. Counts only, so the next fix can target one step.
     "SUM(" + P + " AND " + ONB("v") + " IS NOT NULL) AS onb_seen, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NULL) AS stuck_onb_none, " +
+    "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'meal' AND " + ONB("done") + " IS NULL) AS stuck_onb_meal, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'gear' AND " + ONB("done") + " IS NULL) AS stuck_onb_gear, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'start' AND " + ONB("done") + " IS NULL) AS stuck_onb_start, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'first' AND " + ONB("done") + " IS NULL) AS stuck_onb_first, " +
@@ -1766,13 +1848,13 @@ async function funnelCounts(env){
     "SUM(EXISTS(SELECT 1 FROM users r WHERE r.ref = u.id AND r.id != u.id AND " + REAL("r.") + ")) AS referrers " +
     "FROM users u WHERE " + REAL("u.")).bind(cut, wk, new Date(Date.now() - 3 * 864e5).toISOString()).first();
   const n = k => f[k] || 0;
-  return {signed_up: n("signed_up"), plan: n("plan"), workout: n("trained"), checked_off: n("checked_off"), trained: n("trained"),
+  return {signed_up: n("signed_up"), plan: n("plan"), workout: n("trained"), checked_off: n("checked_off"), trained: n("trained"), started: n("started"),
           trained_7d: n("trained_7d"), d7_eligible: n("d7_eligible"), active_d7: n("active_d7"),
           returned: n("returned"), via_invite: n("via_invite"), referrers: n("referrers"),
           act72_eligible: n("act72_eligible"), act72: n("act72"),
           stuck: n("stuck"), stuck_back: n("stuck_back"), stuck_push: n("stuck_push"), stuck_linked: n("stuck_linked"), stuck_nudged: n("stuck_nudged"),
           pm_shown: n("pm_shown"), pm_sent: n("pm_sent"), pm_skip: n("pm_skip"),
-          onb: {seen: n("onb_seen"), stuck_none: n("stuck_onb_none"), stuck_gear: n("stuck_onb_gear"), stuck_start: n("stuck_onb_start"),
+          onb: {seen: n("onb_seen"), stuck_none: n("stuck_onb_none"), stuck_meal: n("stuck_onb_meal"), stuck_gear: n("stuck_onb_gear"), stuck_start: n("stuck_onb_start"),
                 stuck_first: n("stuck_onb_first"), stuck_done: n("stuck_onb_done")}};
 }
 
@@ -1829,12 +1911,16 @@ async function saveFunnelDaily(env){
   // before migration 0040 (q7) runs, the row is written without it
   // Dec 7: workouts_7d and synced_7d (migration 0051) from the one "trained" definition (api/trained.mjs); an older database without them keeps writing the rest
   let tc = null; try { tc = await trainedCounts(env, REAL); } catch(e){ console.log("trained counts", e && e.message); }
-  try { if (!tc) throw new Error("no trained counts"); await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, workouts_7d, synced_7d", [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d)]); }
+  // Dec 9: started (migration 0056), the one "started" count Vesper's ceo_state shows; an older database writes the row without it
+  const wide = sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, workouts_7d, synced_7d";
+  try { if (!tc) throw new Error("no trained counts"); await put(wide + ", started", [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d), f.started]); }
+  catch(e8){
+  try { if (!tc) throw new Error("no trained counts"); await put(wide, [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d)]); }
   catch(e7){
   try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7", [...pmv, bySrc, q7]); }
   catch(eq){ try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source", [...pmv, bySrc]); }
   catch(e0){ try { await put(sc + ", pm_shown, pm_sent, pm_skip", pmv); }
-  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } }
+  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } } }
 }
 
 /* Sync watch (Dec 8, Matthew: "I wanna be sure peoples workouts are going to be synced with the app when they are completed
@@ -2440,18 +2526,7 @@ async function route(req, env, path, ctx){
       throw e;
     }
     const src = await afterSignup(env, ctx, id, name, email, b);
-    if (ctx && !/@example\.com$/.test(email)){
-      // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
-      // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
-      const fromIOS = (req.headers.get("Origin") || "").startsWith("capacitor://") || b.ios === true || b.ios === 1 || String((b.px && b.px.url) || "").startsWith("capacitor://");
-      const px = !fromIOS && b.px && typeof b.px === "object" ? b.px : null;
-      // Dec 7 fix: a missing or malformed key no longer skips without a trace: one warning per Worker copy, never the key
-      if (px && !capiReady(env)) capiWarnOnce(env);
-      if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
-        const ev = capiSignupEvent({eid: px.eid, fbc: px.fbc, url: px.url, ua: req.headers.get("User-Agent"), nowSec: Date.now() / 1000, src});
-        if (ev) ctx.waitUntil(sendCapi(env, ev).then(r => logEvent(env, "meta_capi", r.ok, r.code)));
-      }
-    }
+    metaSignup(env, ctx, req, email, b, src);
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
   }
   /* Dec 7 (Matthew: "can we also add signing in Apple and google?"; Apple skipped, it needs a paid developer account):
@@ -2478,7 +2553,7 @@ async function route(req, env, path, ctx){
       }
       throw e;
     }
-    await afterSignup(env, ctx, id, name, email, b);
+    metaSignup(env, ctx, req, email, b, await afterSignup(env, ctx, id, name, email, b));
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
   }
   /* Sign in with Apple (Build 2, Apple guideline 4.8): verifies identityToken (RS256 against Apple JWKS),
@@ -2848,6 +2923,8 @@ async function route(req, env, path, ctx){
   }
 
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
+  { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
+    if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
   if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01",
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
@@ -2906,7 +2983,7 @@ async function route(req, env, path, ctx){
     const box = String(new URL(req.url).searchParams.get("box") || "");
     if (!/^[a-f0-9]{64}$/.test(box)) throw new HttpError(400, "Bad request.");
     await limit(env, "hqstate:" + (req.headers.get("CF-Connecting-IP") || "x"));
-    const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END});
+    const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END, creatorStats});
     if (!st) throw new HttpError(404, "No HQ here.");
     return st; }
   if ((M === "GET" || M === "POST") && path.startsWith("/api/weekly/")) return await weeklyPage(req, env, path.slice(12));
@@ -3182,7 +3259,8 @@ async function route(req, env, path, ctx){
     const hkLast = await env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null);
     const devItems = deviceList(env, dl.results, owner).map(d => d.connected ? {...d, paused: pausedSet.has(d.id)} : d);
     const photoMax = limited ? FREE_FOOD_PHOTOS_PER_DAY : PAID_FOOD_PHOTOS_PER_DAY;
-    return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
+    const rf = await env.DB.prepare("SELECT referral_code, referral_free_until FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9)
+    return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], paused: !!s.results[0] && pausedSet.has("strava"), name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], paused: !!gl.results[0] && pausedSet.has("garmin"), last_push: gl.results[0] ? gl.results[0].last_push : null,
@@ -3958,6 +4036,21 @@ async function route(req, env, path, ctx){
     ]);
     await logEvent(env, "admin_comp", true, "remove");
     return {ok: true};
+  }
+  if (M === "GET" && path === "/api/admin/creators"){   // creator gift pages (Dec 9): the list with its counts, owner only
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    return {creators: await creatorStats(env)};
+  }
+  if (M === "POST" && path === "/api/admin/creators"){   // add or edit one creator: {code, name, photo_url, clip_url, active}
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const b = await body(req), code = creatorCode(b.code), name = cleanText(b.name, 60);
+    if (!code) throw new HttpError(400, "The code is 2 to 24 lowercase letters, digits or dashes, and not 8 letters and digits like a member's invite.");
+    if (!name) throw new HttpError(400, "Add the creator's name.");
+    const photo = creatorMedia(b.photo_url, false), clip = creatorMedia(b.clip_url, true), active = b.active === false || b.active === 0 || b.active === "0" ? 0 : 1;
+    await env.DB.prepare("INSERT INTO creators (code, name, photo_url, clip_url, active, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT(code) DO UPDATE SET name = excluded.name, photo_url = excluded.photo_url, clip_url = excluded.clip_url, active = excluded.active, updated = excluded.updated")
+      .bind(code, name, photo, clip, active, now(), now()).run();
+    return {creators: await creatorStats(env)};
   }
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");

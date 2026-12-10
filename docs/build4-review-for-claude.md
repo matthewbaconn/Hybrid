@@ -16,9 +16,9 @@ Short, exact checklist for verifying safety before merging into `main`. All live
 
 ---
 
-## 2. Database Migrations (`0055`–`0058`)
+## 2. Database Migrations (`0057`–`0060`)
 
-### `0055_subscriptions_referrals.sql`
+### `0057_subscriptions_referrals.sql`
 - **Schema:** Adds `plan`, `source`, `expires_at`, `trial`, `apple_orig_tx_id`, `stripe_customer_id`, `apple_sub`, `referral_code`, `referral_free_until` to `users`; creates `food_photo_usage` (`(user_id, date)` PK) and `subscription_payments` (`tx_id` UNIQUE + user/referral indexes).
 - **Founding 100 Backfill:**
   ```sql
@@ -35,17 +35,17 @@ Short, exact checklist for verifying safety before merging into `main`. All live
     );
   ```
   - **How it picks the 100:** Orders non-test (`NOT LIKE '%@example.com'`), non-excluded (`NOT IN not_members`, which also excludes the owner) users created before Jan 1, 2027 EST by oldest `created ASC`, capped at `LIMIT 100`.
-  - **What happens if run twice:** D1 tracks applied filenames in `d1_migrations`, so Wrangler runs `0055` once (`ALTER TABLE` cannot repeat). If the `UPDATE` statement itself is manually re-run, `WHERE plan IS NULL` ensures existing `founding`/`paid`/`comp` rows are untouched and selects only among the earliest 100 who still have `plan IS NULL` — idempotent and cannot over-grant >100 Founding slots unless someone deleted/corrupted existing `founding` rows.
+  - **What happens if run twice:** D1 tracks applied filenames in `d1_migrations`, so Wrangler runs `0057` once (`ALTER TABLE` cannot repeat). If the `UPDATE` statement itself is manually re-run, `WHERE plan IS NULL` ensures existing `founding`/`paid`/`comp` rows are untouched and selects only among the earliest 100 who still have `plan IS NULL` — idempotent and cannot over-grant >100 Founding slots unless someone deleted/corrupted existing `founding` rows.
 
-### `0056_apple_refresh_token.sql`
+### `0058_apple_refresh_token.sql`
 - `ALTER TABLE users ADD COLUMN apple_refresh_token TEXT;` — additive column storing AES-GCM sealed Apple Sign-In refresh tokens for guideline-required revocation on `DELETE /api/account`.
 
-### `0057_comp_and_limits.sql`
+### `0059_comp_and_limits.sql`
 - Adds `comp_note`, `comp_by`, `comp_at` on `users`.
 - Creates `comp_log` (audit log for owner grants/removals) and `coach_weekly_usage` (`(user_id, week_start)` PK for the 3/week free coach allowance).
 - Creates non-blocking hot-path indexes: `idx_sessions_user`, `idx_food_user_date`, `idx_activities_user_date`.
 
-### `0058_webhook_events.sql`
+### `0060_webhook_events.sql`
 - Creates `webhook_events (id TEXT PRIMARY KEY, source TEXT NOT NULL, created TEXT NOT NULL)` + `idx_webhook_events_created` to reject replayed Apple V2 notifications (`notificationUUID`) and Stripe webhook events (`ev.id`).
 
 ---

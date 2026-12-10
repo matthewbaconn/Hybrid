@@ -46,7 +46,7 @@ const DS = {w: "working", i: "idle", f: "failed", x: "failed", p: "paused", o: "
 const dayLbl = d => { const t = Date.parse(String(d).length === 10 ? d + "T12:00:00" : d); return isNaN(t) ? String(d || "") : new Date(t).toLocaleDateString([], {month: "short", day: "numeric"}); };
 const RUNST = {success: "Passed", failure: "Failed", timed_out: "Timed out", cancelled: "Cancelled", in_progress: "Running", queued: "Waiting to run", running: "Running", skipped: "Skipped", neutral: "Passed", action_required: "Needs a look", startup_failure: "Didn't start"};
 const runSt = s => RUNST[s] || words(s);
-const EVK = {push: "Push notifications", email: "Emails", emails: "Emails", weekly: "Weekly member email", cron: "Hourly job", strava: "Strava sync", garmin: "Garmin sync", signup: "Sign-ups", ask: "Coach questions"};
+const EVK = {push: "Push notifications", email: "Emails", emails: "Emails", weekly: "Weekly member email", cron: "Hourly job", strava: "Strava sync", garmin: "Garmin sync", garmin_push: "Garmin data in (sleep, daily health)", garmin_workout: "Workouts sent to Garmin", signup: "Sign-ups", ask: "Coach questions"};
 const evKind = k => EVK[k] || words(String(k || "").replace(/[-.]/g, " "));
 const SRCN = {ig: "Instagram", insta: "Instagram", instagram: "Instagram", ig_bio: "Instagram bio link", fb: "Facebook", facebook: "Facebook", meta: "Meta ads", ad: "Meta ads", ads: "Meta ads",
   tt: "TikTok", tiktok: "TikTok", unknown: "Not tagged (came in directly)", none: "Not tagged (came in directly)", direct: "Not tagged (came in directly)", "": "Not tagged (came in directly)",
@@ -156,6 +156,7 @@ function bars(days, valIdx, cls, what){ const v = days.map(d => +d[valIdx] || 0)
 
 function drawBar(){ morph($("#beats"), M.beats.map(b => dotb(b.h, b.name, b.note, b.id)).join(""));
   const a = S.hsAt || S.telAt || S.at; $("#synced").textContent = S.busy ? "Syncing…" : a ? "Updated " + ago(a) : "";
+  { const al = $("#alerts"), onHome = UI.tab === "overview" && !!HQ.home; if (al.hidden !== onHome){ al.hidden = onHome; al.style.display = onHome ? "none" : ""; } }   // Dec 9: Home lists them under Needs you
   morph($("#alerts"), M.alerts.map(x => `<div class="alert ${x.h === "warn" ? "warn" : ""}" data-h="${x.h}" role="alert"><i class="dot"></i><div>${esc(x.text)}</div></div>`).join("")); }
 
 // ---------- Tab 1: Overview ----------
@@ -243,6 +244,36 @@ function vPixel(){ const P = M.hs && M.hs.meta_pixel;
     : `<p class="xs mut" style="margin:8px 0 0">${P.server_on ? "Meta's own totals aren't readable with this key (" + esc(P.meta_why || "no answer") + ")." : "Meta's own totals show here once the server copy's key is added."} Events Manager always has them.</p>`;
   if (link) h += `<a class="btn small gap" href="${esc(link)}" target="_blank" rel="noopener">Open in Events Manager</a>`;
   return h + `</section>`; }
+
+// Creator gift pages (Dec 9): the list with each creator's visits, sign-ups and how many started a plan (counts only, from
+// /api/hq-state creators), and a small form to add or edit one. Writes go to the owner-only /api/admin/creators with
+// the owner's own sign-in on this device (the same one HQ's "You" card uses); nobody else can change a creator.
+const CR = {msg: "", busy: false};
+const crOwner = () => !!(S.me && S.me.owner);
+function vCreators(){ const L = M.hs && M.hs.creators;
+  let h = `<section class="card" id="creators"><h2>Creator pages</h2><p class="sub">Each creator's page is app.milesetapp.com/c/their-code. Sign-ups come from the code they signed up with; started means they built a plan.</p>`;
+  if (!L) return h + empty(M.hs ? "The server hasn't reported creators yet." : "Waiting for the live numbers.") + `</section>`;
+  h += L.length ? `<table><thead><tr><th>Creator</th><th class="num">Visits</th><th class="num">Sign-ups</th><th class="num">Started</th><th></th></tr></thead><tbody>${L.map(c => `<tr><td><b>${esc(c.name)}</b><br><span class="xs mut">/c/${esc(c.code)} · ${c.active ? "on" : "off"}</span></td><td class="num">${esc(c.visits)}</td><td class="num">${esc(c.signed_up)}</td><td class="num">${esc(c.started)}</td><td><button class="btn small" type="button" data-cr-edit="${esc(c.code)}">Edit</button></td></tr>`).join("")}</tbody></table>` : empty("No creators yet.");
+  if (!crOwner()) return h + `<p class="xs mut" style="margin:10px 0 0">To add or edit a creator, sign in to Mileset on this device as the owner (open the app here, then come back).</p></section>`;
+  return h + `<h3>Add or edit a creator</h3><div class="stack">
+    <input id="cr-code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Code, like maya (2-24 letters, digits, dashes)" aria-label="Creator code">
+    <input id="cr-name" type="text" autocomplete="off" placeholder="Name shown on the page, like Maya" aria-label="Creator name" style="margin-top:8px">
+    <input id="cr-photo" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Photo link (https://…)" aria-label="Photo link" style="margin-top:8px">
+    <input id="cr-clip" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Background clip link (short MP4, optional)" aria-label="Clip link" style="margin-top:8px">
+    <label class="pick" style="margin-top:8px"><input id="cr-active" type="checkbox" checked><span class="t">Page is on</span></label>
+    <div class="row2" style="margin-top:8px"><button class="btn small yes" type="button" data-cr-save${CR.busy ? " disabled" : ""}>Save creator</button></div>
+    <p id="cr-msg" class="dim sm" style="margin:8px 0 0">${esc(CR.msg)}</p></div></section>`; }
+async function crSave(){
+  let t = null; try { t = localStorage.getItem("hp-token"); } catch(e){}
+  const v = id => ($("#" + id) || {}).value || "", body = {code: v("cr-code").trim(), name: v("cr-name").trim(), photo_url: v("cr-photo").trim(), clip_url: v("cr-clip").trim(), active: !!($("#cr-active") || {}).checked};
+  CR.busy = true; CR.msg = "Saving…"; draw();
+  try { const r = await fetch(HQ.API + "/api/admin/creators", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + t}, body: JSON.stringify(body)}), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Couldn't save (" + r.status + ").");
+    if (M.hs) M.hs.creators = j.creators; CR.msg = "Saved. " + body.name + "'s page: app.milesetapp.com/c/" + body.code.toLowerCase(); }
+  catch(e){ CR.msg = e.message || "Couldn't save."; }
+  CR.busy = false; draw(); }
+function crEdit(code){ const c = ((M.hs && M.hs.creators) || []).find(x => x.code === code); if (!c) return; const set = (id, val) => { const e = $("#" + id); if (e) e.value = val; };
+  set("cr-code", c.code); set("cr-name", c.name); set("cr-photo", c.photo || ""); set("cr-clip", c.clip || ""); const a = $("#cr-active"); if (a) a.checked = !!c.active; CR.msg = "Editing " + c.name + ". Change what you need, then Save."; const m = $("#cr-msg"); if (m) m.textContent = CR.msg; }
 
 function blockers(){ const parts = [], f = M.fails;
   // Dec 7: with the Approvals tab on, only changes ON that list wait for him; a held change he already approved is status
@@ -374,8 +405,11 @@ function vOffice(){ const K = officeDesks().sort((a, b) => (RANK[a.st] - RANK[b.
     NEEDS MATTHEW change he approved) that aren't live yet, each with where it stands. Status only: none of these is an ask, so none
     is ever counted in Needs you. A merged change is live and drops off; a closed one was sent back and says so. */
 function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.queue || [], O = S.order || [], nextRun = M.m.nextRun;
-  const add = (n, title, fail) => { n = +n; if (!n || seen.has(n)) return; seen.add(n); const p = O.find(x => x.n === n);
+  const add = (n, title, fail) => { n = +n; if (!n || seen.has(n)) return; seen.add(n);
+    const p = O.find(x => x.n === n) || (S.prx && S.prx[n] && S.prx[n].v) || null;   // Dec 9: older than the recent 30, read it on its own
+    if (!p && HQ.loadPr) HQ.loadPr(n);
     if (p && p.m) return;                                                            // merged: it's live
+    if (!p && HQ.loadPr) return;                                                     // not read yet: say nothing rather than a false alarm
     if (L && L.items.some(i => i.st === "waiting" && (i.id === "ship:" + n || i.id === "golive:" + n))) return;   // still his to approve: Needs you has it
     const k = Q.findIndex(x => x.n === n), c = p && p.sha ? S.checks[p.sha] : null; if (p && p.open && !c) HQ.loadChecks(p);
     const st = fail ? ["Approved, but it didn't go through: " + plain(fail), "bad"] : p && !p.open ? ["Sent back, not live: the gate closed it", "bad"]
@@ -388,10 +422,12 @@ function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.qu
 const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.test(p.b || "");
 function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: vInbox(), M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: A ? +A.waiting || 0 : 0,
   apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [],
-  social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew}; }
+  social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew, srcName, isOpen: k => UI.open.has(k)}; }
 // Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
 // list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
-function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox()) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`) + `<div class="gap">${vPulse()}</div>`; }
+// Dec 9 (Matthew: "HQ is scattered and hard to read"): Home is six sections (hq/home.js); the day-by-day charts moved to the
+// top of Growth & Money, so no number shows twice on Home.
+function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
 
 // ---------- Tab 2: Growth & Money ----------
 // Dec 1 (Matthew's master directive): the roadmap's Directive checklist, inside the Growth workers card (no new board).
@@ -542,7 +578,7 @@ function vSocialSec(){ const soc = M.P && M.P.soc;
   const R = (ig && ig.reach_days) || [];
   h += `<div class="pc"><h3>Instagram reach per day</h3>${R.length ? bars(R.slice(-30), 1, "", "Instagram accounts reached per day") + `<p class="xs mut">Accounts that saw Mileset's posts or profile each day.</p>` : empty("No daily reach read yet.")}</div></div>`;
   return h + `</section>`; }
-function vGrowth(){ return `${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vPixel()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
+function vGrowth(){ return `${HQ.home ? `<div class="gap">${vPulse()}</div>` : ""}${vSocialSec()}<div class="grid two gap"><div class="stack">${vScore()}${vSources()}${vPartners()}</div><div class="stack">${vAdsCard()}${vMoney()}${vChannels()}${vPixel()}${vCreators()}${vHistory()}</div></div><div class="gap">${vUsage()}</div>`; }
 // ---------- Duet usage (Dec 1, Matthew: "make sure that we're tracking the duet usage on my headquarters") ----------
 // How much of the Claude plan gets used: every scheduled Claude job's runs and minutes per day for the last 7 days,
 // today highlighted, from Vesper's run log (P.use, Vesper #381: start to finish per run, the source the Monday scorecard's
@@ -876,7 +912,13 @@ HQ.on(() => { if (finRec && finRec.result && finRec.result.fin) fin = finRec.res
 function setTab(t){ if (!PANES[t]) return; UI.tab = t; HQ.ls.set("hq2-tab", t); scrollTo(0, 0); draw(); }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
 $("#tabs").addEventListener("keydown", e => { if (!/Arrow(Left|Right)/.test(e.key)) return; const T = Object.keys(PANES), i = T.indexOf(UI.tab), n = T[(i + (e.key === "ArrowRight" ? 1 : T.length - 1)) % T.length]; setTab(n); $(`#tabs [data-tab=${n}]`).focus(); });
-document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.open){ d.open ? UI.open.add(d.dataset.open) : UI.open.delete(d.dataset.open); } }, true);
+// Which folds are open is what the person tapped, recorded on the tap itself (a click on the summary; Enter and Space on it
+// click too). Dec 9, two HQ check failures: (1) "toggle" fires a task after the tap, so a redraw in between (draw() runs in the
+// next frame and morphs <details open> back to UI.open) shut the section again; (2) "toggle" also fires when a render opens a
+// fold by itself (Home's "Workers and system health" opens while something is red), which saved it as tapped open, so it
+// stayed open after the red cleared. No "toggle" listener: only taps count.
+document.addEventListener("click", e => { const s = e.target.closest && e.target.closest("summary"), d = s && s.parentElement;
+  if (d && d.tagName === "DETAILS" && d.dataset.open && s === d.querySelector(":scope > summary")) d.open ? UI.open.delete(d.dataset.open) : UI.open.add(d.dataset.open); }, true);
 document.addEventListener("change", e => { const c = e.target.closest && e.target.closest("[data-apsel]"); if (c){ c.checked ? AP.sel.add(c.dataset.apsel) : AP.sel.delete(c.dataset.apsel); draw(); } });
 document.addEventListener("input", e => { if (e.target.id === "q"){ UI.q = e.target.value; const f = $("#feedlist"); if (f) f.innerHTML = feedHTML(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "ukey") tryUnlock(); if (e.key === "Enter" && e.target.id && e.target.id.startsWith("ask-")) devSend(e.target.id.slice(4)); });
@@ -897,6 +939,8 @@ function devSend(id){ const i = $("#ask-" + id), v = String((i && i.value) || ""
   HQ.send({t: "text", text: "From HQ, for the " + name + " (" + tool + "): " + v}, name + ": " + cut(v, 60)).then(r => { if (r && i) i.value = ""; }); }
 document.addEventListener("click", e => {
   if (e.target.closest("#ugo")) return tryUnlock();
+  if (e.target.closest("[data-cr-save]")) return crSave();
+  const ce = e.target.closest("[data-cr-edit]"); if (ce) return crEdit(ce.dataset.crEdit);
   if (e.target.closest("[data-inbox-refresh]")){ loadApv(true); draw(); return; }
   if (e.target.closest("[data-gosoc]")){ setTab("growth"); return setTimeout(() => { const el = $("#socials"); if (el) el.scrollIntoView({block: "start"}); }, 60); }
   const a = e.target.closest("[data-ap]"); if (a && !a.disabled){ const k = a.dataset.ap, W = apWaiting();

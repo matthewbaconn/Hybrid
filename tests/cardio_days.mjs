@@ -11,6 +11,7 @@
 // Plan logic for picked cardio days is in tests/plan_features.mjs.
 // Run: node tests/cardio_days.mjs  (serves this folder itself)
 import {chromium} from "playwright";
+import {runTo} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -33,7 +34,9 @@ const tick = async (n, d) => { await p.click('label.opt:has(input[name="' + n + 
 const ticked = n => p.evaluate(n => [...document.querySelectorAll('input[name="' + n + '"]:checked')].map(i => +i.value), n);
 const untickAll = async () => { for (let i = 0; i < 20; i++){ const x = await p.evaluate(() => { const e = document.querySelector('input[name="cardioDays"]:checked, input[name="liftDays"]:checked'); return e ? [e.name, e.value] : null; }); if (!x) return; await tick(x[0], x[1]); } };
 const cardioOn = () => p.evaluate(pr => { const w = HP.buildPlan(pr).weeks[1]; return w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join(); }, saved);
-const toLastStep = async () => { for (let i = 0; i < 3; i++){ await p.click('[data-act="next"]'); await p.waitForTimeout(250); } await p.waitForSelector("#s-week"); };
+const toLastStep = async () => { for (let i = 0; i < 3; i++){
+  if (await p.$("#s-w") && !(await p.inputValue("#s-w"))){ await p.fill("#s-ft", "5"); await p.fill("#s-in", "10"); await p.fill("#s-age", "24"); await p.fill("#s-w", "170"); }
+  await p.click('[data-act="next"]'); await p.waitForTimeout(250); } await p.waitForSelector("#s-week"); };
 // The app's code runs inside one closure (no page globals), so these steps drive the screens like a member does and
 // rebuild the plan from the saved profile with plan.js (HP.buildPlan, the same call the app makes). Nov 30: the old
 // page.evaluate(() => plan / go() / renderTraining()) probes crashed on every run, so this test never really ran.
@@ -49,12 +52,10 @@ try {
   await p.fill("#s-date", new Date(Date.now() + 70 * 864e5).toISOString().slice(0, 10));
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly");
   await p.fill("#s-weekly", "12"); await p.fill("#s-longest", "5");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
-  await p.fill("#s-ft", "5"); await p.fill("#s-in", "10"); await p.fill("#s-age", "24"); await p.fill("#s-w", "170");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week");
+  await runTo(p, "days");   // Dec 10: running goals ask one question per screen
   t(!(await p.$('input[name="cardioDays"]')) && (await p.$$('input[name="days"]')).length === 7, "running plans tick Run days, no Cardio ticks");
   // switch to an everyday strength plan
-  for (let i = 0; i < 3; i++){ await p.click('[data-act="prev"]'); await p.waitForTimeout(150); }
+  for (let i = 0; i < 10 && !(await p.$('input[name="goal"]')); i++){ await p.click('[data-act="prev"]'); await p.waitForTimeout(150); }
   await p.waitForSelector("h2.sec-t >> text=What's your goal?");
   await p.click('label.opt:has(input[value="fit-maintain"])');
   await toLastStep();

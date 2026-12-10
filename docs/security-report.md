@@ -9,7 +9,7 @@
 ### High / Critical (Checked & Closed)
 1. **Webhook Replay Within Tolerance Window (Fixed)**
    - **Finding:** `POST /api/billing/apple/notifications` and `POST /api/billing/stripe/webhook` verified JWS/HMAC signatures and Stripe's 5-minute timestamp window, but did not record processed event IDs/UUIDs (`notificationUUID` / `ev.id`), allowing valid signed webhooks to be replayed inside the tolerance window and potentially overwrite newer plan state.
-   - **Fix:** Added migration `api/migrations/0058_webhook_events.sql` (`webhook_events` primary key table) and `recordWebhookOnce()` in `api/worker.js`, returning HTTP `409 Conflict` on replayed Stripe `ev.id` or Apple `notificationUUID`. Verified in `tests/security_deep.mjs`.
+   - **Fix:** Added migration `api/migrations/0060_webhook_events.sql` (`webhook_events` primary key table) and `recordWebhookOnce()` in `api/worker.js`, returning HTTP `409 Conflict` on replayed Stripe `ev.id` or Apple `notificationUUID`. Verified in `tests/security_deep.mjs`.
 2. **Photo Upload MIME Coercion & Unvalidated Content (Fixed)**
    - **Finding:** `analyze()` (`POST /api/food/analyze`) previously fell back silently to `"image/jpeg"` when given disallowed `mediaType` strings (such as `"image/svg+xml"` or `"text/html"`) and did not validate base64 syntax or binary image magic headers.
    - **Fix:** Enforced explicit allowlist validation (`image/jpeg`, `image/png`, `image/webp`) returning `400` for disallowed MIME types, base64 syntax checking, max size (`413` above `MAX_IMAGE_B64`), and magic-byte header validation (JPEG `FF D8 FF`, PNG `89 50 4E 47`, WebP `RIFF....WEBP`). Verified in `tests/security_deep.mjs`.

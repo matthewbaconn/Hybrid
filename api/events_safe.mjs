@@ -19,7 +19,7 @@ const WORDS = new Set(`
   strava gear start first day1 flow seen skip next connected today tomorrow jan1 monday keep done cal close resume auto settings meta_day1
   oura whoop coros polar suunto wahoo workouts days auth busy http register
   nightly browser health integrations
-  stale quiet reconnect devices down
+  stale quiet reconnect devices down nothing planned
   draft ai template cancelled bad shape subject frame length instagram words name founding number
   end_turn max_tokens stop_sequence tool_use refusal pause_turn undefined null missing parts bad json
   GET POST PUT PATCH DELETE OPTIONS HEAD
@@ -27,7 +27,7 @@ const WORDS = new Set(`
   invalid_request_error authentication_error permission_error not_found_error request_too_large rate_limit_error
   api_error overloaded_error billing_error timeout_error
 `.split(/\s+/).filter(Boolean));
-const TAG = /^(morning|bed|weekly|run|mail|report|signup|first|nudge)-[a-z0-9-]{1,40}$/;
+const TAG = /^(morning|bed|weekly|run|mail|report|signup|first|nudge|creator)-[a-z0-9-]{1,40}$/;
 const ROUTE = /^\/api(\/[a-z_-]{1,24})?(\/:id)?$/;
 const NUM = /^\d{1,9}(\.\d{1,3})?$/;
 

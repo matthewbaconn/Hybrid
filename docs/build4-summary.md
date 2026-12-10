@@ -14,7 +14,7 @@ Goal: Validate end-to-end reliability, concurrency/load behavior, security harde
 - Fixed `/strava-stand-in` 404 in `tests/apple_health.mjs` (`49` checks passing); documented Mac execution for Apple Health / `tests/health.sh` in [IOS-README.md](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/IOS-README.md).
 
 ### Section 2: HQ "Give Free Access" (`comp`)
-- Created `api/migrations/0057_comp_and_limits.sql` (`comp_note`, `comp_by`, `comp_at`, `comp_log` audit table).
+- Created `api/migrations/0059_comp_and_limits.sql` (`comp_note`, `comp_by`, `comp_at`, `comp_log` audit table).
 - Added owner-only `GET /api/admin/comp`, `POST /api/admin/comp` (`lifetime` or future `until` date + note), and `DELETE /api/admin/comp/:id` (restores `founding` tier if Founding 100, else free; logs `remove` to `comp_log`).
 - Added UI controls in both HQ (`hq/ui.js` `vMembers`) and app owner `Members` panel (`index.html`).
 - Verified with new `tests/comp_access.mjs`.
@@ -35,7 +35,7 @@ Goal: Validate end-to-end reliability, concurrency/load behavior, security harde
 - Fixed two real scalability/race issues: duplicate-email `UNIQUE constraint` crash (`500` -> `409`) across all auth create paths, and shared-IP NAT rate limiting on `/api/signup` & `/api/login` (`10/100` -> `100/100` passing).
 
 ### Section 5: Security Hardening (`tests/security_deep.mjs` & `docs/security-report.md`)
-- Added `api/migrations/0058_webhook_events.sql` + `recordWebhookOnce()` rejecting replayed Apple & Stripe webhook events (`409`).
+- Added `api/migrations/0060_webhook_events.sql` + `recordWebhookOnce()` rejecting replayed Apple & Stripe webhook events (`409`).
 - Enforced strict image MIME, base64 syntax, and magic-byte header validation on `POST /api/food/analyze`.
 - Added IP rate throttle on `/c/<code>` creator routes (`120/min` via `APPLE_LIMITER`).
 - Verified `npm audit --omit=dev` has 0 vulnerabilities in root & `api/` (1 dev-only `tar` advisory in `@capacitor/cli` documented).
@@ -51,4 +51,4 @@ Goal: Validate end-to-end reliability, concurrency/load behavior, security harde
 ## Skipped / Requires macOS or Live Credentials by Matthew
 1. **Xcode build & iOS Simulator run:** Windows host cannot invoke `xcodebuild` or `xcrun simctl`; must be compiled & sanity-tested in Xcode on Mac.
 2. **`tests/health.sh`:** Bash + remote D1/Strava smoke test (`--remote`, GNU `date -d`, live API secrets) skipped on Windows; commands for Mac/CI are documented in `IOS-README.md`.
-3. **Production D1 migrations (`0055`–`0058`), Cloudflare secrets, App Store Connect setup, and seeding `APP_REVIEW_PASSWORD`:** Intentionally left to Matthew per safety rules (zero deployments or prod DB touches performed).
+3. **Production D1 migrations (`0057`–`0060`), Cloudflare secrets, App Store Connect setup, and seeding `APP_REVIEW_PASSWORD`:** Intentionally left to Matthew per safety rules (zero deployments or prod DB touches performed).

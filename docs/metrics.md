@@ -53,8 +53,30 @@ it goes to Vesper. `tests/members_page.mjs` checks the match against `/api/hq-st
 - **HQ** reads `/api/hq-state`: `activation.first_workout` is `trained_ever`; the "First workout" tile shows all
   three numbers.
 - **Vesper** reads the newest `funnel_daily` row: `ceo_state.json` shows `funnel.trained_ever`, `trained_7d`,
-  `workouts_7d` and `synced_7d`. `logged_first_workout` is the same number as `trained_ever`. The morning brief and HQ
+  `workouts_7d`, `synced_7d` and (Dec 9) `started`. `logged_first_workout` is the same number as `trained_ever`. The morning brief and HQ
   alerts use those fields and give totals only.
+
+## Started (Dec 9, 2026)
+
+Matthew approved: "make a new member's first meal count as getting started". One definition, in `api/trained.mjs`
+(`startedIn`, `startedEver`):
+
+A member has **started** once, on or after their sign-up day, they:
+
+1. logged a workout: an in-app check-off (`done`), a lift log (`lift_logs`) or a workout logged by hand (`activities`,
+   source `manual`), or
+2. synced a workout from Garmin or Strava (`activities`, source `garmin` or `strava`), or
+3. logged a meal (`food`).
+
+Every real member counts, plan or not. Oura, WHOOP and Apple Health on their own don't make a member started.
+
+`funnelCounts` sums it as `started`. That one number goes to:
+
+- **HQ**: `/api/hq-state` `activation.started`, the "Started" stage on HQ home ("X of N started").
+- **Vesper**: `funnel_daily.started` (migration 0056), which `ceo_state.json` shows as `funnel.started`.
+
+`logged_first_workout` / `trained_ever` stay exactly as they were, as their own count. `tests/started.mjs` checks the
+definition against a seeded database and that HQ and funnel_daily carry the same number.
 
 ## Numbers that are NOT "trained"
 

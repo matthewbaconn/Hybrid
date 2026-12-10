@@ -1,3 +1,4 @@
+-- Renumbered Dec 10 from 0055 (main had taken 0055/0056 first; never run on the live database).
 -- Build 2 (iOS App Store ready): paid subscriptions (StoreKit 2 / Stripe), Founding 100 entitlement,
 -- creator referrals (30-day free month + 30% commission tracking), Sign in with Apple ID (apple_sub),
 -- and per-day food photo quota (resetting at midnight in the member's local timezone).
@@ -9,8 +10,7 @@ ALTER TABLE users ADD COLUMN trial INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN apple_orig_tx_id TEXT;
 ALTER TABLE users ADD COLUMN stripe_customer_id TEXT;
 ALTER TABLE users ADD COLUMN apple_sub TEXT;
-ALTER TABLE users ADD COLUMN referral_code TEXT;
-ALTER TABLE users ADD COLUMN referral_free_until TEXT;
+-- referral_code and referral_free_until already come from 0055_creators.sql (creator gift pages, Dec 9).
 
 CREATE INDEX IF NOT EXISTS idx_users_apple_sub ON users (apple_sub);
 CREATE INDEX IF NOT EXISTS idx_users_apple_orig_tx ON users (apple_orig_tx_id);

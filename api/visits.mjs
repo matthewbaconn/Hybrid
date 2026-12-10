@@ -114,7 +114,9 @@ export const seenCookie = day => SEEN_COOKIE + "=" + day + "; Max-Age=172800; Pa
 // site's domain, then an in-app browser (Instagram, Facebook, TikTok), else direct.
 export const VISIT_SOURCES = ["google", "instagram", "facebook", "tiktok", "reddit", "ads", "email", "search", "ai", "friends", "site", "other", "direct"];
 const TAG_SOURCES = [
-  ["ads", /^(meta_?ad|ads?\b|ads?[-_]|paid|ppc|cpc)/],
+  // Dec 9 fix: a paid ad's own tag (?src=ig_intro_ad, any <channel>_<name>_ad, the same rule as index.html startPlan) was
+  // counted as an organic Instagram or Facebook visit
+  ["ads", /^(meta_?ad|ads?\b|ads?[-_]|paid|ppc|cpc)|^[a-z0-9]+(_[a-z0-9]+)*_ad$/],
   ["email", /^(em|email|mail|newsletter|weekly|member|resend)(\b|[-_]|$)/],
   ["instagram", /^(ig|insta|instagram|cp)(\b|[-_]|$)/],
   ["facebook", /^(fb|facebook|meta)(\b|[-_]|$)/],

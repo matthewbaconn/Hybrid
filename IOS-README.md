@@ -21,7 +21,7 @@ Mileset's iOS app packages the web UI locally inside Capacitor 8 (`ios/App/`) pa
 - **Native Polish:** Local notifications (`@capacitor/local-notifications`) with user-selected daily workout & meal times, Haptics (`@capacitor/haptics`) on workout completion and meal save, native Share sheet (`@capacitor/share` + `@capacitor/filesystem`), serving-size scaling (`0.5×`/`1×`/`1.5×`/`2×`) on AI meal photo estimates, unsaved meal/workout draft recovery across expired `401` sessions, offline saved-plan banner, and Meta Pixel / Conversions API completely disabled for iOS traffic.
 
 ### Cloudflare Backend (`api/`), HQ & Website (`home/`, `privacy.html`)
-- Migrations `0055_subscriptions_referrals.sql`, `0056_apple_refresh_token.sql`, `0057_comp_and_limits.sql`, `0058_webhook_events.sql`.
+- Migrations `0057_subscriptions_referrals.sql`, `0058_apple_refresh_token.sql`, `0059_comp_and_limits.sql`, `0060_webhook_events.sql`.
 - **Free vs. Paid Plan Enforcement (behind `PAYWALL_ENABLED`, default OFF):**
   - **Free:** Fixed training plan (no auto-adjust), workout & manual food logs, base calorie targets, 1 food photo/day, 3 coach questions/week, 1 active device connection (extra connections pause cleanly on downgrade and resume on upgrade), last 30 days of history.
   - **Mileset (Paid / Trial / Founding 100 / Comped / Active Referral):** Auto-adjusting plan, workout-dynamic calorie/macro targets, up to 30 food photos/day, all connected devices active, weekly meal prep + grocery list, race search & taper, Garmin watch workout push, unlimited coach, full history.
@@ -79,7 +79,7 @@ Mileset's iOS app packages the web UI locally inside Capacitor 8 (`ios/App/`) pa
 4. **App Store Server Notifications V2 (App Store Connect -> App Information):**
    - Production & Sandbox Server URL: `https://app.milesetapp.com/api/billing/apple/notifications` (Version 2 Notifications).
 5. **Backend Migration & Secrets (when ready to launch):**
-   - Apply D1 migrations `0055`–`0058` (`cd api && npx wrangler d1 migrations apply hybrid --remote`).
+   - Apply D1 migrations `0057`–`0060` (`cd api && npx wrangler d1 migrations apply hybrid --remote`).
    - Configure Sign in with Apple revocation secrets (`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_SIGNIN_PRIVATE_KEY`, `APPLE_CLIENT_ID`), Stripe Checkout/Webhook secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY`), and feature flags (`PAYWALL_ENABLED=1`, `IOS_LAUNCH_BANNER=1` when ready).
 5. **Seed App Review Demo Account:**
    ```bash
