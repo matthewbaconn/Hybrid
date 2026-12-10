@@ -17,6 +17,9 @@ const TZ_OFF = (o => o > 12 ? o - 24 : o)(12 - new Date().getUTCHours()), TZID =
 process.env.TZ = TZID;
 const here = p => fileURLToPath(new URL(p, import.meta.url)), SHOTS = process.env.SHOTS || "";
 // Mail desk pictures also go into the CI log as JPEG text (test data only), so a session that can't download artifacts can still show them.
+// A review picture of one HQ card: HQ redraws cards when data refreshes, which can detach the element mid-shot.
+// Re-find it and try again; after 3 tries skip the picture (it is for review only, never a test result).
+const pic = async (page, sel, opts) => { for (let i = 0; i < 3; i++) { try { return await page.locator(sel).screenshot({timeout: 8000, ...opts}); } catch (e) { if (i === 2) { console.log(`picture skipped: ${sel} (${String(e.message).split("\n")[0]})`); return null; } await page.waitForTimeout(400); } } };
 const logShot = async (page, name, el) => { if (!process.env.GITHUB_ACTIONS) return; const b = await (el ? page.locator(el).screenshot({type: "jpeg", quality: 72}) : page.screenshot({type: "jpeg", quality: 72})); console.log(`SHOT ${name}.jpg ${b.toString("base64")}`); };
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const errs = [], ok = [], check = (c, what) => { (c ? ok : errs).push(what); if (!c) console.log("FAIL " + what); };
@@ -41,7 +44,8 @@ const PRIV = {v: 1, t: iso(1),
   a: [{k: "email", id: "nudge-17", who: "Ana Runner", title: "First-workout check-in", trigger: "No workout 72 hours after joining", preview: "Hi Ana, it's Matthew. What got in the way of Day 1? TEST", why: "Gmail checked: no earlier mail to her"},
       {k: "pr", repo: "vesper-relay", n: 77, title: "TEST Vesper upgrade", url: "", why: "protected: needs your tap"},
       {k: "ad", id: "ad7", title: "Run your top post as a $5.00/day Meta ad", cost: 5, url: "", why: "TEST Reel with 12 saves, 4 shares and 900 reach."}],
-  money: {today: 0.67, today_cap: 5, month: 8.27, month_cap: 17}, inc: {rows: []}, x: {},
+  money: {today: 0.67, today_cap: 5, month: 8.27, month_cap: 17}, inc: {rows: []}, x: {exps: [["E7", "running", "TEST Reel hook: lifting and mileage in one week", "sign-ups from the tag", "2026-12-14", "running"], ["E5", "stopped", "TEST old carousel", "", "", "stopped"]]},
+  loop: {week: {logged: 2, quota: 5, behind: 3}, measuring: 1, won: [{action: "TEST bio link to the plan builder", tag: "ig_bio", signed_up: 3, trained: 2}], flopped: [{action: "TEST story poll", tag: "ig_poll", signed_up: 0, trained: 0}], moves: []},
   use: {days: [-6, -5, -4, -3, -2, -1, 0].map(day), duet: {today: 14, from: iso(60 * 40), days: [null, null, null, 31, 44, 52, 14], full: 4},
         roles: {worker: [[24, 96], [24, 53], [25, 144], [11, 5], [16, 314], [24, 214], [11, 222]], audit: [[1, 18], [1, 13], [1, 29], [1, 12], [1, 20], [1, 30], [1, 16]],
                 "growth-sprint": [[1, 5], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]}},
@@ -96,6 +100,7 @@ const faceCheck = async (page, cs, pw) => { const need = await page.evaluate(cs 
   return {n: ch.length, free: fr.length, bad: ch.filter(c => !pcIs(c, pw, KDF) || c.pk || c.pkw).length + cs.filter(c => "pw" in c).length,
     reads: fr.filter(c => "pw" in c || "pc" in c || c.pk).length, ...seen}; };
 
+const window_cr = [];   // creator saves the page sent
 async function run(name, ctxOpt, phone){
   PRIV.hq2.duet.t = iso(12);   // each run gets a fresh clock, so a slow first run doesn't turn "12 min ago" into 13 on the second
   const browser = await chromium.launch(), ctx = await browser.newContext({timezoneId: TZID, ...ctxOpt}), page = await ctx.newPage(), cmds = [], box = [], cErr = [];
@@ -111,7 +116,7 @@ async function run(name, ctxOpt, phone){
     [iso(70), "vesper", "member_email", "Day 1 nudge went to 2 new members"]];
   const tel = () => ({pc_kdf: KDF, ev: evs, run: [["growth-sprint", iso(3)]], at: Math.round(Date.now() / 1000) - telAge, spend: {today: spendToday, cap: 5, limit: 5, paused: spendToday >= 5, reason: spendToday >= 5 ? "cap reached" : "", month: 8.27, month_cap: 17}});
   const state = () => { hsCalls++; return {v: 2, now: new Date().toISOString(), founding: {max: 100, claimed, left: 100 - claimed, ends: null}, members: {total: claimed, active_d7: 7},
-    activation: {signed_up: claimed, first_workout: 9, started: 11, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
+    activation: {signed_up: claimed, first_workout: 9, with_plan: 15, rate: Math.round(1000 * 9 / claimed) / 10, within_72h: {eligible: 7, trained: 1}}, retention: {eligible: 10, week1: 6, week2: 3},
     stalled_72h: {total: 7, with_plan: 5, app_emailed: 6}, signups: {d1: 1, d7: 3, last_at: iso(300)}, sources: {ig: {signed_up: 5, trained: 1, w1_7d: 1, w2_7d: 0}, fb: {signed_up: 2, trained: 1, w1_7d: 1, w2_7d: 1}, unknown: {signed_up: 11, trained: 7, w1_7d: 5, w2_7d: 3}, ig_bio: {signed_up: 1, trained: 1, w1_7d: 1, w2_7d: 0}, member_invite_chloe_1: {signed_up: 1, trained: 0, w1_7d: 0, w2_7d: 0}},
     visits: {site_7d: 415, app_7d: 120, days: Array.from({length: 14}, (_, i) => [day(i - 13), 30 + i, 8])}, history: Array.from({length: 10}, (_, i) => [day(i - 9), 10 + i, 8 + i, 4 + (i >> 1), 2]),
     server: {cron_last_ok: iso(30), events_24h: [{kind: "push", ok: 12, failed: 0}, {kind: "weekly_email", ok: 1, failed: 0}]},
@@ -119,6 +124,7 @@ async function run(name, ctxOpt, phone){
     github: {ok: true, pulls: PULLS, runs: RUNS},
     meta_pixel: {pixel_id: "2638138973279384", website_on: true, server_on: true, server: {sent_24h: 3, failed_24h: 0, sent_7d: 11, failed_7d: 1, last_ok: new Date().toISOString(), last_fail: {at: new Date(Date.now() - 2 * 864e5).toISOString(), code: "http 400"}},
       meta_d7: {PageView: 412, CompleteRegistration: 12}, meta_why: null, events_manager: "https://business.facebook.com/events_manager2/list/dataset/2638138973279384/overview"},
+    creators: [{code: "maya", name: "Maya Test", photo: "https://cdn.example.test/m.jpg", clip: null, active: true, visits: 40, signed_up: 7, started: 5}, {code: "test-creator", name: "Test Creator", photo: "brand/creator-test.svg", clip: null, active: false, visits: 0, signed_up: 0, started: 0}],
     not_connected: [{key: "claude_usage", what: "Claude Ultra usage", why: "no live source reaches HQ yet"}, {key: "mrr", what: "MRR", why: "pricing isn't live"}, {key: "meta_ads", what: "Meta Ads", why: "no server access yet"}]}; };
   page.on("console", m => { if (m.type() === "error" && !/favicon|404|ERR_FAILED/.test(m.text())) cErr.push(m.text()); }); page.on("pageerror", e => cErr.push(String(e)));
   const json = (route, obj, status = 200) => route.fulfill({status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(obj)});
@@ -129,6 +135,7 @@ async function run(name, ctxOpt, phone){
     if (/\/pulls\?/.test(u)) return json(route, PULLS.map(p => ({number: p.n, title: p.t, html_url: p.url, head: {ref: p.ref, sha: p.sha}, draft: p.draft, state: p.open ? "open" : "closed", created_at: p.c, merged_at: p.m, body: p.b})));
     if (/check-runs/.test(u)) return json(route, {check_runs: [{name: "Ship Gate Guard", status: "completed", conclusion: checksGuard}, {name: "checks", status: "completed", conclusion: "success"}]});
     if (/actions\/runs/.test(u)) return json(route, {workflow_runs: []});
+    if (/\/api\/admin\/creators$/.test(u) && q.method() === "POST"){ window_cr.push(JSON.parse(q.postData() || "{}")); return json(route, {creators: [{code: "maya", name: "Maya Test", photo: null, clip: null, active: true, visits: 40, signed_up: 7, started: 5}, {code: "kai", name: "Kai New", photo: null, clip: null, active: true, visits: 0, signed_up: 0, started: 0}]}); }
     if (/\/api\/founding/.test(u)) return json(route, {left: 100 - claimed, max: 100, members: claimed});
     if (/\/api\/me$/.test(u)) return json(route, {error: "no"}, 401);
     if (/\/api\/hq\/tel\//.test(u)) return json(route, {tel: {id: 9, ...seal(tel(), "mileset-hq-tel-v1")}, now: new Date().toISOString()});
@@ -162,6 +169,7 @@ async function run(name, ctxOpt, phone){
   check(hsCalls > 0, T("the page reads /api/hq-state"));
 
   // 2b. How Mileset is doing: bar graphs he can read and tap, from /api/hq-state only
+  await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#pulse");   // Dec 9: the charts moved from Home to the top of Growth & Money
   await wait(() => document.querySelectorAll("#pulse [data-chart=mem] .vcol").length > 0);
   const mem = "#pulse [data-chart=mem]", vis = "#pulse [data-chart=vis]", ro = s => txt(s + " .ro");
   check(await page.locator(mem + " .vcol").count() === 9 && /Last 9 days: 9 joined · 4 first workouts/.test(await ro(mem)), T("graph: new members and first workouts per day, from the nightly running totals (" + await ro(mem) + ")"));
@@ -178,41 +186,48 @@ async function run(name, ctxOpt, phone){
   check(await page.getAttribute("#pulse [data-range='28']", "aria-pressed") === "true" && await page.locator(vis + " .vcol").count() === 14, T("4-week button switches the range (visits stay at the 14 days the server keeps)"));
   await page.click("#pulse [data-range='14']"); await page.waitForTimeout(150);
   await shot("2b-pulse");
+  await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#home");
 
-  // 3. Overview: brief, live numbers, money, social, gaps
-  await wait(() => /Spend today/.test(document.querySelector("#home").textContent) && /\$0\.67/.test(document.querySelector("#home").textContent));
+  // 3. Home (Dec 9 reorganization): Needs you, Growth, Retention, Experiments, Workers and system health, Activity log
+  await wait(() => /Members/.test((document.querySelector("#hgrowth") || {}).textContent || "") && /18/.test(document.querySelector("#hgrowth").textContent));
   const home = await txt("#home");
-  check(/\$0\.67/.test(home) && /\$0\.67 of \$5\.00/.test(home) && /needs? you\.|Nothing needs you/.test(home), T("home: one sentence on what needs him, spend vs cap"));
-  // 3a. the home page (Dec 1 redesign): the course, what needs him, workers, today, channels, usage, all on one screen
-  const course = await txt("#hcourse");
-  check(/535[\s\S]*Visits[\s\S]*18[\s\S]*Joined[\s\S]*Made a plan[\s\S]*9[\s\S]*First workout[\s\S]*30%[\s\S]*week 2/i.test(course) && /18 of 100 Founding spots/.test(course), T("home: the course from visits to week 2 (" + course.replace(/\s+/g, " ").slice(0, 120) + ")"));
-  // Dec 9: Started, the one "started" count (docs/metrics.md), shown as X of N, next to First workout (its own count)
-  check(/11[\s\S]*Started[\s\S]*11 of 18 started/.test(course) && /First workout/.test(course), T("home: Started shows 11 of 18 started, First workout still its own stage"));
-  check(await page.locator("#hcourse .hst").count() === 6 && await page.locator("#hcourse .hspark polyline").count() === 0, T("home: six stages (Started, Dec 9), and no sparkline while every day had the same sign-ups"));
-  check(/Needs you/.test(home) && /waiting for your OK|Nothing is waiting/.test(await txt("#hneeds")) && await page.locator("#hcore .hcn .hbig").count() === 1, T("home: the core shows what needs him, and a Needs you panel lists it"));
-  check(await page.locator("#hcore .hleg").count() === 3 && /Spend today/.test(await txt("#hcore")) && /Founding spots/.test(await txt("#hcore")), T("home: the core's rings are named: spend, workers on target, Founding spots"));
-  // the HUD is tappable: a stage shows its read-out, a worker opens its detail
-  await page.click('#hcourse .hstb[data-k="join"]'); await page.waitForTimeout(60);
-  check(await page.getAttribute('#hcourse .hstb[data-k="join"]', "aria-pressed") === "true" && /Joined[\s\S]*member/.test(await txt("#hcourse .hread")), T("home: tapping Joined shows its read-out"));
+  const order = await page.$$eval("#home > section", L => L.map(e => e.id));
+  check(order.join(",") === "hneeds,hgrowth,hretention,hexp,hsys,hlog", T("home: six sections in order (" + order.join(",") + ")"));
+  check(await page.$$eval("#home > section", L => L.every(e => e.querySelectorAll("h2").length <= 1)), T("home: one heading per section"));
+  check(/needs? you|Nothing needs you/i.test(await txt("#hneeds")), T("home: Needs you says what waits, or that nothing does"));
+  const gr = await txt("#hgrowth");
+  check(/Members\s*18/.test(gr) && /18 of 100 Founding/.test(gr) && /First workout rate\s*50%/.test(gr) && /Ads spend/.test(gr) && /Google search clicks/.test(gr), T("home Growth: members, Founding, first workout rate, ads, Google clicks (" + gr.replace(/\s+/g, " ").slice(0, 160) + ")"));
+  check(/Sign-ups by source/i.test(gr) && /Instagram bio link/.test(gr) && await page.locator("#hgrowth .hbars li").count() >= 1, T("home Growth: sign-ups by source, in plain words"));
+  const rt = await txt("#hretention");
+  check(/Active this week/.test(rt) && /Stalled members\s*7/.test(rt) && /First workout in 3 days/.test(rt) && /First meal logged/.test(rt) && /week 2\s*30%/i.test(rt), T("home Retention: active, stalled 7, first workout in 3 days, first meal, week 2 at 30% (" + rt.replace(/\s+/g, " ").slice(0, 160) + ")"));
+  check(/Not measured yet/.test(rt), T("home Retention: first meal says not measured yet, never a made-up 0"));
+  { const ex = await txt("#hexp");
+    check(/E7/.test(ex) && /Reel hook/.test(ex) && /Review 2026-12-14/.test(ex) && !/old carousel/.test(ex), T("home Experiments: running ones with their review date, stopped ones left out (" + ex.replace(/\s+/g, " ").slice(0, 140) + ")"));
+    check(/Won[\s\S]*bio link/.test(ex) && /Flopped[\s\S]*story poll/.test(ex) && /1 still measuring/.test(ex), T("home Experiments: results as won, flopped and still measuring")); }
+  check(!/Founding/.test(rt) && !/Stalled/.test(gr) && !/First workout rate/.test(rt), T("home: no number shows in two sections"));
+  check(await page.locator(["#hchannels", "#hmoney", "#social", "#founding", "#details", "#pulse", "#hcore", "#hcourse"].map(x => "#t-overview " + x).join(", ")).count() === 0, T("home: no old core, course, charts, channels or spend copies on Home"));
+  check(!(await page.locator("#hsys details").evaluate(d => d.open)) && !(await page.locator("#hlog details").evaluate(d => d.open)), T("home: workers/system and the activity log start collapsed"));
+  { // Dec 9 HQ check: a fold a render opened by itself (red) was saved as if tapped open and stayed open after the red cleared.
+    const saved = await page.evaluate(async () => { const d = document.querySelector("#hsys details"); d.open = true;
+      await new Promise(r => setTimeout(r, 30)); const v = HQ.v2.homeCtx().isOpen("home:sys"); d.open = false; await new Promise(r => setTimeout(r, 30)); return v; });
+    check(saved === false, T("home: a fold opened by a render, not a tap, isn't saved as tapped open (" + saved + ")")); }
+  check(/All normal|to look at|problem/.test(await txt("#hsys summary")) && /update/.test(await txt("#hlog summary")), T("home: the collapsed headers still say how things stand"));
+  await page.click("#hsys summary"); await page.waitForTimeout(80);
+  const hw = await txt("#hworkers");
+  check(await page.locator("#hworkers .hlb li").count() >= 2 && !/Clubs/i.test(hw.split("\n").filter(l => /retired/i.test(l)).join("")), T("home: growth workers ranked, retired ones left out"));
   if (await page.locator("#hworkers .hwb").count()){ await page.click("#hworkers .hwb >> nth=0"); await page.waitForTimeout(60);
     check(await page.getAttribute("#hworkers .hwb >> nth=0", "aria-expanded") === "true" && await page.locator("#hworkers .hlb li.open .hwx").isVisible(), T("home: tapping a worker opens its detail"));
     await page.click("#hworkers .hwb >> nth=0"); }
-  await page.click('#hcourse .hstb[data-k="first"]');
-  const hw = await txt("#hworkers");
-  check(await page.locator("#hworkers .hlb li").count() >= 2 && !/Clubs/i.test(hw.split("\n").filter(l => /retired/i.test(l)).join("")) && /At their desks/.test(hw), T("home: growth workers ranked, retired ones left out, desk counts"));
-  check(/Today/.test(home) && await page.locator("#htoday .hfeed li").count() >= 1 && /Reel captions/.test(await txt("#htoday")) && !/Claude Code:/.test(await txt("#htoday")), T("home: today's updates in plain words"));
-  // Dec 7 cleanup: Home keeps one list of what needs him, one From Vesper inbox, today and the workers. The channel and spend panels live on Growth & Money only.
-  check(await page.locator("#hchannels, #hmoney, #social, #founding, #details").count() === 0, T("home: no second copy of channels, spend, social or members (they live in Growth & Money and the course)"));
-  check(await page.locator("#home #inbox").count() === 1 && /From Vesper/.test(await txt("#inbox")), T("home: Vesper's messages sit on Home, next to what needs him"));
+  await page.click("#hlog summary"); await page.waitForTimeout(80);
+  check(await page.locator("#hlog .hfeed li").count() >= 1 && /Reel captions/.test(await txt("#hlog")) && !/Claude Code:/.test(await txt("#hlog")), T("home: the activity log in plain words, newest first"));
+  check(await page.locator("#home #inbox").count() === 1 && /From Vesper/i.test(await txt("#inbox")), T("home: Vesper's messages sit in the activity log"));
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), T("home: nothing scrolls sideways"));
-  if (!phone){ const fold = await page.evaluate(() => { const r = document.querySelector("#htoday").getBoundingClientRect(), w = document.querySelector("#hworkers").getBoundingClientRect(); return Math.max(r.bottom, w.bottom) + scrollY; });
-    check(fold <= 1600, T("home: every panel sits in the first screenful on a desktop (" + Math.round(fold) + "px)")); }
-  await page.click("#hneeds [data-go]"); await page.waitForTimeout(120);
-  check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true", T("home: Open approvals goes to the Approvals tab"));
+  if (SHOTS){ await page.evaluate(() => scrollTo(0, 0)); await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3b-home-open.png`}).catch(() => {}); }
+  await page.click("#hsys summary"); await page.click("#hlog summary"); await page.waitForTimeout(80);
+  await page.click("#tabs [data-tab=approvals]"); await page.waitForTimeout(120);
+  check(await page.getAttribute("#tabs [data-tab=approvals]", "aria-selected") === "true", T("home: the Approvals tab opens"));
   await page.click("#tabs [data-tab=overview]"); await page.waitForTimeout(120);
   await page.evaluate(() => scrollTo(0, 0)); if (SHOTS){ await page.screenshot({path: `${SHOTS}/${name}-3a-home.png`}); for (let i = 0; ; i++) try { await page.locator("#home").screenshot({path: `${SHOTS}/${name}-3a-home-all.png`}); break; } catch(e){ if (i >= 2 || !/not attached/.test(String(e))) throw e; await page.waitForTimeout(150); } }   // HQ redraws #home when fresh data lands; take the picture again
-  const fd = await txt("#hcourse");
-  check(/18 of 100 Founding/.test(fd) && /9\s*First workout/.test(fd) && /50% of members/.test(fd) && /30%/.test(fd), T("Course: Founding 18 of 100, first workout 9 (50%), week 2 at 30%"));
   await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#money");
   await wait(() => /AI cost per member who trained/.test(document.querySelector("#money").textContent) && /\$2\.38/.test(document.querySelector("#money").textContent));
   const mo = await txt("#money");
@@ -227,7 +242,19 @@ async function run(name, ctxOpt, phone){
     check(/Sign-ups sent by the server\s*3/.test(px) && /11/.test(px) && /1 failed/.test(px) && /http 400/.test(px), T("Meta Pixel card shows sign-ups sent, failures and the last error code"));
     check(/Page views\s*412/.test(px) && /Sign-ups\s*12/.test(px), T("Meta Pixel card shows Meta's own 7-day totals"));
     check(await page.evaluate(() => { const a = document.querySelector("#pixel a"); return !!a && a.href.startsWith("https://business.facebook.com/events_manager2/") && a.target === "_blank" && /noopener/.test(a.rel); }), T("Meta Pixel card links Events Manager in a new tab"));
-    if (SHOTS) await page.locator("#pixel").screenshot({path: `${SHOTS}/${name}-pixel.png`}); }
+    if (SHOTS) await pic(page, "#pixel", {path: `${SHOTS}/${name}-pixel.png`}); }
+  // Dec 9: the creator pages card (counts per creator, and the owner-only add/edit form)
+  { window_cr.length = 0; const cr = await txt("#creators");
+    check(/Creator pages/.test(cr) && /Maya Test/.test(cr) && /\/c\/maya · on/.test(cr) && /\/c\/test-creator · off/.test(cr), T("Creator pages card lists each creator with its link and on/off"));
+    check(await page.evaluate(() => [...document.querySelectorAll("#creators tbody tr")].map(r => [...r.querySelectorAll("td.num")].map(c => c.textContent.trim()).join(",")).join("|")) === "40,7,5|0,0,0", T("Creator pages card shows visits, sign-ups and started for each"));
+    check(!(await page.locator("#cr-code").count()) && /sign in to Mileset on this device as the owner/.test(cr), T("without the owner's sign-in there is no add/edit form"));
+    await page.evaluate(() => { HQ.S.me = {owner: true}; localStorage.setItem("hp-token", "owner-token"); }); await page.click("#tabs [data-tab=overview]"); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#cr-code");
+    await page.click('[data-cr-edit="maya"]'); check(await page.inputValue("#cr-code") === "maya" && await page.inputValue("#cr-name") === "Maya Test", T("Edit fills the form with that creator"));
+    await page.fill("#cr-code", "kai"); await page.fill("#cr-name", "Kai New"); await page.fill("#cr-photo", "https://cdn.example.test/k.jpg"); await page.click("[data-cr-save]"); await page.waitForFunction(() => /Saved/.test((document.querySelector("#cr-msg") || {}).textContent || ""));
+    check(window_cr.length === 1 && window_cr[0].code === "kai" && window_cr[0].name === "Kai New" && window_cr[0].photo_url === "https://cdn.example.test/k.jpg" && window_cr[0].active === true, T("Save sends the creator to the owner-only endpoint"));
+    check(/Kai New/.test(await txt("#creators")) && /app\.milesetapp\.com\/c\/kai/.test(await txt("#cr-msg")), T("after Save the list shows the new creator and its link"));
+    if (SHOTS) await page.locator("#creators").screenshot({path: `${SHOTS}/${name}-creators.png`, timeout: 8000}).catch(() => {});   // a picture for review only: HQ redrawing under it is not a failure
+    await page.evaluate(() => { HQ.S.me = null; localStorage.removeItem("hp-token"); }); }
   check(await page.locator("#socials").count() === 1 && await page.locator("#channels").count() === 1, T("Growth & Money has the Social media section and the accounts card"));
   await page.click("#tabs [data-tab=system]"); await page.waitForSelector("#missing");
   const ms = await txt("#missing");
@@ -240,7 +267,6 @@ async function run(name, ctxOpt, phone){
   check(await pill("META_ADS_TOKEN") === "Missing" && await pill("META_AD_ACCOUNT_ID") === "Missing" && await pill("META_PAGE_ID") === "Set", T("setup card: each key shows Missing or Set from Vesper's own report"));
 
   await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#gate");
-  check(/7 joined 3\+ days ago/.test(await txt("#hcourse")) || /7 members joined 3\+ days ago[^.]*7|7 members joined 3\+ days ago/.test(await page.evaluate(() => document.querySelector("#hcourse").textContent)) , T("Course: the not-yet-trained count and the app's first-workout email sit in the course read-out"));
   // 4. Ship Gate: only things waiting for him, with big Approve / Reject
   await wait(() => /Ship Gate Guard: Pass/.test(document.querySelector("#gate").textContent));
   const gate = await txt("#gate");
@@ -274,14 +300,14 @@ async function run(name, ctxOpt, phone){
   // 5. alerts: relay misses its window, spend nears the cap
   telAge = 1300; spendToday = 4.2; await page.evaluate(() => HQ.syncNow());
   await wait(() => document.querySelector("[data-beat=relay]").dataset.h === "bad");
-  const al = await txt("#alerts");
+  const al = await txt("#hneeds");   // Dec 9: on Home the alerts are listed under Needs you
   check(await page.getAttribute("[data-beat=relay]", "data-h") === "bad" && /Vesper Relay hasn't checked in for \d+m/.test(al), T("relay misses its heartbeat window: red dot and a plain-English alert"));
   check(/84% of the \$5\.00 cap/.test(al), T("spend at 80%+ raises an amber alert"));
-  spendToday = 5; await page.evaluate(() => HQ.syncNow()); await wait(() => /reached the \$5\.00 cap/.test(document.querySelector("#alerts").textContent));
-  check(/reached the \$5\.00 cap/.test(await txt("#alerts")) && /paused/i.test(await txt("#hcore")), T("spend at 100%: hard-pause alert and the pause shows on Home"));
+  spendToday = 5; await page.evaluate(() => HQ.syncNow()); await wait(() => /reached the \$5\.00 cap/.test(document.querySelector("#hneeds").textContent));
+  check(/reached the \$5\.00 cap/.test(await txt("#hneeds")) && /paused/i.test(await txt("#hneeds")) && await page.locator("#alerts").isHidden(), T("spend at 100%: the hard-pause alert shows once on Home, under Needs you"));
   await shot("3-alerts");
-  telAge = 20; spendToday = 0.67; claimed = 19; await page.evaluate(() => HQ.syncNow()); await wait(() => /19 of 100 Founding/.test(document.querySelector("#hcourse").textContent));
-  check(/19 of 100 Founding/.test(await txt("#hcourse")), T("Founding numbers are live, never hard-coded (18 becomes 19)"));
+  telAge = 20; spendToday = 0.67; claimed = 19; await page.evaluate(() => HQ.syncNow()); await wait(() => /19 of 100 Founding/.test(document.querySelector("#hgrowth").textContent));
+  check(/19 of 100 Founding/.test(await txt("#hgrowth")), T("Founding numbers are live, never hard-coded (18 becomes 19)"));
 
   // 6. Growth & Money
   await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
@@ -289,7 +315,7 @@ async function run(name, ctxOpt, phone){
   check(rows[0] === "Retention" && rows.includes("Run clubs & gyms") && /retired/.test(sc), T("Worker Scorecard ranked by progress to target, retired worker shown (" + rows.join(", ") + ")"));
   const scv = await page.$$eval("#score .hbar", L => Object.fromEntries(L.map(h => [h.querySelector("b").textContent, h.querySelector(".v").textContent])));
   check(scv["Retention"] === "9 / 18" && scv["Organic social"] === "5 sign-ups, 1 first workout" && scv["Search & app store"] === "0 sign-ups, 0 first workouts" && !/\bof\b|None|undefined|null|NaN/.test(Object.values(scv).join(" ")), T("scorecard numbers: growth workers show their sign-ups text, Retention keeps value / of (" + JSON.stringify(scv) + ")"));
-  if (SHOTS) await page.locator("#score").screenshot({path: `${SHOTS}/${name}-4b-score.png`, style: "#bar, #toast { visibility: hidden !important; }"});
+  if (SHOTS) await pic(page, "#score", {path: `${SHOTS}/${name}-4b-score.png`, style: "#bar, #toast { visibility: hidden !important; }"});
   const dir = await page.$$eval("#score .drow", L => L.map(r => r.textContent.trim()));
   check(dir.length === 2 && /^✓\s*Directive checklist in HQ · done Dec 2/.test(dir[0]) && /^○\s*Retention email off$/.test(dir[1]) && /1 of 2 done/.test(sc + await txt("#score")),
     T("directive checklist: shown inside the Growth workers card, ticks and done dates (" + JSON.stringify(dir) + ")"));
@@ -299,7 +325,7 @@ async function run(name, ctxOpt, phone){
   check(/Social media/.test(soc) && /\b73\b/.test(soc) && /@hybrdrunning · 21 posts/.test(soc) && /Mileset Page/.test(soc) && /195/.test(soc) && /Accounts reached/.test(soc), T("Social media: Instagram and Facebook followers and the last 7 days"));
   check((await page.$$eval('#socials [data-soc=instagram] .sposts .row', L => L.length)) === 2 && /Reel/.test(soc) && /38 reached · 90 views · 4 likes · 0 comments · 1 save(?!s)/.test(soc) && (await page.$$eval('#socials a.so', L => L.map(a => a.target + " " + a.rel + " " + a.href))).every(x => /^_blank noopener noreferrer https:\/\/www\.(instagram|facebook)\.com\//.test(x)), T("Social media: recent posts with their numbers and an Open link to each"));
   check(/TikTok/.test(await txt('#socials [data-soc=tiktok]')) && /Not connected yet/.test(await txt('#socials [data-soc=tiktok]')) && await page.locator("#socials .bars").count() === 2 && /Read only/.test(soc), T("Social media: TikTok says not connected yet, followers and reach charts, read only"));
-  if (SHOTS) await page.locator("#socials").screenshot({path: `${SHOTS}/${name}-4a-social.png`, style: "#bar, #toast { visibility: hidden !important; }"});
+  if (SHOTS) await pic(page, "#socials", {path: `${SHOTS}/${name}-4a-social.png`, style: "#bar, #toast { visibility: hidden !important; }"});
   check(/Instagram bio link/.test(await txt("#sources")) && /Invite from member Chloe/.test(await txt("#sources")) && /Not tagged/.test(await txt("#sources")) && /Instagram/.test(await txt("#sources")) && /415 website/.test(await txt("#history")) && await page.locator("#history .bars").count() === 2, T("sign-up sources in plain words, daily spend history and visits"));
   check(await page.locator("#history .bars .val").count() === 44 && (await page.$$eval("#history .bars:not(.money) .val", L => L.map(e => e.textContent)))[13] === "51", T("every bar in Day by day shows its number (30 spend + 14 visits)"));
   // 6a. Duet usage (Matthew, Dec 1: "make sure that we're tracking the duet usage on my headquarters")
@@ -354,12 +380,12 @@ async function run(name, ctxOpt, phone){
     T("Meta ads card: green/yellow/red on CPC, CTR, CPM, frequency and cost per sign-up ($26 with no sign-ups is red), none on spend or reach, none with no data, and a key"));
   const gc = await page.evaluate(() => [...document.querySelectorAll("#adscard td[data-g]")].map(e => e.dataset.g + "=" + getComputedStyle(e).color));
   check(gc.some(x => x === "good=rgb(63, 207, 142)") && gc.some(x => x.startsWith("okay=rgb(245, 184, 74)")) && gc.some(x => x.startsWith("bad=rgb(255, 90, 106)")), T("Meta ads card: good is green, okay yellow, needs a look red"));
-  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
+  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await pic(page, "#adscard", {path: SHOTS + "/" + name + "-meta-ads-card.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
   const scw = await txt("#score");
   check(/Did today:/.test(scw) && /Next:/.test(scw) && /Sonnet/.test(scw) && /Draft for review/.test(scw) && /run on their own at 8:35, 14:05, 19:05/.test(scw) && /AI today: \$0\.09 of \$0\.60/.test(scw) && !/on your go|waiting on you/i.test(scw),
     T("Growth workers: each shows Did today and Next, the models used, and the daily runs (never 'waiting on you')"));
   await shot("4b-growth-live");
-  await page.click("#tabs [data-tab=overview]"); await page.waitForSelector("#money");
+  await page.waitForSelector("#money");   // Money lives on Growth & Money (left Home Dec 7); clicking Home first only passed by racing the redraw
   check(/Your own ad from Ads Manager is running/.test(await txt("#money")), T("Money: an ad made in Ads Manager is mentioned beside the engine's cap"));
   await shot("4c-overview-live");
   PRIV.hq2.ads = {...adsBefore, card: {mode: "reported", at: null, error: "no Meta key on the server", lines: [{t: iso(300), source: "duet", summary: "Claude Code: Intro Reel v1 budget lowered to $5/day, ends Thu Dec 10 9 PM ET"}]}};
@@ -369,7 +395,7 @@ async function run(name, ctxOpt, phone){
   const adr = await txt("#adscard");
   check(/Last reported/.test(adr) && /Not a live read/.test(adr) && /no Meta key/.test(adr) && /budget lowered to \$5\/day/.test(adr) && /5 h ago/.test(adr) && !/Live\b/.test(adr.replace(/live read/i, "")),
     T("Meta ads card: with no Meta key, the latest ads notes labelled 'last reported' with their time"));
-  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await page.locator("#adscard").screenshot({path: SHOTS + "/" + name + "-meta-ads-card-reported.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
+  if (SHOTS){ await page.evaluate(() => document.getElementById("bar").style.position = "static"); await pic(page, "#adscard", {path: SHOTS + "/" + name + "-meta-ads-card-reported.png"}); await page.evaluate(() => document.getElementById("bar").style.position = ""); }
   PRIV.hq2.ads = adsBefore;
   await page.reload(); await page.click("#tabs [data-tab=growth]"); await page.waitForSelector("#score");
 
@@ -447,7 +473,7 @@ async function run(name, ctxOpt, phone){
   await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao .ao-pop").hidden);
   await tap("boss"); await wait(() => !document.querySelector("#ao .ao-pop").hidden);
   check(/Your desk/.test(await txt("#ao .ao-pop")) && await page.locator("#ao .ao-pop [data-ao-apv]").count() === 1, T("live office: your desk lists what waits, with Open Approvals"));
-  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4c-office-pop.png`});
+  if (SHOTS) await pic(page, "#ao", {path: `${SHOTS}/${name}-4c-office-pop.png`});
   await page.keyboard.press("Escape"); await wait(() => document.querySelector("#ao .ao-pop").hidden);
   await page.click('#ao [data-ao-z="in"]'); await page.waitForTimeout(500);
   check((await page.evaluate(() => HQ.office.cam().s)) > 1.4 && await page.isVisible('#ao [data-ao-z="fit"]'), T("live office: zoom in works, with a way back to the whole office"));
@@ -460,7 +486,7 @@ async function run(name, ctxOpt, phone){
   check(await page.evaluate(() => HQ.office.focus()) === null, T("live office: Escape steps back out of the room"));
   check(await page.getAttribute("#ao [data-ao-snd]", "aria-pressed") === "false" && await page.evaluate(() => HQ.office.sound()) === false, T("live office: sound starts off"));
   await page.waitForTimeout(500);
-  if (SHOTS) await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4d-office.png`});
+  if (SHOTS) await pic(page, "#ao", {path: `${SHOTS}/${name}-4d-office.png`});
   await page.click("#ao [data-ao-full]"); await wait(() => !document.querySelector("#ao-amb").hidden && document.querySelector("#ao-amb .aa-stage canvas"));
   await wait(() => [...document.querySelectorAll("#ao-amb .aa-tick dd")].map(d => d.textContent).join() === "19,9,81,1");
   check([...await page.locator("#ao-amb .aa-tick dd").allInnerTexts()].join() === "19,9,81,1" && /Members[\s\S]*First workouts[\s\S]*Founding spots left[\s\S]*Sign-ups/.test(await txt("#ao-amb .aa-tick")), T("full screen: live ticker with members, first workouts, Founding spots left and sign-ups"));
@@ -479,7 +505,7 @@ async function run(name, ctxOpt, phone){
   const deskId = await page.evaluate(() => (HQ.office.objects().find(o => o.k === "mail" && o.room === "front") || {}).id || "");
   check(deskId && await page.evaluate(() => HQ.office.mailDesk()), T("mail desk: a mail desk stands in the front office (" + (deskId || await page.evaluate(() => HQ.office.objects().map(o => o.k + "@" + o.room).join(" "))) + ")"));
   check(/^3$/.test((await txt('#ao [data-ao-mail] .ao-mn')).trim()) && /3 new replies/.test(await page.getAttribute('#ao [data-ao-mail]', "aria-label")), T("mail desk: the mail button carries the new-reply count"));
-  if (SHOTS){ await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.locator("#ao").screenshot({path: `${SHOTS}/${name}-4g-office-mail-desk.png`}); await logShot(page, `${name}-4g-office-mail-desk`, "#ao"); }
+  if (SHOTS){ await page.locator("#ao").scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await pic(page, "#ao", {path: `${SHOTS}/${name}-4g-office-mail-desk.png`}); await logShot(page, `${name}-4g-office-mail-desk`, "#ao"); }
   await tap("obj:" + deskId); await wait(() => HQ.inbox.isOpen() && document.querySelectorAll("#mi-sheet [data-mi-open]").length);
   const mi = await txt("#mi-sheet");
   check(await page.evaluate(() => HQ.inbox.isOpen()) && /Mail desk/.test(mi) && /2 people have replied to our emails, 1 waiting on us \(3 new\)/.test(mi), T("mail desk: tapping the desk opens the inbox with a plain summary"));
@@ -531,6 +557,16 @@ async function run(name, ctxOpt, phone){
     check(cmds.length === n2 && await page.evaluate(() => window.__pwAsks) === a0 + 1, T("declining on Approvals asks for the passcode, and cancelling the prompt sends nothing"));
     const st = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(HQ.S.out) + document.documentElement.outerHTML);
     check(!st.includes("test-only-passcode-Zq81"), T("the passcode is not left in the page or in storage")); }
+  { // Dec 9 HQ check: a redraw landing between the tap and its late "toggle" event closed the section again. Hold that one
+    // toggle event back (as a slow phone does), redraw, and the section must stay open; then close it again for the next check.
+    const stays = await page.evaluate(async () => { const d = document.querySelector("#rawfeed details"); if (!d || d.open) return "not closed at start";
+      const hold = e => { e.stopImmediatePropagation(); }; window.addEventListener("toggle", hold, {capture: true, once: true});
+      d.querySelector("summary").click(); HQ.v2.redraw();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const open = document.querySelector("#rawfeed details").open; window.removeEventListener("toggle", hold, {capture: true});
+      return open; });
+    check(stays === true, T("a section tapped open stays open when HQ redraws before the tap's toggle event (" + stays + ")"));
+    if (stays === true){ await page.click("#rawfeed summary"); await page.waitForTimeout(80); } }
   await page.click("#rawfeed summary"); await page.fill("#q", "timeout"); await page.waitForTimeout(100);
   const feed = await txt("#feedlist"); check(/growth-sprint/.test(feed) && !/#118 live/.test(feed), T("raw activity feed is searchable"));
   check(/status\/growth\.json/.test(feed), T("raw technical text stays in System & Logs"));

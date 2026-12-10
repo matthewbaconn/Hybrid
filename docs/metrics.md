@@ -73,7 +73,7 @@ Every real member counts, plan or not. Oura, WHOOP and Apple Health on their own
 `funnelCounts` sums it as `started`. That one number goes to:
 
 - **HQ**: `/api/hq-state` `activation.started`, the "Started" stage on HQ home ("X of N started").
-- **Vesper**: `funnel_daily.started` (migration 0055), which `ceo_state.json` shows as `funnel.started`.
+- **Vesper**: `funnel_daily.started` (migration 0056), which `ceo_state.json` shows as `funnel.started`.
 
 `logged_first_workout` / `trained_ever` stay exactly as they were, as their own count. `tests/started.mjs` checks the
 definition against a seeded database and that HQ and funnel_daily carry the same number.
