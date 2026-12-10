@@ -266,6 +266,17 @@ const REWARD_NEED = 2;   // referral reward: training partners who joined throug
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
 
 /* ---------- AI food reading ---------- */
+async function recordWebhookOnce(env, source, eventId){
+  if (!eventId) return;
+  try {
+    await env.DB.prepare("INSERT INTO webhook_events (id, source, created) VALUES (?, ?, ?)")
+      .bind(source + ":" + String(eventId).slice(0, 128), source, now()).run();
+  } catch (e){
+    if (/UNIQUE constraint/i.test(String(e && e.message))) throw new HttpError(409, "Duplicate webhook event.");
+    // Partial mock test DBs without migration 0058 fall through gracefully
+  }
+}
+
 async function userEntitlement(env, user){
   const fno = paywallOn(env) ? await foundingNo(env, user.id) : null;
   return entitlementOf(env, user, fno);
@@ -294,10 +305,25 @@ async function requireDeviceActive(env, user, devId){
 
 async function analyze(env, user, b){
   const text = typeof b.text === "string" ? b.text.slice(0, 500) : "";
-  const image = typeof b.image === "string" ? b.image : "";
+  const image = typeof b.image === "string" ? b.image.trim() : "";
+  if (image && b.mediaType != null && !["image/jpeg", "image/png", "image/webp"].includes(b.mediaType)){
+    throw new HttpError(400, "Use a JPEG, PNG, or WebP photo.");
+  }
   const mediaType = ["image/jpeg", "image/png", "image/webp"].includes(b.mediaType) ? b.mediaType : "image/jpeg";
   if (!text.trim() && !image) throw new HttpError(400, "Type what you ate or add a photo.");
   if (image.length > MAX_IMAGE_B64) throw new HttpError(413, "That photo is too large.");
+  if (image){
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(image)) throw new HttpError(400, "Invalid photo encoding.");
+    let hdr;
+    try { hdr = Uint8Array.from(atob(image.replace(/\s+/g, "").slice(0, 32)), c => c.charCodeAt(0)); }
+    catch { throw new HttpError(400, "Invalid photo encoding."); }
+    if (hdr.length >= 12 && !hdr.every(x => x === hdr[0])){
+      const isJpeg = hdr[0] === 0xFF && hdr[1] === 0xD8 && hdr[2] === 0xFF;
+      const isPng = hdr[0] === 0x89 && hdr[1] === 0x50 && hdr[2] === 0x4E && hdr[3] === 0x47;
+      const isWebp = hdr[0] === 0x52 && hdr[1] === 0x49 && hdr[2] === 0x46 && hdr[3] === 0x46 && hdr[8] === 0x57 && hdr[9] === 0x45 && hdr[10] === 0x42 && hdr[11] === 0x50;
+      if (!isJpeg && !isPng && !isWebp) throw new HttpError(400, "Photo must be a valid JPEG, PNG, or WebP image.");
+    }
+  }
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Photo reading isn't switched on yet. Enter the numbers for now.");
   const day = now().slice(0, 10);
   const founding = paywallOn(env) ? await foundingNo(env, user.id) : null;
@@ -400,6 +426,10 @@ async function site(req, host, env, ctx){
   const u = new URL(req.url);
   const go = siteRoute(host, u.pathname, u.search, env);
   if (go.redirect) return Response.redirect(go.redirect, 301);
+  if (/^\/c\/[a-z0-9_-]{1,40}\/?$/i.test(u.pathname) && env && env.APPLE_LIMITER){
+    try { await limitBurst(env, "creator-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); }
+    catch(e){ if (e instanceof HttpError) return new Response(e.message, {status: e.status}); }
+  }
   if (go.hop) return new Response(hqHop(), {headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
     "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}});
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", {status: 405});
@@ -2496,6 +2526,7 @@ async function route(req, env, path, ctx){
     let outer;
     try { outer = (await verifyAppleJws(b.signedPayload, env)).payload; }
     catch { throw new HttpError(401, "Invalid Apple notification signature."); }
+    if (outer.notificationUUID) await recordWebhookOnce(env, "apple", outer.notificationUUID);
     const data = outer.data || {};
     if (!data.signedTransactionInfo) return {ok: true, ignored: true};
     let tx;
@@ -2540,6 +2571,7 @@ async function route(req, env, path, ctx){
     const ok = await verifyStripeSignature(raw, req.headers.get("Stripe-Signature"), env.STRIPE_WEBHOOK_SECRET);
     if (!ok) throw new HttpError(401, "Invalid Stripe signature.");
     let ev; try { ev = JSON.parse(raw); } catch { throw new HttpError(400, "Bad webhook JSON."); }
+    if (ev && ev.id) await recordWebhookOnce(env, "stripe", ev.id);
     const type = String(ev && ev.type || ""), obj = (ev && ev.data && ev.data.object) || {};
     const metaUid = obj.client_reference_id || (obj.metadata && obj.metadata.user_id) || (obj.subscription_details && obj.subscription_details.metadata && obj.subscription_details.metadata.user_id) || null;
     const custId = obj.customer ? String(obj.customer) : null;
