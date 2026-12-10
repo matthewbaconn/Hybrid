@@ -139,9 +139,16 @@ await check("Build a plan (4 steps)", async () => {
   await page.fill("#s-date", race); await page.click("#s-goal"); await page.keyboard.type("14500");
   if (await page.inputValue("#s-goal") !== "1:45:00") throw new Error("goal time didn't format: " + await page.inputValue("#s-goal"));
   await page.click('[data-act="next"]');
-  await page.fill("#s-weekly", "22"); await page.fill("#s-longest", "8"); await page.click('label.opt:has(input[name="prDist"][value="10k"])'); await page.click("#s-pr"); await page.keyboard.type("4830");
-  await page.click('[data-act="next"]'); await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "182"); await page.fill("#s-gw", "175");
-  await page.click('[data-act="next"]'); await page.click('[data-act="next"]');
+  // Dec 10: running goals ask one question per screen (now, peak, race, days, short days, lifting, long run, about you)
+  // and end on a plan preview; SMOKE runs against the live site, so the older 4-step setup still walks here too
+  await page.fill("#s-weekly", "22"); await page.fill("#s-longest", "8");
+  for (let i = 0; i < 14 && !(await page.locator(".hub-hero").count()); i++){
+    if (await page.locator("#s-pr").count() === 0 && await page.locator('input[name="prDist"][value="10k"]:not(:checked)').count()){ await page.click('label.opt:has(input[name="prDist"][value="10k"])'); await page.waitForSelector("#s-pr"); }
+    if (await page.locator("#s-pr").count() && !(await page.inputValue("#s-pr"))){ await page.click("#s-pr"); await page.keyboard.type("4830"); }
+    if (await page.locator("#s-w").count() && !(await page.inputValue("#s-w"))){ await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "182"); if (await page.locator("#s-gw").count()) await page.fill("#s-gw", "175"); }
+    if (await page.locator('section.rsetup[data-rs="preview"]').count()) await shot("01b-plan-preview");
+    if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]'); await page.waitForTimeout(400);
+  }
   await page.waitForSelector(".hub-hero", {timeout: 15000}); await noOverflow(); await shot("02-today");
   const t = await page.innerText(".hub-hero h3");
   if (await page.locator('.hub-hero[data-scr="session"]').count()){ await open("session"); await page.waitForSelector(".hero .sess-t"); await noOverflow(); await shot("02b-session"); await back(); }

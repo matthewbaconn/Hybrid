@@ -568,9 +568,10 @@ function run3(o){
       let strides = ph === "Base" ? 2 : ph === "Build" || ph === "Peak" ? 1 : 0;
       easy.forEach(d => { const e = half(alloc[d]); if (!(e > 0)) return;
         const st = strides > 0 && !short[d] && e >= 3 ? (strides--, true) : false;
-        days[d].sessions.push({type: "easy", title: "Easy run · " + e + " mi", mi: e, k: "E",
+        const LmW = ((days[longDay] || {}).sessions || []).reduce((a, x) => x.type === "long" ? x.mi : a, 0), ml = !short[d] && e >= 11 && LmW && e >= .7 * LmW;   // a second long-ish day, like high-mileage plans have
+        days[d].sessions.push({type: "easy", title: (ml ? "Medium-long run · " : "Easy run · ") + e + " mi", mi: e, k: "E",
           steps: [[target < 12 ? "Easy, walk breaks are fine" : "Easy, you should be able to talk", e, "E"]].concat(st ? [["Finish with 6 × 20 s strides, full recovery", null, null]] : []),
-          why: short[d] ? "A shorter run on a busy day keeps the habit going. The rest of the week carries the miles." : "Easy miles build your base without adding fatigue. Most runs should feel this easy."});
+          why: short[d] ? "A shorter run on a busy day keeps the habit going. The rest of the week carries the miles." : ml ? "Your second-longest run of the week, all easy. It builds endurance without the strain of a second long run." : "Easy miles build your base without adding fatigue. Most runs should feel this easy."});
         used += e; });
       // still miles left (few open days): up to 2 mi more easy running after each workout's cool-down
       let rest = target - used;
