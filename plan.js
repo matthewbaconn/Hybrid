@@ -1596,7 +1596,7 @@ function garminWorkout(plan, s, offs, extra, date, units){
   w.segments.forEach(g => g.steps.forEach(fix)); return w;
 }
 function garminWorkout0(plan, s, offs, extra, date){
-  if (!s || s.type === "lift" || s.type === "walk" || (s.type === "race" && s.multi)) return null;
+  if (!s || (s.type === "race" && s.multi)) return null;   // every other session type goes to the watch (Dec 10: strength, walks and HYROX days used to be left off)
   const P = plan.P, off = offs || {};
   const steps0 = extra ? withExtraRep(s.steps || []) : (s.steps || []);
   let order = 0;
@@ -1623,6 +1623,12 @@ function garminWorkout0(plan, s, offs, extra, date){
       : hill ? mph(P.T) : !k && /stride/i.test(L) ? mph(P.R) : null;
     return sp ? L + " · belt " + sp + " mph, " + (hill ? 6 : 1) + "%" : L;
   };
+  if (s.type === "lift"){   // strength: one open step per exercise, so each shows on the watch in order
+    const ex = (s.steps || []).map(x => String(Array.isArray(x) ? x[0] : x)).filter(Boolean).slice(0, 30);
+    if (!ex.length) return null;
+    return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport: "STRENGTH_TRAINING", workoutProvider: "Mileset", workoutSourceId: "HYBRD",
+      isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport: "STRENGTH_TRAINING", poolLength: null, poolLengthUnit: null, steps: ex.map(t => step({intensity: "ACTIVE", description: t, durationType: "OPEN"}))}]};
+  }
   if (s.mi > 0 && s.type !== "race" || (s.type === "race" && s.mi > 0)){
     steps0.forEach((st, idx) => {
       const [label, mi, k, plus] = st, L = String(label), low = L.toLowerCase();
@@ -1648,11 +1654,12 @@ function garminWorkout0(plan, s, offs, extra, date){
   // time-based sessions (rides, swims, cardio, walk-runs): one step with the plan's instructions
   const sport = s.type === "bike" ? "CYCLING" : s.type === "swim" ? "LAP_SWIMMING" : s.type === "easy" ? "RUNNING" : "CARDIO_TRAINING";
   const text = (s.steps || []).map(x => Array.isArray(x) ? x[0] : x).join(" · ");
-  if (!s.min) return null;
+  const mins = s.min || (s.type === "race" ? 0 : sessionMinutes(plan, s));
+  if (!mins) return null;
   const main = sport === "LAP_SWIMMING"
     ? (s.yd ? step({intensity: "ACTIVE", description: text, durationType: "DISTANCE", durationValue: Math.round(s.yd * 0.9144), durationValueType: "METER", targetType: null})
-            : step({intensity: "ACTIVE", description: text, durationType: "TIME", durationValue: Math.min(59, s.min) * 60, targetType: null}))
-    : step({intensity: "ACTIVE", description: text, durationType: "TIME", durationValue: s.min * 60});
+            : step({intensity: "ACTIVE", description: text, durationType: "TIME", durationValue: Math.min(59, mins) * 60, targetType: null}))
+    : step({intensity: "ACTIVE", description: text, durationType: "TIME", durationValue: mins * 60});
   return {workoutName: String(s.title).slice(0, 80), description: ("Mileset · " + (s.why || "")).slice(0, 1024), sport, workoutProvider: "Mileset", workoutSourceId: "HYBRD",
     isSessionTransitionEnabled: false, poolLength: null, poolLengthUnit: null, segments: [{segmentOrder: 1, sport, poolLength: null, poolLengthUnit: null, steps: [main]}]};
 }
