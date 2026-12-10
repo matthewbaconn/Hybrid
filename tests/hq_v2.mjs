@@ -529,6 +529,16 @@ async function run(name, ctxOpt, phone){
     check(cmds.length === n2 && await page.evaluate(() => window.__pwAsks) === a0 + 1, T("declining on Approvals asks for the passcode, and cancelling the prompt sends nothing"));
     const st = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(HQ.S.out) + document.documentElement.outerHTML);
     check(!st.includes("test-only-passcode-Zq81"), T("the passcode is not left in the page or in storage")); }
+  { // Dec 9 HQ check: a redraw landing between the tap and its late "toggle" event closed the section again. Hold that one
+    // toggle event back (as a slow phone does), redraw, and the section must stay open; then close it again for the next check.
+    const stays = await page.evaluate(async () => { const d = document.querySelector("#rawfeed details"); if (!d || d.open) return "not closed at start";
+      const hold = e => { e.stopImmediatePropagation(); }; window.addEventListener("toggle", hold, {capture: true, once: true});
+      d.querySelector("summary").click(); HQ.v2.redraw();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const open = document.querySelector("#rawfeed details").open; window.removeEventListener("toggle", hold, {capture: true});
+      return open; });
+    check(stays === true, T("a section tapped open stays open when HQ redraws before the tap's toggle event (" + stays + ")"));
+    if (stays === true){ await page.click("#rawfeed summary"); await page.waitForTimeout(80); } }
   await page.click("#rawfeed summary"); await page.fill("#q", "timeout"); await page.waitForTimeout(100);
   const feed = await txt("#feedlist"); check(/growth-sprint/.test(feed) && !/#118 live/.test(feed), T("raw activity feed is searchable"));
   check(/status\/growth\.json/.test(feed), T("raw technical text stays in System & Logs"));
