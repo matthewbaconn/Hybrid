@@ -13,7 +13,11 @@ import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
-import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS } from "./apple_health.mjs";
+import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
+import {
+  APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, paywallOn, verifyAppleJws,
+  cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, txGrossCents, verifyAppleIdToken
+} from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
@@ -45,7 +49,7 @@ const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must restore under D1's 100 KB statement limit
 const HQ_READS_HR = 600;  // HQ mailbox: tab reads (k = "r") an hour, kept apart from the 200 commands an hour (Dec 8)
 const HQ_BOX_KEEP_MS = 6 * 3600e3;   // Dec 4: how long HQ commands and confirmations are kept (was two days)
-class HttpError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
+class HttpError extends Error { constructor(status, msg, extra){ super(msg); this.status = status; if (extra && typeof extra === "object") Object.assign(this, extra); } }
 // Dec 4: every paid AI call goes through this guard (api/ai_guard.mjs): pause switch, calls in flight, and dollar caps
 // per account and for all of Mileset, reserved before the call. The alert goes to the owner's phone and inbox.
 const AI = aiGuard({HttpError, logEvent: (env, k, ok, d) => logEvent(env, k, ok, d), alert: (env, a) => aiAlert(env, a)});
@@ -79,7 +83,7 @@ function corsFor(req, env){
 const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}});
 /* Dec 7 security review: a JSON body is read with a running byte cap, never whole, so an oversized post is refused (413)
    before it can be parsed. 1 MB covers every form; a food photo (up to MAX_IMAGE_B64 of base64) gets 3 MB. */
-const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000, "/api/apple/sync": 3_000_000};
+const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000, "/api/apple/sync": 3_000_000, "/api/healthkit/sync": 3_000_000};
 /* Dec 7: headers for the small HTML pages whose own address is a key (unsubscribe, the weekly email's cancel page). */
 function keyPageHeaders(){ const h = pageHeaders(new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})); h.set("Referrer-Policy", "no-referrer"); return h; }
 async function body(req){
@@ -144,7 +148,14 @@ async function afterSignup(env, ctx, id, name, email, b){
   if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
     try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
   }
-  if (ctx && !/@example\.com$/.test(email)){
+  // Creator referrals: App links (?ref_code= / c/<code>) carry referral_code and grant 30 days free from sign-up.
+  const rcode = cleanReferralCode(b.referral_code || (src && /^c[-_]([a-z0-9_-]+)/i.test(src) ? src.replace(/^c[-_]/i, "") : ""));
+  if (rcode){
+    try { await env.DB.prepare("UPDATE users SET referral_code = ?, referral_free_until = COALESCE(referral_free_until, ?) WHERE id = ?").bind(rcode, referralExpiryIso(new Date().toISOString()), id).run(); }
+    catch(e){ console.log("referral_code", e && e.message); }
+  }
+  const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
+  if (ctx && !/@example\.com$/.test(email) && !notMember){
     ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
@@ -188,7 +199,10 @@ async function newSession(env, userId){
 async function auth(req, env){
   const m = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);
   if (!m) throw new HttpError(401, "Please log in.");
-  const row = await env.DB.prepare("SELECT u.id, u.email, u.name, u.terms_at, u.created, s.expires FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?").bind(await sha256(m[1])).first();
+  const row = await env.DB.prepare(
+    "SELECT u.id, u.email, u.name, u.terms_at, u.created, u.plan, u.source, u.expires_at, u.trial, u.apple_orig_tx_id, u.stripe_customer_id, u.apple_sub, u.referral_code, u.referral_free_until, s.expires " +
+    "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
+  ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
   await touchSeen(env, row.id);
   return row;
@@ -253,8 +267,22 @@ async function analyze(env, user, b){
   if (image.length > MAX_IMAGE_B64) throw new HttpError(413, "That photo is too large.");
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Photo reading isn't switched on yet. Enter the numbers for now.");
   const day = now().slice(0, 10);
+  const founding = paywallOn(env) ? await foundingNo(env, user.id) : null;
+  const ent = entitlementOf(env, user, founding);
+  const st = paywallOn(env) && image && !ent.active ? await settingsOf(env, user.id) : null;
+  const localDay = st ? localNow(st.tz).date : day;
+  let tookPhotoQuota = false;
+  if (paywallOn(env) && image && !ent.active){
+    const pr = await env.DB.prepare(
+      "INSERT INTO food_photo_usage (user_id, date, count) VALUES (?, ?, 1) " +
+      "ON CONFLICT (user_id, date) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count"
+    ).bind(user.id, localDay, FREE_FOOD_PHOTOS_PER_DAY).first().catch(() => null);
+    if (!pr) throw new HttpError(402, "You've used all " + FREE_FOOD_PHOTOS_PER_DAY + " free meal photo estimates today. Upgrade to Mileset Pro for unlimited photo estimates, or enter meals manually.", {code: "PAYWALL", feature: "food_photo"});
+    tookPhotoQuota = true;
+  }
+  const refundPhoto = () => tookPhotoQuota ? env.DB.prepare("UPDATE food_photo_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND date = ?").bind(user.id, localDay).run().catch(() => {}) : Promise.resolve();
   // Dec 4: one atomic statement takes the read or refuses, so simultaneous requests can't all pass the same check
-  if (!(await AI.takeQuota(env, user.id, day, AI_PER_DAY))) throw new HttpError(429, "You've hit today's limit of " + AI_PER_DAY + " food reads. Enter the numbers yourself, or try tomorrow.");
+  if (!(await AI.takeQuota(env, user.id, day, AI_PER_DAY))){ await refundPhoto(); throw new HttpError(429, "You've hit today's limit of " + AI_PER_DAY + " food reads. Enter the numbers yourself, or try tomorrow."); }
 
   const content = [];
   if (image) content.push({type: "image", source: {type: "base64", media_type: mediaType, data: image}});
@@ -264,7 +292,7 @@ async function analyze(env, user, b){
   // member's daily read back, so a hiccup never costs them one of their 30.
   const ask = nudge => AI.paidFetch(env, {feature: "food", user: user.id},
     {model: env.MODEL || "claude-sonnet-5-5", max_tokens: 2000, system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
-  const refund = () => AI.giveBack(env, user.id, day);
+  const refund = async () => { await AI.giveBack(env, user.id, day); await refundPhoto(); };
   let parsed = null, fail = null;
   for (let tries = 0; tries < 2 && !parsed; tries++){
     let r; try { r = await ask(tries > 0 && fail && fail.kind === "unreadable"); } catch(e){ await refund(); throw e; }   // the guard said no: nothing was sent
@@ -2322,7 +2350,14 @@ async function route(req, env, path, ctx){
     const id = rand(12), salt = rand(16), t = now();
     await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
     const src = await afterSignup(env, ctx, id, name, email, b);
-    if (ctx && !/@example\.com$/.test(email)){
+    // Creator referrals: App links (?ref_code= / c/<code>) carry referral_code and grant 30 days free from sign-up.
+  const rcode = cleanReferralCode(b.referral_code || (src && /^c[-_]([a-z0-9_-]+)/i.test(src) ? src.replace(/^c[-_]/i, "") : ""));
+  if (rcode){
+    try { await env.DB.prepare("UPDATE users SET referral_code = ?, referral_free_until = COALESCE(referral_free_until, ?) WHERE id = ?").bind(rcode, referralExpiryIso(new Date().toISOString()), id).run(); }
+    catch(e){ console.log("referral_code", e && e.message); }
+  }
+  const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
+  if (ctx && !/@example\.com$/.test(email) && !notMember){
       // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
       // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
       const px = b.px && typeof b.px === "object" ? b.px : null;
@@ -2353,6 +2388,73 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t).run();
     await afterSignup(env, ctx, id, name, email, b);
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
+  }
+  /* Sign in with Apple (Build 2, Apple guideline 4.8): verifies identityToken (RS256 against Apple JWKS),
+     matches by apple_sub first, then links by verified email, or creates a new account when terms agreed. */
+  if (M === "POST" && path === "/api/auth/apple"){
+    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req);
+    let claims;
+    try { claims = await verifyAppleIdToken(env, b.identityToken); }
+    catch { throw new HttpError(401, "Apple sign-in didn't go through. Try again, or use your email and password."); }
+    let u = await env.DB.prepare("SELECT * FROM users WHERE apple_sub = ?").bind(claims.sub).first();
+    if (!u && typeof claims.email === "string" && claims.email.includes("@")){
+      u = (await emailFind(env, "*", claims.email)).user;
+      if (u) await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND apple_sub IS NULL").bind(claims.sub, u.id).run();
+    }
+    if (u) return {token: await newSession(env, u.id), user: userOut(u)};
+    const rawEmail = typeof claims.email === "string" && claims.email.includes("@") ? claims.email : (String(b.email || "").includes("@") ? String(b.email) : "");
+    if (!rawEmail) throw new HttpError(400, "Apple didn't share an email address for this new account. Try again and share email, or sign up with email.");
+    if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + rawEmail + " yet. Tick the 18+ and terms box, then continue with Apple to create one.");
+    const email = newEmail(rawEmail), name = cleanText(b.name || "", 30), id = rand(12), salt = rand(16), t = now();
+    await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, apple_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t, claims.sub).run();
+    await afterSignup(env, ctx, id, name, email, b);
+    return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
+  }
+  /* Public App Store Server Notifications V2 webhook (authenticated by Apple JWS signature) */
+  if (M === "POST" && path === "/api/billing/apple/notifications"){
+    const b = await body(req);
+    let outer;
+    try { outer = (await verifyAppleJws(b.signedPayload, env)).payload; }
+    catch { throw new HttpError(401, "Invalid Apple notification signature."); }
+    const data = outer.data || {};
+    if (!data.signedTransactionInfo) return {ok: true, ignored: true};
+    let tx;
+    try { tx = (await verifyAppleJws(data.signedTransactionInfo, env)).payload; }
+    catch { throw new HttpError(401, "Invalid Apple transaction signature."); }
+    if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Bundle mismatch.");
+    const origId = String(tx.originalTransactionId || tx.transactionId || "");
+    const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
+      : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
+    if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
+    const kind = String(outer.notificationType || "");
+    const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
+    const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
+    const isTrial = tx.offerType === 1;
+    if (u.plan !== "founding"){
+      if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
+        await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
+          .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
+        if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)){
+          await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
+        }
+      } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
+        await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
+          .bind(["REFUND", "REVOKE"].includes(kind) ? null : expIso, u.id).run();
+        if (["REFUND", "REVOKE"].includes(kind) && tx.transactionId){
+          await env.DB.prepare("UPDATE subscription_payments SET amount_cents = 0, net_cents = 0, commission_cents = 0, commission_eligible = 0 WHERE tx_id = ?").bind(String(tx.transactionId)).run();
+        }
+      }
+    }
+    await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
+    return {ok: true};
+  }
+  /* Stripe webhook stub for future web subscriptions (left disabled until STRIPE_WEBHOOK_SECRET & STRIPE_BILLING_ENABLED are set) */
+  if (M === "POST" && path === "/api/billing/stripe/webhook"){
+    if (!env.STRIPE_WEBHOOK_SECRET || env.STRIPE_BILLING_ENABLED !== "1"){
+      throw new HttpError(404, "Stripe web checkout is not enabled yet.");
+    }
+    throw new HttpError(501, "Stripe webhook verification stub not active.");
   }
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
   if (M === "GET" && devCb && isDevice(devCb[1])){
@@ -2888,6 +2990,11 @@ async function route(req, env, path, ctx){
     const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
     const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
+    const ent = entitlementOf(env, user, founding);
+    const localDay = localNow(meSet.tz).date;
+    const fpRow = await env.DB.prepare("SELECT count FROM food_photo_usage WHERE user_id = ? AND date = ?").bind(user.id, localDay).first().catch(() => null);
+    const photoUsed = fpRow ? fpRow.count : 0;
+    const hkLast = await env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null);
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
@@ -2896,7 +3003,10 @@ async function route(req, env, path, ctx){
       devices: deviceList(env, dl.results, owner),
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
+      owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding,
+      entitlement: ent, food_photos: {used: photoUsed, limit: FREE_FOOD_PHOTOS_PER_DAY, remaining: ent.active ? null : Math.max(0, FREE_FOOD_PHOTOS_PER_DAY - photoUsed), unlimited: ent.active, day: localDay},
+      healthkit: {last_sync: (hkLast && hkLast.t) || (ik.results[0] && ik.results[0].last_used) || null},
+      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
     const b = await body(req), name = cleanText(b.name, 30);
@@ -2983,6 +3093,83 @@ async function route(req, env, path, ctx){
   let m = path.match(/^\/api\/food\/([a-f0-9]{20})$/);
   if (M === "DELETE" && m){ await env.DB.prepare("DELETE FROM food WHERE id = ? AND user_id = ?").bind(m[1], user.id).run(); return {ok: true}; }
   if (M === "POST" && path === "/api/food/analyze"){ await limit(env, "ai:" + user.id); return analyze(env, user, await body(req)); }
+  /* StoreKit 2 signed transaction verification from the iOS app */
+  if (M === "POST" && path === "/api/billing/apple/verify"){
+    const b = await body(req);
+    let tx;
+    try { tx = (await verifyAppleJws(b.signedTransaction, env)).payload; }
+    catch { throw new HttpError(400, "Could not verify Apple purchase receipt."); }
+    if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Invalid app bundle ID.");
+    if (!APPLE_PRODUCTS.has(tx.productId)) throw new HttpError(400, "Unknown subscription product.");
+    const founding = await foundingNo(env, user.id);
+    const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
+    const isRevoked = !!tx.revocationDate;
+    const isActive = !isRevoked && (!expIso || Date.parse(expIso) > Date.now());
+    const isTrial = !isRevoked && tx.offerType === 1;
+    const origId = String(tx.originalTransactionId || tx.transactionId || "");
+    if (user.plan !== "founding" && founding == null){
+      await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
+        .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
+    }
+    if (isActive && !isTrial){
+      const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
+      await recordSubscriptionPayment(env, {id: rand(12), user, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
+    }
+    const freshUser = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
+    await logEvent(env, "apple_purchase", true, String(tx.productId || ""));
+    return {entitlement: entitlementOf(env, freshUser || user, founding)};
+  }
+  /* Native iOS Apple HealthKit sync (Bearer session auth, direct SDK data): de-dupes against Garmin/Strava within 5 min */
+  if (M === "POST" && path === "/api/healthkit/sync"){
+    const b = await body(req);
+    if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid HealthKit payload.");
+    const st = await settingsOf(env, user.id), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
+    let tzOk = true; try { new Intl.DateTimeFormat("en-US", {timeZone: tz}); } catch { tzOk = false; }
+    const {samples, workouts, skipped} = await appleNormalize(b, tzOk ? tz : st.tz);
+    const t = now();
+    const sops = samples.map(x => env.DB.prepare("INSERT INTO health_samples (user_id, uid, kind, date, t0, t1, value, stage, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, uid) DO NOTHING")
+      .bind(user.id, x.uid, x.kind, x.date, x.t0, x.t1, x.value, x.stage, t));
+    let newSamples = 0;
+    for (let i = 0; i < sops.length; i += 100) (await env.DB.batch(sops.slice(i, i + 100))).forEach(r => { newSamples += (r.meta && r.meta.changes) || 0; });
+    const daysMap = {};
+    for (const d of (Array.isArray(b.days) ? b.days.slice(0, 35) : [])){
+      if (!isDate(d && d.date)) continue;
+      const cur = daysMap[d.date] || (daysMap[d.date] = {});
+      const steps = Math.round(Number(d.steps));
+      const ac = Math.round(Number(d.active_cal));
+      if (steps >= 0 && steps <= 250000) cur.steps = steps;
+      if (ac >= 0 && ac <= 20000) cur.active_cal = ac;
+    }
+    const sampleDays = [...new Set(samples.map(x => x.date))];
+    if (sampleDays.length){
+      const all = (await env.DB.prepare("SELECT kind, date, t0, t1, value, stage FROM health_samples WHERE user_id = ? AND date >= ? AND date <= ?")
+        .bind(user.id, sampleDays.slice().sort()[0], sampleDays.slice().sort().pop()).all()).results;
+      for (const d of sampleDays){
+        const n = appleDay(all.filter(x => x.date === d));
+        if (Object.keys(n).length) daysMap[d] = {...(daysMap[d] || {}), ...n};
+      }
+    }
+    const hops = [];
+    for (const [d, n] of Object.entries(daysMap)) if (Object.keys(n).length) hops.push(...healthOps(env, user.id, d, n, "apple"));
+    for (let i = 0; i < hops.length; i += 100) await env.DB.batch(hops.slice(i, i + 100));
+    let wNew = 0, wTwin = 0; const freshIds = [];
+    if (workouts.length){
+      const lo = workouts.reduce((m, w) => w.date < m ? w.date : m, "9999"), hi = workouts.reduce((m, w) => w.date > m ? w.date : m, "");
+      const have = (await env.DB.prepare("SELECT source, ext_id, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND date >= ? AND date <= ?").bind(user.id, lo, hi).all()).results;
+      const wops = [];
+      for (const w of workouts){
+        if (have.some(a => a.source === "apple" && a.ext_id === w.uid)) continue;
+        if (have.some(a => a.source !== "apple" && a.source !== "manual" && sameHealthKitWorkout(a, w))){ wTwin++; continue; }
+        have.push({source: "apple", ext_id: w.uid, ...w}); wNew++; freshIds.push(w.uid);
+        wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, max_hr, start_local, sport, created) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
+          .bind(rand(10), user.id, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, w.max_hr || null, w.start_local, w.sport, t));
+      }
+      for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
+    }
+    if (ctx && freshIds.length) ctx.waitUntil(afterNewActivities(env, user.id, freshIds, "apple", []).catch(() => {}));
+    await logEvent(env, "health_hk_sync", true, newSamples + " samples, " + wNew + " new, " + wTwin + " dedup");
+    return {ok: true, synced_at: t, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
+  }
   if (M === "PUT" && path === "/api/checkin"){
     const b = await body(req), k = x => { x = Math.round(Number(x)); return x >= 1 && x <= 5 ? x : null; }, h = Number(b.sleep_h);
     if (!isDate(b.date) || !(h >= 0 && h <= 16) || [b.sleep_q, b.soreness, b.energy, b.stress].some(x => k(x) == null)) throw new HttpError(400, "Answer every question.");
@@ -3318,6 +3505,10 @@ async function route(req, env, path, ctx){
   /* ---------- meal prep + grocery list (AI) ---------- */
   if (M === "POST" && path === "/api/ask"){
     if (!(await previewOk(env, user, "ask"))) throw new HttpError(404, "Not found.");
+    if (paywallOn(env)){
+      const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+      if (!ent.active) throw new HttpError(402, "Upgrade to Mileset Pro to use the AI coach.", {code: "PAYWALL", feature: "coach"});
+    }
     if (!(await aiState(env, user.id)).on) throw new HttpError(403, AI_OFF_MSG);
     await limit(env, "ai:" + user.id);
     if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "The coach isn't set up yet.");
@@ -3325,6 +3516,10 @@ async function route(req, env, path, ctx){
     return await askAnything(env, user, b);
   }
   if (M === "POST" && path === "/api/mealplan"){
+    if (paywallOn(env)){
+      const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+      if (!ent.active) throw new HttpError(402, "Upgrade to Mileset Pro for AI meal prep plans.", {code: "PAYWALL", feature: "mealplan"});
+    }
     if (!(await aiState(env, user.id)).on) throw new HttpError(403, AI_OFF_MSG);
     await limit(env, "ai:" + user.id);
     if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Meal prep isn't set up yet.");
@@ -3496,8 +3691,9 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
-      .concat([env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+      .concat([env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
+        env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
     return {ok: true};
@@ -3520,7 +3716,7 @@ export default {
       const out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go();
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
-      if (e instanceof HttpError) return reply(h, {error: e.message}, e.status);
+      if (e instanceof HttpError) return reply(h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
       if (isD1Busy(e) && answersBusy(req.method, path)){ console.log("db busy (export running)", req.method, routeOf(path));

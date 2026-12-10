@@ -1,0 +1,95 @@
+{
+  "identifier" : "A1B2C3D4-1111-2222-3333-444455556666",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_applicationInternalID" : "6740000001",
+    "_developerTeamID" : "MILESETDEV",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 789000000,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      { "current" : null, "enabled" : false, "name" : "Load Products" },
+      { "current" : null, "enabled" : false, "name" : "Purchase" },
+      { "current" : null, "enabled" : false, "name" : "Verification" },
+      { "current" : null, "enabled" : false, "name" : "App Store Sync" },
+      { "current" : null, "enabled" : false, "name" : "Subscription Status" },
+      { "current" : null, "enabled" : false, "name" : "App Transaction" },
+      { "current" : null, "enabled" : false, "name" : "Manage Subscriptions Sheet" },
+      { "current" : null, "enabled" : false, "name" : "Refund Request Sheet" },
+      { "current" : null, "enabled" : false, "name" : "Offer Code Redeem Sheet" }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "9F8E7D6C-1000-4000-8000-000000000001",
+      "localizations" : [
+        {
+          "description" : "Unlimited AI meal photo logging, AI coach, and AI meal prep.",
+          "displayName" : "Mileset",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "Mileset",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "12.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "9F8E7D6C-1000-4000-8000-000000000101",
+          "introductoryOffer" : {
+            "internalID" : "9F8E7D6C-1000-4000-8000-000000000201",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "Unlimited meal photo estimates, AI coach feedback, and AI meal prep plans.",
+              "displayName" : "Mileset Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "mileset_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Mileset Monthly",
+          "subscriptionGroupID" : "9F8E7D6C-1000-4000-8000-000000000001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "79.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "9F8E7D6C-1000-4000-8000-000000000102",
+          "introductoryOffer" : {
+            "internalID" : "9F8E7D6C-1000-4000-8000-000000000202",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "Unlimited meal photo estimates, AI coach feedback, and AI meal prep plans for a full year.",
+              "displayName" : "Mileset Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "mileset_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Mileset Yearly",
+          "subscriptionGroupID" : "9F8E7D6C-1000-4000-8000-000000000001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
