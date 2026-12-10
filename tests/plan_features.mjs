@@ -454,4 +454,20 @@ for (const g of ["half", "hyrox", "bike", "swim", "tri_half"]){
 }
 const lw = HP.garminWorkout(HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2}, "2026-11-02"), {type: "lift", title: "Lower body", steps: [["Back squat 4 × 5", null, null], ["Plank 3 × 45 s", null, null]], why: "x"}, {}, false, "2026-11-10");
 t(lw && lw.sport === "STRENGTH_TRAINING" && lw.segments[0].steps.length === 2 && lw.segments[0].steps[0].description === "Back squat 4 × 5", "a strength day goes to the watch as one step per exercise");
+// Dec 10: a race over 24 weeks out fills the weeks from the member's start with Base weeks (they were empty until 24 weeks
+// before the race, so nothing reached the app or the watch). The 24-week build itself is unchanged. Shape of the live profiles:
+// first run with its own week, a picked start day and a race 49 weeks away.
+for (const g of ["marathon", "half", "hyrox", "tri_half"]){
+  const fp = {goal: g, raceDate: "2027-11-21", weekly: 25, longest: 6, prDist: "half", prSec: 8400, lifts: 3, liftExp: "New", days: [0, 1, 2, 3, 4, 5], longDay: 4,
+    liftDays: [0, 2, 4], fr: "week", built: "2026-12-08", pv: 2, ownWeek: 1, start: "2026-12-07", startOn: "2026-12-09", fitAt: "2026-12-08", hours: 5};
+  const fl = HP.buildPlan(fp, "2026-12-10"), lead = fl.weeks.filter(w => w.lead), build = fl.weeks.filter(w => !w.lead);
+  const next = [0, 1, 2, 3, 4, 5, 6].flatMap(d => (HP.dayOf(fl, HP.addDays("2026-12-10", d)) || {sessions: []}).sessions);
+  t(fl.start === "2026-12-07" && lead.length === 26 && build.length === 24 && build[0].start === "2027-06-07", g + ": race 49 weeks out starts on the member's Monday with 26 Base weeks before the 24-week build");
+  t(next.length > 0 && next.every(s => s.type === "race" || HP.garminWorkout(fl, s, {}, false, "2026-12-10")), g + ": the next 7 days have sessions, and each one has a watch workout (" + next.length + ")");
+  t(fl.weeks.every((w, i) => w.n === i + 1) && lead.every(w => w.phase === "Base") && HP.preStart(fl, "2026-12-08") && !HP.dayOf(fl, "2026-12-08").sessions.length, g + ": weeks numbered from 1, all Base, and days before the picked start day stay empty");
+  const plain = HP.buildPlan({...fp, start: "2027-06-07", startOn: undefined}, "2026-12-10");   // the same build, started where it begins
+  t(JSON.stringify(build.map(w => w.days)) === JSON.stringify(plain.weeks.map(w => w.days)), g + ": the 24-week build is the same as before");
+}
+{ const near = HP.buildPlan({goal: "half", raceDate: "2027-03-07", days: [0, 2, 4, 6], longDay: 6, weekly: 20, longest: 8, start: "2026-12-07"}, "2026-12-10");
+  t(near.start === "2026-12-07" && !near.weeks.some(w => w.lead) && near.weeks.length === 13, "a race within 24 weeks gets no Base weeks added"); }
 bad += unitsBad + syntaxBad + zonesBad + prBad; console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
