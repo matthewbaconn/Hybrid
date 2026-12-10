@@ -882,10 +882,11 @@ HQ.on(() => { if (finRec && finRec.result && finRec.result.fin) fin = finRec.res
 function setTab(t){ if (!PANES[t]) return; UI.tab = t; HQ.ls.set("hq2-tab", t); scrollTo(0, 0); draw(); }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
 $("#tabs").addEventListener("keydown", e => { if (!/Arrow(Left|Right)/.test(e.key)) return; const T = Object.keys(PANES), i = T.indexOf(UI.tab), n = T[(i + (e.key === "ArrowRight" ? 1 : T.length - 1)) % T.length]; setTab(n); $(`#tabs [data-tab=${n}]`).focus(); });
-document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.open){ d.open ? UI.open.add(d.dataset.open) : UI.open.delete(d.dataset.open); } }, true);
-// "toggle" fires a task later than the tap; a redraw in between (draw() runs in the next frame and morphs <details open>
-// back to what UI.open says) closed the section again (HQ check, Dec 9: "workers/system ... element is not visible").
-// So a tap on a summary records the new state at once; the toggle event above then agrees with it.
+// Which folds are open is what the person tapped, recorded on the tap itself (a click on the summary; Enter and Space on it
+// click too). Dec 9, two HQ check failures: (1) "toggle" fires a task after the tap, so a redraw in between (draw() runs in the
+// next frame and morphs <details open> back to UI.open) shut the section again; (2) "toggle" also fires when a render opens a
+// fold by itself (Home's "Workers and system health" opens while something is red), which saved it as tapped open, so it
+// stayed open after the red cleared. No "toggle" listener: only taps count.
 document.addEventListener("click", e => { const s = e.target.closest && e.target.closest("summary"), d = s && s.parentElement;
   if (d && d.tagName === "DETAILS" && d.dataset.open && s === d.querySelector(":scope > summary")) d.open ? UI.open.delete(d.dataset.open) : UI.open.add(d.dataset.open); }, true);
 document.addEventListener("change", e => { const c = e.target.closest && e.target.closest("[data-apsel]"); if (c){ c.checked ? AP.sel.add(c.dataset.apsel) : AP.sel.delete(c.dataset.apsel); draw(); } });

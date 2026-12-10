@@ -201,6 +201,10 @@ async function run(name, ctxOpt, phone){
   check(!/Founding/.test(rt) && !/Stalled/.test(gr) && !/First workout rate/.test(rt), T("home: no number shows in two sections"));
   check(await page.locator(["#hchannels", "#hmoney", "#social", "#founding", "#details", "#pulse", "#hcore", "#hcourse"].map(x => "#t-overview " + x).join(", ")).count() === 0, T("home: no old core, course, charts, channels or spend copies on Home"));
   check(!(await page.locator("#hsys details").evaluate(d => d.open)) && !(await page.locator("#hlog details").evaluate(d => d.open)), T("home: workers/system and the activity log start collapsed"));
+  { // Dec 9 HQ check: a fold a render opened by itself (red) was saved as if tapped open and stayed open after the red cleared.
+    const saved = await page.evaluate(async () => { const d = document.querySelector("#hsys details"); d.open = true;
+      await new Promise(r => setTimeout(r, 30)); const v = HQ.v2.homeCtx().isOpen("home:sys"); d.open = false; await new Promise(r => setTimeout(r, 30)); return v; });
+    check(saved === false, T("home: a fold opened by a render, not a tap, isn't saved as tapped open (" + saved + ")")); }
   check(/All normal|to look at|problem/.test(await txt("#hsys summary")) && /update/.test(await txt("#hlog summary")), T("home: the collapsed headers still say how things stand"));
   await page.click("#hsys summary"); await page.waitForTimeout(80);
   const hw = await txt("#hworkers");
