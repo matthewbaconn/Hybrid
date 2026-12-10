@@ -237,6 +237,7 @@ function makeMockDb(){
         }
         if (/FROM activities WHERE user_id = \? AND date >=/i.test(sql)) return {results: tables.activities.filter(x => x.user_id === p[0])};
         if (/FROM settings WHERE user_id = \?/i.test(sql)) return {results: tables.settings.filter(x => x.user_id === p[0])};
+        if (/FROM subscription_payments WHERE tx_id = \?/i.test(sql)) return {results: tables.subscription_payments.filter(x => x.tx_id === p[0])};
         return {results: []};
       }
     };
@@ -306,10 +307,12 @@ const pv = await apiCall(envOn, "POST", "/api/billing/apple/verify", su.j.token,
 ok(pv.status === 200 && pv.j.entitlement.tier === "paid" && pv.j.entitlement.active === true, "/api/billing/apple/verify sets paid entitlement");
 ok(tables.subscription_payments.length === 1 && tables.subscription_payments[0].commission_cents === 331 && tables.subscription_payments[0].referral_code === "coach_dan", "payment recorded with 30% referral commission");
 
-// App Store Server Notifications V2: REFUND revokes paid tier and zeroes commission
+// App Store Server Notifications V2: REFUND revokes paid tier and records negative refund netting commission to 0
 const refundJws = signEs256Jws({notificationType: "REFUND", data: {signedTransactionInfo: goodJws}});
 const nv = await apiCall(envOn, "POST", "/api/billing/apple/notifications", null, {signedPayload: refundJws});
-ok(nv.status === 200 && u0.plan === "free" && tables.subscription_payments[0].commission_cents === 0, "REFUND notification revokes paid tier and zeroes commission");
+const appleSumComm = tables.subscription_payments.reduce((t, r) => t + r.commission_cents, 0);
+const appleSumAmt = tables.subscription_payments.reduce((t, r) => t + r.amount_cents, 0);
+ok(nv.status === 200 && u0.plan === "free" && tables.subscription_payments.length === 2 && appleSumAmt === 0 && appleSumComm === 0, "REFUND notification revokes paid tier and logs negative refund netting commission to 0");
 
 // HealthKit sync deduplicates existing Garmin workout within 5 minutes
 tables.activities.push({id: "g1", user_id: u0.id, source: "garmin", ext_id: "g-99", date: "2026-12-09", type: "run", mi: 5.0, minutes: 42, start_local: "2026-12-09T07:00"});

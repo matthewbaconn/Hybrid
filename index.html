@@ -7021,6 +7021,7 @@ function skPriceOf(id, fallback){
   return p && p.displayPrice ? p.displayPrice : fallback;
 }
 function openPaywall(feature){
+  if (ent.tier === "founding" || ent.tier === "comp") return;
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
@@ -7799,6 +7800,9 @@ function settingsScreen(k){
     if (ent.tier === "founding" || founding){
       return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
     }
+    if (ent.tier === "comp"){
+      return group("Membership", row("", "Mileset Pro · Complimentary", ent.expires_at ? "Free until " + fmtD(ent.expires_at.slice(0, 10)) : "Free for life", "bolt"));
+    }
     if (ent.tier === "referral" && ent.referral_free_until){
       const dStr = fmtD(ent.referral_free_until.slice(0, 10));
       return group("Membership", row("", "Creator gift pass", "Your free month ends " + dStr, "spark") + row("", "Upgrade or choose a plan", "Unlimited photos, AI coach and meal prep", "bolt", "openpaywall"));
@@ -7814,6 +7818,7 @@ function settingsScreen(k){
   const webSubGroup = () => {
     if (isNativeIOS || mode !== "account" || !ent.paywall) return '';
     if (ent.tier === "founding" || founding) return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
+    if (ent.tier === "comp") return group("Membership", row("", "Mileset Pro · Complimentary", ent.expires_at ? "Free until " + fmtD(ent.expires_at.slice(0, 10)) : "Free for life", "bolt"));
     if (ent.tier === "referral" && ent.referral_free_until){
       const dStr = fmtD(ent.referral_free_until.slice(0, 10));
       return group("Membership", row("", "Creator gift pass", "Your free month ends " + dStr, "spark") +
@@ -9242,7 +9247,7 @@ function memListHtml(L, ago, seen, joined){
 }
 function membersHtml(){
   if (!isOwner) return '<section class="card"><p class="sub">Not available.</p></section>';
-  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null)]).then(([j, fj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
+  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list, comp: mem && mem.comp}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null), api("GET", "/api/admin/comp").catch(() => null)]).then(([j, fj, cj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel, comp: cj || {comped: [], log: []}}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
   if (mem.err) return '<section class="card"><p class="err">' + esc(mem.err) + '</p></section>';
   if (!mem.list) return '<section class="card">' + skBox("Loading members", 4) + '</section>';
   const L = mem.list, wk = addDays(TODAY, -7), n = k => L.filter(k).length;
@@ -9261,6 +9266,14 @@ function membersHtml(){
     '<label>Message<small>Type {name} and each person sees their own first name. Links work. Every email has an unsubscribe link.</small><textarea id="ml-body" rows="7" maxlength="8000" placeholder="Hey {name},&#10;&#10;…">' + esc(mv.message || "") + '</textarea></label>' +
     (mv.err ? '<p class="err" role="alert">' + esc(mv.err) + '</p>' : '') +
     '<div class="fbtns"><button class="btn" type="button" data-act="mltest"' + (mv.busy ? ' disabled' : '') + '>Send me a test</button><button class="btn primary" type="button" data-act="mlsend"' + (mv.busy ? ' disabled aria-busy="true"' : '') + '>' + (mv.busy ? 'Sending…' : 'Send to ' + reach) + '</button></div></section>';
+  const cp = (mem && mem.comp) || {comped: [], log: []};
+  h += '<section class="card form" id="comp-card"><div class="card-h" style="--tone:var(--accent-2)">' + ic("spark") + '<span class="lbl">Give free access</span><span class="r">' + (cp.comped || []).length + ' comped</span></div>' +
+    '<label>Member email<input id="cp-email" type="email" maxlength="120" placeholder="athlete@example.com"></label>' +
+    '<label>Duration<select id="cp-mode"><option value="lifetime">Free for life</option><option value="until">Free until date</option></select></label>' +
+    '<label>End date (if temporary)<input id="cp-until" type="date" value="' + addDays(TODAY, 30) + '"></label>' +
+    '<label>Note (optional)<input id="cp-note" maxlength="200" placeholder="Creator / VIP / beta tester"></label>' +
+    '<button class="btn primary block" type="button" data-act="compgrant">Give free access</button>' +
+    ((cp.comped || []).length ? '<ul class="fl" style="margin-top:12px">' + cp.comped.map(c => '<li><div class="fi"><b>' + esc(c.email) + '</b><span>' + (c.expires_at ? 'Until ' + fmtD(c.expires_at.slice(0, 10)) : 'Free for life') + (c.comp_note ? ' · ' + esc(c.comp_note) : '') + (c.comp_by ? ' · by ' + esc(c.comp_by) + ' ' + fmtD(c.comp_at.slice(0, 10)) : '') + '</span></div><button class="abtn" type="button" data-act="comprm" data-id="' + esc(c.id) + '" style="color:var(--crit)">Remove</button></li>').join("") + '</ul>' : '<p class="sub">No comped members yet.</p>') + '</section>';
   h += memListHtml(L, ago, seen, joined);
   return h;
 }
@@ -9959,6 +9972,22 @@ document.addEventListener("click", ev => {
       mailv = test ? {subject, message, done: "Test sent to your email. Check it, then send to everyone."} : {done: "Sent to " + j.sent + " member" + (j.sent === 1 ? "" : "s") + (j.failed ? " · " + j.failed + " failed" : "") + "."};
       render();
     }).catch(e => { mailv.busy = false; mailv.err = e.message; render(); });
+    return;
+  }
+  if (act === "compgrant"){
+    const email = ((document.getElementById("cp-email") || {}).value || "").trim(), mode = (document.getElementById("cp-mode") || {}).value || "lifetime", until = (document.getElementById("cp-until") || {}).value || "", note = ((document.getElementById("cp-note") || {}).value || "").trim();
+    if (!email){ toast("Enter a member email."); return; }
+    a.disabled = true;
+    api("POST", "/api/admin/comp", {email, mode, until, note}).then(() => {
+      toast("Free access granted."); mem = {stale: true, list: mem && mem.list, comp: mem && mem.comp}; render();
+    }).catch(e => { a.disabled = false; toast(e.message); });
+    return;
+  }
+  if (act === "comprm"){
+    a.disabled = true;
+    api("DELETE", "/api/admin/comp/" + encodeURIComponent(a.dataset.id)).then(() => {
+      toast("Comp access removed."); mem = {stale: true, list: mem && mem.list, comp: mem && mem.comp}; render();
+    }).catch(e => { a.disabled = false; toast(e.message); });
     return;
   }
   if (act === "sgeo"){

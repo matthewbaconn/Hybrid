@@ -46,7 +46,7 @@ const db = {
         if (/UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id/i.test(sql)){ const u = store.users.find(x => x.id === p[1]); if (u){ u.plan = "paid"; u.source = "stripe"; u.stripe_customer_id ||= p[0]; } return {meta: {changes: 1}}; }
         if (/UPDATE users SET plan = \?, source = 'stripe', expires_at = \?, trial = \?, stripe_customer_id/i.test(sql)){ const u = store.users.find(x => x.id === p[4]); if (u){ u.plan = p[0]; u.source = "stripe"; u.expires_at = p[1]; u.trial = p[2]; u.stripe_customer_id ||= p[3]; } return {meta: {changes: 1}}; }
         if (/UPDATE users SET plan = 'paid', source = 'stripe', expires_at = \?, trial = 0/i.test(sql)){ const u = store.users.find(x => x.id === p[1]); if (u){ u.plan = "paid"; u.source = "stripe"; u.expires_at = p[0]; u.trial = 0; } return {meta: {changes: 1}}; }
-        if (/UPDATE users SET plan = 'free', trial = 0/i.test(sql)){ const u = store.users.find(x => x.id === p[0] || x.id === p[1]); if (u){ u.plan = "free"; u.trial = 0; } return {meta: {changes: 1}}; }
+        if (/UPDATE users SET plan = 'free', trial = 0/i.test(sql)){ const u = store.users.find(x => x.id === p[0] || x.id === p[1]); if (u){ u.plan = "free"; u.trial = 0; u.expires_at = null; } return {meta: {changes: 1}}; }
         if (/INSERT INTO settings/i.test(sql) || /ON CONFLICT \(user_id\) DO UPDATE SET/i.test(sql) && /settings/i.test(sql)){
           const existing = store.settings.find(x => x.user_id === p[0]);
           const data = typeof p[1] === "string" && p[1].startsWith("{") ? p[1] : p[1];
@@ -85,6 +85,7 @@ const db = {
         if (/SELECT 1 FROM garmin_links WHERE user_id/i.test(sql)) return {results: store.garmin_links.filter(x => x.user_id === p[0])};
         if (/SELECT data FROM settings WHERE user_id/i.test(sql)) return {results: store.settings.filter(x => x.user_id === p[0])};
         if (/SELECT data FROM profiles WHERE user_id/i.test(sql)) return {results: store.profiles.filter(x => x.user_id === p[0])};
+        if (/FROM subscription_payments WHERE tx_id = \?/i.test(sql)) return {results: store.subscription_payments.filter(x => x.tx_id === p[0])};
         return {results: []};
       }
     };
@@ -162,10 +163,25 @@ ok(store.subscription_payments.length === 1 && store.subscription_payments[0].co
 const port = await call(envOn, "POST", "/api/billing/stripe/portal", suA.j.token, {});
 ok(port.status === 200 && !!port.j.url, "Stripe Customer Portal opens for subscribed web member");
 
-// Stripe charge.refunded zeroes commission and revokes
-const w3 = signWebhook({id: "evt_ref", type: "charge.refunded", data: {object: {customer: "cus_abc", invoice: "in_123", refunded: true}}});
+// Comped member also blocked from Stripe checkout
+const compU = {id: "comp_1", email: "comp@mileset-test.dev", created: "2026-12-01T00:00:00Z", plan: "comp", source: "comp", expires_at: null};
+store.users.push(compU);
+store.sessions.push({token_hash: crypto.createHash("sha256").update("c".repeat(64)).digest("hex"), user_id: compU.id, created: new Date().toISOString(), expires: "2029-01-01T00:00:00Z"});
+const chkComp = await call(envOn, "POST", "/api/billing/stripe/checkout", "c".repeat(64), {plan: "monthly"});
+ok(chkComp.status === 400, "Comped member cannot open Stripe checkout (got " + chkComp.status + ")");
+
+// Stripe charge.refunded records negative refund ledger row & nets commission to 0
+const w3 = signWebhook({id: "evt_ref", type: "charge.refunded", data: {object: {id: "ch_123", customer: "cus_abc", invoice: "in_123", amount: 1299, amount_refunded: 1299, refunded: true}}});
 await call(envOn, "POST", "/api/billing/stripe/webhook", null, w3.raw, {"Stripe-Signature": w3.hdr});
-ok(uA.plan === "free" && store.subscription_payments[0].commission_cents === 0, "charge.refunded revokes plan and zeroes commission");
+const sumAmt = store.subscription_payments.reduce((t, r) => t + r.amount_cents, 0);
+const sumComm = store.subscription_payments.reduce((t, r) => t + r.commission_cents, 0);
+ok(uA.plan === "free" && store.subscription_payments.length === 2 && store.subscription_payments[1].amount_cents === -1299 && sumAmt === 0 && sumComm === 0, "charge.refunded revokes plan & logs negative refund netting commission to 0");
+
+// Stripe refund.created (partial/independent refund event) logs negative ledger row too
+const w4 = signWebhook({id: "evt_r2", type: "refund.created", data: {object: {id: "re_456", customer: "cus_abc", amount: 500, currency: "usd", status: "succeeded", metadata: {user_id: uA.id, partial: "1"}}}});
+uA.plan = "paid";
+await call(envOn, "POST", "/api/billing/stripe/webhook", null, w4.raw, {"Stripe-Signature": w4.hdr});
+ok(store.subscription_payments.some(x => x.tx_id === "refund:re_456" && x.amount_cents === -500 && x.commission_cents < 0), "refund.created records negative partial refund amount & negative commission");
 
 // 4. AI Consent Checks: Garmin unasked, No-device "no", AI_ASK_ALL unasked
 store.settings.push({user_id: uA.id, data: JSON.stringify({tz: "America/New_York", ai: false})}); // Member says NO (no devices)

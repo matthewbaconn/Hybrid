@@ -153,6 +153,16 @@ export function entitlementOf(env, user, foundingNo = null){
     };
   }
   const nowMs = Date.now();
+  const compExp = user.expires_at ? Date.parse(user.expires_at) : null;
+  if ((user.plan === "comp" || user.source === "comp") && (!compExp || compExp > nowMs)){
+    return {
+      tier: "comp", active: true, paid: true, source: "comp",
+      expires_at: user.expires_at || null, trial: false, founding_no: null,
+      comp_note: user.comp_note || null,
+      referral_code: user.referral_code || null, referral_free_until: user.referral_free_until || null,
+      paywall: on
+    };
+  }
   const paidExp = user.expires_at ? Date.parse(user.expires_at) : null;
   if (user.plan === "paid" && (!paidExp || paidExp > nowMs)){
     return {
@@ -208,6 +218,37 @@ export async function recordSubscriptionPayment(env, {id, user, txId, source, pr
     commissionCents, eligible ? 1 : 0, paidAt, periodEnd || null, new Date().toISOString()
   ).run();
   return {netCents, commissionCents, eligible};
+}
+
+export async function recordSubscriptionRefund(env, {id, user, txId, originalTxId = null, source, productId = null, refundCents = 0, currency = "USD", paidAt, periodEnd = null}){
+  if (!txId) return null;
+  const orig = originalTxId
+    ? await env.DB.prepare("SELECT product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(originalTxId)).first().catch(() => null)
+    : null;
+  const gross = Math.round(Math.abs(Number(refundCents || (orig && orig.amount_cents) || 0)));
+  if (!gross) return null;
+  const refCode = (orig && orig.referral_code) || (user && user.referral_code) || null;
+  const pId = productId || (orig && orig.product_id) || null;
+  const netRate = Number(env.APPLE_NET_RATE) > 0 && Number(env.APPLE_NET_RATE) <= 1 ? Number(env.APPLE_NET_RATE) : 0.85;
+  let netCents, commissionCents, eligible;
+  if (orig && orig.amount_cents > 0 && gross >= orig.amount_cents){
+    netCents = orig.net_cents;
+    commissionCents = orig.commission_cents;
+    eligible = !!orig.commission_eligible;
+  } else {
+    ({netCents, commissionCents, eligible} = computeCommission({
+      userCreated: user && user.created, referralCode: refCode, source, grossCents: gross, paidAt, appleNetRate: netRate
+    }));
+  }
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO subscription_payments (id, user_id, tx_id, source, product_id, referral_code, amount_cents, net_cents, currency, commission_cents, commission_eligible, paid_at, period_end, created) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(
+    id, user ? user.id : null, "refund:" + String(txId), source, pId, refCode,
+    -gross, -Math.abs(netCents), String((orig && orig.currency) || currency || "USD").slice(0, 8),
+    -Math.abs(commissionCents), eligible ? 1 : 0, paidAt || new Date().toISOString(), periodEnd, new Date().toISOString()
+  ).run();
+  return {amountCents: -gross, netCents: -Math.abs(netCents), commissionCents: -Math.abs(commissionCents)};
 }
 
 // Parse price from StoreKit 2 JWS transaction payload (milliunits in price, or known USD catalog fallback)

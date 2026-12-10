@@ -16,7 +16,7 @@ import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, paywallOn, verifyAppleJws,
-  cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, txGrossCents, verifyAppleIdToken,
+  cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
@@ -2436,7 +2436,7 @@ async function route(req, env, path, ctx){
     const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
     const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
     const isTrial = tx.offerType === 1;
-    if (u.plan !== "founding"){
+    if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
       if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
         await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
           .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
@@ -2446,8 +2446,13 @@ async function route(req, env, path, ctx){
       } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
         await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
           .bind(["REFUND", "REVOKE"].includes(kind) ? null : expIso, u.id).run();
-        if (["REFUND", "REVOKE"].includes(kind) && tx.transactionId){
-          await env.DB.prepare("UPDATE subscription_payments SET amount_cents = 0, net_cents = 0, commission_cents = 0, commission_eligible = 0 WHERE tx_id = ?").bind(String(tx.transactionId)).run();
+        if (["REFUND", "REVOKE"].includes(kind)){
+          await recordSubscriptionRefund(env, {
+            id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
+            originalTxId: tx.transactionId ? String(tx.transactionId) : null,
+            source: "apple", productId: tx.productId, refundCents: txGrossCents(tx),
+            currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now()
+          });
         }
       }
     }
@@ -2466,11 +2471,15 @@ async function route(req, env, path, ctx){
     const custId = obj.customer ? String(obj.customer) : null;
     let u = metaUid ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(metaUid)).first() : null;
     if (!u && custId) u = await env.DB.prepare("SELECT * FROM users WHERE stripe_customer_id = ?").bind(custId).first();
+    if (!u && (obj.invoice || obj.payment_intent)){
+      const pRow = await env.DB.prepare("SELECT user_id FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(obj.invoice || obj.payment_intent)).first().catch(() => null);
+      if (pRow && pRow.user_id) u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(pRow.user_id).first();
+    }
     if (!u){ await logEvent(env, "stripe_webhook", true, type + ": unmatched"); return {ok: true}; }
     if (custId && u.stripe_customer_id !== custId){
       await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
     }
-    if (u.plan !== "founding"){
+    if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
       if (type === "checkout.session.completed"){
         await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
           .bind(custId, u.id).run();
@@ -2496,12 +2505,21 @@ async function route(req, env, path, ctx){
           grossCents: gross, currency: String(obj.currency || "usd").toUpperCase(),
           paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0
         });
-      } else if (type === "charge.refunded"){
-        const invId = obj.invoice ? String(obj.invoice) : null;
-        if (invId){
-          await env.DB.prepare("UPDATE subscription_payments SET amount_cents = 0, net_cents = 0, commission_cents = 0, commission_eligible = 0 WHERE tx_id = ?").bind(invId).run();
+      } else if (type === "charge.refunded" || type === "charge.refund.updated" || type === "refund.created" || type === "refund.updated"){
+        const invId = obj.invoice ? String(obj.invoice) : (obj.payment_intent ? String(obj.payment_intent) : null);
+        const isRefundObj = type.startsWith("refund.") || type === "charge.refund.updated";
+        const refundAmt = isRefundObj ? Number(obj.amount || 0) : Number(obj.amount_refunded || obj.amount || 0);
+        const validRefund = refundAmt > 0 && (!isRefundObj || !obj.status || obj.status === "succeeded" || obj.status === "pending");
+        if (validRefund){
+          await recordSubscriptionRefund(env, {
+            id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
+            source: "stripe", productId: null, refundCents: refundAmt,
+            currency: String(obj.currency || "usd").toUpperCase(),
+            paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now()
+          });
         }
-        if (obj.refunded === true) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
+        const fullRefund = obj.refunded === true || (isRefundObj && validRefund && !(obj.metadata && obj.metadata.partial)) || (obj.amount > 0 && obj.amount_refunded >= obj.amount);
+        if (fullRefund) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = NULL WHERE id = ?").bind(u.id).run();
       }
     }
     await logEvent(env, "stripe_webhook", true, type || "unknown");
@@ -3158,7 +3176,7 @@ async function route(req, env, path, ctx){
     const isActive = !isRevoked && (!expIso || Date.parse(expIso) > Date.now());
     const isTrial = !isRevoked && tx.offerType === 1;
     const origId = String(tx.originalTransactionId || tx.transactionId || "");
-    if (user.plan !== "founding" && founding == null){
+    if (user.plan !== "founding" && founding == null && user.plan !== "comp" && user.source !== "comp"){
       await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
         .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
     }
@@ -3174,7 +3192,9 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/billing/stripe/checkout"){
     if (!paywallOn(env) || !env.STRIPE_SECRET_KEY) throw new HttpError(404, "Web billing is not enabled yet.");
     const founding = await foundingNo(env, user.id);
-    if (user.plan === "founding" || founding != null) throw new HttpError(400, "Founding members have Mileset Pro free for life.");
+    const curEnt = entitlementOf(env, user, founding);
+    if (curEnt.tier === "founding") throw new HttpError(400, "Founding members have Mileset Pro free for life.");
+    if (curEnt.tier === "comp") throw new HttpError(400, "Your account already has complimentary Mileset Pro access.");
     const b = await body(req);
     const priceId = b.plan === "yearly" ? env.STRIPE_PRICE_YEARLY : env.STRIPE_PRICE_MONTHLY;
     if (!priceId) throw new HttpError(503, "Subscription price is not configured yet.");
@@ -3729,6 +3749,52 @@ async function route(req, env, path, ctx){
     if (!r.meta || !r.meta.changes) throw new HttpError(404, "Not found.");
     return {ok: true};
   }
+  if (M === "GET" && path === "/api/admin/comp"){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const comped = (await env.DB.prepare("SELECT id, email, name, plan, source, expires_at, comp_note, comp_by, comp_at FROM users WHERE plan = 'comp' OR source = 'comp' ORDER BY comp_at DESC").all()).results;
+    let log = [];
+    try { log = (await env.DB.prepare("SELECT id, user_id, email, action, expires_at, note, by_email, created FROM comp_log ORDER BY created DESC LIMIT 50").all()).results; } catch(e){}
+    return {comped, log};
+  }
+  if (M === "POST" && path === "/api/admin/comp"){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const b = await body(req), targetEmail = newEmail(b.email);
+    const u = (await emailFind(env, "id, email, name, plan, source", targetEmail)).user;
+    if (!u) throw new HttpError(404, "No member uses " + targetEmail + ".");
+    const modeVal = b.mode === "until" ? "until" : "lifetime";
+    let expIso = null;
+    if (modeVal === "until"){
+      const d = String(b.until || "").trim();
+      if (!isDate(d)) throw new HttpError(400, "Enter a valid end date (YYYY-MM-DD).");
+      expIso = d + "T23:59:59.999Z";
+      if (Date.parse(expIso) <= Date.now()) throw new HttpError(400, "End date must be in the future.");
+    }
+    const note = cleanText(b.note || "", 200) || null, t = now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET plan = 'comp', source = 'comp', expires_at = ?, trial = 0, comp_note = ?, comp_by = ?, comp_at = ? WHERE id = ?")
+        .bind(expIso, note, user.email || user.id, t, u.id),
+      env.DB.prepare("INSERT INTO comp_log (id, user_id, email, action, expires_at, note, by_user_id, by_email, created) VALUES (?, ?, ?, 'grant', ?, ?, ?, ?, ?)")
+        .bind(rand(12), u.id, u.email, expIso, note, user.id, user.email || null, t)
+    ]);
+    await logEvent(env, "admin_comp", true, modeVal);
+    return {ok: true, user: {id: u.id, email: u.email, name: u.name, plan: "comp", source: "comp", expires_at: expIso, comp_note: note, comp_by: user.email || user.id, comp_at: t}};
+  }
+  if (M === "DELETE" && /^\/api\/admin\/comp\/[a-z0-9]+$/i.test(path)){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const tid = path.split("/").pop();
+    const u = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?").bind(tid).first();
+    if (!u) throw new HttpError(404, "Member not found.");
+    const fno = await foundingNo(env, u.id), t = now();
+    await env.DB.batch([
+      fno != null
+        ? env.DB.prepare("UPDATE users SET plan = 'founding', source = 'founding', expires_at = NULL, comp_note = NULL, comp_by = NULL, comp_at = NULL WHERE id = ?").bind(u.id)
+        : env.DB.prepare("UPDATE users SET plan = NULL, source = NULL, expires_at = NULL, comp_note = NULL, comp_by = NULL, comp_at = NULL WHERE id = ?").bind(u.id),
+      env.DB.prepare("INSERT INTO comp_log (id, user_id, email, action, expires_at, note, by_user_id, by_email, created) VALUES (?, ?, ?, 'remove', NULL, NULL, ?, ?, ?)")
+        .bind(rand(12), u.id, u.email, user.id, user.email || null, t)
+    ]);
+    await logEvent(env, "admin_comp", true, "remove");
+    return {ok: true};
+  }
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     let q7 = {}; try { q7 = await q7Counts(env); } catch(e){}
@@ -3784,7 +3850,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),

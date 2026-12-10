@@ -414,7 +414,35 @@ function vMembers(){ const K = S.tel && S.tel.members, k = K && !K.err ? K : nul
     const th = (k, l, cls) => `<th data-ms="${k}" class="${cls || ""}" aria-sort="${MS.sort === k ? (MS.dir > 0 ? "ascending" : "descending") : "none"}">${l}${MS.sort === k ? (MS.dir > 0 ? " ↑" : " ↓") : ""}</th>`;
     h += `<p class="dim sm" style="margin:0 0 6px">${esc(r.result.lines[0] || "")}${loc.length !== rows.length ? ` · ${loc.length} shown` : ""}</p><div style="overflow-x:auto"><table class="tbl"><thead><tr>${th("name", "Member")}${th("joined", "Joined", "hide-s")}${th("seen", "Last seen")}${th("s7", "Sessions 7d")}${th("f7", "Meal days 7d", "hide-s")}</tr></thead><tbody>`
       + sorted.map(x => `<tr data-mr="${esc(x[0])}" tabindex="0"><td><b>${esc(x[1] || "(no name)")}</b>${x[7] ? " " + chip("waiting", "Flagged") : ""}<div class="e">${esc(x[2])}</div></td><td class="hide-s">${esc(x[3])}</td><td>${esc(fmtDay(x[4]))}</td><td>${x[5]}</td><td class="hide-s">${x[6]}</td></tr>`).join("") + `</tbody></table></div>`; }
-  return h + `</section>`; }
+  h += `</section>`;
+  h += `<section class="card glass wide" id="c-comp"><h2>Give free access</h2><p class="sub">Grant lifetime or temporary complimentary Pro access (owner-only). Logged automatically with your email and timestamp.</p>` +
+    `<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:10px">` +
+    `<input id="hq-cp-email" type="email" placeholder="Member email" style="font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 10px">` +
+    `<select id="hq-cp-mode" style="font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 10px"><option value="lifetime">Free for life</option><option value="until">Free until date</option></select>` +
+    `<input id="hq-cp-until" type="date" style="font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 10px">` +
+    `<input id="hq-cp-note" type="text" maxlength="200" placeholder="Optional note" style="font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:8px 10px">` +
+    `<button type="button" class="btn go" id="hq-cp-go">Give free access</button></div>` +
+    `<div id="hq-cp-list" class="dim sm" style="margin-top:10px">${hqCompHtml()}</div></section>`;
+  return h; }
+let hqCompState = {loaded: false, loading: false, list: [], err: ""};
+function hqCompToken(){ try { return localStorage.getItem("hp-token") || ""; } catch(e){ return ""; } }
+function hqCompRefresh(force){
+  const tok = hqCompToken(); if (!tok || (hqCompState.loading && !force)) return;
+  hqCompState.loading = true;
+  fetch(HQ.API + "/api/admin/comp", {headers: {Authorization: "Bearer " + tok}}).then(async r => {
+    const j = await r.json().catch(() => ({}));
+    hqCompState = r.ok ? {loaded: true, loading: false, list: j.comped || [], err: ""} : {loaded: true, loading: false, list: [], err: r.status === 404 ? "" : (j.error || "Not authorized")};
+    const box = document.getElementById("hq-cp-list"); if (box) box.innerHTML = hqCompHtml();
+  }).catch(() => { hqCompState = {loaded: true, loading: false, list: [], err: ""}; });
+}
+function hqCompHtml(){
+  const tok = hqCompToken();
+  if (!tok) return "Sign in on app.milesetapp.com in this browser to manage comp access.";
+  if (!hqCompState.loaded){ setTimeout(hqCompRefresh, 0); return "Loading comped members…"; }
+  if (hqCompState.err) return esc(hqCompState.err);
+  if (!hqCompState.list.length) return "No comped members yet.";
+  return `<div class="rows">` + hqCompState.list.map(c => `<div class="row"><div class="g"><b>${esc(c.email)}</b><span>${c.expires_at ? "Free until " + esc(c.expires_at.slice(0, 10)) : "Free for life"}${c.comp_note ? " · " + esc(c.comp_note) : ""}${c.comp_by ? " · by " + esc(c.comp_by) : ""}</span></div><button type="button" class="btn warn" data-hq-cprm="${esc(c.id)}">Remove</button></div>`).join("") + `</div>`;
+}
 function openMember(uid){ const row = ((memRec && memRec.result && memRec.result.rows) || []).find(x => x[0] === uid), name = row ? row[1] || "Member" : "Member";
   const body = rec => { const m = rec && rec.result && rec.result.m;
     if (!m) return `<section>${rec && (rec.st === "failed" || rec.st === "rejected") ? `<p class="mut">${esc(plain(rec.say || "Couldn't load this member."))}</p>` : `<p class="mut">Loading from Vesper…</p>`}</section>`;
@@ -432,7 +460,28 @@ function openMember(uid){ const row = ((memRec && memRec.result && memRec.result
   HQ.ask({t: "read", q: "member", arg: uid}).then(rec => { if (!rec) return; const upd = () => { if (drawerKey === "member:" + uid) $(".db", drawer).innerHTML = body(rec); };
     upd(); const iv = setInterval(() => { upd(); if (FINAL_ST.includes(rec.st) || drawerKey !== "member:" + uid) clearInterval(iv); }, 500); }); }
 const FINAL_ST = ["completed", "failed", "rejected"];
-views.addEventListener("click", e => { const b = e.target.closest("[data-pf],[data-pi],[data-mf],[data-ms],[data-msearch],[data-mr]"); if (!b) return;
+views.addEventListener("click", e => {
+  if (e.target.closest && e.target.closest("#hq-cp-go")){
+    const tok = hqCompToken(); if (!tok) return HQ.toast("Sign in as owner first.", "warn");
+    const email = ($("#hq-cp-email") || {}).value || "", mode = ($("#hq-cp-mode") || {}).value || "lifetime", until = ($("#hq-cp-until") || {}).value || "", note = ($("#hq-cp-note") || {}).value || "";
+    fetch(HQ.API + "/api/admin/comp", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + tok}, body: JSON.stringify({email, mode, until, note})})
+      .then(r => r.json().then(j => ({ok: r.ok, j}))).then(({ok, j}) => {
+        if (!ok) return HQ.toast(j.error || "Could not grant comp access.", "warn");
+        HQ.toast("Free access granted.", "ok"); hqCompRefresh();
+      }).catch(() => HQ.toast("Network error.", "warn"));
+    return;
+  }
+  const crm = e.target.closest && e.target.closest("[data-hq-cprm]");
+  if (crm){
+    const tok = hqCompToken(); if (!tok) return;
+    fetch(HQ.API + "/api/admin/comp/" + encodeURIComponent(crm.dataset.hqCprm), {method: "DELETE", headers: {Authorization: "Bearer " + tok}})
+      .then(r => r.json().then(j => ({ok: r.ok, j}))).then(({ok, j}) => {
+        if (!ok) return HQ.toast(j.error || "Could not remove.", "warn");
+        HQ.toast("Comp access removed.", "ok"); hqCompRefresh();
+      }).catch(() => {});
+    return;
+  }
+  const b = e.target.closest("[data-pf],[data-pi],[data-mf],[data-ms],[data-msearch],[data-mr]"); if (!b) return;
   if (b.dataset.pf){ const [k, v] = b.dataset.pf.split(/:(.*)/); PF[k] = v; drawView(true); return; }
   if (b.dataset.pi){ openPipe(b.dataset.pi); return; }
   if (b.dataset.mf){ MS.f = b.dataset.mf; loadRoster(); drawView(true); return; }
