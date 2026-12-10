@@ -130,6 +130,11 @@ async function limit(env, key){
   const { success } = await env.LIMITER.limit({ key });
   if (!success) throw new HttpError(429, "Too many tries. Wait a minute and try again.");
 }
+async function limitBurst(env, key){
+  if (!env.APPLE_LIMITER) return;
+  const { success } = await env.APPLE_LIMITER.limit({ key });
+  if (!success) throw new HttpError(429, "Too many tries. Wait a minute and try again.");
+}
 
 /* After a new account is made (email or Google): who invited them, the link source, "where did you hear", the welcome
    email, the owner's notice and the first-run variant. None of it ever blocks the sign-up. */
@@ -2389,14 +2394,21 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/home") return {live: isLive(env), app: appHome(env), site: siteHome(env)};
 
   if (M === "POST" && path === "/api/signup"){
-    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const ip = req.headers.get("CF-Connecting-IP") || "x";
+    await limitBurst(env, "signup-ip:" + ip);
     const b = await body(req);
     const email = newEmail(b.email), password = String(b.password || ""), name = cleanText(b.name, 30);
+    await limit(env, await accountKey("signup", email));
     if (password.length < 8 || password.length > 200) throw new HttpError(400, "Use a password of at least 8 characters.");
     if (b.agree !== true) throw new HttpError(400, "Please confirm you're 18 or older and agree to the terms.");
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "That email already has an account. Log in instead.");
     const id = rand(12), salt = rand(16), t = now();
-    await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
+    try {
+      await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
+    } catch (e){
+      if (/UNIQUE constraint/i.test(String(e && e.message))) throw new HttpError(409, "That email already has an account. Log in instead.");
+      throw e;
+    }
     const src = await afterSignup(env, ctx, id, name, email, b);
     if (ctx && !/@example\.com$/.test(email)){
       // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
@@ -2427,7 +2439,15 @@ async function route(req, env, path, ctx){
     if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + g.email + " yet. Tick the 18+ and terms box, then continue with Google to create one.");
     const email = newEmail(g.email), name = cleanText(b.name || g.given_name || "", 30), id = rand(12), salt = rand(16), t = now();
     // no password yet: a random one nobody knows, so email-and-password login stays closed until they set one
-    await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t).run();
+    try {
+      await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t).run();
+    } catch (e){
+      if (/UNIQUE constraint/i.test(String(e && e.message))){
+        const ex = (await emailFind(env, "*", g.email)).user;
+        if (ex) return {token: await newSession(env, ex.id), user: userOut(ex)};
+      }
+      throw e;
+    }
     await afterSignup(env, ctx, id, name, email, b);
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
   }
@@ -2454,7 +2474,18 @@ async function route(req, env, path, ctx){
     if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + rawEmail + " yet. Tick the 18+ and terms box, then continue with Apple to create one.");
     const email = newEmail(rawEmail), name = cleanText(b.name || "", 30), id = rand(12), salt = rand(16), t = now();
     const rt = await exchangeAppleAuthCode(env, b.authorizationCode).catch(() => null);
-    await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, apple_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t, claims.sub).run();
+    try {
+      await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, apple_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t, claims.sub).run();
+    } catch (e){
+      if (/UNIQUE constraint/i.test(String(e && e.message))){
+        const ex = (await emailFind(env, "*", rawEmail)).user;
+        if (ex){
+          await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND apple_sub IS NULL").bind(claims.sub, ex.id).run();
+          return {token: await newSession(env, ex.id), user: userOut(ex)};
+        }
+      }
+      throw e;
+    }
     if (rt) await env.DB.prepare("UPDATE users SET apple_refresh_token = ? WHERE id = ?").bind(await seal(env, rt), id).run().catch(() => {});
     await afterSignup(env, ctx, id, name, email, b);
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
@@ -2747,15 +2778,16 @@ async function route(req, env, path, ctx){
     return {ok: true};   // a 200 straight away: Wahoo retries anything else for three days
   }
   if (M === "POST" && path === "/api/login"){
-    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const ip = req.headers.get("CF-Connecting-IP") || "x";
+    await limitBurst(env, "login-ip:" + ip);
     const b = await body(req);
     const email = String(b.email || "").slice(0, 400).trim().toLowerCase(), password = String(b.password || "");
     await limit(env, await accountKey("login", email));   // Dec 1: many machines can't take turns guessing one member's password
     // Dec 7: an address or password longer than any account can have is simply wrong (same answer as any wrong password)
-    if (email.length > 320 || password.length > 1024) throw new HttpError(401, "Email or password is wrong.");
+    if (email.length > 320 || password.length > 1024){ await limit(env, "auth:" + ip); throw new HttpError(401, "Email or password is wrong."); }
     const u = (await emailFind(env, "*", email)).user;
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
-    if (!ok) throw new HttpError(401, "Email or password is wrong.");
+    if (!ok){ await limit(env, "auth:" + ip); throw new HttpError(401, "Email or password is wrong."); }
     return {token: await newSession(env, u.id), user: userOut(u)};
   }
 
