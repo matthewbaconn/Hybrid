@@ -23,6 +23,7 @@ jobs:
           set -euo pipefail
           call(){ curl -sS -X "$1" "$API$2" -H "Origin: $ORIGIN" -H "Content-Type: application/json" ${TOKEN:+-H "Authorization: Bearer $TOKEN"} ${3:+--data-binary "$3"}; }
           cleanup(){ [ -n "$TOKEN" ] && [ "$deleted" != 1 ] && call DELETE /api/account > /dev/null 2>&1 || true; }; trap cleanup EXIT
+          deleted=0
           email="test-$(date +%s)-$RANDOM@example.com"
           TOKEN=""
           [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/api/signup" -H "Origin: $ORIGIN" -H "Content-Type: application/json" -d "{\"email\":\"no-agree-$RANDOM@example.com\",\"password\":\"smoke-test-123\"}")" = 400 ] || { echo "::error::sign-up without agreeing to the terms was accepted"; exit 1; }
