@@ -17,7 +17,7 @@ import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, paywallOn, verifyAppleJws,
   cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, txGrossCents, verifyAppleIdToken,
-  verifyStripeSignature, stripePost
+  verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
@@ -395,7 +395,14 @@ async function site(req, host, env, ctx){
   const tag = embed ? "" : clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)}) +
     // Dec 7: plus the Meta Pixel base code (init + one PageView), same rules, no personal data (api/meta_pixel.mjs)
     pixelTag({id: pixelId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req), embed, country: (req.cf || {}).country});
-  if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
+  const iosBanner = env && env.IOS_LAUNCH_BANNER === "1" && siteKind(host) === "site" && u.pathname === "/" && req.method === "GET" && r.status === 200 && /html/i.test(r.headers.get("Content-Type") || "");
+  if (tag || iosBanner){
+    h.delete("Content-Length"); h.delete("ETag");
+    let body = await r.text();
+    if (tag) body = addClarity(body, tag);
+    if (iosBanner) body = body.replace('<main id="top">', '<div class="ios-launch-banner" role="region" aria-label="iPhone app launch" style="background:#800000;color:#fff;text-align:center;padding:10px 16px;font:600 14px/1.4 var(--sans)"><a href="https://app.milesetapp.com/?src=ios-banner" style="color:#fff;text-decoration:none">Mileset for iPhone — <strong>Coming to the App Store in January</strong></a></div><main id="top">');
+    return new Response(body, {status: r.status, headers: h});
+  }
   return new Response(r.body, {status: r.status, headers: h});
 }
 /* Website visits: one counter per page per day. Counts only: no IP, no cookie, nothing about the person.
@@ -2356,7 +2363,8 @@ async function route(req, env, path, ctx){
     if (ctx && !/@example\.com$/.test(email)){
       // Meta Conversions API (Dec 7): the server's copy of the browser pixel's CompleteRegistration, same event ID, no
       // personal data; only when the app says the pixel was allowed and the visitor isn't in the EU/EEA/UK (api/meta_pixel.mjs)
-      const px = b.px && typeof b.px === "object" ? b.px : null;
+      const fromIOS = (req.headers.get("Origin") || "").startsWith("capacitor://") || b.ios === true || b.ios === 1 || String((b.px && b.px.url) || "").startsWith("capacitor://");
+      const px = !fromIOS && b.px && typeof b.px === "object" ? b.px : null;
       // Dec 7 fix: a missing or malformed key no longer skips without a trace: one warning per Worker copy, never the key
       if (px && !capiReady(env)) capiWarnOnce(env);
       if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
@@ -2398,12 +2406,18 @@ async function route(req, env, path, ctx){
       u = (await emailFind(env, "*", claims.email)).user;
       if (u) await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND apple_sub IS NULL").bind(claims.sub, u.id).run();
     }
-    if (u) return {token: await newSession(env, u.id), user: userOut(u)};
+    if (u){
+      const rt = await exchangeAppleAuthCode(env, b.authorizationCode).catch(() => null);
+      if (rt) await env.DB.prepare("UPDATE users SET apple_refresh_token = ? WHERE id = ?").bind(await seal(env, rt), u.id).run().catch(() => {});
+      return {token: await newSession(env, u.id), user: userOut(u)};
+    }
     const rawEmail = typeof claims.email === "string" && claims.email.includes("@") ? claims.email : (String(b.email || "").includes("@") ? String(b.email) : "");
     if (!rawEmail) throw new HttpError(400, "Apple didn't share an email address for this new account. Try again and share email, or sign up with email.");
     if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + rawEmail + " yet. Tick the 18+ and terms box, then continue with Apple to create one.");
     const email = newEmail(rawEmail), name = cleanText(b.name || "", 30), id = rand(12), salt = rand(16), t = now();
+    const rt = await exchangeAppleAuthCode(env, b.authorizationCode).catch(() => null);
     await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, apple_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t, claims.sub).run();
+    if (rt) await env.DB.prepare("UPDATE users SET apple_refresh_token = ? WHERE id = ?").bind(await seal(env, rt), id).run().catch(() => {});
     await afterSignup(env, ctx, id, name, email, b);
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
   }
@@ -3767,6 +3781,10 @@ async function route(req, env, path, ctx){
         last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
   }
   if (M === "DELETE" && path === "/api/account"){
+    const uDel = await env.DB.prepare("SELECT apple_refresh_token FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
+    if (uDel && uDel.apple_refresh_token){
+      try { await revokeAppleToken(env, await unseal(env, uDel.apple_refresh_token)); } catch(e){}
+    }
     const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);

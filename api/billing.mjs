@@ -292,3 +292,55 @@ export async function stripePost(env, apiPath, formObj){
   if (!r.ok) throw new Error((j.error && j.error.message) || ("stripe_http_" + r.status));
   return j;
 }
+
+/* ---------- Sign in with Apple Client Secret, Code Exchange & Token Revocation (App Store 5.1.1(v)) ---------- */
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+export async function signAppleClientSecret(env, nowSec = Math.floor(Date.now() / 1000)){
+  const teamId = String((env && env.APPLE_TEAM_ID) || "").trim();
+  const keyId = String((env && env.APPLE_KEY_ID) || "").trim();
+  const pem = String((env && env.APPLE_SIGNIN_PRIVATE_KEY) || "").replace(/\\n/g, "\n").trim();
+  const clientId = String((env && (env.APPLE_CLIENT_ID || env.APPLE_BUNDLE_ID)) || APPLE_BUNDLE_ID).trim();
+  if (!teamId || !keyId || !pem || !clientId) return null;
+  const der = unb64(pem.replace(/-----BEGIN PRIVATE KEY-----/g, "").replace(/-----END PRIVATE KEY-----/g, "").replace(/\s+/g, ""));
+  const key = await crypto.subtle.importKey("pkcs8", der, {name: "ECDSA", namedCurve: "P-256"}, false, ["sign"]);
+  const head = b64url(enc.encode(JSON.stringify({alg: "ES256", kid: keyId, typ: "JWT"})));
+  const claims = b64url(enc.encode(JSON.stringify({iss: teamId, iat: nowSec, exp: nowSec + 300, aud: "https://appleid.apple.com", sub: clientId})));
+  const signingInput = head + "." + claims;
+  const sig = await crypto.subtle.sign({name: "ECDSA", hash: "SHA-256"}, key, enc.encode(signingInput));
+  return signingInput + "." + b64url(sig);
+}
+
+export async function exchangeAppleAuthCode(env, authorizationCode){
+  const code = String(authorizationCode || "").trim();
+  if (!code) return null;
+  const clientSecret = await signAppleClientSecret(env).catch(() => null);
+  if (!clientSecret) return null;
+  const clientId = String((env && (env.APPLE_CLIENT_ID || env.APPLE_BUNDLE_ID)) || APPLE_BUNDLE_ID).trim();
+  const body = new URLSearchParams({client_id: clientId, client_secret: clientSecret, code, grant_type: "authorization_code"});
+  const r = await fetch(env.APPLE_TOKEN_URL || "https://appleid.apple.com/auth/token", {
+    method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: body.toString(),
+    signal: AbortSignal.timeout(10000)
+  }).catch(() => null);
+  if (!r || !r.ok) return null;
+  const j = await r.json().catch(() => ({}));
+  return typeof j.refresh_token === "string" && j.refresh_token ? j.refresh_token : null;
+}
+
+export async function revokeAppleToken(env, token, tokenTypeHint = "refresh_token"){
+  const tok = String(token || "").trim();
+  if (!tok) return {ok: false, skipped: true};
+  const clientSecret = await signAppleClientSecret(env).catch(() => null);
+  if (!clientSecret) return {ok: false, skipped: true};
+  const clientId = String((env && (env.APPLE_CLIENT_ID || env.APPLE_BUNDLE_ID)) || APPLE_BUNDLE_ID).trim();
+  const body = new URLSearchParams({client_id: clientId, client_secret: clientSecret, token: tok, token_type_hint: tokenTypeHint});
+  const r = await fetch(env.APPLE_REVOKE_URL || "https://appleid.apple.com/auth/revoke", {
+    method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: body.toString(),
+    signal: AbortSignal.timeout(10000)
+  }).catch(() => null);
+  return {ok: !!(r && r.ok), status: r ? r.status : 0};
+}

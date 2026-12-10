@@ -2571,7 +2571,7 @@ const px = (() => {
   let loaded = false;
   // privacy: never in the native iOS app, never with Global Privacy Control, never in a European time zone
   // (EU/EEA, UK, Switzerland need consent first; the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
-  const capIOS = () => { try { const c = window.Capacitor; return !!(c && ((typeof c.isNativePlatform === "function" && c.isNativePlatform()) || c.isNative) && (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios")); } catch(e){ return false; } };
+  const capIOS = () => { try { if (typeof location === "object" && location.protocol === "capacitor:") return true; const c = window.Capacitor; return !!(c && ((typeof c.isNativePlatform === "function" && c.isNativePlatform()) || c.isNative) && (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios")); } catch(e){ return false; } };
   const skip = () => { try { return capIOS() || !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
   const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
   // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
@@ -2835,7 +2835,7 @@ let acts = S.acts || [];                    // [{id, source, date, type, name, m
 let stravaWait = null;   // Dec 6: {position, open} while this member is on the Strava waitlist
 const stvWaiting = () => !!(stravaWait && !stravaWait.open);
 const stvWaitLine = () => '<b>On the Strava waitlist · #' + stravaWait.position + '</b> Strava is full right now. You\'re in line automatically: we\'ll notify you when a spot opens, and one tap connects you.';
-const stvOpenLine = () => stvFull() ? '<b>Strava is full right now.</b> Strava lets Mileset connect 10 athletes. Join the waitlist and we\'ll notify you when a spot opens. ' : stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
+const stvOpenLine = () => stvFull() ? '<b>Strava spots are limited right now.</b> Garmin, Apple Health, WHOOP and Oura connect right away. Join the waitlist and we\'ll notify you when a spot opens. ' : stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
 /* Strava full (Dec 8, Matthew: "Is the waiting list showing for people that can't connect Strava?"): when all spots are taken
    the button joins the waitlist in one tap, instead of sending the member through Strava's sign-in to find out. */
 const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
@@ -6959,12 +6959,12 @@ async function appleAuthStart(){
     if (!res || res.cancelled){ a.busy = false; render(); return; }
     if (!res.identityToken) throw new Error("Apple did not return an identity token.");
     const body = up
-      ? {identityToken: res.identityToken, email: res.email || undefined, name: a.name || res.fullName || undefined, agree: true,
+      ? {identityToken: res.identityToken, authorizationCode: res.authorizationCode || undefined, email: res.email || undefined, name: a.name || res.fullName || undefined, agree: true, ios: isNativeIOS || undefined,
          ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(),
          src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(),
          referral_code: (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(),
          heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()}
-      : {identityToken: res.identityToken, email: res.email || undefined, name: res.fullName || undefined};
+      : {identityToken: res.identityToken, authorizationCode: res.authorizationCode || undefined, email: res.email || undefined, name: res.fullName || undefined, ios: isNativeIOS || undefined};
     const j = await api("POST", "/api/auth/apple", body);
     await authFinish(j, !!j.created);
   } catch(e){
@@ -8168,21 +8168,13 @@ function healthHtml(){
   const btn = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
   const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
   const linked = [], add = [];
-  // Strava
-  if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
-    linked.push(row(A("strava"), "Sign in again to keep your workouts syncing", stat("Reconnect", "soon") + btn("stconnect", "Reconnect", "Reconnect Strava")));
-  else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on"),
-    {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
-  else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
-  else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine(), stat("#" + stravaWait.position, "wait")));
-  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch", stvBtn()));
-  // Garmin
+  // Connected items first (Linked), then Add: Garmin, Apple Health, Oura/WHOOP/Wahoo right away before Strava (limited spots)
   if (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5)   // Dec 8: Garmin went quiet for 3+ days
     linked.push(row(A("garmin"), "No data from Garmin in " + Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5) + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect.",
       stat("Check it", "soon") + (mode === "account" ? btn("gmconnect", "Reconnect", "Reconnect Garmin") : "")));
   else if (garmin.connected) linked.push(row(A("garmin"), garmin.last_push ? "Last data " + agoText(garmin.last_push) : "Data comes in after your next watch sync", stat("Linked", "on")));
   // Garmin's developer terms: AI use is the member's choice, said before they connect (tests/brand.mjs)
-  else if (garmin.available && mode === "account") add.push(row(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.",
+  else if (garmin.available && mode === "account") add.push(row(A("garmin"), "Connects right away · workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.",
     '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>'));
   else add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));
   // Apple Health: native HealthKit on iOS build; Shortcut setup on web
@@ -8192,14 +8184,14 @@ function healthHtml(){
         btn("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", "Sync Apple Health now", hkState.syncing ? ' disabled' : '') + CHEV,
         {act: "hlsetup", label: "Apple Health settings"}));
     } else {
-      add.push(row(A("apple-health"), "Workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep",
+      add.push(row(A("apple-health"), "Connects right away in the iPhone app · workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep",
         btn("hkconnect", "Connect", "Connect Apple Health")));
     }
   } else {
     const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
     if (on) linked.push(row(A("apple-health"), [ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · "),
       (appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
-    else add.push(row(A("apple-health"), "Apple Watch runs through Strava, plus sleep and HRV", btn("hlsetup", "Set up", "Set up Apple Health")));
+    else add.push(row(A("apple-health"), "In the iPhone app, Apple Health connects natively; here on the web it syncs sleep and HRV via an iPhone Shortcut", btn("hlsetup", "Set up", "Set up Apple Health")));
   }
   // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
@@ -8207,6 +8199,14 @@ function healthHtml(){
     if (d.connected && d.reconnect) linked.push(row(x, "Sign in again to keep it syncing", btn("devconnect", "Reconnect", "Reconnect " + esc(d.name), dv), {cls: "devbtn"}));
     else if (d.connected) linked.push(row(x, d.last_sync ? "Last sync " + agoText(d.last_sync) : "Your first sync is on the way", stat("Linked", "on")));
     else add.push(row(x, esc(d.brings), btn("devconnect", "Connect", "Connect " + esc(d.name), dv), {cls: "devbtn"})); });
+  // Strava: shown after Garmin, Apple Health, WHOOP & Oura when adding new devices because spots are limited right now
+  if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
+    linked.push(row(A("strava"), "Sign in again to keep your workouts syncing", stat("Reconnect", "soon") + btn("stconnect", "Reconnect", "Reconnect Strava")));
+  else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on"),
+    {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
+  else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
+  else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine(), stat("#" + stravaWait.position, "wait")));
+  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and HR.", stvBtn()));
   const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
   const anyOwn = devices.some(d => d.connected);
   return '<div class="apps">' +
@@ -8651,11 +8651,11 @@ function onbLog(step, act, dev){
 function onbGear(){
   const D = id => devices.find(d => d.id === id) || {}, ah = !!(healthLink && healthLink.on);
   return [
-    {g: "w", id: "garmin", name: "Garmin Connect", sub: "Workouts, sleep and HRV from your watch", on: garmin.connected, can: garmin.available},
-    {g: "w", id: "strava", name: "Strava", sub: "Any watch, plus COROS and Zwift", on: strava.connected, can: strava.available},
-    {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isIOS ? "Through an iPhone Shortcut" : "On iPhone, through a Shortcut", on: ah && !!healthLink.last_used, wait: ah && !healthLink.last_used, can: !!SHORTCUT_URL && isIOS},
-    {g: "r", id: "oura", name: "Oura", sub: "Sleep, HRV and readiness", on: !!D("oura").connected, can: !!D("oura").available},
-    {g: "r", id: "whoop", name: "WHOOP", sub: "Sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
+    {g: "w", id: "garmin", name: "Garmin Connect", sub: "Connects right away · workouts, sleep and HRV", on: garmin.connected, can: garmin.available},
+    {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isNativeIOS ? "Connects right away · workouts, sleep and HRV" : (isIOS ? "On the website, through an iPhone Shortcut" : "Native on iPhone app · Shortcut on web"), on: isNativeIOS ? hkState.connected : (ah && !!healthLink.last_used), wait: !isNativeIOS && ah && !healthLink.last_used, can: isNativeIOS || (!!SHORTCUT_URL && isIOS)},
+    {g: "w", id: "strava", name: "Strava", sub: "Spots are limited right now (Garmin, Apple Health, WHOOP & Oura connect right away) · COROS and Zwift", on: strava.connected, can: strava.available},
+    {g: "r", id: "oura", name: "Oura", sub: "Connects right away · sleep, HRV and readiness", on: !!D("oura").connected, can: !!D("oura").available},
+    {g: "r", id: "whoop", name: "WHOOP", sub: "Connects right away · sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
 }
 const ONB_CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function onbGearHtml(){
@@ -8809,7 +8809,9 @@ function onbAct(act, a){
   if (act === "onbcon"){
     const id = a.dataset.dev; haptic(); a.disabled = true; a.textContent = "Opening";
     const go_ = () => {
-      if (id === "apple"){ const el = $("#onb"); if (el) el.hidden = true; go("set-health");
+      if (id === "apple"){
+        if (isNativeIOS){ hkConnect().then(() => { if (hkState.connected) onbLog("gear", "connected", "apple"); onbRefresh(); a.disabled = false; a.textContent = "Connect"; }).catch(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
+        const el = $("#onb"); if (el) el.hidden = true; go("set-health");
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
       if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
       const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
