@@ -2545,6 +2545,16 @@ html[data-theme="light"]{--wk-away:#9A9AA0;--wk-miss:#A9A9AE}
 .wkkey-l li .wkkey-s{flex:none;width:20px;display:grid;place-items:center;font-style:normal}.wkkey-l li span{white-space:nowrap}
 .wkkey-h{margin:0;font-size:12.5px;line-height:17px;color:var(--d-t2)}
 @media (prefers-reduced-motion:reduce){.wkkey-p{animation:none}}
+/* send to watch (Dec 10): a slim row under the week's numbers, and its sheet */
+.swwrap{margin:10px 0 0}
+.swb{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:44px;margin:0;padding:0 14px;border:0;border-radius:6px;background:var(--d-surf);color:var(--ink);font:600 14.5px/1.2 var(--f-body);text-align:left}
+.swb .ic{width:18px;height:18px;flex:none;color:var(--act,#EC8589)}.swb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.swb svg:last-child{flex:none;opacity:.5}
+.swb:active{transform:scale(.99)}
+.sws .swt{display:grid;gap:10px;padding:14px;border-radius:10px;background:var(--d-surf2)}
+.sws .swt .sub{margin:0}.sws .swh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}.sws .swh b{font-size:15px;min-width:0}
+.sws .swsoon,.sws .swon{flex:none;font:600 12px/1 var(--f-body);padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--d-t2)}
+html[data-theme="light"] .swb{background:#fff}html[data-theme="light"] .sws .swt{background:#EEEEF1}html[data-theme="light"] .sws .swsoon,html[data-theme="light"] .sws .swon{background:rgba(0,0,0,.07);color:#5A5A60}
+@media (prefers-reduced-motion:reduce){.swb{transition:none}.swb:active{transform:none}}
 /* day menu (press and hold a day) and the time-off sheet */
 .dhs .dhs-acts{display:grid;gap:8px}
 .pzs .pzf{display:grid;gap:8px;margin:14px 0 0}
@@ -5880,6 +5890,33 @@ function calTotalsOpen(){
   const sh = calSheet("calw", '<h2 id="cs-h">Weekly totals</h2><div class="cw-l">' + rows + '</div><button class="btn block" type="button" data-act="close">Close</button>');
   const el = sh.querySelector(".cw-r.now"); if (el) sh.scrollTop += el.getBoundingClientRect().top - sh.getBoundingClientRect().top - (sh.clientHeight - el.offsetHeight) / 2;
 }
+/* Send to watch (Dec 10): one button on the Plan tab, one sheet. Garmin is the only watch Mileset can push planned workouts to today
+   (gwsync, same call as Settings > Devices and apps); Apple Health / Apple Watch is shown as coming soon and never calls the API. */
+function sendWatchBtn(){
+  const n = mode === "account" && garmin.connected ? garmin.workouts : null, on = n != null && n > 0;
+  return '<div class="swwrap"><button class="swb" type="button" data-act="swopen">' + ic("watch") + '<span>' + (on ? 'On your watch · ' + n + ' workout' + (n === 1 ? '' : 's') : 'Send to watch') + '</span>' + D_CHEV + '</button></div>';
+}
+function openSendWatch(){
+  closeMenu();
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet sws" role="dialog" aria-modal="true" aria-labelledby="sw-h"></div>';
+  document.body.appendChild(b); swRender();
+  const f = b.querySelector(".btn"); if (f) f.focus({preventScroll: true});
+}
+function swRender(){
+  const el = document.querySelector(".sheet.sws"); if (!el) return;
+  const acct = mode === "account", n = garmin.workouts, ok = n != null && n >= 0;
+  let g;
+  if (!acct) g = '<p class="sub">Sign in and connect a watch to send your plan to it.</p>';
+  else if (!garmin.connected) g = '<p class="sub">Link your Garmin and your next 7 days of workouts can go to its calendar.</p><button class="btn primary block" type="button" data-act="swconnect">Connect Garmin</button>';
+  else if (n === -1) g = '<p class="sub">Garmin needs your OK first: reconnect it and allow <b>Workout import</b>.</p><button class="btn primary block" type="button" data-act="gmconnect">Reconnect Garmin</button>';
+  else g = '<p class="sub">' + (ok && n ? n + ' upcoming workout' + (n === 1 ? ' is' : 's are') + ' on your Garmin calendar. ' : '') + 'Your next 7 days go over with warm-up, reps and pace targets. Sync your watch to load them.</p>' +
+    '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : ok && n ? 'Send my plan again' : 'Send my plan to Garmin') + '</button>';
+  el.innerHTML = '<h2 id="sw-h">Send to watch</h2>' +
+    '<div class="swt"><div class="swh"><b>Garmin</b>' + (acct && garmin.connected && ok ? '<span class="swon">Connected</span>' : '') + '</div>' + g + '</div>' +
+    '<div class="swt"><div class="swh"><b>Apple Health and Apple Watch</b><span class="swsoon">Coming soon</span></div><p class="sub">Sending workouts to Apple Watch is on the way.</p></div>' +
+    '<button class="btn block" type="button" data-act="close">Close</button>';
+}
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
@@ -5888,8 +5925,8 @@ function renderPlan(){
     (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>'
       // a ride or swim plan has no running (Dec 7): its third number is the week's longest ride, or its swim yards
       : plan.multi === "bike" ? '<div><span>Long ride</span><b>' + ((lr => lr ? durTxt(lr) : '–')(Math.max(0, ...w.days.flatMap(d => d.sessions.filter(x => x.type === "bike").map(x => x.min || 0))))) + '</b></div>'
-      : plan.multi === "swim" ? '<div><span>Swim yd</span><b>' + comma(w.days.reduce((t, d) => t + d.sessions.reduce((u, x) => u + (x.yd || 0), 0), 0)) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section><div class="days">'
-      : '<div class="wkstats"><div><span>' + uDC() + '</span><b>' + uDn(w.miles) + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section><div class="days">');
+      : plan.multi === "swim" ? '<div><span>Swim yd</span><b>' + comma(w.days.reduce((t, d) => t + d.sessions.reduce((u, x) => u + (x.yd || 0), 0), 0)) + '</b></div>' : '<div><span>Run ' + uDW() + '</span><b>' + uDn(w.miles) + '</b></div>') + '</div></section>' + sendWatchBtn() + '<div class="days">'
+      : '<div class="wkstats"><div><span>' + uDC() + '</span><b>' + uDn(w.miles) + '</b></div><div><span>Runs</span><b>' + runs + '</b></div><div><span>Lifts</span><b>' + lifts + '</b></div></div></section>' + sendWatchBtn() + '<div class="days">');
   w.days.forEach((d, k) => {
     const t = dayType(d);
     h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + skipBtn(d.date) + '<span class="chip">' + esc(dayLab(d, t)) + '</span></header><div class="day-b">' +
@@ -9390,14 +9427,16 @@ document.addEventListener("click", ev => {
   if (act === "afilt"){ actFilter = a.dataset.k; render(); return; }
   if (act === "actcsv"){ exportCsv(); return; }
   if (act === "gwsync"){
-    gwBusy = true; render();
+    gwBusy = true; render(); swRender();
     api("POST", "/api/garmin/workouts").then(j => { gwBusy = false;
       if (j.ok){ garmin.workouts = j.upcoming; toast(j.added ? j.added + " workout" + (j.added === 1 ? "" : "s") + " sent. Sync your watch to load them." : "Your watch is up to date."); }
       else if (j.why === "needs_permission"){ garmin.workouts = -1; toast("Garmin hasn't allowed workout import yet. Tap Reconnect Garmin."); }
       else toast(j.why === "no_plan" ? "Make a plan first." : "Some workouts didn't send. Try again in a minute.");
-      render(); }).catch(e => { gwBusy = false; render(); toast(e.message); });
+      render(); swRender(); }).catch(e => { gwBusy = false; render(); swRender(); toast(e.message); });
     return;
   }
+  if (act === "swopen"){ openSendWatch(); return; }
+  if (act === "swconnect"){ closeMenu(); go("set-watch"); return; }
   if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
   if (act === "devdisc"){
     const id = a.dataset.dev, n = DEV_NAME[id] || "this device";
