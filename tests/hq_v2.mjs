@@ -204,6 +204,10 @@ async function run(name, ctxOpt, phone){
   check(!/Founding/.test(rt) && !/Stalled/.test(gr) && !/First workout rate/.test(rt), T("home: no number shows in two sections"));
   check(await page.locator(["#hchannels", "#hmoney", "#social", "#founding", "#details", "#pulse", "#hcore", "#hcourse"].map(x => "#t-overview " + x).join(", ")).count() === 0, T("home: no old core, course, charts, channels or spend copies on Home"));
   check(!(await page.locator("#hsys details").evaluate(d => d.open)) && !(await page.locator("#hlog details").evaluate(d => d.open)), T("home: workers/system and the activity log start collapsed"));
+  { // Dec 9 HQ check: a fold a render opened by itself (red) was saved as if tapped open and stayed open after the red cleared.
+    const saved = await page.evaluate(async () => { const d = document.querySelector("#hsys details"); d.open = true;
+      await new Promise(r => setTimeout(r, 30)); const v = HQ.v2.homeCtx().isOpen("home:sys"); d.open = false; await new Promise(r => setTimeout(r, 30)); return v; });
+    check(saved === false, T("home: a fold opened by a render, not a tap, isn't saved as tapped open (" + saved + ")")); }
   check(/All normal|to look at|problem/.test(await txt("#hsys summary")) && /update/.test(await txt("#hlog summary")), T("home: the collapsed headers still say how things stand"));
   await page.click("#hsys summary"); await page.waitForTimeout(80);
   const hw = await txt("#hworkers");
@@ -550,6 +554,16 @@ async function run(name, ctxOpt, phone){
     check(cmds.length === n2 && await page.evaluate(() => window.__pwAsks) === a0 + 1, T("declining on Approvals asks for the passcode, and cancelling the prompt sends nothing"));
     const st = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(HQ.S.out) + document.documentElement.outerHTML);
     check(!st.includes("test-only-passcode-Zq81"), T("the passcode is not left in the page or in storage")); }
+  { // Dec 9 HQ check: a redraw landing between the tap and its late "toggle" event closed the section again. Hold that one
+    // toggle event back (as a slow phone does), redraw, and the section must stay open; then close it again for the next check.
+    const stays = await page.evaluate(async () => { const d = document.querySelector("#rawfeed details"); if (!d || d.open) return "not closed at start";
+      const hold = e => { e.stopImmediatePropagation(); }; window.addEventListener("toggle", hold, {capture: true, once: true});
+      d.querySelector("summary").click(); HQ.v2.redraw();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const open = document.querySelector("#rawfeed details").open; window.removeEventListener("toggle", hold, {capture: true});
+      return open; });
+    check(stays === true, T("a section tapped open stays open when HQ redraws before the tap's toggle event (" + stays + ")"));
+    if (stays === true){ await page.click("#rawfeed summary"); await page.waitForTimeout(80); } }
   await page.click("#rawfeed summary"); await page.fill("#q", "timeout"); await page.waitForTimeout(100);
   const feed = await txt("#feedlist"); check(/growth-sprint/.test(feed) && !/#118 live/.test(feed), T("raw activity feed is searchable"));
   check(/status\/growth\.json/.test(feed), T("raw technical text stays in System & Logs"));
