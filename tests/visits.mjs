@@ -187,6 +187,8 @@ const srcCases = [
   ["google", "src=google", "", mac], ["instagram", "src=ig", "", iphone], ["instagram", "src=ig_bio", "", iphone], ["instagram", "src=cp-fuel-long-runs", "", iphone],
   ["instagram", "", "https://l.instagram.com/", iphone], ["instagram", "fbclid=IwAR0abc", "", cases[2][1]],
   ["ads", "src=meta_ad_1", "", iphone], ["ads", "utm_source=meta&utm_medium=paid&utm_campaign=auto_winner", "", iphone], ["ads", "gclid=abc", "https://www.google.com/", mac],
+  ["ads", "src=ig_intro_ad", "", iphone], ["ads", "src=ig_intro_ad", "https://l.instagram.com/", iphone], ["ads", "src=fb_jan1_ad", "", iphone], ["ads", "src=ig_jan_reel_ad", "", iphone],
+  ["instagram", "src=ig_bio_add", "", iphone], ["instagram", "src=ig_road", "", iphone],
   ["ads", "src=ig&utm_medium=cpc", "", iphone], ["email", "src=em-weekly", "", iphone], ["email", "utm_medium=email", "", mac], ["email", "", "https://mail.google.com/", mac],
   ["facebook", "src=fb", "", iphone], ["facebook", "", "https://l.facebook.com/", iphone], ["facebook", "", "", cases[3][1]], ["tiktok", "", "https://www.tiktok.com/", iphone],
   ["reddit", "src=reddit-r-running", "", mac], ["search", "", "https://duckduckgo.com/", mac], ["search", "", "https://www.bing.com/", mac], ["ai", "", "https://chatgpt.com/", mac],
