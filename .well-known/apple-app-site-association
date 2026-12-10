@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["$(APPLE_TEAM_ID).com.milesetapp.app"],
+        "components": [
+          { "/": "/#reset=*", "comment": "Password reset deep link" },
+          { "/": "/c/*", "comment": "Creator referral links" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["$(APPLE_TEAM_ID).com.milesetapp.app"]
+  }
+}
