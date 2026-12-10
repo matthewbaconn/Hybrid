@@ -2,6 +2,7 @@
 <html lang="en" style="background:#07080B">
 <head>
 <meta charset="utf-8">
+<script>try{var m=/^\/c\/([a-z0-9_-]{1,40})\/?$/i.exec(location.pathname);if(m){localStorage.setItem("hp-ref-code",m[1].toLowerCase());history.replaceState(null,"","/"+location.search+location.hash);}}catch(e){}</script>
 <style>html,body{background:#07080B}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080B">
@@ -2802,7 +2803,7 @@ function openWebUpgrade(feature){
       '<button class="btn block" type="button" data-act="stripecheckout" style="margin-top:8px">Start 7-day free trial · $12.99/month</button>' +
     '</div>' +
     '<button class="linkbtn" type="button" data-act="close" style="display:block;margin:12px auto 0;color:var(--muted)">Not now</button>' +
-    '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>';
+    '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>';
   document.body.appendChild(b);
 }
 let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false};
@@ -7149,8 +7150,9 @@ async function restoreSubscriptions(){
     const res = await sk.restorePurchases();
     const list = (res && res.transactions) || [];
     for (const t of list){
-      if (t.signedTransaction){
-        const j = await api("POST", "/api/billing/apple/verify", {signedTransaction: t.signedTransaction});
+      const st = t.signedTransaction || t.signedTransactionInfo;
+      if (st){
+        const j = await api("POST", "/api/billing/apple/verify", {signedTransaction: st});
         if (j && j.entitlement) ent = j.entitlement;
       }
     }
