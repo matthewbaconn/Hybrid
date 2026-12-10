@@ -3763,7 +3763,7 @@ async function refreshMe(){
   try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
     if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender();
-    if (onb && onb.i === 0) onbRefresh(); } catch(e){}
+    if (onb && onb.i === ONB_GEAR) onbRefresh(); } catch(e){}
 }
 async function stravaSync(quiet){
   if (!strava.connected || syncing) return;
@@ -4496,7 +4496,7 @@ function openFoodAdd(quick){
 }
 function foodSheetRender(){
   const el = $(".sheet.fadd"); if (!el || !fsh) return;
-  if ((food[fdate] || []).length > fsh.n){ foodNew = new Set((food[fdate] || []).slice(fsh.n).map(x => x.id)); closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + ".");
+  if ((food[fdate] || []).length > fsh.n){ foodNew = new Set((food[fdate] || []).slice(fsh.n).map(x => x.id)); if (onb && onb.meal) onb.meal = "saved"; closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + ".");
     setTimeout(() => { if (tab !== "food" || scr) return; render(); const r = $(".fd-r.fd-new"); if (r) r.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); setTimeout(() => { foodNew = null; }, 2400); }, 0); return; }
   const ai = aiOn() && aiSt.on, meal = fs.meal || mealNow();
   if (bc && fsh.view !== "barcode") fsh.view = "barcode"; else if (!bc && fsh.view === "barcode") fsh.view = "menu";
@@ -7598,7 +7598,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "230";
+const APP_VERSION = "231";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7943,8 +7943,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-09.7";
+const NEW_ID = "2026-12-10";
 const NEWS = [
+  ["fork", "Log your first meal", "New here? Right after your plan is built, tap Log your first meal: snap or pick a photo of your plate and Mileset estimates the calories and macros. Skip for now takes you on to your first workout. Settings > Setup guide opens it again.", "food", null, "2026-12-10"],
   ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. Then pick when it syncs each morning: when your alarm stops or at a time you choose.", "set-health", null, "2026-12-09.7"],
   ["sun", "Run paces adjust for the weather", "Today's outdoor easy, long and workout paces slow down for heat, humidity, wind and cold, like your watch would. It uses your city and usual run time from the weather card on Today. Treadmill runs stay as planned.", null, null, "2026-12-09.6"],
   ["watch", "A tidier Devices and apps", "Settings, Devices and apps: what you've linked sits at the top with when it last synced, then what you can add with one tap, then the watches that come in through Strava or Apple Health. Disconnect is at the bottom. Looks right in Light and Dark.", "set-watch", null, "2026-12-09.5"],
@@ -8131,7 +8132,7 @@ function askNotif(first){
 function firstRemind(){
   try { localStorage.setItem("hy-new", NEW_ID); } catch(e){}   // a brand-new member has no "What's new" to catch up on
   // Dec 7: a first plan opens the onboarding flow (it leads with the first workout); the reminder sheet stays for everyone else
-  if (onbWant() && !(uset.onb && uset.onb.done)){ setTimeout(() => { const m = onbIsMeta(); onbOpen(m ? 2 : 0, m ? "meta_day1" : "auto"); }, 400); return; }
+  if (onbWant() && !(uset.onb && uset.onb.done)){ setTimeout(() => { const m = onbIsMeta(); onbOpen(m ? ONB_FIRST : 0, m ? "meta_day1" : "auto"); }, 400); return; }
   setTimeout(() => { if (pushOK()) checkPush().then(() => askNotif(true)); else askNotif(true); }, 1200);
 }
 /* ---------- Post-plan onboarding (Dec 7, 2026) ----------
@@ -8147,13 +8148,16 @@ function firstRemind(){
    Events: onboarding_step (screen, what they did, device, how it opened), codes only. No emails, no pushes.
    Automated browsers never get it on their own (like the first-run split), so other tests and the daily sign-up check are
    unchanged; tests turn it on with localStorage hy-onb-test (tests/onboarding.mjs). */
-const ONB_SCR = ["gear", "start", "first"];
+/* Dec 9, 2026 (Matthew approved): a first meal counts as getting started (docs/metrics.md "started"), so the flow now opens
+   on "Log your first meal": it opens the Food tab's own add sheet and photo picker, and once the meal is saved the flow comes
+   back showing it. Skip for now keeps the old path: gear, start day, first workout. */
+const ONB_SCR = ["meal", "gear", "start", "first"], ONB_GEAR = 1, ONB_FIRST = 3, ONB_D1 = 4;
 const ONB_RET = (() => { try { const q = new URLSearchParams(location.search);   // read before stravaReturn & co. tidy the address
   if (q.get("strava")) return {dev: "strava", ok: q.get("strava") === "connected"};
   if (q.get("garmin")) return {dev: "garmin", ok: q.get("garmin") === "connected"};
   const d = q.get("device"); if (d === "oura" || d === "whoop") return {dev: d, ok: q.get("r") === "connected"};
 } catch(e){} return null; })();
-let onb = null;   // {i: 0-2 the screens, 3 Day 1 done; via; sent: events already sent; base: connected at open; just: id that just connected}
+let onb = null;   // {i: 0-3 the screens (ONB_SCR), 4 Day 1 done; meal: the food sheet is open from the meal screen ("saved" once a food is added); via; sent: events already sent; base: connected at open; just: id that just connected}
 const onbWant = () => mode === "account" && !!API && (!navigator.webdriver || (() => { try { return !!localStorage.getItem("hy-onb-test"); } catch(e){ return false; } })());
 const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_day1" || new URLSearchParams(location.search).get("src") === "meta_day1"; } catch(e){ return false; } };
 /* haptics: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one light tap (iOS 17.4+) */
@@ -8184,6 +8188,35 @@ function onbGear(){
     {g: "r", id: "whoop", name: "WHOOP", sub: "Sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
 }
 const ONB_CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/* screen 1: the first meal. Today's fuel target from the plan, one button into the Food photo flow, Skip for now */
+const foodEver = () => Object.keys(food).some(d => (food[d] || []).length);
+function onbMealHtml(){
+  let f = null; try { f = fuelFor(plan.profile, dayOf(TODAY), TODAY); } catch(e){}
+  const st = (b, u, l) => '<div><b>' + b + '<small>' + u + '</small></b><span>' + l + '</span></div>';
+  const xs = food[TODAY] || [];
+  if (xs.length){   // logged: what they ate and what's left today
+    const e = eaten(TODAY), first = xs[xs.length - 1], more = xs.length - 1;
+    return '<h2 class="onb-h" id="onb-h" tabindex="-1">First meal logged.</h2><p class="onb-s">You\'re started. Next, connect your gear and pick your start day.</p>' +
+      '<article class="onb-card"><span class="when">Today, ' + esc(String(first.meal || "").toLowerCase()) + '</span><h3>' + esc(first.name) + (more ? ' <span>and ' + more + ' more</span>' : '') + '</h3>' +
+      '<div class="st">' + st(comma(e.cal), 'cal', 'eaten') + st(n0(e.protein), 'g', 'protein') + (f ? st(comma(Math.max(0, f.cal - e.cal)), 'cal', 'left today') : '') + '</div>' +
+      '<p>Photo reads are estimates. Open Food to remove an item and add it again.</p></article>' +
+      '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbmealnext">Continue</button></div>';
+  }
+  if (foodEver()) return '<h2 class="onb-h" id="onb-h" tabindex="-1">Your food log is going.</h2><p class="onb-s">You\'ve logged meals before, so you\'re started. Next, connect your gear and pick your start day.</p>' +
+    '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbmealnext">Continue</button></div>';
+  const ai = aiOn() && aiSt.on;
+  return '<h2 class="onb-h" id="onb-h" tabindex="-1">Log your first meal</h2><p class="onb-s">' + (ai ? 'Snap or pick a photo of what you\'re eating. Mileset estimates the calories and macros and adds it to today.' : 'Scan a barcode or type what you ate, and it\'s added to today.') + '</p>' +
+    (f ? '<article class="onb-card"><span class="when">Today\'s fuel</span><h3>Your target</h3><div class="st">' + st(comma(f.cal), 'cal', 'calories') + st(f.pro, 'g', 'protein') + '</div>' +
+      '<p>Every meal you log comes off this, so you can see what\'s left for the day.</p></article>' : '') +
+    '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbmeal">' + ic(ai ? "camera" : "fork") + 'Log your first meal</button><button class="onb-skip" type="button" data-act="onbmealskip">Skip for now</button></div>';
+}
+/* back from the Food sheet: closed without a meal, the meal screen again; with one, the meal screen shows it */
+function onbMealBack(){
+  if (!onb || !onb.meal) return; const saved = onb.meal === "saved"; onb.meal = 0;
+  const el = $("#onb"); if (!el) return; el.hidden = false; const pl = $("#onbpill"); if (pl) pl.remove();
+  if (saved){ const tt = $(".toast"); if (tt){ clearTimeout(toastT); tt.remove(); } onbLog("meal", "saved"); }   // the flow says it itself
+  onbPaint(saved ? "fwd" : null);
+}
 function onbGearHtml(){
   const L = onbGear(), any = L.some(x => x.on);
   const row = x => '<div class="onb-row' + (x.can || x.on || x.wait ? '' : ' off') + '">' + appTile({id: x.tile || x.id}) + '<div><b>' + x.name + '</b><span>' + x.sub + '</span></div>' +
@@ -8267,19 +8300,19 @@ function onbDay1Html(){
 function onbPaint(dir){
   const el = $("#onb"); if (!el || !onb) return;
   const vp = el.querySelector(".onb-vp"), old = vp.querySelector(".onb-p:not(.gone)"), p = document.createElement("div");
-  p.className = "onb-p" + (onb.i === 3 ? " onb-d1" : "");
-  p.innerHTML = [onbGearHtml, onbStartHtml, onbFirstHtml, onbDay1Html][onb.i]();
+  p.className = "onb-p" + (onb.i === ONB_D1 ? " onb-d1" : "");
+  p.innerHTML = [onbMealHtml, onbGearHtml, onbStartHtml, onbFirstHtml, onbDay1Html][onb.i]();
   vp.appendChild(p);
   if (old){ if (dir && !reduceMotion){ old.classList.add("gone", dir + "-out"); p.classList.add(dir + "-in"); setTimeout(() => old.remove(), 380); } else old.remove(); }
   el.querySelectorAll(".onb-dots i").forEach((d, k) => { d.className = k === onb.i ? "now" : k < onb.i ? "past" : ""; });
-  el.querySelector(".onb-dots").style.visibility = onb.i === 3 ? "hidden" : "";
-  el.querySelector('[data-act="onbback"]').style.visibility = onb.i === 0 || onb.i === 3 ? "hidden" : "";
-  el.classList.toggle("onb-grow", onb.i === 2); el.classList.toggle("onb-draw", onb.i === 3);
+  el.querySelector(".onb-dots").style.visibility = onb.i === ONB_D1 ? "hidden" : "";
+  el.querySelector('[data-act="onbback"]').style.visibility = onb.i === 0 || onb.i === ONB_D1 ? "hidden" : "";
+  el.classList.toggle("onb-grow", onb.i === ONB_FIRST); el.classList.toggle("onb-draw", onb.i === ONB_D1);
   const h = p.querySelector(".onb-h"); if (h && dir) try { h.focus({preventScroll: true}); } catch(e){}
-  onbLog(onb.i === 3 ? "day1" : ONB_SCR[onb.i], "seen");
+  onbLog(onb.i === ONB_D1 ? "day1" : ONB_SCR[onb.i], "seen");
 }
-function onbRefresh(){   // a device connected while screen 1 is open: repaint it in place and count the connection once
-  if (!onb || onb.i !== 0) return;
+function onbRefresh(){   // a device connected while the gear screen is open: repaint it in place and count the connection once
+  if (!onb || onb.i !== ONB_GEAR) return;
   onbGear().forEach(x => { if (x.on && !onb.base.includes(x.id)){ onb.base.push(x.id); onb.just = x.id; onbLog("gear", "connected", x.id); } });
   const p = $("#onb .onb-p:not(.gone)"); if (p) p.innerHTML = onbGearHtml();
 }
@@ -8288,15 +8321,15 @@ function onbOpen(i, via, resumed){
   closeMenu(); const wn = document.getElementById("wnpill"); if (wn) wn.remove();
   const tt = $(".toast"); if (tt){ clearTimeout(toastT); tt.remove(); }   // the flow says it itself; a toast would sit on its button
   onb = {i, via: via || "auto", sent: {}, base: onbGear().filter(x => x.on).map(x => x.id), just: null};
-  if (ONB_RET && ONB_RET.ok && i === 0){ onb.base = onb.base.filter(x => x !== ONB_RET.dev); }   // just back from connecting: count it
+  if (ONB_RET && ONB_RET.ok && i === ONB_GEAR){ onb.base = onb.base.filter(x => x !== ONB_RET.dev); }   // just back from connecting: count it
   const el = document.createElement("div"); el.id = "onb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "onb-h");
   el.className = reduceMotion ? "" : "onb-in";
   el.innerHTML = '<div class="onb-top"><button type="button" data-act="onbback" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-    '<div class="onb-dots" aria-hidden="true"><i></i><i></i><i></i></div><button class="x" type="button" data-act="onbx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="onb-vp"></div>';
+    '<div class="onb-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button class="x" type="button" data-act="onbx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="onb-vp"></div>';
   document.body.appendChild(el);
   if (resumed) onbLog("flow", "resume"); else if (via === "settings") onbLog("flow", "open");
   onbPaint(null);
-  if (i === 0 && ONB_RET && ONB_RET.ok) onbRefresh();
+  if (i === ONB_GEAR && ONB_RET && ONB_RET.ok) onbRefresh();
 }
 function onbGo(i, dir){ if (!onb) return; haptic(); onb.i = i; onb.just = null; onbPaint(dir || "fwd"); }
 function onbClose(){
@@ -8308,8 +8341,8 @@ function onbClose(){
 /* the first workout ever, from anywhere in the app: the Day 1 done screen (in the flow, or on its own) */
 function day1Done(){
   if (!onbWant() || !plan) return false;
-  if (onb){ const el = $("#onb"); if (el) el.hidden = false; const pl = $("#onbpill"); if (pl) pl.remove(); onb.i = 3; onbPaint("fwd"); return true; }
-  onbOpen(3, "auto"); return !!onb;
+  if (onb){ const el = $("#onb"); if (el) el.hidden = false; const pl = $("#onbpill"); if (pl) pl.remove(); onb.i = ONB_D1; onbPaint("fwd"); return true; }
+  onbOpen(ONB_D1, "auto"); return !!onb;
 }
 function onbCal(from){
   const c = HP.calIcs(plan, {from, days: CAL_DAYS, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
@@ -8323,14 +8356,22 @@ function onbAuto(){   // after the account loads: pick up a flow they left, or s
   const o = uset.onb || {}, meta = onbIsMeta(); if (o.done) return;
   if (o.s){ onbOpen(Math.max(0, ONB_SCR.indexOf(o.s)), o.v || (meta ? "meta_day1" : "auto"), true); return; }
   const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
-  if (!trainedYet() && j0 && daysBetween(j0, TODAY) <= 14) onbOpen(meta ? 2 : 0, meta ? "meta_day1" : "auto");
+  if (!trainedYet() && j0 && daysBetween(j0, TODAY) <= 14) onbOpen(meta ? ONB_FIRST : 0, meta ? "meta_day1" : "auto");
 }
 function onbAct(act, a){
   if (act === "onbopen"){ onbOpen(0, "settings"); return true; }
   if (!onb) return act.startsWith("onb");
   if (act === "onbx"){ onbLog("flow", "close"); uset.onb = {...(uset.onb || {}), done: TODAY}; onbClose(); return true; }
-  if (act === "onbback"){ if (onb.i > 0 && onb.i < 3) onbGo(onb.i - 1, "back"); return true; }
-  if (act === "onbnext" || act === "onbskip"){ onbLog("gear", act === "onbnext" ? "next" : "skip"); onbGo(1); return true; }
+  if (act === "onbback"){ if (onb.i > 0 && onb.i < ONB_D1) onbGo(onb.i - 1, "back"); return true; }
+  if (act === "onbmealskip" || act === "onbmealnext"){ onbLog("meal", act === "onbmealnext" ? "next" : "skip"); onbGo(ONB_GEAR); return true; }
+  if (act === "onbmeal"){   // the Food tab's own add sheet, straight to its photo picker (snap or choose); the flow waits behind it
+    haptic(); onbLog("meal", "log"); onb.meal = 1;
+    const el = $("#onb"); if (el) el.hidden = true;
+    fdate = TODAY; scr = null; tab = "food"; render(); openFoodAdd();
+    const inp = document.getElementById("food-photo"); if (inp) inp.click();
+    return true;
+  }
+  if (act === "onbnext" || act === "onbskip"){ onbLog("gear", act === "onbnext" ? "next" : "skip"); onbGo(ONB_GEAR + 1); return true; }
   if (act === "onbshow"){ const el = $("#onb"); if (el) el.hidden = false; a.remove(); onbRefresh(); return true; }
   if (act === "onbcon"){
     const id = a.dataset.dev; haptic(); a.disabled = true; a.textContent = "Opening";
@@ -8351,7 +8392,7 @@ function onbAct(act, a){
       if (c[2] !== onbStartOf() && !trainedYet()){ const prof = onbProfFrom(c[2]), prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
         api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); }); }
     }
-    onbLog("start", v); setTimeout(() => onbGo(2), v === "keep" ? 0 : 220); return true;
+    onbLog("start", v); setTimeout(() => onbGo(ONB_FIRST), v === "keep" ? 0 : 220); return true;
   }
   if (act === "onbsee"){ onbLog("first", "skip"); onbClose(); go("session"); return true; }
   if (act === "onbnot"){ onbLog("first", "skip"); onbClose(); return true; }
@@ -8366,7 +8407,7 @@ function onbAct(act, a){
     onbLog("first", "done");
     done[key] = 1; save(); render();
     api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); });
-    onb.i = 3; onbPaint("fwd"); return true;
+    onb.i = ONB_D1; onbPaint("fwd"); return true;
   }
   return false;
 }
@@ -8376,7 +8417,8 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   document.body.classList.remove("asking");
   if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); b.querySelector("input") && b.querySelector("input").blur(); m.finished.then(() => b.remove(), () => b.remove()); }   // back into the coach bar
   else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
-  else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
+  else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove();
+  if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
   "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password",  "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};

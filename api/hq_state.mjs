@@ -142,6 +142,8 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     founding: {max: d.FOUNDING_MAX, claimed, left, ends: d.FOUNDING_END},
     members: {total: members, ...f},
     activation: {signed_up: n(f.signed_up), first_workout: n(f.trained), with_plan: n(f.plan),
+                 // Dec 9: the one "started" count (api/trained.mjs startedEver), the same funnelCounts number funnel_daily.started and ceo_state carry
+                 started: n(f.started),
                  rate: f.signed_up ? Math.round(1000 * n(f.trained) / f.signed_up) / 10 : null,
                  within_72h: {eligible: n(f.act72_eligible), trained: n(f.act72)}},
     training: tc ? {trained_ever: n(tc.trained_ever), trained_7d: n(tc.trained_7d), workouts_7d: n(tc.workouts_7d), synced_7d: tc.synced_7d || {}} : null,
