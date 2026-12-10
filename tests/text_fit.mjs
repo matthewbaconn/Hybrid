@@ -7,6 +7,7 @@
 //   - off-center: a label in a button, chip, option, pill or tab isn't centered in it (3 px either way)
 //   - tight: words touch the side of their card (no room inside)
 //   - uneven: two boxes side by side (a typed answer next to another) don't line up
+//   - blend: an answer box or button is the same colour as the card behind it, so its words float with no box
 // Run: node tests/text_fit.mjs   (ROOT=<checkout> to check another copy; VERBOSE=1 lists every hit; SHOTS=<dir> saves
 // a picture of every screen with a hit; ALL_SHOTS=1 every screen)
 import {chromium} from "playwright";
@@ -92,6 +93,13 @@ function audit(){
       const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       if (overlap > Math.min(a.height, b.height) * .3 && (Math.abs(a.top - b.top) > 2 || Math.abs(a.bottom - b.bottom) > 2) && (a.right <= b.left || b.right <= a.left) && a.height < 80 && b.height < 80){
         const k = "row|" + pathOf(ea) + "|" + pathOf(eb); if (!seen.has(k)){ seen.add(k); out.push({kind: "uneven", what: "boxes side by side don't line up (" + Math.round(b.top - a.top) + "/" + Math.round(b.bottom - a.bottom) + " px)", at: pathOf(ea) + " / " + name(eb), text: (ea.labels && ea.labels[0] ? ea.labels[0].textContent : "").trim().slice(0, 50)}); } } } }
+  // an answer box you can't see: same colour as the card behind it and no edge (light mode inside a card)
+  { const bgOf = x => { for (; x && x !== document.documentElement; x = x.parentElement){ const c = cs(x).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return cs(document.body).backgroundColor; };
+    for (const e of document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]), select, textarea, .opt input:not(:checked) + span, .btn:not(.ghost):not(.linkbtn)")){
+      if (!vis(e)) continue; const s = cs(e), own = s.backgroundColor;
+      if (/rgba\(0, 0, 0, 0\)|transparent/.test(own)) continue;
+      const edge = ["Top", "Bottom"].some(k => parseFloat(s["border" + k + "Width"]) > 0 && s["border" + k + "Color"] !== bgOf(e.parentElement) && !/rgba\(0, 0, 0, 0\)/.test(s["border" + k + "Color"])) || s.boxShadow !== "none";
+      if (!edge && own === bgOf(e.parentElement)){ const k = "blend|" + pathOf(e); if (!seen.has(k)){ seen.add(k); out.push({kind: "blend", what: "box is the same colour as the card behind it", at: pathOf(e), text: (e.value || e.textContent || e.placeholder || "").trim().slice(0, 50)}); } } } }
   // centered labels
   for (const e of document.querySelectorAll(BTN)){
     if (!vis(e) || e.closest("svg")) continue;
