@@ -5914,7 +5914,7 @@ function swRender(){
     '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : ok && n ? 'Send my plan again' : 'Send my plan to Garmin') + '</button>';
   el.innerHTML = '<h2 id="sw-h">Send to watch</h2>' +
     '<div class="swt"><div class="swh"><b>Garmin</b>' + (acct && garmin.connected && ok ? '<span class="swon">Connected</span>' : '') + '</div>' + g + '</div>' +
-    '<div class="swt"><div class="swh"><b>Apple Health and Apple Watch</b><span class="swsoon">Coming soon</span></div><p class="sub">Sending workouts to Apple Watch is on the way.</p></div>' +
+    '<div class="swt"><div class="swh"><b>Apple Health</b><span class="swsoon">Coming soon</span></div><p class="sub">Sending workouts to Apple Watch is on the way.</p></div>' +
     '<button class="btn block" type="button" data-act="close">Close</button>';
 }
 function renderPlan(){

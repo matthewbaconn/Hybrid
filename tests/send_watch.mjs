@@ -46,7 +46,7 @@ try {
     await shot(p, "plan-send");
     await p.click(".swb"); await p.waitForTimeout(300);
     t((await p.$$(".back .sheet")).length === 1 && !!(await p.$('.sheet.sws[role="dialog"][aria-modal="true"]')), "opens exactly one sheet");
-    t(/Apple Health and Apple Watch\s*Coming soon/.test((await txt(p, ".sheet.sws")).replace(/\n+/g, " ")), "Apple row says Coming soon");
+    t(/Apple Health\s*Coming soon/.test((await txt(p, ".sheet.sws")).replace(/\n+/g, " ")), "Apple row says Coming soon");
     t((await p.$$(".sws .swt")).length === 2 && !(await p.$(".sws .swt:nth-of-type(2) button")), "Apple row has no button");
     await shot(p, "send-sheet");
     await p.click('.sws [data-act="gwsync"]'); await p.waitForTimeout(700);
