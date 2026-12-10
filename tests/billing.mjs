@@ -210,6 +210,7 @@ function makeMockDb(){
       },
       async all(){
         const p = stmt.params;
+        if (/FROM creators WHERE code = \?/i.test(sql)) return {results: p[0] === "coach-dan" ? [{code: "coach-dan", name: "Coach Dan", photo_url: null, clip_url: null, active: 1}] : []};   // one switched-on creator
         if (/FROM sessions s JOIN users u/i.test(sql)){
           const s = tables.sessions.find(x => x.token_hash === p[0]);
           const u = s ? tables.users.find(x => x.id === s.user_id) : null;
@@ -275,11 +276,11 @@ const apiCall = async (env, method, path, tok, body) => {
 };
 
 // Signup with creator referral_code
-const su = await apiCall(envOn, "POST", "/api/signup", null, {email: "runner@mileset-test.dev", password: "password123", name: "Alex", agree: true, referral_code: "coach_dan"});
+const su = await apiCall(envOn, "POST", "/api/signup", null, {email: "runner@mileset-test.dev", password: "password123", name: "Alex", agree: true, referral_code: "coach-dan"});
 const u0 = tables.users.find(x => x.email === "runner@mileset-test.dev");
 // Make user #105 to test non-founding member, OR simulate 101 previous members:
 for (let i = 0; i < 101; i++) tables.users.unshift({id: "f" + i, email: `f${i}@mileset-test.dev`, created: "2026-01-01T00:00:00Z"});
-ok(su.status === 200 && u0.referral_code === "coach_dan" && !!u0.referral_free_until, "signup sets referral_code & 30-day referral_free_until");
+ok(su.status === 200 && u0.referral_code === "coach-dan" && !!u0.referral_free_until, "signup sets referral_code & 30-day referral_free_until");
 
 // Sign in with Apple links existing email account
 const ap1 = await apiCall(envOn, "POST", "/api/auth/apple", null, {identityToken: makeAppleIdJwt({sub: "apple-sub-99", email: "runner@mileset-test.dev"})});
@@ -305,7 +306,7 @@ ok(blocked.status === 402 && blocked.j.code === "PAYWALL", "PAYWALL_ENABLED=1 re
 // Verify StoreKit purchase unlocks paid tier & records referral commission
 const pv = await apiCall(envOn, "POST", "/api/billing/apple/verify", su.j.token, {signedTransaction: goodJws});
 ok(pv.status === 200 && pv.j.entitlement.tier === "paid" && pv.j.entitlement.active === true, "/api/billing/apple/verify sets paid entitlement");
-ok(tables.subscription_payments.length === 1 && tables.subscription_payments[0].commission_cents === 331 && tables.subscription_payments[0].referral_code === "coach_dan", "payment recorded with 30% referral commission");
+ok(tables.subscription_payments.length === 1 && tables.subscription_payments[0].commission_cents === 331 && tables.subscription_payments[0].referral_code === "coach-dan", "payment recorded with 30% referral commission");
 
 // App Store Server Notifications V2: REFUND revokes paid tier and records negative refund netting commission to 0
 const refundJws = signEs256Jws({notificationType: "REFUND", data: {signedTransactionInfo: goodJws}});

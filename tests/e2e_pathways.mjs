@@ -220,6 +220,8 @@ async function apiDirect(m, p, tok, body){
   return { s: r.status, j: await r.json().catch(() => ({})) };
 }
 
+// A switched-on creator for the /c/<code> gift-month pathway (only real creator codes give the free month)
+await db.prepare("INSERT INTO creators (code, name, active, created) VALUES ('creator30', 'Creator 30', 1, ?)").bind(new Date().toISOString()).run();
 // Seed owner + 1 existing Strava link (so STRAVA_CAP=1 triggers waitlist)
 const ow = await apiDirect("POST", "/api/signup", null, { email: "owner@e2e.test", password: "Password123!", name: "Matthew", agree: true });
 await db.prepare("INSERT INTO strava_links (user_id, athlete_id, athlete_name, access_token, refresh_token, expires_at) VALUES (?, '999', 'Seed Athlete', 'st', 'sr', 2000000000)").bind(ow.j.user.id).run();

@@ -72,6 +72,7 @@ const db = {
       },
       async all(){
         const p = s.p;
+        if (/FROM creators WHERE code = \?/i.test(sql)) return {results: p[0] === "partner-lee" ? [{code: "partner-lee", name: "Partner Lee", photo_url: null, clip_url: null, active: 1}] : []};   // one switched-on creator
         if (/FROM sessions s JOIN users u/i.test(sql)){
           const ss = store.sessions.find(x => x.token_hash === p[0]);
           const u = ss ? store.users.find(x => x.id === ss.user_id) : null;
@@ -123,7 +124,7 @@ const call = async (env, method, path, tok, bodyObj, hdrs = {}) => {
 for (let i = 0; i < 101; i++) store.users.push({id: "f" + i, email: `f${i}@mileset-test.dev`, created: i === 0 ? "2025-12-01T00:00:00Z" : "2026-01-01T00:00:00Z"});
 
 // User A: referred web user
-const suA = await call(envOn, "POST", "/api/signup", null, {email: "web@mileset-test.dev", password: "password123", name: "WebUser", agree: true, referral_code: "partner_lee"});
+const suA = await call(envOn, "POST", "/api/signup", null, {email: "web@mileset-test.dev", password: "password123", name: "WebUser", agree: true, referral_code: "partner-lee"});
 const uA = store.users.find(x => x.email === "web@mileset-test.dev");
 
 // Checkout OFF when PAYWALL_ENABLED=off
@@ -157,7 +158,7 @@ ok((await call(envOn, "POST", "/api/billing/stripe/webhook", null, w1.raw, {"Str
 
 const w2 = signWebhook({id: "evt_inv", type: "invoice.paid", data: {object: {id: "in_123", customer: "cus_abc", amount_paid: 1299, currency: "usd", created: Math.floor(Date.now() / 1000), lines: {data: [{price: {id: "price_m"}, period: {end: Math.floor(Date.now() / 1000) + 30 * 86400}}]}}}});
 await call(envOn, "POST", "/api/billing/stripe/webhook", null, w2.raw, {"Stripe-Signature": w2.hdr});
-ok(store.subscription_payments.length === 1 && store.subscription_payments[0].commission_cents === 378 && store.subscription_payments[0].referral_code === "partner_lee", "Stripe invoice.paid records 30% net creator commission ($3.78)");
+ok(store.subscription_payments.length === 1 && store.subscription_payments[0].commission_cents === 378 && store.subscription_payments[0].referral_code === "partner-lee", "Stripe invoice.paid records 30% net creator commission ($3.78)");
 
 // Stripe Customer Portal returns URL when stripe_customer_id linked
 const port = await call(envOn, "POST", "/api/billing/stripe/portal", suA.j.token, {});

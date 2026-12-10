@@ -17,7 +17,7 @@ import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
-  cleanReferralCode, referralExpiryIso, entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, txGrossCents, verifyAppleIdToken,
+  entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, txGrossCents, verifyAppleIdToken,
   verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
 } from "./billing.mjs";
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver } from "./trained.mjs";
@@ -196,12 +196,8 @@ async function afterSignup(env, ctx, id, name, email, b){
   if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
     try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
   }
-  // Creator referrals: App links (?ref_code= / c/<code>) carry referral_code and grant 30 days free from sign-up.
-  const rcode = cleanReferralCode(b.referral_code || (src && /^c[-_]([a-z0-9_-]+)/i.test(src) ? src.replace(/^c[-_]/i, "") : ""));
-  if (rcode){
-    try { await env.DB.prepare("UPDATE users SET referral_code = ?, referral_free_until = COALESCE(referral_free_until, ?) WHERE id = ?").bind(rcode, referralExpiryIso(new Date().toISOString()), id).run(); }
-    catch(e){ console.log("referral_code", e && e.message); }
-  }
+  // Creator referrals (iOS build 2): the free month comes only from creatorSignup above, so only a real, switched-on
+  // creator code counts; an unknown or made-up ?ref_code= stores nothing (Dec 10 review).
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
     ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
