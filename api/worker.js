@@ -125,6 +125,46 @@ async function limit(env, key){
   if (!success) throw new HttpError(429, "Too many tries. Wait a minute and try again.");
 }
 
+/* ---------- Creator gift pages (Dec 9): app.milesetapp.com/c/<code> ----------
+   A creator is a row in `creators` (HQ adds and edits them: owner only). A code is 2-24 lowercase letters, digits and dashes,
+   never 8 hex characters (that shape is a member's invite). Visiting /c/<code> counts one visit and lands on the app with
+   ?src=creator_<code>; the app shows the creator's gift page and sends referral_code with the sign-up. A sign-up with an
+   active creator's code stores users.referral_code and users.referral_free_until (sign-up + 30 days), logs referral_signup,
+   and nothing else changes: there is no paywall yet (the paywall must honor referral_free_until), and Founding 100 members
+   stay free for life whatever it says. Tested by tests/creators.mjs. */
+const CREATOR_RE = /^[a-z0-9][a-z0-9-]{1,23}$/;
+const creatorCode = v => { const c = String(v == null ? "" : v).trim().toLowerCase(); return CREATOR_RE.test(c) && !/^[a-f0-9]{8}$/.test(c) ? c : ""; };
+const CREATOR_DAYS = 30;
+const creatorMedia = (v, clip) => { const t = String(v == null ? "" : v).trim(); if (!t) return null;
+  if (t.length > 400 || /[\s"'<>\\]/.test(t) || !(/^https:\/\/[^/]+\//.test(t) || (!clip && /^brand\/[A-Za-z0-9._-]+$/.test(t)))) throw new HttpError(400, clip ? "The clip must be an https link to an MP4." : "The photo must be an https link or a file in brand/.");
+  return t; };
+async function creatorGet(env, code, activeOnly = true){
+  const c = creatorCode(code); if (!c) return null;
+  const r = await env.DB.prepare("SELECT code, name, photo_url, clip_url, active FROM creators WHERE code = ?").bind(c).first();
+  return r && (!activeOnly || r.active) ? r : null;
+}
+const creatorOut = r => ({code: r.code, name: r.name, photo: r.photo_url || null, clip: r.clip_url || null});
+/* Counts per creator for HQ: visits, sign-ups with the code, and how many of those built a plan ("started"). Counts only. */
+async function creatorStats(env){
+  const rows = (await env.DB.prepare("SELECT c.code, c.name, c.photo_url, c.clip_url, c.active, " +
+    "COALESCE((SELECT SUM(n) FROM creator_visits v WHERE v.code = c.code), 0) AS visits, " +
+    "(SELECT COUNT(*) FROM users u WHERE u.referral_code = c.code AND " + REAL("u.") + ") AS signed_up, " +
+    "(SELECT COUNT(*) FROM users u WHERE u.referral_code = c.code AND " + REAL("u.") + " AND EXISTS(SELECT 1 FROM profiles p WHERE p.user_id = u.id)) AS started " +
+    "FROM creators c ORDER BY c.created, c.code").all()).results || [];
+  return rows.map(r => ({code: r.code, name: r.name, photo: r.photo_url || null, clip: r.clip_url || null, active: !!r.active, visits: r.visits || 0, signed_up: r.signed_up || 0, started: r.started || 0}));
+}
+/* A valid, active creator code in a new account's body: store it, start the free month, log the event. Never blocks the sign-up. */
+async function creatorSignup(env, ctx, id, b){
+  try {
+    const c = await creatorGet(env, b.referral_code); if (!c) return null;
+    const until = new Date(Date.now() + CREATOR_DAYS * 864e5).toISOString();
+    await env.DB.prepare("UPDATE users SET referral_code = ?, referral_free_until = ? WHERE id = ?").bind(c.code, until, id).run();
+    const ev = logEvent(env, "referral_signup", true, "creator-" + c.code);
+    if (ctx) ctx.waitUntil(ev); else await ev;
+    return c.code;
+  } catch(e){ console.log("creator", e && e.message); return null; }
+}
+
 /* After a new account is made (email or Google): who invited them, the link source, "where did you hear", the welcome
    email, the owner's notice and the first-run variant. None of it ever blocks the sign-up. */
 async function afterSignup(env, ctx, id, name, email, b){
@@ -135,7 +175,8 @@ async function afterSignup(env, ctx, id, name, email, b){
   // ?src=ambassador-<instagram handle> (Founding Ambassador links): same clean-up as the app ("." -> "-", no "@"), up to 48 chars
   // No ?src=/utm tag and no invite (typed the address, a Home Screen install, a link app that strips referrers):
   // "direct", so every sign-up has a source and none land in "unknown" (Nov 27 tracking audit). A malformed tag is still dropped.
-  const src = String(b.src || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-").slice(0, 48) || (/^[a-f0-9]{8}$/.test(ref) ? "invite" : "direct");
+  const rc = await creatorSignup(env, ctx, id, b);   // creator gift page (Dec 9): referral_code + referral_free_until
+  const src = String(b.src || "").trim().toLowerCase().replace(/@/g, "").replace(/\./g, "-").slice(0, 48) || (rc ? "creator_" + rc : /^[a-f0-9]{8}$/.test(ref) ? "invite" : "direct");
   if (/^[a-z0-9_-]{1,48}$/.test(src)){   // first link source (?src=), for sign-ups by channel; never blocks the sign-up
     try { await env.DB.prepare("UPDATE users SET src = ? WHERE id = ?").bind(src, id).run(); } catch(e){ console.log("src", e && e.message); }
   }
@@ -361,6 +402,8 @@ async function site(req, host, env, ctx){
   const cnt = u.searchParams.get("count"), me = u.searchParams.get("me");
   if (cnt === "off" || cnt === "on") return ownSwitch(host, u, cnt === "off");
   if (me === "1" || me === "0") return ownSwitch(host, u, me === "1");   // Dec 6: the "this is me" link milesetapp.com/?me=1 (?me=0 undoes it)
+  { const cm = siteKind(host) === "app" && u.pathname.match(/^\/c\/([^/]+)\/?$/i);   // creator gift page (Dec 9)
+    if (cm) return await creatorLanding(req, env, ctx, u, cm[1]); }
   if (/^\/(\.claude|\.github|CLAUDE(\.local)?\.md|api\/|tests\/|mail\/)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
   const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
@@ -384,6 +427,18 @@ async function site(req, host, env, ctx){
     pixelTag({id: pixelId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req), embed, country: (req.cf || {}).country});
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
+}
+/* /c/<code> on the app's address: an active creator counts one visit (real browsers only, like the site's counters) and lands
+   on the app with ?src=creator_<code> (the app draws the gift page); anything else lands on the normal front door. */
+async function creatorLanding(req, env, ctx, u, raw){
+  const c = await creatorGet(env, raw).catch(() => null), q = new URLSearchParams(u.search);
+  const go = p => new Response(null, {status: 302, headers: {"Location": "/" + (p ? "?" + p : ""), "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}});
+  if (!c){ q.delete("src"); return go(q.toString()); }
+  const ua = req.headers.get("User-Agent") || "", purpose = req.headers.get("Purpose") || req.headers.get("Sec-Purpose") || "";
+  if (!isOwn(req) && ua && !BOT_UA.test(ua) && !/prefetch|prerender/i.test(purpose))
+    if (ctx) ctx.waitUntil(env.DB.prepare("INSERT INTO creator_visits (code, day, n) VALUES (?, ?, 1) ON CONFLICT(code, day) DO UPDATE SET n = n + 1").bind(c.code, now().slice(0, 10)).run().catch(() => {}));
+  q.set("src", "creator_" + c.code);
+  return go(q.toString());
 }
 /* Website visits: one counter per page per day. Counts only: no IP, no cookie, nothing about the person.
    Real page loads only (GET, 200, HTML, not a known bot or link preview), on the public site and the app's front door.
@@ -2572,6 +2627,8 @@ async function route(req, env, path, ctx){
   }
 
   // forgot password: email a one-time link (always answers the same, so it can't be used to test which emails have accounts)
+  { const mcr = M === "GET" && path.match(/^\/api\/creator\/([^/]+)$/);   // the creator gift page's name, photo and clip (Dec 9); active creators only
+    if (mcr){ const c = await creatorGet(env, mcr[1]); if (!c) throw new HttpError(404, "Not found."); return creatorOut(c); } }
   if (M === "GET" && path === "/api/founding") return {left: await foundingLeft(env), max: FOUNDING_MAX, ends: "2027-01-01",
     members: (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n};   // a count only, real members
   // HQ mailbox (Matthew, Nov 20): opaque AES-256-GCM envelopes between the owner's HQ page and Vesper's server, so HQ can
@@ -2630,7 +2687,7 @@ async function route(req, env, path, ctx){
     const box = String(new URL(req.url).searchParams.get("box") || "");
     if (!/^[a-f0-9]{64}$/.test(box)) throw new HttpError(400, "Bad request.");
     await limit(env, "hqstate:" + (req.headers.get("CF-Connecting-IP") || "x"));
-    const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END});
+    const st = await hqState(env, box, {REAL, funnelCounts, sourceCounts, foundingLeft, FOUNDING_MAX, FOUNDING_END, creatorStats});
     if (!st) throw new HttpError(404, "No HQ here.");
     return st; }
   if ((M === "GET" || M === "POST") && path.startsWith("/api/weekly/")) return await weeklyPage(req, env, path.slice(12));
@@ -2894,7 +2951,8 @@ async function route(req, env, path, ctx){
     const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
     const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
-    return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
+    const rf = await env.DB.prepare("SELECT referral_code, referral_free_until FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9); iOS build 2 reads referral_code
+    return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
@@ -3450,6 +3508,21 @@ async function route(req, env, path, ctx){
     const r = await env.DB.prepare("UPDATE ambassador_apps SET status = ? WHERE id = ?").bind(st, path.split("/").pop()).run();
     if (!r.meta || !r.meta.changes) throw new HttpError(404, "Not found.");
     return {ok: true};
+  }
+  if (M === "GET" && path === "/api/admin/creators"){   // creator gift pages (Dec 9): the list with its counts, owner only
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    return {creators: await creatorStats(env)};
+  }
+  if (M === "POST" && path === "/api/admin/creators"){   // add or edit one creator: {code, name, photo_url, clip_url, active}
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const b = await body(req), code = creatorCode(b.code), name = cleanText(b.name, 60);
+    if (!code) throw new HttpError(400, "The code is 2 to 24 lowercase letters, digits or dashes, and not 8 letters and digits like a member's invite.");
+    if (!name) throw new HttpError(400, "Add the creator's name.");
+    const photo = creatorMedia(b.photo_url, false), clip = creatorMedia(b.clip_url, true), active = b.active === false || b.active === 0 || b.active === "0" ? 0 : 1;
+    await env.DB.prepare("INSERT INTO creators (code, name, photo_url, clip_url, active, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT(code) DO UPDATE SET name = excluded.name, photo_url = excluded.photo_url, clip_url = excluded.clip_url, active = excluded.active, updated = excluded.updated")
+      .bind(code, name, photo, clip, active, now(), now()).run();
+    return {creators: await creatorStats(env)};
   }
   if (M === "GET" && path === "/api/admin/funnel"){   // activation funnel, real members only, read-only counts
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");

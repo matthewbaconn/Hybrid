@@ -27,7 +27,7 @@ const WORDS = new Set(`
   invalid_request_error authentication_error permission_error not_found_error request_too_large rate_limit_error
   api_error overloaded_error billing_error timeout_error
 `.split(/\s+/).filter(Boolean));
-const TAG = /^(morning|bed|weekly|run|mail|report|signup|first|nudge)-[a-z0-9-]{1,40}$/;
+const TAG = /^(morning|bed|weekly|run|mail|report|signup|first|nudge|creator)-[a-z0-9-]{1,40}$/;
 const ROUTE = /^\/api(\/[a-z_-]{1,24})?(\/:id)?$/;
 const NUM = /^\d{1,9}(\.\d{1,3})?$/;
 

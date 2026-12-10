@@ -152,6 +152,7 @@ export async function hqState(env, box, d, nowMs = Date.now()){
     vesper: {relay_last_seen: tel ? tel.at : null, office_at: state ? state.at : null, tel: sealed(tel), state: sealed(state)},
     github: gh,
     meta_pixel: metaBlock(env, mx24, mx7, mxFail, mxOk, mxStats),
+    creators: await safe(() => d.creatorStats ? d.creatorStats(env) : [], []),   // Dec 9: per-creator visits, sign-ups and started (counts only)
     not_connected: NOT_CONNECTED.map(([key, what, why]) => ({key, what, why})),
   };
 }
