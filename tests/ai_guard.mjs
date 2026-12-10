@@ -166,6 +166,28 @@ try {
   ok(pq === 0, "a paused read doesn't use up the member's daily reads (" + pq + ")");
   r = await tried(() => B.call(p.token, "POST", "/api/ask", {q: "How should today feel?"}));
   ok(r.status === 200 && r.calls === 1, "while the coach keeps answering (" + r.status + ")");
+
+  // Dec 10 (build 4 review): the app-wide in-flight cap queues instead of refusing. 6 members log a meal at once with
+  // room for 2 calls: every read waits its turn and comes back.
+  const C = await server(8803, {AI_INFLIGHT: "2", AI_QUEUE_MS: "15000"});
+  const cm = [];
+  for (let i = 0; i < 6; i++) cm.push(await C.member("queue" + i));
+  c0 = calls; delay = 1200;
+  const qd = await Promise.all(cm.map(x => C.call(x.token, "POST", "/api/food/analyze", {text: "rice"})));
+  delay = 0;
+  ok(qd.every(x => x.status === 200) && calls - c0 === 6, "6 members at once with room for 2: all 6 reads come back (" + qd.map(x => x.status) + ", " + (calls - c0) + " AI calls)");
+  ok(C.sql("SELECT COUNT(*) AS n FROM ai_inflight")[0].n === 0, "and no slot is left held after the queue drains");
+  // a queue that can't drain in time gives a friendly busy answer the app retries on, and uses up nothing
+  const D = await server(8804, {AI_INFLIGHT: "1", AI_QUEUE_MS: "300"});
+  const d1 = await D.member("busy1"), d2 = await D.member("busy2");
+  delay = 2500;
+  const [b1, b2] = await Promise.all([D.call(d1.token, "POST", "/api/food/analyze", {text: "rice"}), sleep(300).then(() => D.call(d2.token, "POST", "/api/food/analyze", {text: "rice"}))]);
+  delay = 0;
+  const bj = await b2.json().catch(() => ({}));
+  ok(b1.status === 200 && b2.status === 429 && bj.code === "BUSY" && bj.retry_after === 3 && b2.headers.get("retry-after") === "3", "when the queue is still full after the wait: 429, code BUSY, Retry-After 3 (" + b1.status + ", " + b2.status + ", " + JSON.stringify(bj) + ")");
+  ok(/few seconds/.test(bj.error || ""), "with a friendly message (" + bj.error + ")");
+  const bq2 = D.sql("SELECT COALESCE(SUM(count), 0) AS n FROM ai_usage WHERE user_id = '" + d2.id + "'")[0].n;
+  ok(bq2 === 0, "the busy read doesn't use up the member's daily reads (" + bq2 + ")");
 } catch(e){ ok(false, "test crashed: " + (e && e.stack || e)); }
 finally { stopAll(); }
 console.log(failed ? failed + " ai guard check(s) failed" : "ai guard: all checks passed");

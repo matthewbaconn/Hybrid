@@ -4477,7 +4477,7 @@ async function shrink(file){
     return c.toDataURL("image/jpeg", .8);
   } finally { URL.revokeObjectURL(url); }
 }
-async function askFood(text, photo){
+async function askFood(text, photo, tries = 0){
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
   try {
     const body = {text: text || ""};
@@ -4489,7 +4489,13 @@ async function askFood(text, photo){
     }
     catch(e){ if (e.name === "AbortError") throw e; throw new Error("Couldn't reach the server. Check your signal and try again."); }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || (r.status === 429 ? "Too many requests. Wait a minute and try again." : "Couldn't read that right now."));
+    // Dec 10: the server's AI slots are all busy (lots of members logging at once): wait quietly and try again, twice
+    if (r.status === 429 && j.code === "BUSY" && tries < 2){
+      clearTimeout(timer);
+      await new Promise(res => setTimeout(res, (Number(j.retry_after) || 3) * 1000 + Math.random() * 1500));
+      return askFood(text, photo, tries + 1);
+    }
+    if (!r.ok){ const er = new Error(j.error || (r.status === 429 ? "Too many requests. Wait a minute and try again." : "Couldn't read that right now.")); er.status = r.status; throw er; }
     const items = (Array.isArray(j.items) ? j.items : []).filter(x => x && x.name).slice(0, 12);
     if (!items.length) throw new Error(j.note || "Couldn't find any food in that. Try a clearer photo or add a few words.");
     return {items, note: j.note || ""};
@@ -4576,7 +4582,7 @@ function foodAddNow(){
   askFood(fs.text.trim(), fs.photo).then(r => {
     const meal = fs.meal || mealNow();
     return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note: r.note, est:null, saving:false}; render(); });
-  }).catch(e => { fs.busy = false; fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
+  }).catch(e => { fs.busy = false; if (e && e.status === 402){ fs.err = ""; render(); upgradeFeature("food_photo"); return; } fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
 }
 async function addFood(meal, items){
   const list = food[fdate] = food[fdate] || [];
