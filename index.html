@@ -1172,6 +1172,28 @@ a.scard{text-decoration:none;color:var(--ink)}
 #authform .gsi{display:grid;gap:12px;margin-inline:20px}
 #authform .gsi-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:13px}
 #authform .gsi-or:before,#authform .gsi-or:after{content:"";flex:1;height:1px;background:var(--line)}
+#authform .applebtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#fff;color:#07080B;font:600 15px/1 var(--sans);cursor:pointer}
+html[data-theme="light"] #authform .applebtn{background:#07080B;color:#fff;border-color:transparent}
+.off-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.sheet.paywall{background:#0C0D11;color:var(--ink)}
+html[data-theme="light"] .sheet.paywall{background:#fff}
+.pw-hero{display:grid;gap:6px;margin-bottom:14px}
+.pw-hero h2{margin:0;font:700 22px/1.2 var(--disp)}
+.pw-plans{display:grid;gap:10px;margin:14px 0}
+.pw-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pw-plan[aria-checked="true"]{border-color:#BE383E;background:rgba(190,56,62,.10)}
+.pw-plan b{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font:600 15px/1.25 var(--sans)}
+.pw-plan > div > span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+.pw-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#BE383E;color:#fff;font-size:11px;font-weight:600;line-height:1.3}
+.pw-price{text-align:right;flex:none}
+.pw-price strong{display:block;font:700 16px/1.2 var(--disp)}
+.pw-price small{display:block;font-size:12px;color:var(--muted)}
+.pw-perks{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;font-size:13.5px}
+.pw-perks li{display:flex;align-items:center;gap:8px}
+.pw-perks svg{width:16px;height:16px;color:#BE383E;flex:none}
+.pw-foot{font-size:11.5px;line-height:1.45;color:var(--muted);text-align:center;margin:12px 0 0}
+.hk-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 #authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
 .view > .hello{padding-top:6px;padding-bottom:0}
@@ -2754,6 +2776,18 @@ function meCacheSet(j){
 const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
 let offlineBoot = false;
 addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
+let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
+let photoQuota = {used: 0, limit: 3, remaining: 3, unlimited: false};
+let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false};
+let hkOffer = null, skProducts = [], skBusy = false, skSel = "mileset_yearly", iosNotif = {workoutOn: false, workoutTime: "07:00", mealOn: false, mealTime: "12:30"};
+function hkKey(){ return me ? "hp-hk-" + me.id : ""; }
+function hkLoadLocal(){
+  if (!isNativeIOS || !me) return;
+  try { const x = JSON.parse(localStorage.getItem(hkKey()) || "null"); if (x){ hkState.connected = !!x.connected; hkState.nutrition_write = !!x.nutrition_write; if (x.last_sync) hkState.last_sync = x.last_sync; } } catch(e){}
+  try { const n = JSON.parse(localStorage.getItem("hp-iosn-" + me.id) || "null"); if (n) iosNotif = {...iosNotif, ...n}; } catch(e){}
+}
+function hkSaveLocal(){ if (!me) return; try { localStorage.setItem(hkKey(), JSON.stringify({connected: hkState.connected, nutrition_write: hkState.nutrition_write, last_sync: hkState.last_sync})); } catch(e){} }
+function iosNotifSaveLocal(){ if (!me) return; try { localStorage.setItem("hp-iosn-" + me.id, JSON.stringify(iosNotif)); } catch(e){} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && obMine().length) obFlush(); });
 setInterval(() => { if (obMine().length && navigator.onLine !== false) obFlush(); }, 30000);
 setTimeout(() => obPill(obMine().length), 0);
@@ -2776,6 +2810,12 @@ function loadAccount(j){
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
+  ent = j.entitlement || {tier: founding ? "founding" : "free", active: !!founding, paid: !!founding, source: founding ? "founding" : null, expires_at: null, trial: false, founding_no: founding, referral_code: null, referral_free_until: null, paywall: false};
+  photoQuota = j.food_photos || {used: 0, limit: 3, remaining: ent.active ? null : 3, unlimited: !!ent.active};
+  if (j.healthkit && j.healthkit.last_sync) hkState.last_sync = j.healthkit.last_sync;
+  hkLoadLocal();
+  const hkPlug = capPlugin("MilesetHealthKit");
+  if (hkPlug && hkPlug.isAvailable) hkPlug.isAvailable().then(r => { hkState.available = !!(r && r.available); }).catch(() => {});
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
   { const L = obGet(), mine = L.filter(x => !x.u || x.u === me.id); if (mine.length !== L.length) obSet(mine); if (mine.length){ obApply(); obPill(mine.length); setTimeout(obFlush, 0); } }
@@ -2786,7 +2826,7 @@ function loadAccount(j){
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
 }
-function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 3, remaining: 3, unlimited: false}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -3037,7 +3077,8 @@ function summaryHtml(a){
 }
 function workoutCard(){
   const list = actsOn(TODAY);
-  let h = '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("watch") + '<span class="lbl">Today\'s workouts</span>' +
+  let h = (isNativeIOS && hkOffer ? '<div class="hk-offer" role="region" aria-label="Apple Health"><div><b>Save workout to Apple Health?</b><span class="sub" style="display:block;margin:2px 0 0">Writes this workout into your Health app.</span></div><div style="display:flex;gap:8px;flex:none"><button class="btn primary" type="button" data-act="hksaveoff">Save</button><button class="btn" type="button" data-act="hksavedismiss">Dismiss</button></div></div>' : '') +
+    '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("watch") + '<span class="lbl">Today\'s workouts</span>' +
     (strava.connected ? '<span class="r">Strava · ' + (strava.reconnect ? 'sign in again' : agoText(strava.last_sync)) + '</span>' : '') + '</div>';
   const matchedIds = new Set(Object.values(dayMatches(TODAY)).map(a => a.id));
   const extraReviews = list.map(a => reviewFor(a) ? reviewHtml(reviewFor(a), a) + (a.type !== "run" ? summaryHtml(a) : '') : summaryHtml(a)).join("");
@@ -3386,6 +3427,17 @@ async function shareRun(a, k){
   let blob; try { blob = await toBlob(await drawSticker(a, k || "card")); } catch(e){ return toast("Couldn't make the image. Try again."); }
   if (!blob) return toast("Couldn't make the image. Try again.");
   const name = "mileset-" + (a.date || "workout") + "-" + (k || "card") + ".png", file = new File([blob], name, {type: "image/png"});
+  if (isNativeIOS){
+    const Share = capPlugin("Share"), Filesystem = capPlugin("Filesystem");
+    if (Share && typeof Share.share === "function" && Filesystem && typeof Filesystem.writeFile === "function"){
+      try {
+        const b64 = await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result || "").split(",")[1] || ""); rd.onerror = rej; rd.readAsDataURL(blob); });
+        const wr = await Filesystem.writeFile({path: name, data: b64, directory: "CACHE"});
+        await Share.share({title: a.name || "Mileset workout", files: [wr.uri], dialogTitle: "Share your workout"});
+        return;
+      } catch(e){ if (e && /cancel/i.test(String(e.message || e))) return; }
+    }
+  }
   try { if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file]}); return; } }
   catch(e){ if (e && e.name === "AbortError") return; }
   const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
@@ -4371,6 +4423,9 @@ async function askFood(text, photo){
 }
 function foodAnalyzeForReview(){
   if (!fs.text.trim() && !fs.photo){ fs.err = "Type what you ate or take a photo."; fs.errKind = ""; render(); return; }
+  if (fs.photo && isNativeIOS && ent.paywall && !ent.active && photoQuota.remaining != null && photoQuota.remaining <= 0){
+    openPaywall("food_photo"); return;
+  }
   if (fs.photo && !hasFoodAiConsent()){
     if (fsh) fsh.view = "aiconsent";
     render(); return;
@@ -4378,11 +4433,19 @@ function foodAnalyzeForReview(){
   fs.busy = true; fs.err = ""; fs.errKind = ""; fs.note = ""; fs.est = null; render();
   askFood(fs.text.trim(), fs.photo).then(r => {
     fs.busy = false; fs.err = ""; fs.errKind = ""; fs.note = r.note || "";
+    if (fs.photo && ent.paywall && !ent.active && photoQuota.remaining != null){
+      photoQuota.used = (photoQuota.used || 0) + 1;
+      photoQuota.remaining = Math.max(0, (photoQuota.limit || 3) - photoQuota.used);
+    }
     fs.est = {items: r.items.map(x => ({name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}))};
     if (fsh) fsh.view = "estimate";
     render();
   }).catch(e => {
-    fs.busy = false; fs.errKind = "ai-fail";
+    fs.busy = false;
+    if (e && (e.status === 402 || /3 free meal photo/i.test(e.message || ""))){
+      fs.errKind = ""; fs.err = ""; openPaywall("food_photo"); return;
+    }
+    fs.errKind = "ai-fail";
     fs.err = e.message || "Couldn't read that photo right now. Try again, retake it, or enter the numbers manually.";
     if (fsh && fsh.view === "menu") fsh.view = "describe";
     render();
@@ -4442,9 +4505,16 @@ function foodAddNow(){
 }
 async function addFood(meal, items){
   const list = food[fdate] = food[fdate] || [];
-  if (mode === "account"){ const j = await api("POST", "/api/food", {date: fdate, meal, items}); j.items.forEach(x => list.push(x)); return; }
-  items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}));
-  save();
+  if (mode === "account"){ const j = await api("POST", "/api/food", {date: fdate, meal, items}); j.items.forEach(x => list.push(x)); }
+  else { items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})); save(); }
+  haptic("success");
+  if (isNativeIOS && hkState.connected && hkState.nutrition_write){
+    const hk = capPlugin("MilesetHealthKit");
+    if (hk && typeof hk.saveMeal === "function"){
+      const tot = items.reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0});
+      if (tot.cal > 0) hk.saveMeal(tot).catch(() => {});
+    }
+  }
 }
 function fuelCard(f, extra){
   const e = eaten(TODAY), left = f.cal - e.cal, pc = (a, b) => b ? Math.min(100, a / b * 100) : 0;
@@ -5119,7 +5189,8 @@ function openInstall(){
   if (isIOS && !inApp){ b.style.paddingBottom = "56px"; const ar = document.createElement("div"); ar.className = "inst-arrow"; ar.setAttribute("aria-hidden", "true"); ar.textContent = "Share is down here ↓"; document.body.appendChild(ar); setTimeout(() => ar.remove(), 9000); }
 }
 function header(){
-  return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' + (mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
+  return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
+    (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') +
     (plan ? '<div class="hdr-act"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>';
 }
@@ -5785,6 +5856,7 @@ function askMsgHtml(m, mi){
   return h;
 }
 function askOpen(hint, kind, about){
+  if (isNativeIOS && ent.paywall && !ent.active){ openPaywall("coach"); return; }
   closeMenu(); ask.hint = hint || ""; ask.kind = kind || ""; ask.about = about || ""; ask.err = "";
   document.querySelectorAll(".back.out").forEach(x => x.remove());
   const b = document.createElement("div"); b.className = "back askback"; b.dataset.close = "1";
@@ -6806,7 +6878,9 @@ function renderAuth(){
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
-    (GSI.cid ? '<div class="gsi"><p class="gsi-or"><span>or</span></p><div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div></div>' : '') +
+    (GSI.cid || isNativeIOS ? '<div class="gsi"><p class="gsi-or"><span>or</span></p>' +
+      (isNativeIOS ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>' + (up ? 'Sign up with Apple' : 'Continue with Apple') + '</span></button>' : '') +
+      (GSI.cid ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '</div>' : '') +
     (up ? '' : '<button class="linkbtn" type="button" data-act="authforgot" style="justify-self:center">Forgot your password?</button>') +
     '<button class="linkbtn" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '" style="justify-self:center">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
     // Dec 7 (Matthew: "I want the 'already have an account' above the integrations"): the logos sit under the log-in link
@@ -6844,7 +6918,7 @@ async function submitAuth(){
   if (up && !a.pxEid) a.pxEid = px.eid();   // one random event ID per sign-up form, kept across retries
   a.busy = true; a.err = ""; rr();
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
+    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), referral_code: (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
     // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
     try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
@@ -6871,7 +6945,223 @@ async function authFinish(j, up){
 /* Sign in with Google (Dec 7). The server says whether it's on (GOOGLE_CLIENT_ID); the button is Google's own, drawn by
    Google's script, which loads only on the log-in and sign-up screens. A new account needs the 18+ / terms box ticked, as
    with email; a Google email with no account on the log-in screen moves to sign-up and asks for the box. */
-const GSI = {cid: undefined, js: null, init: false};
+async function appleAuthStart(){
+  const a = authv; if (!a || a.busy) return;
+  const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
+  if (up){ a.name = v("a-name").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
+  if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Apple."; render(); return; }
+  const plug = capPlugin("MilesetAppleAuth");
+  if (!plug || typeof plug.authorize !== "function"){ a.err = "Sign in with Apple isn't available here. Use email and password."; render(); return; }
+  a.busy = true; a.err = ""; render();
+  try {
+    const res = await plug.authorize();
+    if (!res || res.cancelled){ a.busy = false; render(); return; }
+    if (!res.identityToken) throw new Error("Apple did not return an identity token.");
+    const body = up
+      ? {identityToken: res.identityToken, email: res.email || undefined, name: a.name || res.fullName || undefined, agree: true,
+         ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(),
+         src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(),
+         referral_code: (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(),
+         heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()}
+      : {identityToken: res.identityToken, email: res.email || undefined, name: res.fullName || undefined};
+    const j = await api("POST", "/api/auth/apple", body);
+    await authFinish(j, !!j.created);
+  } catch(e){
+    loading = false;
+    const b = authv || (authv = {view: a.view});
+    b.busy = false; b.err = e.message;
+    if (e.status === 409 && b.view === "login") b.view = "signup";
+    render();
+  }
+}
+/* ---------- Build 2 native iOS helpers: StoreKit 2 paywall, Apple HealthKit, Local Notifications, Delete sheet ---------- */
+function skPriceOf(id, fallback){
+  const p = skProducts.find(x => x.id === id);
+  return p && p.displayPrice ? p.displayPrice : fallback;
+}
+function openPaywall(feature){
+  closeMenu();
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
+  document.body.appendChild(b);
+  renderPaywall(feature);
+  const sk = capPlugin("MilesetStoreKit");
+  if (sk && typeof sk.getProducts === "function" && !skProducts.length){
+    sk.getProducts({productIds: ["mileset_monthly", "mileset_yearly"]}).then(r => {
+      if (r && Array.isArray(r.products) && r.products.length){ skProducts = r.products; renderPaywall(feature); }
+    }).catch(() => {});
+  }
+}
+function renderPaywall(feature){
+  const sh = $(".sheet.paywall"); if (!sh) return;
+  const yr = skPriceOf("mileset_yearly", "$79.99"), mo = skPriceOf("mileset_monthly", "$12.99");
+  const yrObj = skProducts.find(x => x.id === "mileset_yearly");
+  const yrEq = yrObj && yrObj.price ? ("~" + new Intl.NumberFormat(undefined, {style: "currency", currency: "USD"}).format(yrObj.price / 12) + "/mo") : "~$6.67/mo";
+  const reason = feature === "food_photo" ? "You've used today's 3 free meal photo estimates. Unlock unlimited food photos, AI coach, and AI meal prep."
+    : "Unlock unlimited AI meal photo estimates, AI coach conversations, and AI meal prep plans. Your training plan and workout logging are always free.";
+  const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  sh.innerHTML =
+    '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset Pro</span><h2 id="pw-h">Train smarter every day</h2><p class="sub">' + esc(reason) + '</p></div>' +
+    '<ul class="pw-perks">' +
+      '<li>' + chk + '<span>Unlimited AI meal photo &amp; label estimates</span></li>' +
+      '<li>' + chk + '<span>AI training coach for workout reviews &amp; Q&amp;A</span></li>' +
+      '<li>' + chk + '<span>Custom AI meal prep &amp; grocery lists</span></li>' +
+      '<li>' + chk + '<span>Training plan, Garmin/Strava/Apple Health &amp; manual logs stay free</span></li>' +
+    '</ul>' +
+    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
+      '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_yearly") + '" data-act="skpick" data-id="mileset_yearly">' +
+        '<div><b>Annual <span class="pw-tag">7-day free trial</span></b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
+        '<div class="pw-price"><strong>' + esc(yr) + '</strong><small>per year</small></div></button>' +
+      '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_monthly") + '" data-act="skpick" data-id="mileset_monthly">' +
+        '<div><b>Monthly · 7-day free trial</b><span>Cancel anytime in Apple Settings</span></div>' +
+        '<div class="pw-price"><strong>' + esc(mo) + '</strong><small>per month</small></div></button>' +
+    '</div>' +
+    '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : '') + '>' + (skBusy ? 'Processing…' : 'Start 7-day free trial') + '</button>' +
+    '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
+      '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
+      '<button class="linkbtn" type="button" data-act="close" style="color:var(--muted)">Not now</button>' +
+    '</div>' +
+    '<p class="pw-foot">7-day free trial, then ' + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. Payment will be charged to your Apple ID account at confirmation of purchase (or after your free trial ends). Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
+      '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
+      '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>';
+}
+async function buySubscription(){
+  if (skBusy) return;
+  const sk = capPlugin("MilesetStoreKit");
+  if (!sk || typeof sk.purchase !== "function"){ toast("In-app purchases require the iOS App Store build."); return; }
+  skBusy = true; renderPaywall();
+  try {
+    const res = await sk.purchase({productId: skSel});
+    if (res && res.cancelled){ skBusy = false; renderPaywall(); return; }
+    if (res && res.pending){ skBusy = false; closeMenu(); toast("Purchase pending approval."); return; }
+    if (res && res.signedTransaction){
+      const j = await api("POST", "/api/billing/apple/verify", {signedTransaction: res.signedTransaction});
+      if (j && j.entitlement) ent = j.entitlement;
+      photoQuota.unlimited = !!ent.active;
+      await refreshMe();
+      skBusy = false; closeMenu(); render(); toast("Welcome to Mileset Pro.");
+      haptic("success"); return;
+    }
+  } catch(e){ toast(e.message || "Purchase didn't go through."); }
+  skBusy = false; renderPaywall();
+}
+async function restoreSubscriptions(){
+  const sk = capPlugin("MilesetStoreKit");
+  if (!sk || typeof sk.restorePurchases !== "function"){ toast("Restore purchases is available on iPhone."); return; }
+  try {
+    const res = await sk.restorePurchases();
+    const list = (res && res.transactions) || [];
+    for (const t of list){
+      if (t.signedTransaction){
+        const j = await api("POST", "/api/billing/apple/verify", {signedTransaction: t.signedTransaction});
+        if (j && j.entitlement) ent = j.entitlement;
+      }
+    }
+    await refreshMe();
+    closeMenu(); render();
+    toast(ent.active ? "Purchases restored." : "No active Mileset subscription found on this Apple ID.");
+  } catch(e){ toast(e.message || "Could not restore purchases."); }
+}
+async function manageAppleSubscriptions(){
+  const sk = capPlugin("MilesetStoreKit");
+  if (sk && typeof sk.manageSubscriptions === "function"){
+    try { await sk.manageSubscriptions(); return; } catch(e){}
+  }
+  openOAuth("https://apps.apple.com/account/subscriptions");
+}
+function openDeleteSheet(){
+  closeMenu();
+  const hasAppleSub = ent && ent.active && ent.source === "apple";
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet del-sheet" role="dialog" aria-modal="true" aria-labelledby="del-h">' +
+    '<h2 id="del-h" style="margin:0 0 8px;color:var(--crit)">Delete your account?</h2>' +
+    '<p class="sub">This permanently deletes your Mileset account and removes everything from our servers:</p>' +
+    '<ul class="tips" style="margin:8px 0 12px"><li>Training plan, history, and body profile</li><li>Logged workouts, strength sets, and check-ins</li><li>Food diary, photo logs, and meal prep plans</li><li>Garmin, Strava, Apple Health, and device tokens</li><li>Active sessions and push notifications</li></ul>' +
+    (hasAppleSub ? '<section class="card" style="margin:10px 0;padding:12px"><b style="display:block;margin-bottom:4px">Cancel your Apple subscription</b><p class="sub" style="margin:0 0 8px">Deleting your Mileset account does not stop App Store billing automatically. Cancel in Apple Settings so you aren\'t billed again.</p><button class="btn block" type="button" data-act="skmanage">Manage Apple subscription</button></section>' : '') +
+    '<p class="sub" style="margin-bottom:12px">This cannot be undone.</p>' +
+    '<div style="display:grid;gap:8px"><button class="btn block" type="button" data-act="delacctgo" style="color:var(--crit);border-color:var(--crit)">Delete my account for good</button>' +
+    '<button class="btn ghost block" type="button" data-act="close">Keep my account</button></div></div>';
+  document.body.appendChild(b);
+  const firstBtn = b.querySelector("button"); if (firstBtn) firstBtn.focus();
+}
+async function hkConnect(){
+  const hk = capPlugin("MilesetHealthKit");
+  if (!hk || typeof hk.requestAuthorization !== "function"){ toast("Apple Health is only available on iPhone."); return; }
+  try {
+    const auth = await hk.requestAuthorization();
+    if (!auth || !auth.granted){ toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset."); return; }
+    hkState.connected = true; hkSaveLocal();
+    await hk.enableBackgroundDelivery().catch(() => {});
+    await hkSyncNow(true);
+    toast("Apple Health connected.");
+  } catch(e){ toast(e.message || "Could not connect Apple Health."); }
+}
+async function hkSyncNow(quiet){
+  const hk = capPlugin("MilesetHealthKit");
+  if (!hk || typeof hk.syncData !== "function") return;
+  hkState.syncing = true; render();
+  try {
+    const data = await hk.syncData({days: 14});
+    const res = await api("POST", "/api/healthkit/sync", data || {});
+    hkState.connected = true;
+    hkState.last_sync = (res && res.synced_at) || new Date().toISOString();
+    hkSaveLocal();
+    await refreshMe();
+    if (!quiet){
+      const wn = (res && res.workouts && res.workouts.new) || 0;
+      toast(wn ? "Synced Apple Health (" + wn + " new workout" + (wn === 1 ? "" : "s") + ")." : "Apple Health is up to date.");
+    }
+  } catch(e){ if (!quiet) toast(e.message || "Apple Health sync failed."); }
+  hkState.syncing = false; render();
+}
+async function hkDisconnect(){
+  const hk = capPlugin("MilesetHealthKit");
+  if (hk && typeof hk.disconnect === "function") await hk.disconnect().catch(() => {});
+  hkState.connected = false; hkState.nutrition_write = false; hkSaveLocal();
+  render(); toast("Apple Health disconnected.");
+}
+async function hkToggleNutrition(on){
+  if (!on){ hkState.nutrition_write = false; hkSaveLocal(); return; }
+  const hk = capPlugin("MilesetHealthKit");
+  if (!hk || typeof hk.requestNutritionWrite !== "function"){ hkState.nutrition_write = false; render(); return; }
+  try {
+    const r = await hk.requestNutritionWrite();
+    hkState.nutrition_write = !!(r && r.granted);
+    hkSaveLocal();
+    toast(hkState.nutrition_write ? "Logged meals will be saved to Apple Health." : "Nutrition permission wasn't granted in Apple Health.");
+  } catch(e){ hkState.nutrition_write = false; toast(e.message || "Could not request nutrition access."); }
+  render();
+}
+async function iosNotifApply(changedKey){
+  const LN = capPlugin("LocalNotifications");
+  if (!LN){ toast("Local notifications are only available on iPhone."); return; }
+  if (iosNotif.workoutOn || iosNotif.mealOn){
+    try {
+      const p = await LN.checkPermissions();
+      if (!p || p.display !== "granted"){
+        const req = await LN.requestPermissions();
+        if (!req || req.display !== "granted"){
+          if (changedKey) iosNotif[changedKey] = false;
+          iosNotifSaveLocal(); render();
+          toast("Notifications are off in iPhone Settings → Mileset."); return;
+        }
+      }
+    } catch(e){ return; }
+  }
+  iosNotifSaveLocal();
+  try { await LN.cancel({notifications: [{id: 101}, {id: 102}]}); } catch(e){}
+  const list = [];
+  if (iosNotif.workoutOn){
+    const [h, m] = String(iosNotif.workoutTime || "07:00").split(":").map(x => parseInt(x, 10) || 0);
+    list.push({id: 101, title: "Time to train", body: "Open Mileset to see today's workout and recovery.", schedule: {on: {hour: h, minute: m}, repeats: true, allowWhileIdle: true}});
+  }
+  if (iosNotif.mealOn){
+    const [h, m] = String(iosNotif.mealTime || "12:30").split(":").map(x => parseInt(x, 10) || 0);
+    list.push({id: 102, title: "Log your meals", body: "Snap a meal photo or log macros to stay on target today.", schedule: {on: {hour: h, minute: m}, repeats: true, allowWhileIdle: true}});
+  }
+  if (list.length) await LN.schedule({notifications: list}).catch(() => {});
+}
+let GSI = {cid: undefined, js: null, init: false};
 function gsiCfg(){ if (isNativeIOS || GSI.cid !== undefined || !API) return; GSI.cid = null;
   api("GET", "/api/auth/google/config").then(j => { GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null; if (GSI.cid && authv) gsiRedraw(); }).catch(() => {}); }
 // Dec 8: the answer can land after the member started typing; redraw with the Google button but keep what's in the boxes and where the cursor is
@@ -7463,20 +7753,39 @@ function settingsScreen(k){
     group("Units", '<div class="thm unt" role="radiogroup" aria-label="Units">' + [["imperial", "Imperial", "mi · lb · °F"], ["metric", "Metric", "km · kg · °C"]].map(([v, l, x]) =>
       '<button type="button" role="radio" aria-checked="' + (units() === v) + '" data-act="units" data-v="' + v + '"><i class="unt-s" aria-hidden="true">' + x + '</i><b>' + l + '</b></button>').join("") +
       '</div><p class="thm-n">Distances, paces, weights and temperatures everywhere in Mileset, your watch workouts and your coach.</p>');
+  const iosSubGroup = () => {
+    if (!isNativeIOS || mode !== "account") return '';
+    if (ent.tier === "founding" || founding){
+      return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
+    }
+    if (ent.tier === "referral" && ent.referral_free_until){
+      const dStr = fmtD(ent.referral_free_until.slice(0, 10));
+      return group("Membership", row("", "Creator gift pass", "Your free month ends " + dStr, "spark") + row("", "Upgrade or choose a plan", "Unlimited photos, AI coach and meal prep", "bolt", "openpaywall"));
+    }
+    if (ent.tier === "paid"){
+      return group("Membership", row("", "Mileset Pro", (ent.trial ? "7-day free trial · " : "") + (ent.expires_at ? "Renews " + fmtD(ent.expires_at.slice(0, 10)) : "Active"), "spark") +
+        row("", "Manage subscription", "Change or cancel in Apple Settings", "gear", "skmanage") +
+        row("", "Restore purchases", "", "check", "skrestore"));
+    }
+    return group("Membership", row("", "Upgrade to Mileset Pro", "7-day free trial · unlimited food photos & coach", "spark", "openpaywall") +
+      row("", "Restore purchases", "", "check", "skrestore"));
+  };
   if (k === "settings"){
     if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
+      iosSubGroup() +
       '<div class="scards">' + invite +
       card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
-      card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + ' · Apple Health and more') +
+      card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + (isNativeIOS && hkState.connected ? ' · Apple Health linked' : '') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + (isNativeIOS ? ' · and more' : ' · Apple Health and more')) +
       (plan && !plan.profile.sample ? card("", "Setup guide", "Connect your gear, pick your start day and see your first workout", "", "onbopen") : '') +
       trainCard +
-      card("set-notif", "Notifications", pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries') +
+      card("set-notif", "Notifications", isNativeIOS ? (iosNotif.workoutOn || iosNotif.mealOn ? 'On · daily reminders' : 'Daily workout and meal reminders') : (pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries')) +
       helpCard + '</div>' + look +
       group("", row("", "Log out", "", "logout", "logout"));
     if (mode === "sample") return group("Sample runner", '<p class="sub" style="padding:16px 16px 4px">You\'re looking at a sample runner. Nothing here is saved.</p>' + row("", "Create a free account", "", "user", "authsignup") + row("", "Log in", "", "logout", "authlogin")) + '<div class="scards">' + trainCard + helpCard + '</div>' + look;
     return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + look + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
   }
   if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
+      iosSubGroup() +
       group("Sign-in", row("set-email", "Email", esc(me.email), "user") + row("set-password", "Password", "Change your password", "lock")) +
       group("", row("set-account", "Delete account", "Removes everything for good", "flag", "", "danger"))
     : group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : ''), "scale")));
@@ -7508,7 +7817,7 @@ function settingsScreen(k){
     const dis = (garmin.connected ? row("", "Disconnect Garmin", "", "watch", "gmdisc", "danger") : '') +
       (strava.connected ? row("", "Disconnect Strava", strava.name ? esc(strava.name) : "", "run", "stdisc", "danger") : '') +
       devices.filter(d => d.connected).map(d => row("", "Disconnect " + esc(d.name), "", "watch", "devdisc", "danger").replace('data-act="devdisc"', 'data-act="devdisc" data-dev="' + esc(d.id) + '"')).join('') +
-      (healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
+      (isNativeIOS && hkState.connected ? row("", "Disconnect Apple Health", "", "heart", "hkdisc", "danger") : !isNativeIOS && healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
     return healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
   }
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
@@ -7708,7 +8017,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "228";
+const APP_VERSION = "229";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7858,11 +8167,22 @@ function healthHtml(){
   else if (garmin.available && mode === "account") add.push(row(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.",
     '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>'));
   else add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));
-  // Apple Health: one line per path, the setup screen has the rest
-  { const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
+  // Apple Health: native HealthKit on iOS build; Shortcut setup on web
+  if (isNativeIOS){
+    if (hkState.connected){
+      linked.push(row(A("apple-health"), hkState.last_sync ? "Last sync " + agoText(hkState.last_sync) : "Workouts, steps, sleep, HRV and heart rate connected",
+        btn("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", "Sync Apple Health now", hkState.syncing ? ' disabled' : '') + CHEV,
+        {act: "hlsetup", label: "Apple Health settings"}));
+    } else {
+      add.push(row(A("apple-health"), "Workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep",
+        btn("hkconnect", "Connect", "Connect Apple Health")));
+    }
+  } else {
+    const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
     if (on) linked.push(row(A("apple-health"), [ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · "),
       (appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
-    else add.push(row(A("apple-health"), "Apple Watch runs through Strava, plus sleep and HRV", btn("hlsetup", "Set up", "Set up Apple Health"))); }
+    else add.push(row(A("apple-health"), "Apple Watch runs through Strava, plus sleep and HRV", btn("hlsetup", "Set up", "Set up Apple Health")));
+  }
   // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
   devices.filter(d => own(d.id)).forEach(d => { const x = A(d.id) || {id: d.id, name: d.name}, dv = ' data-dev="' + esc(d.id) + '"';
@@ -7953,6 +8273,18 @@ HILL.strava = '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><rect cl
 HILL.toggle = '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><path class="t" d="M14 24h36a10 10 0 0 1 0 20H14a10 10 0 0 1 0-20z"/><circle class="n" cx="42" cy="34" r="8"/><path class="a" d="M16 14l5 5 9-9"/></svg>';
 function appleCrumbs(list){ const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; return '<ul class="hpath" aria-label="Where to tap">' + list.map((x, i) => '<li>' + (i ? chev : '') + '<span>' + x + '</span></li>').join('') + '</ul>'; }
 function healthSteps(){
+  if (isNativeIOS){
+    return '<div class="hstat ' + (hkState.connected ? 'on' : '') + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + (hkState.connected ? HDOT.live : HDOT.off) + '</svg></i>' +
+      '<div><b>' + (hkState.connected ? 'Apple Health connected' : 'Not connected yet') + '</b>' +
+      '<span>' + (hkState.connected ? (hkState.last_sync ? 'Last synced ' + agoText(hkState.last_sync) + '. Duplicate Garmin or Strava workouts are merged automatically.' : 'Reading workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep.') : 'Connect directly with HealthKit — no Shortcut needed.') + '</span></div></div>' +
+      (hkState.connected
+        ? '<div class="fbtns" style="margin:12px 0"><button class="btn primary" type="button" data-act="hksyncnow"' + (hkState.syncing ? ' disabled' : '') + '>' + (hkState.syncing ? 'Syncing…' : 'Sync now') + '</button>' +
+          '<button class="btn" type="button" data-act="hkdisc" style="color:var(--crit)">Disconnect</button></div>' +
+          '<label class="tgl" style="margin-top:14px"><input type="checkbox" data-hknutr="1"' + (hkState.nutrition_write ? ' checked' : '') + '><span>Save logged meals to Apple Health</span></label>' +
+          '<p class="sub">Writes calories, protein, carbs and fat into Apple Health when you save a food item (optional).</p>'
+        : '<button class="btn primary block" type="button" data-act="hkconnect" style="margin-top:12px">Connect Apple Health</button>') +
+      '<p class="hnote">Workouts starting within 5 minutes of a Garmin or Strava activity are automatically deduplicated.</p>';
+  }
   const step = (ill, title, body, extra) => '<li class="hstep">' + HILL[ill] + '<div><h3>' + title + '</h3><p>' + body + '</p>' + (extra || '') + '</div></li>';
   const btn = (primary, act, label) => '<button class="btn' + (primary ? ' primary' : '') + ' block" type="button" data-act="' + act + '">' + label + '</button>';
   const head = (cls, dot, title, sub, right) => '<div class="hstat ' + cls + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + HDOT[dot] + '</svg></i><div><b>' + title + '</b><span>' + sub + '</span></div>' + (right || '') + '</div>';
@@ -8030,6 +8362,13 @@ let pushState = {on: false, checked: false};
 async function checkPush(){ try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no worker")), 1500))]), sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === "granted", checked: true}; } catch(e){ pushState = {on: false, checked: true}; } }
 function notifHtml(){
   let h = '<div class="nset"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bell") + '<span class="lbl">Notifications</span></div>';
+  if (isNativeIOS){
+    return h + '<p class="sub">Pick daily reminders on this iPhone. Mileset asks permission only when you turn one on.</p>' +
+      '<label class="tgl"><input type="checkbox" data-iosn="workoutOn"' + (iosNotif.workoutOn ? ' checked' : '') + '><span>Daily workout reminder</span></label>' +
+      '<label class="tm">at<input type="time" data-iosn-t="workoutTime" value="' + esc(iosNotif.workoutTime || "07:00") + '"></label>' +
+      '<label class="tgl"><input type="checkbox" data-iosn="mealOn"' + (iosNotif.mealOn ? ' checked' : '') + '><span>Meal log reminder <small style="color:var(--muted)">(optional)</small></span></label>' +
+      '<label class="tm">at<input type="time" data-iosn-t="mealTime" value="' + esc(iosNotif.mealTime || "12:30") + '"></label></div>';
+  }
   if (!pushInfo.key) return h + '<p class="sub">Notifications are being set up.</p></div>';
   if (!pushOK()) return h + '<p class="sub">' + (isNativeIOS ? 'Push notifications aren\'t enabled in this iOS app build yet. Use your calendar link below for workout alerts.' : isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
   if (Notification.permission === "denied") return h + '<p class="sub">Notifications are blocked for Mileset. Turn them on in your phone\'s Settings → Notifications, then come back.</p></div>';
@@ -8268,8 +8607,15 @@ const onbWant = () => mode === "account" && !!API && (!navigator.webdriver || ((
 const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_day1" || new URLSearchParams(location.search).get("src") === "meta_day1"; } catch(e){ return false; } };
 /* haptics: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one light tap (iOS 17.4+) */
 let hapEl = null;
-function haptic(){
+async function haptic(kind){
   try {
+    if (isNativeIOS){
+      const Haptics = capPlugin("Haptics");
+      if (Haptics){
+        if (kind === "success" && typeof Haptics.notification === "function"){ await Haptics.notification({type: "SUCCESS"}); return; }
+        if (typeof Haptics.impact === "function"){ await Haptics.impact({style: kind === "medium" ? "MEDIUM" : "LIGHT"}); return; }
+      }
+    }
     if (navigator.vibrate){ navigator.vibrate(8); return; }
     if (!isIOS) return;
     if (!hapEl){ hapEl = document.createElement("label"); hapEl.setAttribute("aria-hidden", "true"); hapEl.style.cssText = "position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
@@ -9028,6 +9374,7 @@ document.addEventListener("click", ev => {
   if (act === "done"){
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
     if (on) done[k] = 1; else delete done[k]; save(); render();   // in place: only the card changes, and the tick draws itself (below)
+    if (on) haptic("success");
     if (on && !reduceMotion) requestAnimationFrame(() => { const p = app.querySelector(".tdy .hdone .ic path, .tdy .hdone .ic polyline"); if (p) { p.style.strokeDasharray = 30; try { p.animate([{strokeDashoffset: 30}, {strokeDashoffset: 0}], {duration: 380, delay: 120, easing: "ease-out", fill: "backwards"}); } catch(e){} } });
     if (firstEver && !day1Done()) toast("First workout checked off. The first one is the hardest. Nice work.");
     if (mode === "account") api("PUT", "/api/done", {key: k, done: on, variant: on ? frGet() || undefined : undefined}).catch(e => { if (on) delete done[k]; else done[k] = 1; render(); toast(e.message); });
@@ -9140,6 +9487,7 @@ document.addEventListener("click", ev => {
     const firstEver = !trainedYet(), tick = !done[key];
     const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); delete liftOpen[key];
       if (tick){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
+      haptic("success");
       save(); toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : tick ? "Saved and checked off. Next time Mileset suggests what to try." : "Saved. Next time Mileset suggests what to try."); render(); };
     if (mode === "account") api("PUT", "/api/lifts", {date, sets}).then(apply).catch(e => toast(e.message)); else apply();
     return;
@@ -9172,7 +9520,8 @@ document.addEventListener("click", ev => {
   if (act === "mpgo"){
     const v = mpv; v.diet = ($("#mp-diet") || {}).value || "any"; v.avoid = ($("#mp-avoid") || {}).value || ""; v.time = ($("#mp-time") || {}).value || "normal";
     const t = mealTargets(); v.busy = true; v.err = ""; render();
-    api("POST", "/api/mealplan", {cal: t.cal, protein: t.protein, diet: v.diet, avoid: v.avoid, time: v.time}).then(j => { mealplan = j.mealplan; v.busy = false; render(); window.scrollTo(0, 0); }).catch(e => { v.busy = false; v.err = e.message; render(); });
+    api("POST", "/api/mealplan", {cal: t.cal, protein: t.protein, diet: v.diet, avoid: v.avoid, time: v.time}).then(j => { mealplan = j.mealplan; v.busy = false; render(); window.scrollTo(0, 0); })
+      .catch(e => { v.busy = false; if (isNativeIOS && e && e.status === 402){ v.err = ""; render(); openPaywall("mealplan"); return; } v.err = e.message; render(); });
     return;
   }
   if (act === "crewopen"){ crewSel = a.dataset.id; go("crew"); return; }
@@ -9339,9 +9688,36 @@ document.addEventListener("click", ev => {
   if (act === "authback"){ const back = authv && authv.save && pendingSetup; authv = null; if (back) setup = pendingSetup; render(); return; }
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
-  if (act === "delacct"){
-    if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to delete everything"; return; }
-    closeMenu(); scr = null; api("DELETE", "/api/account").then(() => { setupDraft.clear(); signedOut(); toast("Your account and data are deleted."); }).catch(e => toast(e.message)); return;
+  if (act === "appleauth"){ appleAuthStart(); return; }
+  if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
+  if (act === "skpick"){ skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
+  if (act === "skbuy"){ buySubscription(); return; }
+  if (act === "skrestore"){ restoreSubscriptions(); return; }
+  if (act === "skmanage"){ manageAppleSubscriptions(); return; }
+  if (act === "exturl"){ if (a.dataset.url) openOAuth(a.dataset.url); return; }
+  if (act === "hkconnect"){ hkConnect(); return; }
+  if (act === "hksyncnow"){ hkSyncNow(false); return; }
+  if (act === "hkdisc"){ hkDisconnect(); return; }
+  if (act === "hksavedismiss"){ hkOffer = null; render(); return; }
+  if (act === "hksaveoff"){
+    const off = hkOffer; hkOffer = null; render();
+    if (off){
+      const hk = capPlugin("MilesetHealthKit");
+      if (hk && typeof hk.saveWorkout === "function"){
+        hk.saveWorkout(off).then(() => toast("Workout saved to Apple Health.")).catch(e => toast(e.message || "Could not save to Apple Health."));
+      }
+    }
+    return;
+  }
+  if (act === "delacct"){ openDeleteSheet(); return; }
+  if (act === "delacctgo"){
+    a.disabled = true; a.textContent = "Deleting…";
+    const uid = me && me.id;
+    api("DELETE", "/api/account").then(() => {
+      try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); } catch(e){}
+      closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
+    }).catch(e => { a.disabled = false; a.textContent = "Delete my account for good"; toast(e.message); });
+    return;
   }
   if (act === "getapp"){
     if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); e.userChoice.then(c => { if (c.outcome !== "accepted") toast("No problem. Tap Get app any time."); render(); }).catch(() => render()); }
@@ -9434,7 +9810,9 @@ document.addEventListener("click", ev => {
     if (x.date > TODAY){ aw.err = "Pick today or an earlier day."; render(); return; }
     aw.busy = true; render();
     (mode === "account" ? api("POST", "/api/activity", x).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
-      .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (mode === "account" && coachOn) waitForReview(saved.id); })
+      .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
+        if (isNativeIOS && hkState.connected) hkOffer = {type: saved.type || "run", minutes: saved.minutes || 30, miles: saved.mi || 0, cal: saved.cal || 0};
+        save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (mode === "account" && coachOn) waitForReview(saved.id); })
       .catch(e => { aw.busy = false; aw.err = e.message; render(); });
     return;
   }
@@ -9552,7 +9930,7 @@ document.addEventListener("click", ev => {
   if (act === "mdid"){
     const date = a.dataset.date, d = dayOf(date); if (!d) return;
     const keys = d.sessions.map((x, i) => date + "-" + i).filter(k => !done[k]), firstEver = keys.length && !trainedYet();
-    keys.forEach(k => { done[k] = 1; }); save(); render();
+    keys.forEach(k => { done[k] = 1; }); haptic("success"); save(); render();
     if (!(firstEver && day1Done())) toast(firstEver ? "First workout checked off. The first one is the hardest. Nice work." : "Checked off. Nice work.");
     if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
@@ -9595,6 +9973,9 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.exsw){ const v = ev.target.value; if (v) swapExercise(ev.target.dataset.exsw, +ev.target.dataset.i, v); return; }
   if (ev.target.dataset && ev.target.dataset.ai){ setAi(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }
+  if (ev.target.dataset && ev.target.dataset.hknutr){ hkToggleNutrition(ev.target.checked); return; }
+  if (ev.target.dataset && ev.target.dataset.iosn){ const k = ev.target.dataset.iosn; iosNotif[k] = ev.target.checked; iosNotifApply(k); return; }
+  if (ev.target.dataset && ev.target.dataset.iosnT){ const k = ev.target.dataset.iosnT; iosNotif[k] = ev.target.value || "07:00"; iosNotifApply(); return; }
   const sk = ev.target.dataset && ev.target.dataset.set;
   if (sk === "run_time" && mode !== "account"){ uset.run_time = ev.target.value; render(); return; }
   if (sk === "run_time"){ uset.run_time = ev.target.value; safeRender(); }
@@ -9751,6 +10132,8 @@ if (isNativeIOS){
       const raw = ev && ev.url; if (!raw) return;
       try {
         const u = new URL(raw), rm = (u.hash || "").match(/^#reset=([a-f0-9]{64})$/);
+        const rc = u.searchParams.get("referral_code") || u.searchParams.get("ref_code") || (/^\/c\/([a-z0-9_-]{1,40})/i.exec(u.pathname || "") || [])[1];
+        if (rc) try { localStorage.setItem("hp-ref-code", rc.toLowerCase()); } catch(e){}
         if (rm && API){ resetCode = rm[1]; token = null; loading = false; authv = {view: "reset", code: resetCode}; render(); return; }
         if (u.searchParams.get("garmin") || u.searchParams.get("strava") || u.searchParams.get("device")){
           if (Browser && typeof Browser.close === "function") Browser.close().catch(() => {});
@@ -9760,8 +10143,29 @@ if (isNativeIOS){
         }
       } catch(e){}
     });
+    App.addListener("appStateChange", st => {
+      if (st && st.isActive && token && hkState.connected && !hkState.syncing) hkSyncNow(true);
+    });
+  }
+  const sk = capPlugin("MilesetStoreKit");
+  if (sk && typeof sk.addListener === "function"){
+    sk.addListener("transactionUpdated", d => {
+      if (token && d && d.signedTransaction){
+        api("POST", "/api/billing/apple/verify", {signedTransaction: d.signedTransaction}).then(() => refreshMe()).catch(() => {});
+      }
+    });
+  }
+  const hk = capPlugin("MilesetHealthKit");
+  if (hk && typeof hk.addListener === "function"){
+    hk.addListener("healthKitWorkoutUpdate", () => {
+      if (token && hkState.connected && !hkState.syncing) hkSyncNow(true);
+    });
   }
 }
+try {
+  const sp = new URLSearchParams(location.search), rc0 = sp.get("referral_code") || sp.get("ref_code") || (/^\/c\/([a-z0-9_-]{1,40})/i.exec(location.pathname || "") || [])[1];
+  if (rc0) localStorage.setItem("hp-ref-code", rc0.toLowerCase());
+} catch(e){}
 })();
 </script>
 <script>setTimeout(() => document.documentElement.classList.add("mo-done"), 2600);</script>
