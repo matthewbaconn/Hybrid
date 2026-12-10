@@ -414,12 +414,14 @@ button{cursor:pointer}
 .pvw .pvr{color:var(--muted)}
 /* running sign-up preview (Dec 10, plan engine v3) */
 .rpv-note{margin:-4px 0 0;padding:10px 12px;border-radius:12px;background:var(--sunk);font-size:14px;line-height:1.4}
-.rpv-ph{display:flex;gap:3px;margin:4px 0 10px}.rpv-ph span{min-width:0;display:grid;gap:2px;padding-top:7px;border-top:4px solid var(--tc,var(--muted));font-size:12px;line-height:1.2}
-.rpv-ph b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rpv-ph small{color:var(--muted)}
+/* the preview cards keep their inside padding (a phone rule zeroes side padding on a screen's direct children) */
+#app .rsetup > .pvw{padding:14px 16px 10px!important}#app .rsetup > .rpv-edit{background:transparent}   /* its answer boxes sit on the page colour, so they show in light mode too */#app .rsetup > .rpv-note{padding:10px 14px!important}
+.rpv-ph{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 10px}.rpv-ph span{flex-basis:0;min-width:max-content;display:grid;gap:2px;padding-top:7px;border-top:4px solid var(--tc,var(--muted));font-size:12px;line-height:1.2}
+.rpv-ph b{font-weight:600}.rpv-ph small{color:var(--muted);white-space:nowrap}
 .rpv-chart{margin:0 0 8px}.rpv-chart svg{display:block;width:100%;height:120px}.rpv-chart figcaption{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
 .rpv-pace{list-style:none;margin:0;padding:0}.rpv-pace li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.rpv-pace li b{font-weight:500;color:var(--muted)}
-.rpv-edit{padding-bottom:12px}.rpv-edit summary{cursor:pointer;font-weight:600;padding:2px 0 8px}.rpv-edit .q{margin-top:8px}
-.rcap-r{display:flex;gap:10px;align-items:center}.rcap-r input{max-width:110px}.rcap-r .opts{flex:1}
+.rpv-edit summary{cursor:pointer;font-weight:600;padding:4px 0}.rpv-edit[open] summary{padding-bottom:8px}.rpv-edit .q{margin-top:8px;min-width:0}.rpv-edit input{max-width:100%;box-sizing:border-box}.rpv-edit [data-act=rsupd]{margin-top:14px}
+.rcap-r{display:flex;gap:10px;align-items:center}.rcap-r input{flex:1 1 0;min-width:0;max-width:140px}.rcap-r .opts{flex:none;flex-wrap:nowrap}
 .agree{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}
 .agree input{flex:none;width:22px;height:22px;min-height:0;margin:1px 0 0;accent-color:var(--accent)}
 .legal h3{font:700 16px/1.3 var(--f-display);margin:18px 0 6px} .legal h3:first-child{margin-top:0}
@@ -6571,7 +6573,7 @@ function runChart(pl){
   const bars = ws.map((w, j) => { const h = Math.max(2, w.miles / max * H), ph = w.phase.split(" ·")[0];
     return '<rect x="' + (j * bw + bw * .14).toFixed(2) + '" y="' + (H - h).toFixed(1) + '" width="' + (bw * .72).toFixed(2) + '" height="' + h.toFixed(1) + '" rx="1.2" style="fill:var(' + (PH_TONE[ph] || "--muted") + ')"' + (/lighter/.test(w.phase) ? ' opacity=".55"' : '') + '><title>Week ' + w.n + ': ' + uD(w.miles) + ' · ' + esc(w.phase) + '</title></rect>'; }).join("");
   return '<figure class="rpv-chart" aria-label="Weekly ' + uDW() + ', week by week"><svg viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" role="img">' + bars + '</svg>' +
-    '<figcaption><span>Week 1 · ' + uD(ws[0].miles) + '</span><span>Top · ' + uD(max) + '</span><span>Week ' + ws.length + '</span></figcaption></figure>';
+    '<figcaption><span>Week 1 · ' + uD(ws[0].miles) + '</span><span>Top · ' + uD(Math.max(...ws.filter(w => !/Race week/.test(w.phase)).map(w => w.miles), 0) || max) + '</span><span>Week ' + ws.length + '</span></figcaption></figure>';
 }
 function renderRunPreview(st){
   const prof = runProf(st);
@@ -6586,7 +6588,7 @@ function renderRunPreview(st){
   const low = v.lowDays ? (hasShort ? 'Your short days leave about ' + uD(v.lowDays) + ' a week with nowhere to go. Add a run day or raise the cap to fit it.'
     : 'About ' + uD(v.lowDays) + ' a week won\'t fit in ' + nDays + ' run days. Add a run day to reach your peak.') : '';
   const phs = (v.phases || []).reduce((a, x) => { const nm = x.name === "Race week" && a.length && a[a.length - 1].name === "Taper" ? "Taper" : x.name; if (a.length && a[a.length - 1].name === nm) a[a.length - 1] = {...a[a.length - 1], n: a[a.length - 1].n + x.n}; else a.push({...x, name: nm}); return a; }, []);
-  const tl = '<div class="rpv-ph" role="list" aria-label="Training phases">' + phs.map(x => '<span role="listitem" style="flex:' + x.n + ';--tc:var(' + (PH_TONE[x.name] || "--muted") + ')"><b>' + esc(x.name) + '</b><small>' + x.n + ' wk</small></span>').join("") + '</div>';
+  const tl = '<div class="rpv-ph" role="list" aria-label="Training phases">' + phs.map(x => '<span role="listitem" style="flex-grow:' + x.n + ';--tc:var(' + (PH_TONE[x.name] || "--muted") + ')"><b>' + esc(x.name) + '</b><small>' + x.n + ' wk</small></span>').join("") + '</div>';
   const zr = (l, txt) => '<li><b>' + l + '</b><span>' + txt + '</span></li>';
   const paces = '<ul class="rpv-pace">' + zr("Easy", uPn(P.E[0]) + '–' + uP(P.E[1])) + (race && prof.goal !== "fitness" ? zr(prof.goal === "marathon" || prof.goal === "50k" ? "Marathon" : "Race pace", uP(prof.goal === "marathon" || prof.goal === "50k" ? P.M : P.G)) : '') + zr("Threshold", uP(P.T)) + zr("Interval", uP(P.I)) + zr("Repetition", uP(P.R)) + '</ul>' +
     '<p class="hint">' + (v.estPace ? 'Estimated for now. They update as your runs come in.' : 'From your ' + esc((RACES[prof.prDist] || {}).name || "race") + ' in ' + fmtTime(prof.prSec) + '. They update as your runs come in.') + '</p>';
