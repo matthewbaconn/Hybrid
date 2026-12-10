@@ -31,7 +31,7 @@ first workout (below).
 - Log in, password reset by emailed link (1 hour), Terms, Health and safety, Privacy.
 - Consent gate for older accounts without accepted terms.
 - Old-domain move from app.hybrdrunning.com to app.milesetapp.com.
-- Setup wizard, 4 steps with a progress bar, saved and resumed for signed-in members.
+- Setup wizard, 4 steps with a progress bar, saved and resumed for signed-in members. Running goals (Dec 10, plan engine v3, `NEEDS MATTHEW` PR): one question per screen instead (goal and race date, miles a week now, peak week with a suggested number from goal + current, a recent race or easy pace, run days, short days with a mile or minute cap for work shifts, lifting days (the plan's 2 picked to start) and experience, long-run day and start, about you), then a plan preview: phase timeline, weekly-miles bar chart, paces, a sample build week, and the peak and short days editable there. `tests/run_setup.mjs`, shared walk `tests/run_walk.mjs`.
 - "Tell your coach what you want": free text parsed on the phone into goal, miles, run and lift days.
 - Goals: Get fitter (lose, maintain, gain), 5K, 10K, Half, Marathon, 50K trail/ultra, Run fitter, HYROX, Sprint, Olympic, 70.3, 140.6, swim events (1500 m, 5K, 10K), cycling events (50K, metric century, century).
 - Find my race: worldwide race search that sets goal, date, name and city (signed-in members only).
@@ -74,7 +74,7 @@ first workout (below).
 ## 3. Plans and how they adapt
 - Week card with phase, dates, 7-day strip that slides with your finger between weeks (springs back on a short drag; arrows glide it too) and weekly stats.
 - Day cards with steps, pace, heart-rate zone or feel targets, fuel tips, the reason for the session, Move, Change workout, lift swaps, log weights and reps, Mark as done, and how it went.
-- Base, build, peak and taper phases, an easier week every 4th, capped long runs, tapers by distance, gentler first weeks, walk-run intervals for beginners.
+- Base, build, peak and taper phases, an easier week every 4th, capped long runs, tapers by distance, gentler first weeks, walk-run intervals for beginners. Plan engine v3 (Dec 10, `plan.js` run3/buildRun3, PLAN_V 3): running plans climb from current miles to the chosen peak (`peak`) about 8-10% a week, a lighter week every 3rd (age 50+ or under 15 mi) or 4th, peak held 2-3 weeks, taper 3 weeks marathon/50K, 2 half, 1 10K/5K; no race = rolling base/build blocks. If the race is too close it caps below the peak and says so in one line. About 80% easy; strides/hills in base, threshold and intervals in build, race pace in peak; long run +1 mi a week up to ~30%, with medium-long runs at high mileage. Paces are VDOT-style zones from a recent race (or estimated) and follow logged/synced runs. Short days (`shortDays`) keep their cap and the miles move to open days; no hard run the day after heavy legs. Missed or extra weeks reshape the next 1-2 weeks (`adapt3`), never jumping volume. Carbs follow the day's load (rest/easy/hard/long). Existing running members keep every past week; weeks from Dec 21, 2026 (`V3_FROM`) rebuild on v3 from their recent volume, keeping days and lifting; the Garmin push sends them. `tests/plan_v3.mjs`.
 - Lifting 0 to 4 days a week with full, lower, upper, durability and size splits; upper body the day before the long run.
 - Your own week layout followed exactly, double days included.
 - Drills for your sport (Dec 7): an Other member's typed sport maps to a family (field, court, ice hockey, combat, climbing, functional fitness, yoga/Pilates, dance, snow and skating, paddling, golf, hiking, or general; `HP.sportFamily` in plan.js). Sport days get a warm-up, "Your <sport> practice or game" and optional 10-15 min solo drills by phase; one sport session a week (when there are 2+) becomes a support session in the same slot and minutes (speed & agility, rounds, climber's strength, legs & balance...); lift days swap one or two exercises toward the sport (Nordic curls and Copenhagen planks for field sports, calves and face pulls for court, push work for climbers). Beginners get no sprints or deep jumps. Coach bar chip "What should I work on for <sport>?". tests/sport_drills.mjs.
@@ -217,5 +217,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces, peak_build, short_days, plan_preview
 <!-- scout-have:end -->

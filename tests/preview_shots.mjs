@@ -5,6 +5,7 @@
 //   ROOT=<checkout> OUT=<folder> SCENES=today,setup,calendar node tests/preview_shots.mjs
 // Run it once on main (the "before") and once on the change's branch (the "after"). Add a scene here for new screens.
 import {chromium} from "playwright";
+import {runTo} from "./run_walk.mjs";
 import {listFor} from "../api/devices.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(process.env.ROOT || path.join(path.dirname(new URL(import.meta.url).pathname), ".."));
@@ -42,12 +43,12 @@ const show = (p, sel) => p.evaluate(sel => { const e = document.querySelector(se
 async function wizard(p, toBody){   // a new member building a 10K plan; stops at Your body, or builds the plan
   await p.waitForSelector("#s-date", {timeout: 15000});
   await p.click('label.opt:has(input[value="10k"])'); await p.fill("#s-date", add(today, 70));
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly");   // Dec 10: one running question per screen
+  const body = {body: {ft: 5, in: 9, age: 30, w: 160}};
+  if (toBody === "week") return runTo(p, "long", body);   // stop on the long-run day and start day question
+  await runTo(p, "body", body); await p.waitForSelector("#s-ft");
   if (toBody) return;
-  await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "30"); await p.fill("#s-w", "160");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-week", {timeout: 5000});
-  if (toBody === "week") return;   // stop on the last step (Lay out your week, start day)
-  await p.click('[data-act="next"]');
+  await runTo(p, "build", body);
 }
 // a half-marathon member whose plan workouts came in about 5% faster than target at 6/10 effort, with a pace update in the
 // last 6 days so the Today card shows (paces scene; the same member as tests/auto_paces.mjs)
@@ -82,6 +83,15 @@ const SCENES = {
     const {p, ctx} = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
     await wizard(p, true); await show(p, 'label[for="s-ft"]');
     await shot(p, "setup-your-body-" + view);
+    await ctx.close();
+  },
+  // plan engine v3 (Dec 10): the running questions one per screen, then the plan preview (phases, weekly miles, paces, a sample week)
+  async planv3(view){
+    const {p, ctx} = await page(view, {...me(null), profile: null}, {"hy-nask": String(Date.now())});
+    await p.waitForSelector("#s-date", {timeout: 15000});
+    await p.click('label.opt:has(input[value="marathon"])'); await p.fill("#s-date", add(today, 26 * 7));
+    await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.fill("#s-weekly", "60"); await p.fill("#s-longest", "14");
+    for (const k of ["peak", "short", "lift", "preview"]){ await runTo(p, k, {body: {w: 165}}); await p.waitForTimeout(300); await shot(p, "planv3-" + k + "-" + view, {fullPage: true}); }
     await ctx.close();
   },
   // the sign-up path of a signed-out visitor (Dec 3, Day 1 preview). On main: the welcome page, then the plan questions, then the account form.
@@ -210,7 +220,7 @@ const SCENES = {
     // Settings > Race, training days and lifting: Next through the saved answers to the last step and its start question
     await click(p, '#tabbar [data-tab="today"]'); await p.waitForTimeout(500);
     await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "edit"; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await p.waitForTimeout(600);
-    for (let k = 0; k < 4 && !(await p.$("#s-start")) && !(await p.$("#s-week")); k++){ await click(p, '[data-act="next"]'); await p.waitForTimeout(600); }
+    for (let k = 0; k < 12 && !(await p.$("#s-start")) && !(await p.$("#s-week")); k++){ await click(p, '[data-act="next"]'); await p.waitForTimeout(600); }
     await p.evaluate(() => { const e = document.getElementById("s-start") || document.getElementById("s-week"); if (e){ e.scrollIntoView({block: "start"}); window.scrollBy(0, -110); } }); await p.waitForTimeout(300);
     await shot(p, "start-question-" + view);
     await ctx.close();
