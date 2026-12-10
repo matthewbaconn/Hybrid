@@ -85,10 +85,13 @@ try {
     else if (!await page.locator("#s-name").count()) await page.click('.welcome [data-act="next"]');
     await page.waitForSelector("#s-name"); await page.fill("#s-name", "Signuptest");
     await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-weekly"); await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-w"); await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "180");
-    await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-week"); await page.click('[data-act="next"]');   // "Build my plan"
+    await page.waitForSelector("#s-weekly");
+    // Dec 10: running goals ask one question per screen, ending on a plan preview (the older 4-step setup works here too):
+    // fill the body step when it shows and tap Next until the account form opens
+    for (let i = 0; i < 14 && !await page.locator("#authform").count(); i++){
+      if (await page.locator("#s-w").count() && !await page.inputValue("#s-w")){ await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "180"); }
+      if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]'); await page.waitForTimeout(400);
+    }   // the last Next is "Build my plan"
   });
   await run("Account form shows", async () => {
     await page.waitForSelector("#authform", {timeout: 30000});

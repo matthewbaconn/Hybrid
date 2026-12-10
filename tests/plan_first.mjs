@@ -5,6 +5,7 @@
 // member's plan is never overwritten by a stale one. API mocked; no real account is made.
 //   node tests/plan_first.mjs        (CHROME=/usr/bin/google-chrome if Playwright's browser isn't installed)
 import {chromium} from "playwright";
+import {runTo} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -35,12 +36,13 @@ async function steps(p){
   const race = new Date(Date.now() + 84 * 864e5).toISOString().slice(0, 10);
   await p.fill("#s-date", race); await p.click("#s-goal"); await p.keyboard.type("14500");
   await p.click('[data-act="next"]');
-  await p.fill("#s-weekly", "22"); await p.fill("#s-longest", "8"); await p.click('label.opt:has(input[name="prDist"][value="10k"])'); await p.click("#s-pr"); await p.keyboard.type("4830");
-  await p.click('[data-act="next"]'); await p.fill("#s-ft", "5"); await p.fill("#s-in", "10"); await p.fill("#s-age", "30"); await p.fill("#s-w", "182"); await p.fill("#s-gw", "175");
-  await p.click('[data-act="next"]');
-  // Lay out your week: step 2 no longer asks how many lifting days, so tick a third Lift day on the grid
-  await p.waitForSelector("#s-week");
-  await p.click('#s-week label.wk-l:has(input[name="liftDays"]:not(:checked))');
+  // Dec 10: running goals ask one question per screen (tests/run_walk.mjs)
+  await p.fill("#s-weekly", "22"); await p.fill("#s-longest", "8");
+  await runTo(p, "race"); await p.click('label.opt:has(input[name="prDist"][value="10k"])'); await p.click("#s-pr"); await p.keyboard.type("4830");
+  await runTo(p, "lift");   // three lifting days
+  await p.evaluate(() => document.querySelectorAll('input[name="liftDays"]').forEach(x => { x.checked = [0, 2, 4].includes(+x.value); }));
+  await runTo(p, "body"); await p.fill("#s-ft", "5"); await p.fill("#s-in", "10"); await p.fill("#s-age", "30"); await p.fill("#s-w", "182"); if (await p.$("#s-gw")) await p.fill("#s-gw", "175");
+  await runTo(p, "preview");
 }
 try {
   let {ctx, p, calls} = await page();
@@ -48,7 +50,7 @@ try {
   t(/Continue/.test(welcome) && await p.locator('.welcome [data-act="d1"]').count() === 1 && await p.locator('.welcome [data-act="authlogin"]').count() === 1 && await p.locator('.welcome .btn.primary').count() === 1,
     "welcome (Dec 8): one primary button, Continue, plus Log in");
   await steps(p);
-  await p.click('[data-act="next"]');   // step 3 -> build
+  await p.click('[data-act="next"]');   // the plan preview -> build
   await p.waitForSelector("#authform", {timeout: 5000});
   t(await p.locator("#a-saveplan").count() === 1 && /Your plan is ready/.test(await p.innerText("#a-saveplan")), "after the 4 steps: the account form says the plan is ready to save");
   t(await p.inputValue("#a-name") === "Vis", "the first name typed in the plan is already in the account form");

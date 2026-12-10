@@ -13,6 +13,7 @@
 // Plan logic for own weeks is in tests/plan_features.mjs.
 // Run: node tests/own_week.mjs  (serves this folder itself)
 import {chromium} from "playwright";
+import {runTo} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -51,14 +52,15 @@ try {
   // a running goal gets the grid too
   await p.click('label.opt:has(input[value="half"])');
   await p.fill("#s-date", new Date(Date.now() + 84 * 864e5).toISOString().slice(0, 10));
+  // Dec 10: running goals ask one question per screen (tests/run_setup.mjs): run days, then lifting days
   await next(); await p.fill("#s-weekly", "22"); await p.fill("#s-longest", "8");
-  await next(); await p.waitForSelector("#s-ft");
-  t(!(await p.$('input[name="lifts"]')), "step 2 no longer asks how many lifting days");
-  await body(); await next(); await p.waitForSelector("#s-week");
-  t((await p.$$("#s-week .wkd")).length === 7 && /Run/.test(await p.innerText("#s-week")) && /Lift/.test(await p.innerText("#s-week")), "half plan: a Run and a Lift tick for each day");
+  t(!(await p.$('input[name="lifts"]')), "running questions no longer ask how many lifting days");
+  await runTo(p, "days");
   t((await ticked("days")).length >= 3, "the run days start ticked as the plan had them");
+  await runTo(p, "lift");
+  t((await p.$$('input[name="liftDays"]')).length === 7, "half plan: a lifting tick for each day");
   // switch to an everyday strength plan keeping 25 running miles
-  for (let i = 0; i < 3; i++){ await p.click('[data-act="prev"]'); await p.waitForTimeout(150); }
+  for (let i = 0; i < 10 && !(await p.$('input[name="goal"]')); i++){ await p.click('[data-act="prev"]'); await p.waitForTimeout(150); }
   await p.waitForSelector("h2.sec-t >> text=What's your goal?");
   await p.click('label.opt:has(input[value="fit-maintain"])'); await next();
   await pick("fitLevel", "regular"); await pick("cardio", "run"); await pick("keepRun", "1"); await p.fill("#s-keepmi", "25");

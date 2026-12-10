@@ -7,6 +7,7 @@
 //   - the saved answers belong to one account only, and are cleared once the plan is built and on log out
 // Run: node tests/setup_resume.mjs  (serves this folder itself)
 import {chromium} from "playwright";
+import {runTo} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -35,22 +36,17 @@ try {
   await p.fill("#s-date", new Date(Date.now() + 70 * 864e5).toISOString().slice(0, 10));
   await p.click('[data-act="next"]');
   await p.waitForSelector("#s-weekly");
-  t(await p.isChecked('input[name="prDist"][value="none"]'), "'A recent race or time trial' starts on None yet");
-  if (SHOTS) await p.waitForTimeout(2500), await p.screenshot({path: SHOTS + "/1-running-none-yet.png"});
-  await p.click('label.opt:has(input[name="prDist"][value="10k"])');
-  t(await p.waitForSelector("#s-pr", {timeout: 3000}).then(() => true, () => false), "switching from None yet to 10K asks for the 10K time (it used to snap back to None yet)");
-  await p.click('label.opt:has(input[name="prDist"][value="none"])'); await p.waitForSelector("#s-easy");
   await p.fill("#s-weekly", "12"); await p.fill("#s-longest", "5");
   await p.click('[data-act="next"]');
-  await p.waitForSelector("#s-ft", {timeout: 5000}).catch(() => {});
-  t(/Strength/.test(await title()), "Next works without a race time (no 'Add your race time' block)");
+  await p.waitForSelector("#s-peak", {timeout: 5000}).catch(() => {});
+  t(/build/i.test(await title()), "Next works without a race time (no 'Add your race time' block) and moves to the next running question (Dec 10: one per screen)");
   const d = await draft();
-  t(d && d.uid === "u1" && d.step === 2 && d.p.goal === "10k" && d.p.weekly === 12, "answers so far are saved on this phone for this account");
-  t(steps.includes(2), "the furthest step is still reported for the funnel");
+  t(d && d.uid === "u1" && d.rs === 2 && d.p.goal === "10k" && d.p.weekly === 12, "answers so far are saved on this phone for this account");
+  t(steps.some(x => x >= 1), "the furthest step is still reported for the funnel");
   // leave and come back (app closed, phone locked, link reopened)
   await p.reload();
   await p.waitForSelector("h2.sec-t", {timeout: 15000});
-  t(/Strength/.test(await title()), "coming back opens the step they were on, not the first question");
+  t(/build/i.test(await title()), "coming back opens the screen they were on, not the first question");
   t(/Welcome back/.test(await p.innerText(".setup")), "a short line says their answers are saved");
   if (SHOTS) await p.waitForTimeout(2500), await p.screenshot({path: SHOTS + "/2-welcome-back.png"});
   await p.click('[data-act="prev"]'); await p.waitForSelector("#s-weekly");
@@ -62,11 +58,15 @@ try {
   uid = "u2"; await p.reload(); await p.waitForSelector("h2.sec-t", {timeout: 15000});
   t(/What's your goal/.test(await title()) && !(await p.isChecked('input[name="goal"][value="10k"]')), "a different account on this phone starts fresh");
   uid = "u1"; await p.reload(); await p.waitForSelector("h2.sec-t", {timeout: 15000});
-  t(/Strength/.test(await title()), "the first account still resumes");
+  t(/build/i.test(await title()), "the first account still resumes");
   // finish the plan: the saved answers are cleared
-  await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "27"); await p.fill("#s-w", "160");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-long");
-  await p.click('[data-act="next"]');
+  await runTo(p, "race");   // Dec 10: the recent race is its own screen now
+  t(await p.isChecked('input[name="prDist"][value="none"]'), "'A recent race or time trial' starts on None yet");
+  if (SHOTS) await p.waitForTimeout(2500), await p.screenshot({path: SHOTS + "/1-running-none-yet.png"});
+  await p.click('label.opt:has(input[name="prDist"][value="10k"])');
+  t(await p.waitForSelector("#s-pr", {timeout: 3000}).then(() => true, () => false), "switching from None yet to 10K asks for the 10K time (it used to snap back to None yet)");
+  await p.click('label.opt:has(input[name="prDist"][value="none"])'); await p.waitForSelector("#s-easy");
+  await runTo(p, "build", {body: {ft: 5, in: 9, age: 27, w: 160}});
   await p.waitForSelector(".hub-hero", {timeout: 15000}).catch(() => {});
   t(!!saved && saved.goal === "10k" && saved.prDist === "none", "the plan is built from the saved answers");
   t(await draft() === null, "once the plan is built, the saved answers are cleared");

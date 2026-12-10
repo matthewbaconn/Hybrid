@@ -58,3 +58,20 @@ export async function memberTraining(env, real, nowMs = Date.now()){
     " AND t.dd >= substr(u.created, 1, 10) GROUP BY t.m").bind(from).all()).results || [];
   return new Map(rows.map(r => [r.id, {first: r.first, last: r.last, days: r.days || 0, days_7d: r.d7 || 0}]));
 }
+
+// ONE definition of "started" (Dec 9, 2026, Matthew approved: "make a new member's first meal count as getting started").
+// A member has started once, on or after their sign-up day, they:
+//   - logged a workout: an in-app check-off (done), a lift log (lift_logs) or a workout logged by hand (activities, manual), or
+//   - synced a workout from Garmin or Strava (activities, source garmin or strava), or
+//   - logged a meal (food).
+// Other linked sources (Oura, WHOOP, Apple Health) don't make a member started on their own. Real members only, counts only.
+// funnelCounts (api/worker.js) sums it as `started`: HQ's "X of N started" and funnel_daily.started, which ceo_state shows,
+// so both read the same number. `trained` / logged_first_workout above stay their own counts.
+export const startedIn = (lo, hi, u = "u") => {
+  const L = "max(substr(" + u + ".created, 1, 10), " + lo + ")";
+  return "(EXISTS(SELECT 1 FROM done sx WHERE sx.user_id = " + u + ".id AND substr(sx.key, 1, 10) >= " + L + " AND substr(sx.key, 1, 10) < " + hi + ") OR " +
+    "EXISTS(SELECT 1 FROM lift_logs sl WHERE sl.user_id = " + u + ".id AND sl.date >= " + L + " AND sl.date < " + hi + ") OR " +
+    "EXISTS(SELECT 1 FROM activities sa WHERE sa.user_id = " + u + ".id AND sa.source IN ('manual', 'garmin', 'strava') AND sa.date >= " + L + " AND sa.date < " + hi + ") OR " +
+    "EXISTS(SELECT 1 FROM food sf WHERE sf.user_id = " + u + ".id AND sf.date >= " + L + " AND sf.date < " + hi + "))";
+};
+export const startedEver = (u = "u") => startedIn("substr(" + u + ".created, 1, 10)", FOREVER, u);
