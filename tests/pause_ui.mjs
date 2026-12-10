@@ -1,7 +1,11 @@
 // Pause my plan, the app side (gap radar Nov 27, 2026: Runna reviewers ask for a pause / report-injury option).
 // Mocks the API in the browser (no live data). Checks:
-//   - Today has "Sick, hurt or away? Pause your plan"; it opens a sheet with 3 days / 5 days / 1 week / 2 weeks, each with its back date
-//   - picking 5 days saves profile.pauses [{from: today, to: today+4}] to /api/profile and Today turns into "Plan paused"
+//   - Today has "Sick, hurt or away? Pause your plan"; it opens the Time off sheet (Dec 10): a reason, a start day, and
+//     until I'm back / 3 days / 1 week / 2 weeks / a date, with how the days back will ease in
+//   - picking Sick + 3 days saves profile.pauses [{from: today, to: today+2, why: "sick"}] and Today turns into "Plan paused"
+//   - until I'm back saves {from, open: 1, why}; I'm back after 2 days stores {from, to: yesterday, why} (no open)
+//   - pressing and holding a day in the Plan tab's 7-day row opens that day's menu; Take time off starts from that day
+//   - the 7-day row: paused days carry a time-off block, done days a solid one; the colour key opens and stays open
 //   - while paused: no pause link, "I'm back: start today" ends the pause (a same-day pause is removed entirely)
 //   - a pause that started 2 days ago: I'm back keeps the past days paused (to = yesterday) and today is the easy week back
 //   - the week back: today's run is an easy run with "Easing back in" on the card; Plan tab shows paused days as "Plan paused"
@@ -46,14 +50,17 @@ try {
     t(!!(await p.$('[data-act="mdid"]')), "not paused: the missed-day card asks about an earlier day (so the paused check below means something)");
     if (process.env.SHOTS){ await link.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await shot(p, "pause-today-link"); }
     await link.click(); await p.waitForTimeout(300);
-    const opts = await p.$$eval(".pzopts button", bs => bs.map(x => x.innerText.replace(/\s+/g, " ").trim()));
-    t(opts.length === 4 && /^3 days Back /.test(opts[0]) && /^1 week /.test(opts[2]) && /^2 weeks /.test(opts[3]), "sheet: 3 days / 5 days / 1 week / 2 weeks with back dates (" + opts.join(" | ") + ")");
+    const ch = await p.$$eval(".pzs .pzch button", bs => bs.map(x => x.innerText.trim()));
+    t(["Sick", "Injured", "Surgery or recovery", "Travel", "Other"].every(x => ch.includes(x)) && ["Until I'm back", "3 days", "1 week", "2 weeks", "Pick a date"].every(x => ch.includes(x)), "sheet: reasons and how long (" + ch.join(" | ") + ")");
     t(/Check with a doctor/.test(await txt(p, ".sheet.pzs")), "sheet: says to check with a doctor for pain or fever");
+    await p.click('.pzs [data-k="why"][data-v="sick"]'); await p.click('.pzs [data-k="until"][data-v="3"]'); await p.waitForTimeout(150);
+    t(/Back .*The next 7 days start easier/.test(await txt(p, ".pzs .pzramp")), "sheet: says when you're back and that 7 days ease in (" + (await txt(p, ".pzs .pzramp")).slice(0, 90) + ")");
     await shot(p, "pause-sheet");
-    await p.click('.pzopts button[data-n="5"]'); await p.waitForTimeout(500);
+    await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(500);
     const ps = saved.length && saved[saved.length - 1].pauses;
-    t(ps && ps.length === 1 && ps[0].from === today && ps[0].to === add(today, 4), "saved profile.pauses [{from: today, to: today+4}] (" + JSON.stringify(ps) + ")");
-    t(/Plan paused/.test(await txt(p, ".hub-hero")) && !!(await p.$('.hub-hero [data-act="pauseend"]')), "Today: 'Plan paused' with I'm back");
+    t(ps && ps.length === 1 && ps[0].from === today && ps[0].to === add(today, 2) && ps[0].why === "sick" && !ps[0].open, "saved profile.pauses [{from: today, to: today+2, why: sick}] (" + JSON.stringify(ps) + ")");
+    t(/Plan paused · Sick/.test(await txt(p, ".hub-hero")) && !!(await p.$('.hub-hero [data-act="pauseend"]')), "Today: 'Plan paused · Sick' with I'm back");
+    t(!(await p.$(".card.ci")), "while paused: no morning check-in card");
     t(!(await p.$('.linkbtn[data-act="pauseopen"]')), "while paused: no pause link under the card");
     const hy = await p.$eval(".hub-hero", e => e.getBoundingClientRect().top + scrollY), cy = await p.$eval(".card.ci, .card.ci-done", e => e.getBoundingClientRect().top + scrollY).catch(() => 1e9);
     t(hy < cy, "while paused: the Plan paused card comes before the morning check-in");
@@ -83,7 +90,53 @@ try {
   { const {p, ctx} = await open(me(prof));
     await p.evaluate(() => { document.querySelector('[data-act="menu"]').click(); }); await p.waitForTimeout(300);
     await p.click('[data-scr="set-train"]').catch(() => {}); await p.waitForTimeout(300);
-    t(/Pause my plan/.test(await txt(p, "main")) || /Pause my plan/.test(await txt(p, "body")), "Settings > Coaching and training: Pause my plan row");
+    t(/Time off/.test(await txt(p, "body")), "Settings > Coaching and training: Time off row");
+    await ctx.close(); }
+  // 4. until I'm back, then I'm back two days later
+  { const {p, ctx, saved} = await open(me(prof));
+    await p.click('button[data-act="pauseopen"]'); await p.waitForTimeout(300);
+    await p.click('.pzs [data-k="why"][data-v="injured"]'); await p.click('.pzs [data-k="until"][data-v="open"]'); await p.waitForTimeout(100);
+    t(/waits until you tap I'm back/.test(await txt(p, ".pzs .pzramp")), "until I'm back: the sheet says the plan waits");
+    await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(500);
+    const ps = saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].open === 1 && !ps[0].to && ps[0].why === "injured", "until I'm back saves {from, open: 1, why} (" + JSON.stringify(ps) + ")");
+    t(/Tap I'm back when you're ready/.test(await txt(p, ".hub-hero")), "Today: open time off says to tap I'm back");
+    await ctx.close(); }
+  { const from = add(today, -2), {p, ctx, saved} = await open(me({...prof, pauses: [{from, open: 1, why: "injured"}]}));
+    await p.click('.hub-hero [data-act="pauseend"]'); await p.waitForTimeout(500);
+    const ps = saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].from === from && ps[0].to === add(today, -1) && !ps[0].open && ps[0].why === "injured", "I'm back on open time off: {from, to: yesterday, why}, open dropped (" + JSON.stringify(ps) + ")");
+    t(/Easing back in/.test(await txt(p, ".hub-hero")), "back from open time off: today eases in");
+    await ctx.close(); }
+  // 5. the 7-day row: blocks, the key, press and hold
+  { const from = add(today, 1), pz = {...prof, pauses: [{from, to: add(today, 3), why: "travel"}]};
+    const {p, ctx, saved} = await open(me(pz));
+    await p.click('#tabbar [data-tab="plan"]'); await p.waitForTimeout(500);
+    const away = await p.$('.strip .sd[data-date="' + from + '"] .wb.s-away'), lab = await p.$eval('.strip .sd[data-date="' + from + '"]', e => e.getAttribute("aria-label")).catch(() => "");
+    t(!!away && /time off, travel/.test(lab), "Plan row: a time-off day shows the time-off block and says so (" + lab + ")");
+    const tb = await p.$$eval('.strip .sd[data-date="' + today + '"] .wb', es => es.map(e => e.className));
+    t(tb.length > 0 && tb.every(c => /s-planned|s-done/.test(c)), "Plan row: today's sessions are planned blocks (" + tb.join(" ; ") + ")");
+    const ago = add(today, -9), agoB = await p.$$eval('.strip .sd[data-date="' + ago + '"] .wb', es => es.map(e => e.className)).catch(() => []);
+    t(!(await p.$(".wkkey-p")), "the colour key starts tucked away");
+    await p.click('[data-act="wkkey"]'); await p.waitForTimeout(250);
+    t(/Easy run/.test(await txt(p, ".wkkey-p")) && /Time off/.test(await txt(p, ".wkkey-p")), "the colour key opens with kinds and states");
+    t(await p.evaluate(() => localStorage.getItem("hy-wkkey")) === "1", "the key stays open next time (hy-wkkey)");
+    const d2 = add(today, 5);
+    if (await p.$('.strip .sd[data-date="' + d2 + '"]')){
+      await p.dispatchEvent('.strip .sd[data-date="' + d2 + '"]', "contextmenu"); await p.waitForTimeout(300);
+      t(!!(await p.$(".sheet.dhs")) && /Take time off from/.test(await txt(p, ".sheet.dhs")), "press and hold (or right-click) a day: its menu offers time off");
+      await shot(p, "pause-dayhold");
+      await p.click('.dhs [data-act="pauseopen"]'); await p.waitForTimeout(300);
+      t(await p.$eval("#pz-from", e => e.value).catch(() => "") === d2, "Take time off from that day: the sheet starts on it");
+      await p.click('.pzs [data-act="close"]'); await p.waitForTimeout(200);
+    }
+    await p.dispatchEvent('.strip .sd[data-date="' + from + '"]', "contextmenu"); await p.waitForTimeout(300);
+    t(/Change time off/.test(await txt(p, ".sheet.dhs")), "holding a time-off day offers Change time off");
+    await p.click('.dhs [data-act="pauseopen"]'); await p.waitForTimeout(300);
+    t(/Change your time off/.test(await txt(p, ".sheet.pzs")) && !!(await p.$('.pzs [data-act="pzdrop"]')), "an upcoming time off can be changed or cancelled");
+    await p.click('.pzs [data-k="until"][data-v="7"]'); await p.click('.pzs [data-act="pzsave"]'); await p.waitForTimeout(500);
+    const ps = saved[saved.length - 1].pauses;
+    t(ps && ps.length === 1 && ps[0].from === from && ps[0].to === add(from, 6) && ps[0].why === "travel", "extend: the same time off now runs a week (" + JSON.stringify(ps) + ")");
     await ctx.close(); }
 } catch(e){ t(false, "test crashed: " + e.message); }
 await b.close(); srv.close();
