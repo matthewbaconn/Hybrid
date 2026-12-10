@@ -52,7 +52,7 @@ PRIVACY BY DEFAULT
 • Delete your account and disconnect integrations anytime in Settings.
 
 SUBSCRIPTIONS & TRIAL
-• Free tier includes your full hybrid training plan, device sync, manual food logging, barcode scanning, and up to 3 meal photo estimates per day.
+• Free tier includes your full hybrid training plan, one connected device, manual food logging, barcode scanning, 1 meal photo estimate per day and 3 coach questions per week.
 • Mileset Unlimited unlocks unlimited meal photo estimates, adaptive AI coaching notes, and full nutrition planning.
 • Monthly ($12.99/month) and Yearly ($79.99/year) auto-renewing plans include a 7-day free trial for eligible new subscribers. Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period in iOS Settings.
 
