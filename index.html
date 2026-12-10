@@ -2404,6 +2404,76 @@ html[data-theme="light"] .scards > .scard .mi,html[data-theme="light"] .scards >
 html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a white card on the page, not a ruled box */
 /* the sliding 7-day row (Dec 8) */
 .strip-vp{margin-inline:-8px;overflow:hidden}.strip-vp .strip{margin-inline:0;flex:0 0 100%}.strip-track{display:flex;will-change:transform}
+/* month calendar (Dec 10, 2026): the Plan header's calendar button, the month screen and its sheets */
+.ptitle .weekhead{grid-template-columns:minmax(0,1fr) 44px 44px 44px}
+.ptitle .calbtn{grid-row:1;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;padding:0}
+.ptitle .calbtn .ic{width:22px;height:22px}
+.ptitle .calbtn:active{background:var(--d-surf2)}
+.cal-sb{position:relative}
+.cal-top{position:absolute;top:0;right:-10px;display:flex;align-items:center;gap:0}
+.cal-more{width:44px;height:44px;border:0;background:none;border-radius:50%;color:var(--ink);display:grid;place-items:center;padding:0}
+.cal-more .ic{width:22px;height:22px;fill:currentColor;stroke:none}
+.cal-more:active{background:var(--d-surf2)}
+.cal-today{min-height:44px;padding:0 10px;font:500 16px/1 var(--f-body)}
+.cal-h{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+.cal-t{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;border:0;background:none;padding:0;color:var(--ink);text-align:left;font:600 24px/1.1 var(--f-display);font-stretch:78%;letter-spacing:-.01em}
+.cal-t span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-cv{width:16px;height:16px;flex:none;fill:none;stroke:var(--d-t2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.cal-t[aria-expanded="true"] .cal-cv{transform:rotate(180deg)}
+.cal-h .arrow,.cal-yr .arrow{border-radius:50%;width:44px;height:44px;background:var(--d-surf2);color:var(--ink);flex:none}
+.cal-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 0 4px;text-align:center;font:500 12px/1 var(--f-body);color:var(--d-t2)}
+.cal-vp{overflow:hidden;touch-action:pan-y;margin-inline:-8px}
+.cal-track{display:flex;will-change:transform}
+.cal-m{flex:0 0 100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,60px)}
+.cd{border:0;background:none;padding:3px 0 0;display:grid;grid-template-rows:32px 21px;gap:3px;justify-items:center;align-content:start;min-width:0;color:var(--ink);font:inherit;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.cd b{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font:600 16px/1 var(--f-body)}
+.cd.now b{background:var(--d-red);color:#fff}
+.cd.off{color:var(--d-t2);opacity:.5}
+.cd:not(.off):active b{background:var(--d-surf2)}.cd.now:active b{background:var(--d-red)}
+.cd:focus-visible{outline:none}.cd:focus-visible b{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--d-t2)}
+.cd .wbk{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:21px;min-width:0}
+.cal-key{margin-top:14px;padding-top:10px;border-top:.5px solid var(--d-sep)}
+.cal-key .wkkey-p{animation:none}
+.cal-pk{display:grid;gap:14px;animation:cal-in .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes cal-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.cal-yr{display:flex;align-items:center;justify-content:space-between}
+.cal-yr b{font:600 20px/1 var(--f-display);font-stretch:78%}
+.cal-mo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cal-mo button{min-height:56px;border:0;border-radius:12px;background:var(--d-surf2);color:var(--ink);font:500 16px/1 var(--f-body)}
+.cal-mo button.now{color:var(--act)}
+.cal-mo button[aria-pressed="true"]{background:#F5F6FA;color:#0A0B0F}
+.cal-mo button:disabled{opacity:.3}
+html[data-theme="light"] .cal-mo button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.cals h2{font:700 24px/1.15 var(--f-display);font-stretch:78%;letter-spacing:-.01em;margin:0}
+.cals .slist{border:0!important;background:none;margin-inline:-4px}
+.cals .slist .srow{padding-inline:4px}
+.cals .slist .srow + .srow:before{left:34px}
+.calv .slist .srow + .srow:before{left:4px}
+.cals .btn,.cals .btn + .btn{margin-top:0}
+.cals input[type="text"],.cals input[type="date"]{min-height:44px;width:100%;box-sizing:border-box;border-radius:10px;border:0;background:var(--d-surf2);color:var(--ink);padding:0 12px;font:500 15px/1 var(--f-body)}
+.cs-f{display:grid;gap:6px}.cs-f > span{font-size:13px;font-weight:600;color:var(--d-t2)}
+.cs-err{margin:0;font-size:14px;color:var(--act)}
+.cs-h{margin:6px 0 -4px;font:600 13px/1 var(--f-body);color:var(--d-t2)}
+.cs-ev{display:grid}.cs-er{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}.cs-er + .cs-er{border-top:.5px solid var(--d-sep)}
+.cs-er b{display:block;font-weight:600;font-size:15px}.cs-er span{font-size:13px;color:var(--d-t2)}
+.bz-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font:500 12px/1 var(--f-body);color:var(--d-t2);margin-bottom:-4px}
+.bz-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.bz-d{min-height:44px;border:0;border-radius:10px;background:var(--d-surf2);color:var(--ink);display:grid;place-items:center;align-content:center;gap:2px;padding:0;position:relative}
+.bz-d b{font:600 15px/1 var(--f-body)}
+.bz-d small{font:500 10px/1 var(--f-body);color:var(--d-t2)}
+.bz-d.now{box-shadow:inset 0 0 0 1.5px var(--d-red)}
+.bz-d[aria-pressed="true"]{background:#F5F6FA;color:#0A0B0F}.bz-d[aria-pressed="true"] small{color:#55555A}
+.bz-d:disabled{background:none;opacity:.3}
+html[data-theme="light"] .bz-d[aria-pressed="true"]{background:#1C1C1E;color:#fff}html[data-theme="light"] .bz-d[aria-pressed="true"] small{color:#C7C7CC}
+.bz-n{margin:0;text-align:center}
+.cw-l{display:grid;gap:2px;margin-inline:-8px}
+.cw-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;border-radius:12px}
+.cw-r.now{background:var(--d-surf2)}
+.cw-r b{display:block;font:600 16px/1.25 var(--f-body)}.cw-r b em{font:500 12px/1 var(--f-body);font-style:normal;color:var(--act);margin-left:8px}
+.cw-r span{display:block;font-size:13px;line-height:18px;color:var(--d-t2)}
+.cw-n{text-align:right;font-variant-numeric:tabular-nums;flex:none}
+@media (max-width:340px){.cw-r{gap:8px}.cw-r b{font-size:15px}.cal-t{font-size:21px}}
+@media (prefers-reduced-motion:reduce){.cal-pk{animation:none}.cal-cv{transition:none}}
 /* secondary actions (Dec 8, Matthew: "give those a slight color ... around the whole app"): Move, Change workout and the other text
    buttons are a soft red, set apart from body text without shouting like the solid red buttons */
 :root{--act:#E8858A}html[data-theme="light"]{--act:#A8464D}
@@ -5610,10 +5680,176 @@ function wkKey(){
 }
 function stripTrack(wi){ const ix = [wi - 1, wi, wi + 1].filter(i => i >= 0 && i < plan.weeks.length);
   return '<div class="strip-vp"><div class="strip-track" data-at="' + ix.indexOf(wi) + '" style="transform:translateX(' + (-100 * ix.indexOf(wi)) + '%)">' + ix.map(i => stripHtml(plan.weeks[i])).join("") + '</div></div>'; }
+/* ---------- month calendar (Dec 10, 2026) ----------
+   A full screen ("cal") opened from the Plan header: the month with each day's marks from the week view, swipe or arrows
+   between months, a month and year picker, and ONE ••• sheet for time off, races and events, busy days, moving a workout,
+   the colour key and weekly totals. Busy days and events are profile.busy and profile.events (plan.js cleans both). */
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+let mcal = null, calBusy = false, bz = null;
+const mIx = date => { const d = parseD(date); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+const keyOn = () => { try { return localStorage.getItem("hy-wkkey") === "1"; } catch(e){ return false; } };
+function calBounds(){ const t = mIx(TODAY); return {lo: Math.min(mIx(plan.weeks[0].start), t), hi: Math.max(mIx(wkEnd(plan.weeks[plan.weeks.length - 1])), t)}; }
+function calOpen(){
+  const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY));
+  mcal = {ix: mIx(addDays(plan.weeks[Math.max(0, wi)].start, 3)), pick: false, py: 0}; go("cal");
+}
+const CHEV_L = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', CHEV_R = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+function calMonthHtml(ix){
+  const y = Math.floor(ix / 12), m = ix % 12, lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), pre = y + "-" + String(m + 1).padStart(2, "0") + "-";
+  let h = '<div class="cal-m" role="group" aria-label="' + MONTHS[m] + ' ' + y + '">' + '<span></span>'.repeat(lead);
+  for (let k = 1; k <= n; k++){
+    const date = pre + String(k).padStart(2, "0"), d = dayOf(date);
+    if (!d){ h += '<span class="cd off"><b>' + k + '</b></span>'; continue; }
+    const wb = wkBlocks(d, dayMatches(date));
+    h += '<button type="button" class="cd' + (date === TODAY ? ' now' : '') + '" data-act="calday" data-date="' + date + '" aria-label="' + DAYF[dow(date)] + ' ' + fmtD(date) + (wb.lab ? ': ' + esc(wb.lab) : ': rest') + '"><b>' + k + '</b>' + wb.h + '</button>';
+  }
+  return h + '</div>';
+}
+function calHtml(){
+  if (!mcal) mcal = {ix: mIx(TODAY), pick: false, py: 0};
+  const {lo, hi} = calBounds(); mcal.ix = Math.max(lo, Math.min(hi, mcal.ix));
+  const y = Math.floor(mcal.ix / 12), m = mcal.ix % 12;
+  let h = '<div class="cal-h"><button class="cal-t" type="button" data-act="calpick" aria-expanded="' + mcal.pick + '" aria-label="' + MONTHS[m] + ' ' + y + '. Pick a month"><span>' + MONTHS[m] + ' ' + y + '</span><svg class="cal-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+    (mcal.pick ? '' : '<button class="arrow" type="button" data-act="calmon" data-dir="-1" aria-label="Previous month"' + (mcal.ix <= lo ? ' disabled' : '') + '>' + CHEV_L + '</button><button class="arrow" type="button" data-act="calmon" data-dir="1" aria-label="Next month"' + (mcal.ix >= hi ? ' disabled' : '') + '>' + CHEV_R + '</button>') + '</div>';
+  if (mcal.pick){
+    const py = mcal.py || y;
+    h += '<div class="cal-pk"><div class="cal-yr"><button class="arrow" type="button" data-act="calyr" data-dir="-1" aria-label="Previous year"' + ((py - 1) * 12 + 11 < lo ? ' disabled' : '') + '>' + CHEV_L + '</button><b>' + py + '</b><button class="arrow" type="button" data-act="calyr" data-dir="1" aria-label="Next year"' + ((py + 1) * 12 > hi ? ' disabled' : '') + '>' + CHEV_R + '</button></div><div class="cal-mo">' +
+      HP.MON.map((nm, mo) => { const i = py * 12 + mo; return '<button type="button" data-act="calpm" data-ix="' + i + '" aria-pressed="' + (i === mcal.ix) + '"' + (i < lo || i > hi ? ' disabled' : '') + (i === mIx(TODAY) ? ' class="now"' : '') + ' aria-label="' + MONTHS[mo] + ' ' + py + '">' + nm + '</button>'; }).join("") + '</div></div>';
+  } else {
+    const ixs = [mcal.ix - 1, mcal.ix, mcal.ix + 1].filter(i => i >= lo && i <= hi), at = ixs.indexOf(mcal.ix);
+    h += '<div class="cal-wd" aria-hidden="true">' + DAYS.map(x => '<span>' + x.slice(0, 1) + '</span>').join("") + '</div><div class="cal-vp"><div class="cal-track" data-at="' + at + '" style="transform:translateX(' + (-100 * at) + '%)">' + ixs.map(calMonthHtml).join("") + '</div></div>' +
+      (keyOn() ? '<div class="cal-key">' + wkLegendHtml().replace(/<p class="wkkey-h">[^]*?<\/p>/, "") + '</div>' : '');
+  }
+  return '<div class="cal">' + h + '</div>';
+}
+/* the buttons at the right of the screen's title bar: Today (only off the current month) and the ••• */
+function calTop(){
+  return '<div class="cal-top">' + (mcal && mcal.ix !== mIx(TODAY) ? '<button class="linkbtn cal-today" type="button" data-act="caltoday">Today</button>' : '') +
+    '<button class="cal-more" type="button" data-act="calmenu" aria-label="Calendar options"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>';
+}
+function calCommit(dir){ mcal.ix += dir; const y = window.scrollY; render(); window.scrollTo(0, y); }
+function calSlide(dir, dx){   // glide the three months by one, then show that month
+  const t = $(".cal-track"), at = t ? +t.dataset.at : 0, n = t ? t.children.length : 0;
+  if (!t || calBusy || at + dir < 0 || at + dir >= n){ if (t && dx) calBack(dx); return; }
+  if (reduceMotion){ calCommit(dir); return; }
+  calBusy = true; const W = t.parentNode.clientWidth;
+  t.animate([{transform: "translateX(" + (-at * W + dx) + "px)"}, {transform: "translateX(" + (-(at + dir) * W) + "px)"}], {duration: WK_MS, easing: WK_EASE, fill: "forwards"}).onfinish = () => { calBusy = false; calCommit(dir); };
+}
+function calBack(dx){ const t = $(".cal-track"); if (!t || !dx) return; const at = +t.dataset.at, W = t.parentNode.clientWidth;
+  t.style.transform = "translateX(" + (-at * W + dx) + "px)"; t.animate([{transform: t.style.transform}, {transform: "translateX(" + (-at * W) + "px)"}], {duration: 220, easing: WK_EASE}); t.style.transform = "translateX(" + (-100 * at) + "%)"; }
+{ let sx = null, sy = 0, st = 0, lock = null, dx = 0, t = null;
+  document.addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest(".cal-vp"); t = c && !calBusy && e.touches.length === 1 && scr === "cal" ? c.firstElementChild : null;
+    lock = null; dx = 0; sx = t ? e.touches[0].clientX : null; sy = t ? e.touches[0].clientY : 0; st = performance.now(); }, {passive: true});
+  document.addEventListener("touchmove", e => { if (sx == null) return; const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
+    if (!lock){ if (Math.abs(x) < 8 && Math.abs(y) < 8) return; lock = Math.abs(x) > Math.abs(y) ? "x" : "y"; if (lock === "y"){ sx = null; return; } sx += x > 0 ? 8 : -8; }
+    e.preventDefault(); const at = +t.dataset.at, n = t.children.length, W = t.parentNode.clientWidth; dx = e.touches[0].clientX - sx;
+    if ((dx > 0 && at === 0) || (dx < 0 && at === n - 1)) dx *= .3;
+    t.style.transform = "translateX(" + (-at * W + dx) + "px)"; }, {passive: false});
+  const end = () => { if (sx == null) return; sx = null; if (lock !== "x") return; wkNoClick = performance.now();
+    const W = t.parentNode.clientWidth, v = Math.abs(dx) / Math.max(1, performance.now() - st), dir = dx < 0 ? 1 : -1;
+    if (Math.abs(dx) > W * .25 || (v > .45 && Math.abs(dx) > 30)) calSlide(dir, dx); else calBack(dx); };
+  document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); }
+function calGoDay(date){   // leave the calendar for that day's week on Plan, scrolled to the day
+  const wi = weekOf(date); if (wi < 0) return;
+  wkSel = wi; go(null);
+  const jump = n => { const el = document.getElementById("d-" + date); if (el) el.scrollIntoView({behavior: "auto", block: "start"}); else if (n < 20) setTimeout(() => jump(n + 1), 30); };
+  setTimeout(() => jump(0), 40);
+}
+/* ----- the ••• sheet: one short list ----- */
+function calSheet(cls, html){
+  closeMenu(); const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet cals ' + cls + '" role="dialog" aria-modal="true" aria-labelledby="cs-h">' + html + '</div>'; document.body.appendChild(b); return b.firstChild;
+}
+const CS_CHEV = '<i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i>';
+function calMenu(){
+  const row = (act, icon, t, s) => '<button class="srow" type="button" data-act="' + act + '">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + CS_CHEV + '</button>';
+  calSheet("calm", '<h2 id="cs-h">Calendar</h2><div class="slist">' +
+    row("pauseopen", "moon", "Pause training", "Sick, hurt or away. Then an easy week back.") +
+    row("calev", "flag", "Add race or event", "A race or event, shown on its day.") +
+    row("calbz", "cal", "Mark busy days", "Days you can't train. Workouts move around.") +
+    row("calmv", "swap", "Move a workout", "Give a coming session a new day.") +
+    row("calkey", "gauge", keyOn() ? "Hide color key" : "Show color key", "What the marks under each date mean.") +
+    row("calwk", "bars", "Weekly totals", "Planned and done, week by week.") + '</div><button class="btn block" type="button" data-act="close">Close</button>');
+}
+function calApply(prof, msg, undoMsg){   // the save pattern of savePause: rebuild, save, toast with undo, then the server
+  const prev = plan; plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render();
+  toast(msg, () => undoPlan(prev, undoMsg || "Calendar put back."));
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
+}
+/* race or event */
+const calEvents = () => HP.cleanEvents(plan.profile.events);
+function calEventOpen(){
+  const goal = !!plan.raceDate, evs = calEvents();
+  calSheet("cale", '<h2 id="cs-h">Add race or event</h2><p class="sub">A race, trip or event. It shows on that day in your plan.</p>' +
+    '<label class="cs-f"><span>Name</span><input id="ev-n" type="text" maxlength="40" autocomplete="off" placeholder="City 10K"></label>' +
+    '<label class="cs-f"><span>Date</span><input id="ev-d" type="date" min="' + TODAY + '" value="' + addDays(TODAY, 28) + '"></label>' +
+    (goal ? '<label class="tgl"><input type="checkbox" id="ev-g" data-act="evgoal"><span>This is my goal race</span></label><p class="sub" id="ev-gn" hidden>Your plan rebuilds from this week toward that date. Anything you have checked off from today on is cleared.</p>' : '') +
+    '<p class="cs-err" id="ev-e" role="alert" hidden></p><button class="btn primary block" type="button" data-act="evsave">Save</button>' +
+    (evs.length ? '<h3 class="cs-h">Your events</h3><div class="cs-ev">' + evs.map((x, i) => '<div class="cs-er"><div><b>' + esc(x.name) + '</b><span>' + fmtD(x.date) + ' ' + x.date.slice(0, 4) + '</span></div><button class="linkbtn" type="button" data-act="evrm" data-i="' + i + '" aria-label="Remove ' + esc(x.name) + '">Remove</button></div>').join("") + '</div>' : '') +
+    '<button class="btn block" type="button" data-act="close">Cancel</button>');
+}
+async function calEventSave(){
+  const e = $("#ev-e"), say = m => { e.textContent = m; e.hidden = false; };
+  const nm = $("#ev-n").value.trim().slice(0, 40), dt = $("#ev-d").value, goal = !!($("#ev-g") && $("#ev-g").checked);
+  if (!nm) return say("Add a name.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dt) || dt < TODAY) return say("Pick a date from today on.");
+  if (!goal){ const prof = {...plan.profile}; prof.events = HP.cleanEvents(calEvents().concat({date: dt, name: nm})); calApply(prof, "Added " + nm + " on " + fmtD(dt) + ".", "Event removed."); return; }
+  if (dt <= TODAY) return say("Pick a race date from tomorrow on.");
+  // the goal race is the plan's own date: the same rebuild the edit flow does (PUT with resetFrom today)
+  const prof = {...plan.profile, raceDate: dt, raceName: nm}; delete prof.raceCity; delete prof.raceUrl;
+  const btn = $('[data-act="evsave"]'); if (btn) btn.disabled = true;
+  if (mode === "account"){ try { await api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}); } catch(x){ if (btn) btn.disabled = false; return say(x.message); }
+    Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; }); }
+  plan = buildPlan(prof); fbCache = null; closeMenu(); save(); render();
+  toast("Goal race set: " + nm + ", " + fmtD(dt) + ". Your plan rebuilt toward it.");
+}
+function calEventRemove(i){
+  const list = calEvents(); list.splice(i, 1); const prof = {...plan.profile};
+  if (list.length) prof.events = HP.cleanEvents(list); else delete prof.events;
+  calApply(prof, "Event removed.", "Event put back.");
+}
+/* busy days: six weeks from this Monday */
+const calBzCount = () => bz.size ? bz.size + (bz.size === 1 ? ' day marked' : ' days marked') : 'No days marked';
+function calBusyOpen(){
+  const mon = mondayOf(TODAY), last = addDays(mon, 41);
+  bz = new Set(HP.cleanBusy(plan.profile.busy).filter(x => x >= TODAY && x <= last));
+  let g = '';
+  for (let k = 0; k < 42; k++){ const date = addDays(mon, k), dn = parseD(date).getUTCDate(), past = date < TODAY;
+    g += '<button type="button" class="bz-d' + (date === TODAY ? ' now' : '') + '" data-act="bzd" data-date="' + date + '" aria-pressed="' + bz.has(date) + '"' + (past ? ' disabled' : '') + ' aria-label="' + DAYF[dow(date)] + ' ' + fmtD(date) + '"><b>' + dn + '</b>' + (dn === 1 || k === 0 ? '<small>' + HP.MON[parseD(date).getUTCMonth()] + '</small>' : '') + '</button>'; }
+  calSheet("calb", '<h2 id="cs-h">Mark busy days</h2><p class="sub">Tap the days you can\'t train: work, school, travel. Workouts move around them.</p>' +
+    '<div class="bz-wd" aria-hidden="true">' + DAYS.map(x => '<span>' + x.slice(0, 1) + '</span>').join("") + '</div><div class="bz-g">' + g + '</div>' +
+    '<p class="sub bz-n" id="bz-n" aria-live="polite">' + calBzCount() + '</p><button class="btn primary block" type="button" data-act="bzsave">Save</button><button class="btn block" type="button" data-act="close">Cancel</button>');
+}
+function calBusySave(){
+  const mon = mondayOf(TODAY), last = addDays(mon, 41), prof = {...plan.profile};
+  const list = HP.cleanBusy(HP.cleanBusy(plan.profile.busy).filter(x => x < TODAY || x > last).concat([...bz]));
+  if (list.length) prof.busy = list; else delete prof.busy;
+  calApply(prof, "Busy days saved. Workouts move around them.", "Busy days put back.");
+}
+/* move a workout */
+function calMoveOpen(){
+  let rows = '';
+  for (let k = 0; k < 14; k++){ const date = addDays(TODAY, k), d = dayOf(date);
+    if (d && d.sessions.length && canMoveFrom(date) && moveTargets(date).length) rows += '<button class="srow" type="button" data-act="mvopen" data-date="' + date + '"><div><b>' + dayName(date) + '</b><span>' + esc(dayLabel(d)) + '</span></div>' + CS_CHEV + '</button>'; }
+  calSheet("calv", '<h2 id="cs-h">Move a workout</h2>' + (rows ? '<p class="sub">Pick the day to move. You choose where it goes next.</p><div class="slist">' + rows + '</div>' : '<p class="sub">Nothing to move in the next two weeks.</p>') + '<button class="btn block" type="button" data-act="close">Close</button>');
+}
+/* weekly totals: planned against done, this week highlighted */
+function calTotalsOpen(){
+  const cw = weekOf(TODAY), dist = plan.weeks.some(w => w.miles > 0);
+  const rows = plan.weeks.filter(w => w.days.some(d => !d.pre)).map(w => {
+    let pm = 0, ps = 0, cm = 0, cs = 0;
+    w.days.forEach(d => { const mm = dayMatches(d.date); d.sessions.forEach((s, k) => { if (s.skipped) return; pm += s.mi || 0; ps++;
+      if (sessDone(d.date, k, mm)){ cs++; cm += mm[k] && mm[k].mi ? mm[k].mi : s.mi || 0; } }); });
+    const now = plan.weeks.indexOf(w) === cw;
+    return '<div class="cw-r' + (now ? ' now' : '') + '"><div><b>Week ' + w.n + (now ? '<em>This week</em>' : '') + '</b><span>' + DAYS[0] + ' ' + fmtD(w.start) + ' – ' + DAYS[6] + ' ' + fmtD(addDays(w.start, 6)) + '</span></div>' +
+      '<div class="cw-n">' + (dist ? '<b>' + uDn(cm) + ' of ' + uDn(pm) + ' ' + uDU() + '</b>' : '') + '<span>' + cs + ' of ' + ps + (ps === 1 ? ' session' : ' sessions') + '</span></div></div>'; }).join("");
+  const sh = calSheet("calw", '<h2 id="cs-h">Weekly totals</h2><div class="cw-l">' + rows + '</div><button class="btn block" type="button" data-act="close">Close</button>');
+  const el = sh.querySelector(".cw-r.now"); if (el) sh.scrollTop += el.getBoundingClientRect().top - sh.getBoundingClientRect().top - (sh.clientHeight - el.offsetHeight) / 2;
+}
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
-  let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
+  let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     stripTrack(wi) + wkKey() +
     (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>'
       // a ride or swim plan has no running (Dec 7): its third number is the week's longest ride, or its swim yards
@@ -8544,7 +8780,7 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); b.querySelector("input") && b.querySelector("input").blur(); m.finished.then(() => b.remove(), () => b.remove()); }   // back into the coach bar
   else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
   else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove(); }
-const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
+const SCR_T = {cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
   "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password",  "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
@@ -8647,12 +8883,13 @@ function renderScreen(){
   else if (s === "myw") h = mywListHtml();
   else if (s === "mywdo") h = mywDoHtml();
   else if (s === "recap") h = recapHtml();
+  else if (s === "cal") h = plan ? calHtml() : "";
   else h = settingsScreen(s);
   // go deeper on anything (Matthew, Nov 18: "make sure you can go into depth about everything"): every plan and
   // progress screen ends with a way to have the coach walk through it. Only the screen's name is sent; the coach
   // already has the plan, and Strava data never goes to the AI.
   if (DEEP[s] && askOn()) h += '<button class="deep" type="button" data-act="askscreen" data-t="' + esc(scrTitle(s) || s) + '"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span><b>Go deeper with your coach</b><small>' + (s === "t-miles" && plan && plan.multi ? 'Why the hours build the way they do' : uX(DEEP[s])) + '</small></span><i class="rchev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>';
-  return back + h;
+  return (s === "cal" ? back.replace('<header class="scrbar">', '<header class="scrbar cal-sb">').replace("</header>", calTop() + "</header>") : back) + h;
 }
 const DEEP = {"t-races": "Why these times, and what moves them", "t-paces": "Why each pace, and when to use it", "t-miles": "Why the miles build the way they do", "t-body": "How your calories and weight trend are worked out",
   "t-setup": "What each setting changes in your plan", "p-load": "What your load means and how much to add", "p-fit": "What fitness, fatigue and form mean for this week", "p-focus": "Whether your mix of easy and hard is right",
@@ -9590,6 +9827,24 @@ document.addEventListener("click", ev => {
   if (act === "pzpick"){ if (pzs){ pzs[a.dataset.k] = a.dataset.v; if (a.dataset.k === "until" && a.dataset.v === "date" && pzs.to < pzs.from) pzs.to = addDays(pzs.from, 6); pzRender(); const f = document.querySelector('.pzs [data-k="' + a.dataset.k + '"][data-v="' + a.dataset.v + '"]'); if (f) f.focus({preventScroll: true}); } return; }
   if (act === "pzsave"){ setPause(); return; }
   if (act === "pzdrop"){ dropPause(); return; }
+  if (act === "calopen"){ if (plan) calOpen(); return; }
+  if (act === "calmenu"){ if (plan) calMenu(); return; }
+  if (act === "calmon"){ calSlide(+a.dataset.dir, 0); return; }
+  if (act === "calpick"){ mcal.pick = !mcal.pick; mcal.py = Math.floor(mcal.ix / 12); const y = window.scrollY; render(); window.scrollTo(0, y); const t = $(".cal-t"); if (t) t.focus({preventScroll: true}); return; }
+  if (act === "calyr"){ mcal.py += +a.dataset.dir; render(); const b2 = $('.cal-yr [data-dir="' + a.dataset.dir + '"]'); if (b2 && !b2.disabled) b2.focus({preventScroll: true}); return; }
+  if (act === "calpm"){ mcal.ix = +a.dataset.ix; mcal.pick = false; render(); const t = $(".cal-t"); if (t) t.focus({preventScroll: true}); return; }
+  if (act === "caltoday"){ mcal.ix = mIx(TODAY); mcal.pick = false; render(); return; }
+  if (act === "calday"){ if (performance.now() - wkNoClick < 400) return; calGoDay(a.dataset.date); return; }
+  if (act === "calkey"){ try { localStorage.setItem("hy-wkkey", keyOn() ? "0" : "1"); } catch(e){} closeMenu(); render(); return; }
+  if (act === "calev"){ calEventOpen(); return; }
+  if (act === "evgoal"){ const n = $("#ev-gn"); if (n) n.hidden = !a.checked; return; }
+  if (act === "evsave"){ calEventSave(); return; }
+  if (act === "evrm"){ calEventRemove(+a.dataset.i); return; }
+  if (act === "calbz"){ calBusyOpen(); return; }
+  if (act === "bzd"){ const dt = a.dataset.date, on = !bz.has(dt); if (on) bz.add(dt); else bz.delete(dt); a.setAttribute("aria-pressed", on); const n = $("#bz-n"); if (n) n.textContent = calBzCount(); return; }
+  if (act === "bzsave"){ calBusySave(); return; }
+  if (act === "calmv"){ calMoveOpen(); return; }
+  if (act === "calwk"){ calTotalsOpen(); return; }
   if (act === "wkkey"){ let on = false; try { on = localStorage.getItem("hy-wkkey") !== "1"; localStorage.setItem("hy-wkkey", on ? "1" : "0"); } catch(e){} const k = document.querySelector(".wkkey"); if (k){ k.outerHTML = wkKey(); const t = document.querySelector(".wkkey-t"); if (t) t.focus({preventScroll: true}); } return; }
   if (act === "pauseend"){ endPause(); return; }
   if (act === "mvopen"){ closeMenu(); if (canMoveFrom(a.dataset.date)) openMove(a.dataset.date); return; }
