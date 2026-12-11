@@ -25,8 +25,9 @@ const PUSH = {key: "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckj
 const me = profile => ({user: USER, profile, activities: [], done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}, push: PUSH, settings: {tz: "America/New_York", run_time: "07:00", morning: "07:00", bedtime: "21:30"}});
 const VIEWS = {phone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, desktop: {viewport: {width: 1280, height: 860}, deviceScaleFactor: 1}};
 const b = await chromium.launch(); let bad = 0; const saved = [];
-async function page(view, j, init = {}){
+async function page(view, j, init = {}, pre = null){   // pre: an extra init script (the watchdone scene's iPhone app stub)
   const ctx = await b.newContext(VIEWS[view] || view);
+  if (pre) await ctx.addInitScript(pre);
   await ctx.addInitScript(init => { try { localStorage.setItem("hp-token", "preview"); localStorage.setItem("hy-new", "9999"); for (const k in init) localStorage.setItem(k, init[k]); } catch(e){}
     try { Object.defineProperty(Notification, "permission", {get: () => "default"}); } catch(e){} }, init);
   const p = await ctx.newPage();
@@ -303,6 +304,53 @@ const SCENES = {
       await click(t.p, '#tabbar [data-tab="food"]'); await t.p.waitForTimeout(700); await shot(t.p, "tabbar-food-" + w + "-" + L, bar);
       await t.p.evaluate(() => window.scrollTo(0, 0)); await shot(t.p, "food-" + w + "-" + L);
       await t.ctx.close();
+    }
+  },
+  // Watch auto-complete (Dec 11): the big Done on Today (a run day), "How did the lift go?" behind Done on a lift day, the
+  // "Did you do today's Mileset lift?" card for a lift synced from a watch, the "Want a nudge to train?" question, and
+  // Settings > Notifications (web, and the iPhone app with Training reminders on). Dark and light, iPhone width only.
+  // Made-up members, API mocked. On main: the same members and screens as they are today (no big Done, sheet or card).
+  async watchdone(view){
+    if (view !== "phone") return;
+    const yd = add(today, -1), td = dw(today), oth = [0, 1, 2, 3, 4, 5, 6].filter(d => d !== td && d !== dw(yd));
+    const run = {name: "Casey", goal: "fitness", weekly: 20, longest: 6, prDist: "none", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6, lifts: 0, liftExp: "Some", weight: 170, start: add(monday, -7), built: add(today, -9), pv: 2};
+    const lift = {name: "Casey", goal: "fitness", weekly: 12, longest: 5, prDist: "none", days: [oth[0], oth[2]], longDay: oth[2], lifts: 2, liftExp: "Some", liftDays: [td, oth[4]], weight: 170, start: add(monday, -7), built: add(today, -9), pv: 2};
+    const m = (prof, x = {}) => ({...me(prof), user: {...USER, created: add(today, -20)}, done: [yd + "-0"], garmin: {available: true, connected: true}, lifts: [], ...x});
+    const quiet = {"hy-nask": String(Date.now())};
+    const IOS = () => { const ok = async () => ({}), sub = () => ({remove: async () => {}});
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {
+        PushNotifications: {checkPermissions: async () => ({receive: "granted"}), requestPermissions: async () => ({receive: "granted"}), register: ok, unregister: ok, addListener: sub},
+        LocalNotifications: {checkPermissions: async () => ({display: "granted"}), requestPermissions: async () => ({display: "granted"}), schedule: ok, cancel: ok},
+        Haptics: {notification: ok, impact: ok}, MilesetHealthKit: {isAvailable: async () => ({available: false}), addListener: sub},
+        MilesetStoreKit: {getProducts: async () => ({products: []}), addListener: sub}, StatusBar: {setStyle: ok, setBackgroundColor: ok},
+        Keyboard: {setAccessoryBarVisible: ok, addListener: sub}, SplashScreen: {hide: ok}, App: {addListener: sub}, Browser: {open: ok, close: ok, addListener: sub}}}; };
+    for (const th of ["dark", "light"]){
+      const n = (k) => "watch-done/" + k + "-" + th;
+      // 1. Today on a run day
+      { const {p, ctx} = await page(view, m(run), {...quiet, "hy-theme": th}); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("today-run")); await ctx.close(); }
+      // 2. a lift day: Today, then the sheet behind Done (a few lifts with a history, so the sheet shows weights)
+      { const {p, ctx} = await page(view, m(lift), {...quiet, "hy-theme": th});
+        const key = await p.$eval('.tdy .hub-hero [data-key]', e => e.dataset.key).catch(() => null);
+        const xs = key ? await p.evaluate(k => { try { return dayOf(k.slice(0, 10)).sessions[+k.slice(11)].steps.map(st => exName(st[0])).filter(x => !isBodyweight(x)); } catch(e){ return []; } }, key) : [];
+        await ctx.close();
+        const hist = xs.slice(0, Math.max(1, xs.length - 1)).map((ex, i) => ({date: add(today, -7), ex, weight: 95 + i * 20, reps: 5, sets: 3, hit: 1}));
+        const q = await page(view, m(lift, {lifts: hist}), {...quiet, "hy-theme": th});
+        await q.p.evaluate(() => window.scrollTo(0, 0)); await shot(q.p, n("today-lift"));
+        if (await q.p.$(".tdy .hub-hero .hbig")){ await click(q.p, ".tdy .hub-hero .hbig"); await q.p.waitForTimeout(600); await shot(q.p, n("lift-done-sheet")); }
+        await q.ctx.close(); }
+      // 3. a lift a watch synced today, no weights logged yet
+      { const {p, ctx} = await page(view, m(lift, {activities: [{id: "g1", source: "garmin", date: today, type: "lift", name: "Strength", minutes: 48}]}), {...quiet, "hy-theme": th, "hy-actpop": JSON.stringify(["g1"])});
+        await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await shot(p, n("lift-watch-today"));
+        if (await p.$(".tdy .liftask")){ await show(p, ".tdy .liftask"); await shot(p, n("lift-watch-card")); }
+        await ctx.close(); }
+      // 4. the notification question, first time on Today with a plan
+      { const {p, ctx} = await page(view, m(run), {"hy-theme": th});
+        await p.waitForSelector(".sheet.nask", {timeout: 6000}).catch(() => {}); await p.waitForTimeout(500); await shot(p, n("nudge-sheet")); await ctx.close(); }
+      // 5. Settings > Notifications: the web (off, as the page can't subscribe here), then the iPhone app with Training reminders on
+      { const {p, ctx} = await page(view, m(run), {...quiet, "hy-theme": th});
+        await p.evaluate(() => { try { go("set-notif"); } catch(e){} }); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-web")); await ctx.close(); }
+      { const {p, ctx} = await page(view, m(run, {push: {...PUSH, ios: 1, ios_push: true, ios_ready: true}, settings: {tz: "America/New_York", morning: "07:00", bedtime: "21:30", n_evening: true, n_recap: true}}), {...quiet, "hy-theme": th, "hp-iosn-u1": JSON.stringify({workoutOn: true, workoutTime: "07:00", mealOn: true, mealTime: "12:30"})}, IOS);
+        await p.evaluate(() => { try { go("set-notif"); } catch(e){} }); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-iphone")); await ctx.close(); }
     }
   },
   // milesetapp.com homepage proof section (Dec 6): the press line under the main button, the live Founding count (test number

@@ -12,7 +12,7 @@ scan read this file and the scout-have block at the bottom, and never pitch what
 makes one of those better, simpler or easier to start; everything listed outside them stays, but isn't grown or put up front.
 Good ideas outside the two can still go to him, labelled "Outside focus" and listed after the rest; never built without his yes.
 
-**In short: 113 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+**In short: 116 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
 ## 1. Sign-up and setup
@@ -62,8 +62,10 @@ first workout (below).
 - AI coach consent card for Garmin members.
 - Readiness card: watch readiness ring with sleep, HRV and resting HR against your normal, the coach's morning note, or a 5-question morning check-in, or Waiting for your watch.
 - Cycle-aware training card for women (opt-in, stays on the phone).
-- Today's workout cards with See the workout and I did it, "Also today" for a second session, rest day.
+- Today's workout cards with a big full-width Done (Dec 11, was I did it; on a lift day it opens "How did the lift go?": Did it as planned saves the suggested weight and the planned reps for each lift, bodyweight lifts reps only, lifts with no weight known yet left out, then checks it off; Change opens the lift log with those values typed in), See the workout, "Also today" for a second session, rest day.
 - Can't do it today? Move it. Sick, hurt or away? Pause your plan.
+- "Did you do today's Mileset lift?" (Dec 11): when a watch synced a strength workout that matches today's (or, if not answered, yesterday's) lift and no weights are logged, Today asks once: Did it as planned, Change, or Not now (hidden for that date, on the device).
+- "Want a nudge to train?" (Dec 11): asked once on Today after the plan is built while notifications are off (at most 2 a day, never overnight): Turn on (web push, or Apple's push in the iPhone app) or Not now (saved on the account as `settings.notif_ask`); then a small card on Today asks again at most once every 7 days while they're off.
 - Not checked off: did you do it? (I did it, Move it, Skip it) for the last 3 days.
 - Training partner ask after the 3rd training day.
 - Day-7 question ("What almost made you quit?") with a tip card.
@@ -97,7 +99,7 @@ first workout (below).
 - Strength sessions with a Swap per exercise, log weights and reps, suggested next weight and reps.
 - My workouts: build up to 30 custom workouts, log them, see progress per exercise.
 - Log a workout: run, strength, bike, swim or another sport; an easy-ish sport can stand in for an easy run.
-- Check-off by tap; Strava and Garmin workouts check off on their own.
+- Check-off by tap; Strava, Garmin and other watch workouts check off on their own, in the app and (Dec 11) on the server too (`api/autodone.mjs`: every cron run matches workouts synced in the last 3 hours to the plan, so emails, HQ and pushes count them; a session the member unticks is never added back).
 - Change workout: pick from the library, swap exercises or make your own; syncs to Garmin.
 - Edit workout: name, how it went, sport, tag, feel, private notes, shoes.
 - Workout recap after each workout: centred hero with the session's numbers, streak, the week as one segment per planned session, coach's note, what's next, effort, ask your coach, share, then Done and Back to my week (Plan tab).
@@ -150,6 +152,7 @@ first workout (below).
 - Shoes with mileage.
 
 ## 9. Reminders and emails
+- Two-a-day budget (Dec 11, `api/member_push.mjs`): every member reminder push shares a limit of 2 a member's local day, never the same kind twice, none from 22:00 to 07:00 (opened up for an earlier chosen morning or a later bedtime); a lower-ranked push gives way to a higher one still due that day. New pushes: an evening reminder (18:00) only if today's workout isn't done, "Workout checked off" after a watch workout checks itself off, and on Sundays a recap of the week at 18:00 in place of the evening reminder; Settings > Notifications has switches for the evening reminder and the Sunday recap. In the iPhone app the same pushes come through Apple's push service (Settings > Notifications > Training reminders; needs `APNS_KEY` and `APNS_KEY_ID`), which replaces the app's own fixed "Time to train" local reminder; the meal reminder stays local. Tapping one opens Today or Training.
 - Push reminders, each with its own switch: morning check-in or readiness on waking, recap after each workout, Garmin stress nudge, Monday weekly recap (counted in the plan's own unit: miles for running plans, ride time for cycling, yards for swimming, sessions and minutes for everyday, lifting and own-sport plans), bedtime, test push.
 - "Your first workout is waiting": one push, or an email if notifications are off, 12+ hours after the plan if nothing is done.
 - Welcome email with the Founding Member number.
@@ -217,5 +220,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces, peak_build, short_days, plan_preview
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces, peak_build, short_days, plan_preview, watch_autocomplete, push_budget, ios_push
 <!-- scout-have:end -->

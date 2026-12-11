@@ -8,7 +8,7 @@
 //   - after a check-off or a synced workout the button is gone and "See the workout" is back
 //   - a lift-only day: the button opens today's session screen
 //   - the first-plan sheet (plan built through setup) on a session day: "Day 1 is today", Start Day 1 now (closes the sheet, opens the coach),
-//     Turn on reminders, Not now; on a rest day the sheet is unchanged ("Want a reminder for your workouts?")
+//     Turn on reminders, Not now; on a rest day the sheet asks "Want a nudge to train?" (Dec 11)
 //   - at 8am (morning check-in showing), never trained: today's card comes BEFORE the check-in and "Start Day 1 now" is on
 //     the first phone screen, above the tab bar (it was at y 1031 of 844 on Nov 24); on a rest day the first-workout card
 //     leads; once the member has trained, the check-in is back above today's card
@@ -53,7 +53,7 @@ try {
     const hint = await txt(p, ".hub-hero .hfirst"), btn = await txt(p, ".hub-hero .hstart");
     t(/Your plan is ready\. Day 1: .+, about \d+ min\./.test(hint), "built today, run today: hint names Day 1 and about how long (" + hint.slice(0, 70) + ")");
     t(btn.trim() === "Start Day 1 now" && (await p.$$(".hub-hero .hstart")).length === 1, "one 'Start Day 1 now' button on Today (got: " + (btn.trim() || "none") + ")");
-    t(!!(await p.$(".hub-hero .hcheck")) && /Already did it\? Tap I did it\./.test(hint), "I did it stays, with 'Already did it? Tap I did it.'");
+    t(!!(await p.$(".hub-hero .hcheck")) && /Already did it\? Tap Done\./.test(hint), "Done stays (Dec 11: the big Done button), with 'Already did it? Tap Done.'");
     t(!(await p.$(".hub-hero .hgo .hsee")) && !!(await p.$(".hub-hero .hfirst button.hsee")), "the Start button leads the card; 'See the workout' moves into the tip (still a button, for the keyboard)");
     if (process.env.SHOTS){ await p.$eval(".hub-hero", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(200); await p.screenshot({path: process.env.SHOTS + "/day1-today.png"}); }
     await p.click(".hub-hero .hstart"); await p.waitForTimeout(400);
@@ -131,7 +131,7 @@ try {
   { const {p, ctx} = await open(me(null), {asked: false, wait: false});
     await buildFirstPlan(p, false);
     const sh = await txt(p, ".sheet.nask");
-    t(/Want a reminder for your workouts\?/.test(sh) && !(await p.$('.sheet.nask [data-act="d1start"]')), "first plan with no session today: the sheet is unchanged (" + sh.replace(/\s+/g, " ").slice(0, 50) + ")");
+    t(/Want a nudge to train\?/.test(sh) && /At most 2 a day/.test(sh) && !(await p.$('.sheet.nask [data-act="d1start"]')), "first plan with no session today: the nudge question (Dec 11), no Start button (" + sh.replace(/\s+/g, " ").slice(0, 50) + ")");
     await ctx.close(); }
 } catch(e){ t(false, "test crashed: " + (e && e.message || e)); }
 await b.close(); srv.close();

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "ios:prepare": "node tools/ios-prepare.mjs",
-    "ios:sync": "node tools/ios-prepare.mjs && npx cap sync ios",
+    "ios:sync": "npm install --no-audit --no-fund && node tools/ios-prepare.mjs && npx cap sync ios",
     "ios:open": "npx cap open ios"
   },
   "dependencies": {
@@ -17,6 +17,7 @@
     "@capacitor/ios": "^8.0.0",
     "@capacitor/keyboard": "^8.0.0",
     "@capacitor/local-notifications": "^8.0.0",
+    "@capacitor/push-notifications": "^8.0.0",
     "@capacitor/share": "^8.0.0",
     "@capacitor/splash-screen": "^8.0.0",
     "@capacitor/status-bar": "^8.0.0"

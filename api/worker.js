@@ -2276,7 +2276,7 @@ async function firstWorkoutNudges(env){
     }
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO lifecycle_mail (user_id, kind, sent_at) VALUES (?, 'first_workout', ?)").bind(u.id, now()).run();
     if (!claim.meta.changes) continue;   // already sent once
-    const pn = push ? await memberPush(env, u.id, "first", {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap I did it on Today.", tag: "first-workout", url: "./#today"}, st, L) : 0;
+    const pn = push ? await memberPush(env, u.id, "first", {title: "Your first workout is waiting", body: when + ": " + next.title + ". When it's done, tap Done on Today.", tag: "first-workout", url: "./#today"}, st, L) : 0;
     if (pn === -1){ await env.DB.prepare("DELETE FROM lifecycle_mail WHERE user_id = ? AND kind = 'first_workout'").bind(u.id).run(); continue; }   // held by the daily push budget (Dec 11): a later run tries again
     const ok = push ? pn > 0
       : await firstWorkoutMail(env, u.id, u.name, u.email, when, next.title);
@@ -2290,7 +2290,7 @@ async function firstWorkoutMail(env, id, name, email, when, title){
   const paras = ["Hey " + first + ",",
     "Your Mileset plan is ready, and no workout is checked off yet. That's normal. The first one is the hardest to start.",
     when + ": " + title + ". Open it for the steps and paces. Can't do it that day? Tap Move it and pick a day that works.",
-    "When it's done, tap I did it on Today. If your runs sync from Strava or Garmin, they check off on their own.",
+    "When it's done, tap Done on Today. If your runs sync from Strava or Garmin, they check off on their own.",
     "Is something getting in the way? Reply and tell me. I read every reply."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") +
