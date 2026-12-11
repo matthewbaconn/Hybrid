@@ -3034,7 +3034,7 @@ function loadAccount(j){
   clearObj(checkins); (j.checkins || []).forEach(c => checkins[c.date] = c);
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
-  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
+  reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
   ent = j.entitlement || {tier: founding ? "founding" : "free", active: !!founding, paid: !!founding, source: founding ? "founding" : null, expires_at: null, trial: false, founding_no: founding, referral_code: null, referral_free_until: null, paywall: false};
   planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
   photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
@@ -4039,7 +4039,7 @@ function waitForReview(id){
 async function refreshMe(){
   try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]), dev0 = JSON.stringify([garmin, strava, devices]);
     acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || garmin; devices = j.devices || devices; pushInfo = j.push || pushInfo;
-    const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
+    const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link; if ("ios_beta_url" in j) iosBeta = typeof j.ios_beta_url === "string" && IOS_BETA_RE.test(j.ios_beta_url) ? j.ios_beta_url : null;
     if (JSON.stringify([acts, reviews]) !== before || (scr === "set-health" && JSON.stringify(healthLink) !== hl0) || (scr === "set-watch" && JSON.stringify([garmin, strava, devices]) !== dev0)) safeRender();
     if (onb && onb.i === ONB_GEAR) onbRefresh(); } catch(e){}
 }
@@ -5883,7 +5883,8 @@ function renderToday(){
   const wi = weekOf(TODAY), w = plan.weeks[wi], g = drillGreet(greeting(p, w)), NW = plan.weeks.length;
   const rn = plan.raceDate ? daysBetween(TODAY, plan.raceDate) : -1;
   const S = (h, cls) => h ? '<section class="ds' + (cls ? ' ' + cls : '') + '">' + h + '</section>' : '';
-  const col = (hd, l, r) => '<div class="tdy">' + hd + '<div class="dcol">' + l + '</div><div class="dcol">' + (r || '') + '</div></div>';   // the title spans both columns on desktop, so both start level
+  const ib = iosBetaCard();   // the iPhone beta card, first in the left column on every Today layout (or nothing)
+  const col = (hd, l, r) => '<div class="tdy">' + hd + '<div class="dcol">' + ib + l + '</div><div class="dcol">' + (r || '') + '</div></div>';   // the title spans both columns on desktop, so both start level
   // countdown line under the greeting: opens the Plan tab
   let cd = '';
   if (w){
@@ -8670,7 +8671,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "237";
+const APP_VERSION = "238";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -8985,6 +8986,18 @@ function healthSteps(){
    somewhere"): with the v2 Shortcut on this iPhone and nothing synced yet today, one row that runs it (Sync now); after 48 hours
    without a sync, the reminder says so and still offers Sync now, plus Fix it on the Apple Health screen. Not now hides either
    for the day. Members whose daily automation already ran never see it. */
+/* iPhone beta (Dec 11, 2026, Matthew: "i also want the beta members to be able to use it as an actual app asap"): once the
+   TestFlight public link is saved on the server (app_config ios_beta_url, read by /api/me), members using the web app on an
+   iPhone or iPad see one card at the top of Today that opens TestFlight. Never inside the iPhone app itself, never on Android
+   or a computer, and "Not now" hides it on this device for good. No link saved = no card. */
+let iosBeta = null;
+const IOS_BETA_RE = /^https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]{4,16}$/;
+function iosBetaCard(){
+  if (mode !== "account" || isNativeIOS || !iosBeta || !isIOS) return '';
+  let skip = null; try { skip = localStorage.getItem("hy-iosbeta"); } catch(e){}
+  if (skip) return '';
+  return '<section class="ds iosbeta" role="region" aria-label="Mileset on iPhone"><div class="dh"><span>iPhone app</span><button class="dact" type="button" data-act="iosbetano">Not now</button></div><div class="dg"><button class="dr dico" type="button" data-act="iosbetago"><span class="di">' + ic("download") + '</span><span class="dgrow"><span>Mileset is on iPhone (beta)</span><span class="dsub">Get it in TestFlight</span></span></button></div></section>';
+}
 function appleNudge(){
   if (mode !== "account" || !healthLink || !healthLink.on) return '';
   let skip = null; try { skip = localStorage.getItem("hy-ahnudge"); } catch(e){}
@@ -10515,6 +10528,8 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
     return;
   }
+  if (act === "iosbetago"){ if (iosBeta) window.open(iosBeta, "_blank", "noopener"); return; }
+  if (act === "iosbetano"){ try { localStorage.setItem("hy-iosbeta", "1"); } catch(e){} render(); return; }
   if (act === "wskip"){ try { localStorage.setItem("hy-wskip", TODAY); } catch(e){} render(); return; }
   if (act === "wsave"){
     const lb = HU.weightIn((document.getElementById("w-lb") || {}).value, units());   // typed in the member's unit, stored in lb

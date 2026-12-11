@@ -67,6 +67,8 @@ const SUBTESTS = [
   ["domain_mail.mjs", "domain mail test failed", true, [8801, 8802, 8803, 8804], 85],
   // The Garmin-only member email (Dec 6): only Garmin members, never Matthew, every member when no audience is set.
   ["garmin_mail.mjs", "garmin member email test failed", true, [], 5],
+  // The iPhone beta invite (Dec 11): waits for the TestFlight link in app_config, sends once with it, card off in the iPhone app.
+  ["ios_beta.mjs", "iPhone beta invite test failed", true, [], 5],
   // The Garmin backfill test (Nov 23, incident fail-other), on its own local API.
   ["garmin_backfill.mjs", "garmin backfill test failed", true, [8793, 9913], 130],
   // Dec 3 security fixes: a forged Garmin push can write nothing into an account,
