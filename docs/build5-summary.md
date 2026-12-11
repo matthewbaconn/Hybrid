@@ -66,17 +66,8 @@ Branch: `gemini/ios-v5` (cut from latest `origin/gemini/ios-v4`, merged `690958b
    - **Name:** `Mileset iOS`
    - **Bundle ID:** `com.milesetapp.app`
 4. Copy the generated **Client ID** (looks like `1234567890-abcdef.apps.googleusercontent.com`) and the **iOS URL scheme** (reversed Client ID: `com.googleusercontent.apps.1234567890-abcdef`).
-5. Set the backend secret in Cloudflare Worker (`api/`):
-   ```bash
-   npx wrangler secret put GOOGLE_IOS_CLIENT_ID
-   # paste: 1234567890-abcdef.apps.googleusercontent.com
-   ```
-6. Apply D1 migration `0061`:
-   ```bash
-   cd api && npx wrangler d1 migrations apply hybrid --remote
-   ```
-7. In **Xcode** (macOS) -> target **App** -> **Build Settings -> User-Defined** (or `Release.xcconfig`/`Debug.xcconfig`):
-   - Add `GOOGLE_IOS_URL_SCHEME = com.googleusercontent.apps.1234567890-abcdef` (populates `Info.plist` `CFBundleURLTypes`).
+5. Done in review (Dec 10): the iOS client ID `369316232487-otuhmp65iscsqafrvkt8lj737qn94jve.apps.googleusercontent.com` is `GOOGLE_IOS_CLIENT_ID` in `api/wrangler.toml` [vars] (public, not a secret; no Cloudflare change), and its reversed scheme is written into `ios/App/App/Info.plist` `CFBundleURLSchemes` (no Xcode setting needed).
+6. Migration `0061` applies by itself on deploy (`api.yml`).
 
 ### B. Associated Domains & Apple Review (macOS / App Store Connect)
 1. In Xcode -> **Signing & Capabilities**: verify **Associated Domains** (`applinks:app.milesetapp.com`, `webcredentials:app.milesetapp.com`) is enabled cleanly for your Team.

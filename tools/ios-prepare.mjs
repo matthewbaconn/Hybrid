@@ -33,6 +33,21 @@ for (const f of FILES) {
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT, f));
 }
 
+// Dec 10 (build 5 review): the iPhone app ships with no Meta Pixel code at all. The pixel already stays off inside the app
+// (capacitor: check in index.html), but cutting it out of the bundle means no ad or tracking script is even in the app,
+// which keeps Apple's privacy answers simple (no tracking, no App Tracking Transparency prompt).
+{
+  const f = path.join(OUT, "index.html");
+  let html = fs.readFileSync(f, "utf8");
+  const a = html.indexOf("/* px:start"), b = html.indexOf("/* px:end */");
+  if (a < 0 || b < a) throw new Error("ios-prepare: Meta Pixel markers px:start / px:end not found in index.html");
+  const stub = 'const px = {eid(){ try { if (crypto.randomUUID) return crypto.randomUUID(); } catch(e){} return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""); }, ' +
+    'view(){ return false; }, body(){ return undefined; }, signedUp(){ return false; }};   // iOS bundle: no Meta Pixel (tools/ios-prepare.mjs)\n';
+  html = html.slice(0, a) + stub + html.slice(b + "/* px:end */".length);
+  if (/fbevents\.js|connect\.facebook\.net|2638138973279384/.test(html)) throw new Error("ios-prepare: Meta Pixel code still in the iOS bundle");
+  fs.writeFileSync(f, html);
+}
+
 for (const d of DIRS) {
   const src = path.join(ROOT, d);
   if (fs.existsSync(src)) fs.cpSync(src, path.join(OUT, d), { recursive: true });
