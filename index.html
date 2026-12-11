@@ -2476,6 +2476,8 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 <style id="lightfix">
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
+/* the Notifications sheet (Dec 11): white switch knobs and a light grey list, as on an iPhone (the generated pass would darken them) */
+html[data-theme="light"] .np-sw i::after{background:#fff}html[data-theme="light"] .np-sw i{background:#E5E5EA}html[data-theme="light"] .np-sw input:checked+i{background:var(--good)}html[data-theme="light"] .np-list{background:#F2F2F7}
 /* the glass bars in Light (Dec 8): white frosted glass, a solid red lens with white label */
 html[data-theme="light"] .tabbar,html[data-theme="light"] .askbar{background:rgba(255,255,255,.66);border:0;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.9),0 10px 30px rgba(20,20,30,.14)}
 html[data-theme="light"] .askbar:active{background:rgba(255,255,255,.66)}
