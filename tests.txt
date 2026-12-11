@@ -1,0 +1,65 @@
+ok   320 px: today's run has a big Done button
+ok   320 px: it is full width and tall (246x56 of 246)
+ok   320 px: Today doesn't scroll sideways
+ok   320 px: Done checks today's run off ([{"key":"2026-12-11-0","done":true}])
+ok   320 px: the card then shows Done, and the button is gone
+ok   390 px: today's run has a big Done button
+ok   390 px: it is full width and tall (316x56 of 316)
+ok   390 px: Today doesn't scroll sideways
+ok   390 px: Done checks today's run off ([{"key":"2026-12-11-0","done":true}])
+ok   390 px: the card then shows Done, and the button is gone
+ok   lift day: the big Done opens the lift question (data-act ldone)
+ok   the lift session has weighted exercises (Back squat, Romanian deadlift, Walking lunge, Calf raise, Plank)
+ok   Done opens 'How did the lift go?' with Did it as planned and Change
+ok   the sheet is a dialog
+ok   opening it saves nothing
+ok   Did it as planned sends PUT /api/lifts for today
+ok   the sets are the plan's: suggested weight, planned reps ([{"ex":"Back squat","weight":110,"reps":5,"sets":4,"hit":true},{"ex":"Romanian deadlift","weight":120,"reps":8,"sets":3,"hit":true},{"ex":"Walking lunge","weight":null,"reps":10,"sets":3,"hit":true},{"ex":"Plank","weight":null,"reps":45,"sets":3,"hit":true}] vs [{"ex":"Back squat","weight":110,"reps":5},{"ex":"Romanian deadlift","weight":120,"reps":8},{"ex":"Walking lunge","weight":null,"reps":10},{"ex":"Plank","weight":null,"reps":45}])
+ok   every set is marked done in full, one step up from last time
+ok   a lift with no weight known yet is left out of the log (Calf raise)
+ok   bodyweight moves save reps only
+ok   then PUT /api/done checks the session off, after the sets
+ok   Today shows the lift as Done
+ok   Change closes the sheet and opens the lift log
+ok   the log is prefilled with the planned weights and reps ([["110","5"],["120","8"],["","10"],["",""],["","45"]])
+ok   nothing is saved until Save
+ok   Save sends the edited weight and checks it off
+ok   a lift synced from the watch with no weights logged: the card asks (Synced from your watch Did you do today's Mileset lift? Strength check)
+ok   the session already counts as done from the watch
+ok   Not now hides it for today
+ok   Not now saves no lifts
+ok   still hidden after a reload
+ok   Did it as planned on the card checks it off and the card goes (2026-12-11-0)
+ok   yesterday's matched lift, not answered: the card asks about yesterday (Synced from your watch Did you do yesterday's Mileset lift? )
+ok   Did it as planned saves it under yesterday's date
+ok   plan, notifications off, never answered: the sheet asks (Want a nudge to train? At most 2 a day: your plan in the morning, and an evening)
+ok   buttons: Turn on, Not now (Turn on, Not now)
+ok   Not now saves notif_ask = today ([{"notif_ask":"2026-12-11"}])
+ok   no Today card the same day
+ok   answered 0 days ago: the sheet doesn't come back
+ok   answered 0 days ago: the Today card stays away
+ok   answered 6 days ago: the sheet doesn't come back
+ok   answered 6 days ago: the Today card stays away
+ok   answered 7 days ago: the sheet doesn't come back
+ok   answered 7 days ago: the Today card asks again
+ok   the card: Want a nudge to train?, Turn on, Not now
+ok   its Not now saves today again and hides it
+ok   iPhone app, server push ready: the Notifications sheet lists each kind with its time (Notifications Pick what Mileset sends you. At most 2 a day, never overnight. Today's plan )
+ok   five switches, the morning time is editable (07:00)
+ok   Apple hasn't been asked while the sheet is open
+ok   a switch hides its time when off and shows it again when on (false,true,false)
+ok   nothing is saved before Allow
+ok   Allow asks Apple's permission and registers ({"checks":1,"requests":1,"registers":1})
+ok   Allow saves the switches and the morning time ({"n_morning":true,"n_evening":false,"n_run":true,"n_recap":true,"morning":"06:30"})
+ok   the token goes to POST /api/push/ios with env prod
+ok   the fixed 'Time to train' reminder (101) is cancelled, the meal one (102) is kept
+ok   a toast says notifications are on
+ok   a notification tap is listened for
+ok   tapping a notification opens the screen in its url (#training)
+ok   Settings on iPhone: Training reminders with the evening and Sunday switches, the meal reminder stays (Notifications At most 2 a day: your plan in the morning, and an evening reminder only if the workout isn't done yet. Nev)
+ok   turning the evening reminder off saves n_evening: false
+ok   Not now: the sheet closes, Apple isn't asked, notif_ask is saved
+ok   Settings > Training reminders, Apple not asked yet: the switch opens the Notifications sheet instead of Apple's prompt
+ok   Allow from there: Apple asks, and Training reminders shows on
+ok   push already on: registers again at startup without asking ({"registers":1,"requests":0})
+ALL PASS
