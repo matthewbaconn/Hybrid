@@ -71,7 +71,7 @@ Branch: `gemini/ios-v5` (cut from latest `origin/gemini/ios-v4`, merged `690958b
 
 ### B. Associated Domains & Apple Review (macOS / App Store Connect)
 1. In Xcode -> **Signing & Capabilities**: verify **Associated Domains** (`applinks:app.milesetapp.com`, `webcredentials:app.milesetapp.com`) is enabled cleanly for your Team.
-2. Done in review: `.well-known/apple-app-site-association` now uses Team ID 64M99NJFKH, and the reset link matches on the `#reset=` fragment.
+2. Done in review: `.well-known/apple-app-site-association` now uses Team ID 64M99NJFKH, and the reset link matches on the `#reset=` fragment. `_headers` serves it as `application/json`. With `webcredentials:app.milesetapp.com` and the sign-in fields marked `username` / `current-password` / `new-password`, iOS offers AutoFill and "Save password?" after sign-in once this PR is live (the file is not on main yet). Check it on the TestFlight build.
 3. Run the Xcode simulator & TestFlight verification steps in [IOS-README.md](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/IOS-README.md) and review [docs/apple-review-checklist.md](file:///C:/Users/No%20Name/.gemini/antigravity/scratch/Hybrid/docs/apple-review-checklist.md).
 
 ---

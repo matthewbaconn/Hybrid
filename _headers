@@ -1,0 +1,6 @@
+# Cloudflare Pages response headers (project mileset-site). The Worker passes these through.
+# Apple reads this file to link the iPhone app to app.milesetapp.com, which turns on password AutoFill,
+# the "Save password?" prompt after sign-in, and the reset/creator deep links. Apple wants it served as JSON.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
