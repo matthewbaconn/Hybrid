@@ -1,5 +1,5 @@
 // Offline support (keeps the app shell so it opens instantly) and push notifications.
-const CACHE = "hybrid-v247";
+const CACHE = "hybrid-v250";
 const FILES = ["./", "./index.html", "./units.js", "./plan.js", "./vendor/leaflet.js", "./vendor/leaflet.css", "./manifest.webmanifest", "./splash/launch-1179x2556.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./brand/compatible-strava-white.svg", "./brand/compatible-strava-orange.svg", "./brand/garmin-tag-on-black.png", "./brand/garmin-connect-tile.png", "./brand/whoop-wordmark-white.svg", "./brand/whoop-puck-white.svg", "./brand/oura-logomark-white.png", "./brand/oura-white.svg", "./brand/wahoo-black.png", "./brand/wahoo-white-on-black.jpg", "./brand/whoop-puck-black.svg"];
 // Every file listed must exist: one missing file fails cache.addAll and the whole install.
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
@@ -32,6 +32,9 @@ self.addEventListener("push", e => {
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || "./#today", self.location.href).href;
+  // a page outside the app (Matthew's weekly email preview, Dec 11) opens on its own and leaves the app as it is: the open
+  // app can't show it, and on iOS it would only be told a link with no screen in it and do nothing
+  if (new URL(url).origin !== self.location.origin){ e.waitUntil(self.clients.openWindow(url)); return; }
   e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(list => {
     // the open app moves to the link; where the phone can't do that (iOS), the app is told the link and opens it itself
     for (const c of list){ if ("focus" in c){ const tell = () => c.postMessage({hy: "open", url}); if (c.navigate) c.navigate(url).then(w => { if (!w) tell(); }, tell); else tell(); return c.focus(); } }

@@ -8,6 +8,7 @@ import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8796, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
@@ -20,7 +21,7 @@ const dir = mkdtempSync(join(tmpdir(), "hqs-"));
 const sql = q => {
   for (let i = 0; ; i++){
     try {
-      return JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}))[0].results;
+      return JSON.parse(d1exec(dir, q))[0].results;
     } catch(e){
       const why = String(e.stderr || e.stdout || e.message || "").slice(-600);
       if (i >= 4) throw new Error("wrangler d1 execute failed after 5 tries: " + why);

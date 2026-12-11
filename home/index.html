@@ -184,7 +184,9 @@ section{border-top:1px solid var(--line)}
 @media (min-width:1001px) and (prefers-reduced-motion:reduce){.feat .screen{transition:none;transform:none}}
 
 .new{padding:clamp(64px,10vh,120px) var(--g)}
-.new h2{max-width:11em;margin-bottom:clamp(32px,5vh,56px)}
+.new h2{max-width:11em;margin-bottom:clamp(20px,3vh,32px)}
+.new-dt{display:inline-flex;align-items:center;padding:6px 14px;border-radius:999px;background:var(--soft);color:var(--tint);font:600 14px/1 var(--sans);margin:0 0 18px}
+.new-dt.prev{background:none;color:var(--muted);padding:0;margin:clamp(32px,5vh,48px) 0 16px}
 .cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .cards li{background:var(--raise);border-radius:14px;box-shadow:var(--ring);overflow:hidden;display:flex;flex-direction:column}
 .cards img{width:100%;height:auto;aspect-ratio:5/4;background:var(--panel)}
@@ -424,11 +426,19 @@ footer a:hover{color:var(--ink)}
 
 <section class="new" id="new" aria-labelledby="new-h">
  <h2 id="new-h">New in Mileset.</h2>
+ <p class="new-dt"><span class="dot" style="--c:var(--red)"></span>Dec 11, 2026</p>
  <ul class="cards">
-  <li><img src="new-units.webp" alt="Settings, Units: Imperial (mi, lb, °F) or Metric (km, kg, °C)" width="800" height="640" loading="lazy" decoding="async"><div><h3>Miles or kilometers</h3><p>Pick Imperial or Metric in Settings. Every distance, pace, weight and temperature switches at once, your watch workouts and your coach too.</p></div></li>
-  <li><img src="new-calendar.webp" alt="Settings, Notifications, Your calendar: a Sync to calendar button for Apple Calendar, Google Calendar or Outlook" width="800" height="640" loading="lazy" decoding="async"><div><h3>Your plan in your calendar</h3><p>Tap Sync to calendar and your workouts show in Apple Calendar, Google Calendar or Outlook, and update on their own when your plan changes.</p></div></li>
-  <li><img src="new-apple.webp" alt="Settings, Devices and apps with Apple Health connected" width="800" height="640" loading="lazy" decoding="async"><div><h3>Apple Health, your way</h3><p>The iPhone app connects Apple Health natively for workouts, sleep, heart rate, HRV and steps. On the website, an iPhone Shortcut sends sleep, RHR, HRV, weight and steps when your alarm stops.</p></div></li>
-  <li><img src="new-theme.webp" alt="The Today screen in the light look next to the dark look" width="800" height="640" loading="lazy" decoding="async"><div><h3>Light, dark or system</h3><p>Pick Dark or Light in Settings, or let Mileset follow your phone.</p></div></li>
+  <li><img src="new-peak.webp" alt="Weekly miles peak chart" width="800" height="640" loading="lazy"><div><h3>Plans that build up to your peak</h3><p>Running plans now climb from what you run today to your peak, with lighter weeks and a preview first.</p></div></li>
+  <li><img src="new-food.webp" alt="Food tab" width="800" height="640" loading="lazy"><div><h3>Snap a meal photo for macros</h3><p>Snap a meal photo for macros, scan a barcode, or open the Food tab to track calories with your training.</p></div></li>
+  <li><img src="new-swipe.webp" alt="Pull-down Coach card" width="800" height="640" loading="lazy"><div><h3>Smoother swipe-down screens</h3><p>Pull-down sheets follow your finger smoothly to close, and swiping back responds on the first frame.</p></div></li>
+  <li><img src="new-email.webp" alt="Friday training email" width="800" height="640" loading="lazy"><div><h3>A personal Friday training email</h3><p>Every Friday you get a short email with your week at a glance and the biggest new features to try.</p></div></li>
+ </ul>
+ <p class="new-dt prev">Earlier</p>
+ <ul class="cards">
+  <li><img src="new-units.webp" alt="Imperial or Metric units" width="800" height="640" loading="lazy"><div><h3>Miles or kilometers</h3><p>Pick Imperial or Metric in Settings. Every distance, pace, weight and temperature switches at once, your watch workouts and your coach too.</p></div></li>
+  <li><img src="new-calendar.webp" alt="Calendar sync" width="800" height="640" loading="lazy"><div><h3>Your plan in your calendar</h3><p>Tap Sync to calendar and your workouts show in Apple Calendar, Google Calendar or Outlook, and update on their own when your plan changes.</p></div></li>
+  <li><img src="new-apple.webp" alt="Apple Health settings" width="800" height="640" loading="lazy"><div><h3>Apple Health, your way</h3><p>The iPhone app connects Apple Health natively for workouts, sleep, heart rate, HRV and steps. On the website, an iPhone Shortcut sends sleep, RHR, HRV, weight and steps when your alarm stops.</p></div></li>
+  <li><img src="new-theme.webp" alt="Light and Dark Today screen" width="800" height="640" loading="lazy"><div><h3>Light, dark or system</h3><p>Pick Dark or Light in Settings, or let Mileset follow your phone.</p></div></li>
  </ul>
 </section>
 

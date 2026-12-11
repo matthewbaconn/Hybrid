@@ -9,6 +9,7 @@ import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8793, MOCK = 9913, API = "http://127.0.0.1:" + PORT;
 const state = {perms: [], backfill: {}};
@@ -35,7 +36,7 @@ const dir = mkdtempSync(join(tmpdir(), "bf-"));
 const sql = q => {
   let last;
   for (let i = 0; i < 5; i++){
-    try { return JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}))[0].results; }
+    try { return JSON.parse(d1exec(dir, q))[0].results; }
     catch(e){ last = e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000); }
   }
   throw new Error((last && last.message || "wrangler d1 execute failed") + " :: " + String(last && last.stderr || "").trim().slice(-400));

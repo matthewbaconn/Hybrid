@@ -18,6 +18,7 @@ import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8798, MOCK = 9919, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
@@ -45,7 +46,7 @@ const dir = mkdtempSync(join(tmpdir(), "gwc-"));
 const sql = q => {
   let last;
   for (let i = 0; i < 5; i++){
-    try { return JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}))[0].results; }
+    try { return JSON.parse(d1exec(dir, q))[0].results; }
     catch(e){ last = e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000); }
   }
   throw last;

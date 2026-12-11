@@ -15,6 +15,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import crypto from "node:crypto";
 import http from "node:http";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8803, API = "http://127.0.0.1:" + PORT, SHOTS = process.env.SHOTS || "";
 if (SHOTS) mkdirSync(SHOTS, {recursive: true});
@@ -27,7 +28,7 @@ const pubOf = k => k.publicKey.export({format: "der", type: "spki"}).subarray(-3
 const PUB = pubOf(kp);
 const sha = x => crypto.createHash("sha256").update(x).digest(), shx = x => sha(x).toString("hex");
 const dir = mkdtempSync(join(tmpdir(), "hqok-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "VESPER_ADMIN_PUB:" + PUB], {stdio: process.env.HQOK_DEBUG ? "inherit" : "ignore", detached: true});

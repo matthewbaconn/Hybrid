@@ -2111,6 +2111,12 @@ html.vt-hero .tdy .hero:not(.hero2){view-transition-name:hero}
 ::view-transition-old(hero){animation:none;opacity:1}::view-transition-new(hero){animation:vt-fade-in .32s ease-out both}
 .sheet{animation:ui-up .28s cubic-bezier(.2,.9,.25,1)}
 .back{animation:ask-fade .22s ease both}
+/* Dec 11 (Matthew: "when you hit a button or you swipe out of something ... there should be smooth transition. It should not be
+   instant"): a sheet you close slides back down with an ease that speeds up as it leaves (like iOS), and the backdrop fades with it.
+   It can't be tapped while it leaves, and opening another sheet clears it at once. */
+.back.out:not(.askback){animation:sh-fade .24s ease both;pointer-events:none}
+.back.out:not(.askback) .sheet{animation:sh-down .26s cubic-bezier(.4,0,.9,.55) both}
+@keyframes sh-fade{from{opacity:1}to{opacity:0}} @keyframes sh-down{from{transform:none}to{transform:translateY(100%)}}
 .sheet,.ask-log,.apls{overscroll-behavior:contain}
 *{-webkit-tap-highlight-color:transparent}
 html{scroll-padding:84px 0 200px}
@@ -2540,6 +2546,60 @@ body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{op
 .setup .btn,.card .btn,.sheet .btn,.auth-sec{border-radius:12px;min-height:48px}
 .view > .hello > .wxs,.view > .hello > .racecd{width:100%;margin-inline:0;border-radius:14px;border:1px solid var(--line)}
 .rc-acts{display:grid;gap:10px}
+/* Change workout sheet (Dec 11, Matthew: "This needs to look better"). In Light its boxes were white on the white sheet, so
+   Type, Name, Distance, Time and Steps read as loose text. Now: filled rounded boxes with clear labels, a pill switch whose
+   chosen side is white, a search box with its icon, each option led by its type's icon in Mileset red, and the main button
+   held at the bottom of the sheet. tests/change_workout_sheet.mjs checks it in Light and Dark. */
+.sheet.chg{gap:14px;--cw-field:var(--d-surf2,#242427);--cw-red:var(--d-tint,#E8545A);--cw-tile:color-mix(in srgb,var(--d-red,#BE383E) 16%,transparent)}
+html[data-theme="light"] .sheet.chg{--cw-field:#F2F1F3;--cw-red:#BE383E;--cw-tile:#FBE9EA}
+.sheet.chg > h2{margin:2px 0 0}
+.sheet.chg > .sub{margin:-8px 0 0}
+.sheet.chg .chgtabs{border-radius:999px;padding:4px;gap:4px;background:var(--cw-field)}
+.sheet.chg .chgtabs button{border-radius:999px;min-height:40px;font-size:14.5px;font-weight:600;color:var(--muted);transition:background-color .18s ease,color .18s ease}
+.sheet.chg .chgtabs button[aria-pressed="true"]{background:#fff;color:#141416;box-shadow:0 1px 2px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06)}
+.sheet.chg label.f{display:grid;gap:7px;font-size:14px;font-weight:600;color:var(--ink);margin:0}
+.sheet.chg :is(label.f input,label.f select,label.f textarea,.cw-search input){background:var(--cw-field);border:1.5px solid transparent;border-radius:14px;color:var(--ink);font-weight:400;box-shadow:none}
+.sheet.chg :is(label.f input,label.f select){min-height:50px;padding:0 15px}
+.sheet.chg label.f textarea{min-height:112px;padding:13px 15px;line-height:1.4;resize:none}
+.sheet.chg :is(label.f input,label.f select,label.f textarea,.cw-search input):focus{outline:none;border-color:var(--cw-red);box-shadow:0 0 0 3px color-mix(in srgb,var(--cw-red) 22%,transparent)}
+.sheet.chg :is(input,textarea)::placeholder{color:var(--muted);opacity:.85;font-weight:400}
+.sheet.chg .two{gap:12px}
+.cw-search{position:relative;display:block}
+.cw-search .ic{position:absolute;left:15px;top:50%;width:18px;height:18px;margin-top:-9px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.sheet.chg .cw-search input{min-height:48px;padding:0 15px 0 42px;-webkit-appearance:none;appearance:none}
+.sheet.chg .chgl{margin:4px 0 8px}
+.sheet.chg .mvl{gap:8px}
+.sheet.chg .mvo{border:0;border-radius:16px;background:var(--cw-field);padding:12px 12px 12px 12px;gap:12px;min-height:64px;align-items:center}
+.sheet.chg .mvo > i.cw-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--cw-tile);color:var(--cw-red);font-size:0;align-self:flex-start}
+.sheet.chg .mvo > i.cw-ic .ic{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sheet.chg .mvo .ty{color:var(--cw-red);font-size:12.5px;font-weight:600;margin-bottom:1px}
+.sheet.chg .mvo b{font-size:15.5px;line-height:1.25}
+.sheet.chg .mvo span:not(.ty){margin-top:2px;line-height:1.35}
+.sheet.chg .mvo small{line-height:1.35}
+.sheet.chg .mvo:active{transform:scale(.985)}
+@media (prefers-reduced-motion:reduce){.sheet.chg .mvo:active{transform:none}.sheet.chg .chgtabs button{transition:none}}
+.sheet.chg .cw-foot{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));z-index:2;display:grid;gap:8px;margin:2px -20px calc(-20px - env(safe-area-inset-bottom,0px));padding:12px 20px calc(14px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.sheet.chg .cw-foot .btn{min-height:50px;border-radius:14px;margin:0}
+.sheet.chg .cw-foot .btn:not(.primary){background:var(--cw-field);color:var(--ink);border:0}
+/* Every slide-up sheet matches the Change workout look (Dec 11, Matthew: "make sure everything in slide ups like that are
+   rounded and not squared off, so they match"). Boxes in New workout, Find your race, Add food, Edit workout and Coach were
+   square-cornered outlines (or, in Light, white on the white sheet). Now every typing box, picker and row is filled and
+   rounded like Change workout, with the same red ring when you type in it. The purchase screen keeps its own look.
+   tests/sheets_rounded.mjs opens each sheet in Light and Dark and fails on a square-cornered or invisible box. */
+.sheet{--sk-field:var(--d-surf2,#242427);--sk-red:var(--d-tint,#E8545A)}
+html[data-theme="light"] .sheet{--sk-field:#F2F1F3;--sk-red:#BE383E}
+.sheet:not(.paywall) :is(input:is([type="text"],[type="search"],[type="number"],[type="email"],[type="tel"],[type="url"],[type="date"],[type="time"],:not([type])),select,textarea):not(.apl-name):not(.ask-f *):not(.apl-row *){background:var(--sk-field);border:1.5px solid transparent;border-radius:14px;box-shadow:none;color:var(--ink)}
+.sheet:not(.paywall) :is(input:is([type="text"],[type="search"],[type="number"],[type="email"],[type="tel"],[type="url"],[type="date"],[type="time"],:not([type])),select,textarea):not(.apl-name):not(.ask-f *):not(.apl-row *):focus{outline:none;border-color:var(--sk-red);box-shadow:0 0 0 3px color-mix(in srgb,var(--sk-red) 22%,transparent)}
+.sheet:not(.paywall) :is(input,textarea)::placeholder{color:var(--muted);opacity:.85}
+.sheet .apl-row,.sheet .ask-f{background:var(--sk-field);border:1.5px solid transparent;border-radius:14px;box-shadow:none}
+.sheet .ask-f{border-radius:24px}
+.sheet :is(.apl-row,.ask-f):focus-within{border-color:var(--sk-red);box-shadow:0 0 0 3px color-mix(in srgb,var(--sk-red) 22%,transparent)}
+.sheet .apl-row select{background:transparent;border:0;box-shadow:none}
+.sheet :is(.apl-feel button,.rpe button){border-radius:10px}
+.sheet .apl-scale button,.sheet .apl-scale button:is(:first-child,:last-child){border-radius:10px}
+html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk-field)}
+.sheet .mvd{border-radius:12px}
+.sheet.inst .logo{border-radius:12px}
 </style>
 </head>
 <body>
@@ -3821,7 +3881,7 @@ function recapOpen(id, tries){
   aplMark([a.id]);   // the after-workout sheet doesn't slide up over the recap for this workout
   recapId = a.id;
   if (!reviewFor(a) && coachOn && mode === "account" && recapWait !== a.id){ recapWait = a.id; waitForReview(a.id); }
-  if ($(".back")) closeMenu();
+  if ($(".back:not(.out)")) closeMenu();
   if (scr === "recap"){ render(); window.scrollTo(0, 0); return; }
   go("recap");
 }
@@ -3833,7 +3893,7 @@ function aplSeen(){ try { return JSON.parse(localStorage.getItem(APL_KEY) || "nu
 function aplMark(ids){ try { const old = aplSeen() || []; localStorage.setItem(APL_KEY, JSON.stringify([...new Set(ids.concat(old))].slice(0, 60))); } catch(e){} }
 let apl = null;   // {id, fresh, err, busy, f: {fields being edited}, addShoe: {name, mi} | null} while the editor is open
 function actPop(){
-  if (mode !== "account" || !plan || setup || authv || needsConsent() || $(".back") || scr === "recap") return;
+  if (mode !== "account" || !plan || setup || authv || needsConsent() || $(".back:not(.out)") || scr === "recap") return;
   const fresh = acts.filter(a => a.source !== "manual" && a.source !== "sample" && a.date && daysBetween(a.date, TODAY) <= 1);
   const seen = aplSeen();
   if (!seen){ aplMark(acts.filter(a => !fresh.includes(a)).map(a => a.id)); }   // first time: older workouts never pop up
@@ -3856,7 +3916,7 @@ function aplKeep(){   // copy what's typed into the open sheet before it's redra
   if (apl.addShoe){ const n = v("apl-sn"), m = v("apl-sm"); if (n != null) apl.addShoe.name = n; if (m != null) apl.addShoe.mi = m; }
 }
 function aplDraw(a){
-  let b = $(".back.apl"); if (!b){ b = document.createElement("div"); b.className = "back apl"; b.dataset.close = "1"; document.body.appendChild(b); }
+  let b = $(".back.apl:not(.out)"); if (!b){ b = document.createElement("div"); b.className = "back apl"; b.dataset.close = "1"; document.body.appendChild(b); }
   const pts = ptsOf(a), can = canRename(a), f = apl.f, st = b.querySelector(".apls") ? b.querySelector(".apls").scrollTop : 0;
   const shoes = gear.filter(g => !g.retired || g.id === f.gear_id);
   const oldMap = b.querySelector(".apl-map[data-map]"), keep = oldMap && oldMap._map && oldMap.dataset.map === a.id ? oldMap : null;   // redraws (tags, effort) keep the live map
@@ -4056,7 +4116,7 @@ function sampleActs(){
    (at most every 45 s), and every 10 min while it's open. A sync never redraws over something
    you're typing: it waits until you leave the field. */
 let syncing = false, pendingRender = false;
-function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || !!$(".back"); }
+function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || !!$(".back:not(.out)"); }
 function safeRender(){ if (typing()){ pendingRender = true; return; } pendingRender = false; captureFood(); render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !typing()) safeRender(); }, 150));
 function waitForReview(id){
@@ -4207,7 +4267,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
   const clear = () => { if (under) under.remove(); if (edge) edge.remove(); under = edge = null;
     appEl.classList.remove("swiping", "swipe-settle"); appEl.style.transform = ""; appEl.style.removeProperty("--swd"); };
   addEventListener("touchstart", e => {
-    x0 = null; if (busy) return; drop(); if (e.touches.length !== 1 || $(".back")) return;
+    x0 = null; if (busy) return; drop(); if (e.touches.length !== 1 || $(".back:not(.out)")) return;
     const t = e.touches[0]; if (t.clientX > EDGE) return;
     btn = backBtn(); if (!btn) return;
     x0 = lastX = t.clientX; y0 = t.clientY; dx = 0; v = 0; on = false; t0 = lastT = performance.now();
@@ -4247,7 +4307,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 (function(){
   const ptr = document.getElementById("ptr"), appEl = document.getElementById("app"), MAX = 120, GO = 72;
   let y0 = null, d = 0, busy = false;
-  const blocked = () => !plan || setup || authv || loading || $(".back:not(#ptr)") || $(".sheet") || window.scrollY > 0;
+  const blocked = () => !plan || setup || authv || loading || $(".back:not(#ptr):not(.out)") || $(".sheet") || window.scrollY > 0;
   const inner = t => { for (let n = t; n && n !== document.body; n = n.parentElement){ if (n.nodeType !== 1) continue; if (n.matches(".leaflet-container,.amap,input,textarea,select,[contenteditable]")) return true; if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1) return true; } return false; };
   const show = (dist, spin) => { const p = Math.min(1, dist / GO); ptr.style.opacity = p; ptr.style.transform = "translateY(" + (Math.min(dist, MAX) * .6 - 50 + 50 * p) + "px) rotate(" + dist * 3 + "deg)"; appEl.style.transform = dist ? "translateY(" + Math.min(dist, MAX) * .4 + "px)" : ""; if (spin) ptr.classList.add("go"); };
   const reset = () => { ptr.classList.add("ptr-back"); appEl.classList.add("settle"); ptr.style.opacity = 0; ptr.style.transform = "translateY(-50px)"; appEl.style.transform = ""; ptr.classList.remove("go");
@@ -5453,6 +5513,8 @@ const IC = {
   vol:'<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 5.6a9 9 0 0 1 0 12.8"/>',
   mute:'<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
   belloff:'<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M17 17H4a1 1 0 0 1-.74-1.67C4.59 13.96 6 12.5 6 8a6 6 0 0 1 .26-1.74"/><path d="M8.67 3.17A6 6 0 0 1 18 8c0 2.4.4 3.9.97 5"/><path d="m2 2 20 20"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
+  walk:'<circle cx="13" cy="4" r="1.6"/><path d="m9 21 2.5-6.5L14 17v4"/><path d="m11.5 14.5 1-5.5L9 10.5 7.5 13"/><path d="m12.5 9 2 3 3 1"/>',
   timer:'<path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/>',
   bell:'<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>',
   download:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
@@ -6054,7 +6116,9 @@ function openChange(key){
   document.body.appendChild(b); chgRender();
 }
 const sessLine = x => x.type === "lift" ? x.steps.length + " exercises" : x.mi ? uD(x.mi) + (x.min ? " · " + x.min + " min" : "") : x.min ? x.min + " min" : "";
-const chgItem = (x, i, src, sub) => '<button type="button" class="mvo t-' + x.type + '" data-act="chgpick" data-src="' + src + '" data-i="' + i + '"><div><span class="ty">' + esc(TYPE[x.type] || x.type) + '</span><b>' + escU(x.title) + '</b><span>' + escU(x.steps.map(z => z[0]).slice(0, 3).join(" · ")) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
+const CHG_IC = {easy: "run", long: "run", workout: "run", race: "flag", lift: "dumbbell", bike: "bike", swim: "wave", walk: "walk", cardio: "timer", hyrox: "bolt", rest: "moon"};
+const chgIc = t => '<i class="cw-ic">' + ic(CHG_IC[t] || "run") + '</i>';
+const chgItem = (x, i, src, sub) => '<button type="button" class="mvo t-' + x.type + '" data-act="chgpick" data-src="' + src + '" data-i="' + i + '">' + chgIc(x.type) + '<div><span class="ty">' + esc(TYPE[x.type] || x.type) + '</span><b>' + escU(x.title) + '</b><span>' + escU(x.steps.map(z => z[0]).slice(0, 3).join(" · ")) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>';
 function chgList(){
   const s = chgSess(); if (!s) return '';
   if (chg.q.trim()) return '<p class="chgl">Results</p><div class="mvl">' + chgResults() + '</div>';
@@ -6074,24 +6138,24 @@ function chgRender(){
   let body = '';
   if (chg.tab === "similar" || chg.tab === "search"){
     // similar options first; the search box on top searches everything (Matthew, Nov 14)
-    body = '<input id="chg-q" maxlength="80" type="search" enterkeyhint="search" placeholder="Search: tempo, hills, upper body, bike, ' + (uM() ? '10 km' : '6 mi') + '…" value="' + esc(chg.q) + '" aria-label="Search workouts"><div id="chg-res">' + chgList() + '</div>';
+    body = '<label class="cw-search">' + ic("search") + '<input id="chg-q" maxlength="80" type="search" enterkeyhint="search" placeholder="Search tempo, hills, bike…" value="' + esc(chg.q) + '" aria-label="Search workouts"></label><div id="chg-res">' + chgList() + '</div>';
   } else if (chg.tab === "ex"){
-    if (chg.ex == null) body = '<p class="sub">Tap an exercise to swap it for one that works the same muscles. Sets and reps stay the same.</p><div class="mvl">' + s.steps.map((st, i) => '<button type="button" class="mvo t-lift" data-act="chgexsel" data-i="' + i + '"><div><b>' + esc(exName(st[0])) + '</b><span>' + esc(exScheme(st[0])) + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>';
+    if (chg.ex == null) body = '<p class="sub">Tap an exercise to swap it for one that works the same muscles. Sets and reps stay the same.</p><div class="mvl">' + s.steps.map((st, i) => '<button type="button" class="mvo t-lift" data-act="chgexsel" data-i="' + i + '">' + chgIc("lift") + '<div><b>' + esc(exName(st[0])) + '</b><span>' + esc(exScheme(st[0])) + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>';
     else { const nm = exName(s.steps[chg.ex][0]), al = HP.exAlts(nm);
-      body = '<p class="sub">Swap <b style="color:var(--ink)">' + esc(nm) + '</b>' + (al.group ? ' (' + esc(al.group.toLowerCase()) + ')' : '') + ' for:</p><div class="mvl">' + al.list.map(n => '<button type="button" class="mvo t-lift" data-act="chgex" data-name="' + esc(n) + '"><div><b>' + esc(n) + '</b><span>' + esc(exScheme(s.steps[chg.ex][0])) + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>' +
+      body = '<p class="sub">Swap <b style="color:var(--ink)">' + esc(nm) + '</b>' + (al.group ? ' (' + esc(al.group.toLowerCase()) + ')' : '') + ' for:</p><div class="mvl">' + al.list.map(n => '<button type="button" class="mvo t-lift" data-act="chgex" data-name="' + esc(n) + '">' + chgIc("lift") + '<div><b>' + esc(n) + '</b><span>' + esc(exScheme(s.steps[chg.ex][0])) + '</span></div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>').join("") + '</div>' +
         '<label class="f">Or type your own exercise<input id="chg-exname" maxlength="60" placeholder="e.g. Hack squat"></label><button class="btn" type="button" data-act="chgex">Use this exercise</button><button class="linkbtn" type="button" data-act="chgexsel" data-i="">‹ All exercises</button>'; }
   } else {
     const o = chg.own;
     body = '<label class="f">Type<select id="co-type">' + CHG_TYPES.map(([v, l]) => '<option value="' + v + '"' + (o.type === v ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
       '<label class="f">Name<input id="co-title" maxlength="80" value="' + esc(o.title) + '" placeholder="e.g. Track 400s with the club"></label>' +
       '<div class="two"><label class="f">Distance (' + uDU() + ')<input id="co-mi" inputmode="decimal" value="' + esc(String(o.mi || "")) + '" placeholder="optional"></label><label class="f">Time (min)<input id="co-min" inputmode="numeric" value="' + esc(String(o.min || "")) + '" placeholder="optional"></label></div>' +
-      '<label class="f">Steps, one per line' + (lift ? ' (e.g. Back squat 4 × 5)' : '') + '<textarea id="co-steps" maxlength="1600">' + esc(o.steps) + '</textarea></label>' +
-      '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button><p class="fine" style="margin:0">Write strength as "Exercise sets × reps" to log it for progress.</p>';
+      '<label class="f">Steps<textarea id="co-steps" maxlength="1600" placeholder="One per line. For strength, write Back squat 4 × 5 to track your progress.">' + esc(o.steps) + '</textarea></label>';
   }
   el.innerHTML = '<h2 id="chg-h">Change workout</h2><p class="sub">' + DAYF[dow(chg.key.slice(0, 10))] + ', ' + fmtD(chg.key.slice(0, 10)) + ': <b style="color:var(--ink)">' + escU(s.title) + '</b>' + (s.was ? ' (planned: ' + escU(s.was) + ')' : '') + '</p>' +
     '<div class="chgtabs" role="group" aria-label="How to change it">' + tabs.map(([k, l]) => '<button type="button" data-act="chgtab" data-k="' + k + '" aria-pressed="' + (chg.tab === k) + '">' + l + '</button>').join("") + '</div>' +
     (chg.err ? '<p class="err" role="alert">' + esc(chg.err) + '</p>' : '') + body +
-    (s.custom ? '<button class="btn block" type="button" data-act="chgreset">Back to the planned workout</button>' : '') + '<button class="btn block" type="button" data-act="close">Cancel</button>';
+    '<div class="cw-foot">' + (chg.tab === "own" ? '<button class="btn primary block" type="button" data-act="chgown">Use my workout</button>' : '') +
+    (s.custom ? '<button class="btn block" type="button" data-act="chgreset">Back to the planned workout</button>' : '') + '<button class="btn block" type="button" data-act="close">Cancel</button></div>';
   if ((chg.tab === "similar" || chg.tab === "search") && chg.q){ const q = $("#chg-q"); if (q) q.focus(); }
 }
 function setCustom(sess, msg){
@@ -8011,7 +8075,7 @@ function plResume(r){
   plSay("Back on. " + plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
 function plRestore(){
-  const r = plStored(); if (!r || PL || !plan || mode === "sample" || $(".back")) return;
+  const r = plStored(); if (!r || PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
   const old = Date.now() - r.at > 6 * 3600e3, min = Math.max(1, Math.round((r.at - r.start) / 60000));
   const b = document.createElement("div"); b.className = "back"; b.id = "plres";
   b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your run is saved"><h2 class="sec-t" style="margin:0">Your run is saved</h2>' +
@@ -8733,7 +8797,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "247";
+const APP_VERSION = "250";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9221,7 +9285,7 @@ const NEWS = [
   ["heart", "Optional: cycle-aware training", "Adjusts hard days to your cycle and how you feel. Stays on your phone. Look for the invite on Today.", null, "f"]
 ];
 function whatsNew(force){
-  if (!plan || mode === "sample" || setup || $(".back") || onb) return;
+  if (!plan || mode === "sample" || setup || $(".back:not(.out)") || onb) return;
   let seen = "", off = ""; try { seen = localStorage.getItem("hy-new") || ""; off = localStorage.getItem("hy-nonew") || ""; } catch(e){}
   if (!force && (seen === NEW_ID || off)) return;   // hy-nonew: automated tests
   // First look on this device (a new member): nothing to catch up on. Before Nov 20 they got every entry since Nov 14,
@@ -9291,7 +9355,7 @@ function addToCal(){
 }
 const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 function askNotif(first){
-  if (isNativeIOS || mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
+  if (isNativeIOS || mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back:not(.out)") || onb) return;
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
   if (ios && !(first && isIOS && !standalone())) return;
   const denied = !ios && Notification.permission === "denied"; let last = 0; try { last = +localStorage.getItem("hy-nask") || 0; } catch(e){}
@@ -9620,12 +9684,20 @@ function syncSheetLock(){
     window.scrollTo(0, y);
   }
 }
-if (typeof MutationObserver === "function") new MutationObserver(syncSheetLock).observe(document.body, {childList: true});
+/* a new sheet takes the place of one still sliding away at once, before anything looks inside the page for the new sheet
+   (an opener appends its backdrop, then fills it by class: a leaving sheet of the same kind must not be found first) */
+const clearLeaving = () => document.querySelectorAll("body > .back.out:not(.askback)").forEach(x => x.remove());
+{ const ap = document.body.appendChild.bind(document.body);
+  document.body.appendChild = n => { if (n && n.classList && n.classList.contains("back") && !n.classList.contains("out")) clearLeaving(); return ap(n); }; }
+if (typeof MutationObserver === "function") new MutationObserver(recs => {
+  if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
+  syncSheetLock(); }).observe(document.body, {childList: true});
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   const bar = $("#askbar"), from = b && !b.dataset.gone && b.classList.contains("askback") && bar && !bar.hidden ? bar.getBoundingClientRect() : null, m = from ? askMorph(b, from, true) : null;
   document.body.classList.remove("asking");
   if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); m.finished.then(() => { b.remove(); syncSheetLock(); }, () => { b.remove(); syncSheetLock(); }); }   // back into the coach bar
   else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); syncSheetLock(); setTimeout(() => { b.remove(); syncSheetLock(); }, 170); }   // the coach sheet slides down instead of vanishing
+  else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 260); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
@@ -9683,7 +9755,7 @@ window.addEventListener("popstate", e => {
   try { if (location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab); } catch(err){}   // stay on this tab
   if (performance.now() - swipeBackAt < 800){ if (scr || actSel) histPush(); return; }   // the swipe that just went back was this same gesture: one Back, not two
   sysBackAt = performance.now();
-  if ($(".back")){ closeMenu(); if (scr || actSel) histPush(); return; }
+  if ($(".back:not(.out)")){ closeMenu(); if (scr || actSel) histPush(); return; }
   const b = document.querySelector('.scrbar [data-act="back"], [data-act="actback"]');
   if (b){ const stay = b.dataset.act === "back" && !!upOf(scr); b.click(); if (stay) histPush(); return; }   // still a screen under this one: guard again
   try { history.back(); } catch(err){}                                   // nothing open: the phone's Back leaves, in one press
@@ -10602,7 +10674,7 @@ document.addEventListener("click", ev => {
     return;
   }
   if (/^cyc/.test(act) && cycAct(act, a)) return;
-  if (act === "d1start"){ if ($(".back")) closeMenu(); const x = dayOne(); if (x && x.key === a.dataset.key && x.s.type !== "lift" && gtCan(x.s)) gtOpen(x.s, x.key); else if (x && x.key === a.dataset.key && x.play) playerOpen(x.s, x.key); else go("session"); return; }
+  if (act === "d1start"){ if ($(".back:not(.out)")) closeMenu(); const x = dayOne(); if (x && x.key === a.dataset.key && x.s.type !== "lift" && gtCan(x.s)) gtOpen(x.s, x.key); else if (x && x.key === a.dataset.key && x.play) playerOpen(x.s, x.key); else go("session"); return; }
   if (act === "play"){ const [d, i] = [a.dataset.key.slice(0, 10), +a.dataset.key.slice(11)], day = dayOf(d), sx = day && day.sessions[i]; if (sx) playerOpen(sx, a.dataset.key); return; }
   if (act === "gtstart"){ const day = dayOf(a.dataset.key.slice(0, 10)), sx = day && day.sessions[+a.dataset.key.slice(11)]; if (sx) gtOpen(sx, a.dataset.key); return; }
   if (act === "runby"){
@@ -10925,7 +10997,7 @@ function notifLink(h){
   if (ckin) ckinDay = TODAY;   // day one hides the check-in on Today; arriving from "Tap to check in" brings it back for the day
   try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
   if (!plan || setup || authv || loading || needsConsent()) return true;
-  if ($(".back")) closeMenu();
+  if ($(".back:not(.out)")) closeMenu();
   if (g){ if (scr !== g[1]) go(g[1]); return true; }
   if (tab !== "today" || scr) setTab_("today", true); else render();
   requestAnimationFrame(() => { const c = $(".card.ci") || $("#d-ready"); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); });

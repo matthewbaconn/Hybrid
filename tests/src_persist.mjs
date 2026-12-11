@@ -10,6 +10,7 @@
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {spawn, execFileSync} from "node:child_process"; import {mkdtempSync, rmSync} from "node:fs"; import {tmpdir} from "node:os";
+import {d1exec} from "./d1_local.mjs";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -24,7 +25,7 @@ const useApi = !process.env.NO_API;
 let dir, dev, sql, API, inviter = "abcdef12";
 if (useApi){
   const PORT = 8795; API = "http://127.0.0.1:" + PORT; dir = mkdtempSync(join(tmpdir(), "srcp-"));
-  sql = q => { const o = execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]});
+  sql = q => { const o = d1exec(dir, q);
     return JSON.parse(o.slice(o.indexOf("[")))[0].results; };   // skip any banner line wrangler prints before the JSON
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
   dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
