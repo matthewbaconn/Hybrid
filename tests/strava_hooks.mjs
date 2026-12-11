@@ -15,6 +15,7 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {freshDb} from "./d1_template.mjs";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8863, MOCK = 9963, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
@@ -45,7 +46,7 @@ const mock = http.createServer((req, res) => {
 }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "sth-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 freshDb(dir);
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--test-scheduled", "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "SYNC_WATCH_HOUR:0", "--var", "STRAVA_CLIENT_ID:1", "--var", "STRAVA_CLIENT_SECRET:s"], {stdio: "ignore", detached: true});

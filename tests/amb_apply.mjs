@@ -3,10 +3,11 @@
 import fs from "node:fs"; import path from "node:path";
 import {spawn, execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
+import {d1exec} from "./d1_local.mjs";
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PORT = 8796, BASE = "http://127.0.0.1:" + PORT, dir = fs.mkdtempSync(path.join(tmpdir(), "amb-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {stdio: "ignore", detached: true});
 const H = {"Content-Type": "application/json", Origin: "https://milesetapp.com"};
