@@ -2509,11 +2509,9 @@ body .tabbar button[aria-current="page"],body .tabbar button[aria-current="page"
 body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{opacity:0;transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){body.asking .tabbar,body.asking .askbar{transform:none}}
 /* ===== Build 5 screen alignment & native polish ===== */
-.wrap{padding-left:16px;padding-right:16px}
-/* Dec 11: Today already keeps its own 16px edges (header padding, section margins), so the page edge above doubled them to 32px:
-   the cards got 32px narrower, the pace stat wrapped to a second row and the readiness card grew past 300px (nightly check, rolled back as #536). */
-#app.wrap:has(> .view > .tdy){padding-left:0;padding-right:0}
-.view > :not(.card):not(.hub-hero):not(.days):not(.pc.wide):not(.tl.wide):not(.scards):not(svg){padding-inline:0}
+/* Dec 11: no extra page edge here. Every screen already keeps its own 16px edges; build 5's 16px page edge on top (#535, with
+   only Today exempted) made Settings, Activities, Plan and Food 32px narrower on a phone, so everything looked shrunk. Cards sit
+   16px from the screen edge, as before Dec 10. tests/design_guard.mjs (8) fails if a page-wide edge or the root text size changes. */
 #authform > .btn.block,#authform .gsi,#authform .auth-sec,#authform .auth-top{margin-inline:0}
 .card,.scards,.slist,.rs-item,.day,.icard{border-radius:16px;max-width:100%;overflow-x:clip}
 .form label,.q{min-width:0;grid-template-columns:minmax(0,1fr)}
