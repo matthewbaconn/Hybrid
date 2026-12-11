@@ -10,6 +10,7 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import http from "node:http";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8802, MOCK = 8803, API = "http://127.0.0.1:" + PORT, NOW = "2026-12-11T15:30:00Z", OWNER = "owner-" + Date.now() + "@wa.test";
 let failed = 0;
@@ -36,7 +37,7 @@ const mock = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d)
   s.end(JSON.stringify({stop_reason: "end_turn", content: [{type: "text", text: typeof reply === "string" ? reply : JSON.stringify(reply)}]}));
 }); }).listen(MOCK, "127.0.0.1");
 const dir = mkdtempSync(join(tmpdir(), "wa-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const M = "http://127.0.0.1:" + MOCK;
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",

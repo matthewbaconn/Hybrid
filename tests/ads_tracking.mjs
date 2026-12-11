@@ -16,6 +16,7 @@ import {fileURLToPath} from "node:url";
 import http from "node:http";
 import crypto from "node:crypto";
 import {chromium} from "playwright";
+import {d1exec} from "./d1_local.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = 8807, KEYS = 8808, META = 8809, SITE_PORT = 8000, API = "http://127.0.0.1:" + PORT, SITE = "http://localhost:" + SITE_PORT + "/";
@@ -46,7 +47,7 @@ const siteSrv = http.createServer((q, r) => { let p = decodeURIComponent(new URL
   r.writeHead(200, {"Content-Type": TYPES[extname(f)] || "application/octet-stream"}); r.end(readFileSync(f)); }).listen(SITE_PORT);
 
 const dir = mkdtempSync(join(tmpdir(), "ads-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const vars = ["GOOGLE_CLIENT_ID:" + CID, "GOOGLE_CERTS_URL:http://127.0.0.1:" + KEYS, "META_CAPI_TOKEN:" + TOKEN, "META_GRAPH_BASE:http://127.0.0.1:" + META, "META_CAPI:on"];
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...vars.flatMap(v => ["--var", v])], {stdio: "ignore", detached: true});

@@ -5,13 +5,14 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import crypto from "node:crypto";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8804, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const dir = mkdtempSync(join(tmpdir(), "hqbox-"));
-const sql = q => execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]});
+const sql = q => d1exec(dir, q);
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const fill = (box, minutesAgo, count = 200, kind = null) => { const t = new Date(Date.now() - minutesAgo * 60e3).toISOString();
   for (let k = 0; k < count; k += 250){ const rows = [];
