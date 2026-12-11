@@ -686,6 +686,7 @@ async function stravaConfirmDeauth(env, athleteId){
    and workouts already here from Strava, Garmin or a device are counted once. A partial post saves what it can; anything
    skipped comes back with the reason, and a run that saves nothing says so plainly. api/apple_health.mjs has the parsing. */
 const APPLE_CODE_MIN = 30;
+const HEALTH_REFUSALS = {"/api/apple/sync": "health_apple_sync", "/api/import": "health_import"};   // see the main catch (Dec 11)
 async function appleSync(env, req){
   const b = await body(req);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
@@ -4240,6 +4241,11 @@ export default {
       const out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go();
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
+      /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
+         can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.
+         Each refusal is now one failed health event with its status only. Bad-key refusals on /api/apple/sync log themselves. */
+      if (e instanceof HttpError && HEALTH_REFUSALS[path] && !(path === "/api/apple/sync" && e.status === 401))
+        ctx.waitUntil(logEvent(env, HEALTH_REFUSALS[path], false, "HTTP " + e.status).catch(() => {}));
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
