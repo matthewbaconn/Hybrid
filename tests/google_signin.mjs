@@ -46,7 +46,7 @@ const callAt = base => async (method, path, tok, data) => { const r = await fetc
 
 try {
   // 1. off without a client ID
-  const off = startDev(PORT + 10, ["GOOGLE_CLIENT_ID:"]); /* wrangler.toml has the real ID since Dec 7: empty turns it off */ ok(await up("http://127.0.0.1:" + (PORT + 10)), "local API (Google off) is up");
+  const off = startDev(PORT + 10, ["GOOGLE_CLIENT_ID:", "GOOGLE_IOS_CLIENT_ID:"]); /* wrangler.toml has the real ID since Dec 7: empty turns it off */ ok(await up("http://127.0.0.1:" + (PORT + 10)), "local API (Google off) is up");
   const offCall = callAt("http://127.0.0.1:" + (PORT + 10));
   const c0 = await offCall("GET", "/api/auth/google/config");
   const g0 = await offCall("POST", "/api/auth/google", null, {credential: idToken({email: "x@mileset-test.dev"})});

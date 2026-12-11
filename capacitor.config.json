@@ -16,6 +16,11 @@
       "backgroundColor": "#07080B",
       "showSpinner": false
     },
+    "Keyboard": {
+      "resize": "native",
+      "style": "DARK",
+      "resizeOnFullScreen": true
+    },
     "StatusBar": {
       "style": "DARK",
       "backgroundColor": "#07080B"

@@ -1,0 +1,33 @@
+# Mileset iOS App Store Review Checklist (Build 5)
+
+Pre-submission audit against Apple App Review Guidelines and common fitness, nutrition, AI, and subscription rejection triggers.
+
+| Guideline | Requirement | Status in Mileset Build 5 | Notes / Action for Matthew |
+| --- | --- | --- | --- |
+| **4.2 Minimum Functionality** | App must go beyond a wrapped website with clear native iPhone features. | **PASS / HARDENED** | Native **HealthKit** integration (`MilesetHealthKitPlugin.swift`), native **Sign in with Apple** (`MilesetAppleAuthPlugin.swift`), native **Google Sign-In PKCE** via `ASWebAuthenticationSession` (`MilesetGoogleAuthPlugin.swift`), native **StoreKit 2** (`MilesetStoreKitPlugin.swift`), local workout & meal reminders, tactile **Haptics** on workout/meal/tab interactions, native **Share sheet** (`@capacitor/share`), **iOS dark keyboard** without form accessory bar (`@capacitor/keyboard`), left-edge **swipe-back** gesture, and **offline cached Today plan** view. |
+| **4.8 Login Services** | Sign in with Apple offered alongside third-party logins with equal size, prominence, and placement. | **PASS** | On Login and Sign Up, `Continue with Apple` (`Sign up with Apple`) sits directly above `Continue with Google` (`Sign up with Google`) with identical height (`48px`), full card width, `12px` radius, spacing, and typography. Zero email/name mismatch; links by `apple_sub` or verified email. |
+| **5.1.1 Account Deletion & Data Minimization** | In-app account deletion easy to find; revokes Apple tokens; collects only needed data. | **PASS** | `Settings -> Account and profile -> Delete account` permanently purges all member tables (`food`, `activities`, `profiles`, `sessions`, `auth_challenges`, `health_daily`, etc.), disconnects Garmin/Strava/other devices, and calls Apple's `/auth/revoke` endpoint via `revokeAppleToken()` when `apple_refresh_token` is present. Links to Apple subscription settings when active. |
+| **3.1.1 / 3.1.2 In-App Purchases & Subscriptions** | No Stripe, web prices, or external purchase links inside iOS; paywall displays price, duration, free trial, auto-renew terms, Restore Purchases, Terms, and Privacy. | **PASS** | All Stripe checkout/portal routes and prices are gated off (`!isNativeIOS`) in the iOS app. Native paywall shows `Mileset Monthly` (`$12.99/mo`) and `Mileset Yearly` (`$79.99/yr`, `~$6.67/mo` equivalent), `7-day free trial`, required Apple auto-renewal disclosure text, `Restore Purchases`, and links to `/terms` and `/privacy`. |
+| **5.1.3 HealthKit** | Specific usage descriptions; permissions requested only when tapped; no health data used for ads or sold; privacy policy updated. | **PASS** | `Info.plist` includes plain-language `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription`. HealthKit prompts fire only when the member taps Connect or opts into saving workouts/nutrition. Meta Pixel and CAPI are disabled on iOS (`isNativeIOS` / `px` guard + server guard). `/privacy#apple-health` matches native + Shortcut flows. |
+| **1.4.1 Medical Claims & Estimates** | No medical advice claims; food and calorie numbers clearly labeled as estimates; AI coach includes disclaimer. | **PASS** | Food photo UI, daily fuel cards (`estimate`), 7-day averages (`Estimates, not medical advice`), and `/terms` explicitly avoid medical claims. Every AI Coach response includes `Informational only · not medical advice`. |
+| **AI Features & User Safety** | Explicit opt-in consent before sending data/photos to AI; reporting mechanism for bad AI answers; appropriate age gate (`18+`). | **PASS / FIXED** | Meal photo flow prompts `Send meal photo to AI?` before sending to Anthropic (`hasFoodAiConsent()`). Settings allows toggling AI Coach on/off (`DELETE`/off halts all AI coach calls). Every AI Coach message includes `Report answer` sending flagged context directly to `/api/report`. Accounts require `18+` confirmation on signup. |
+| **2.1 App Completeness** | No crashes, placeholder copy, broken links, or layout overflow across iPhone SE (375pt) and iPhone 16 Pro Max (440pt). | **PASS** | Verified with `tests/visual_screens.mjs` across `375x667` (iPhone SE) and `440x956` (iPhone 16 Pro Max) with zero horizontal overflow (`07:00 AM` picker fixed, all forms/cards centered). Support FAQ (`/support`), Terms (`/terms`), and Privacy (`/privacy`) load live. |
+| **2.3 Accurate Metadata** | App Store screenshots and descriptions match current app screens/features. | **READY** | Screenshots in `store-assets/screenshots/6.9/` and `6.7/` plus `store-assets/listing.md` reflect the current app tabs and Food-first messaging. |
+| **5.1.2 App Privacy & Privacy Manifest** | `PrivacyInfo.xcprivacy` matches collected data and required-reason APIs. | **PASS** | `PrivacyInfo.xcprivacy` updated for Health & Fitness, User Content (meal photos), Contact Info (email), Identifiers, and Required Reason APIs (UserDefaults `CA92.1`, FileTimestamp `C617.1`, SystemBootTime `35F9.1`, DiskSpace `E174.1`). Zero advertising SDKs (no Meta SDK; Google Sign-In uses system `ASWebAuthenticationSession` with zero third-party SDK). |
+
+## What Matthew Must Set in App Store Connect
+
+1. **Demo Review Account**
+   - Seed using `docs/review-notes.md` + `tools/seed-review.mjs` (`APP_REVIEW_DEMO_PASSWORD` env var, never committed in repo).
+   - Provide the demo email + password inside App Store Connect -> *App Review Information -> Sign-in required*.
+2. **Subscriptions (`Mileset` Group)**
+   - Verify product IDs `mileset_monthly` (`$12.99/mo`, 7-day introductory free trial) and `mileset_yearly` (`$79.99/yr`, 7-day introductory free trial) are *Ready to Submit* alongside the binary, and attach screenshots from `ios/store/subscription-review/`.
+3. **Xcode Capabilities & Config (macOS)**
+   - Set **Team** & **Team ID** in Xcode Signing & Capabilities, ensuring `Sign in with Apple`, `HealthKit`, `In-App Purchase`, and `Associated Domains` (`applinks:app.milesetapp.com`, `webcredentials:app.milesetapp.com`) are active.
+   - `.well-known/apple-app-site-association` already has Team ID 64M99NJFKH; check it loads at https://app.milesetapp.com/.well-known/apple-app-site-association after merge.
+   - Set `GOOGLE_IOS_CLIENT_ID` in Cloudflare Worker secrets and `GOOGLE_IOS_URL_SCHEME` in Xcode build settings (`Info.plist`) per `docs/build5-summary.md`.
+4. **URLs & Age Rating**
+   - **Privacy Policy URL:** `https://milesetapp.com/privacy`
+   - **Support URL:** `https://milesetapp.com/support`
+   - **Marketing URL:** `https://milesetapp.com`
+   - **Age Rating:** Confirm `17+` / adult fitness (`18+` required on sign-up) or match App Store Connect questionnaire answers in `docs/app-privacy-answers.md`.
