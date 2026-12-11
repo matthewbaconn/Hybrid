@@ -40,10 +40,16 @@ async function openFood(){
 }
 const top = () => p.evaluate(() => { const s = document.querySelector(".back:not(.out) > .sheet"); return s ? Math.round(s.getBoundingClientRect().top * 10) / 10 : null; });
 // 1) pull while it is still rising
-await openFood(); await p.waitForTimeout(40);
+// Dec 11: on a slow CI machine the sheet rose another ~80 px between measuring the finger's spot and touching down, so the
+// finger landed on the meal-type SELECT (which a pull rightly ignores) and the test failed though the app was fine. Slow the
+// page's animations for the instant between measuring and touching, then let the rise carry on at full speed under the finger.
+await cdp.send("Animation.enable");
+await openFood(); await p.waitForTimeout(40); await cdp.send("Animation.setPlaybackRate", {playbackRate: 0.02});
+if (+process.env.SS_DELAY) await sleep(+process.env.SS_DELAY);   // test-only: mimic a slow machine's gap
 const g = await p.evaluate(() => { const s = document.querySelector(".back:not(.out) > .sheet"); s.scrollTop = 0; const r = s.getBoundingClientRect(); const y = Math.round(Math.max(r.top, 0) + 14); return {y, rising: s.getAnimations().length > 0}; });
 await p.evaluate(() => { window.__tops = []; window.__same = []; addEventListener("touchmove", e => { const s = document.querySelector(".back:not(.out) > .sheet"); if (s) window.__same.push(s.style.transform); }, {passive: true}); });
-await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: pt(g.y)});
+if (+process.env.SS_DELAY) await sleep(+process.env.SS_DELAY);
+await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: pt(g.y)}); await cdp.send("Animation.setPlaybackRate", {playbackRate: 1});
 const tops = [await top()], took = [false];
 for (let i = 1; i <= 14; i++){ await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: pt(g.y + 12 * i)}); tops.push(await top());
   took.push(await p.evaluate(() => /translate3d/.test(document.querySelector(".back:not(.out) > .sheet")?.style.transform || ""))); }
