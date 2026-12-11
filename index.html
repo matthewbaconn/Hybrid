@@ -3016,7 +3016,7 @@ function openWebUpgrade(feature){
     '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>';
   document.body.appendChild(b);
 }
-let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false};
+let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}, hkBgOn = false;
 let hkOffer = null, skProducts = [], skBusy = false, skSel = "mileset_yearly", iosNotif = {workoutOn: false, workoutTime: "07:00", mealOn: false, mealTime: "12:30"};
 function hkKey(){ return me ? "hp-hk-" + me.id : ""; }
 function hkLoadLocal(){
@@ -3093,6 +3093,9 @@ function loadAccount(j){
   if (j.healthkit && j.healthkit.last_sync) hkState.last_sync = j.healthkit.last_sync;
   hkLoadLocal();
   const hkPlug = capPlugin("MilesetHealthKit");
+  // Dec 11: turn the background watch back on once per start, so a workout that lands in Apple Health reaches Mileset while
+  // the app is closed (it used to be set up only on the day Apple Health was connected, and was gone after a restart)
+  if (hkState.connected && !hkBgOn && hkPlug && typeof hkPlug.enableBackgroundDelivery === "function"){ hkBgOn = true; hkPlug.enableBackgroundDelivery().catch(() => { hkBgOn = false; }); }
   if (hkPlug && hkPlug.isAvailable) hkPlug.isAvailable().then(r => { hkState.available = !!(r && r.available); }).catch(() => {});
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;

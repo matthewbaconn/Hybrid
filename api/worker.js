@@ -689,7 +689,7 @@ async function stravaConfirmDeauth(env, athleteId){
    skipped comes back with the reason, and a run that saves nothing says so plainly. api/apple_health.mjs has the parsing. */
 const APPLE_CODE_MIN = 30;
 const HEALTH_REFUSALS = {"/api/apple/sync": "health_apple_sync", "/api/import": "health_import"};   // see the main catch (Dec 11)
-async function appleSync(env, req){
+async function appleSync(env, req, ctx){
   const b = await body(req);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
   const code = String(b.code || "").trim(), auth0 = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim(), key = String(b.key || auth0 || "").trim();
@@ -732,6 +732,7 @@ async function appleSync(env, req){
   }
   // workouts: once each by id; one already here from Strava, Garmin or a linked device (or by hand) is not added again
   let wNew = 0, wTwin = 0;
+  const freshW = [];
   if (workouts.length){
     const lo = workouts.reduce((m, w) => w.date < m ? w.date : m, "9999"), hi = workouts.reduce((m, w) => w.date > m ? w.date : m, "");
     const have = (await env.DB.prepare("SELECT source, ext_id, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND date >= ? AND date <= ?").bind(userId, lo, hi).all()).results;
@@ -739,12 +740,16 @@ async function appleSync(env, req){
     for (const w of workouts){
       if (have.some(a => a.source === "apple" && a.ext_id === w.uid)) continue;
       if (have.some(a => a.source !== "apple" && sameWorkout(a, w))){ wTwin++; continue; }
-      have.push({source: "apple", ext_id: w.uid, ...w}); wNew++;
+      have.push({source: "apple", ext_id: w.uid, ...w}); wNew++; freshW.push(w.uid);
       wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, sport, created) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
         .bind(rand(10), userId, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, w.start_local, w.sport, t));
     }
     for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
   }
+  // Dec 11 (Matthew: "My set should be getting the activity from every single integration ASAP"): a workout that comes in
+  // through the Apple Health Shortcut gets its review and "logged" notification right away, like Garmin, Strava and the
+  // iPhone app's own Apple Health sync already do. Before, this path saved the workout and told nobody.
+  if (ctx && freshW.length) ctx.waitUntil(afterNewActivities(env, userId, freshW, "apple", []).catch(e => console.log("apple review", e && e.message)));
   const got = samples.length + workouts.length, skips = Object.entries(skipped).map(([why, n]) => n + " " + why);
   const err = !got && skips.length ? "Nothing readable came in (" + skips.slice(0, 3).join("; ") + ")." : null;
   await env.DB.prepare("UPDATE import_keys SET v2_last = ?, last_used = ?, last_err = ? WHERE user_id = ?").bind(t, t, err, userId).run();
@@ -2894,7 +2899,7 @@ async function route(req, env, path, ctx){
   }
   if (path === "/api/apple/sync"){
     if (M !== "POST") throw new HttpError(405, "Send a POST.");
-    return appleSync(env, req);
+    return appleSync(env, req, ctx);
   }
   if (path === "/api/strava/webhook"){
     if (M === "GET"){
