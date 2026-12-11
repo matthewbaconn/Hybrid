@@ -69,8 +69,8 @@ try {
   let {ctx, p, errs} = await open(390);
   t(errs.length === 0, "no script errors (" + errs.join("; ") + ")");
   t(/82 spots left/.test(await p.locator("#fspots").innerText()), "Founding 100 count comes from the API");
-  t(await p.locator("#ambwall .slot.taken").count() === 0 && /coming soon/i.test(await p.locator("#ambnote").innerText()), "no ambassadors yet: open spots and 'coming soon', no names");
-  t(/coming soon/i.test(await p.locator("#plist").innerText()), "no partners yet: 'coming soon'");
+  t(await p.locator("#ambassadors").isHidden() && await p.locator("#ambwall .slot.taken").count() === 0, "no ambassadors yet: ambassador section hidden, no names");
+  t(await p.locator("#partners").isHidden(), "no partners yet: partner section hidden");
   t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing overflows sideways on a phone");
   await p.click("#menubtn"); t(await p.locator("#links").isVisible(), "phone menu opens");
   await p.keyboard.press("Escape"); t(!(await p.locator("#links").isVisible()), "Escape closes it");
@@ -79,9 +79,9 @@ try {
   amb = {ambassadors: [{name: "Sam Rivera", sport: "Marathon"}, {name: "<img src=x onerror=alert(1)>"}]};
   part = {partners: [{name: "Vero Run Club", kind: "club", slug: "vero-run-club", city: "Vero Beach, FL"}, {name: "Bad", slug: "../x"}]};
   ({ctx, p, errs} = await open(1280));
-  t(await p.locator("#ambwall .slot.taken").count() === 2 && (await p.locator("#ambwall .slot.taken").first().innerText()).includes("Sam Rivera"), "ambassadors from the data file take the first spots");
+  t(!(await p.locator("#ambassadors").isHidden()) && await p.locator("#ambwall .slot.taken").count() === 2 && (await p.locator("#ambwall .slot.taken").first().innerText()).includes("Sam Rivera"), "ambassadors from the data file unhide section and take the first spots");
   t(await p.locator("#ambwall img").count() === 0 && (await p.locator("#ambwall").innerText()).includes("<img"), "a name with HTML in it stays text");
-  t(await p.locator("#plist a").count() === 1 && await p.locator("#plist a").getAttribute("href") === "/founding/vero-run-club", "partners link to their Founding page; a bad slug is skipped");
+  t(!(await p.locator("#partners").isHidden()) && await p.locator("#plist a").count() === 1 && await p.locator("#plist a").getAttribute("href") === "/founding/vero-run-club", "partners unhide section and link to their Founding page; a bad slug is skipped");
   t(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing overflows sideways on desktop");
   await ctx.close();
 } catch(e){ t(false, "test crashed: " + e.message); }

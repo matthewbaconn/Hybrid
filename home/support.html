@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>!function(d,t){try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=(t=="light"||t=="dark"?t:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}(document.documentElement)</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Support – Mileset</title>
+<meta name="description" content="Get help with Mileset: connecting Apple Health, Garmin, WHOOP, Oura and Strava, logging food photos, subscriptions, restoring purchases, and deleting your account.">
+<link rel="canonical" href="https://milesetapp.com/support">
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: "Instrument Sans"; src: url(/fonts/instrument-sans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+  :root {
+    color-scheme: dark;
+    --bg: #0A0B0F; --surface: #1A1A1C; --line: rgba(255,255,255,.09); --text: #F5F6FA; --muted: #8E8E93;
+    --maroon: #800000; --maroon-light: #E8545A; --ring: inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light; --bg: #F3F3F5; --surface: #FFFFFF; --line: rgba(0,0,0,.1); --text: #1B1B1F; --muted: #5E5E63; --maroon-light: #B02A30; --ring: 0 0 0 1px rgba(0,0,0,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Instrument Sans", system-ui, -apple-system, sans-serif; font-size: 16.5px; line-height: 1.6; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+  header, main, footer { max-width: 720px; margin: 0 auto; padding: 0 22px; }
+  header { padding-top: 48px; padding-bottom: 32px; border-bottom: 1px solid var(--line); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); text-decoration: none; margin-bottom: 32px; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  h1 { font-size: clamp(2.5rem, 9vw, 4rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.04em; margin: 0 0 14px; }
+  .meta { color: var(--muted); margin: 0; }
+  .box { margin-top: 24px; background: var(--surface); border-radius: 14px; box-shadow: var(--ring); padding: 20px 22px; }
+  h2 { font-size: 1.4rem; margin: 32px 0 12px; }
+  details { background: var(--surface); box-shadow: var(--ring); border-radius: 12px; padding: 16px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  details p { margin: 10px 0 0; color: var(--muted); }
+  a { color: var(--maroon-light); }
+  footer { padding: 36px 22px 60px; margin-top: 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+</style>
+<script src="/theme.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="tsw-row"><a class="brand" href="/"><img src="icon.png" alt="" width="96" height="96"><span>Mileset</span></a><div class="tsw" data-tsw></div></div>
+  <h1>Mileset Support</h1>
+  <p class="meta">Help with food photo logging, wearable connections, subscriptions, and your account.</p>
+  <div class="box">
+    <strong>Need direct help?</strong>
+    <p style="margin:6px 0 0;color:var(--muted)">Email us anytime at <a href="mailto:hello@milesetapp.com">hello@milesetapp.com</a>. For in-app bug reports, use <strong>Settings → Report a problem</strong>.</p>
+  </div>
+</header>
+
+<main>
+  <h2>Frequently Asked Questions</h2>
+
+  <details open>
+    <summary>How do I connect Apple Health, Garmin, WHOOP, Oura, Wahoo, or Polar?</summary>
+    <p>Open <strong>Settings → Devices and apps</strong>. In the iPhone app, tap <strong>Connect</strong> next to Apple Health to authorize HealthKit natively (workouts, heart rate, steps, RHR, HRV, and sleep sync automatically and deduplicate with Garmin/Strava within 5 minutes). Garmin Connect, WHOOP, Oura, Wahoo, and Polar connect directly via OAuth.</p>
+  </details>
+
+  <details>
+    <summary>Why is there a Strava waitlist?</summary>
+    <p>Strava limits new API integrations to a small number of connected athletes while reviewing capacity upgrades. If spots are temporarily full, tapping <strong>Connect Strava</strong> places you in line automatically and notifies you when a spot opens. Meanwhile, <strong>Garmin, Apple Health, WHOOP, and Oura connect immediately</strong>.</p>
+  </details>
+
+  <details>
+    <summary>How do AI meal photo estimates and daily photo limits work?</summary>
+    <p>Open the <strong>Food</strong> tab and tap <strong>Add food → Photo</strong> (on iPhone you can snap a meal or choose from Photos). Before sending a photo to AI, Mileset asks your permission and lets you review and edit calories and macros before saving. Free accounts include 1 meal photo estimate per day and Mileset Pro includes up to 30; manual nutrition logging and barcode scanning are always unlimited.</p>
+  </details>
+
+  <details>
+    <summary>What is included in Mileset Pro, and how does the 7-day free trial work?</summary>
+    <p>Mileset Pro ($12.99/month or $79.99/year) unlocks up to 30 AI meal photo estimates a day, unlimited AI coach questions, every connected device, workouts sent to your watch, a self-adjusting plan and custom AI meal prep plans, starting with a 7-day free trial. Your hybrid run + lift training plan, one connected device and manual meal logging never require a subscription. Founding 100 members keep Pro free for life.</p>
+  </details>
+
+  <details>
+    <summary>How do I restore purchases on a new iPhone?</summary>
+    <p>Sign in to your Mileset account, open <strong>Settings → Restore purchases</strong> (or tap <strong>Restore purchases</strong> at the bottom of the upgrade sheet). Make sure your iPhone is signed in with the same Apple ID that bought the subscription.</p>
+  </details>
+
+  <details>
+    <summary>How do I cancel my subscription?</summary>
+    <p>If you subscribed in the iOS app via Apple, open iPhone <strong>Settings → [Your Name] → Subscriptions → Mileset</strong> (or tap <strong>Manage subscription</strong> in Mileset Settings). If you subscribed on the web via Stripe, open <strong>Settings → Manage subscription</strong> to open your Stripe Customer Portal. Canceling stops renewal at the end of your current period or trial.</p>
+  </details>
+
+  <details>
+    <summary>How do I delete my account and data?</summary>
+    <p>Open <strong>Settings → Account and profile → Delete account</strong> and confirm. Mileset permanently removes your profile, training plan, workouts, meal diary, and device tokens from our servers right away. If you have an active Apple subscription, remember to cancel it in Apple Settings as well. You can also request deletion by emailing <a href="mailto:hello@milesetapp.com">hello@milesetapp.com</a>.</p>
+  </details>
+</main>
+
+<footer>
+  <p>© 2026 Mileset · <a href="/">Home</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>
+</footer>
+</body>
+</html>

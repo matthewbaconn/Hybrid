@@ -2,6 +2,7 @@
 <html lang="en" style="background:#07080B">
 <head>
 <meta charset="utf-8">
+<script>try{var m=/^\/c\/([a-z0-9_-]{1,40})\/?$/i.exec(location.pathname);if(m){localStorage.setItem("hp-ref-code",m[1].toLowerCase());history.replaceState(null,"","/"+location.search+location.hash);}}catch(e){}</script>
 <style>html,body{background:#07080B}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07080B">
@@ -1184,6 +1185,28 @@ a.scard{text-decoration:none;color:var(--ink)}
 #authform .gsi{display:grid;gap:12px;margin-inline:20px}
 #authform .gsi-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:13px}
 #authform .gsi-or:before,#authform .gsi-or:after{content:"";flex:1;height:1px;background:var(--line)}
+#authform .applebtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#fff;color:#07080B;font:600 15px/1 var(--sans);cursor:pointer}
+html[data-theme="light"] #authform .applebtn{background:#07080B;color:#fff;border-color:transparent}
+.off-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.sheet.paywall{background:#0C0D11;color:var(--ink)}
+html[data-theme="light"] .sheet.paywall{background:#fff}
+.pw-hero{display:grid;gap:6px;margin-bottom:14px}
+.pw-hero h2{margin:0;font:700 22px/1.2 var(--disp)}
+.pw-plans{display:grid;gap:10px;margin:14px 0}
+.pw-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pw-plan[aria-checked="true"]{border-color:#BE383E;background:rgba(190,56,62,.10)}
+.pw-plan b{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font:600 15px/1.25 var(--sans)}
+.pw-plan > div > span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+.pw-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#BE383E;color:#fff;font-size:11px;font-weight:600;line-height:1.3}
+.pw-price{text-align:right;flex:none}
+.pw-price strong{display:block;font:700 16px/1.2 var(--disp)}
+.pw-price small{display:block;font-size:12px;color:var(--muted)}
+.pw-perks{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;font-size:13.5px}
+.pw-perks li{display:flex;align-items:center;gap:8px}
+.pw-perks svg{width:16px;height:16px;color:#BE383E;flex:none}
+.pw-foot{font-size:11.5px;line-height:1.45;color:var(--muted);text-align:center;margin:12px 0 0}
+.hk-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 #authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
 @media (hover:hover) and (pointer:fine){#authform > .btn.primary:hover:not(:disabled){background:#A52F35}}
 .view > .hello{padding-top:6px;padding-bottom:0}
@@ -2119,6 +2142,21 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .sheet.fadd .slist{background:var(--d-surf2)}
 .fa-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .sheet.fadd .srow > div{flex:1;min-width:0}
+button.cam{border:0}
+.fa-fail{background:color-mix(in srgb,var(--crit) 12%,transparent);border:1px solid color-mix(in srgb,var(--crit) 35%,transparent);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.fa-fail b{font:600 15px/1.3 var(--f-body);color:var(--ink)}
+.fa-fail p{margin:0;font:400 14px/1.45 var(--f-body);color:var(--ink)}
+.fa-fail .fbtns{flex-wrap:wrap}
+.fa-consent{background:var(--d-surf2);border-radius:14px;padding:14px;display:grid;gap:10px}
+.fa-consent b{font:700 17px/1.25 var(--f-display);color:var(--ink)}
+.fa-consent p{margin:0;font:400 14px/1.45 var(--f-body);color:var(--d-t2)}
+.fa-est{display:grid;gap:10px}
+.fa-item{background:var(--d-surf2);border-radius:14px;padding:12px;display:grid;gap:10px}
+.fa-item-hd{display:flex;align-items:center;gap:8px}
+.fa-item-hd input{flex:1;min-width:0;min-height:42px;padding:0 10px}
+.fa-item-hd .fd-x{flex:none}
+.fa-tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 2px 2px;font:600 14px/1.3 var(--f-body);color:var(--d-t2)}
+.fa-tot b{color:var(--ink);font-family:var(--f-num)}
 /*ENDALLCSS*/
 /* Type (Dec 5): titles and big figures (20px and up) use the condensed cut, like a race bib; body text stays at normal width.
    Instrument Sans for words, Archivo (the MILESET wordmark's face) for figures. The font shorthand resets width, so it is set here. */
@@ -2511,6 +2549,16 @@ const setupDraft = {
 // forward a browser tab there and carry the login along (#move=<token>) and the #part it was opened with (&then=...).
 // An icon on the Home Screen stays where it is: its login, workout reminders and the icon itself belong to that address.
 const isStandalone = (() => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){ return false; } })();
+const isNativeIOS = (() => {
+  try {
+    const c = window.Capacitor;
+    return !!(c && ((typeof c.isNativePlatform === "function" && c.isNativePlatform()) || c.isNative) &&
+      (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios"));
+  } catch(e){ return false; }
+})();
+const capPlugin = name => {
+  try { return isNativeIOS && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name] || null; } catch(e){ return null; }
+};
 const hash0 = location.hash;   // the #part it was opened with, before anything below rewrites it
 const noMailHop = q => q.replace(/([?&])m=1(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // ?m=1 marks an email link (below)
 const noHop = q => q.replace(/([?&])hn=[a-f0-9]{16}(&|$)/, (x, a, b) => b ? a : "").replace(/^\?$/, "");   // &hn= is the one-time check below
@@ -2552,9 +2600,10 @@ const px = (() => {
   // adset_id, ad_id, placement, site_source_name; Instagram's igsh/brid). Before, any of them cost the PageView.
   const SAFE = /^(src|go|goal|gt|start|fr|fbclid|utm_(source|medium|campaign|content|term|id)|campaign_id|adset_id|ad_id|placement|site_source_name|igsh|igshid|brid|mibextid)$/, DONE = "ms-px-cr", fired = new Set();
   let loaded = false;
-  // privacy: never with Global Privacy Control, never in a European time zone (EU/EEA, UK, Switzerland need consent first;
-  // the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
-  const skip = () => { try { return !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
+  // privacy: never in the native iOS app, never with Global Privacy Control, never in a European time zone
+  // (EU/EEA, UK, Switzerland need consent first; the same check as api/meta_pixel.mjs PX_SKIP_JS), even in tests
+  const capIOS = () => { try { if (typeof location === "object" && location.protocol === "capacitor:") return true; const c = window.Capacitor; return !!(c && ((typeof c.isNativePlatform === "function" && c.isNativePlatform()) || c.isNative) && (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios")); } catch(e){ return false; } };
+  const skip = () => { try { return capIOS() || !!navigator.globalPrivacyControl || /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|Arctic\/)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch(e){ return true; } };
   const on = () => { try { return !skip() && (localStorage.getItem("ms-px-test") === "1" || (location.hostname === "app.milesetapp.com" && !navigator.webdriver)); } catch(e){ return false; } };
   // the Meta ad click ID (?fbclid=), kept for the server's copy (body below); the latest ad click wins; never where skip() holds
   try { const fc = new URLSearchParams(location.search).get("fbclid"); if (!skip() && /^[A-Za-z0-9_-]{8,500}$/.test(fc || "")) localStorage.setItem("ms-fbc", "fb.1." + Date.now() + "." + fc); } catch(e){}
@@ -2821,16 +2870,92 @@ function meCacheSet(j){
 const meCacheGet = () => { try { return JSON.parse(localStorage.getItem(MECACHE) || "null"); } catch(e){ return null; } };
 let offlineBoot = false;
 addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
+let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
+let photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false};
+let planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}};
+function milesetLock(feature, title, desc){
+  const act = isNativeIOS ? 'openpaywall" data-f="' + esc(feature) + '"' : 'webupgrade" data-f="' + esc(feature) + '"';
+  return '<div class="rec" style="justify-content:space-between;gap:12px"><div><b>Mileset · ' + esc(title) + '</b><span>' + esc(desc) + '</span></div><button class="abtn" type="button" data-act="' + act + '>Upgrade</button></div>';
+}
+function upgradeFeature(feature){ if (isNativeIOS) openPaywall(feature); else openWebUpgrade(feature); }
+function openWebUpgrade(feature){
+  if (isNativeIOS || ent.tier === "founding" || ent.tier === "comp") return;
+  closeMenu();
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  const lbl = feature === "food_photo" ? "You've used today's free meal photo estimate. Upgrade for up to 30 photo reads a day."
+    : feature === "coach" ? "You've used your 3 free coach questions this week. Upgrade for unlimited AI coaching."
+    : feature === "devices" ? "Free accounts include 1 active device connection. Upgrade to connect all your watches and apps."
+    : feature === "mealplan" ? "Weekly meal prep plans and grocery lists are included with Mileset."
+    : feature === "race_search" ? "World race search and taper planning are included with Mileset."
+    : feature === "watch_workouts" ? "Sending structured workouts to your Garmin watch is included with Mileset."
+    : "Unlock adaptive training plans, workout-dynamic calorie targets, up to 30 food photo reads/day, all connected devices, and unlimited coaching.";
+  b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Upgrade to Mileset">' +
+    '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2>Train smarter every day</h2><p class="sub">' + esc(lbl) + '</p></div>' +
+    '<div class="pw-plans">' +
+      '<button class="btn primary block" type="button" data-act="stripecheckout-yr">Start 7-day free trial · $79.99/year (~$6.67/mo)</button>' +
+      '<button class="btn block" type="button" data-act="stripecheckout" style="margin-top:8px">Start 7-day free trial · $12.99/month</button>' +
+    '</div>' +
+    '<button class="linkbtn" type="button" data-act="close" style="display:block;margin:12px auto 0;color:var(--muted)">Not now</button>' +
+    '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>';
+  document.body.appendChild(b);
+}
+let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false};
+let hkOffer = null, skProducts = [], skBusy = false, skSel = "mileset_yearly", iosNotif = {workoutOn: false, workoutTime: "07:00", mealOn: false, mealTime: "12:30"};
+function hkKey(){ return me ? "hp-hk-" + me.id : ""; }
+function hkLoadLocal(){
+  if (!isNativeIOS || !me) return;
+  try { const x = JSON.parse(localStorage.getItem(hkKey()) || "null"); if (x){ hkState.connected = !!x.connected; hkState.nutrition_write = !!x.nutrition_write; if (x.last_sync) hkState.last_sync = x.last_sync; } } catch(e){}
+  try { const n = JSON.parse(localStorage.getItem("hp-iosn-" + me.id) || "null"); if (n) iosNotif = {...iosNotif, ...n}; } catch(e){}
+}
+function hkSaveLocal(){ if (!me) return; try { localStorage.setItem(hkKey(), JSON.stringify({connected: hkState.connected, nutrition_write: hkState.nutrition_write, last_sync: hkState.last_sync})); } catch(e){} }
+function iosNotifSaveLocal(){ if (!me) return; try { localStorage.setItem("hp-iosn-" + me.id, JSON.stringify(iosNotif)); } catch(e){} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && obMine().length) obFlush(); });
 setInterval(() => { if (obMine().length && navigator.onLine !== false) obFlush(); }, 30000);
 setTimeout(() => obPill(obMine().length), 0);
+const UNSAVED_DRAFT = "hy-unsaved-draft";
+function saveUnsavedDraft(){
+  try {
+    captureFood();
+    if (fsh && (fs.est || fs.text || document.getElementById("m-name"))){
+      const gv = id => (document.getElementById(id) || {}).value || "";
+      const draft = {kind: "food", fdate, fshView: fsh.view, fs: {...fs, busy: false, saving: false, photo: null}, manual: fsh.view === "manual" ? {name: gv("m-name"), cal: gv("m-cal"), protein: gv("m-protein"), carbs: gv("m-carbs"), fat: gv("m-fat")} : null, at: Date.now()};
+      localStorage.setItem(UNSAVED_DRAFT, JSON.stringify(draft));
+      return true;
+    }
+    if (mywEd){ mywDraftKeep(); localStorage.setItem(UNSAVED_DRAFT, JSON.stringify({kind: "myw", id: mywEd.id || null, at: Date.now()})); return true; }
+  } catch(e){}
+  return false;
+}
+function restoreUnsavedDraft(){
+  try {
+    const raw = localStorage.getItem(UNSAVED_DRAFT); if (!raw) return;
+    localStorage.removeItem(UNSAVED_DRAFT);
+    const d = JSON.parse(raw); if (!d || Date.now() - (d.at || 0) > 3600e3) return;
+    if (d.kind === "food" && d.fs){
+      if (d.fdate) fdate = d.fdate;
+      fs = {...fs, ...d.fs};
+      setTab("food", true);
+      setTimeout(() => {
+        openFoodAdd(false);
+        if (fsh && d.fshView){ fsh.view = d.fshView; foodSheetRender(); }
+        if (d.manual){
+          ["name", "cal", "protein", "carbs", "fat"].forEach(k => { const el = document.getElementById("m-" + k); if (el && d.manual[k] != null) el.value = d.manual[k]; });
+        }
+        toast("Restored your unsaved meal.");
+      }, 150);
+    } else if (d.kind === "myw"){
+      const dr = mywDraftGet(d.id);
+      if (dr) toast("Your unsaved workout draft is still saved.");
+    }
+  } catch(e){}
+}
 async function api(method, path, data){
   let r; const wait = token && canWait(method, path, data);
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
   try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : {})}); }
   catch(e){ if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && token){ signedOut(); toast(j.error || "Please log in again."); }
+  if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "Session expired — sign in to keep your unsaved log." : (j.error || "Please log in again.")); }
   if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
   if (method === "GET" && path === "/api/me") meCacheSet(j);
   return j;
@@ -2843,6 +2968,14 @@ function loadAccount(j){
   clearObj(weights); (j.weights || []).forEach(w => weights[w.date] = w.lb);
   acts = j.activities || []; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || {available: false, connected: false, last_push: null}; devices = j.devices || [];
   reviews = j.reviews || {}; notes = j.notes || []; uset = j.settings || uset; pushInfo = j.push || pushInfo; coachOn = !!j.coach; aiSt = j.ai || {on: true, asked: true, needs: false, available: !!j.coach}; healthLink = j.health_link || {on: false}; dev = devMap(j.health) || {}; sleepSrc = j.sleep || {pref: null, sources: []}; isOwner = !!j.owner; if (isOwner) markOwnBrowser(); feat = j.features || {}; founding = j.founding || null; reports = j.reports || [];
+  ent = j.entitlement || {tier: founding ? "founding" : "free", active: !!founding, paid: !!founding, source: founding ? "founding" : null, expires_at: null, trial: false, founding_no: founding, referral_code: null, referral_free_until: null, paywall: false};
+  planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
+  photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
+  hkState.paused = !!(j.healthkit && j.healthkit.paused);
+  if (j.healthkit && j.healthkit.last_sync) hkState.last_sync = j.healthkit.last_sync;
+  hkLoadLocal();
+  const hkPlug = capPlugin("MilesetHealthKit");
+  if (hkPlug && hkPlug.isAvailable) hkPlug.isAvailable().then(r => { hkState.available = !!(r && r.available); }).catch(() => {});
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
   { const L = obGet(), mine = L.filter(x => !x.u || x.u === me.id); if (mine.length !== L.length) obSet(mine); if (mine.length){ obApply(); obPill(mine.length); setTimeout(obFlush, 0); } }
@@ -2852,8 +2985,9 @@ function loadAccount(j){
   // funnel question 4 (Nov 19): a signed-in member with no plan lands straight on the goal screen, so record step 0 here
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
+  restoreUnsavedDraft();
 }
-function signedOut(){ calSt = null; obPill(0); mywDraftDrop(); try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(keepDraft){ try { closeMenu(); } catch(e){} calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -2862,14 +2996,41 @@ let acts = S.acts || [];                    // [{id, source, date, type, name, m
 let stravaWait = null;   // Dec 6: {position, open} while this member is on the Strava waitlist
 const stvWaiting = () => !!(stravaWait && !stravaWait.open);
 const stvWaitLine = () => '<b>On the Strava waitlist · #' + stravaWait.position + '</b> Strava is full right now. You\'re in line automatically: we\'ll notify you when a spot opens, and one tap connects you.';
-const stvOpenLine = () => stvFull() ? '<b>Strava is full right now.</b> Strava lets Mileset connect 10 athletes. Join the waitlist and we\'ll notify you when a spot opens. ' : stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
+const stvOpenLine = () => stvFull() ? '<b>Strava spots are limited right now.</b> Garmin, Apple Health, WHOOP and Oura connect right away. Join the waitlist and we\'ll notify you when a spot opens. ' : stravaWait && stravaWait.open ? '<b>A spot is open for you.</b> ' : '';
 /* Strava full (Dec 8, Matthew: "Is the waiting list showing for people that can't connect Strava?"): when all spots are taken
    the button joins the waitlist in one tap, instead of sending the member through Strava's sign-in to find out. */
 const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
 const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
   if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
-  location.href = j.url; }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+  openOAuth(j.url, "strava", onFail); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
+let _oauthBusy = false;
+function openOAuth(url, kind, onDone){
+  if (!isNativeIOS){ location.href = url; return; }
+  const Browser = capPlugin("Browser"), App = capPlugin("App");
+  if (!Browser || typeof Browser.open !== "function"){ window.open(url, "_blank"); if (onDone) onDone(); return; }
+  const prev = {garmin: !!garmin.connected, strava: !!strava.connected, dev: kind && devices.some(d => d.id === kind && d.connected)};
+  let settled = false, finH = null, appH = null;
+  const finish = async (fromActive) => {
+    if (settled) return;
+    if (fromActive && !_oauthBusy) return;
+    settled = true; _oauthBusy = false;
+    if (finH && finH.remove) finH.remove().catch(() => {});
+    if (appH && appH.remove) appH.remove().catch(() => {});
+    if (onDone) onDone();
+    try { await refreshMe(); } catch(e){}
+    safeRender();
+    if (kind === "garmin" && !prev.garmin && garmin.connected) toast("Garmin linked. New workouts and sleep come in automatically after your watch syncs.");
+    else if (kind === "strava" && !prev.strava && strava.connected) toast("Strava connected. Pulling in your recent workouts…");
+    else if (kind && DEV_NAME[kind] && !prev.dev && devices.some(d => d.id === kind && d.connected)) toast(DEV_NAME[kind] + " linked. Pulling in your last two weeks…");
+  };
+  _oauthBusy = true;
+  Promise.resolve(Browser.addListener("browserFinished", () => finish(false))).then(h => { finH = h; }).catch(() => {});
+  if (App && typeof App.addListener === "function"){
+    Promise.resolve(App.addListener("appStateChange", st => { if (st && st.isActive) setTimeout(() => finish(true), 600); })).then(h => { appH = h; }).catch(() => {});
+  }
+  Browser.open({url, presentationStyle: "popover"}).catch(() => { _oauthBusy = false; if (onDone) onDone(); toast("Couldn't open sign-in page."); });
+}
 let strava = {available: false, connected: false, name: "", last_sync: null}, garmin = {available: false, connected: false, last_push: null};
 let devices = [];                           // Dec 3: Oura, WHOOP, COROS, Polar, Suunto, Wahoo [{id, name, brings, available, connected, last_sync, reconnect}]
 const DEV_NAME = {oura: "Oura", whoop: "WHOOP", coros: "COROS", polar: "Polar", suunto: "Suunto", wahoo: "Wahoo"};
@@ -2924,16 +3085,23 @@ const sigOn = d => HP.devSignals(dev, d);
 const readiness = (c, sig) => HP.readiness(c, sig === undefined && c && c.date ? sigOn(c.date) : sig);
 const dayMatches = date => plan ? HP.dayMatches(plan, planActs(), date) : {};
 const sessDone = (date, i, m) => !!done[date + "-" + i] || !!(m || dayMatches(date))[i];
-const fuelFor = (p, day, date) => HP.fuel(plan, weights, acts, date || TODAY);
+const fuelFor = (p, day, date) => {
+  if (planLimits && planLimits.dynamic_fuel === false) return {...HP.fuel(plan, weights, [], "1970-01-01"), dynamicLocked: true};
+  return HP.fuel(plan, weights, acts, date || TODAY);
+};
 let fbCache = null, fbKey = "";
 // Paces follow the runs (Dec 2): plan.P moves with HP.applyAuto, recomputed when the runs change; plan.P0 keeps the setup paces
 function paceSync(){
   if (!plan) return;
+  if (planLimits && planLimits.auto_adjust === false){ if (plan.P0) plan.P = {...plan.P0}; return; }
   const k = TODAY + "|" + acts.map(a => a.id + ":" + (a.rpe || "") + (a.tag || "") + (a.venue || "") + (a.mi || "") + "/" + (a.minutes || "")).join(",");
   if (plan._ak === k) return;
   const m = plan.P.M; HP.applyAuto(plan, acts, TODAY); plan._ak = k; if (plan.P.M !== m) fbCache = null;
 }
-function fb(){ const k = acts.length + "|" + (acts[acts.length - 1] || {}).id + "|" + (plan && plan.start); if (!fbCache || k !== fbKey){ fbKey = k; fbCache = HP.feedback(plan, acts, TODAY); } return fbCache; }
+function fb(){
+  if (planLimits && planLimits.auto_adjust === false) return {offs: {}, extra: {}, notes: {}, assess: {}, locked: true};
+  const k = acts.length + "|" + (acts[acts.length - 1] || {}).id + "|" + (plan && plan.start); if (!fbCache || k !== fbKey){ fbKey = k; fbCache = HP.feedback(plan, acts, TODAY); } return fbCache;
+}
 
 /* persistence: account -> server, local -> this browser, sample -> memory */
 async function saveRemote(method, path, data){ if (mode === "account") return api(method, path, data); save(); return {}; }
@@ -3077,7 +3245,8 @@ function summaryHtml(a){
 }
 function workoutCard(){
   const list = actsOn(TODAY);
-  let h = '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("watch") + '<span class="lbl">Today\'s workouts</span>' +
+  let h = (isNativeIOS && hkOffer ? '<div class="hk-offer" role="region" aria-label="Apple Health"><div><b>Save workout to Apple Health?</b><span class="sub" style="display:block;margin:2px 0 0">Writes this workout into your Health app.</span></div><div style="display:flex;gap:8px;flex:none"><button class="btn primary" type="button" data-act="hksaveoff">Save</button><button class="btn" type="button" data-act="hksavedismiss">Dismiss</button></div></div>' : '') +
+    '<section class="card" style="--tone:var(--easy)"><div class="card-h">' + ic("watch") + '<span class="lbl">Today\'s workouts</span>' +
     (strava.connected ? '<span class="r">Strava · ' + (strava.reconnect ? 'sign in again' : agoText(strava.last_sync)) + '</span>' : '') + '</div>';
   const matchedIds = new Set(Object.values(dayMatches(TODAY)).map(a => a.id));
   const extraReviews = list.map(a => reviewFor(a) ? reviewHtml(reviewFor(a), a) + (a.type !== "run" ? summaryHtml(a) : '') : summaryHtml(a)).join("");
@@ -3426,6 +3595,17 @@ async function shareRun(a, k){
   let blob; try { blob = await toBlob(await drawSticker(a, k || "card")); } catch(e){ return toast("Couldn't make the image. Try again."); }
   if (!blob) return toast("Couldn't make the image. Try again.");
   const name = "mileset-" + (a.date || "workout") + "-" + (k || "card") + ".png", file = new File([blob], name, {type: "image/png"});
+  if (isNativeIOS){
+    const Share = capPlugin("Share"), Filesystem = capPlugin("Filesystem");
+    if (Share && typeof Share.share === "function" && Filesystem && typeof Filesystem.writeFile === "function"){
+      try {
+        const b64 = await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result || "").split(",")[1] || ""); rd.onerror = rej; rd.readAsDataURL(blob); });
+        const wr = await Filesystem.writeFile({path: name, data: b64, directory: "CACHE"});
+        await Share.share({title: a.name || "Mileset workout", files: [wr.uri], dialogTitle: "Share your workout"});
+        return;
+      } catch(e){ if (e && /cancel/i.test(String(e.message || e))) return; }
+    }
+  }
   try { if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file]}); return; } }
   catch(e){ if (e && e.name === "AbortError") return; }
   const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
@@ -3776,9 +3956,10 @@ function waitForReview(id){
   [5000, 12000, 22000, 35000].forEach(ms => setTimeout(() => { if (id ? !reviews[id] : Object.keys(reviews).length === before) refreshMe(); }, ms));
 }
 async function refreshMe(){
-  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]); acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; pushInfo = j.push || pushInfo;
+  try { const j = await api("GET", "/api/me"); const before = JSON.stringify([acts, reviews]), dev0 = JSON.stringify([garmin, strava, devices]);
+    acts = j.activities || acts; reviews = j.reviews || reviews; if (obMine().length) obApply(); notes = j.notes || notes; dev = devMap(j.health) || dev; if (j.sleep) sleepSrc = j.sleep; if (j.reports) reports = j.reports; strava = {...(j.strava || strava), full: !!j.strava_full}; stravaWait = j.strava_wait || null; garmin = j.garmin || garmin; devices = j.devices || devices; pushInfo = j.push || pushInfo;
     const hl0 = JSON.stringify(healthLink); if (j.health_link) healthLink = j.health_link;
-    if (JSON.stringify([acts, reviews]) !== before || scr === "set-health" && JSON.stringify(healthLink) !== hl0) safeRender();
+    if (JSON.stringify([acts, reviews]) !== before || (scr === "set-health" && JSON.stringify(healthLink) !== hl0) || (scr === "set-watch" && JSON.stringify([garmin, strava, devices]) !== dev0)) safeRender();
     if (onb && onb.i === ONB_GEAR) onbRefresh(); } catch(e){}
 }
 async function stravaSync(quiet){
@@ -3851,7 +4032,7 @@ const verHash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31
 let myVer = null, newVer = false, lastVerCheck = 0;
 fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t) myVer = verHash(t); }).catch(() => {});
 function checkVersion(){
-  if (myVer == null || document.visibilityState !== "visible" || Date.now() - lastVerCheck < 20e3) return;
+  if (isNativeIOS || myVer == null || document.visibilityState !== "visible" || Date.now() - lastVerCheck < 20e3) return;
   lastVerCheck = Date.now();
   fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t && verHash(t) !== myVer){ newVer = true; reloadIfIdle(); } }).catch(() => {});
 }
@@ -4350,11 +4531,35 @@ function syncLine(short){   // short (Today): the first linked source and notifi
    the key never reaches this page). Only signed-in accounts can use photo reading; otherwise manual entry. */
 const aiOn = () => mode === "account";
 const MEALS = ["Breakfast","Lunch","Dinner","Snack"];
-let fs = {busy:false, photo:null, text:"", meal:null, err:"", manual:false, note:""}, fdate = TODAY;
+const FOOD_AI_CONSENT_KEY = "hy-food-ai-consent";
+const hasFoodAiConsent = () => { try { return localStorage.getItem(FOOD_AI_CONSENT_KEY) === "1"; } catch(e){ return false; } };
+const setFoodAiConsent = () => { try { localStorage.setItem(FOOD_AI_CONSENT_KEY, "1"); } catch(e){} };
+let fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}, fdate = TODAY;
 function mealNow(){ const h = new Date().getHours(); return h < 11 ? "Breakfast" : h < 15 ? "Lunch" : h < 21 ? "Dinner" : "Snack"; }
 const n0 = x => { x = +x; return isFinite(x) && x >= 0 ? Math.round(x) : 0; };
 function eaten(date){ return (food[date] || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal:0, protein:0, carbs:0, fat:0}); }
-function captureFood(){ const t = document.getElementById("food-text"), m = document.getElementById("food-meal"); if (t) fs.text = t.value; if (m) fs.meal = m.value; }
+function captureFood(){
+  const t = document.getElementById("food-text"), m = document.getElementById("food-meal");
+  if (t) fs.text = t.value;
+  if (m) fs.meal = m.value;
+  if (fs.est && Array.isArray(fs.est.items)){
+    fs.est.items.forEach((it, i) => {
+      const nm = document.getElementById("est-name-" + i);
+      if (nm) it.name = nm.value.slice(0, 80);
+      ["cal", "protein", "carbs", "fat"].forEach(k => {
+        const el = document.getElementById("est-" + k + "-" + i);
+        if (el) it[k] = n0(el.value);
+      });
+    });
+  }
+}
+async function shrinkDataUrl(dataUrl){
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Couldn't read that photo.")); i.src = dataUrl; });
+  const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .8);
+}
 async function shrink(file){
   const url = URL.createObjectURL(file);
   try {
@@ -4365,35 +4570,125 @@ async function shrink(file){
     return c.toDataURL("image/jpeg", .8);
   } finally { URL.revokeObjectURL(url); }
 }
-async function askFood(text, photo){
+async function askFood(text, photo, tries = 0){
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
   try {
     const body = {text: text || ""};
     if (photo){ body.image = photo.split(",")[1]; body.mediaType = "image/jpeg"; }
     let r;
-    try { r = await fetch(API + "/api/food/analyze", {method:"POST", headers:{"Content-Type":"application/json", Authorization: "Bearer " + token}, body: JSON.stringify(body), signal: ctl.signal}); }
+    try {
+      const req = fetch(API + "/api/food/analyze", {method:"POST", headers:{"Content-Type":"application/json", Authorization: "Bearer " + token}, body: JSON.stringify(body), signal: ctl.signal});
+      r = isNativeIOS ? await Promise.race([req, new Promise((_, rej) => setTimeout(() => { const er = new Error("Aborted"); er.name = "AbortError"; rej(er); }, 45000))]) : await req;
+    }
     catch(e){ if (e.name === "AbortError") throw e; throw new Error("Couldn't reach the server. Check your signal and try again."); }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || (r.status === 429 ? "Too many requests. Wait a minute and try again." : "Couldn't read that right now."));
+    // Dec 10: the server's AI slots are all busy (lots of members logging at once): wait quietly and try again, twice
+    if (r.status === 429 && j.code === "BUSY" && tries < 2){
+      clearTimeout(timer);
+      await new Promise(res => setTimeout(res, (Number(j.retry_after) || 3) * 1000 + Math.random() * 1500));
+      return askFood(text, photo, tries + 1);
+    }
+    if (!r.ok){ const er = new Error(j.error || (r.status === 429 ? "Too many requests. Wait a minute and try again." : "Couldn't read that right now.")); er.status = r.status; throw er; }
     const items = (Array.isArray(j.items) ? j.items : []).filter(x => x && x.name).slice(0, 12);
     if (!items.length) throw new Error(j.note || "Couldn't find any food in that. Try a clearer photo or add a few words.");
     return {items, note: j.note || ""};
   } catch(e){ throw e.name === "AbortError" ? new Error("That took too long. Check your signal and try again.") : e; }
   finally { clearTimeout(timer); }
 }
+function foodAnalyzeForReview(){
+  if (!fs.text.trim() && !fs.photo){ fs.err = "Type what you ate or take a photo."; fs.errKind = ""; render(); return; }
+  if (fs.photo && ent.paywall && !ent.active && photoQuota.remaining != null && photoQuota.remaining <= 0){
+    upgradeFeature("food_photo"); return;
+  }
+  if (fs.photo && !hasFoodAiConsent()){
+    if (fsh) fsh.view = "aiconsent";
+    render(); return;
+  }
+  fs.busy = true; fs.err = ""; fs.errKind = ""; fs.note = ""; fs.est = null; render();
+  askFood(fs.text.trim(), fs.photo).then(r => {
+    fs.busy = false; fs.err = ""; fs.errKind = ""; fs.note = r.note || "";
+    if (fs.photo && ent.paywall && !ent.active && photoQuota.remaining != null){
+      photoQuota.used = (photoQuota.used || 0) + 1;
+      photoQuota.remaining = Math.max(0, (photoQuota.limit || 3) - photoQuota.used);
+    }
+    fs.est = {srv: 1, items: r.items.map(x => { const c = n0(x.cal), p = n0(x.protein), cb = n0(x.carbs), f = n0(x.fat); return {name: String(x.name || "").slice(0, 80), cal: c, protein: p, carbs: cb, fat: f, _b: {cal: c, protein: p, carbs: cb, fat: f}}; })};
+    if (fsh) fsh.view = "estimate";
+    render();
+  }).catch(e => {
+    fs.busy = false;
+    if (e && (e.status === 402 || /free meal photo/i.test(e.message || ""))){
+      fs.errKind = ""; fs.err = ""; upgradeFeature("food_photo"); return;
+    }
+    fs.errKind = "ai-fail";
+    fs.err = e.message || "Couldn't read that photo right now. Try again, retake it, or enter the numbers manually.";
+    if (fsh && fsh.view === "menu") fsh.view = "describe";
+    render();
+  });
+}
+async function nativeFoodPhoto(sourcePref){
+  captureFood();
+  const Camera = capPlugin("Camera");
+  if (!Camera || typeof Camera.getPhoto !== "function"){
+    fs.errKind = "cam-err"; fs.err = "Native camera isn't available here. Enter the meal manually instead.";
+    render(); return;
+  }
+  const src = sourcePref === "camera" ? "CAMERA" : sourcePref === "photos" ? "PHOTOS" : "PROMPT";
+  fs.err = ""; fs.errKind = "";
+  try {
+    const res = await Camera.getPhoto({
+      quality: 80, width: 1024, height: 1024, correctOrientation: true, allowEditing: false,
+      resultType: "dataUrl", source: src,
+      promptLabelHeader: "Meal photo", promptLabelPhoto: "Choose from library", promptLabelPicture: "Take photo", promptLabelCancel: "Cancel"
+    });
+    const raw = res && (res.dataUrl || (res.base64String ? "data:image/" + (res.format || "jpeg") + ";base64," + res.base64String : ""));
+    if (!raw) throw new Error("No photo was returned.");
+    fs.photo = await shrinkDataUrl(raw);
+    fs.err = ""; fs.errKind = ""; fs.est = null;
+    if (!fsh) openFoodAdd(false);
+    if (!hasFoodAiConsent()){ fsh.view = "aiconsent"; render(); return; }
+    fsh.view = "describe";
+    foodAnalyzeForReview();
+  } catch(e){
+    const msg = String((e && e.message) || e || "");
+    if (/cancel/i.test(msg)) return;
+    if (/camera/i.test(msg) && /denied|permission|restricted|access/i.test(msg)){
+      fs.errKind = "cam-perm";
+      fs.err = "Camera access is turned off for Mileset. Open iPhone Settings → Mileset → Camera to allow access, or choose a photo from your library or enter the meal manually.";
+    } else if (/photo/i.test(msg) && /denied|permission|restricted|access/i.test(msg)){
+      fs.errKind = "photo-perm";
+      fs.err = "Photo Library access is turned off for Mileset. Open iPhone Settings → Mileset → Photos to allow access, or take a new photo or enter the meal manually.";
+    } else if (/simulator|not available/i.test(msg)){
+      fs.errKind = "cam-unavail";
+      fs.err = "The camera isn't available on this device. Choose a photo from your library or enter the meal manually.";
+    } else {
+      fs.errKind = "cam-err";
+      fs.err = msg || "Couldn't open the camera. Try again or enter the meal manually.";
+    }
+    if (!fsh) openFoodAdd(false);
+    render();
+  }
+}
 function foodAddNow(){
+  if (isNativeIOS){ foodAnalyzeForReview(); return; }
   if (!fs.text.trim() && !fs.photo){ fs.err = "Type what you ate or add a photo."; render(); return; }
   fs.busy = true; fs.err = ""; fs.note = ""; render();
   askFood(fs.text.trim(), fs.photo).then(r => {
     const meal = fs.meal || mealNow();
-    return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", manual:false, note: r.note}; render(); });
-  }).catch(e => { fs.busy = false; fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
+    return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note: r.note, est:null, saving:false}; render(); });
+  }).catch(e => { fs.busy = false; if (e && e.status === 402){ fs.err = ""; render(); upgradeFeature("food_photo"); return; } fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
 }
 async function addFood(meal, items){
   const list = food[fdate] = food[fdate] || [];
-  if (mode === "account"){ const j = await api("POST", "/api/food", {date: fdate, meal, items}); j.items.forEach(x => list.push(x)); return; }
-  items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)}));
-  save();
+  if (mode === "account"){ const j = await api("POST", "/api/food", {date: fdate, meal, items}); j.items.forEach(x => list.push(x)); }
+  else { items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})); save(); }
+  haptic("success");
+  if (isNativeIOS && hkState.connected && hkState.nutrition_write){
+    const hk = capPlugin("MilesetHealthKit");
+    if (hk && typeof hk.saveMeal === "function"){
+      const tot = items.reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0});
+      if (tot.cal > 0) hk.saveMeal(tot).catch(() => {});
+    }
+  }
 }
 function fuelCard(f, extra){
   const e = eaten(TODAY), left = f.cal - e.cal, pc = (a, b) => b ? Math.min(100, a / b * 100) : 0;
@@ -4404,7 +4699,8 @@ function fuelCard(f, extra){
     '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + esc(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + esc(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + esc(f.why) : '') : f.why ? ' ' + esc(f.why) : '') + '</p>' +
-      (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. With your day ' + esc(f.daily) + ', maintenance is about ' + comma(f.maint) + '.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') + (extra || '') +
+      (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. With your day ' + esc(f.daily) + ', maintenance is about ' + comma(f.maint) + '.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
+      (f.dynamicLocked ? milesetLock("fuel", "Dynamic food targets", "Targets scale up on long runs & lift days and ease on rest days.") : '') + (extra || '') +
       '<p class="fine">Estimates for healthy adults, not medical or nutrition advice. Check with your doctor before changing how you eat. <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety</button></p></section>';
 }
 function foodCard(inner){
@@ -4422,7 +4718,8 @@ function foodCard(inner){
   if (ai){
     form += '<textarea id="food-text" maxlength="500" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
       (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">✕</button></div>' : '') +
-      '<div class="fbtns"><label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>' +
+      '<div class="fbtns">' + (isNativeIOS ? '<button class="cam" type="button" data-act="nativephoto">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span></button>'
+        : '<label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>') +
       '<button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : 'Add food') + '</button></div>' +
       '<p class="err" role="alert">' + esc(fs.err) + '</p>' + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') +
       '<p class="fine">Read by AI. Check the label when you can.</p>' +
@@ -4503,9 +4800,22 @@ function renderFood(){
 }
 /* The add sheet: photo, describe, scan a barcode, recent foods, or type the numbers. The photo, describe, barcode and manual
    handlers are the Fuel screen's own (same element ids); this just lays them out in a sheet and closes it once a food is added. */
+function foodFailHtml(){
+  if (!fs.err) return '';
+  if (!isNativeIOS) return '<p class="err" role="alert">' + esc(fs.err) + '</p>';
+  const k = fs.errKind || "";
+  const title = k === "cam-perm" ? "Camera access needed" : k === "photo-perm" ? "Photo library access needed" : k === "cam-unavail" ? "Camera unavailable" : k === "ai-fail" ? "Couldn't estimate meal" : "Something went wrong";
+  const acts = [];
+  if (k === "cam-perm" || k === "cam-unavail") acts.push('<button class="btn" type="button" data-act="nativephoto" data-src="photos">Choose from library</button>');
+  else if (k === "photo-perm") acts.push('<button class="btn" type="button" data-act="nativephoto" data-src="camera">Take a photo</button>');
+  else if (k === "ai-fail"){ acts.push('<button class="btn" type="button" data-act="fretry">Try again</button>'); acts.push('<button class="btn" type="button" data-act="nativephoto">Retake photo</button>'); }
+  else acts.push('<button class="btn" type="button" data-act="nativephoto">Try again</button>');
+  acts.push('<button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button>');
+  return '<div class="fa-fail" role="alert"><b>' + title + '</b><p>' + esc(fs.err) + '</p><div class="fbtns">' + acts.join("") + '</div></div>';
+}
 function openFoodAdd(quick){
-  closeMenu(); bc = null; fsh = {view: fs.photo && !quick ? "describe" : "menu", n: (food[fdate] || []).length, quick: !!quick};
-  if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; }
+  closeMenu(); bc = null; fsh = {view: fs.est && isNativeIOS && !quick ? "estimate" : fs.photo && !quick ? (isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe") : "menu", n: (food[fdate] || []).length, quick: !!quick};
+  if (quick){ fs.photo = null; fs.text = ""; fs.err = ""; fs.errKind = ""; fs.est = null; fs.note = ""; }
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet fadd" role="dialog" aria-modal="true" aria-labelledby="fa-h"></div>';
   document.body.appendChild(b); foodSheetRender();
@@ -4516,26 +4826,56 @@ function foodSheetRender(){
     setTimeout(() => { if (tab !== "food" || scr) return; render(); const r = $(".fd-r.fd-new"); if (r) r.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); setTimeout(() => { foodNew = null; }, 2400); }, 0); return; }
   const ai = aiOn() && aiSt.on, meal = fs.meal || mealNow();
   if (bc && fsh.view !== "barcode") fsh.view = "barcode"; else if (!bc && fsh.view === "barcode") fsh.view = "menu";
-  if (fsh.view === "menu" && fs.photo) fsh.view = "describe";
-  const v = fsh.view, row = (icon, t, s, act, val) => '<button class="srow" type="button" data-act="' + act + '" data-v="' + val + '">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '</button>';
+  if (fsh.view === "menu" && fs.est && isNativeIOS) fsh.view = "estimate";
+  else if (fsh.view === "menu" && fs.photo) fsh.view = isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe";
+  const v = fsh.view, row = (icon, t, s, act, val) => '<button class="srow" type="button" data-act="' + act + '"' + (val ? ' data-v="' + val + '"' : '') + '>' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '</button>';
   const file = (icon, t, s, id, cap) => '<label class="srow fa-file">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '<input type="file" id="' + id + '" accept="image/*"' + (cap ? ' capture="environment"' : '') + ' aria-label="' + t + '"></label>';
+  const photoRow = (t, s) => isNativeIOS ? row("camera", t, s, "nativephoto", "") : file("camera", t, s, "food-photo", !!fsh.quick);
   const rec = recentFoods();
   const manual = '<div class="manual"><label class="nm">Food<input id="m-name" placeholder="Chicken burrito bowl"></label>' + ['cal:Calories', 'protein:Protein g', 'carbs:Carbs g', 'fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div><button class="btn primary block" type="button" data-act="fsave">Save food</button>';
   let body = '';
   // from Today's Add food (Dec 8, Matthew: "three options ... scan a bar code ... put the food in manually or just scan the food")
   if (v === "menu" && fsh.quick) body = '<div class="slist">' + file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) +
-    (ai ? file("camera", "Take a photo of your food", "Snap your plate and Mileset reads it", "food-photo", true) : "") + row("scale", "Enter it yourself", "Type the food, calories and macros", "fsv", "manual") + '</div>' +
+    (ai ? photoRow("Take a photo of your food", isNativeIOS ? "Camera or photo library, then review the estimate" : "Snap your plate and Mileset reads it") : "") + row("scale", "Enter it yourself", "Type the food, calories and macros", "fsv", "manual") + '</div>' +
+    foodFailHtml() +
     '<button class="linkbtn fa-more" type="button" data-act="fsmore">Describe it or pick a recent food</button>' + (ai ? '<p class="fine">Photo reads are estimates and can be off. Check the label when you can.</p>' : '');
-  else if (v === "menu") body = '<div class="slist">' + (ai ? file("camera", "Photo", "Snap your plate and Mileset reads it", "food-photo", false) + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
+  else if (v === "menu") body = '<div class="slist">' + (ai ? photoRow("Photo", isNativeIOS ? "Take a photo or choose from your library" : "Snap your plate and Mileset reads it") + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
     file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
+    foodFailHtml() +
     (ai ? '<p class="fine">Photo and text reads are estimates and can be off. Check the label when you can.</p>' : mode === "account" ? '<p class="fine">The AI coach is off in Settings, so photo and text reads are hidden.</p>' : mode === "sample" ? '<p class="fine">Create an account to log food with a photo. Sample entries aren\'t saved.</p>' : '');
+  else if (v === "aiconsent") body = '<div class="fform">' +
+    (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
+    '<div class="fa-consent"><b>Send meal photo to AI?</b><p>Mileset sends this meal photo (and any note you add) to our AI provider (Anthropic) to estimate calories and macros. Photos are used only for this estimate and are not used to train AI models.</p></div>' +
+    '<textarea id="food-text" maxlength="500" aria-label="Optional note about your meal" placeholder="Optional details, e.g. 2 tbsp olive oil, half portion">' + esc(fs.text) + '</textarea>' +
+    '<button class="btn primary block" type="button" data-act="faiconsent">Allow and estimate meal</button>' +
+    '<div class="fbtns"><button class="btn" type="button" data-act="nativephoto">Choose another photo</button><button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button></div></div>';
+  else if (v === "estimate" && fs.est){
+    const items = fs.est.items || [], srv = fs.est.srv || 1;
+    const tot = items.reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0});
+    body = '<div class="fform">' +
+      (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
+      (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') +
+      '<p class="fine" style="margin:0">Review, scale servings, or edit items before saving to your diary.</p>' +
+      '<div class="fa-srv" role="group" aria-label="Servings" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="fine" style="margin:0 4px 0 0">Servings</span>' +
+      [0.5, 1, 1.5, 2].map(s => '<button class="chip' + (srv === s ? ' on' : '') + '" type="button" data-act="festsrv" data-s="' + s + '" aria-pressed="' + (srv === s) + '">' + s + '×</button>').join("") + '</div>' +
+      '<div class="fa-est">' + items.map((x, i) => '<div class="fa-item"><div class="fa-item-hd"><input id="est-name-' + i + '" maxlength="80" aria-label="Food name" value="' + esc(x.name) + '"><button class="fd-x" type="button" data-act="festdel" data-i="' + i + '" aria-label="Remove item">' + D_X + '</button></div>' +
+        '<div class="manual">' + [['cal','Calories'], ['protein','Protein g'], ['carbs','Carbs g'], ['fat','Fat g']].map(([k, l]) => '<label>' + l + '<input id="est-' + k + '-' + i + '" inputmode="numeric" value="' + n0(x[k]) + '"></label>').join("") + '</div></div>').join("") + '</div>' +
+      '<div class="fa-tot"><span>Estimated total</span><b>' + comma(tot.cal) + ' cal · P ' + tot.protein + ' · C ' + tot.carbs + ' · F ' + tot.fat + '</b></div>' +
+      '<button class="linkbtn" type="button" data-act="festadd">Add another item</button>' +
+      foodFailHtml() +
+      '<button class="btn primary block" type="button" data-act="festsave"' + (fs.saving ? ' disabled aria-busy="true"' : '') + '>' + (fs.saving ? 'Saving…' : 'Save to diary') + '</button>' +
+      '<div class="fbtns"><button class="btn" type="button" data-act="nativephoto">Retake photo</button><button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button></div></div>';
+  }
   else if (v === "describe") body = '<div class="fform"><textarea id="food-text" aria-label="What did you eat?" placeholder="What did you eat? e.g. 3 eggs and 2 slices of toast">' + esc(fs.text) + '</textarea>' +
     (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
-    '<div class="fbtns"><label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label><button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : 'Add food') + '</button></div>' +
-    '<p class="err" role="alert">' + esc(fs.err) + '</p>' + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') + '</div>';
+    (fs.busy ? skBox("Estimating your meal", 2, true) : '') +
+    '<div class="fbtns">' + (isNativeIOS ? '<button class="cam" type="button" data-act="nativephoto">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span></button>'
+      : '<label class="cam">' + ic("camera") + '<span>' + (fs.photo ? 'Retake' : 'Photo') + '</span><input type="file" id="food-photo" accept="image/*" aria-label="Take or choose a food photo"></label>') +
+    '<button class="btn primary" type="button" data-act="fadd"' + (fs.busy ? ' disabled aria-busy="true"' : '') + '>' + (fs.busy ? 'Reading your food…' : isNativeIOS ? 'Estimate meal' : 'Add food') + '</button></div>' +
+    foodFailHtml() + (fs.note ? '<p class="fnote">' + esc(fs.note) + '</p>' : '') + '</div>';
   else if (v === "barcode") body = '<div class="bcwrap">' + barcodeHtml() + '</div>';
   else if (v === "recent") body = '<div class="slist">' + rec.map((x, i) => '<button class="srow" type="button" data-act="frecent" data-i="' + i + '"><div><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span></button>').join("") + '</div>';
-  else body = '<div class="fform">' + manual + '<p class="err" role="alert">' + esc(fs.err) + '</p></div>';
+  else body = '<div class="fform">' + manual + foodFailHtml() + '</div>';
   el.innerHTML = '<div class="fa-hd">' + (v !== "menu" ? '<button class="iconbtn" type="button" data-act="fsv" data-v="menu" aria-label="Back to the add choices"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' : '') +
     '<h2 id="fa-h">Add food<small>' + esc(foodDayWord(fdate)) + '</small></h2><button class="iconbtn" type="button" data-act="close" aria-label="Close">' + D_X + '</button></div>' +
     '<label class="fa-meal"><span>Meal</span><select id="food-meal">' + MEALS.map(m => '<option value="' + m + '"' + (m === meal ? ' selected' : '') + '>' + MEAL_H[m].replace("Snacks", "Snack") + '</option>').join("") + '</select></label>' + body;
@@ -4552,6 +4892,12 @@ function openRaceSearch(){
 }
 function rsRender(){
   const el = $(".sheet.rsearch"); if (!el) return; const v = rsv;
+  if (planLimits && planLimits.race_search === false){
+    el.innerHTML = '<h2 class="sec-t" style="font-size:22px">Find your race</h2><p class="sub">World race search and automatic taper planning are part of Mileset. You can still type your race date directly.</p>' +
+      milesetLock("race_search", "Race search & taper", "Search any marathon, half, tri, or HYROX and build the taper.") +
+      '<button class="btn block" type="button" data-act="close" style="margin-top:10px">Close</button>';
+    return;
+  }
   el.innerHTML = '<h2 class="sec-t" style="font-size:22px">Find your race</h2><p class="sub">Search any race in the world by name, city or sport. Picking one sets your race day.</p>' +
     '<form class="rs-form" id="rs-form"><input id="rs-q" maxlength="120" type="search" enterkeyhint="search" placeholder="e.g. Ironman 70.3 Florida, HYROX Miami, Chicago Marathon" value="' + esc(v.q) + '" aria-label="Race name, city or sport"><button class="btn primary" type="submit"' + (v.busy ? ' disabled aria-busy="true"' : '') + '>' + (v.busy ? 'Searching…' : 'Search') + '</button></form>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
@@ -4698,7 +5044,8 @@ function mywDoHtml(){
       '<label class="lw"><input inputmode="numeric" id="mw-r-' + i + '" placeholder="' + (hint.nextReps != null ? hint.nextReps : '') + '" value="' + (today && today.reps != null ? today.reps : '') + '" aria-label="' + esc(e.n) + ' reps per set"><small>reps</small></label></div>';
   }).join("") + '<button class="btn primary block" type="button" data-act="mywlog" data-id="' + esc(w.id) + '">' + (doneToday ? 'Save changes' : 'Save workout') + '</button></section>';
   // progress, exercise by exercise
-  h += '<section class="card"><div class="card-h"><span class="lbl">Your progress</span><span class="r">every time you did it</span></div>';
+  h += '<section class="card"><div class="card-h"><span class="lbl">Your progress</span><span class="r">' + (planLimits && planLimits.history_days ? 'last ' + planLimits.history_days + ' days' : 'every time you did it') + '</span></div>';
+  if (planLimits && planLimits.history_days === 30) h += milesetLock("history", "Full history & trends", "Free shows the last 30 days. Upgrade for full history and long-term trends.");
   const rows = w.ex.map(e => {
     const hs = mywHist(e.n); if (!hs.length) return '<div class="mywp"><div class="mywp-h"><b>' + esc(e.n) + '</b><em class="sx">Not logged yet</em></div></div>';
     const c = mywChange(e), vals = hs.slice(-10).map(mywE1), mx = Math.max(...vals), mn = Math.min(...vals);
@@ -4890,6 +5237,13 @@ function mealTargets(){
 function groceryDone(){ try { return JSON.parse(localStorage.getItem("hy-groc-" + (mealplan && mealplan.id)) || "{}"); } catch(e){ return {}; } }
 function mealsHtml(){
   if (mode !== "account") return '<section class="card"><p class="sub">Create a free account to make meal prep plans and grocery lists.</p></section>';
+  if (planLimits && planLimits.meal_prep === false){
+    const t = mealTargets();
+    return '<section class="card"><div class="card-h" style="--tone:var(--accent-2)">' + ic("spark") + '<span class="lbl">Weekly meal prep</span><span class="r">' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
+      '<p class="sub">Get two custom prep sessions covering Mon–Sat plus a categorized grocery list matched to your training macros.</p>' +
+      milesetLock("mealplan", "Meal prep & grocery list", "Unlock weekly meal prep plans with Mileset.") + '</section>';
+  }
+  if (aiSt && aiSt.available && !aiSt.on) return '<section class="card"><div class="card-h">' + ic("spark") + '<span class="lbl">AI coach is off</span></div><p class="sub">' + (aiSt.needs ? 'Approve the AI coach on Today or in Settings before generating meal prep plans with AI.' : 'You turned off AI coach features. Turn it on in Settings → Coaching and training to make meal prep plans.') + '</p><button class="btn block" type="button" data-act="go" data-scr="set-train">AI settings</button></section>';
   const t = mealTargets(), v = mpv || (mpv = {diet: mealplan ? mealplan.diet : "any", avoid: mealplan ? mealplan.avoid : "", time: "normal", open: !mealplan});
   let h = '';
   if (mealplan){
@@ -5002,13 +5356,16 @@ const app = $("#app"), bar = $("#tabbar");
 const ua = navigator.userAgent || "";
 const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Line\/|GSA\//.test(ua);
-const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const standalone = () => isNativeIOS || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 let installEvt = null, guideOpen = false;
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
-addEventListener("appinstalled", () => { installEvt = null; toast("Mileset is on your home screen."); render(); });
+if (!isNativeIOS){
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; render(); });
+  addEventListener("appinstalled", () => { installEvt = null; toast("Mileset is on your home screen."); render(); });
+}
 const isPhone = isIOS || /Android/.test(ua);
-const showGetApp = () => !standalone() && (!!installEvt || isPhone);
+const showGetApp = () => !isNativeIOS && !standalone() && (!!installEvt || isPhone);
 function openInstall(){
+  if (isNativeIOS) return;
   const b = document.createElement("div"); b.className = "back";
   const steps = inApp
     ? '<p class="sub">This page is open inside another app. Tap the <b style="color:var(--ink)">•••</b> or compass button and choose <b style="color:var(--ink)">Open in Safari</b>' + (isIOS ? '' : ' (or Chrome)') + ', then tap <b style="color:var(--ink)">Get app</b> again.</p>'
@@ -5023,7 +5380,8 @@ function openInstall(){
   if (isIOS && !inApp){ b.style.paddingBottom = "56px"; const ar = document.createElement("div"); ar.className = "inst-arrow"; ar.setAttribute("aria-hidden", "true"); ar.textContent = "Share is down here ↓"; document.body.appendChild(ar); setTimeout(() => ar.remove(), 9000); }
 }
 function header(){
-  return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' + (mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
+  return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
+    (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') +
     (plan ? '<div class="hdr-act"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>';
 }
@@ -5129,7 +5487,7 @@ function startHtml(s, key){
   const tm = s.venue === "treadmill", phone = '<button class="btn block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Use my phone instead</button>';
   if (garminPush()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Garmin</b><span>Open Workouts on your watch and pick ' + escU(s.title.split(" ·")[0]) + (tm ? ' (labeled Treadmill)' : '') + '. It guides each step and checks off here after you sync.</span></div></div>' + phone;
   // Dec 9: Garmin linked but the workout isn't on it yet: one tap sends it from here (before, only Settings, Devices and apps could)
-  const gsend = mode !== "account" || !garmin.connected ? '' : garmin.workouts === -1 ? '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + ' Allow workouts on my Garmin</button>' : '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (gwBusy ? ' Sending…' : ' Send to my Garmin') + '</button>';
+  const gsend = mode !== "account" || !garmin.connected ? '' : !planLimits.watch_workouts ? milesetLock("watch_workouts", "Send workouts to watch", "Push structured pace & HR workouts directly to Garmin.") : garmin.workouts === -1 ? '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + ' Allow workouts on my Garmin</button>' : '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (gwBusy ? ' Sending…' : ' Send to my Garmin') + '</button>';
   if (watchRec()) return '<div class="rec">' + ic("watch") + '<div><b>' + (gsend ? 'Get it on your Garmin' : 'Record it on your watch') + '</b><span>' + (gsend ? 'Send it to your watch with pace targets and each step, then sync your watch.' : 'Start a ' + (tm ? 'treadmill' : '') + ' run on your watch. It checks off here when it syncs.') + '</span></div></div>' + gsend + phone.replace('Use my phone instead', 'Or let my phone coach me');
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
 }
@@ -5769,7 +6127,9 @@ function askRender(focus, keep){
     : ask.kind === "screen" ? ["Explain this in depth", "How is this worked out?", "What should I do with this?"]
     : ask.about ? ["Why did you say this?", "What numbers is this based on?", "What should I do differently?"]
     : (feat && feat.rough ? [ROUGH_Q] : []).concat(goalQ() ? [goalQ()] : [], ["Why this workout today?", "How is my readiness score worked out?", "How do you set my calories?", "Move today's workout to tomorrow"]);
-  el.innerHTML = '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span>AI coach · knows your plan, workouts and recovery</span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+  const cw = planLimits && planLimits.coach_week;
+  const cwHint = planLimits && planLimits.limited && cw && !cw.unlimited ? ' · ' + Math.max(0, cw.remaining ?? (cw.limit - cw.used)) + ' of ' + cw.limit + ' free this week' : '';
+  el.innerHTML = '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span>AI coach · knows your plan, workouts and recovery' + cwHint + '</span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
     '<div class="ask-log" aria-live="polite">' + (ask.about ? '<p class="ask-about">About: ' + esc(ask.kind === "screen" ? ask.about.replace(/ of the app:.*$/, "") : ask.about) + '</p>' : '') + (ask.msgs.length ? ask.msgs.map(askMsgHtml).join("") : ask.about ? '' : '<p class="ask-hello">' + (ask.kind === "feel" ? 'How do you feel today?' : 'What do you want to know or change?') + '</p>') +
     (ask.busy ? '<p class="ask-m a busy" role="status" aria-label="Coach is typing"><i></i><i></i><i></i></p>' : '') + '</div>' +
     (!ask.busy && (!ask.msgs.length || ask.kind === "feel" || ask.about) ? '<div class="ask-chips">' + chips.map(c => '<button type="button" data-act="askchip">' + esc(c) + '</button>').join("") + '</div>' : '') +
@@ -5787,8 +6147,9 @@ async function askSend(q){
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
   ask.msgs.push({role: "user", text: q}); ask.busy = true; ask.err = ""; ask.hint = ""; askRender();
   let keep = "";
-  try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = ""; }   // ask.about stays for follow-ups until the sheet is opened for something else
-  catch(e){ ask.err = e.message; ask.msgs.pop(); keep = q; }
+  try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
+    if (planLimits && planLimits.limited && planLimits.coach_week && !planLimits.coach_week.unlimited){ planLimits.coach_week.used = (planLimits.coach_week.used || 0) + 1; planLimits.coach_week.remaining = Math.max(0, (planLimits.coach_week.limit || 3) - planLimits.coach_week.used); } }   // ask.about stays for follow-ups until the sheet is opened for something else
+  catch(e){ if (e && e.status === 402){ ask.busy = false; ask.msgs.pop(); upgradeFeature("coach"); return; } ask.err = e.message; ask.msgs.pop(); keep = q; }
   ask.busy = false; if (ask.msgs.length > 40) ask.msgs = ask.msgs.slice(-40);
   askRender(true, keep);
 }
@@ -6919,7 +7280,9 @@ function renderAuth(){
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
-    (GSI.cid ? '<div class="gsi"><p class="gsi-or"><span>or</span></p><div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div></div>' : '') +
+    (GSI.cid || isNativeIOS ? '<div class="gsi"><p class="gsi-or"><span>or</span></p>' +
+      (isNativeIOS ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>' + (up ? 'Sign up with Apple' : 'Continue with Apple') + '</span></button>' : '') +
+      (GSI.cid ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '</div>' : '') +
     (up ? '' : '<button class="linkbtn" type="button" data-act="authforgot" style="justify-self:center">Forgot your password?</button>') +
     '<button class="linkbtn" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '" style="justify-self:center">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
     // Dec 7 (Matthew: "I want the 'already have an account' above the integrations"): the logos sit under the log-in link
@@ -6957,7 +7320,7 @@ async function submitAuth(){
   if (up && !a.pxEid) a.pxEid = px.eid();   // one random event ID per sign-up form, kept across retries
   a.busy = true; a.err = ""; rr();
   try {
-    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), referral_code: CR.code() || undefined, src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
+    const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), referral_code: CR.code() || (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
     // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
     try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
@@ -6968,7 +7331,7 @@ async function submitAuth(){
    icon added before the Nov 21 move still runs at the old address, and a password typed there is saved under it, so its
    log-in and sign-up screens say so and point to the new address. */
 function oldIconNote(){
-  if (!isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
+  if (isNativeIOS || !isStandalone || !/(^|\.)(hybrdrunning|hybridrunnin)\.com$/.test(location.hostname)) return "";
   return '<p class="oldicon"><b>This is the old Mileset icon.</b> Your phone would save your password under the old address. Open Mileset in Safari at app.milesetapp.com, log in there, then tap Share and Add to Home Screen for the new icon.<br><a href="https://app.milesetapp.com/#today" target="_blank" rel="noopener">Open app.milesetapp.com</a></p>';
 }
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
@@ -6984,8 +7347,249 @@ async function authFinish(j, up){
 /* Sign in with Google (Dec 7). The server says whether it's on (GOOGLE_CLIENT_ID); the button is Google's own, drawn by
    Google's script, which loads only on the log-in and sign-up screens. A new account needs the 18+ / terms box ticked, as
    with email; a Google email with no account on the log-in screen moves to sign-up and asks for the box. */
-const GSI = {cid: undefined, js: null, init: false};
-function gsiCfg(){ if (GSI.cid !== undefined || !API) return; GSI.cid = null;
+async function appleAuthStart(){
+  const a = authv; if (!a || a.busy) return;
+  const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
+  if (up){ a.name = v("a-name").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
+  if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Apple."; render(); return; }
+  const plug = capPlugin("MilesetAppleAuth");
+  if (!plug || typeof plug.authorize !== "function"){ a.err = "Sign in with Apple isn't available here. Use email and password."; render(); return; }
+  a.busy = true; a.err = ""; render();
+  try {
+    const res = await plug.authorize();
+    if (!res || res.cancelled){ a.busy = false; render(); return; }
+    if (!res.identityToken) throw new Error("Apple did not return an identity token.");
+    const body = up
+      ? {identityToken: res.identityToken, authorizationCode: res.authorizationCode || undefined, email: res.email || undefined, name: a.name || res.fullName || undefined, agree: true, ios: isNativeIOS || undefined,
+         ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(),
+         src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(),
+         referral_code: (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(),
+         heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()}
+      : {identityToken: res.identityToken, authorizationCode: res.authorizationCode || undefined, email: res.email || undefined, name: res.fullName || undefined, ios: isNativeIOS || undefined};
+    const j = await api("POST", "/api/auth/apple", body);
+    await authFinish(j, !!j.created);
+  } catch(e){
+    loading = false;
+    const b = authv || (authv = {view: a.view});
+    b.busy = false; b.err = e.message;
+    if (e.status === 409 && b.view === "login") b.view = "signup";
+    render();
+  }
+}
+/* ---------- Build 2 native iOS helpers: StoreKit 2 paywall, Apple HealthKit, Local Notifications, Delete sheet ---------- */
+function skPriceOf(id, fallback){
+  const p = skProducts.find(x => x.id === id);
+  return p && p.displayPrice ? p.displayPrice : fallback;
+}
+function openPaywall(feature){
+  if (ent.tier === "founding" || ent.tier === "comp") return;
+  closeMenu();
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
+  document.body.appendChild(b);
+  renderPaywall(feature);
+  const sk = capPlugin("MilesetStoreKit");
+  if (sk && typeof sk.getProducts === "function" && !skProducts.length){
+    sk.getProducts({productIds: ["mileset_monthly", "mileset_yearly"]}).then(r => {
+      if (r && Array.isArray(r.products) && r.products.length){ skProducts = r.products; renderPaywall(feature); }
+    }).catch(() => {});
+  }
+}
+/* Creator gift month (Dec 10 fix): a member who joined through a creator link has everything unlocked until referral_free_until.
+   Apple can't start a subscription on a later date, and the 7-day trial would bill before the gift ends, so during the gift
+   month the paywall offers no purchase: it shows the end date and says plans open then. Restore purchases still works. */
+function giftUntil(){
+  const u = ent && ent.tier === "referral" && ent.referral_free_until ? Date.parse(ent.referral_free_until) : NaN;
+  return u > Date.now() ? ent.referral_free_until : null;
+}
+function renderPaywall(feature){
+  const sh = $(".sheet.paywall"); if (!sh) return;
+  const gift = giftUntil();
+  if (gift){
+    const gd = fmtD(gift.slice(0, 10));
+    sh.innerHTML =
+      '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2 id="pw-h">Your free month runs until ' + esc(gd) + '</h2>' +
+      '<p class="sub">Everything in Mileset is unlocked until then, food photos, coaching and meal prep included. You can choose a plan here from ' + esc(gd) + ', so nothing is charged during your free month.</p></div>' +
+      '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
+        '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
+        '<button class="btn primary" type="button" data-act="close">Got it</button>' +
+      '</div>';
+    return;
+  }
+  const yr = skPriceOf("mileset_yearly", "$79.99"), mo = skPriceOf("mileset_monthly", "$12.99");
+  const yrObj = skProducts.find(x => x.id === "mileset_yearly");
+  const yrEq = yrObj && yrObj.price ? ("~" + new Intl.NumberFormat(undefined, {style: "currency", currency: "USD"}).format(yrObj.price / 12) + "/mo") : "~$6.67/mo";
+  const reason = feature === "food_photo" ? "You've used today's free meal photo estimate. Unlock up to 30 food photo reads a day, unlimited coaching, and meal prep."
+    : feature === "coach" ? "You've used your 3 free coach questions this week. Unlock unlimited AI coaching, adaptive plans, and up to 30 food photos/day."
+    : feature === "devices" ? "Free accounts include 1 active device connection. Upgrade to Mileset to connect and sync all your watches and apps."
+    : "Unlock adaptive training plans, workout-dynamic food targets, all connected devices, up to 30 food photo reads/day, meal prep, and unlimited coaching.";
+  const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  sh.innerHTML =
+    '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2 id="pw-h">Train smarter every day</h2><p class="sub">' + esc(reason) + '</p></div>' +
+    '<ul class="pw-perks">' +
+      '<li>' + chk + '<span>Up to 30 AI meal photo estimates a day &amp; weekly meal prep</span></li>' +
+      '<li>' + chk + '<span>Food targets that scale with long runs, lift days &amp; rest</span></li>' +
+      '<li>' + chk + '<span>Auto-adjusting plan, watch workout push &amp; unlimited coach</span></li>' +
+      '<li>' + chk + '<span>Connect all your watches &amp; apps, plus full history</span></li>' +
+      '<li>' + chk + '<span>Free always includes your plan, workout logs, 1 device, 1 photo/day &amp; 3 coach Qs/wk</span></li>' +
+    '</ul>' +
+    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
+      '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_yearly") + '" data-act="skpick" data-id="mileset_yearly">' +
+        '<div><b>Annual <span class="pw-tag">7-day free trial</span></b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
+        '<div class="pw-price"><strong>' + esc(yr) + '</strong><small>per year</small></div></button>' +
+      '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_monthly") + '" data-act="skpick" data-id="mileset_monthly">' +
+        '<div><b>Monthly · 7-day free trial</b><span>Cancel anytime in Apple Settings</span></div>' +
+        '<div class="pw-price"><strong>' + esc(mo) + '</strong><small>per month</small></div></button>' +
+    '</div>' +
+    '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : '') + '>' + (skBusy ? 'Processing…' : 'Start 7-day free trial') + '</button>' +
+    '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
+      '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
+      '<button class="linkbtn" type="button" data-act="close" style="color:var(--muted)">Not now</button>' +
+    '</div>' +
+    '<p class="pw-foot">7-day free trial, then ' + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. Payment will be charged to your Apple ID account at confirmation of purchase (or after your free trial ends). Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
+      '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
+      '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>';
+}
+async function buySubscription(){
+  if (skBusy) return;
+  if (giftUntil()){ renderPaywall(); return; }   // no purchase during the creator gift month (see giftUntil)
+  const sk = capPlugin("MilesetStoreKit");
+  if (!sk || typeof sk.purchase !== "function"){ toast("In-app purchases require the iOS App Store build."); return; }
+  skBusy = true; renderPaywall();
+  try {
+    const res = await sk.purchase({productId: skSel});
+    if (res && res.cancelled){ skBusy = false; renderPaywall(); return; }
+    if (res && res.pending){ skBusy = false; closeMenu(); toast("Purchase pending approval."); return; }
+    if (res && res.signedTransaction){
+      const j = await api("POST", "/api/billing/apple/verify", {signedTransaction: res.signedTransaction});
+      if (j && j.entitlement) ent = j.entitlement;
+      photoQuota.unlimited = !!ent.active;
+      await refreshMe();
+      skBusy = false; closeMenu(); render(); toast("Welcome to Mileset Pro.");
+      haptic("success"); return;
+    }
+  } catch(e){ toast(e.message || "Purchase didn't go through."); }
+  skBusy = false; renderPaywall();
+}
+async function restoreSubscriptions(){
+  const sk = capPlugin("MilesetStoreKit");
+  if (!sk || typeof sk.restorePurchases !== "function"){ toast("Restore purchases is available on iPhone."); return; }
+  try {
+    const res = await sk.restorePurchases();
+    const list = (res && res.transactions) || [];
+    for (const t of list){
+      const st = t.signedTransaction || t.signedTransactionInfo;
+      if (st){
+        const j = await api("POST", "/api/billing/apple/verify", {signedTransaction: st});
+        if (j && j.entitlement) ent = j.entitlement;
+      }
+    }
+    await refreshMe();
+    closeMenu(); render();
+    toast(ent.active ? "Purchases restored." : "No active Mileset subscription found on this Apple ID.");
+  } catch(e){ toast(e.message || "Could not restore purchases."); }
+}
+async function manageAppleSubscriptions(){
+  const sk = capPlugin("MilesetStoreKit");
+  if (sk && typeof sk.manageSubscriptions === "function"){
+    try { await sk.manageSubscriptions(); return; } catch(e){}
+  }
+  openOAuth("https://apps.apple.com/account/subscriptions");
+}
+function openDeleteSheet(){
+  closeMenu();
+  const hasAppleSub = ent && ent.active && ent.source === "apple";
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet del-sheet" role="dialog" aria-modal="true" aria-labelledby="del-h">' +
+    '<h2 id="del-h" style="margin:0 0 8px;color:var(--crit)">Delete your account?</h2>' +
+    '<p class="sub">This permanently deletes your Mileset account and removes everything from our servers:</p>' +
+    '<ul class="tips" style="margin:8px 0 12px"><li>Training plan, history, and body profile</li><li>Logged workouts, strength sets, and check-ins</li><li>Food diary, photo logs, and meal prep plans</li><li>Garmin, Strava, Apple Health, and device tokens</li><li>Active sessions and push notifications</li></ul>' +
+    (hasAppleSub ? '<section class="card" style="margin:10px 0;padding:12px"><b style="display:block;margin-bottom:4px">Cancel your Apple subscription</b><p class="sub" style="margin:0 0 8px">Deleting your Mileset account does not stop App Store billing automatically. Cancel in Apple Settings so you aren\'t billed again.</p><button class="btn block" type="button" data-act="skmanage">Manage Apple subscription</button></section>' : '') +
+    '<p class="sub" style="margin-bottom:12px">This cannot be undone.</p>' +
+    '<div style="display:grid;gap:8px"><button class="btn block" type="button" data-act="delacctgo" style="color:var(--crit);border-color:var(--crit)">Delete my account for good</button>' +
+    '<button class="btn ghost block" type="button" data-act="close">Keep my account</button></div></div>';
+  document.body.appendChild(b);
+  const firstBtn = b.querySelector("button"); if (firstBtn) firstBtn.focus();
+}
+async function hkConnect(){
+  const hk = capPlugin("MilesetHealthKit");
+  if (!hk || typeof hk.requestAuthorization !== "function"){ toast("Apple Health is only available on iPhone."); return; }
+  try {
+    const auth = await hk.requestAuthorization();
+    if (!auth || !auth.granted){ toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset."); return; }
+    hkState.connected = true; hkSaveLocal();
+    await hk.enableBackgroundDelivery().catch(() => {});
+    await hkSyncNow(true);
+    toast("Apple Health connected.");
+  } catch(e){ toast(e.message || "Could not connect Apple Health."); }
+}
+async function hkSyncNow(quiet){
+  const hk = capPlugin("MilesetHealthKit");
+  if (!hk || typeof hk.syncData !== "function") return;
+  hkState.syncing = true; render();
+  try {
+    const data = await hk.syncData({days: 14});
+    const res = await api("POST", "/api/healthkit/sync", data || {});
+    hkState.connected = true;
+    hkState.last_sync = (res && res.synced_at) || new Date().toISOString();
+    hkSaveLocal();
+    await refreshMe();
+    if (!quiet){
+      const wn = (res && res.workouts && res.workouts.new) || 0;
+      toast(wn ? "Synced Apple Health (" + wn + " new workout" + (wn === 1 ? "" : "s") + ")." : "Apple Health is up to date.");
+    }
+  } catch(e){ if (!quiet) toast(e.message || "Apple Health sync failed."); }
+  hkState.syncing = false; render();
+}
+async function hkDisconnect(){
+  const hk = capPlugin("MilesetHealthKit");
+  if (hk && typeof hk.disconnect === "function") await hk.disconnect().catch(() => {});
+  hkState.connected = false; hkState.nutrition_write = false; hkSaveLocal();
+  render(); toast("Apple Health disconnected.");
+}
+async function hkToggleNutrition(on){
+  if (!on){ hkState.nutrition_write = false; hkSaveLocal(); return; }
+  const hk = capPlugin("MilesetHealthKit");
+  if (!hk || typeof hk.requestNutritionWrite !== "function"){ hkState.nutrition_write = false; render(); return; }
+  try {
+    const r = await hk.requestNutritionWrite();
+    hkState.nutrition_write = !!(r && r.granted);
+    hkSaveLocal();
+    toast(hkState.nutrition_write ? "Logged meals will be saved to Apple Health." : "Nutrition permission wasn't granted in Apple Health.");
+  } catch(e){ hkState.nutrition_write = false; toast(e.message || "Could not request nutrition access."); }
+  render();
+}
+async function iosNotifApply(changedKey){
+  const LN = capPlugin("LocalNotifications");
+  if (!LN){ toast("Local notifications are only available on iPhone."); return; }
+  if (iosNotif.workoutOn || iosNotif.mealOn){
+    try {
+      const p = await LN.checkPermissions();
+      if (!p || p.display !== "granted"){
+        const req = await LN.requestPermissions();
+        if (!req || req.display !== "granted"){
+          if (changedKey) iosNotif[changedKey] = false;
+          iosNotifSaveLocal(); render();
+          toast("Notifications are off in iPhone Settings → Mileset."); return;
+        }
+      }
+    } catch(e){ return; }
+  }
+  iosNotifSaveLocal();
+  try { await LN.cancel({notifications: [{id: 101}, {id: 102}]}); } catch(e){}
+  const list = [];
+  if (iosNotif.workoutOn){
+    const [h, m] = String(iosNotif.workoutTime || "07:00").split(":").map(x => parseInt(x, 10) || 0);
+    list.push({id: 101, title: "Time to train", body: "Open Mileset to see today's workout and recovery.", schedule: {on: {hour: h, minute: m}, repeats: true, allowWhileIdle: true}});
+  }
+  if (iosNotif.mealOn){
+    const [h, m] = String(iosNotif.mealTime || "12:30").split(":").map(x => parseInt(x, 10) || 0);
+    list.push({id: 102, title: "Log your meals", body: "Snap a meal photo or log macros to stay on target today.", schedule: {on: {hour: h, minute: m}, repeats: true, allowWhileIdle: true}});
+  }
+  if (list.length) await LN.schedule({notifications: list}).catch(() => {});
+}
+let GSI = {cid: undefined, js: null, init: false};
+function gsiCfg(){ if (isNativeIOS || GSI.cid !== undefined || !API) return; GSI.cid = null;
   api("GET", "/api/auth/google/config").then(j => { GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null; if (GSI.cid && authv) gsiRedraw(); }).catch(() => {}); }
 // Dec 8: the answer can land after the member started typing; redraw with the Google button but keep what's in the boxes and where the cursor is
 function gsiRedraw(){
@@ -7578,20 +8182,60 @@ function settingsScreen(k){
     group("Units", '<div class="thm unt" role="radiogroup" aria-label="Units">' + [["imperial", "Imperial", "mi · lb · °F"], ["metric", "Metric", "km · kg · °C"]].map(([v, l, x]) =>
       '<button type="button" role="radio" aria-checked="' + (units() === v) + '" data-act="units" data-v="' + v + '"><i class="unt-s" aria-hidden="true">' + x + '</i><b>' + l + '</b></button>').join("") +
       '</div><p class="thm-n">Distances, paces, weights and temperatures everywhere in Mileset, your watch workouts and your coach.</p>');
+  const iosSubGroup = () => {
+    if (!isNativeIOS || mode !== "account") return '';
+    if (ent.tier === "founding" || founding){
+      return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
+    }
+    if (ent.tier === "comp"){
+      return group("Membership", row("", "Mileset Pro · Complimentary", ent.expires_at ? "Free until " + fmtD(ent.expires_at.slice(0, 10)) : "Free for life", "bolt"));
+    }
+    if (ent.tier === "referral" && ent.referral_free_until){
+      const dStr = fmtD(ent.referral_free_until.slice(0, 10));
+      return group("Membership", row("", "Creator gift pass", "Your free month ends " + dStr, "spark") + row("", "Choose a plan from " + dStr, "Nothing is charged during your free month", "bolt", "openpaywall") +
+        row("", "Restore purchases", "", "check", "skrestore"));
+    }
+    if (ent.tier === "paid"){
+      return group("Membership", row("", "Mileset Pro", (ent.trial ? "7-day free trial · " : "") + (ent.expires_at ? "Renews " + fmtD(ent.expires_at.slice(0, 10)) : "Active"), "spark") +
+        row("", "Manage subscription", "Change or cancel in Apple Settings", "gear", "skmanage") +
+        row("", "Restore purchases", "", "check", "skrestore"));
+    }
+    return group("Membership", row("", "Upgrade to Mileset Pro", "7-day free trial · 30 food photos a day & unlimited coach", "spark", "openpaywall") +
+      row("", "Restore purchases", "", "check", "skrestore"));
+  };
+  const webSubGroup = () => {
+    if (isNativeIOS || mode !== "account" || !ent.paywall) return '';
+    if (ent.tier === "founding" || founding) return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
+    if (ent.tier === "comp") return group("Membership", row("", "Mileset Pro · Complimentary", ent.expires_at ? "Free until " + fmtD(ent.expires_at.slice(0, 10)) : "Free for life", "bolt"));
+    if (ent.tier === "referral" && ent.referral_free_until){
+      const dStr = fmtD(ent.referral_free_until.slice(0, 10));
+      return group("Membership", row("", "Creator gift pass", "Your free month ends " + dStr, "spark") +
+        row("", "Subscribe now ($12.99/mo or $79.99/yr)", "Billing starts after " + dStr, "bolt", "stripecheckout"));
+    }
+    if (ent.tier === "paid" && ent.source === "stripe"){
+      return group("Membership", row("", "Mileset Pro", (ent.trial ? "7-day free trial · " : "") + (ent.expires_at ? "Renews " + fmtD(ent.expires_at.slice(0, 10)) : "Active"), "spark") +
+        row("", "Manage subscription", "Update card or cancel via Stripe", "gear", "stripeportal"));
+    }
+    if (ent.tier === "paid") return group("Membership", row("", "Mileset Pro", "Active" + (ent.expires_at ? " · renews " + fmtD(ent.expires_at.slice(0, 10)) : ""), "spark"));
+    return group("Membership", row("", "Upgrade to Mileset Pro · $12.99/mo", "7-day free trial · 30 food photos a day & unlimited coach", "spark", "stripecheckout") +
+      row("", "Annual plan · $79.99/yr", "7-day free trial · save 48%", "bolt", "stripecheckout-yr"));
+  };
   if (k === "settings"){
     if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
+      iosSubGroup() + webSubGroup() +
       '<div class="scards">' + invite +
       card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
-      card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + ' · Apple Health and more') +
+      card("set-watch", "Devices and apps", (garmin.connected ? 'Garmin linked' : 'Garmin') + ' · ' + (strava.connected ? 'Strava linked' : 'Strava') + (isNativeIOS && hkState.connected ? ' · Apple Health linked' : '') + devices.filter(d => d.connected).map(d => ' · ' + esc(d.name) + ' linked').join('') + (isNativeIOS ? ' · and more' : ' · Apple Health and more')) +
       (plan && !plan.profile.sample ? card("", "Setup guide", "Connect your gear, pick your start day and see your first workout", "", "onbopen") : '') +
       trainCard +
-      card("set-notif", "Notifications", pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries') +
+      card("set-notif", "Notifications", isNativeIOS ? (iosNotif.workoutOn || iosNotif.mealOn ? 'On · daily reminders' : 'Daily workout and meal reminders') : (pushState.on ? 'On · reminders and workout summaries' : 'Reminders and workout summaries')) +
       helpCard + '</div>' + look +
       group("", row("", "Log out", "", "logout", "logout"));
     if (mode === "sample") return group("Sample runner", '<p class="sub" style="padding:16px 16px 4px">You\'re looking at a sample runner. Nothing here is saved.</p>' + row("", "Create a free account", "", "user", "authsignup") + row("", "Log in", "", "logout", "authlogin")) + '<div class="scards">' + trainCard + helpCard + '</div>' + look;
     return '<div class="scards">' + card("set-acct", "Profile", "Body and goals") + trainCard + helpCard + '</div>' + look + group("Plan", row("", "Start over", "Your answers stay in this browser only.", "flag", "reset"));
   }
   if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
+      iosSubGroup() + webSubGroup() +
       group("Sign-in", row("set-email", "Email", esc(me.email), "user") + row("set-password", "Password", "Change your password", "lock")) +
       group("", row("set-account", "Delete account", "Removes everything for good", "flag", "", "danger"))
     : group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : ''), "scale")));
@@ -7623,7 +8267,7 @@ function settingsScreen(k){
     const dis = (garmin.connected ? row("", "Disconnect Garmin", "", "watch", "gmdisc", "danger") : '') +
       (strava.connected ? row("", "Disconnect Strava", strava.name ? esc(strava.name) : "", "run", "stdisc", "danger") : '') +
       devices.filter(d => d.connected).map(d => row("", "Disconnect " + esc(d.name), "", "watch", "devdisc", "danger").replace('data-act="devdisc"', 'data-act="devdisc" data-dev="' + esc(d.id) + '"')).join('') +
-      (healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
+      (isNativeIOS && hkState.connected ? row("", "Disconnect Apple Health", "", "heart", "hkdisc", "danger") : !isNativeIOS && healthLink && healthLink.on ? row("", "Disconnect Apple Health", "", "heart", "hloff", "danger") : '');
     return healthHtml() + watchWorkoutsHtml() + sleepSrcHtml() + (dis ? group("", dis) : '');
   }
   if (k === "set-health") return '<section class="card">' + healthSteps() + '</section>';
@@ -7779,7 +8423,7 @@ function pzAct(act, a){
    Mileset gives general fitness and nutrition information (Florida's exemption for general wellness advice,
    s. 468.505(1)(n)): it never presents itself as a dietitian or nutritionist and isn't for people whose doctor
    is treating a condition with a special diet. */
-const LEGAL_DATE = "November 12, 2026", HELPLINE = "866-662-1235";
+const LEGAL_DATE = "December 9, 2026", HELPLINE = "866-662-1235";
 function legalHtml(k){
   const P = t => '<p>' + t + '</p>', L = items => '<ul>' + items.map(x => '<li>' + x + '</li>').join("") + '</ul>', H = t => '<h3>' + t + '</h3>';
   if (k === "health") return H("General information only") +
@@ -7796,9 +8440,10 @@ function legalHtml(k){
     H("Not medical or dietetic advice") + P("Mileset provides general information only, as described in the Health and safety notice. Decisions about your training, eating and health are yours. Talk to a qualified professional before making changes, especially if you have a medical condition.") +
     H("Use at your own risk") + P("Exercise and changes to how you eat carry risk, including injury. Mileset is provided \"as is\", without warranties of any kind. To the fullest extent the law allows, Mileset and its creator aren't liable for any injury, illness, loss or damage that comes from using the app or relying on its information.") +
     H("AI features") + P("Food reading, coach notes and workout reviews are generated by AI. They can be inaccurate and aren't reviewed by a person before you see them.") +
+    H("Subscriptions") + P("Training plans, manual workouts, one connected device, 1 daily meal photo estimate and 3 coach questions a week stay free. Paid Mileset Pro plans ($12.99/month or $79.99/year) include a 7-day free trial for new subscribers and auto-renew unless canceled at least 24 hours before renewal in Apple Account Settings or your web billing portal. Founding 100 members receive Pro free for life; creator referral members receive their first month free.") +
     H("Your account") + P("Keep your password private. Don't misuse the app, try to break it, or access other people's accounts. Mileset may change or remove features, and may close accounts that misuse it. You can delete your account at any time in Settings.") +
     H("Changes") + P("These terms may be updated. If something important changes, the app will ask you to agree again.") +
-    H("Questions") + P("Use Settings → Report a problem.") + '<p class="sub">Updated ' + LEGAL_DATE + '</p>';
+    H("Questions") + P("Use Settings → Report a problem or email <a href=\"mailto:hello@milesetapp.com\">hello@milesetapp.com</a>.") + '<p class="sub">Updated ' + LEGAL_DATE + '</p>';
   return '';
 }
 const DOC_T = {health: "Health and safety", terms: "Terms of use"};
@@ -7823,7 +8468,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "233";
+const APP_VERSION = "234";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -7956,34 +8601,52 @@ function healthHtml(){
   const btn = (act, t, label, attrs) => '<button class="abtn" type="button" data-act="' + act + '"' + (attrs || '') + ' aria-label="' + label + '">' + t + '</button>';
   const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
   const linked = [], add = [];
-  // Strava
-  if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
+  const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || strava.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
+  const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn" type="button" data-act="' + (isNativeIOS ? 'openpaywall" data-f="devices"' : 'webupgrade" data-f="devices"') + '>Mileset</button>' : fallbackBtn;
+  // Connected items first (Linked), then Add: Garmin, Apple Health, Oura/WHOOP/Wahoo right away before Strava (limited spots)
+  if (garmin.connected && garmin.paused)
+    linked.push(row(A("garmin"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing without reconnecting.", stat("Paused", "soon")));
+  else if (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5)   // Dec 8: Garmin went quiet for 3+ days
+    linked.push(row(A("garmin"), "No data from Garmin in " + Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5) + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect.",
+      stat("Check it", "soon") + (mode === "account" ? btn("gmconnect", "Reconnect", "Reconnect Garmin") : "")));
+  else if (garmin.connected) linked.push(row(A("garmin"), garmin.last_push ? "Last data " + agoText(garmin.last_push) : "Data comes in after your next watch sync", stat("Linked", "on")));
+  // Garmin's developer terms: AI use is the member's choice, said before they connect (tests/brand.mjs)
+  else if (garmin.available && mode === "account") add.push(row(A("garmin"), "Connects right away · workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.",
+    lockDevBtn("Garmin", '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')));
+  else add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));
+  // Apple Health: native HealthKit on iOS build; Shortcut setup on web
+  if (isNativeIOS){
+    if (hkState.connected){
+      linked.push(row(A("apple-health"), hkState.paused ? "Paused on Free (1 active device limit)." : (hkState.last_sync ? "Last sync " + agoText(hkState.last_sync) : "Workouts, steps, sleep, HRV and heart rate connected"),
+        (hkState.paused ? stat("Paused", "soon") : '<span style="display:flex;align-items:center;gap:6px;flex:none">' + btn("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", "Sync Apple Health now", hkState.syncing ? ' disabled' : '') +
+        '<button class="iconbtn" type="button" data-act="hlsetup" aria-label="Apple Health settings">' + CHEV + '</button></span>')));
+    } else {
+      add.push(row(A("apple-health"), "Connects right away in the iPhone app · workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep",
+        lockDevBtn("Apple Health", btn("hkconnect", "Connect", "Connect Apple Health"))));
+    }
+  } else {
+    const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
+    if (on) linked.push(row(A("apple-health"), healthLink && healthLink.paused ? "Paused on Free (1 active device limit)." : ([ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · ")),
+      (healthLink && healthLink.paused ? stat("Paused", "soon") : appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
+    else add.push(row(A("apple-health"), "In the iPhone app, Apple Health connects natively; here on the web it syncs sleep and HRV via an iPhone Shortcut", lockDevBtn("Apple Health", btn("hlsetup", "Set up", "Set up Apple Health"))));
+  }
+  // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
+  const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
+  devices.filter(d => own(d.id)).forEach(d => { const x = A(d.id) || {id: d.id, name: d.name}, dv = ' data-dev="' + esc(d.id) + '"';
+    if (d.connected && d.paused) linked.push(row(x, "Paused on the Free plan (1 active device limit). Upgrade to resume syncing.", stat("Paused", "soon")));
+    else if (d.connected && d.reconnect) linked.push(row(x, "Sign in again to keep it syncing", btn("devconnect", "Reconnect", "Reconnect " + esc(d.name), dv), {cls: "devbtn"}));
+    else if (d.connected) linked.push(row(x, d.last_sync ? "Last sync " + agoText(d.last_sync) : "Your first sync is on the way", stat("Linked", "on")));
+    else add.push(row(x, esc(d.brings), lockDevBtn(d.name, btn("devconnect", "Connect", "Connect " + esc(d.name), dv)), {cls: "devbtn"})); });
+  // Strava: shown after Garmin, Apple Health, WHOOP & Oura when adding new devices because spots are limited right now
+  if (strava.connected && strava.paused)
+    linked.push(row(A("strava"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing.", stat("Paused", "soon")));
+  else if (strava.connected && strava.reconnect)   // Dec 8: Strava stopped accepting the sign-in, so nothing syncs until they reconnect
     linked.push(row(A("strava"), "Sign in again to keep your workouts syncing", stat("Reconnect", "soon") + btn("stconnect", "Reconnect", "Reconnect Strava")));
   else if (strava.connected) linked.push(row(A("strava"), (strava.name ? esc(strava.name) + ' · ' : '') + (strava.last_sync ? 'synced ' + agoText(strava.last_sync) : 'workouts, routes and heart rate sync on their own'), stat("Linked", "on"),
     {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
   else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
   else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine(), stat("#" + stravaWait.position, "wait")));
-  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Workouts, routes and heart rate from any watch", stvBtn()));
-  // Garmin
-  if (garmin.connected && garmin.last_push && Date.now() - Date.parse(garmin.last_push) > 3 * 864e5)   // Dec 8: Garmin went quiet for 3+ days
-    linked.push(row(A("garmin"), "No data from Garmin in " + Math.floor((Date.now() - Date.parse(garmin.last_push)) / 864e5) + " days. Open Garmin Connect on your phone to sync your watch. Still nothing? Reconnect.",
-      stat("Check it", "soon") + (mode === "account" ? btn("gmconnect", "Reconnect", "Reconnect Garmin") : "")));
-  else if (garmin.connected) linked.push(row(A("garmin"), garmin.last_push ? "Last data " + agoText(garmin.last_push) : "Data comes in after your next watch sync", stat("Linked", "on")));
-  // Garmin's developer terms: AI use is the member's choice, said before they connect (tests/brand.mjs)
-  else if (garmin.available && mode === "account") add.push(row(A("garmin"), "Workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.",
-    '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>'));
-  else add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));
-  // Apple Health: one line per path, the setup screen has the rest
-  { const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
-    if (on) linked.push(row(A("apple-health"), [ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · "),
-      (appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
-    else add.push(row(A("apple-health"), "Apple Watch runs through Strava, plus sleep and HRV", btn("hlsetup", "Set up", "Set up Apple Health"))); }
-  // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
-  const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
-  devices.filter(d => own(d.id)).forEach(d => { const x = A(d.id) || {id: d.id, name: d.name}, dv = ' data-dev="' + esc(d.id) + '"';
-    if (d.connected && d.reconnect) linked.push(row(x, "Sign in again to keep it syncing", btn("devconnect", "Reconnect", "Reconnect " + esc(d.name), dv), {cls: "devbtn"}));
-    else if (d.connected) linked.push(row(x, d.last_sync ? "Last sync " + agoText(d.last_sync) : "Your first sync is on the way", stat("Linked", "on")));
-    else add.push(row(x, esc(d.brings), btn("devconnect", "Connect", "Connect " + esc(d.name), dv), {cls: "devbtn"})); });
+  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and HR.", stvBtn()));
   const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
   const anyOwn = devices.some(d => d.connected);
   return '<div class="apps">' +
@@ -8068,6 +8731,18 @@ HILL.strava = '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><rect cl
 HILL.toggle = '<svg class="hill" viewBox="0 0 64 64" aria-hidden="true"><path class="t" d="M14 24h36a10 10 0 0 1 0 20H14a10 10 0 0 1 0-20z"/><circle class="n" cx="42" cy="34" r="8"/><path class="a" d="M16 14l5 5 9-9"/></svg>';
 function appleCrumbs(list){ const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; return '<ul class="hpath" aria-label="Where to tap">' + list.map((x, i) => '<li>' + (i ? chev : '') + '<span>' + x + '</span></li>').join('') + '</ul>'; }
 function healthSteps(){
+  if (isNativeIOS){
+    return '<div class="hstat ' + (hkState.connected ? 'on' : '') + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + (hkState.connected ? HDOT.live : HDOT.off) + '</svg></i>' +
+      '<div><b>' + (hkState.connected ? 'Apple Health connected' : 'Not connected yet') + '</b>' +
+      '<span>' + (hkState.connected ? (hkState.last_sync ? 'Last synced ' + agoText(hkState.last_sync) + '. Duplicate Garmin or Strava workouts are merged automatically.' : 'Reading workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep.') : 'Connect directly with HealthKit — no Shortcut needed.') + '</span></div></div>' +
+      (hkState.connected
+        ? '<div class="fbtns" style="margin:12px 0"><button class="btn primary" type="button" data-act="hksyncnow"' + (hkState.syncing ? ' disabled' : '') + '>' + (hkState.syncing ? 'Syncing…' : 'Sync now') + '</button>' +
+          '<button class="btn" type="button" data-act="hkdisc" style="color:var(--crit)">Disconnect</button></div>' +
+          '<label class="tgl" style="margin-top:14px"><input type="checkbox" data-hknutr="1"' + (hkState.nutrition_write ? ' checked' : '') + '><span>Save logged meals to Apple Health</span></label>' +
+          '<p class="sub">Writes calories, protein, carbs and fat into Apple Health when you save a food item (optional).</p>'
+        : '<button class="btn primary block" type="button" data-act="hkconnect" style="margin-top:12px">Connect Apple Health</button>') +
+      '<p class="hnote">Workouts starting within 5 minutes of a Garmin or Strava activity are automatically deduplicated.</p>';
+  }
   const step = (ill, title, body, extra) => '<li class="hstep">' + HILL[ill] + '<div><h3>' + title + '</h3><p>' + body + '</p>' + (extra || '') + '</div></li>';
   const btn = (primary, act, label) => '<button class="btn' + (primary ? ' primary' : '') + ' block" type="button" data-act="' + act + '">' + label + '</button>';
   const head = (cls, dot, title, sub, right) => '<div class="hstat ' + cls + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + HDOT[dot] + '</svg></i><div><b>' + title + '</b><span>' + sub + '</span></div>' + (right || '') + '</div>';
@@ -8140,13 +8815,20 @@ function autoStep(step){
     '<p class="fine">Turn off Notify When Run if you don\'t want a banner each morning.</p>');
 }
 /* ---------- notifications (web push) ---------- */
-const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushOK = () => !isNativeIOS && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let pushState = {on: false, checked: false};
 async function checkPush(){ try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no worker")), 1500))]), sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === "granted", checked: true}; } catch(e){ pushState = {on: false, checked: true}; } }
 function notifHtml(){
   let h = '<div class="nset"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bell") + '<span class="lbl">Notifications</span></div>';
+  if (isNativeIOS){
+    return h + '<p class="sub">Pick daily reminders on this iPhone. Mileset asks permission only when you turn one on.</p>' +
+      '<label class="tgl"><input type="checkbox" data-iosn="workoutOn"' + (iosNotif.workoutOn ? ' checked' : '') + '><span>Daily workout reminder</span></label>' +
+      '<label class="tm">at<input type="time" data-iosn-t="workoutTime" value="' + esc(iosNotif.workoutTime || "07:00") + '"></label>' +
+      '<label class="tgl"><input type="checkbox" data-iosn="mealOn"' + (iosNotif.mealOn ? ' checked' : '') + '><span>Meal log reminder <small style="color:var(--muted)">(optional)</small></span></label>' +
+      '<label class="tm">at<input type="time" data-iosn-t="mealTime" value="' + esc(iosNotif.mealTime || "12:30") + '"></label></div>';
+  }
   if (!pushInfo.key) return h + '<p class="sub">Notifications are being set up.</p></div>';
-  if (!pushOK()) return h + '<p class="sub">' + (isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
+  if (!pushOK()) return h + '<p class="sub">' + (isNativeIOS ? 'Push notifications aren\'t enabled in this iOS app build yet. Use your calendar link below for workout alerts.' : isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
   if (Notification.permission === "denied") return h + '<p class="sub">Notifications are blocked for Mileset. Turn them on in your phone\'s Settings → Notifications, then come back.</p></div>';
   if (!pushState.on) return h + '<p class="sub">Morning check-in reminder, a summary after every workout, a Monday recap and a bedtime reminder.</p><button class="btn primary block" type="button" data-act="pushon">Turn on notifications</button></div>';
   const tg = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] ? ' checked' : '') + '><span>' + label + '</span></label>';
@@ -8332,7 +9014,7 @@ function addToCal(){
 }
 const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 function askNotif(first){
-  if (mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
+  if (isNativeIOS || mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
   if (ios && !(first && isIOS && !standalone())) return;
   const denied = !ios && Notification.permission === "denied"; let last = 0; try { last = +localStorage.getItem("hy-nask") || 0; } catch(e){}
@@ -8389,8 +9071,15 @@ const onbWant = () => mode === "account" && !!API && (!navigator.webdriver || ((
 const onbIsMeta = () => { try { return localStorage.getItem("hp-src") === "meta_day1" || new URLSearchParams(location.search).get("src") === "meta_day1"; } catch(e){ return false; } };
 /* haptics: Android has vibrate(); iPhone Safari doesn't, but toggling a native switch control gives one light tap (iOS 17.4+) */
 let hapEl = null;
-function haptic(){
+async function haptic(kind){
   try {
+    if (isNativeIOS){
+      const Haptics = capPlugin("Haptics");
+      if (Haptics){
+        if (kind === "success" && typeof Haptics.notification === "function"){ await Haptics.notification({type: "SUCCESS"}); return; }
+        if (typeof Haptics.impact === "function"){ await Haptics.impact({style: kind === "medium" ? "MEDIUM" : "LIGHT"}); return; }
+      }
+    }
     if (navigator.vibrate){ navigator.vibrate(8); return; }
     if (!isIOS) return;
     if (!hapEl){ hapEl = document.createElement("label"); hapEl.setAttribute("aria-hidden", "true"); hapEl.style.cssText = "position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
@@ -8408,11 +9097,11 @@ function onbLog(step, act, dev){
 function onbGear(){
   const D = id => devices.find(d => d.id === id) || {}, ah = !!(healthLink && healthLink.on);
   return [
-    {g: "w", id: "garmin", name: "Garmin Connect", sub: "Workouts, sleep and HRV from your watch", on: garmin.connected, can: garmin.available},
-    {g: "w", id: "strava", name: "Strava", sub: "Any watch, plus COROS and Zwift", on: strava.connected, can: strava.available},
-    {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isIOS ? "Through an iPhone Shortcut" : "On iPhone, through a Shortcut", on: ah && !!healthLink.last_used, wait: ah && !healthLink.last_used, can: !!SHORTCUT_URL && isIOS},
-    {g: "r", id: "oura", name: "Oura", sub: "Sleep, HRV and readiness", on: !!D("oura").connected, can: !!D("oura").available},
-    {g: "r", id: "whoop", name: "WHOOP", sub: "Sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
+    {g: "w", id: "garmin", name: "Garmin Connect", sub: "Connects right away · workouts, sleep and HRV", on: garmin.connected, can: garmin.available},
+    {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isNativeIOS ? "Connects right away · workouts, sleep and HRV" : (isIOS ? "On the website, through an iPhone Shortcut" : "Native on iPhone app · Shortcut on web"), on: isNativeIOS ? hkState.connected : (ah && !!healthLink.last_used), wait: !isNativeIOS && ah && !healthLink.last_used, can: isNativeIOS || (!!SHORTCUT_URL && isIOS)},
+    {g: "w", id: "strava", name: "Strava", sub: "Spots are limited right now (Garmin, Apple Health, WHOOP & Oura connect right away) · COROS and Zwift", on: strava.connected, can: strava.available},
+    {g: "r", id: "oura", name: "Oura", sub: "Connects right away · sleep, HRV and readiness", on: !!D("oura").connected, can: !!D("oura").available},
+    {g: "r", id: "whoop", name: "WHOOP", sub: "Connects right away · sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
 }
 const ONB_CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 /* screen 1: the first meal. Today's fuel target from the plan, one button into the Food photo flow, Skip for now */
@@ -8603,11 +9292,13 @@ function onbAct(act, a){
   if (act === "onbcon"){
     const id = a.dataset.dev; haptic(); a.disabled = true; a.textContent = "Opening";
     const go_ = () => {
-      if (id === "apple"){ const el = $("#onb"); if (el) el.hidden = true; go("set-health");
+      if (id === "apple"){
+        if (isNativeIOS){ hkConnect().then(() => { if (hkState.connected) onbLog("gear", "connected", "apple"); onbRefresh(); a.disabled = false; a.textContent = "Connect"; }).catch(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
+        const el = $("#onb"); if (el) el.hidden = true; go("set-health");
         const b = document.createElement("button"); b.id = "onbpill"; b.type = "button"; b.dataset.act = "onbshow"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back to setup'; document.body.appendChild(b); return; }
       if (id === "strava"){ stvStart(() => { a.disabled = false; a.textContent = "Connect"; }); return; }
       const ep = id === "garmin" ? "/api/garmin/start" : "/api/device/" + encodeURIComponent(id) + "/start";
-      api("POST", ep).then(j => { location.href = j.url; }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
+      api("POST", ep).then(j => { openOAuth(j.url, id, () => { a.disabled = false; a.textContent = "Connect"; }); }).catch(e => { a.disabled = false; a.textContent = "Connect"; toast(e.message); });
     };
     Promise.race([onbLog("gear", "connect", id), new Promise(r => setTimeout(r, 700))]).then(go_);   // the step is saved before leaving the app
     return true;
@@ -8796,7 +9487,7 @@ function renderMore(){
    before Dec 5. "Got it" hides it for good. */
 const OLD_APP_HOST = "app.hybrdrunning.com";
 function redSplashTip(){
-  if (!isStandalone || mode !== "account" || !me) return '';
+  if (isNativeIOS || !isStandalone || mode !== "account" || !me) return '';
   const oldHost = location.hostname === OLD_APP_HOST, oldPic = isIOS && me.created && String(me.created).slice(0, 10) < "2026-12-05";
   if (!oldHost && !oldPic) return '';
   try { if (localStorage.getItem("hy-redtip")) return ''; } catch(e){ return ''; }
@@ -8897,7 +9588,7 @@ function pmReport(k){
   if (mode !== "account" || pmRep[k] || cur === k || cur === "sent" || cur === "skip" || (k === "shown" && cur)) return;
   pmRep[k] = 1; api("PUT", "/api/settings", {pm: k}).then(j => { uset = j.settings || uset; }).catch(() => {});
 }
-function partnerUrl(){ return location.origin + location.pathname + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=ref-week1"; }
+function partnerUrl(){ return (isNativeIOS ? "https://app.milesetapp.com/" : location.origin + location.pathname) + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=ref-week1"; }
 /* Your invite link: the member's own link and how many joined through it (counts only, never names) */
 let inv = null, revOpen = false;
 function loadInvites(){
@@ -8919,7 +9610,7 @@ function rewardHtml(r){
    member's link has a known source by surface: invite-today (Today card), invite-more, invite-settings, invite-page (Your
    invite link > Share), invite-copy (the link shown and copied there), invite-crew (crew invite). ref-week1 stays on the
    partner ask. The API still files a bare ?ref= (older links) as src=invite. */
-function inviteUrl(tag){ return location.origin + location.pathname + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=" + (tag || "invite-copy"); }
+function inviteUrl(tag){ return (isNativeIOS ? "https://app.milesetapp.com/" : location.origin + location.pathname) + "?" + (me && me.id ? "ref=" + me.id.slice(0, 8) + "&" : "") + "src=" + (tag || "invite-copy"); }
 function invitesHtml(){
   if (!inv || inv.stale){ if (!inv || !inv.busy){ inv = {busy: true, d: inv && inv.d}; api("GET", "/api/invites").then(j => { inv = {d: j}; if (scr === "invites") render(); }).catch(e => { inv = {err: e.message}; if (scr === "invites") render(); }); } }
   const d = inv && inv.d;
@@ -8995,7 +9686,7 @@ function memListHtml(L, ago, seen, joined){
 }
 function membersHtml(){
   if (!isOwner) return '<section class="card"><p class="sub">Not available.</p></section>';
-  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null)]).then(([j, fj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
+  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list, comp: mem && mem.comp}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null), api("GET", "/api/admin/comp").catch(() => null)]).then(([j, fj, cj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel, comp: cj || {comped: [], log: []}}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
   if (mem.err) return '<section class="card"><p class="err">' + esc(mem.err) + '</p></section>';
   if (!mem.list) return '<section class="card">' + skBox("Loading members", 4) + '</section>';
   const L = mem.list, wk = addDays(TODAY, -7), n = k => L.filter(k).length;
@@ -9014,6 +9705,14 @@ function membersHtml(){
     '<label>Message<small>Type {name} and each person sees their own first name. Links work. Every email has an unsubscribe link.</small><textarea id="ml-body" rows="7" maxlength="8000" placeholder="Hey {name},&#10;&#10;…">' + esc(mv.message || "") + '</textarea></label>' +
     (mv.err ? '<p class="err" role="alert">' + esc(mv.err) + '</p>' : '') +
     '<div class="fbtns"><button class="btn" type="button" data-act="mltest"' + (mv.busy ? ' disabled' : '') + '>Send me a test</button><button class="btn primary" type="button" data-act="mlsend"' + (mv.busy ? ' disabled aria-busy="true"' : '') + '>' + (mv.busy ? 'Sending…' : 'Send to ' + reach) + '</button></div></section>';
+  const cp = (mem && mem.comp) || {comped: [], log: []};
+  h += '<section class="card form" id="comp-card"><div class="card-h" style="--tone:var(--accent-2)">' + ic("spark") + '<span class="lbl">Give free access</span><span class="r">' + (cp.comped || []).length + ' comped</span></div>' +
+    '<label>Member email<input id="cp-email" type="email" maxlength="120" placeholder="athlete@example.com"></label>' +
+    '<label>Duration<select id="cp-mode"><option value="lifetime">Free for life</option><option value="until">Free until date</option></select></label>' +
+    '<label>End date (if temporary)<input id="cp-until" type="date" value="' + addDays(TODAY, 30) + '"></label>' +
+    '<label>Note (optional)<input id="cp-note" maxlength="200" placeholder="Creator / VIP / beta tester"></label>' +
+    '<button class="btn primary block" type="button" data-act="compgrant">Give free access</button>' +
+    ((cp.comped || []).length ? '<ul class="fl" style="margin-top:12px">' + cp.comped.map(c => '<li><div class="fi"><b>' + esc(c.email) + '</b><span>' + (c.expires_at ? 'Until ' + fmtD(c.expires_at.slice(0, 10)) : 'Free for life') + (c.comp_note ? ' · ' + esc(c.comp_note) : '') + (c.comp_by ? ' · by ' + esc(c.comp_by) + ' ' + fmtD(c.comp_at.slice(0, 10)) : '') + '</span></div><button class="abtn" type="button" data-act="comprm" data-id="' + esc(c.id) + '" style="color:var(--crit)">Remove</button></li>').join("") + '</ul>' : '<p class="sub">No comped members yet.</p>') + '</section>';
   h += memListHtml(L, ago, seen, joined);
   return h;
 }
@@ -9192,6 +9891,7 @@ document.addEventListener("click", ev => {
   if (act === "done"){
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
     if (on) done[k] = 1; else delete done[k]; save(); render();   // in place: only the card changes, and the tick draws itself (below)
+    if (on) haptic("success");
     if (on && !reduceMotion) requestAnimationFrame(() => { const p = app.querySelector(".tdy .hdone .ic path, .tdy .hdone .ic polyline"); if (p) { p.style.strokeDasharray = 30; try { p.animate([{strokeDashoffset: 30}, {strokeDashoffset: 0}], {duration: 380, delay: 120, easing: "ease-out", fill: "backwards"}); } catch(e){} } });
     if (firstEver && !day1Done()) toast("First workout checked off. The first one is the hardest. Nice work.");
     if (mode === "account") api("PUT", "/api/done", {key: k, done: on, variant: on ? frGet() || undefined : undefined}).catch(e => { if (on) delete done[k]; else done[k] = 1; render(); toast(e.message); });
@@ -9227,16 +9927,16 @@ document.addEventListener("click", ev => {
       if (j.ok){ garmin.workouts = j.upcoming; toast(j.added ? j.added + " workout" + (j.added === 1 ? "" : "s") + " sent. Sync your watch to load them." : "Your watch is up to date."); }
       else if (j.why === "needs_permission"){ garmin.workouts = -1; toast("Garmin hasn't allowed workout import yet. Tap Reconnect Garmin."); }
       else toast(j.why === "no_plan" ? "Make a plan first." : "Some workouts didn't send. Try again in a minute.");
-      render(); }).catch(e => { gwBusy = false; render(); toast(e.message); });
+      render(); }).catch(e => { gwBusy = false; render(); if (e && e.status === 402) upgradeFeature("watch_workouts"); else toast(e.message); });
     return;
   }
-  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { openOAuth(j.url, id, () => { a.disabled = false; }); }).catch(e => { a.disabled = false; if (e && e.status === 402) upgradeFeature("devices"); else toast(e.message); }); return; }
   if (act === "devdisc"){
     const id = a.dataset.dev, n = DEV_NAME[id] || "this device";
     if (!confirm("Disconnect " + n + "? Mileset stops getting your " + n + " data and deletes the " + n + " workouts and sleep it saved.")) return;
     api("POST", "/api/device/" + encodeURIComponent(id) + "/disconnect").then(() => { acts = acts.filter(x => x.source !== id); devices = devices.map(d => d.id === id ? {...d, connected: false} : d); refreshMe(); render(); toast(n + " disconnected."); }).catch(e => toast(e.message)); return;
   }
-  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { location.href = j.url; }).catch(e => { a.disabled = false; toast(e.message); }); return; }
+  if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { openOAuth(j.url, "garmin", () => { a.disabled = false; }); }).catch(e => { a.disabled = false; if (e && e.status === 402) upgradeFeature("devices"); else toast(e.message); }); return; }
   if (act === "gmdisc"){
     if (!confirm("Disconnect Garmin? Mileset stops getting your Garmin data and deletes the Garmin workouts and sleep it saved.")) return;
     api("POST", "/api/garmin/disconnect").then(() => { garmin.connected = false; acts = acts.filter(x => x.source !== "garmin"); refreshMe(); render(); toast("Garmin disconnected."); }).catch(e => toast(e.message)); return;
@@ -9304,6 +10004,7 @@ document.addEventListener("click", ev => {
     const firstEver = !trainedYet(), tick = !done[key];
     const apply = () => { sets.forEach(x => { liftLog = liftLog.filter(y => !(y.date === date && y.ex.toLowerCase() === x.ex.toLowerCase())); liftLog.push({date, ex: x.ex, weight: x.weight, reps: x.reps, sets: x.sets, hit: x.hit ? 1 : 0}); }); delete liftOpen[key];
       if (tick){ done[key] = 1; if (mode === "account") api("PUT", "/api/done", {key, done: true, variant: frGet() || undefined}).catch(e => { delete done[key]; render(); toast(e.message); }); }
+      haptic("success");
       save(); toast(firstEver ? "First workout logged and checked off. The first one is the hardest. Nice work." : tick ? "Saved and checked off. Next time Mileset suggests what to try." : "Saved. Next time Mileset suggests what to try."); render(); };
     if (mode === "account") api("PUT", "/api/lifts", {date, sets}).then(apply).catch(e => toast(e.message)); else apply();
     return;
@@ -9336,7 +10037,8 @@ document.addEventListener("click", ev => {
   if (act === "mpgo"){
     const v = mpv; v.diet = ($("#mp-diet") || {}).value || "any"; v.avoid = ($("#mp-avoid") || {}).value || ""; v.time = ($("#mp-time") || {}).value || "normal";
     const t = mealTargets(); v.busy = true; v.err = ""; render();
-    api("POST", "/api/mealplan", {cal: t.cal, protein: t.protein, diet: v.diet, avoid: v.avoid, time: v.time}).then(j => { mealplan = j.mealplan; v.busy = false; render(); window.scrollTo(0, 0); }).catch(e => { v.busy = false; v.err = e.message; render(); });
+    api("POST", "/api/mealplan", {cal: t.cal, protein: t.protein, diet: v.diet, avoid: v.avoid, time: v.time}).then(j => { mealplan = j.mealplan; v.busy = false; render(); window.scrollTo(0, 0); })
+      .catch(e => { v.busy = false; if (isNativeIOS && e && e.status === 402){ v.err = ""; render(); openPaywall("mealplan"); return; } v.err = e.message; render(); });
     return;
   }
   if (act === "crewopen"){ crewSel = a.dataset.id; go("crew"); return; }
@@ -9468,7 +10170,34 @@ document.addEventListener("click", ev => {
   if (act === "fwsee"){ const d = a.dataset.date, wi = weekOf(d); wkSel = wi >= 0 ? wi : null; setTab("plan", true); setTimeout(() => { const el = document.getElementById("d-" + d); if (el) el.scrollIntoView({block: "start", behavior: reduceMotion ? "auto" : "smooth"}); }, 450); return; }
   if (act === "goday"){ if (performance.now() - wkNoClick < 400) return; const el = document.getElementById("d-" + a.dataset.date); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); return; }
   if (act === "fadd"){ captureFood(); foodAddNow(); return; }
-  if (act === "fnophoto"){ captureFood(); fs.photo = null; render(); return; }
+  if (act === "nativephoto"){ nativeFoodPhoto(a.dataset.src || "prompt"); return; }
+  if (act === "faiconsent"){ captureFood(); setFoodAiConsent(); if (fsh) fsh.view = "describe"; foodAnalyzeForReview(); return; }
+  if (act === "fretry"){ captureFood(); foodAnalyzeForReview(); return; }
+  if (act === "festdel"){ captureFood(); if (fs.est && fs.est.items){ fs.est.items.splice(+a.dataset.i, 1); if (!fs.est.items.length){ fs.est = null; if (fsh) fsh.view = "describe"; } } render(); return; }
+  if (act === "festadd"){ captureFood(); if (fs.est && fs.est.items && fs.est.items.length < 12){ fs.est.items.push({name: "", cal: 0, protein: 0, carbs: 0, fat: 0}); } render(); return; }
+  if (act === "festsrv"){
+    captureFood();
+    if (fs.est && Array.isArray(fs.est.items)){
+      const prev = fs.est.srv || 1, next = Number(a.dataset.s) || 1;
+      fs.est.srv = next;
+      fs.est.items.forEach(it => {
+        if (!it._b) it._b = {cal: n0(it.cal) / prev, protein: n0(it.protein) / prev, carbs: n0(it.carbs) / prev, fat: n0(it.fat) / prev};
+        ["cal", "protein", "carbs", "fat"].forEach(k => { it[k] = n0(it._b[k] * next); });
+      });
+    }
+    render(); return;
+  }
+  if (act === "festsave"){
+    captureFood();
+    const items = ((fs.est && fs.est.items) || []).map(x => ({name: String(x.name || "").trim().slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    if (!items.length){ fs.err = "Give at least one item a name before saving."; fs.errKind = ""; render(); return; }
+    fs.saving = true; fs.err = ""; fs.errKind = ""; render();
+    const meal = fs.meal || mealNow();
+    addFood(meal, items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; render(); })
+      .catch(e => { fs.saving = false; fs.err = e.message || "Couldn't save that meal right now. Try again."; fs.errKind = ""; render(); });
+    return;
+  }
+  if (act === "fnophoto"){ captureFood(); fs.photo = null; fs.est = null; fs.err = ""; fs.errKind = ""; if (fsh && fsh.view === "aiconsent") fsh.view = "menu"; render(); return; }
   if (act === "fmanual"){ captureFood(); fs.manual = !fs.manual; render(); return; }
   if (act === "fsave"){
     captureFood();
@@ -9488,9 +10217,53 @@ document.addEventListener("click", ev => {
   if (act === "authback"){ const back = authv && authv.save && pendingSetup; authv = null; if (back) setup = pendingSetup; render(); return; }
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
-  if (act === "delacct"){
-    if (a.dataset.sure !== "1"){ a.dataset.sure = "1"; a.textContent = "Tap again to delete everything"; return; }
-    closeMenu(); scr = null; api("DELETE", "/api/account").then(() => { setupDraft.clear(); signedOut(); toast("Your account and data are deleted."); }).catch(e => toast(e.message)); return;
+  if (act === "appleauth"){ appleAuthStart(); return; }
+  if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
+  if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
+  if (act === "skpick"){ skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
+  if (act === "skbuy"){ buySubscription(); return; }
+  if (act === "skrestore"){ restoreSubscriptions(); return; }
+  if (act === "stripecheckout" || act === "stripecheckout-yr"){
+    if (isNativeIOS) return;
+    a.disabled = true;
+    api("POST", "/api/billing/stripe/checkout", {plan: act === "stripecheckout-yr" ? "yearly" : "monthly"})
+      .then(j => { if (j && j.url) location.href = j.url; else a.disabled = false; })
+      .catch(e => { a.disabled = false; toast(e.message || "Could not start checkout."); });
+    return;
+  }
+  if (act === "stripeportal"){
+    if (isNativeIOS) return;
+    a.disabled = true;
+    api("POST", "/api/billing/stripe/portal", {})
+      .then(j => { if (j && j.url) location.href = j.url; else a.disabled = false; })
+      .catch(e => { a.disabled = false; toast(e.message || "Could not open billing portal."); });
+    return;
+  }
+  if (act === "skmanage"){ manageAppleSubscriptions(); return; }
+  if (act === "exturl"){ if (a.dataset.url) openOAuth(a.dataset.url); return; }
+  if (act === "hkconnect"){ hkConnect(); return; }
+  if (act === "hksyncnow"){ hkSyncNow(false); return; }
+  if (act === "hkdisc"){ hkDisconnect(); return; }
+  if (act === "hksavedismiss"){ hkOffer = null; render(); return; }
+  if (act === "hksaveoff"){
+    const off = hkOffer; hkOffer = null; render();
+    if (off){
+      const hk = capPlugin("MilesetHealthKit");
+      if (hk && typeof hk.saveWorkout === "function"){
+        hk.saveWorkout(off).then(() => toast("Workout saved to Apple Health.")).catch(e => toast(e.message || "Could not save to Apple Health."));
+      }
+    }
+    return;
+  }
+  if (act === "delacct"){ openDeleteSheet(); return; }
+  if (act === "delacctgo"){
+    a.disabled = true; a.textContent = "Deleting…";
+    const uid = me && me.id;
+    api("DELETE", "/api/account").then(() => {
+      try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); } catch(e){}
+      closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
+    }).catch(e => { a.disabled = false; a.textContent = "Delete my account for good"; toast(e.message); });
+    return;
   }
   if (act === "getapp"){
     if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); e.userChoice.then(c => { if (c.outcome !== "accepted") toast("No problem. Tap Get app any time."); render(); }).catch(() => render()); }
@@ -9583,7 +10356,9 @@ document.addEventListener("click", ev => {
     if (x.date > TODAY){ aw.err = "Pick today or an earlier day."; render(); return; }
     aw.busy = true; render();
     (mode === "account" ? api("POST", "/api/activity", x).then(j => j.activity) : Promise.resolve({...x, id: Date.now().toString(36), source: "manual", name: x.name || x.sport || ({run: "Run", lift: "Strength", bike: "Ride", swim: "Swim", other: "Workout"})[x.type]}))
-      .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (mode === "account" && coachOn) waitForReview(saved.id); })
+      .then(saved => { acts.push(saved); aw = {open: false, err: "", busy: false}; haptic("success");
+        if (isNativeIOS && hkState.connected) hkOffer = {type: saved.type || "run", minutes: saved.minutes || 30, miles: saved.mi || 0, cal: saved.cal || 0};
+        save(); render(); toast(HP.actSummary(plan, acts, saved, TODAY, maxHrNow()).headline + ". Saved."); if (mode === "account" && coachOn) waitForReview(saved.id); })
       .catch(e => { aw.busy = false; aw.err = e.message; render(); });
     return;
   }
@@ -9603,7 +10378,7 @@ document.addEventListener("click", ev => {
   if (act === "faddopen"){ openFoodAdd(); return; }
   if (act === "todayfood"){ fdate = TODAY; if (tab !== "food" || scr) setTab("food", true); openFoodAdd(true); return; }   // the diary is underneath, so the new food shows there
   if (act === "fsmore"){ captureFood(); fsh.quick = false; foodSheetRender(); return; }
-  if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; if (a.dataset.v === "manual") fs.manual = true; foodSheetRender(); return; }
+  if (act === "fsv"){ captureFood(); fsh.view = a.dataset.v; fs.err = ""; fs.errKind = ""; if (a.dataset.v === "manual") fs.manual = true; if (a.dataset.v === "menu"){ fs.est = null; if (fs.photo && !hasFoodAiConsent()) fs.photo = null; } foodSheetRender(); return; }
   if (act === "frecent"){ const x = recentFoods()[+a.dataset.i]; if (!x) return; addFood(fs.meal || mealNow(), [{name: x.name, cal: x.cal, protein: x.protein, carbs: x.carbs, fat: x.fat}]).then(() => render()).catch(e => toast(e.message)); return; }
   if (act === "gofood"){ foodFrom = true; go(a.dataset.scr); return; }
   if (act === "fday"){ captureFood(); fdate = addDays(fdate, +a.dataset.dir); if (fdate > TODAY) fdate = TODAY; fs.err = ""; fs.note = ""; render(); return; }
@@ -9642,6 +10417,22 @@ document.addEventListener("click", ev => {
       mailv = test ? {subject, message, done: "Test sent to your email. Check it, then send to everyone."} : {done: "Sent to " + j.sent + " member" + (j.sent === 1 ? "" : "s") + (j.failed ? " · " + j.failed + " failed" : "") + "."};
       render();
     }).catch(e => { mailv.busy = false; mailv.err = e.message; render(); });
+    return;
+  }
+  if (act === "compgrant"){
+    const email = ((document.getElementById("cp-email") || {}).value || "").trim(), mode = (document.getElementById("cp-mode") || {}).value || "lifetime", until = (document.getElementById("cp-until") || {}).value || "", note = ((document.getElementById("cp-note") || {}).value || "").trim();
+    if (!email){ toast("Enter a member email."); return; }
+    a.disabled = true;
+    api("POST", "/api/admin/comp", {email, mode, until, note}).then(() => {
+      toast("Free access granted."); mem = {stale: true, list: mem && mem.list, comp: mem && mem.comp}; render();
+    }).catch(e => { a.disabled = false; toast(e.message); });
+    return;
+  }
+  if (act === "comprm"){
+    a.disabled = true;
+    api("DELETE", "/api/admin/comp/" + encodeURIComponent(a.dataset.id)).then(() => {
+      toast("Comp access removed."); mem = {stale: true, list: mem && mem.list, comp: mem && mem.comp}; render();
+    }).catch(e => { a.disabled = false; toast(e.message); });
     return;
   }
   if (act === "sgeo"){
@@ -9701,7 +10492,7 @@ document.addEventListener("click", ev => {
   if (act === "mdid"){
     const date = a.dataset.date, d = dayOf(date); if (!d) return;
     const keys = d.sessions.map((x, i) => date + "-" + i).filter(k => !done[k]), firstEver = keys.length && !trainedYet();
-    keys.forEach(k => { done[k] = 1; }); save(); render();
+    keys.forEach(k => { done[k] = 1; }); haptic("success"); save(); render();
     if (!(firstEver && day1Done())) toast(firstEver ? "First workout checked off. The first one is the hardest. Nice work." : "Checked off. Nice work.");
     if (mode === "account") keys.forEach(k => api("PUT", "/api/done", {key: k, done: true, variant: frGet() || undefined}).catch(e => { delete done[k]; render(); toast(e.message); }));
     return;
@@ -9736,6 +10527,7 @@ document.addEventListener("click", ev => {
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener("input", ev => {
+  if (ev.target.id && ev.target.id.startsWith("est-") && fs.est){ captureFood(); const tot = (fs.est.items || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0}); const tb = $(".fa-tot b"); if (tb) tb.textContent = comma(tot.cal) + " cal · P " + tot.protein + " · C " + tot.carbs + " · F " + tot.fat; return; }
   if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = uDn(+ev.target.value, 0); return; }
   if (ev.target.id === "chg-q" && chg){ chg.q = ev.target.value; const r = $("#chg-res"); if (r) r.innerHTML = chgList(); return; }
   if (!["s-goal", "s-pr", "s-easy", "a-wp"].includes(ev.target.id)) return;
@@ -9746,6 +10538,9 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.exsw){ const v = ev.target.value; if (v) swapExercise(ev.target.dataset.exsw, +ev.target.dataset.i, v); return; }
   if (ev.target.dataset && ev.target.dataset.ai){ setAi(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }
+  if (ev.target.dataset && ev.target.dataset.hknutr){ hkToggleNutrition(ev.target.checked); return; }
+  if (ev.target.dataset && ev.target.dataset.iosn){ const k = ev.target.dataset.iosn; iosNotif[k] = ev.target.checked; iosNotifApply(k); return; }
+  if (ev.target.dataset && ev.target.dataset.iosnT){ const k = ev.target.dataset.iosnT; iosNotif[k] = ev.target.value || "07:00"; iosNotifApply(); return; }
   const sk = ev.target.dataset && ev.target.dataset.set;
   if (sk === "run_time" && mode !== "account"){ uset.run_time = ev.target.value; render(); return; }
   if (sk === "run_time"){ uset.run_time = ev.target.value; safeRender(); }
@@ -9895,9 +10690,50 @@ if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; re
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
+if (isNativeIOS){
+  const App = capPlugin("App"), Browser = capPlugin("Browser");
+  if (App && typeof App.addListener === "function"){
+    App.addListener("appUrlOpen", ev => {
+      const raw = ev && ev.url; if (!raw) return;
+      try {
+        const u = new URL(raw), rm = (u.hash || "").match(/^#reset=([a-f0-9]{64})$/);
+        const rc = u.searchParams.get("referral_code") || u.searchParams.get("ref_code") || (/^\/c\/([a-z0-9_-]{1,40})/i.exec(u.pathname || "") || [])[1];
+        if (rc) try { localStorage.setItem("hp-ref-code", rc.toLowerCase()); } catch(e){}
+        if (rm && API){ resetCode = rm[1]; token = null; loading = false; authv = {view: "reset", code: resetCode}; render(); return; }
+        if (u.searchParams.get("garmin") || u.searchParams.get("strava") || u.searchParams.get("device")){
+          if (Browser && typeof Browser.close === "function") Browser.close().catch(() => {});
+          refreshMe();
+          if (u.searchParams.get("garmin") === "connected") toast("Garmin linked. New workouts and sleep come in automatically after your watch syncs.");
+          if (u.searchParams.get("strava") === "connected") toast("Strava connected. Pulling in your recent workouts…");
+        }
+      } catch(e){}
+    });
+    App.addListener("appStateChange", st => {
+      if (st && st.isActive && token && hkState.connected && !hkState.syncing) hkSyncNow(true);
+    });
+  }
+  const sk = capPlugin("MilesetStoreKit");
+  if (sk && typeof sk.addListener === "function"){
+    sk.addListener("transactionUpdated", d => {
+      if (token && d && d.signedTransaction){
+        api("POST", "/api/billing/apple/verify", {signedTransaction: d.signedTransaction}).then(() => refreshMe()).catch(() => {});
+      }
+    });
+  }
+  const hk = capPlugin("MilesetHealthKit");
+  if (hk && typeof hk.addListener === "function"){
+    hk.addListener("healthKitWorkoutUpdate", () => {
+      if (token && hkState.connected && !hkState.syncing) hkSyncNow(true);
+    });
+  }
+}
+try {
+  const sp = new URLSearchParams(location.search), rc0 = sp.get("referral_code") || sp.get("ref_code") || (/^\/c\/([a-z0-9_-]{1,40})/i.exec(location.pathname || "") || [])[1];
+  if (rc0) localStorage.setItem("hp-ref-code", rc0.toLowerCase());
+} catch(e){}
 })();
 </script>
 <script>setTimeout(() => document.documentElement.classList.add("mo-done"), 2600);</script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<script>if (!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform() && typeof window.Capacitor.getPlatform === "function" && window.Capacitor.getPlatform() === "ios") && "serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
 </html>
