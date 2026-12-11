@@ -68,6 +68,13 @@ input[type="time"],input[type="date"],input[type="datetime-local"]{width:100%;ma
 input[type="time"]::-webkit-date-and-time-value,input[type="date"]::-webkit-date-and-time-value{text-align:left;max-width:100%;overflow:hidden}
 button,[role="button"],.tabbar,.tabbar *,.top,.card-h,.row,.srow,.scard,.actc,.day-h,.askbar,.ask-chips,.pill,.chip,.sd,.deep,.swatch,.afilt{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea,select,.tfa-codes code{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* iPhone app (Dec 11, build 5 polish): behave like a native app, not a web page. No pinch or double-tap zoom, no text
+   selection or long-press callout on buttons, labels and cards, no tap flash, no image drag or link preview. Typing fields,
+   2FA codes and the coach's answers stay selectable so they can still be copied. html.native-ios is set only inside the app. */
+html.native-ios,html.native-ios body{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html.native-ios a,html.native-ios button,html.native-ios [role="button"],html.native-ios label,html.native-ios summary{touch-action:manipulation}
+html.native-ios img,html.native-ios svg{-webkit-user-drag:none;-webkit-touch-callout:none}
+html.native-ios input,html.native-ios textarea,html.native-ios select,html.native-ios [contenteditable],html.native-ios .tfa-codes code,html.native-ios .ask-m.a{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,body{overflow-x:clip;max-width:100%}
 body{margin:0;color:var(--ink);font:15px/1.55 var(--f-body);font-variant-numeric:tabular-nums;
   background:var(--bg);
@@ -618,6 +625,7 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .sgroup h2{font:600 13px var(--f-body);color:var(--muted);letter-spacing:0;margin:0 4px}
 .slist{background:var(--surface);border:1px solid rgba(255,255,255,.05);border-radius:8px;overflow:hidden}
 .srow{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:16px;text-align:left;color:var(--ink);min-height:60px}
+a.srow,a.scard{text-decoration:none}   /* a row that is a link (Privacy policy) looks like the other rows, not like underlined web text */
 .srow + .srow{border-top:1px solid rgba(255,255,255,.06)}
 .srow .ic{color:var(--muted);width:20px;height:20px}
 .srow div{flex:1;min-width:0} .srow b{display:block;font-weight:600;font-size:15.5px} .srow span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
@@ -1848,7 +1856,7 @@ body{font-variant-numeric:tabular-nums}
 .mvd.now:not(.src) small{color:var(--ink)}.mvd[aria-pressed="true"]{background:var(--d-red)}
 .ask-chips button,.ask-chips > *{background:var(--d-surf2)}
 .deep{width:auto}
-.view a:not(.scard),.view .fine a{color:var(--d-t2);text-decoration:underline}
+.view a:not(.scard):not(.srow):not(.btn),.view .fine a{color:var(--d-t2);text-decoration:underline}
 .view a.btn{text-decoration:none;color:var(--ink)} .view a.btn.primary{color:#fff}
 @media (min-width:1024px){.wrap:not(:has(.tdy)){max-width:720px}}
 .iconbtn,.arrow{min-width:44px;min-height:44px;width:44px;height:44px}
@@ -2203,7 +2211,7 @@ button.cam{border:0}
 .apl-sh-top .ic{width:15px;height:15px}
 .apl-x{flex:none;width:40px;height:40px;margin:-4px -8px -4px 0;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
 .apl-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.apl-x:hover{background:var(--sunk)}
+@media (hover:hover) and (pointer:fine){.apl-x:hover{background:var(--sunk)}}
 .apls .apl-f{gap:16px}
 .sheet.apls .apl-f .apl-name{width:100%;margin:0;padding:2px 0 4px;min-height:0;border:0;border-bottom:1px solid transparent;border-radius:0;background:none;color:var(--ink);font:700 30px/1.1 var(--f-display);font-stretch:78%;letter-spacing:-.01em}
 @media (pointer:coarse){.sheet.apls input.apl-name{font-size:30px!important}}   /* above the 16px no-zoom floor */
@@ -2561,6 +2569,16 @@ function themeApply(){
   if (light && window.__hyLight) window.__hyLight();   // the light styles are made the first time they're needed
   document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); if (m) m.content = light ? "light" : "dark";
   document.querySelectorAll('meta[name="theme-color"]').forEach(x => { x.content = light ? "#F2F2F7" : "#07080B"; });
+  nativeChrome(light);
+}
+// iPhone app (Dec 11): the clock/battery row and the keyboard follow the app's Appearance. Before this a member on Light got
+// white status-bar text on a light screen (unreadable) and a dark keyboard on a light page.
+function nativeChrome(light){
+  try { if (!isNativeIOS) return; } catch(e){ return; }   // runs once before isNativeIOS exists; the app start calls it again
+  const st = light ? "LIGHT" : "DARK", Sb = capPlugin("StatusBar"), Kb = capPlugin("Keyboard"), Ap = capPlugin("MilesetAppearance");
+  try { if (Ap && typeof Ap.set === "function") Ap.set({style: themePref()}); } catch(e){}   // pickers, menus and alerts match too
+  try { if (Sb && typeof Sb.setStyle === "function") Sb.setStyle({style: st}); } catch(e){}
+  try { if (Kb && typeof Kb.setStyle === "function") Kb.setStyle({style: st}); } catch(e){}
 }
 function themeSet(t){ try { t === "dark" ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, t); } catch(e){} themeApply(); }
 // Units (Dec 7, a member asked for metric): imperial or metric, for what the member reads and types. Stored numbers never
@@ -2595,6 +2613,11 @@ const isNativeIOS = (() => {
       (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios"));
   } catch(e){ return false; }
 })();
+// iPhone app: mark the page so the native-feel CSS applies, and lock pinch zoom (the app scales its whole page with iOS Larger Text instead, see MilesetViewController.swift).
+if (isNativeIOS){ try {
+  document.documentElement.classList.add("native-ios");
+  const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";
+} catch(e){} }
 const capPlugin = name => {
   try { return isNativeIOS && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name] || null; } catch(e){ return null; }
 };
@@ -7528,6 +7551,9 @@ function renderPaywall(feature){
     : feature === "coach" ? "You've used your 3 free coach questions this week. Unlock unlimited AI coaching, adaptive plans, and up to 30 food photos/day."
     : feature === "devices" ? "Free accounts include 1 active device connection. Upgrade to Mileset to connect and sync all your watches and apps."
     : "Unlock adaptive training plans, workout-dynamic food targets, all connected devices, up to 30 food photo reads/day, meal prep, and unlimited coaching.";
+  // Apple 3.1.2 (Dec 11): show the free trial only to someone the App Store will give it to. A member who already had a trial
+  // sees plain prices and "Subscribe"; with no answer from the App Store yet (older build), the trial shows as before.
+  const trialOf = id => { const o = skProducts.find(x => x.id === id); return !o || o.introEligible !== false; }, trial = trialOf(skSel);
   const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
   sh.innerHTML =
     '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2 id="pw-h">Train smarter every day</h2><p class="sub">' + esc(reason) + '</p></div>' +
@@ -7540,18 +7566,18 @@ function renderPaywall(feature){
     '</ul>' +
     '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
       '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_yearly") + '" data-act="skpick" data-id="mileset_yearly">' +
-        '<div><b>Annual <span class="pw-tag">7-day free trial</span></b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
+        '<div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">7-day free trial</span>' : '') + '</b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
         '<div class="pw-price"><strong>' + esc(yr) + '</strong><small>per year</small></div></button>' +
       '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_monthly") + '" data-act="skpick" data-id="mileset_monthly">' +
-        '<div><b>Monthly · 7-day free trial</b><span>Cancel anytime in Apple Settings</span></div>' +
+        '<div><b>Monthly' + (trialOf("mileset_monthly") ? ' · 7-day free trial' : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
         '<div class="pw-price"><strong>' + esc(mo) + '</strong><small>per month</small></div></button>' +
     '</div>' +
-    '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : '') + '>' + (skBusy ? 'Processing…' : 'Start 7-day free trial') + '</button>' +
+    '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : '') + '>' + (skBusy ? 'Processing…' : trial ? 'Start 7-day free trial' : 'Subscribe') + '</button>' +
     '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
       '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
       '<button class="linkbtn" type="button" data-act="close" style="color:var(--muted)">Not now</button>' +
     '</div>' +
-    '<p class="pw-foot">7-day free trial, then ' + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. Payment will be charged to your Apple ID account at confirmation of purchase (or after your free trial ends). Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
+    '<p class="pw-foot">' + (trial ? '7-day free trial, then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
       '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>';
 }
@@ -8639,7 +8665,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "235";
+const APP_VERSION = "236";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -8784,7 +8810,7 @@ function healthHtml(){
   // Garmin's developer terms: AI use is the member's choice, said before they connect (tests/brand.mjs)
   else if (garmin.available && mode === "account") add.push(row(A("garmin"), "Connects right away · workouts, sleep, resting heart rate and HRV. After you connect, you choose whether the AI coach may read them.",
     lockDevBtn("Garmin", '<button class="abtn" type="button" data-act="gmconnect" aria-label="Connect Garmin">Connect</button>')));
-  else add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));
+  else if (!isNativeIOS) add.push(row(A("garmin"), "Direct sync is on the way. For now, link Garmin to Strava.", stat("Coming soon", "soon")));   // the app shows only what works today (Apple 2.1)
   // Apple Health: native HealthKit on iOS build; Shortcut setup on web
   if (isNativeIOS){
     if (hkState.connected){
@@ -8818,7 +8844,7 @@ function healthHtml(){
   else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
   else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine(), stat("#" + stravaWait.position, "wait")));
   else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and HR.", stvBtn()));
-  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id)).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
+  const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id) && !(isNativeIOS && SOON.includes(x.id))).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
   const anyOwn = devices.some(d => d.connected);
   return '<div class="apps">' +
     group("Linked", linked.join("")) +
@@ -9305,15 +9331,14 @@ function onbMealBack(){
   onbPaint(saved ? "fwd" : null);
 }
 function onbGearHtml(){
-  const L = onbGear(), any = L.some(x => x.on);
+  const L = onbGear().filter(x => !isNativeIOS || x.on || x.wait || x.can), any = L.some(x => x.on);   // the app lists only what connects today (Apple 2.1)
   const row = x => '<div class="onb-row' + (x.can || x.on || x.wait ? '' : ' off') + '">' + appTile({id: x.tile || x.id}) + '<div><b>' + x.name + '</b><span>' + x.sub + '</span></div>' +
     (x.on ? '<span class="onb-ok' + (onb.just === x.id ? ' pop' : '') + '"><i>' + ONB_CHK + '</i>Connected</span>' : x.wait ? '<span class="onb-wait">Waiting for sync</span>'
       : x.can ? '<button class="onb-con" type="button" data-act="onbcon" data-dev="' + x.id + '" aria-label="Connect ' + x.name + '">Connect</button>'
       : '<span class="onb-wait">' + (x.id === "apple" && !isIOS ? 'iPhone only' : 'Soon') + '</span>') + '</div>';
   return '<h2 class="onb-h" id="onb-h" tabindex="-1">Connect your gear</h2><p class="onb-s">Workouts check off on their own, and your plan adjusts to how you slept.</p>' +
-    '<p class="onb-g">Workouts</p><div class="onb-list">' + L.filter(x => x.g === "w").map(row).join("") + '</div>' +
-    '<p class="onb-g">Recovery</p><div class="onb-list">' + L.filter(x => x.g === "r").map(row).join("") + '</div>' +
-    '<p class="onb-soon">Coming soon: <b>Wahoo</b>, <b>Polar</b> and <b>Suunto</b></p>' +
+    ["w", "r"].map(g => L.some(x => x.g === g) ? '<p class="onb-g">' + (g === "w" ? 'Workouts' : 'Recovery') + '</p><div class="onb-list">' + L.filter(x => x.g === g).map(row).join("") + '</div>' : '').join("") +
+    (isNativeIOS ? '' : '<p class="onb-soon">Coming soon: <b>Wahoo</b>, <b>Polar</b> and <b>Suunto</b></p>') +   // the app lists only what works today (Apple 2.1)
     '<div class="onb-foot">' + (any ? '<button class="onb-cta" type="button" data-act="onbnext">Continue</button>' : '<button class="onb-cta alt" type="button" data-act="onbskip">Skip for now</button>') + '</div>';
 }
 /* screen 2: the start day, through the same choices and plan shift as the plan builder's start-day question */
@@ -10885,14 +10910,23 @@ if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; re
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 if (isNativeIOS){
+  // Links in the iPhone app (Dec 11): a web page opens in an in-app Safari sheet with a Done button, like Strava and Runna,
+  // instead of replacing the app with a page that has no way back. The bundled privacy.html opens the live policy page.
+  // mailto:, tel:, webcal: and iCloud Shortcut links still go to the app iOS picks for them.
+  document.addEventListener("click", e => {
+    const a = e.target && e.target.closest && e.target.closest("a[href]"); if (!a || e.defaultPrevented) return;
+    const raw = a.getAttribute("href") || ""; if (!raw || raw[0] === "#") return;
+    let u; try { u = /^privacy\.html(#.*)?$/.test(raw) ? new URL("https://milesetapp.com/privacy" + (raw.split("#")[1] ? "#" + raw.split("#")[1] : "")) : new URL(raw, "https://app.milesetapp.com/"); } catch(_){ return; }
+    if (!/^https?:$/.test(u.protocol) || (/(^|\.)icloud\.com$/.test(u.hostname) && u.pathname.startsWith("/shortcuts"))) return;
+    const Br = capPlugin("Browser"); if (!Br || typeof Br.open !== "function") return;
+    e.preventDefault(); Br.open({url: u.href, presentationStyle: "popover"}).catch(() => {});
+  }, true);
   const Kb = capPlugin("Keyboard");
   if (Kb){
     try { if (typeof Kb.setAccessoryBarVisible === "function") Kb.setAccessoryBarVisible({isVisible: false}); } catch(e){}
-    try { if (typeof Kb.setStyle === "function") Kb.setStyle({style: "DARK"}); } catch(e){}
     try { if (typeof Kb.setResizeMode === "function") Kb.setResizeMode({mode: "native"}); } catch(e){}
   }
-  const Sb = capPlugin("StatusBar");
-  if (Sb && typeof Sb.setStyle === "function") try { Sb.setStyle({style: "DARK"}); } catch(e){}
+  nativeChrome(document.documentElement.getAttribute("data-theme") === "light");
   const App = capPlugin("App"), Browser = capPlugin("Browser");
   if (App && typeof App.addListener === "function"){
     App.addListener("appUrlOpen", ev => {

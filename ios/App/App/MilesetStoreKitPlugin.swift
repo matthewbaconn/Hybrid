@@ -43,7 +43,8 @@ public class MilesetStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             do {
                 let products = try await Product.products(for: ids)
-                let out: [[String: Any]] = products.map { p in
+                var out: [[String: Any]] = []
+                for p in products {
                     var row: [String: Any] = [
                         "id": p.id,
                         "displayName": p.displayName,
@@ -51,11 +52,15 @@ public class MilesetStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
                         "displayPrice": p.displayPrice,
                         "price": NSDecimalNumber(decimal: p.price).doubleValue
                     ]
-                    if let intro = p.subscription?.introductoryOffer {
+                    if let sub = p.subscription, let intro = sub.introductoryOffer {
                         row["introTrialDays"] = intro.paymentMode == .freeTrial ? (intro.period.unit == .week ? intro.period.value * 7 : intro.period.value) : 0
                         row["introDisplayPrice"] = intro.displayPrice
+                        // Apple 3.1.2: the paywall only offers the free trial to someone the App Store will actually give it to
+                        row["introEligible"] = await sub.isEligibleForIntroOffer
+                    } else if p.subscription != nil {
+                        row["introEligible"] = false
                     }
-                    return row
+                    out.append(row)
                 }
                 call.resolve(["products": out])
             } catch {

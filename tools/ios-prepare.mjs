@@ -48,6 +48,24 @@ for (const f of FILES) {
   fs.writeFileSync(f, html);
 }
 
+// Dec 11 (polish pass): the brand fonts ship inside the app instead of loading from Google at every launch. The first screen
+// paints in the right type straight away (no font swap flash), works with no signal, and the app makes no call to Google.
+{
+  const fontsSrc = path.join(ROOT, "ios", "fonts");
+  fs.cpSync(fontsSrc, path.join(OUT, "fonts"), { recursive: true });
+  const f = path.join(OUT, "index.html");
+  let html = fs.readFileSync(f, "utf8");
+  const before = html;
+  html = html.replace(/<link rel="preconnect" href="https:\/\/fonts\.(googleapis|gstatic)\.com"[^>]*>\n?/g, "");
+  html = html.replace(/<link rel="preload" as="style" href="https:\/\/fonts\.googleapis\.com\/[^"]*"[^>]*>\n?/, () =>
+    '<link rel="preload" as="font" type="font/woff2" href="fonts/instrument-sans-latin.woff2" crossorigin>\n' +
+    '<link rel="preload" as="font" type="font/woff2" href="fonts/archivo-latin.woff2" crossorigin>\n' +
+    "<style id=\"app-fonts\">\n" + fs.readFileSync(path.join(fontsSrc, "fonts.css"), "utf8") + "</style>\n");
+  html = html.replace(/<noscript><link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/[^"]*"><\/noscript>\n?/, "");
+  if (html === before || /fonts\.googleapis\.com|fonts\.gstatic\.com/.test(html)) throw new Error("ios-prepare: Google Fonts links still in the iOS bundle");
+  fs.writeFileSync(f, html);
+}
+
 for (const d of DIRS) {
   const src = path.join(ROOT, d);
   if (fs.existsSync(src)) fs.cpSync(src, path.join(OUT, d), { recursive: true });
