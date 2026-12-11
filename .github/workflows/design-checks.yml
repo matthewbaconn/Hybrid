@@ -30,4 +30,4 @@ jobs:
           node tests/touch_no_scrollbar.mjs
           node tests/change_workout_sheet.mjs
       - name: iPhone app feels native (no zoom or text selection, status bar follows Light, links open in-app, no coming-soon items)
-        run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs
+        run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/sheet_reaches_bottom.mjs
