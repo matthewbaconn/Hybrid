@@ -171,7 +171,7 @@ try {
 
   // 4. the watch lift card
   { const strength = d => ({id: "g-" + d, source: "garmin", date: d, type: "lift", name: "Strength", minutes: 48});
-    const {p, ctx, calls} = await open(me(lifter, {activities: [strength(today)]}), {init: {"hy-nask": String(Date.now())}});
+    const {p, ctx, calls} = await open(me(lifter, {activities: [strength(today)]}), {init: {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(["g-" + today])}});
     const c = await p.$eval(".tdy .liftask", e => e.innerText).catch(() => "");
     t(/Did you do today's Mileset lift\?/.test(c) && /Did it as planned/.test(c) && /Change/.test(c) && /Not now/.test(c), "a lift synced from the watch with no weights logged: the card asks (" + c.replace(/\s+/g, " ").slice(0, 70) + ")");
     t(!!(await p.$(".tdy .hub-hero.hdn")), "the session already counts as done from the watch");
@@ -183,13 +183,13 @@ try {
     t(!(await p.$(".tdy .liftask")), "still hidden after a reload");
     await ctx.close(); }
   { const strength = d => ({id: "g-" + d, source: "garmin", date: d, type: "lift", name: "Strength", minutes: 48});
-    const {p, ctx, calls} = await open(me(lifter, {activities: [strength(today)], lifts: []}), {init: {"hy-nask": String(Date.now())}});
+    const {p, ctx, calls} = await open(me(lifter, {activities: [strength(today)], lifts: []}), {init: {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(["g-" + today])}});
     const k = await p.$eval('.tdy .liftask [data-act="liftplan"]', e => e.dataset.key).catch(() => "");
     await p.click('.tdy .liftask [data-act="liftplan"]').catch(() => {}); await p.waitForTimeout(700);
     t(calls.some(c => c.u === "/api/done" && c.body.key === k) && !(await p.$(".tdy .liftask")), "Did it as planned on the card checks it off and the card goes (" + k + ")");
     await ctx.close(); }
   { const strength = d => ({id: "g-" + d, source: "garmin", date: d, type: "lift", name: "Strength", minutes: 48});
-    const {p, ctx, calls} = await open(me(liftYday, {activities: [strength(yday)], lifts: hist.map(h => ({...h, date: add(today, -8)}))}), {init: {"hy-nask": String(Date.now())}});
+    const {p, ctx, calls} = await open(me(liftYday, {activities: [strength(yday)], lifts: hist.map(h => ({...h, date: add(today, -8)}))}), {init: {"hy-nask": String(Date.now()), "hy-actpop": JSON.stringify(["g-" + yday])}});
     const c = await p.$eval(".tdy .liftask", e => e.innerText).catch(() => "");
     t(/Did you do yesterday's Mileset lift\?/.test(c), "yesterday's matched lift, not answered: the card asks about yesterday (" + c.replace(/\s+/g, " ").slice(0, 60) + ")");
     await p.click('.tdy .liftask [data-act="liftplan"]').catch(() => {}); await p.waitForTimeout(700);
