@@ -331,7 +331,8 @@ const SCENES = {
       // 2. a lift day: Today, then the sheet behind Done (a few lifts with a history, so the sheet shows weights)
       { const {p, ctx} = await page(view, m(lift), {...quiet, "hy-theme": th});
         const key = await p.$eval('.tdy .hub-hero [data-key]', e => e.dataset.key).catch(() => null);
-        const xs = key ? await p.evaluate(k => { try { return dayOf(k.slice(0, 10)).sessions[+k.slice(11)].steps.map(st => exName(st[0])).filter(x => !isBodyweight(x)); } catch(e){ return []; } }, key) : [];
+        const xs = key ? await p.evaluate(([k, prof, d]) => { try { const exName = st => String(st).replace(/\s+\d+\s*[×x].*$/, "").trim();   // the app keeps its helpers in its closure; window.HP is the shared plan.js
+          return HP.dayOf(HP.buildPlan(prof, d), k.slice(0, 10)).sessions[+k.slice(11)].steps.map(st => exName(st[0])).filter(x => !/plank|push-?up|pull-?up|chin|dip|lunge|step-?up|bridge|dead bug|bird dog|carry|hang|jump|bound|hollow|inverted/i.test(x)); } catch(e){ return []; } }, [key, lift, today]) : [];
         await ctx.close();
         const hist = xs.slice(0, Math.max(1, xs.length - 1)).map((ex, i) => ({date: add(today, -7), ex, weight: 95 + i * 20, reps: 5, sets: 3, hit: 1}));
         const q = await page(view, m(lift, {lifts: hist}), {...quiet, "hy-theme": th});
