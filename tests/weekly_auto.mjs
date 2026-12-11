@@ -105,6 +105,8 @@ try {
   const sent = memberMails();
   ok(sent.length === 2 && sent.every(m => m.subject === "Your lifts, tracked") && sent.some(m => m.to[0].startsWith("ana-") && /^Hey Ana,/.test(m.text)) && sent.filter(m => m.to[0] === OWNER).length === 1, "after the hold it goes to every member who gets email, with their first name, and Matthew gets exactly one members' copy");
   ok(!sent.some(m => /ben-|@example\.com/.test(m.to[0])), "never to members who unsubscribed or test accounts");
+  // Dec 11: the light, personal email (api/weekly_mail.mjs): from "Matthew at Mileset", no button, one-click unsubscribe kept
+  ok(sent.every(m => m.from === "Matthew at Mileset <hello@milesetapp.com>" && !/padding:12px 20px|<button/.test(m.html) && /Open your plan in Mileset/.test(m.html) && m.headers && m.headers["List-Unsubscribe-Post"]), "goes from Matthew at Mileset as a light note, unsubscribe kept");
   ok(drafts()[0].status === "sent" && sql("SELECT sent FROM mail_sent WHERE id = '2026-12-11-weekly'")[0].sent === 2, "marked sent once, under this week's id");
   await tick(); await tick();
   ok(memberMails().length === 2 && !mails.some(m => m.subject === "Old outbox weekly"), "never sent twice, and the stale outbox weekly never goes");

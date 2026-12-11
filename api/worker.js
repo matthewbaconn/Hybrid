@@ -10,7 +10,8 @@ import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
-import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
+import { weeklySummary } from "./weekly_push.mjs";
+import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
@@ -2224,7 +2225,9 @@ const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev
 // audience "garmin" (Dec 6, 2026, Matthew: "let's send an email out to members with Garmin connected"): only members
 // with a Garmin link get it, and Matthew is left off (he's a Garmin member himself and already knows). Any other
 // value, or none, is every member as before.
-async function sendUpdate(env, owner, subject, message, test, audience, skipDomains){
+// weekly (Dec 11): the Friday email's date. Each member then gets the light, personal version (api/weekly_mail.mjs):
+// their own "Your week" box, from "Matthew at Mileset", one text link. Every other member email is unchanged.
+async function sendUpdate(env, owner, subject, message, test, audience, skipDomains, weekly){
   const garmin = audience === "garmin", own0 = garmin && !test ? await ownerId(env) : null;
   const skipped = u => (skipDomains || []).includes(String(u.email || "").toLowerCase().split("@").pop());
   const list = test ? [owner] : (garmin
@@ -2245,6 +2248,14 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
     for (const u of list.slice(i, i + 100)){
       const first = String(u.name || "").trim().split(/\s+/)[0] || "there";
       const body = message.replace(/\{name\}/g, first), unsub = API_BASE(env) + "/api/unsubscribe?u=" + u.id + "&s=" + (await mailSig(env, u.id));
+      if (weekly){
+        let card = null;
+        try { const U = await loadUser(env, u.id, weekly); if (U) card = weekCard(U, weekly, (await settingsOf(env, u.id)).units_pref); } catch(e){ card = null; }   // no box beats no email
+        const w = weeklyMail({body, card, unsub, addr: env.MAIL_ADDRESS || ""});
+        batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + subject, html: w.html, text: w.text,
+          headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
+        continue;
+      }
       const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' +
         MAIL_HEAD +
         body.split(/\n{2,}/).map(par => '<p style="margin:0 0 14px">' + linkify(esc2(par)).replace(/\n/g, "<br>") + '</p>').join("") +
@@ -2415,7 +2426,7 @@ async function weeklyAuto(env){
         const own = await ownerId(env), link = API_BASE(env) + "/api/weekly/" + token, when = etClock(t + WEEKLY_HOLD) + " ET";
         const owner = own ? await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first() : null;
         if (owner){
-          await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true);
+          await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true, null, null, et.date);
           await pushTo(env, own, {title: "Weekly email goes out at " + when, body: "\"" + d.subject + "\". Check your email to read it or cancel.", tag: "weekly-" + et.date});
         }
       }
@@ -2427,7 +2438,7 @@ async function weeklyAuto(env){
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO mail_sent (id, sent_at) VALUES (?, ?)").bind(d.id, now()).run();
     if (!claim.meta.changes){ await env.DB.prepare("UPDATE weekly_drafts SET status = 'skipped' WHERE id = ?").bind(d.id).run(); continue; }
     await env.DB.prepare("UPDATE weekly_drafts SET status = 'sent' WHERE id = ?").bind(d.id).run();
-    const res = await sendUpdate(env, null, d.subject, d.message, false);
+    const res = await sendUpdate(env, null, d.subject, d.message, false, null, null, etParts(t).date);
     await env.DB.prepare("UPDATE mail_sent SET sent = ? WHERE id = ?").bind(res.sent, d.id).run();
     const own = await ownerId(env);
     if (own) await pushTo(env, own, {title: "Weekly email sent", body: "\"" + d.subject + "\" went to " + res.sent + " member" + (res.sent === 1 ? "" : "s") + (res.failed ? " (" + res.failed + " failed)" : "") + ".", tag: "weekly-sent-" + d.id.slice(0, 10)});
