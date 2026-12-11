@@ -12,9 +12,12 @@
 //   5. The nudge question: on Today with a plan and notifications off it asks once ("Want a nudge to train?", at most 2 a day);
 //      Not now saves notif_ask = today; the small Today card comes back only once that answer is 7 days old, and its Not now
 //      saves today again
-//   6. iPhone app (window.Capacitor stub with a PushNotifications mock): Turn on asks Apple's permission, registers, posts the
-//      token to /api/push/ios (env prod), cancels the fixed local "Time to train" reminder (id 101) and keeps the meal one;
-//      tapping a notification opens the screen in its url; Settings shows Training reminders with the evening and Sunday toggles
+//   6. iPhone app (window.Capacitor stub with a PushNotifications mock): the Notifications sheet comes first (each kind with its
+//      time and a switch, Apple not asked yet); Not now leaves Apple's one ask unused; Allow asks Apple's permission, registers,
+//      posts the token to /api/push/ios (env prod), saves the switches (PUT /api/settings), cancels the fixed local "Time to
+//      train" reminder (id 101) and keeps the meal one; tapping a notification opens the screen in its url; Settings shows
+//      Training reminders with the evening, after-workout and Sunday toggles; the Settings switch opens the sheet while Apple
+//      hasn't asked yet
 // Run: node tests/watch_done.mjs  (serves this folder itself). SHOTS=<dir> saves phone screenshots.
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -229,12 +232,28 @@ try {
   // 6. the iPhone app: Apple's prompt, the token to the server, one morning reminder, a tap opens the screen
   { const iosPush = {key: null, devices: 0, ios: 0, ios_push: false, ios_ready: true};
     const {p, ctx, calls} = await open(me(runner, {push: iosPush, done: [yday + "-0"]}), {ios: true, init: {"hp-iosn-u1": JSON.stringify({workoutOn: true, workoutTime: "07:00", mealOn: true, mealTime: "12:30"})}});
-    await p.waitForSelector(".sheet.nask", {timeout: 6000}).catch(() => {});
-    const sh = await p.$eval(".sheet.nask", e => e.innerText).catch(() => "");
-    t(/Want a nudge to train\?/.test(sh), "iPhone app, server push ready: the sheet asks (" + sh.replace(/\s+/g, " ").slice(0, 50) + ")");
-    await p.click('.sheet.nask [data-act="naskyes"]').catch(() => {}); await p.waitForTimeout(900);
+    await p.waitForSelector(".sheet.nprime", {timeout: 6000}).catch(() => {});
+    const sh = await p.$eval(".sheet.nprime", e => e.innerText).catch(() => "");
+    t(/Notifications/.test(sh) && /Today's plan/.test(sh) && /Evening reminder/.test(sh) && /6:00 PM/.test(sh) && /Workout logged/.test(sh) && /Sunday recap/.test(sh) && /Log your meals/.test(sh) && /At most 2 a day/.test(sh) && /Allow notifications/.test(sh) && /Not now/.test(sh),
+      "iPhone app, server push ready: the Notifications sheet lists each kind with its time (" + sh.replace(/\s+/g, " ").slice(0, 90) + ")");
+    t((await p.$$eval('.sheet.nprime input[role="switch"]', a => a.length)) === 5 && (await p.$eval('.sheet.nprime input[data-npt="morning"]', e => e.value).catch(() => "")) === "07:00", "five switches, the morning time is editable (07:00)");
+    t((await p.evaluate(() => window.__pn.requests)) === 0, "Apple hasn't been asked while the sheet is open");
+    await shot(p, "iphone-notif-sheet.png", ".sheet.nprime");
+    const m0 = await p.$eval('.sheet.nprime input[data-npt="mealTime"]', e => !!e.closest("label").hidden).catch(() => null);
+    await p.click('.sheet.nprime input[data-np="n_evening"]', {force: true}).catch(() => {});
+    await p.click('.sheet.nprime input[data-np="meal"]', {force: true}).catch(() => {});
+    const m1 = await p.$eval('.sheet.nprime input[data-npt="mealTime"]', e => !!e.closest("label").hidden).catch(() => null);
+    await p.click('.sheet.nprime input[data-np="meal"]', {force: true}).catch(() => {});   // back on
+    const m2 = await p.$eval('.sheet.nprime input[data-npt="mealTime"]', e => !!e.closest("label").hidden).catch(() => null);
+    t(m0 === false && m1 === true && m2 === false, "a switch hides its time when off and shows it again when on (" + [m0, m1, m2] + ")");
+    await p.fill('.sheet.nprime input[data-npt="morning"]', "06:30").catch(() => {}); await p.dispatchEvent('.sheet.nprime input[data-npt="morning"]', "change").catch(() => {});
+    t(!calls.some(c => c.u === "/api/settings"), "nothing is saved before Allow");
+    await p.click('.sheet.nprime [data-act="npyes"]').catch(() => {}); await p.waitForTimeout(900);
     const pn = await p.evaluate(() => window.__pn);
-    t(pn.requests === 1 && pn.registers === 1, "Turn on asks Apple's permission and registers (" + JSON.stringify({checks: pn.checks, requests: pn.requests, registers: pn.registers}) + ")");
+    t(pn.requests === 1 && pn.registers === 1, "Allow asks Apple's permission and registers (" + JSON.stringify({checks: pn.checks, requests: pn.requests, registers: pn.registers}) + ")");
+    const put = calls.filter(c => c.u === "/api/settings" && c.body && "n_evening" in c.body);
+    t(put.length === 1 && put[0].body.n_evening === false && put[0].body.n_morning === true && put[0].body.n_run === true && put[0].body.n_recap === true && put[0].body.morning === "06:30",
+      "Allow saves the switches and the morning time (" + JSON.stringify(put[0] && put[0].body) + ")");
     const reg = calls.filter(c => c.u === "/api/push/ios");
     t(reg.length === 1 && reg[0].body.token === "ab".repeat(32) && reg[0].body.env === "prod", "the token goes to POST /api/push/ios with env prod");
     t(pn.cancelled.includes(101) && !pn.cancelled.includes(102), "the fixed 'Time to train' reminder (101) is cancelled, the meal one (102) is kept");
@@ -245,11 +264,25 @@ try {
     // Settings: Training reminders, with the evening and Sunday switches (push is on now: the server said ios_push)
     await p.click("[data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);   // the app keeps go() in its closure
     const set = await p.$eval(".nset", e => e.innerText).catch(() => "");
-    t(/Training reminders/.test(set) && /Evening reminder if the workout isn't done/.test(set) && /Sunday recap of your week/.test(set) && /Meal log reminder/.test(set) && !/Daily workout reminder/.test(set),
+    t(/Training reminders/.test(set) && /Evening reminder if the workout isn't done/.test(set) && /Summary after each workout/.test(set) && /Sunday recap of your week/.test(set) && /Meal log reminder/.test(set) && !/Daily workout reminder/.test(set),
       "Settings on iPhone: Training reminders with the evening and Sunday switches, the meal reminder stays (" + set.replace(/\s+/g, " ").slice(0, 120) + ")");
     await shot(p, "iphone-notif-settings.png", ".nset");
     await p.click('.nset input[data-set="n_evening"]').catch(() => {}); await p.waitForTimeout(300);
     t(calls.some(c => c.u === "/api/settings" && c.body && c.body.n_evening === false), "turning the evening reminder off saves n_evening: false");
+    await ctx.close(); }
+  // iPhone app, Not now on the sheet: Apple's one ask stays unused; Settings' switch opens the sheet while Apple hasn't asked
+  { const {p, ctx, calls} = await open(me(runner, {push: {key: null, devices: 0, ios: 0, ios_push: false, ios_ready: true}}), {ios: true});
+    await p.waitForSelector(".sheet.nprime", {timeout: 6000}).catch(() => {});
+    await p.click('.sheet.nprime [data-act="nasknot"]').catch(() => {}); await p.waitForTimeout(500);
+    t((await p.evaluate(() => window.__pn.requests)) === 0 && !(await p.$(".back:not(.out) .sheet.nprime")) && calls.some(c => c.u === "/api/settings" && c.body && c.body.notif_ask),
+      "Not now: the sheet closes, Apple isn't asked, notif_ask is saved");
+    await p.click("[data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);
+    await p.click('.nset input[data-iospush]').catch(() => {}); await p.waitForTimeout(600);
+    t(!!(await p.$(".back:not(.out) .sheet.nprime")) && (await p.evaluate(() => window.__pn.requests)) === 0 && !(await p.$eval('.nset input[data-iospush]', e => e.checked).catch(() => true)),
+      "Settings > Training reminders, Apple not asked yet: the switch opens the Notifications sheet instead of Apple's prompt");
+    await p.click('.sheet.nprime [data-act="npyes"]').catch(() => {}); await p.waitForTimeout(900);
+    t((await p.evaluate(() => window.__pn.requests)) === 1 && /Training reminders/.test(await p.$eval(".nset", e => e.innerText).catch(() => "")) && (await p.$eval('.nset input[data-iospush]', e => e.checked).catch(() => false)),
+      "Allow from there: Apple asks, and Training reminders shows on");
     await ctx.close(); }
   // startup in the iPhone app with push already on: listens and registers again, so a new token reaches the server
   { const {p, ctx} = await open(me(runner, {push: {key: null, devices: 0, ios: 1, ios_push: true, ios_ready: true}}), {ios: true, init: {"hy-nask": String(Date.now()), "pn-perm": "granted"}});

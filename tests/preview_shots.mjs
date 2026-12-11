@@ -347,6 +347,9 @@ const SCENES = {
       // 4. the notification question, first time on Today with a plan
       { const {p, ctx} = await page(view, m(run), {"hy-theme": th});
         await p.waitForSelector(".sheet.nask", {timeout: 6000}).catch(() => {}); await p.waitForTimeout(500); await shot(p, n("nudge-sheet")); await ctx.close(); }
+      // 4b. the iPhone app's Notifications sheet before Apple's prompt (Dec 11): each kind, its time, a switch, then Allow
+      { const {p, ctx} = await page(view, m(run, {push: {...PUSH, ios: 0, ios_push: false, ios_ready: true}}), {"hy-theme": th}, IOS);
+        await p.waitForSelector(".sheet.nprime", {timeout: 6000}).catch(() => {}); await p.waitForTimeout(700); await shot(p, n("iphone-notif-sheet")); await ctx.close(); }
       // 5. Settings > Notifications: the web (off, as the page can't subscribe here), then the iPhone app with Training reminders on
       { const {p, ctx} = await page(view, m(run), {...quiet, "hy-theme": th});
         await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-web")); await ctx.close(); }

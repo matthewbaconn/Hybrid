@@ -466,6 +466,16 @@ button{cursor:pointer}
 .wsum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 8px;font-size:13px;color:var(--muted)}.wsum b{color:var(--ink);font:700 16px var(--f-display)}
 .nask{text-align:center;padding-top:26px}.nask h2{font:700 21px/1.2 var(--f-display);margin:12px 0 8px}.nask p{color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 18px}.nask .btn+.btn{margin-top:8px}
 .nask-or{font-size:13.5px!important;margin:16px 0 8px!important}
+/* notifications sheet before Apple's prompt (Dec 11): one row per kind, its time, an iPhone-style switch */
+.nprime > p{margin-bottom:14px!important}.np-list{text-align:left;background:var(--sunk);border-radius:14px;padding:2px 14px;margin:0 0 16px}
+.np-row{display:flex;align-items:center;gap:12px;padding:11px 0}.np-row+.np-row{border-top:1px solid var(--line)}
+.np-t{flex:1;min-width:0}.np-t b{display:block;font-size:15px;font-weight:600}.np-t span{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-top:1px}
+.np-tm{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:6px}.np-tm[hidden]{display:none}.np-tm input{width:auto;min-height:34px;font-size:14px}
+.np-sw{position:relative;flex:none;width:51px;height:31px}.np-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.np-sw i{position:absolute;inset:0;border-radius:16px;background:var(--line);transition:background .2s ease}.np-sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .22s cubic-bezier(.22,1,.36,1)}
+.np-sw input:checked+i{background:var(--accent)}.np-sw input:checked+i::after{transform:translateX(20px)}.np-sw input:focus-visible+i{outline:2px solid var(--accent-2);outline-offset:2px}
+.np-fine{font-size:12.5px!important;margin:12px 0 0!important}
+@media (prefers-reduced-motion:reduce){.np-sw i,.np-sw i::after{transition:none}}
 /* lift Done sheet and the watch lift card (Dec 11): what "Did it as planned" saves, one row per exercise */
 .ldone h2{font:700 21px/1.2 var(--f-display);margin:4px 0 6px}.ldone > p{color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 12px}.ldone .btn+.btn{margin-top:8px}
 .ldl{list-style:none;margin:0 0 16px;padding:0}.ldl li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
@@ -9141,7 +9151,7 @@ function notifHtml(){
     const on = iosPushOn();
     return h + '<p class="sub">' + nudgeText() + '</p>' +
       '<label class="tgl"><input type="checkbox" data-iospush="1"' + (on ? ' checked' : '') + '><span>Training reminders</span></label>' +
-      (on ? '<label class="tm">morning at<input type="time" data-set="morning" value="' + esc(uset.morning || "07:00") + '"></label>' + tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_recap", "Sunday recap of your week") : '') + meal;
+      (on ? '<label class="tm">morning at<input type="time" data-set="morning" value="' + esc(uset.morning || "07:00") + '"></label>' + tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_run", "Summary after each workout") + tgOn("n_recap", "Sunday recap of your week") : '') + meal;
   }
   if (isNativeIOS){
     return h + '<p class="sub">Pick daily reminders on this iPhone. Mileset asks permission only when you turn one on.</p>' +
@@ -9425,6 +9435,7 @@ function askNotif(first){
   try { localStorage.setItem("hy-nask", Date.now()); } catch(e){}
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   const d1 = first ? dayOne() : null;   // Day 1 has a session: the sheet leads with starting it (Day-1 nudge, Nov 24)
+  if (isNativeIOS && !d1){ iosNotifSheet(); return; }   // iPhone app: the notifications sheet, then Apple's prompt on Allow
   const h = d1 && !denied ? 'Day 1 is today' : ios ? 'Get reminders for your workouts' : denied ? 'Notifications are off' : 'Want a nudge to train?';
   const p = d1 && !denied ? escU(d1.what) + '. Start it now, or ' + (ios ? 'add Mileset to your Home Screen (3 taps) and it sends today\'s workout each morning.' : 'turn on reminders: at most 2 a day, never overnight.')
     : ios ? 'Your plan is ready. On iPhone, Mileset can send reminders once it\'s on your Home Screen: today\'s workout each morning and a summary after each run. It takes 3 taps.'
@@ -9436,6 +9447,49 @@ function askNotif(first){
     (first || ios ? '<p class="nask-or">Or put your workouts in your phone\'s calendar, with an alert before each one:</p>' + calBtn("block") : '') + '</div>';
   document.body.appendChild(b);
 }
+/* Notifications sheet before Apple's prompt (Dec 11, 2026, Matthew: "We should also make a nice smooth slide up that says
+   notifications and you can check the times like how it is deep in the settings, and then when you hit allow the apple pop up
+   comes"). iPhone app only. Apple shows its "Allow notifications" prompt once per install, and a Don't Allow there can only be
+   undone in iPhone Settings, so Mileset's own sheet comes first: each kind of notification with its time and a switch (the same
+   settings as Settings > Notifications), then Allow brings up Apple's prompt. Not now never touches Apple's one ask. Nothing is
+   saved until Allow: then the switches go to the server (n_morning, morning, n_evening, n_run, n_recap) and the meal reminder to
+   this iPhone (iosNotif). Opened by the first ask on Today (askNotif), the Today card, Turn on reminders on the Day 1 sheet, and
+   the Training reminders switch in Settings while Apple hasn't been asked yet. */
+let nprime = null;
+function nprimeRow(k, title, sub, time){
+  const on = !!nprime[k];
+  return '<div class="np-row"><div class="np-t"><b>' + title + '</b><span>' + sub + '</span>' + (time ? '<label class="np-tm"' + (on ? '' : ' hidden') + '>at<input type="time" data-npt="' + time + '" value="' + esc(nprime[time]) + '"></label>' : '') + '</div>' +
+    '<label class="np-sw"><input type="checkbox" role="switch" data-np="' + k + '"' + (on ? ' checked' : '') + ' aria-label="' + title + '"><i></i></label></div>';
+}
+function iosNotifSheet(){
+  if (!isNativeIOS || $(".back:not(.out) .nprime")) return;
+  nprime = {n_morning: uset.n_morning !== false, morning: uset.morning || "07:00", n_evening: uset.n_evening !== false, n_run: uset.n_run !== false, n_recap: uset.n_recap !== false,
+    meal: !!iosNotif.mealOn, mealTime: iosNotif.mealTime || "12:30"};
+  try { localStorage.setItem("hy-nask", Date.now()); } catch(e){}
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask nprime" role="dialog" aria-modal="true" aria-labelledby="np-h"><div class="nask-i">' + ic("bell") + '</div><h2 id="np-h">Notifications</h2>' +
+    '<p>Pick what Mileset sends you. At most 2 a day, never overnight.</p><div class="np-list">' +
+    nprimeRow("n_morning", "Today's plan", "Your workout each morning", "morning") +
+    nprimeRow("n_evening", "Evening reminder", "6:00 PM, only if the workout isn't done") +
+    nprimeRow("n_run", "Workout logged", "Right after each workout comes in") +
+    nprimeRow("n_recap", "Sunday recap", "Sunday at 6:00 PM, how your week went") +
+    nprimeRow("meal", "Log your meals", "Optional", "mealTime") +
+    '</div><button class="btn primary block" type="button" data-act="npyes">Allow notifications</button><button class="btn block" type="button" data-act="nasknot">Not now</button>' +
+    '<p class="np-fine">Next, your iPhone asks to allow them. You can change these any time in Settings.</p></div>';
+  document.body.appendChild(b);
+}
+// Allow: Apple's prompt, then the picks are saved; resolves true when notifications are on
+async function nprimeAllow(){
+  const pick = nprime || {}; const ok = await iosPushStart(); if (!ok) return false;
+  const s = {n_morning: !!pick.n_morning, n_evening: !!pick.n_evening, n_run: !!pick.n_run, n_recap: !!pick.n_recap};
+  if (/^\d\d:\d\d$/.test(pick.morning || "")) s.morning = pick.morning;
+  uset = {...uset, ...s};
+  if (mode === "account") api("PUT", "/api/settings", s).then(j => { uset = j.settings || uset; }).catch(() => {});
+  if (pick.meal !== !!iosNotif.mealOn || (pick.meal && pick.mealTime !== iosNotif.mealTime)){ iosNotif = {...iosNotif, mealOn: !!pick.meal, mealTime: pick.mealTime || "12:30"}; iosNotifApply(); }
+  return true;
+}
+// Settings > Training reminders: while Apple hasn't asked yet, the switch opens the sheet instead of the prompt
+async function iosPushAsked(){ try { const PN = capPlugin("PushNotifications"), p = PN && await PN.checkPermissions(); return !!p && p.receive !== "prompt" && p.receive !== "prompt-with-rationale"; } catch(e){ return true; } }
 /* Activation (incident activation-none-trained, Nov 20, 2026: 3 of 13 members with a plan have trained, and only 2 of
    12 plan holders could get a reminder). Ask right after the FIRST plan is built, while the member is still here.
    Before, the only ask came on a later open, which most new members never made. */
@@ -10817,6 +10871,8 @@ document.addEventListener("click", ev => {
     if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied. In Outlook, add a calendar from the web and paste it."), () => toast(u)); else toast(u); return; }
   if (act === "nasknot"){ closeMenu(); nudgeLater(); return; }   // Not now: saved, so the sheet doesn't come back; the Today card asks again in 7 days
   if (act === "nudgeno"){ nudgeLater(); render(); return; }
+  if ((act === "nudgeon" || act === "naskyes") && isNativeIOS){ closeMenu(); iosNotifSheet(); return; }   // iPhone app: the notifications sheet first
+  if (act === "npyes"){ a.disabled = true; a.textContent = "One moment…"; nprimeAllow().then(ok => { closeMenu(); if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { closeMenu(); nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "nudgeon"){ a.disabled = true; a.textContent = "One moment…"; nudgeOn().then(ok => { if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "naskapp"){ closeMenu(); openInstall(); return; }
   if (act === "wndone"){ wnSeen(); wnPill(false); return; }
@@ -10968,6 +11024,11 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.ai){ setAi(ev.target.checked); return; }
   if (ev.target.dataset && ev.target.dataset.hauto){ if (/^\d\d:\d\d$/.test(ev.target.value)){ hAuto.set({m: "time", t: ev.target.value}); render(); } return; }
   if (ev.target.dataset && ev.target.dataset.hknutr){ hkToggleNutrition(ev.target.checked); return; }
+  if (ev.target.dataset && ev.target.dataset.np){ const k = ev.target.dataset.np, on = ev.target.checked; if (nprime) nprime[k] = on; const row = ev.target.closest(".np-row"), tm = row && row.querySelector(".np-tm"); if (tm) tm.hidden = !on; return; }
+  if (ev.target.dataset && ev.target.dataset.npt){ if (nprime && /^\d\d:\d\d$/.test(ev.target.value)) nprime[ev.target.dataset.npt] = ev.target.value; return; }
+  if (ev.target.dataset && ev.target.dataset.iospush && ev.target.checked && !iosPushOn()){ const el = ev.target; el.checked = false;   // Apple not asked yet: the notifications sheet first
+    iosPushAsked().then(asked => { if (!asked){ iosNotifSheet(); return; } el.checked = true; el.disabled = true;
+      iosPushStart().then(ok => { if (ok) toast("Training reminders are on."); render(); }).catch(e => { toast(e.message || "Couldn't change notifications."); render(); }); }); return; }
   if (ev.target.dataset && ev.target.dataset.iospush){ const el = ev.target, on = el.checked; el.disabled = true;
     (on ? iosPushStart() : iosPushOff().then(() => true)).then(ok => { if (on && ok) toast("Training reminders are on."); render(); }).catch(e => { toast(e.message || "Couldn't change notifications."); render(); }); return; }
   if (ev.target.dataset && ev.target.dataset.iosn){ const k = ev.target.dataset.iosn; iosNotif[k] = ev.target.checked; iosNotifApply(k); return; }
