@@ -26,7 +26,7 @@ import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, start
 import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
 import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
-import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0064)
+import { autoDone, IN_APP as DONE_IN_APP } from "./autodone.mjs";   // watch workouts check themselves off (Dec 11, migration 0065)
 import { budgetCheck, pendingKinds, EVENING_AT, eveningCopy, recapCopy, comebackLine, loggedCopy } from "./member_push.mjs";   // the daily push budget and the new pushes
 import { sendApns, apnsReady, TOKEN_RE as APNS_TOKEN_RE } from "./apns.mjs";   // iPhone notifications through Apple (Dec 11)
 const HP = globalThis.HP;
@@ -1798,7 +1798,7 @@ async function pushTo(env, userId, msg){
         if (r.failed) await logEvent(env, "push_ios", false, r.keyError ? "secret bad shape" : "HTTP " + ((r.last && r.last.status) || 0));
         sent += r.sent;
       }
-    } catch(e){ console.log("apns", e && e.message); }   // before migration 0064 there is no push_ios table
+    } catch(e){ console.log("apns", e && e.message); }   // before migration 0065 there is no push_ios table
   }
   return sent;
 }
@@ -1840,7 +1840,7 @@ const inWindow = (hm, at) => { const m = x => +x.slice(0, 2) * 60 + +x.slice(3, 
 // a check-off in the app OR a synced/logged workout. "checked_off" counts in-app check-offs alone.
 const ONB = k => "(SELECT json_extract(st.data, '$.onb." + k + "') FROM settings st WHERE st.user_id = u.id)";
 async function funnelCounts(env){
-  // Dec 11 (migration 0064): checked_off is in-app check-offs only, so sessions the server checked off from a synced workout
+  // Dec 11 (migration 0065): checked_off is in-app check-offs only, so sessions the server checked off from a synced workout
   // (done_auto with an activity) are left out; "push on" counts the iPhone app's tokens too. An older database counts as before.
   const tb = new Set(((await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('done_auto', 'push_ios')").all().catch(() => ({results: []}))).results || []).map(r => r.name));
   const INAPP = tb.has("done_auto") ? " AND " + DONE_IN_APP("d") : "", IOS = tb.has("push_ios") ? " OR EXISTS(SELECT 1 FROM push_ios pi WHERE pi.user_id = u.id)" : "";
@@ -2051,7 +2051,7 @@ async function cron(env, ctx){
     } catch(e){ console.log("device cron", l.provider, e && e.message); }
   }
   // Dec 11: synced workouts that match the plan check themselves off (api/autodone.mjs), then one "logged" push per member.
-  // Before migration 0064 there is no done_auto table: this step does nothing. "device_" keeps its success counts private.
+  // Before migration 0065 there is no done_auto table: this step does nothing. "device_" keeps its success counts private.
   try {
     const ad = await autoDone(env, {loadUser, settingsOf, localNow, REAL});
     if (ad.marked.length) await logEvent(env, "device_autodone", true, ad.marked.length + " done");
@@ -2061,7 +2061,7 @@ async function cron(env, ctx){
   await env.DB.prepare("DELETE FROM guest_steps WHERE day < ?").bind(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // guest step counts: 90 days
   await env.DB.prepare("DELETE FROM page_view_kinds WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // diagnostic counts: 30 days
   await env.DB.prepare("DELETE FROM notif_log WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
-  // Dec 11: iPhone app tokens (push_ios, migration 0064) count as a phone to notify; an older database reads the old list
+  // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
   const usersSql = ios => "SELECT DISTINCT u.id FROM users u LEFT JOIN push_subs p ON p.user_id = u.id LEFT JOIN strava_links s ON s.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
     " WHERE p.user_id IS NOT NULL OR s.user_id IS NOT NULL" + (ios ? " OR i.user_id IS NOT NULL" : "");
   let users; try { users = (await env.DB.prepare(usersSql(true)).all()).results; } catch(e){ users = (await env.DB.prepare(usersSql(false)).all()).results; }
@@ -3441,7 +3441,7 @@ async function route(req, env, path, ctx){
     const hkLast = await env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null);
     const devItems = deviceList(env, dl.results, owner).map(d => d.connected ? {...d, paused: pausedSet.has(d.id)} : d);
     const photoMax = limited ? FREE_FOOD_PHOTOS_PER_DAY : PAID_FOOD_PHOTOS_PER_DAY;
-    // Dec 11: the iPhone app's notification tokens (push_ios, migration 0064); 0 before the migration
+    // Dec 11: the iPhone app's notification tokens (push_ios, migration 0065); 0 before the migration
     const iosN = ((await env.DB.prepare("SELECT COUNT(*) AS n FROM push_ios WHERE user_id = ?").bind(user.id).first().catch(() => null)) || {}).n || 0;
     const iosBeta = await iosBetaCardUrl(env);   // the iPhone beta link for the Today card (Dec 11): null until the link is saved AND the card is switched on
     const rf = await env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9)
@@ -3577,7 +3577,7 @@ async function route(req, env, path, ctx){
       env.DB.prepare("INSERT INTO profiles (user_id, data, updated) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data, updated = excluded.updated").bind(user.id, s, now()),
       ...(isDate(b.resetFrom) ? [env.DB.prepare("DELETE FROM done WHERE user_id = ? AND key >= ?").bind(user.id, b.resetFrom)] : [])
     ]);
-    // Dec 11: a fresh plan starts its own record of watch check-offs (done_auto, migration 0064), so a synced workout can
+    // Dec 11: a fresh plan starts its own record of watch check-offs (done_auto, migration 0065), so a synced workout can
     // check off the new plan's sessions. Before the migration there's nothing to clear.
     if (isDate(b.resetFrom)) await env.DB.prepare("DELETE FROM done_auto WHERE user_id = ? AND key >= ?").bind(user.id, b.resetFrom).run().catch(() => {});
     if (ctx) ctx.waitUntil(garminWorkouts(env, user.id).catch(e => logEvent(env, "garmin_workout", false, "profile " + errName(e))));

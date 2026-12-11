@@ -1,6 +1,6 @@
 // iPhone notifications through Apple Push Notification service (APNs), Dec 11, 2026.
 // The iPhone app (Capacitor) registers for remote notifications and posts its hex device token to POST /api/push/ios
-// (table push_ios, migration 0064). pushTo() in api/worker.js sends web push first, then calls sendApns() for the
+// (table push_ios, migration 0065). pushTo() in api/worker.js sends web push first, then calls sendApns() for the
 // member's iPhone tokens. Without the secrets below it does nothing (0 sent), so nothing changes until they are set.
 //
 // Worker secrets (names only; values live in Cloudflare, never in the repo):

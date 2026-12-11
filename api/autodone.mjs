@@ -4,7 +4,7 @@
 //
 // Each cron run (api/worker.js cron, after the watch/device syncs): members with an activity row created in the last
 // 3 hours, dated within the member's last 3 local days, are matched against their plan exactly as the app does
-// (loadUser + HP.dayMatches). For each matched session: a done_auto row first (migration 0064); only if that row is new
+// (loadUser + HP.dayMatches). For each matched session: a done_auto row first (migration 0065); only if that row is new
 // AND the member hadn't checked it off already, a done row with key YYYY-MM-DD-i. done_auto stays, so a session the
 // member unticks is never added back. Test accounts (@example.com, not_members) are skipped. At most 25 members a run.
 // Returns the sessions newly checked off, so the caller can send one "logged" push per member per day.

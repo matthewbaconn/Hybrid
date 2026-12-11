@@ -89,12 +89,12 @@ definition against a seeded database and that HQ and funnel_daily carry the same
 ## Checked off in the app (Dec 11, 2026)
 
 Since Dec 11 the server checks a planned session off by itself when a synced workout (Garmin, Strava, Oura, Apple
-Health and the rest) matches it, the same match the app shows (`api/autodone.mjs`, table `done_auto`, migration 0064).
+Health and the rest) matches it, the same match the app shows (`api/autodone.mjs`, table `done_auto`, migration 0065).
 `checked_off` (funnel_daily, the owner's Members funnel) means "checked off in the app" and leaves those server
 check-offs out: a `done` row whose key is in `done_auto` with an activity id is not counted. A session the member had
 already ticked before the watch synced stays theirs (its `done_auto` row has no activity id). `trained`, `trained_7d`,
 `workouts_7d` and `started` are unchanged: the synced workout already counted, so nothing is counted twice. Before
-migration 0064 runs, `checked_off` counts every `done` row as before. `stuck_push` (notifications on) counts a web push
+migration 0065 runs, `checked_off` counts every `done` row as before. `stuck_push` (notifications on) counts a web push
 subscription or an iPhone app token (`push_ios`).
 
 ## Strava
