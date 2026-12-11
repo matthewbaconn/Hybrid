@@ -23,7 +23,6 @@ import {
 import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
-import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 const HP = globalThis.HP;
 const HU = globalThis.HU;   // units (Dec 7): stored numbers stay imperial; HU writes them in the member's units
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -249,8 +248,7 @@ async function googleIdToken(env, cred){
   try { const key = await crypto.subtle.importKey("jwk", {kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true}, {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"}, false, ["verify"]);
     ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, gUnb64(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1])); } catch(e){ ok = false; }
   const t = Date.now() / 1000;
-  const gAudiences = [env.GOOGLE_CLIENT_ID, env.GOOGLE_IOS_CLIENT_ID].filter(Boolean);
-  if (!ok || !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) || !gAudiences.includes(claims.aud)
+  if (!ok || !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) || claims.aud !== env.GOOGLE_CLIENT_ID
     || !(claims.exp > t) || !(claims.iat < t + 300) || claims.email_verified !== true || typeof claims.email !== "string") throw bad;
   return claims;
 }
@@ -2513,8 +2511,7 @@ async function route(req, env, path, ctx){
     const b = await body(req);
     const email = newEmail(b.email), password = String(b.password || ""), name = cleanText(b.name, 30);
     await limit(env, await accountKey("signup", email));
-    const pwErr = checkNewPassword(password, email);
-    if (pwErr) throw new HttpError(400, pwErr);
+    if (password.length < 8 || password.length > 200) throw new HttpError(400, "Use a password of at least 8 characters.");
     if (b.agree !== true) throw new HttpError(400, "Please confirm you're 18 or older and agree to the terms.");
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "That email already has an account. Log in instead.");
     const id = rand(12), salt = rand(16), t = now();
@@ -2533,9 +2530,9 @@ async function route(req, env, path, ctx){
      checked against Google's published keys (signature, issuer, audience = our client ID, expiry) and only a verified
      email is used. That email signs into its Mileset account, or, on the sign-up screen with the 18+ / terms box ticked,
      creates one (no password: "Forgot your password?" sets one). Off until GOOGLE_CLIENT_ID is set. tests/google_signin.mjs */
-  if (M === "GET" && path === "/api/auth/google/config") return {client_id: env.GOOGLE_CLIENT_ID || null, ios_client_id: env.GOOGLE_IOS_CLIENT_ID || null};
+  if (M === "GET" && path === "/api/auth/google/config") return {client_id: env.GOOGLE_CLIENT_ID || null};
   if (M === "POST" && path === "/api/auth/google"){
-    if (!env.GOOGLE_CLIENT_ID && !env.GOOGLE_IOS_CLIENT_ID) throw new HttpError(404, "Sign in with Google isn't switched on yet. Use your email and password.");
+    if (!env.GOOGLE_CLIENT_ID) throw new HttpError(404, "Sign in with Google isn't switched on yet. Use your email and password.");
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), g = await googleIdToken(env, b.credential);
     const u = (await emailFind(env, "*", g.email)).user;
@@ -2894,38 +2891,6 @@ async function route(req, env, path, ctx){
     const u = (await emailFind(env, "*", email)).user;
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
     if (!ok){ await limit(env, "auth:" + ip); throw new HttpError(401, "Email or password is wrong."); }
-    if (u.totp_enabled){
-      const cid = rand(24), exp = new Date(Date.now() + 300e3).toISOString();
-      await env.DB.prepare("DELETE FROM auth_challenges WHERE user_id = ? OR expires < ?").bind(u.id, now()).run().catch(() => {});
-      await env.DB.prepare("INSERT INTO auth_challenges (id, user_id, expires) VALUES (?, ?, ?)").bind(cid, u.id, exp).run();
-      return {two_factor_required: true, challenge_id: cid, method: "totp"};
-    }
-    return {token: await newSession(env, u.id), user: userOut(u)};
-  }
-  if (M === "POST" && path === "/api/login/2fa"){
-    const ip = req.headers.get("CF-Connecting-IP") || "x";
-    await limitBurst(env, "login-ip:" + ip);
-    await limit(env, "auth:" + ip);
-    const b = await body(req), cid = String(b.challenge_id || ""), code = String(b.code || "").trim();
-    if (!/^[a-f0-9]{48}$/.test(cid) || !code) throw new HttpError(401, "Your sign-in code expired or didn't match. Log in again.");
-    const ch = await env.DB.prepare("SELECT * FROM auth_challenges WHERE id = ?").bind(cid).first();
-    if (!ch || ch.expires < now()) throw new HttpError(401, "Your sign-in code expired. Log in again.");
-    const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(ch.user_id).first();
-    if (!u || !u.totp_enabled || !u.totp_secret) throw new HttpError(401, "Your sign-in code expired. Log in again.");
-    let valid = await verifyTotp(u.totp_secret, code);
-    let nextBackups = null;
-    if (!valid && u.totp_backup_hashes){
-      const norm = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
-      if (norm.length === 8){
-        const bh = await sha256(norm.slice(0, 4) + "-" + norm.slice(4));
-        let arr = []; try { arr = JSON.parse(u.totp_backup_hashes); } catch { arr = []; }
-        const idx = arr.findIndex(x => safeEqual(String(x), bh));
-        if (idx >= 0){ valid = true; arr.splice(idx, 1); nextBackups = JSON.stringify(arr); }
-      }
-    }
-    if (!valid) throw new HttpError(401, "That code didn't match. Check your authenticator app or use a backup code.");
-    await env.DB.prepare("DELETE FROM auth_challenges WHERE id = ?").bind(cid).run();
-    if (nextBackups !== null) await env.DB.prepare("UPDATE users SET totp_backup_hashes = ? WHERE id = ?").bind(nextBackups, u.id).run();
     return {token: await newSession(env, u.id), user: userOut(u)};
   }
 
@@ -3119,15 +3084,15 @@ async function route(req, env, path, ctx){
       const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM pw_resets WHERE user_id = ? AND expires > ?").bind(u.id, new Date().toISOString()).first();
       if (!recent || recent.n < 3){
         const code = rand(32), link = appHome(env) + "#reset=" + code;
-        await env.DB.prepare("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?, ?, ?)").bind(await sha256(code), u.id, new Date(Date.now() + 1800e3).toISOString()).run();
+        await env.DB.prepare("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?, ?, ?)").bind(await sha256(code), u.id, new Date(Date.now() + 3600e3).toISOString()).run();
         const hi = u.name ? "Hi " + String(u.name).split(" ")[0].replace(/[<>&"]/g, "") + "," : "Hi,";
         const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">' +
           MAIL_HEAD +
-          '<p style="font-size:16px;margin:22px 0 8px">' + hi + '</p><p style="font-size:16px;line-height:1.5;margin:0 0 20px">Tap the button to pick a new password. The link works once and expires in 30 minutes.</p>' +
+          '<p style="font-size:16px;margin:22px 0 8px">' + hi + '</p><p style="font-size:16px;line-height:1.5;margin:0 0 20px">Tap the button to pick a new password. The link works once and expires in 1 hour.</p>' +
           '<p><a href="' + link + '" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:6px">Choose a new password</a></p>' +
           '<p style="font-size:13px;color:#666;line-height:1.5;margin-top:24px">If you didn\'t ask for this, ignore this email. Your password stays the same.</p></div>';
-        const r = await sendMail(env, {to: [u.email], reply_to: "hello@milesetapp.com", subject: "Reset your Mileset password", html,
-            text: hi + "\n\nOpen this link to pick a new password (works once, expires in 30 minutes):\n" + link + "\n\nIf you didn't ask for this, ignore this email."}).catch(() => null);
+        const r = await sendMail(env, {to: [u.email], reply_to: "milesetapp@gmail.com", subject: "Reset your Mileset password", html,
+            text: hi + "\n\nOpen this link to pick a new password (works once, expires in 1 hour):\n" + link + "\n\nIf you didn't ask for this, ignore this email."}).catch(() => null);
         await logEvent(env, "pw_reset_mail", !!(r && r.ok), r ? (r.ok ? "sent" : "HTTP " + r.status) : "net");
       }
     }
@@ -3137,8 +3102,7 @@ async function route(req, env, path, ctx){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), code = String(b.code || ""), next = String(b.password || "");
     if (!/^[a-f0-9]{64}$/.test(code)) throw new HttpError(400, "That reset link isn't valid. Ask for a new one.");
-    const pwErr = checkNewPassword(next, "");
-    if (pwErr) throw new HttpError(400, pwErr);
+    if (next.length < 8 || next.length > 200) throw new HttpError(400, "Use a password of at least 8 characters.");
     // Dec 7: the code is spent by the same statement that checks it, so two requests racing with one link can't both win
     const row = await env.DB.prepare("UPDATE pw_resets SET used = 1 WHERE token_hash = ? AND used = 0 AND expires >= ? RETURNING user_id").bind(await sha256(code), new Date().toISOString()).first();
     if (!row) throw new HttpError(400, "That reset link has expired or was already used. Ask for a new one.");
@@ -3291,7 +3255,7 @@ async function route(req, env, path, ctx){
     const hkLast = await env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null);
     const devItems = deviceList(env, dl.results, owner).map(d => d.connected ? {...d, paused: pausedSet.has(d.id)} : d);
     const photoMax = limited ? FREE_FOOD_PHOTOS_PER_DAY : PAID_FOOD_PHOTOS_PER_DAY;
-    const rf = await env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9)
+    const rf = await env.DB.prepare("SELECT referral_code, referral_free_until FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9)
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], paused: !!s.results[0] && pausedSet.has("strava"), name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
@@ -3318,7 +3282,6 @@ async function route(req, env, path, ctx){
         coach_week: {used: coachUsed, limit: FREE_COACH_PER_WEEK, remaining: limited ? Math.max(0, FREE_COACH_PER_WEEK - coachUsed) : null, unlimited: !limited, week_start: weekStart}
       },
       healthkit: {last_sync: (hkLast && hkLast.t) || (ik.results[0] && ik.results[0].last_used) || null, paused: !!(hkLast && hkLast.t && pausedSet.has("apple"))},
-      two_factor: {enabled: !!(rf && rf.totp_enabled), backup_remaining: rf && rf.totp_backup_hashes ? JSON.parse(rf.totp_backup_hashes).length : 0},
       reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, paused: pausedSet.has("apple"), last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
@@ -3342,10 +3305,9 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/account/password"){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), cur = String(b.current || ""), next = String(b.next || "");
-    const u = await env.DB.prepare("SELECT email, salt, pass_hash FROM users WHERE id = ?").bind(user.id).first();
+    const u = await env.DB.prepare("SELECT salt, pass_hash FROM users WHERE id = ?").bind(user.id).first();
     if (!u || !safeEqual(await hashPassword(cur, u.salt), u.pass_hash)) throw new HttpError(400, "Your current password is wrong.");
-    const pwErr = checkNewPassword(next, u.email);
-    if (pwErr) throw new HttpError(400, pwErr);
+    if (next.length < 8 || next.length > 200) throw new HttpError(400, "Use a new password of at least 8 characters.");
     const salt = rand(16), tok = (req.headers.get("Authorization") || "").slice(7);
     await env.DB.batch([
       env.DB.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(next, salt), salt, user.id),
@@ -3362,56 +3324,6 @@ async function route(req, env, path, ctx){
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ? AND id != ?").bind(email, user.id).first()) throw new HttpError(409, "That email is already used by another account.");
     await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(email, user.id).run();
     return {user: {...userOut(user), email}};
-  }
-  if (M === "GET" && path === "/api/account/2fa"){
-    const u = await env.DB.prepare("SELECT totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first();
-    const hashes = u && u.totp_backup_hashes ? JSON.parse(u.totp_backup_hashes) : [];
-    return {enabled: !!(u && u.totp_enabled), backup_remaining: Array.isArray(hashes) ? hashes.length : 0};
-  }
-  if (M === "POST" && path === "/api/account/2fa/setup"){
-    await limit(env, "auth:" + user.id);
-    const u = await env.DB.prepare("SELECT email, totp_enabled FROM users WHERE id = ?").bind(user.id).first();
-    if (u && u.totp_enabled) throw new HttpError(400, "Two-factor authentication is already turned on.");
-    const secret = generateTotpSecret();
-    await env.DB.prepare("UPDATE users SET totp_secret = ?, totp_enabled = 0 WHERE id = ?").bind(secret, user.id).run();
-    return {secret, otpauth_uri: otpauthUri(u ? u.email : user.email, secret)};
-  }
-  if (M === "POST" && path === "/api/account/2fa/enable"){
-    await limit(env, "auth:" + user.id);
-    const b = await body(req), code = String(b.code || "").trim();
-    const u = await env.DB.prepare("SELECT totp_secret, totp_enabled FROM users WHERE id = ?").bind(user.id).first();
-    if (!u || !u.totp_secret) throw new HttpError(400, "Start two-factor setup first.");
-    if (u.totp_enabled) throw new HttpError(400, "Two-factor authentication is already turned on.");
-    if (!(await verifyTotp(u.totp_secret, code))) throw new HttpError(400, "That 6-digit code didn't match. Check your authenticator app and try again.");
-    const codes = generateBackupCodes(8);
-    const hashes = await Promise.all(codes.map(c => sha256(c)));
-    await env.DB.prepare("UPDATE users SET totp_enabled = 1, totp_backup_hashes = ? WHERE id = ?").bind(JSON.stringify(hashes), user.id).run();
-    return {ok: true, enabled: true, backup_codes: codes};
-  }
-  if (M === "POST" && path === "/api/account/2fa/backup"){
-    await limit(env, "auth:" + user.id);
-    const b = await body(req), code = String(b.code || "").trim();
-    const u = await env.DB.prepare("SELECT totp_secret, totp_enabled FROM users WHERE id = ?").bind(user.id).first();
-    if (!u || !u.totp_enabled || !u.totp_secret) throw new HttpError(400, "Turn on two-factor authentication first.");
-    if (!(await verifyTotp(u.totp_secret, code))) throw new HttpError(400, "Enter a valid 6-digit code from your authenticator app.");
-    const codes = generateBackupCodes(8);
-    const hashes = await Promise.all(codes.map(c => sha256(c)));
-    await env.DB.prepare("UPDATE users SET totp_backup_hashes = ? WHERE id = ?").bind(JSON.stringify(hashes), user.id).run();
-    return {ok: true, backup_codes: codes};
-  }
-  if (M === "POST" && path === "/api/account/2fa/disable"){
-    await limit(env, "auth:" + user.id);
-    const b = await body(req), code = String(b.code || "").trim(), pw = String(b.password || "");
-    const u = await env.DB.prepare("SELECT salt, pass_hash, totp_secret, totp_enabled FROM users WHERE id = ?").bind(user.id).first();
-    if (!u || !u.totp_enabled) throw new HttpError(400, "Two-factor authentication isn't enabled.");
-    const okCode = u.totp_secret && code ? await verifyTotp(u.totp_secret, code) : false;
-    const okPw = pw ? safeEqual(await hashPassword(pw, u.salt), u.pass_hash) : false;
-    if (!okCode && !okPw) throw new HttpError(400, "Enter your 6-digit authenticator code or current password to turn off 2FA.");
-    await env.DB.batch([
-      env.DB.prepare("UPDATE users SET totp_enabled = 0, totp_secret = NULL, totp_backup_hashes = NULL WHERE id = ?").bind(user.id),
-      env.DB.prepare("DELETE FROM auth_challenges WHERE user_id = ?").bind(user.id)
-    ]);
-    return {ok: true, enabled: false};
   }
   if (M === "PUT" && path === "/api/profile"){
     const b = await body(req);
@@ -4191,7 +4103,7 @@ async function route(req, env, path, ctx){
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
       .concat([env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
