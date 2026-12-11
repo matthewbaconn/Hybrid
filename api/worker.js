@@ -2223,11 +2223,12 @@ const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev
 // audience "garmin" (Dec 6, 2026, Matthew: "let's send an email out to members with Garmin connected"): only members
 // with a Garmin link get it, and Matthew is left off (he's a Garmin member himself and already knows). Any other
 // value, or none, is every member as before.
-async function sendUpdate(env, owner, subject, message, test, audience){
+async function sendUpdate(env, owner, subject, message, test, audience, skipDomains){
   const garmin = audience === "garmin", own0 = garmin && !test ? await ownerId(env) : null;
-  const list = test ? [owner] : garmin
+  const skipped = u => (skipDomains || []).includes(String(u.email || "").toLowerCase().split("@").pop());
+  const list = test ? [owner] : (garmin
     ? (await env.DB.prepare("SELECT u.id, u.email, u.name FROM users u JOIN garmin_links g ON g.user_id = u.id WHERE u.email NOT LIKE '%@example.com' AND u.no_mail = 0 ORDER BY u.created").all()).results.filter(u => u.id !== own0)
-    : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results;
+    : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results).filter(u => !skipped(u));
   // Matthew always gets his own copy of every member email, exactly as members get it (Dec 4, 2026: "always send me
   // one too, just so i can see it"), even if his own account is unsubscribed. Never twice. Not for the Garmin-only send.
   if (!test && !garmin){
@@ -2258,20 +2259,42 @@ async function sendUpdate(env, owner, subject, message, test, audience){
   await logEvent(env, "bulk_mail", failed === 0, (test ? "test " : "") + sent + " sent, " + failed + " failed");
   return {sent, failed, total: list.length};
 }
+/* iPhone beta link (Dec 11, 2026): the TestFlight public link lives in D1 (app_config, key ios_beta_url) so it can be
+   switched on the moment Apple approves the beta, with no deploy. Only a real https://testflight.apple.com/join/<code>
+   link counts; anything else reads as "not set". /api/me hands it to the app (the iPhone beta card on Today) and an outbox
+   file with "requires": "ios_beta_url" waits for it, then fills {ios_beta_url} in its message. The Today card is a
+   member-visible change, so it has its own switch (app_config ios_beta_card = "on"), turned on only after Matthew sees a
+   preview and says yes; saving the link alone sends the email but never shows the card. */
+const IOS_BETA_RE = /^https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]{4,16}$/;
+async function iosBetaUrl(env){
+  try { const r = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'ios_beta_url'").first(); const v = r ? String(r.value || "").trim() : ""; return IOS_BETA_RE.test(v) ? v : null; }
+  catch(e){ return null; }
+}
+async function iosBetaCardUrl(env){
+  try { const r = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'ios_beta_card'").first(); if (!r || String(r.value || "").trim() !== "on") return null; }
+  catch(e){ return null; }
+  return iosBetaUrl(env);
+}
 /* ---------- weekly member update: mail/outbox.json in the repo (served by GitHub Pages) is sent once, after send_after ---------- */
 async function outbox(env){
   if (!env.RESEND_API_KEY) return;
   const r = await fetch((env.OUTBOX_URL || PAGES + "/mail/outbox.json") + "?t=" + Math.floor(Date.now() / 600e3), {cf: {cacheTtl: 0}}).catch(() => null);
   if (!r || !r.ok) return;
   let m; try { m = await r.json(); } catch(e){ return; }
-  const id = String(m.id || ""), subject = String(m.subject || "").trim().slice(0, 120), message = String(m.message || "").trim().slice(0, 8000), after = Date.parse(m.send_after || "");
-  if (!/^[a-z0-9-]{4,60}$/.test(id) || !subject || message.length < 20 || !(after <= Date.now()) || after < Date.now() - 7 * 864e5) return;
+  const id = String(m.id || ""), subject = String(m.subject || "").trim().slice(0, 120), after = Date.parse(m.send_after || "");
+  let message = String(m.message || "").trim().slice(0, 8000);
+  if (!/^[a-z0-9-]{4,60}$/.test(id) || !subject || message.length < 20 || !(after <= Date.now()) || after < Date.now() - (m.requires ? 30 : 7) * 864e5) return;   // an email waiting on a link (below) keeps 30 days, since Apple's review can run long
+  // Dec 11: an email that needs the iPhone beta link waits (unsent, unclaimed) until the link is saved, then carries it.
+  if (m.requires === "ios_beta_url"){ const b = await iosBetaUrl(env); if (!b) return; message = message.replace(/\{ios_beta_url\}/g, b); }
+  else if (/\{ios_beta_url\}/.test(message)) return;
   // The weekly email belongs to weeklyAuto (below) unless WEEKLY_AUTO="0": a "<date>-weekly" outbox file would go out
   // first under the same id, a version Matthew never saw, and his cancel link couldn't stop it. One-off ids still send.
   if (/-weekly$/.test(id) && env.WEEKLY_AUTO !== "0") return;
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO mail_sent (id, sent_at) VALUES (?, ?)").bind(id, now()).run();
   if (!claim.meta.changes) return;   // already sent
-  const res = await sendUpdate(env, null, subject, message, false, m.audience === "garmin" ? "garmin" : null);
+  // skip_domains (Dec 11): domains that are only ever test accounts (e.g. "t.test") are left out of this send.
+  const skip = Array.isArray(m.skip_domains) ? m.skip_domains.map(d => String(d).toLowerCase().trim()).filter(d => /^[a-z0-9.-]{3,60}$/.test(d)) : [];
+  const res = await sendUpdate(env, null, subject, message, false, m.audience === "garmin" ? "garmin" : null, skip);
   await env.DB.prepare("UPDATE mail_sent SET sent = ? WHERE id = ?").bind(res.sent, id).run();
   const own = await ownerId(env);
   if (own) await pushTo(env, own, {title: "Member update sent", body: "\"" + subject + "\" went to " + res.sent + " member" + (res.sent === 1 ? "" : "s") + (res.failed ? " (" + res.failed + " failed)" : "") + ".", tag: "mail-" + id}).catch(() => {});
@@ -3291,13 +3314,14 @@ async function route(req, env, path, ctx){
     const hkLast = await env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null);
     const devItems = deviceList(env, dl.results, owner).map(d => d.connected ? {...d, paused: pausedSet.has(d.id)} : d);
     const photoMax = limited ? FREE_FOOD_PHOTOS_PER_DAY : PAID_FOOD_PHOTOS_PER_DAY;
+    const iosBeta = await iosBetaCardUrl(env);   // the iPhone beta link for the Today card (Dec 11): null until the link is saved AND the card is switched on
     const rf = await env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9)
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
       strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], paused: !!s.results[0] && pausedSet.has("strava"), name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
       garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], paused: !!gl.results[0] && pausedSet.has("garmin"), last_push: gl.results[0] ? gl.results[0].last_push : null,
         workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : gl.results[0].wk || null)) : null},   // unread permissions but workouts on the calendar: it works
-      devices: devItems,
+      devices: devItems, ios_beta_url: iosBeta,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
       owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding,
