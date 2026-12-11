@@ -3927,7 +3927,12 @@ function aplFlush(){
    per frame, takes the first move down from the browser so its own scroll/bounce never fights the drag, closes on a quick flick
    (speed at release, not the average), and on letting go the keyboard goes down WITH the sheet in ~220 ms (it used to wait ~370 ms
    for the sheet to be removed). tests/coach_swipe.mjs */
-{ let y0 = null, x0 = 0, dy = 0, sh = null, on = false, raf = 0, bg = null, pts = [];
+/* Dec 11 (Matthew on TestFlight build 3: "some of the swipe downs look and feel glitchy like laggy"): the sheet now moves in the
+   same touchmove that moved the finger (not a frame later), a pull that starts while the sheet is still rising takes it over
+   where it is (it used to ignore the finger until the rise ended, then jump), the sheet keeps one GPU layer while it is open
+   (no layer made and dropped on every tap, which flickered and hitched the first move), and on letting go it carries on at the
+   finger's speed instead of lurching. tests/coach_swipe.mjs, tests/sheet_swipe.mjs */
+{ let y0 = null, x0 = 0, dy = 0, sh = null, on = false, raf = 0, bg = null, pts = [], base = 0;
   const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable],.nodrag");
   const scrolled = (t, top) => { for (let n = t; n && n !== top.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
   const EASE = "cubic-bezier(.32,.72,0,1)", dim = k => bg ? "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + (bg[3] * k).toFixed(3) + ")" : "";
@@ -3935,31 +3940,35 @@ function aplFlush(){
   document.addEventListener("touchstart", e => {
     sh = e.target.closest && e.target.closest(".back > .sheet");
     if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh) || sh.parentElement.dataset.gone){ y0 = null; return; }
-    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; on = false; pts = []; sh.classList.add("sdrag");   // its own GPU layer before the first move, not during it
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; base = 0; on = false; pts = []; sh.classList.add("sdrag");   // its own GPU layer before the first move (kept until the sheet goes)
   }, {passive: true});
   document.addEventListener("touchmove", e => {
     if (y0 == null || !sh) return;
     const cy = e.touches[0].clientY, y = cy - y0, x = Math.abs(e.touches[0].clientX - x0);
     if (!on){ if (y > 2 && y > 2 * x && e.cancelable) e.preventDefault();   // claim a downward start, or the browser begins its own scroll/bounce
-      if (y > 8 && y > x){ on = true; y0 = cy; sh.style.transition = "none"; const m = (getComputedStyle(sh.parentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number); bg = m.length >= 3 ? [m[0], m[1], m[2], m.length > 3 ? m[3] : 1] : null; }
-      else { if (y < -4 || x > 10){ y0 = null; sh.classList.remove("sdrag"); } return; } }
-    dy = Math.max(0, cy - y0); if (e.cancelable) e.preventDefault();
+      if (y > 8 && y > x){ on = true; y0 = cy; sh.style.transition = "none";
+        const an = sh.getAnimations ? sh.getAnimations() : [];   // still rising: carry on from where it is now
+        if (an.length){ const t = getComputedStyle(sh).transform; base = t && t !== "none" ? Math.max(0, new DOMMatrix(t).m42) : 0; an.forEach(a => a.cancel()); sh.style.transform = "translate3d(0," + base + "px,0)"; }
+        const m = (getComputedStyle(sh.parentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number); bg = m.length >= 3 ? [m[0], m[1], m[2], m.length > 3 ? m[3] : 1] : null; }
+      else { if (y < -4 || x > 10) y0 = null; return; } }
+    dy = Math.max(0, base + cy - y0); if (e.cancelable) e.preventDefault();
     const now = performance.now(); pts.push([now, dy]); while (pts.length > 2 && now - pts[0][0] > 100) pts.shift();
-    if (!raf) raf = requestAnimationFrame(paint);
+    paint();   // in this event, so the sheet is drawn with the finger's newest spot (a frame sooner than waiting for the next one)
   }, {passive: false});
   const end = () => {
     if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (raf){ cancelAnimationFrame(raf); raf = 0; }
-    const s = sh; if (!on){ s.classList.remove("sdrag"); return; } on = false; paint();
+    const s = sh; if (!on) return; on = false; paint();
     const b = s.parentElement, q1 = pts[pts.length - 1] || [0, dy], q0 = pts.find(q => q1[0] - q[0] <= 100) || q1, v = performance.now() - q1[0] < 60 && q1[0] - q0[0] > 8 ? (q1[1] - q0[1]) / (q1[0] - q0[0]) : 0;   // px/ms over the last ~0.1 s of the finger
     if ((dy > Math.min(140, s.offsetHeight * .25) && v > -.2) || (v > .4 && dy > 24)){
       const a = document.activeElement; if (a && s.contains(a) && a.blur) a.blur();   // the keyboard goes down with the sheet, not after it
       if (reduceMotion){ closeMenu(); return; }
-      b.dataset.gone = "1"; const ms = v > 1 ? 200 : 240;
-      s.style.transition = "transform " + ms + "ms " + EASE; s.style.transform = "translate3d(0," + (s.offsetHeight + 40) + "px,0)";
+      // a hard flick goes faster than the finger would otherwise see it slow down (the curve starts at 2.25x its average speed)
+      const to = s.offsetHeight + 40; b.dataset.gone = "1"; const ms = v > 1 ? Math.round(Math.max(150, Math.min(200, 2.25 * Math.max(0, to - dy) / v))) : 240;
+      s.style.transition = "transform " + ms + "ms " + EASE; s.style.transform = "translate3d(0," + to + "px,0)";
       b.style.transition = "background-color " + ms + "ms " + EASE; b.style.backgroundColor = dim(0);
       setTimeout(() => { if (b.isConnected){ if ($(".back:not(.out)") === b) closeMenu(); else b.remove(); } }, ms);
     } else { s.style.transition = reduceMotion ? "none" : "transform .24s " + EASE; s.style.transform = ""; if (b){ b.style.transition = s.style.transition.replace("transform", "background-color"); b.style.backgroundColor = ""; }
-      setTimeout(() => { s.style.transition = ""; s.classList.remove("sdrag"); if (b) b.style.transition = ""; }, 260); }
+      setTimeout(() => { s.style.transition = ""; if (b) b.style.transition = ""; }, 260); }
     dy = 0;
   };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true});
@@ -8671,7 +8680,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "238";
+const APP_VERSION = "239";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
