@@ -349,9 +349,9 @@ const SCENES = {
         await p.waitForSelector(".sheet.nask", {timeout: 6000}).catch(() => {}); await p.waitForTimeout(500); await shot(p, n("nudge-sheet")); await ctx.close(); }
       // 5. Settings > Notifications: the web (off, as the page can't subscribe here), then the iPhone app with Training reminders on
       { const {p, ctx} = await page(view, m(run), {...quiet, "hy-theme": th});
-        await p.evaluate(() => { try { go("set-notif"); } catch(e){} }); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-web")); await ctx.close(); }
+        await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-web")); await ctx.close(); }
       { const {p, ctx} = await page(view, m(run, {push: {...PUSH, ios: 1, ios_push: true, ios_ready: true}, settings: {tz: "America/New_York", morning: "07:00", bedtime: "21:30", n_evening: true, n_recap: true}}), {...quiet, "hy-theme": th, "hp-iosn-u1": JSON.stringify({workoutOn: true, workoutTime: "07:00", mealOn: true, mealTime: "12:30"})}, IOS);
-        await p.evaluate(() => { try { go("set-notif"); } catch(e){} }); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-iphone")); await ctx.close(); }
+        await click(p, "[data-act=menu]"); await p.waitForTimeout(400); await click(p, '[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 0)); await shot(p, n("settings-notif-iphone")); await ctx.close(); }
     }
   },
   // milesetapp.com homepage proof section (Dec 6): the press line under the main button, the live Founding count (test number
