@@ -145,8 +145,8 @@ function buildPlan(p, today){
   p = cleanTimes(p);
   // no long day saved (running is optional, Dec 7): the usual weekend default. A saved long day is never changed.
   if (p && p.longDay == null && Array.isArray(p.days) && p.days.length) p = {...p, longDay: p.days.includes(6) ? 6 : p.days.includes(5) ? 5 : Math.max(...p.days)};
-  if (isMulti(p.goal)) return applyPaces(applyVenues(applyStart(applySkips(applyPause(applySwaps(applyCustom(frTidy(buildMulti(p, today)))))))));
-  if (v3On(p)) return finishPlan(buildRun3(p, today));   // plan engine v3 (Dec 10)
+  if (isMulti(p.goal)) return applyPaces(applyVenues(applyStart(applySkips(applyPause(applySwaps(applyCustom(frTidy(fillGap(buildMulti(p, today), p, today)))))))));   // fillGap: Dec 11
+  if (v3On(p)) return finishPlan(fillGap(buildRun3(p, today), p, today));   // plan engine v3 (Dec 10)
   const goal = p.goal, fit = fitnessFrom(p), P = {...fit.pace};
   const goalSec = p.goal !== "fitness" && p.goalSec ? p.goalSec : null;
   P.G = goalSec ? goalSec / RACES[goal].mi : (goal !== "fitness" ? predOf(fit.pred, goal) / RACES[goal].mi : P.T);
@@ -330,7 +330,7 @@ function buildPlan(p, today){
     if (lowStart && i < B && !isLight) prevM = wkMi;   // the next week grows from what this week really planned
     weeks.push({n: i + 1, start: ws, phase, miles: wkMi, days});
   }
-  return finishPlan(migrate3({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today}, p, today));   // older plans: weeks from V3_FROM on are v3
+  return finishPlan(fillGap(migrate3({profile: p, P, pred: fit.pred, weeks, start, raceDate, created: today}, p, today), p, today));   // older plans: weeks from V3_FROM on are v3
 }
 
 
@@ -2159,6 +2159,44 @@ function applyStart(plan){
   return plan;
 }
 
+/* Base weeks before a far-off race (Dec 11, 2026). A race more than 24 weeks after the member's start day used to move the
+   plan's start to 24 weeks before the race, so everything before it was empty: a member who signed up Dec 7 for a Sep 1
+   marathon saw "Your plan starts Monday, Mar 22" and nothing to do for 15 weeks. Now those weeks are filled from the start
+   day with base weeks: a copy of the race plan's first (base) week, easy and long runs climbing gently (up to +10% by the
+   handoff) with every 4th week lighter, lifts and the rest as in that week. The race plan itself is unchanged.
+   Only plans whose race block had not started by GAP_FROM get them, and days before GAP_FROM stay empty (marked pre), so no
+   past day reads as missed and nobody already on their race block sees their history change. */
+const GAP_FROM = "2026-12-11";
+const GAP_MI_RE = /· (\d+(?:\.\d+)?) mi$/;
+function gapSession(s, date, k, f){
+  const c = JSON.parse(JSON.stringify(s)); if (c.o) c.o = date + "-" + k;
+  if (f !== 1 && (c.type === "easy" || c.type === "long") && c.mi > 0 && GAP_MI_RE.test(c.title || "") && Array.isArray(c.steps) && c.steps[0] && c.steps[0][1] === c.mi){
+    const mi = Math.max(1.5, half(c.mi * f));
+    if (c.min) c.min = Math.max(10, Math.round(c.min * mi / c.mi));
+    c.title = c.title.replace(GAP_MI_RE, "· " + mi + " mi"); c.steps[0][1] = mi; c.mi = mi;
+  }
+  return c;
+}
+function fillGap(plan, p, today){
+  if (!plan || !Array.isArray(plan.weeks) || !plan.weeks.length || !plan.raceDate) return plan;
+  const s0 = mondayOf((p && p.start) || mondayOf(today)), G = Math.round(daysBetween(s0, plan.start) / 7);
+  if (G < 1 || plan.start <= GAP_FROM) return plan;
+  const t = plan.weeks[0], gap = [];
+  for (let i = 0; i < G; i++){
+    const ws = addDays(s0, i * 7), light = i % 4 === 3, f = (light ? .8 : 1) * (1 + .1 * (G > 1 ? i / (G - 1) : 0));
+    const days = t.days.map((d, j) => { const date = addDays(ws, j), out = {date, sessions: []};
+      if (date < GAP_FROM){ out.pre = 1; return out; }
+      out.sessions = d.sessions.map((s, k) => gapSession(s, date, k, f)); return out; });
+    const w = {n: 0, start: ws, phase: "Base" + (light ? " · lighter" : ""), miles: 0, days, gap: 1};
+    if (t.hours != null) w.hours = 0;
+    weekTotals(w); if (t.target != null) w.target = w.miles;
+    gap.push(w);
+  }
+  plan.weeks = gap.concat(plan.weeks); plan.weeks.forEach((w, i) => { w.n = i + 1; });
+  plan.raceStart = plan.start; plan.start = s0;
+  return plan;
+}
+
 /* ============ First run: your week (Dec 4, 2026) ============
    The new first run asks which days you can train and whether the goal is a race or a lift, then shows the week. Profiles it
    builds carry fr: "week", and only those get the two rules below, so nobody's existing plan moves:
@@ -2535,5 +2573,5 @@ function calIcs(plan, o){
   return {text: lines.map(icsFold).join("\r\n") + "\r\n", n};
 }
 
-root.HP = {adapt3, dayLoad, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys};
+root.HP = {fillGap, GAP_FROM, adapt3, dayLoad, CARB_LOAD, V3_FROM, RUN_GOALS, TAPER3, HOLD3, PEAK3, LONG3, PEAK_MAX, isRun3, v3On, cleanShort, layout3, volCurve, peakDefault, vdotPaces, vdotFrom, run3, buildRun3, migrate3, SUPPORT_LABEL, sportFamily, SPORT_FAMS, supportSession, practiceSteps, liftBias, calIcs, icsFold, icsEsc, zonedUtc, ownSport, frTidy, frReasons, frProfile, startOnOf, preStart, applyStart, activityCsv, CSV_COLS, raceTime, cleanTimes, goalFromText, keepMiOf, KEEP_MI, cardioPins, applyPause, cleanPauses, pauseOn, backFrom, PAUSE_MAX, BACK_DAYS, zonesFrom, hrFor, targetOf, HR_PCT, cyclePhase, cycleAdvice, cyclePattern, CYCLE, CYCLE_SYM, applyVenues, mph, sportOf, effortOf, loadOf, actSummary, SPORTS, PLAN_RPE, cleanSession, alternatives, library, exAlts, exAll, exGroup, applySwaps, swapCheck, isHard, garminWorkout, bmrOf, BODY_GOAL, heatPct, bestWindow, sessionMinutes, keyPace, workoutSecs, fuelTip, raceSplits, PLAN_V, sleepOutlier, stressNudge, sleepLanded, morningPush, MORNING, pad, isoLocal, localDay, lastActiveDay, parseD, addDays, daysBetween, dow, mondayOf, DAYS, DAYF, MON, fmtD, r5, half, fmtPace, runSecs, gradePace, fmtTime, fmtDigits, parseTime, comma, RACES, SWIM_EVENTS, BIKE_EVENTS, raceName, isMulti, hm, LONG_CAP, LONG_GOAL, PEAK, TAPER, riegel, fitnessFrom, autoPaces, applyAuto, paceSet, LIFTS, LIFT_SETS, pace, PNAME, workoutFor, buildPlan, avgW, weekIdx, dayOf, readiness, devSignals, ADJ, dayMatches, PACE_KEYS, workPace, paceRange, assess, feedback, withExtraRep, deficitFor, burnOf, plannedBurn, fuel, proteinBase, PRO_BIG_LOSS, PRO_GOAL_WHY, ZONES, ZONE_NAME, ZONE_MIN, ZONE_MAX, cleanPaces, nextPaces, hasZones, zonesOf, effZones, paceCheck, withPaces, applyPaces, paceOn, vdotOf, zonesFromRace, windPct, coldPct, applySkips, skipKeys};
 })(typeof globalThis !== "undefined" ? globalThis : self);
