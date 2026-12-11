@@ -1516,7 +1516,8 @@ async function askCoach(env, system, data, meta){
   catch(e){ if (e instanceof HttpError){ lastCoachError = "guard " + (e.aiGuard || e.status); return null; } throw e; }
   if (!r){ lastCoachError = "net"; await logEvent(env, "ai_coach", false, "net"); return null; }
   if (!r.ok){ const t = (await r.text()).slice(0, 300); console.log("coach error", r.status, t); lastCoachError = "api " + r.status + " " + apiErrType(t); await logEvent(env, "ai_coach", false, lastCoachError); return null; }
-  const out = await r.json(), raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+  // Dec 11: a garbled reply body falls back to the fixed-rule note like any other failure, never a server error
+  const out = await r.json().catch(() => ({})), raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
   try { const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); await logEvent(env, "ai_coach", true); return j; } catch(e){ lastCoachError = "unreadable reply (" + out.stop_reason + ", " + raw.length + " chars)"; await logEvent(env, "ai_coach", false, lastCoachError); return null; }
 }
 /* ---------- Ask bar: any question about your training, and plan changes the member confirms with a tap ----------
