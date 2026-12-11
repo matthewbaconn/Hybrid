@@ -2396,15 +2396,20 @@ async function weeklyWrite(env, news, last, founding, cards){
     "End with exactly \"Matthew\" then a line \"Mileset\". " + (cards && cards.length ? "30 to 80" : "60 to " + WEEKLY_WORDS) + " words in all, so it reads in under a minute. Use a different subject and angle from last week's email. " +
     "Reply with only a JSON object: {\"subject\": \"...\", \"message\": \"...\"} using \\n for line breaks and a blank line between paragraphs.";
   const user = JSON.stringify(cards && cards.length ? {feature_boxes: cards.map(c => ({title: c.title, says: c.line})), last_week: last || null} : {new_features: news, last_week: last || null});
+  // Dec 11: the model thinks before it writes, and thinking counts toward max_tokens. With 1200 both tries that morning ran
+  // out mid-email (each was billed the full 1200), the cut-off JSON didn't parse ("bad shape") and the template went out.
+  // So, like the coach chat: low effort, plenty of room, one retry without the effort setting if a model refuses it, and
+  // a failure says why the reply stopped. tests/weekly_auto.mjs
+  const send = extra => AI.paidFetch(env, {feature: "weekly", user: "system"}, {model: env.WEEKLY_MODEL || "claude-haiku-5-5", max_tokens: 3000, system, messages: [{role: "user", content: user}], ...extra}, 30000);
   for (let i = 0; i < 2; i++){
-    let r; try { r = await AI.paidFetch(env, {feature: "weekly", user: "system"}, {model: env.WEEKLY_MODEL || "claude-haiku-5-5", max_tokens: 1200, system, messages: [{role: "user", content: user}]}, 30000); }
+    let r; try { r = await send({output_config: {effort: "low"}}); if (r && r.status === 400) r = await send({}); }
     catch(e){ if (e instanceof HttpError){ await logEvent(env, "weekly_auto", false, "stopped"); return null; } throw e; }   // guard said no: the fixed template is used
     if (!r || !r.ok){ await logEvent(env, "weekly_auto", false, r ? "HTTP " + r.status : "net"); continue; }
-    const raw = ((await r.json().catch(() => ({}))).content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    const out = await r.json().catch(() => ({})), raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
     let d = null; try { d = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch(e){}
     const why = weeklyCheck(d, news, founding, cards);
     if (!why) return {subject: d.subject.trim(), message: d.message.trim().replace(/\r/g, "")};
-    await logEvent(env, "weekly_auto", false, "bad " + why);
+    await logEvent(env, "weekly_auto", false, "bad " + why + (out.stop_reason && out.stop_reason !== "end_turn" ? " " + out.stop_reason : ""));
   }
   return null;
 }
