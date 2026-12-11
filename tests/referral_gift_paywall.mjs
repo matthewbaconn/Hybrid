@@ -11,11 +11,11 @@ function fn(name){
   let d = 0, j = html.indexOf("{", i);
   for (let k = j; k < html.length; k++){ if (html[k] === "{") d++; else if (html[k] === "}" && --d === 0) return html.slice(i, k + 1); }
 }
-const src = ["giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
+const src = ["skProd", "skTrialDays", "giftUntil", "renderPaywall", "buySubscription"].map(fn).join("\n");
 function run(ent, act){
   const sheet = {innerHTML: ""}, calls = [];
-  const ctx = {ent, skProducts: [], skSel: "mileset_yearly", skBusy: false, Intl, Date,
-    $: q => q === ".sheet.paywall" ? sheet : null, esc: s => String(s), fmtD: d => "D" + d, skPriceOf: (id, f) => f,
+  const ctx = {ent, skProducts: [{id: "mileset_yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7, introEligible: true}, {id: "mileset_monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7, introEligible: true}], skSel: "mileset_yearly", skBusy: false, skLoad: "ok", Intl, Date, Number, Math,
+    $: q => q === ".sheet.paywall" ? sheet : null, esc: s => String(s), fmtD: d => "D" + d,
     capPlugin: () => ({purchase: o => { calls.push(o); return Promise.resolve({cancelled: true}); }}), toast(){}, closeMenu(){}};
   vm.runInNewContext(src + "\n" + act, ctx);
   return {html: sheet.innerHTML, calls};
