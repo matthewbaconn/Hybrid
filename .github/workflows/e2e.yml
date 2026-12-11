@@ -30,12 +30,13 @@ jobs:
       - name: Gesture tour (every tab, screen and pop-up card; lag, glitches and stutter)
         if: always()
         run: node tests/gesture_tour.mjs --shots e2e-shots/gestures
-      - name: Swipe tests (swipe back, pull-down cards, coach bar)
+      - name: Swipe tests (swipe back, pull-down cards, coach bar, pull-down while a card is opening)
         if: always()
         run: |
           node tests/swipe_back.mjs
           node tests/smooth.mjs
           node tests/coach_swipe.mjs
+          node tests/sheet_swipe.mjs
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4
