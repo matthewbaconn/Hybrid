@@ -57,13 +57,13 @@ first workout (below).
 - Race countdown with week and phase, or week and phase pills.
 - Sync line (Garmin, Strava, notifications).
 - Plan not started (including a chosen future start day) and plan complete cards.
-- Paused-plan card with I'm back: start today.
+- Paused-plan card (with the time-off reason) with I'm back: start today; no morning check-in card while on time off.
 - Source question for older members.
 - AI coach consent card for Garmin members.
 - Readiness card: watch readiness ring with sleep, HRV and resting HR against your normal, the coach's morning note, or a 5-question morning check-in, or Waiting for your watch.
 - Cycle-aware training card for women (opt-in, stays on the phone).
 - Today's workout cards with See the workout and I did it, "Also today" for a second session, rest day.
-- Can't do it today? Move it. Sick, hurt or away? Pause your plan.
+- Can't do it today? Move it. Sick, hurt or away? Pause your plan (opens Time off).
 - Not checked off: did you do it? (I did it, Move it, Skip it) for the last 3 days.
 - Training partner ask after the 3rd training day.
 - Day-7 question ("What almost made you quit?") with a tip card.
@@ -87,7 +87,13 @@ first workout (below).
 - Run by pace, heart rate or feel; treadmill per run or as the default.
 - Your own training paces (Dec 8): Settings, Coaching and training, Training paces: easy, steady/marathon, threshold/tempo, interval/5K and repetition/mile, each showing its auto pace; a typed pace overrides that zone from today (workout screens, Garmin workouts, voice coach), Reset to auto per zone or all; fill every zone from a recent 5K/10K/half/marathon (VDOT-style), previewed before saving; order checked, 3:00-20:00/mi; past and completed workouts keep their paces.
 - Move a day within a week, put it back, move a missed day forward, skip. Move and Skip work on every workout type (run, long run, strength, HYROX, swim, bike, cross-training; Dec 10). A skipped workout stays on the plan as "Skipped" (profile.skips), is not missed or overdue, leaves the week's miles, the watch (removed on the next Garmin push) and the day's food target, and nothing is added in its place; Put it back undoes it. The move sheet suggests the best open day (no hard day beside it, not the day before the long run).
-- Pause the plan for 3 days to 2 weeks, then an easier week back.
+- Time off (Dec 10; was Pause the plan, 3 days to 2 weeks): reason (sick, injured, surgery or recovery, travel, other), a start day up to a week back, until 3 days / 1 week / 2 weeks / a date (up to 13 weeks) or until I'm back (open, 120 days at most). Paused days rest and aren't missed; morning check-in, wake, bedtime, weekly and stress pushes stay quiet (HP.pauseOn guards in api/worker.js). Nothing missed is put back: the next 7 days (under a week off) or 14 days (a week or more) ease in from 80% down to 40% of planned miles by length of time off, injury and surgery a step lower, travel a step higher, all runs easy (HP.rampOf). End early (I'm back), extend or change dates. From Today, Settings > Coaching and training > Time off, or press and hold a day in the Plan tab's 7-day row (that menu also has Move and Skip).
+- Week view colors (Dec 10, colors reworked the same day): under each date in the Plan tab's 7-day row and in the month calendar, one block per session colored by kind: easy run blue, tempo or intervals amber, long run indigo, strength red, cardio or cross-training cyan, race day a gold diamond, rest a small grey dot. States: solid = done, outline = planned, faded and struck = missed, thin line = skipped, grey hatch = time off, grey dashes = busy. Checked for contrast in light and dark and under the three common color-blindness types (tests/cat_colors.mjs; race also differs by shape). A key under the row, tucked away until opened (hy-wkkey); the small kind dots on day cards use the same colors.
+- Month calendar (Dec 10): the calendar button in the Plan header opens a month grid; each day shows its workouts as short labels in their kind's color ("Easy 3", "Tempo 5", "Long 8", "Lift", Rest, Busy, Off, an added race by name; at most 2, then +N); swipe or arrows change month, tap the month name to jump to any month or year, Today comes back, tap a day to open it on Plan. Its ⋯ sheet: Pause training (opens Time off), Add race or event, Mark busy days, Move a workout, Show/hide color key, Weekly totals.
+- Added races (Dec 10): profile.events [{date, name}], up to 20. That day becomes one race session (gold diamond), the day before turns easy; the goal race date can also be changed there, rebuilding the plan from this week (HP.applyEvents).
+- Busy days (Dec 10): profile.busy, up to 120 dates the member can't train. That day's workouts move to the best open day in the same week (rest day first, later before earlier, never two hard sessions on one day, no leg day before the long run); with no room they stay skipped, not missed. Time off wins over busy (HP.applyBusy).
+- Send to watch (Dec 10): a row on the Plan tab under the week's totals opens one sheet: Garmin sends the next 7 days (same as Settings, Devices and apps; Connect or Reconnect when needed); Apple Health shows Coming soon (not live).
+- Weekly totals (Dec 10): in the calendar's ⋯ sheet, each plan week's done vs planned miles and sessions, this week highlighted.
 - Change goal, rebuild from this week, logs kept.
 
 ## 4. Workouts (running and strength)
