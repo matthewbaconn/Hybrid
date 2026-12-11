@@ -1,0 +1,115 @@
+ok   320 px: today's run has a big Done button
+ok   320 px: it is full width and tall (246x56 of 246)
+ok   320 px: Today doesn't scroll sideways
+ok   320 px: Done checks today's run off ([{"key":"2026-12-11-0","done":true}])
+ok   320 px: the card then shows Done, and the button is gone
+ok   390 px: today's run has a big Done button
+ok   390 px: it is full width and tall (316x56 of 316)
+ok   390 px: Today doesn't scroll sideways
+ok   390 px: Done checks today's run off ([{"key":"2026-12-11-0","done":true}])
+ok   390 px: the card then shows Done, and the button is gone
+ok   lift day: the big Done opens the lift question (data-act ldone)
+ok   the lift session has weighted exercises (Back squat, Romanian deadlift, Walking lunge, Calf raise, Plank)
+ok   Done opens 'How did the lift go?' with Did it as planned and Change
+ok   the sheet is a dialog
+ok   opening it saves nothing
+ok   Did it as planned sends PUT /api/lifts for today
+ok   the sets are the plan's: suggested weight, planned reps ([{"ex":"Back squat","weight":110,"reps":5,"sets":4,"hit":true},{"ex":"Romanian deadlift","weight":120,"reps":8,"sets":3,"hit":true},{"ex":"Walking lunge","weight":null,"reps":10,"sets":3,"hit":true},{"ex":"Plank","weight":null,"reps":45,"sets":3,"hit":true}] vs [{"ex":"Back squat","weight":110,"reps":5},{"ex":"Romanian deadlift","weight":120,"reps":8},{"ex":"Walking lunge","weight":null,"reps":10},{"ex":"Plank","weight":null,"reps":45}])
+ok   every set is marked done in full, one step up from last time
+ok   a lift with no weight known yet is left out of the log (Calf raise)
+ok   bodyweight moves save reps only
+ok   then PUT /api/done checks the session off, after the sets
+ok   Today shows the lift as Done
+ok   Change closes the sheet and opens the lift log
+ok   the log is prefilled with the planned weights and reps ([["110","5"],["120","8"],["","10"],["",""],["","45"]])
+ok   nothing is saved until Save
+ok   Save sends the edited weight and checks it off
+ok   a lift synced from the watch with no weights logged: the card asks (Synced from your watch Did you do today's Mileset lift? Strength check)
+ok   the session already counts as done from the watch
+FAIL error: page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.tdy .liftask [data-act="liftasknot"]')
+    - locator resolved to <button type="button" class="linkbtn" data-act="liftasknot" data-date="2026-12-11">Not now</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - element is outside of the viewport
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - element is outside of the viewport
+    - retrying click action
+      - waiting 100ms
+    58 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - element is outside of the viewport
+     - retrying click action
+       - waiting 500ms
+
+    at /tmp/after-watch-autocomplete/tests/watch_done.mjs:179:13
+1 FAILED
+ok   Plan header: a calendar button labelled Open calendar
+ok   the button is a 44px target (44x44)
+ok   the header buttons do not overlap or overflow ([[210,254],[262,306],[314,358]])
+ok   the button opens the calendar screen
+ok   title is the month and year (December 2026)
+ok   weekday header runs M T W T F S S (MTWTFSS)
+ok   the 1st sits under the right weekday (lead 1, want 1)
+ok   the month has 31 day cells (31)
+ok   only prev/current/next months are rendered (3) on a six-row grid
+ok   day cells carry a label per session (90 in all, 1 today)
+ok   today is a filled circle
+ok   Today is hidden on the current month
+ok   next arrow: January 2027
+ok   Today shows off the current month
+ok   previous arrow comes back
+ok   swipe left: next month (January 2027)
+ok   swipe right: previous month (December 2026)
+ok   the title opens a 12-month picker instead of the grid
+ok   the year moves forward
+ok   picking a month shows its grid (January 2027)
+ok   Today returns to this month and hides itself
+ok   tapping a day goes to Plan with that day in view (top 100)
+ok   the ••• opens ONE sheet with six rows
+ok   rows: Pause training | Add race or event | Mark busy days | Move a workout | Show color key | Weekly totals
+ok   each row has a plain one-line description
+ok   Pause training opens the Time off sheet (one sheet)
+ok   busy sheet: six weeks from this Monday, past days not tappable
+ok   exactly the days before today are disabled
+ok   tapping toggles: 2 days marked
+ok   busy days saved to profile.busy ["2026-12-13","2026-12-20"]
+ok   toast says: Busy days saved. Workouts move around them.
+ok   the event sheet offers 'This is my goal race' when the plan has one
+ok   a name is required
+ok   event saved to profile.events, no plan reset [{"date":"2027-01-10","name":"City 10K"}]
+ok   existing events are listed
+ok   Remove drops it from the profile
+ok   the rebuild note is hidden until the goal race is ticked
+ok   ticking it says plainly the plan rebuilds from this week
+ok   goal race goes through the rebuild path: PUT with resetFrom today and the new raceDate
+ok   the sheet closes and a toast confirms the new goal race
+ok   move list shows the next two weeks' movable sessions (12)
+ok   tapping one opens the move sheet
+ok   Show color key turns hy-wkkey on and shows the key under the grid
+ok   the row now reads Hide color key
+ok   Hide color key turns it off
+ok   weekly totals: 19 weeks, this week highlighted
+ok   this week is scrolled into view
+ok   this week reads planned against done (Week 3This week | Mon Dec 7 – Sun Dec 13 | 0 of 25 mi | 0 of 8 sessions)
+ok   a planned easy day shows a label with its miles (Easy 3)
+ok   a rest day shows Rest (2026-12-12)
+ok   a busy day shows Busy (Busy)
+ok   an added race shows its name (Jingle Bell 5K Fun Run)
+ok   the cell's aria-label still lists the sessions
+ok   390px: labels stay inside their cells, every month is the same height, no sideways scroll
+ok   320px: labels stay inside their cells, every month is the same height, no sideways scroll
+ok   320px: the calendar does not scroll sideways
+ok   320px: the busy-days sheet fits
+all passed
