@@ -168,8 +168,8 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
           MilesetStoreKit: {
             async getProducts() {
               return { products: [
-                { id: "mileset_monthly", displayName: "Mileset Monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7 },
-                { id: "mileset_yearly", displayName: "Mileset Yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7 }
+                { id: "mileset_monthly", displayName: "Mileset Monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7, introEligible: true },
+                { id: "mileset_yearly", displayName: "Mileset Yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7, introEligible: true }
               ] };
             },
             async purchase(opts) { return { purchased: true, productId: opts.productId, signedTransaction: "stub.jws.sig" }; },
