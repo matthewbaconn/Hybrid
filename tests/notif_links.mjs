@@ -12,7 +12,8 @@ let fails = 0; const ok = (c, m, d) => { if (c) console.log("ok   " + m); else {
 
 // 1. the server: each member push names where it goes
 const w = fs.readFileSync(path.join(ROOT, "api/worker.js"), "utf8");
-const calls = [...w.matchAll(/pushTo\(env, (\w+(?:\.id)?), /g)].map(m => {
+// Dec 11: member reminders go through memberPush(env, who, kind, msg, ...) (the daily budget); same rule for their links
+const calls = [...w.matchAll(/(?<!function )(?:pushTo|memberPush)\(env, (\w+(?:\.id)?), (?:"\w+", |kind, )?/g)].map(m => {
   let i = m.index + m[0].length, depth = 1, j = i; for (; j < w.length && depth; j++){ if (w[j] === "(") depth++; else if (w[j] === ")") depth--; }
   return {who: m[1], text: w.slice(i, j)}; });
 const member = calls.filter(c => c.who !== "own" && c.text !== "msg)");   // not the definition itself
