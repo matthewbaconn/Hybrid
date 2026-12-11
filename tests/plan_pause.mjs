@@ -33,7 +33,7 @@ const ci = atP(own).sessions.findIndex(s => s.mi > 0);
 const cu = HP.buildPlan({...base, pauses: [{from, to}], custom: {[own + "-" + ci]: {type: "easy", title: "My trail run", mi: 5, steps: [["Trails, easy", 5, "E"]]}}}, today);
 t(cu.weeks.flatMap(w => w.days).find(d => d.date === own).sessions[ci].title === "My trail run", "a workout the member changed is left alone in the week back");
 // bad entries never break a plan
-for (const junk of [null, "x", [{from: "nope", to: "2026-12-01"}], [{from: "2026-12-05", to: "2026-12-01"}], [{from: "2026-12-01", to: "2026-12-30"}], [{from: 1, to: 2}]]){
+for (const junk of [null, "x", [{from: "nope", to: "2026-12-01"}], [{from: "2026-12-05", to: "2026-12-01"}], [{from: "2026-12-01", to: "2027-04-01"}], [{from: 1, to: 2}]]){
   const j = HP.buildPlan({...base, pauses: junk}, today);
   t(JSON.stringify(j.weeks.map(w => w.miles)) === JSON.stringify(plain.weeks.map(w => w.miles)), "ignored: " + JSON.stringify(junk));
 }
