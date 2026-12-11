@@ -36,7 +36,12 @@ async function open(theme){
 // open the coach sheet; long = a conversation that overflows the message list
 async function openSheet(p, long){
   await p.evaluate(() => document.getElementById("askbar").click());
-  await p.waitForSelector(".sheet.asks"); await p.waitForTimeout(500);
+  await p.waitForSelector(".sheet.asks");
+  // wait until it has finished opening: while the coach morphs up from the bar the sheet is clipped (clip-path), and a touch on
+  // where its header will be lands on the backdrop instead (Dec 11: the quick flick "stayed open" about 1 run in 5 at 4x CPU)
+  await p.waitForFunction(() => { const s = document.querySelector(".sheet.asks"); if (!s || (s.getAnimations && s.getAnimations().length)) return false;
+    const y = s.getBoundingClientRect().top; const ok = window.__shY === y; window.__shY = y; return ok; }, null, {polling: 100, timeout: 5000}).catch(() => {});
+  await p.waitForTimeout(150);
   if (long) await p.evaluate(() => { const l = document.querySelector(".ask-log"); let h = "";
     for (let i = 0; i < 10; i++) h += '<p class="ask-m u">Question ' + i + ' about my long run and fueling?</p><p class="ask-m a">Answer ' + i + ': keep it easy, take 30-60 g of carbs an hour after the first hour, and drink to thirst.</p>';
     l.innerHTML = h; l.style.scrollBehavior = "auto"; l.scrollTop = l.scrollHeight; l.style.scrollBehavior = ""; });
