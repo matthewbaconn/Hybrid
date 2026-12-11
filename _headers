@@ -1,0 +1,11 @@
+# Cloudflare Pages response headers (project mileset-site). The Worker passes these through.
+# Apple reads this file to link the iPhone app to app.milesetapp.com, which turns on password AutoFill,
+# the "Save password?" prompt after sign-in, and the reset/creator deep links. Apple wants it served as JSON.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+
+# Dec 11, 2026: the logo in every email signature, milesetapp.com/email/logo.png (the Worker serves milesetapp.com/<x>
+# from /home/<x>). One fixed address for every email, so it's cached for a year. To change the logo, use a new file name.
+/home/email/*
+  Cache-Control: public, max-age=31536000, immutable

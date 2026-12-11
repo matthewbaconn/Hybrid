@@ -15,6 +15,7 @@
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import os from "node:os";
 import {spawn, execFileSync} from "node:child_process";
+import {d1exec} from "./d1_local.mjs";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const PORT = 8131;
@@ -85,7 +86,7 @@ async function workerPart(){
   if (!fs.existsSync(path.join(api, "node_modules", ".bin", "wrangler"))){ console.log("skip worker part: wrangler isn't installed in api/ (cd api && npm ci)"); return; }
   const P2 = 8821, API = "http://127.0.0.1:" + P2, sleep = ms => new Promise(r => setTimeout(r, ms));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lc-"));
-  const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {cwd: api, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+  const sql = q => JSON.parse(d1exec(dir, q))[0].results;
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {cwd: api, stdio: "ignore", env: {...process.env, CI: "1"}});
   const dev = spawn("npx", ["wrangler", "dev", "--port", String(P2), "--local-upstream", "127.0.0.1:" + P2, "--persist-to", dir, "--test-scheduled",
     "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:1/emails"], {cwd: api, stdio: process.env.LC_DEBUG ? "inherit" : "ignore", detached: true});

@@ -25,7 +25,8 @@ const API = "https://api.anthropic.com/v1/messages";
 const num = (v, d) => { if (v === undefined || v === null || v === "") return d; const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : d; };
 export function limits(env){
   return {day: Math.round(num(env.AI_DAY_USD, 10) * 1e6), user: Math.round(num(env.AI_USER_DAY_USD, 2) * 1e6),
-    alertPct: num(env.AI_ALERT_PCT, 80), userInflight: Math.floor(num(env.AI_USER_INFLIGHT, 2)), inflight: Math.floor(num(env.AI_INFLIGHT, 20))};
+    alertPct: num(env.AI_ALERT_PCT, 80), userInflight: Math.floor(num(env.AI_USER_INFLIGHT, 2)), inflight: Math.floor(num(env.AI_INFLIGHT, 20)),
+    queueMs: Math.min(20000, Math.floor(num(env.AI_QUEUE_MS, 12000)))};
 }
 export function paused(env, feature){
   const p = String(env.AI_PAUSE || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
@@ -77,9 +78,24 @@ export function aiGuard({HttpError, logEvent = async () => {}, alert = async () 
     const est = estimate(payload), reserve = costOf(payload.model, est.inTok, est.outTok, est.searches);
     if (reserve > L.user || reserve > L.day) throw stop(503, "That request is too large. Try something shorter.", "toolarge");
     const lease = crypto.randomUUID(), t = Date.now(), uk = "u:" + day + ":" + uid, gk = "g:" + day;
+    // Dec 10 (build 4 review): when the app-wide cap is what's full (100 members logging a meal at once), wait a few
+    // seconds for a slot instead of refusing at once. The member's own cap ("one answer at a time") still refuses now.
+    const waitUntil = t + L.queueMs;
     await store(env, async () => {
-      const r = await env.DB.prepare(LEASE).bind(lease, uid, feature, t + LEASE_MS, t, L.userInflight, L.inflight).run();
-      if (!r.meta || r.meta.changes !== 1){ await logEvent(env, "ai_guard", false, "busy").catch(() => {}); throw stop(429, "One answer at a time. Wait for the last one, then try again.", "inflight"); }
+      for (let pause = 250; ; pause = Math.min(pause * 1.6, 1500)){
+        const n = Date.now();
+        const r = await env.DB.prepare(LEASE).bind(lease, uid, feature, n + LEASE_MS, n, L.userInflight, L.inflight).run();
+        if (r.meta && r.meta.changes === 1) return;
+        const mine = await env.DB.prepare("SELECT COUNT(*) AS c FROM ai_inflight WHERE user_id = ? AND expires > ?").bind(uid, n).first();
+        if (mine && mine.c >= L.userInflight){ await logEvent(env, "ai_guard", false, "busy").catch(() => {}); throw stop(429, "One answer at a time. Wait for the last one, then try again.", "inflight"); }
+        const wait = pause * (0.75 + Math.random() * 0.5);
+        if (Date.now() + wait > waitUntil){
+          await logEvent(env, "ai_guard", false, "queue full").catch(() => {});
+          const e = stop(429, "Lots of people are logging right now. Give it a few seconds and try again.", "queue");
+          e.code = "BUSY"; e.retry_after = 3; throw e;
+        }
+        await new Promise(res => setTimeout(res, wait));
+      }
     });
     const release = () => env.DB.prepare("DELETE FROM ai_inflight WHERE id = ?").bind(lease).run().catch(() => {});
     let held = [];

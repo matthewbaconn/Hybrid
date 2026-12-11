@@ -6,6 +6,7 @@
 // Part 1 is plain Node on plan.js: every combination of 3 to 6 days, for races and lift focuses.
 import "../plan.js";
 import {chromium} from "playwright";
+import {runTo} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const HP = globalThis.HP;
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -180,9 +181,10 @@ try {
   for (const d of [1, 3, 5]) await day(p, d); await pick(p, "sport", "run"); await pick(p, "dist", "half");
   await p.click('[data-act="frfull"]'); await p.waitForSelector("h2.sec-t");
   t(/goal/i.test(await p.innerText("h2.sec-t")) && await p.locator('input[name="goal"][value="half"]:checked').count() === 1, "Skip goes to question 1 with the half marathon kept");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
-  await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "30"); await p.fill("#s-w", "160"); await p.click('[data-act="next"]'); await p.waitForSelector('input[name="days"]');
-  t(await p.locator('input[name="days"]:checked').count() === 3 && await p.locator('input[name="days"][value="1"]:checked').count() === 1 && await p.locator("#s-long").inputValue() === "5", "the old questions start from the days picked (Tue, Thu, Sat) and the derived long run day");
+  await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly"); await runTo(p, "days");   // Dec 10: one running question per screen
+  const daysOk = await p.locator('input[name="days"]:checked').count() === 3 && await p.locator('input[name="days"][value="1"]:checked').count() === 1;
+  await runTo(p, "long");
+  t(daysOk && await p.locator('input[name="longDay"][value="5"]:checked').count() === 1, "the old questions start from the days picked (Tue, Thu, Sat) and the derived long run day");
   await ctx.close();
 
   /* 2d. the welcome page: the new variant pushes no food or HYROX calculator; the "current" control keeps today's copy word for word */

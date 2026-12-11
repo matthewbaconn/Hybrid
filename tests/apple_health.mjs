@@ -13,7 +13,9 @@ import http from "node:http"; import fs from "node:fs"; import path from "node:p
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const T = {".html": "text/html", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const V2 = "https://www.icloud.com/shortcuts/0000000000000000000000000000test";
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); const v2 = p.startsWith("/v2/"); if (v2) p = p.slice(3); if (p.endsWith("/")) p += "index.html";
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); const v2 = p.startsWith("/v2/"); if (v2) p = p.slice(3);
+  if (p === "/strava-stand-in"){ r.writeHead(200, {"content-type": "text/html"}); return r.end("<!doctype html><html><body>Strava OAuth stand-in</body></html>"); }
+  if (p.endsWith("/")) p += "index.html";
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; }
     // /v2/ serves the page with the Shortcut's link set to a stand-in; every other page as if no link were published yet (the old Shortcut's steps)
     if (p.endsWith("index.html")) b = Buffer.from(String(b).replace(/const SHORTCUT2_URL = "[^"]*"/, 'const SHORTCUT2_URL = "' + (v2 ? V2 : "") + '"'));

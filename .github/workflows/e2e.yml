@@ -30,12 +30,19 @@ jobs:
       - name: Gesture tour (every tab, screen and pop-up card; lag, glitches and stutter)
         if: always()
         run: node tests/gesture_tour.mjs --shots e2e-shots/gestures
-      - name: Swipe tests (swipe back, pull-down cards, coach bar)
+      - name: Swipe tests (swipe back, pull-down cards, coach bar, pull-down while a card is opening)
         if: always()
         run: |
           node tests/swipe_back.mjs
           node tests/smooth.mjs
           node tests/coach_swipe.mjs
+          node tests/sheet_swipe.mjs
+      # Dec 11 (#535 shrank every phone screen but Today by 32px; Matthew's iPhone screenshots): Today, Plan, Food, Activities
+      # and Settings at iPhone 15 size, web and iPhone app, against the saved baseline. More than 3% text or layout shift fails the
+      # night, so nightly_audit is not ok and Vesper raises an HQ incident. Fake member, no live data.
+      - name: Screen size audit (iPhone 15, text and layout size vs baseline)
+        if: always()
+        run: node tests/screen_size_audit.mjs
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4

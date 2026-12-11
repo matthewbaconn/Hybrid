@@ -10,6 +10,7 @@
 //   - an existing member still gets What's new once, and a tap outside the sheet counts as seen
 // Run: node tests/first_remind.mjs  (serves this folder itself)
 import {chromium} from "playwright";
+import {runTo, runDays} from "./run_walk.mjs";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
@@ -48,15 +49,11 @@ async function buildFirstPlan(p){
   await p.fill("#s-date", new Date(Date.now() + 70 * 864e5).toISOString().slice(0, 10));
   await p.click('[data-act="next"]'); await p.waitForSelector("#s-weekly");
   await p.fill("#s-weekly", "12"); await p.fill("#s-longest", "5");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft", {timeout: 5000});
-  await p.fill("#s-ft", "5"); await p.fill("#s-in", "9"); await p.fill("#s-age", "27"); await p.fill("#s-w", "160");
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-long");
   // no session today, so the plain reminder ask shows (a run today leads with "Day 1 is today": tests/day1_start.mjs)
   const td = (new Date().getDay() + 6) % 7;
   // no session today: run days skip today, and lifting days (seeded by the #198 week grid) stay on the run days
-  await p.evaluate(pick => { document.querySelectorAll('input[name="days"]').forEach(x => { x.checked = pick.includes(+x.value); });
-    document.querySelectorAll('input[name="liftDays"]').forEach(x => { x.checked = x.checked && pick.includes(+x.value); }); }, [(td + 1) % 7, (td + 3) % 7, (td + 5) % 7]);
-  await p.click('[data-act="next"]');
+  const body = {body: {ft: 5, in: 9, age: 27, w: 160}};   // Dec 10: one running question per screen (tests/run_walk.mjs)
+  await runDays(p, [(td + 1) % 7, (td + 3) % 7, (td + 5) % 7], body); await runTo(p, "build", body);
   await p.waitForSelector("#tabbar", {timeout: 15000});
   await p.waitForTimeout(2600);   // 900 ms build wait + 1200 ms before the ask + the service worker check
 }

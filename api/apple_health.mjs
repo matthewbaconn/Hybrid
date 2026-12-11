@@ -133,14 +133,30 @@ export async function normalize(b, tz){
     if (!(min > 0 && min <= 24 * 60)){ skip("workouts", "no duration"); continue; }
     const type = pick(r, "type", "Type", "activity", "name");
     const mi = milesOf(pick(r, "distance", "Distance")), cal = num(pick(r, "energy", "calories", "Energy", "active_energy")), hr = num(pick(r, "hr", "avg_hr", "heart_rate"));
+    const mhr = num(pick(r, "max_hr", "maxHr", "hr_max"));
     workouts.push({uid: await uidOf("workout", r, [a.ms, Math.round(min), type]), date: localDay(a), start_local: localStamp(a), type: wType(type), name: wName(type),
       mi: mi > 0 && mi < 400 ? Math.round(mi * 100) / 100 : 0, minutes: Math.round(min), cal: cal > 0 && cal < 20000 ? Math.round(/kj/i.test(pick(r, "energy", "calories")) ? cal / 4.184 : cal) : 0,
-      avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, sport: type.slice(0, 30)});
+      avg_hr: hr >= 30 && hr <= 230 ? Math.round(hr) : 0, max_hr: mhr >= 30 && mhr <= 230 ? Math.round(mhr) : 0, sport: type.slice(0, 30)});
   }
   return {samples, workouts, skipped};
 }
 export const wType = t => /run|jog/i.test(t) ? "run" : /cycl|bik|ride|spin/i.test(t) ? "bike" : /swim/i.test(t) ? "swim" : /strength|weight|functional|hiit|cross|core|high intensity/i.test(t) ? "lift" : "other";
 const wName = t => { const s = String(t || "").replace(/^HKWorkoutActivityType/i, "").replace(/([a-z])([A-Z])/g, "$1 $2").trim(); return (s ? s.charAt(0).toUpperCase() + s.slice(1) : "Workout").slice(0, 60); };
+
+// De-duplicate native Apple HealthKit workouts against existing Garmin / Strava / tracker entries:
+// same start time within 5 minutes and similar duration = same workout.
+export function sameHealthKitWorkout(a, b){
+  if (a.date !== b.date) return false;
+  const typeCompat = a.type === b.type || (a.type === "walk" && b.type === "other") || (a.type === "other" && b.type === "walk");
+  if (!typeCompat) return false;
+  if (a.mi > 0 && b.mi > 0 && Math.abs(a.mi - b.mi) > Math.max(0.2, 0.10 * Math.max(a.mi, b.mi))) return false;
+  const ma = a.minutes || 0, mb = b.minutes || 0;
+  if (a.start_local && b.start_local){
+    const d = Math.abs(Date.parse(String(a.start_local).slice(0, 16) + "Z") - Date.parse(String(b.start_local).slice(0, 16) + "Z"));
+    if (isFinite(d)) return d <= 5 * 60e3 && Math.abs(ma - mb) <= Math.max(5, 0.25 * Math.max(ma, mb));
+  }
+  return Math.abs(ma - mb) <= 3;
+}
 
 /* one day's numbers from every sample stored for it. Sleep: the asleep stretches joined, so a watch and a phone that both
    wrote the same night are not counted twice; only "in bed" when the night has no asleep stages at all. */

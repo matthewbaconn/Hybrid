@@ -8,13 +8,27 @@ import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8796, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const dir = mkdtempSync(join(tmpdir(), "hqs-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+// The local dev server holds the same SQLite file, so a write it is making at that moment (a sign-up's background
+// event rows) can make one `d1 execute` fail with "database is locked" (HQ check, Dec 10, run 48627167560). Retry a
+// few times with a short wait, and keep wrangler's own error text so a real failure says what broke.
+const sql = q => {
+  for (let i = 0; ; i++){
+    try {
+      return JSON.parse(d1exec(dir, q))[0].results;
+    } catch(e){
+      const why = String(e.stderr || e.stdout || e.message || "").slice(-600);
+      if (i >= 4) throw new Error("wrangler d1 execute failed after 5 tries: " + why);
+      execFileSync("sleep", [String(1 + i)]);
+    }
+  }
+};
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "HQ_GITHUB:off"], {stdio: process.env.HQS_DEBUG ? "inherit" : "ignore", detached: true});

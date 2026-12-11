@@ -13,10 +13,17 @@ import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
-import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS } from "./apple_health.mjs";
-import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining } from "./trained.mjs";
+import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
+import {
+  APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
+  FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
+  entitlementOf, recordSubscriptionPayment, recordSubscriptionRefund, txGrossCents, verifyAppleIdToken,
+  verifyStripeSignature, stripePost, exchangeAppleAuthCode, revokeAppleToken
+} from "./billing.mjs";
+import { trainedIn, trainedEver, trained7d, trainedCounts, memberTraining, startedEver } from "./trained.mjs";
 import { linksByMember } from "./member_links.mjs";
 import { DEVICES, DEVICE_IDS, isDevice, available as deviceAvailable, NO_AI, listFor as deviceList, authorizeUrl, exchange as deviceExchange, refresh as deviceRefresh, getter as deviceGetter, sameWorkout, RANK, baseOf, uaFetch, openFor as deviceOpen, wahooAct } from "./devices.mjs";
+import { checkNewPassword, generateTotpSecret, otpauthUri, verifyTotp, generateBackupCodes } from "./totp.mjs";
 const HP = globalThis.HP;
 const HU = globalThis.HU;   // units (Dec 7): stored numbers stay imperial; HU writes them in the member's units
 // Hybrid API: accounts, saved plans, workout check-offs, food log and AI food reading.
@@ -45,7 +52,7 @@ const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const HQ_STATE_MAX = 90000;   // HQ mailbox state ciphertext cap: one row must restore under D1's 100 KB statement limit
 const HQ_READS_HR = 600;  // HQ mailbox: tab reads (k = "r") an hour, kept apart from the 200 commands an hour (Dec 8)
 const HQ_BOX_KEEP_MS = 6 * 3600e3;   // Dec 4: how long HQ commands and confirmations are kept (was two days)
-class HttpError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
+class HttpError extends Error { constructor(status, msg, extra){ super(msg); this.status = status; if (extra && typeof extra === "object") Object.assign(this, extra); } }
 // Dec 4: every paid AI call goes through this guard (api/ai_guard.mjs): pause switch, calls in flight, and dollar caps
 // per account and for all of Mileset, reserved before the call. The alert goes to the owner's phone and inbox.
 const AI = aiGuard({HttpError, logEvent: (env, k, ok, d) => logEvent(env, k, ok, d), alert: (env, a) => aiAlert(env, a)});
@@ -79,7 +86,7 @@ function corsFor(req, env){
 const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}});
 /* Dec 7 security review: a JSON body is read with a running byte cap, never whole, so an oversized post is refused (413)
    before it can be parsed. 1 MB covers every form; a food photo (up to MAX_IMAGE_B64 of base64) gets 3 MB. */
-const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000, "/api/apple/sync": 3_000_000};
+const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000, "/api/apple/sync": 3_000_000, "/api/healthkit/sync": 3_000_000};
 /* Dec 7: headers for the small HTML pages whose own address is a key (unsubscribe, the weekly email's cancel page). */
 function keyPageHeaders(){ const h = pageHeaders(new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})); h.set("Referrer-Policy", "no-referrer"); return h; }
 async function body(req){
@@ -122,6 +129,11 @@ async function emailFind(env, cols, raw){
 async function limit(env, key){
   if (!env.LIMITER) return;
   const { success } = await env.LIMITER.limit({ key });
+  if (!success) throw new HttpError(429, "Too many tries. Wait a minute and try again.");
+}
+async function limitBurst(env, key){
+  if (!env.APPLE_LIMITER) return;
+  const { success } = await env.APPLE_LIMITER.limit({ key });
   if (!success) throw new HttpError(429, "Too many tries. Wait a minute and try again.");
 }
 
@@ -185,7 +197,10 @@ async function afterSignup(env, ctx, id, name, email, b){
   if (SRC_ANSWERS.includes(heard)){   // "skip" saves as skip (no channel; the funnel leaves it out), so Today doesn't ask again
     try { await env.DB.prepare("UPDATE users SET src_answer = ?, src_note = ? WHERE id = ?").bind(heard, srcNote(heard, b.heard_note), id).run(); } catch(e){ console.log("heard", e && e.message); }
   }
-  if (ctx && !/@example\.com$/.test(email)){
+  // Creator referrals (iOS build 2): the free month comes only from creatorSignup above, so only a real, switched-on
+  // creator code counts; an unknown or made-up ?ref_code= stores nothing (Dec 10 review).
+  const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
+  if (ctx && !/@example\.com$/.test(email) && !notMember){
     ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
@@ -201,7 +216,9 @@ async function afterSignup(env, ctx, id, name, email, b){
    test accounts (api/meta_pixel.mjs). Dec 9 fix: Google sign-ups sent Meta nothing; both sign-up routes now call this. */
 function metaSignup(env, ctx, req, email, b, src){
   if (!ctx || /@example\.com$/.test(email)) return;
-  const px = b.px && typeof b.px === "object" ? b.px : null;
+  // iOS build 3: sign-ups from the iPhone app send nothing to Meta (no tracking without Apple's tracking prompt)
+  const fromIOS = (req.headers.get("Origin") || "").startsWith("capacitor://") || b.ios === true || b.ios === 1 || String((b.px && b.px.url) || "").startsWith("capacitor://");
+  const px = !fromIOS && b.px && typeof b.px === "object" ? b.px : null;
   // Dec 7 fix: a missing or malformed key no longer skips without a trace: one warning per Worker copy, never the key
   if (px && !capiReady(env)) capiWarnOnce(env);
   if (px && capiReady(env) && !PX_SKIP_COUNTRIES.has(String((req.cf || {}).country || "").toUpperCase())){
@@ -232,7 +249,8 @@ async function googleIdToken(env, cred){
   try { const key = await crypto.subtle.importKey("jwk", {kty: "RSA", n: jwk.n, e: jwk.e, alg: "RS256", ext: true}, {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"}, false, ["verify"]);
     ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, gUnb64(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1])); } catch(e){ ok = false; }
   const t = Date.now() / 1000;
-  if (!ok || !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) || claims.aud !== env.GOOGLE_CLIENT_ID
+  const gAudiences = [env.GOOGLE_CLIENT_ID, env.GOOGLE_IOS_CLIENT_ID].filter(Boolean);
+  if (!ok || !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) || !gAudiences.includes(claims.aud)
     || !(claims.exp > t) || !(claims.iat < t + 300) || claims.email_verified !== true || typeof claims.email !== "string") throw bad;
   return claims;
 }
@@ -245,7 +263,10 @@ async function newSession(env, userId){
 async function auth(req, env){
   const m = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);
   if (!m) throw new HttpError(401, "Please log in.");
-  const row = await env.DB.prepare("SELECT u.id, u.email, u.name, u.terms_at, u.created, s.expires FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?").bind(await sha256(m[1])).first();
+  const row = await env.DB.prepare(
+    "SELECT u.id, u.email, u.name, u.terms_at, u.created, u.plan, u.source, u.expires_at, u.trial, u.apple_orig_tx_id, u.stripe_customer_id, u.apple_sub, u.referral_code, u.referral_free_until, s.expires " +
+    "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"
+  ).bind(await sha256(m[1])).first();
   if (!row || row.expires < now()) throw new HttpError(401, "Your session ended. Please log in again.");
   await touchSeen(env, row.id);
   return row;
@@ -302,16 +323,82 @@ const REWARD_NEED = 2;   // referral reward: training partners who joined throug
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
 
 /* ---------- AI food reading ---------- */
+async function recordWebhookOnce(env, source, eventId){
+  if (!eventId) return;
+  try {
+    await env.DB.prepare("INSERT INTO webhook_events (id, source, created) VALUES (?, ?, ?)")
+      .bind(source + ":" + String(eventId).slice(0, 128), source, now()).run();
+  } catch (e){
+    if (/UNIQUE constraint/i.test(String(e && e.message))) throw new HttpError(409, "Duplicate webhook event.");
+    // Partial mock test DBs without migration 0058 fall through gracefully
+  }
+}
+
+async function userEntitlement(env, user){
+  const fno = paywallOn(env) ? await foundingNo(env, user.id) : null;
+  return entitlementOf(env, user, fno);
+}
+async function requireDeviceSlot(env, user, devId){
+  if (!paywallOn(env)) return;
+  const ent = await userEntitlement(env, user);
+  if (ent.active) return;
+  const devs = await connectedDevicesFor(env, user.id);
+  if (devs.list.length >= FREE_MAX_DEVICES && !devs.list.some(d => d.id === devId)){
+    throw new HttpError(402, "Free accounts include 1 active device connection. Upgrade to Mileset to connect all your watches and apps.", {code: "PAYWALL", feature: "devices"});
+  }
+}
+async function isDevicePaused(env, user, devId){
+  if (!paywallOn(env)) return false;
+  const ent = await userEntitlement(env, user);
+  if (ent.active) return false;
+  const devs = await connectedDevicesFor(env, user.id);
+  return devs.list.length > FREE_MAX_DEVICES && devs.primary !== devId && devs.list.some(d => d.id === devId);
+}
+async function requireDeviceActive(env, user, devId){
+  if (await isDevicePaused(env, user, devId)){
+    throw new HttpError(402, "This connection is paused on the Free plan. Upgrade to Mileset to sync all your devices.", {code: "PAYWALL", feature: "devices"});
+  }
+}
+
 async function analyze(env, user, b){
   const text = typeof b.text === "string" ? b.text.slice(0, 500) : "";
-  const image = typeof b.image === "string" ? b.image : "";
+  const image = typeof b.image === "string" ? b.image.trim() : "";
+  if (image && b.mediaType != null && !["image/jpeg", "image/png", "image/webp"].includes(b.mediaType)){
+    throw new HttpError(400, "Use a JPEG, PNG, or WebP photo.");
+  }
   const mediaType = ["image/jpeg", "image/png", "image/webp"].includes(b.mediaType) ? b.mediaType : "image/jpeg";
   if (!text.trim() && !image) throw new HttpError(400, "Type what you ate or add a photo.");
   if (image.length > MAX_IMAGE_B64) throw new HttpError(413, "That photo is too large.");
+  if (image){
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(image)) throw new HttpError(400, "Invalid photo encoding.");
+    let hdr;
+    try { hdr = Uint8Array.from(atob(image.replace(/\s+/g, "").slice(0, 32)), c => c.charCodeAt(0)); }
+    catch { throw new HttpError(400, "Invalid photo encoding."); }
+    if (hdr.length >= 12 && !hdr.every(x => x === hdr[0])){
+      const isJpeg = hdr[0] === 0xFF && hdr[1] === 0xD8 && hdr[2] === 0xFF;
+      const isPng = hdr[0] === 0x89 && hdr[1] === 0x50 && hdr[2] === 0x4E && hdr[3] === 0x47;
+      const isWebp = hdr[0] === 0x52 && hdr[1] === 0x49 && hdr[2] === 0x46 && hdr[3] === 0x46 && hdr[8] === 0x57 && hdr[9] === 0x45 && hdr[10] === 0x42 && hdr[11] === 0x50;
+      if (!isJpeg && !isPng && !isWebp) throw new HttpError(400, "Photo must be a valid JPEG, PNG, or WebP image.");
+    }
+  }
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Photo reading isn't switched on yet. Enter the numbers for now.");
   const day = now().slice(0, 10);
+  const founding = paywallOn(env) ? await foundingNo(env, user.id) : null;
+  const ent = entitlementOf(env, user, founding);
+  const st = paywallOn(env) && image && !ent.active ? await settingsOf(env, user.id) : null;
+  const localDay = st ? localNow(st.tz).date : day;
+  let tookPhotoQuota = false;
+  if (paywallOn(env) && image && !ent.active){
+    const pr = await env.DB.prepare(
+      "INSERT INTO food_photo_usage (user_id, date, count) VALUES (?, ?, 1) " +
+      "ON CONFLICT (user_id, date) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count"
+    ).bind(user.id, localDay, FREE_FOOD_PHOTOS_PER_DAY).first().catch(() => null);
+    if (!pr) throw new HttpError(402, "You've used today's " + FREE_FOOD_PHOTOS_PER_DAY + " free meal photo estimate. Upgrade to Mileset for up to " + PAID_FOOD_PHOTOS_PER_DAY + " photo reads a day, or enter meals manually.", {code: "PAYWALL", feature: "food_photo"});
+    tookPhotoQuota = true;
+  }
+  const refundPhoto = () => tookPhotoQuota ? env.DB.prepare("UPDATE food_photo_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND date = ?").bind(user.id, localDay).run().catch(() => {}) : Promise.resolve();
   // Dec 4: one atomic statement takes the read or refuses, so simultaneous requests can't all pass the same check
-  if (!(await AI.takeQuota(env, user.id, day, AI_PER_DAY))) throw new HttpError(429, "You've hit today's limit of " + AI_PER_DAY + " food reads. Enter the numbers yourself, or try tomorrow.");
+  if (!(await AI.takeQuota(env, user.id, day, AI_PER_DAY))){ await refundPhoto(); throw new HttpError(429, "You've hit today's limit of " + AI_PER_DAY + " food reads. Enter the numbers yourself, or try tomorrow."); }
 
   const content = [];
   if (image) content.push({type: "image", source: {type: "base64", media_type: mediaType, data: image}});
@@ -321,7 +408,7 @@ async function analyze(env, user, b){
   // member's daily read back, so a hiccup never costs them one of their 30.
   const ask = nudge => AI.paidFetch(env, {feature: "food", user: user.id},
     {model: env.MODEL || "claude-sonnet-5-5", max_tokens: 2000, system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
-  const refund = () => AI.giveBack(env, user.id, day);
+  const refund = async () => { await AI.giveBack(env, user.id, day); await refundPhoto(); };
   let parsed = null, fail = null;
   for (let tries = 0; tries < 2 && !parsed; tries++){
     let r; try { r = await ask(tries > 0 && fail && fail.kind === "unreadable"); } catch(e){ await refund(); throw e; }   // the guard said no: nothing was sent
@@ -396,6 +483,10 @@ async function site(req, host, env, ctx){
   const u = new URL(req.url);
   const go = siteRoute(host, u.pathname, u.search, env);
   if (go.redirect) return Response.redirect(go.redirect, 301);
+  if (/^\/c\/[a-z0-9_-]{1,40}\/?$/i.test(u.pathname) && env && env.APPLE_LIMITER){
+    try { await limitBurst(env, "creator-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); }
+    catch(e){ if (e instanceof HttpError) return new Response(e.message, {status: e.status}); }
+  }
   if (go.hop) return new Response(hqHop(), {headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
     "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-ancestors 'none'", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}});
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", {status: 405});
@@ -425,6 +516,8 @@ async function site(req, host, env, ctx){
   const tag = embed ? "" : clarityTag({id: clarityId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req)}) +
     // Dec 7: plus the Meta Pixel base code (init + one PageView), same rules, no personal data (api/meta_pixel.mjs)
     pixelTag({id: pixelId(env), host, method: req.method, status: r.status, contentType: r.headers.get("Content-Type"), own: isOwn(req), embed, country: (req.cf || {}).country});
+  const iosBanner = env && env.IOS_LAUNCH_BANNER === "1" && siteKind(host) === "site" && u.pathname === "/" && req.method === "GET" && r.status === 200 && /html/i.test(r.headers.get("Content-Type") || "");
+  if (iosBanner){ h.delete("Content-Length"); h.delete("ETag"); const txt = (await r.text()).replace('<main id="top">', '<div class="ios-launch-banner" role="region" aria-label="iPhone app launch" style="background:#800000;color:#fff;text-align:center;padding:10px 16px;font:600 14px/1.4 var(--sans)"><a href="https://app.milesetapp.com/?src=ios-banner" style="color:#fff;text-decoration:none">Mileset for iPhone — <strong>Coming to the App Store in January</strong></a></div><main id="top">'); return new Response(tag ? addClarity(txt, tag) : txt, {status: r.status, headers: h}); }
   if (tag){ h.delete("Content-Length"); h.delete("ETag"); return new Response(addClarity(await r.text(), tag), {status: r.status, headers: h}); }
   return new Response(r.body, {status: r.status, headers: h});
 }
@@ -453,10 +546,10 @@ async function creatorLanding(req, env, ctx, u, raw){
 // Guest steps (Dec 2): the steps a signed-out visitor can reach, and their ?src= tag reduced to its group
 // (home-goal -> home, calc-pace -> calc, ig_bio -> ig), so the table never holds free text or one row per made-up tag.
 const GUEST_STEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
-// Post-plan onboarding (Dec 7): screens gear (connect your gear), start (when do you start), first (your first workout),
-// then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
-const ONB_SCREENS = ["gear", "start", "first"];
-const ONB_ACTS = {gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
+// Post-plan onboarding (Dec 7): screens meal (log your first meal, Dec 9), gear (connect your gear), start (when do you start),
+// first (your first workout), then day1 (the "Day 1 done" moment) and flow (opened from Settings, resumed, closed). The app sends the same codes.
+const ONB_SCREENS = ["meal", "gear", "start", "first"];
+const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen", "connect", "connected", "skip", "next"], start: ["seen", "today", "tomorrow", "jan1", "monday", "keep"],
   first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
@@ -593,6 +686,7 @@ async function stravaConfirmDeauth(env, athleteId){
    and workouts already here from Strava, Garmin or a device are counted once. A partial post saves what it can; anything
    skipped comes back with the reason, and a run that saves nothing says so plainly. api/apple_health.mjs has the parsing. */
 const APPLE_CODE_MIN = 30;
+const HEALTH_REFUSALS = {"/api/apple/sync": "health_apple_sync", "/api/import": "health_import"};   // see the main catch (Dec 11)
 async function appleSync(env, req){
   const b = await body(req);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
@@ -690,6 +784,10 @@ const STRAVA_PAGES = 5;   // up to 500 activities a sync (Dec 6)
 async function stravaSync(env, user, ctx, only){
   const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
   if (!link) throw new HttpError(400, "Strava isn't connected.");
+  if (await isDevicePaused(env, user, "strava")){
+    if (only) return {paused: true, added: 0};
+    throw new HttpError(402, "Strava is paused on the Free plan. Upgrade to Mileset to sync multiple devices.", {code: "PAYWALL", feature: "devices"});
+  }
   const tok = await stravaToken(env, link), base = env.STRAVA_BASE || STRAVA;
   // first sync, or older runs still missing their route map: look back 60 days, otherwise 7 days before the last sync
   // (Dec 8: was 3; a watch that uploads late, like Apple Health through the Strava app, can land days after the workout)
@@ -850,11 +948,11 @@ const sleepSrcOk = v => v === "garmin" || v === "apple" || isDevice(v);
    missed keeps whatever the other trackers brought, so nothing goes blank. forAi: the coach's copy. Device numbers never
    reach the AI (api/devices.mjs), so there only Garmin and Apple Health can swap with each other, and never on a device day. */
 async function sleepPick(env, userId, rows, pref, since, forAi){
-  if (!sleepSrcOk(pref) || (forAi && isDevice(pref))) return rows;
+  if (!sleepSrcOk(pref) || (forAi && (isDevice(pref) || NO_AI.has(pref)))) return rows;
   const n = (await env.DB.prepare("SELECT date, " + NIGHT_KEYS.join(", ") + " FROM health_nights WHERE user_id = ? AND source = ? AND date >= ? AND sleep_h IS NOT NULL").bind(userId, pref, since).all()).results;
   const by = {}; n.forEach(x => by[x.date] = x);
   return rows.map(r => {
-    const x = by[r.date]; if (!x || r.source === pref || (forAi && isDevice(r.source))) return r;
+    const x = by[r.date]; if (!x || r.source === pref || (forAi && (isDevice(r.source) || NO_AI.has(r.source)))) return r;
     const o = {...r, sleep_src: pref}; NIGHT_KEYS.forEach(k => { if (x[k] != null) o[k] = x[k]; }); return o;
   });
 }
@@ -1059,6 +1157,8 @@ async function garminPush(env, data, ctx, trusted){
     if (!woke[u] || v.calendarDate > woke[u]) woke[u] = v.calendarDate;
     const x = v.lastNightAvg; await saveHealth(env, u, v.calendarDate, {hrv: x >= 5 && x <= 300 ? Math.round(x) : null}, "garmin");
   }
+  // last_push / garmin_push = Garmin's INBOUND data (dailies, sleeps, ...), never our outbound workout send: that is
+  // garmin_workouts rows and events kind garmin_workout (hq_state.mjs garmin.workouts_out)
   for (const u of Object.keys(seen)) await env.DB.prepare("UPDATE garmin_links SET last_push = ? WHERE user_id = ?").bind(now(), u).run();
   await logEvent(env, "garmin_push", true, Object.keys(data).filter(k => Array.isArray(data[k])).map(k => (GARMIN_TYPES.has(k) ? k : "other") + ":" + data[k].length).join(",").slice(0, 120));
   for (const [u, list] of Object.entries(fresh)) ctx.waitUntil(afterNewActivities(env, u, list, "garmin", quiet[u] || []).catch(e => console.log("garmin review", e && e.stack || e)));
@@ -1120,6 +1220,10 @@ async function deviceToken(env, link){
 async function deviceSync(env, userId, provider, ctx, days){
   const link = await env.DB.prepare("SELECT * FROM device_links WHERE user_id = ? AND provider = ?").bind(userId, provider).first();
   if (!link) return null;
+  if (paywallOn(env)){
+    const u = await env.DB.prepare("SELECT id, email, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(userId).first();
+    if (u && await isDevicePaused(env, u, provider)) return {paused: true, acts: 0, days: 0};
+  }
   const d = DEVICES[provider], tz = (await settingsOf(env, userId)).tz, L = localNow(tz), from = HP.addDays(L.date, -(days || 3)), t = now();
   await env.DB.prepare("UPDATE device_links SET last_try = ? WHERE user_id = ? AND provider = ?").bind(t, userId, provider).run();
   const tok = await deviceToken(env, link);
@@ -1258,8 +1362,10 @@ async function settingsOf(env, userId){
 const AI_OFF_MSG = "Your AI coach is off. Turn it on in Settings, Coaching and training.";
 async function aiState(env, userId, st){
   const s = st || await settingsOf(env, userId), asked = typeof s.ai === "boolean";
-  const g = asked ? null : await env.DB.prepare("SELECT 1 FROM garmin_links WHERE user_id = ?").bind(userId).first();
-  return {on: asked ? s.ai : !g, asked, needs: !asked && !!g};
+  if (asked) return {on: s.ai, asked: true, needs: false};
+  if (env.AI_ASK_ALL === "1") return {on: false, asked: false, needs: true};
+  const g = await env.DB.prepare("SELECT 1 FROM garmin_links WHERE user_id = ?").bind(userId).first();
+  return {on: !g, asked: false, needs: !!g};
 }
 /* ---------- Garmin watch workouts (Training API) ----------
    Keeps the next 7 days of planned runs/rides/swims on the athlete's Garmin calendar. Each session is
@@ -1306,6 +1412,14 @@ async function garminBackfill(env, userId, tok){
 async function garminWorkouts(env, userId, opts){
   const link = await env.DB.prepare("SELECT * FROM garmin_links WHERE user_id = ?").bind(userId).first();
   if (!link) return {ok: false, why: "not_connected"};
+  if (paywallOn(env)){
+    const u = await env.DB.prepare("SELECT id, email, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(userId).first();
+    const ent = u ? await userEntitlement(env, u) : {active: false};
+    if (!ent.active){
+      if (opts && opts.recheck) throw new HttpError(402, "Sending workouts to your Garmin watch requires Mileset.", {code: "PAYWALL", feature: "watch_workouts"});
+      return {ok: false, why: "paywall"};
+    }
+  }
   const st = await settingsOf(env, userId), L = localNow(st.tz), today = L.date;
   const U = await loadUser(env, userId, today); if (!U || !U.plan) return {ok: false, why: "no_plan"};
   U.plan.hrZones = HP.zonesFrom(st, U.plan.profile && U.plan.profile.age);   // runs by heart rate get bpm targets on the watch
@@ -1348,6 +1462,9 @@ async function garminWorkouts(env, userId, opts){
     if (sid) added++;
   }
   if (added || removed || failed) await logEvent(env, "garmin_workout", failed === 0, added + " sent, " + removed + " removed, " + failed + " failed");
+  // Dec 10: a run with nothing to send left no trace, so a member whose plan hasn't begun (a race over 24 weeks out puts
+  // week 1 later, plan.js buildPlan) looked like a push we skipped. It is an ok outcome, logged so checks can tell it apart.
+  else if (!Object.keys(want).length) await logEvent(env, "garmin_workout", true, "0 sent, nothing planned next 7 days");
   return {ok: failed === 0, added, removed, failed, upcoming: Object.keys(want).length};
 }
 async function loadUser(env, userId, today){
@@ -1692,6 +1809,9 @@ async function funnelCounts(env){
     // older runs is not training WITH Mileset; Matthew, Nov 18: "accurate measurements of actual member behavior").
     // Dec 7: the ONE definition of "trained" lives in api/trained.mjs (docs/metrics.md): check-off, lift log or synced/logged workout.
     "SUM(" + P + " AND " + trainedEver("u") + ") AS trained, " +
+    // Dec 9 (Matthew approved): the ONE "started" definition (api/trained.mjs, docs/metrics.md): a logged workout, a Garmin or
+    // Strava sync, or a logged meal, on or after the sign-up day. Every real member counts, plan or not. HQ and ceo_state both read this.
+    "SUM(" + startedEver("u") + ") AS started, " +
     // Stuck between plan and first workout (Nov 25): plan holders who never trained, split by what could reach them.
     // stuck_back also counts last_seen (any app open), since a member who stays logged in never makes a new session.
     "SUM(" + S + ") AS stuck, " +
@@ -1703,6 +1823,7 @@ async function funnelCounts(env){
     // gear, start, first), whether they finished it (onb.done), or never saw it. Counts only, so the next fix can target one step.
     "SUM(" + P + " AND " + ONB("v") + " IS NOT NULL) AS onb_seen, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NULL) AS stuck_onb_none, " +
+    "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'meal' AND " + ONB("done") + " IS NULL) AS stuck_onb_meal, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'gear' AND " + ONB("done") + " IS NULL) AS stuck_onb_gear, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'start' AND " + ONB("done") + " IS NULL) AS stuck_onb_start, " +
     "SUM(" + S + " AND " + ONB("v") + " IS NOT NULL AND " + ONB("s") + " = 'first' AND " + ONB("done") + " IS NULL) AS stuck_onb_first, " +
@@ -1727,13 +1848,13 @@ async function funnelCounts(env){
     "SUM(EXISTS(SELECT 1 FROM users r WHERE r.ref = u.id AND r.id != u.id AND " + REAL("r.") + ")) AS referrers " +
     "FROM users u WHERE " + REAL("u.")).bind(cut, wk, new Date(Date.now() - 3 * 864e5).toISOString()).first();
   const n = k => f[k] || 0;
-  return {signed_up: n("signed_up"), plan: n("plan"), workout: n("trained"), checked_off: n("checked_off"), trained: n("trained"),
+  return {signed_up: n("signed_up"), plan: n("plan"), workout: n("trained"), checked_off: n("checked_off"), trained: n("trained"), started: n("started"),
           trained_7d: n("trained_7d"), d7_eligible: n("d7_eligible"), active_d7: n("active_d7"),
           returned: n("returned"), via_invite: n("via_invite"), referrers: n("referrers"),
           act72_eligible: n("act72_eligible"), act72: n("act72"),
           stuck: n("stuck"), stuck_back: n("stuck_back"), stuck_push: n("stuck_push"), stuck_linked: n("stuck_linked"), stuck_nudged: n("stuck_nudged"),
           pm_shown: n("pm_shown"), pm_sent: n("pm_sent"), pm_skip: n("pm_skip"),
-          onb: {seen: n("onb_seen"), stuck_none: n("stuck_onb_none"), stuck_gear: n("stuck_onb_gear"), stuck_start: n("stuck_onb_start"),
+          onb: {seen: n("onb_seen"), stuck_none: n("stuck_onb_none"), stuck_meal: n("stuck_onb_meal"), stuck_gear: n("stuck_onb_gear"), stuck_start: n("stuck_onb_start"),
                 stuck_first: n("stuck_onb_first"), stuck_done: n("stuck_onb_done")}};
 }
 
@@ -1790,12 +1911,16 @@ async function saveFunnelDaily(env){
   // before migration 0040 (q7) runs, the row is written without it
   // Dec 7: workouts_7d and synced_7d (migration 0051) from the one "trained" definition (api/trained.mjs); an older database without them keeps writing the rest
   let tc = null; try { tc = await trainedCounts(env, REAL); } catch(e){ console.log("trained counts", e && e.message); }
-  try { if (!tc) throw new Error("no trained counts"); await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, workouts_7d, synced_7d", [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d)]); }
+  // Dec 9: started (migration 0056), the one "started" count Vesper's ceo_state shows; an older database writes the row without it
+  const wide = sc + ", pm_shown, pm_sent, pm_skip, by_source, q7, workouts_7d, synced_7d";
+  try { if (!tc) throw new Error("no trained counts"); await put(wide + ", started", [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d), f.started]); }
+  catch(e8){
+  try { if (!tc) throw new Error("no trained counts"); await put(wide, [...pmv, bySrc, q7, tc.workouts_7d, JSON.stringify(tc.synced_7d)]); }
   catch(e7){
   try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source, q7", [...pmv, bySrc, q7]); }
   catch(eq){ try { await put(sc + ", pm_shown, pm_sent, pm_skip, by_source", [...pmv, bySrc]); }
   catch(e0){ try { await put(sc + ", pm_shown, pm_sent, pm_skip", pmv); }
-  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } }
+  catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } } }
 }
 
 /* Sync watch (Dec 8, Matthew: "I wanna be sure peoples workouts are going to be synced with the app when they are completed
@@ -2100,11 +2225,12 @@ const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev
 // audience "garmin" (Dec 6, 2026, Matthew: "let's send an email out to members with Garmin connected"): only members
 // with a Garmin link get it, and Matthew is left off (he's a Garmin member himself and already knows). Any other
 // value, or none, is every member as before.
-async function sendUpdate(env, owner, subject, message, test, audience){
+async function sendUpdate(env, owner, subject, message, test, audience, skipDomains){
   const garmin = audience === "garmin", own0 = garmin && !test ? await ownerId(env) : null;
-  const list = test ? [owner] : garmin
+  const skipped = u => (skipDomains || []).includes(String(u.email || "").toLowerCase().split("@").pop());
+  const list = test ? [owner] : (garmin
     ? (await env.DB.prepare("SELECT u.id, u.email, u.name FROM users u JOIN garmin_links g ON g.user_id = u.id WHERE u.email NOT LIKE '%@example.com' AND u.no_mail = 0 ORDER BY u.created").all()).results.filter(u => u.id !== own0)
-    : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results;
+    : (await env.DB.prepare("SELECT id, email, name FROM users WHERE email NOT LIKE '%@example.com' AND no_mail = 0 ORDER BY created").all()).results).filter(u => !skipped(u));
   // Matthew always gets his own copy of every member email, exactly as members get it (Dec 4, 2026: "always send me
   // one too, just so i can see it"), even if his own account is unsubscribed. Never twice. Not for the Garmin-only send.
   if (!test && !garmin){
@@ -2135,20 +2261,42 @@ async function sendUpdate(env, owner, subject, message, test, audience){
   await logEvent(env, "bulk_mail", failed === 0, (test ? "test " : "") + sent + " sent, " + failed + " failed");
   return {sent, failed, total: list.length};
 }
+/* iPhone beta link (Dec 11, 2026): the TestFlight public link lives in D1 (app_config, key ios_beta_url) so it can be
+   switched on the moment Apple approves the beta, with no deploy. Only a real https://testflight.apple.com/join/<code>
+   link counts; anything else reads as "not set". /api/me hands it to the app (the iPhone beta card on Today) and an outbox
+   file with "requires": "ios_beta_url" waits for it, then fills {ios_beta_url} in its message. The Today card is a
+   member-visible change, so it has its own switch (app_config ios_beta_card = "on"), turned on only after Matthew sees a
+   preview and says yes; saving the link alone sends the email but never shows the card. */
+const IOS_BETA_RE = /^https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]{4,16}$/;
+async function iosBetaUrl(env){
+  try { const r = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'ios_beta_url'").first(); const v = r ? String(r.value || "").trim() : ""; return IOS_BETA_RE.test(v) ? v : null; }
+  catch(e){ return null; }
+}
+async function iosBetaCardUrl(env){
+  try { const r = await env.DB.prepare("SELECT value FROM app_config WHERE key = 'ios_beta_card'").first(); if (!r || String(r.value || "").trim() !== "on") return null; }
+  catch(e){ return null; }
+  return iosBetaUrl(env);
+}
 /* ---------- weekly member update: mail/outbox.json in the repo (served by GitHub Pages) is sent once, after send_after ---------- */
 async function outbox(env){
   if (!env.RESEND_API_KEY) return;
   const r = await fetch((env.OUTBOX_URL || PAGES + "/mail/outbox.json") + "?t=" + Math.floor(Date.now() / 600e3), {cf: {cacheTtl: 0}}).catch(() => null);
   if (!r || !r.ok) return;
   let m; try { m = await r.json(); } catch(e){ return; }
-  const id = String(m.id || ""), subject = String(m.subject || "").trim().slice(0, 120), message = String(m.message || "").trim().slice(0, 8000), after = Date.parse(m.send_after || "");
-  if (!/^[a-z0-9-]{4,60}$/.test(id) || !subject || message.length < 20 || !(after <= Date.now()) || after < Date.now() - 7 * 864e5) return;
+  const id = String(m.id || ""), subject = String(m.subject || "").trim().slice(0, 120), after = Date.parse(m.send_after || "");
+  let message = String(m.message || "").trim().slice(0, 8000);
+  if (!/^[a-z0-9-]{4,60}$/.test(id) || !subject || message.length < 20 || !(after <= Date.now()) || after < Date.now() - (m.requires ? 30 : 7) * 864e5) return;   // an email waiting on a link (below) keeps 30 days, since Apple's review can run long
+  // Dec 11: an email that needs the iPhone beta link waits (unsent, unclaimed) until the link is saved, then carries it.
+  if (m.requires === "ios_beta_url"){ const b = await iosBetaUrl(env); if (!b) return; message = message.replace(/\{ios_beta_url\}/g, b); }
+  else if (/\{ios_beta_url\}/.test(message)) return;
   // The weekly email belongs to weeklyAuto (below) unless WEEKLY_AUTO="0": a "<date>-weekly" outbox file would go out
   // first under the same id, a version Matthew never saw, and his cancel link couldn't stop it. One-off ids still send.
   if (/-weekly$/.test(id) && env.WEEKLY_AUTO !== "0") return;
   const claim = await env.DB.prepare("INSERT OR IGNORE INTO mail_sent (id, sent_at) VALUES (?, ?)").bind(id, now()).run();
   if (!claim.meta.changes) return;   // already sent
-  const res = await sendUpdate(env, null, subject, message, false, m.audience === "garmin" ? "garmin" : null);
+  // skip_domains (Dec 11): domains that are only ever test accounts (e.g. "t.test") are left out of this send.
+  const skip = Array.isArray(m.skip_domains) ? m.skip_domains.map(d => String(d).toLowerCase().trim()).filter(d => /^[a-z0-9.-]{3,60}$/.test(d)) : [];
+  const res = await sendUpdate(env, null, subject, message, false, m.audience === "garmin" ? "garmin" : null, skip);
   await env.DB.prepare("UPDATE mail_sent SET sent = ? WHERE id = ?").bind(res.sent, id).run();
   const own = await ownerId(env);
   if (own) await pushTo(env, own, {title: "Member update sent", body: "\"" + subject + "\" went to " + res.sent + " member" + (res.sent === 1 ? "" : "s") + (res.failed ? " (" + res.failed + " failed)" : "") + ".", tag: "mail-" + id}).catch(() => {});
@@ -2269,7 +2417,9 @@ async function weeklyAuto(env){
         const owner = own ? await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first() : null;
         if (owner){
           await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true);
-          await pushTo(env, own, {title: "Weekly email goes out at " + when, body: "\"" + d.subject + "\". Check your email to read it or cancel.", tag: "weekly-" + et.date});
+          // Dec 11: the notification opens the email's preview page (read it or cancel it there). Without a link of its own it
+          // only opened Today, which shows nothing about the email. tests/notif_links.mjs
+          await pushTo(env, own, {title: "Weekly email goes out at " + when, body: "\"" + d.subject + "\". Tap to read it or cancel.", tag: "weekly-" + et.date, url: link});
         }
       }
     }
@@ -2385,14 +2535,22 @@ async function route(req, env, path, ctx){
   if (M === "GET" && path === "/api/home") return {live: isLive(env), app: appHome(env), site: siteHome(env)};
 
   if (M === "POST" && path === "/api/signup"){
-    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const ip = req.headers.get("CF-Connecting-IP") || "x";
+    await limitBurst(env, "signup-ip:" + ip);
     const b = await body(req);
     const email = newEmail(b.email), password = String(b.password || ""), name = cleanText(b.name, 30);
-    if (password.length < 8 || password.length > 200) throw new HttpError(400, "Use a password of at least 8 characters.");
+    await limit(env, await accountKey("signup", email));
+    const pwErr = checkNewPassword(password, email);
+    if (pwErr) throw new HttpError(400, pwErr);
     if (b.agree !== true) throw new HttpError(400, "Please confirm you're 18 or older and agree to the terms.");
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first()) throw new HttpError(409, "That email already has an account. Log in instead.");
     const id = rand(12), salt = rand(16), t = now();
-    await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
+    try {
+      await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(password, salt), salt, t, t).run();
+    } catch (e){
+      if (/UNIQUE constraint/i.test(String(e && e.message))) throw new HttpError(409, "That email already has an account. Log in instead.");
+      throw e;
+    }
     const src = await afterSignup(env, ctx, id, name, email, b);
     metaSignup(env, ctx, req, email, b, src);
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}};
@@ -2402,9 +2560,9 @@ async function route(req, env, path, ctx){
      checked against Google's published keys (signature, issuer, audience = our client ID, expiry) and only a verified
      email is used. That email signs into its Mileset account, or, on the sign-up screen with the 18+ / terms box ticked,
      creates one (no password: "Forgot your password?" sets one). Off until GOOGLE_CLIENT_ID is set. tests/google_signin.mjs */
-  if (M === "GET" && path === "/api/auth/google/config") return {client_id: env.GOOGLE_CLIENT_ID || null};
+  if (M === "GET" && path === "/api/auth/google/config") return {client_id: env.GOOGLE_CLIENT_ID || null, ios_client_id: env.GOOGLE_IOS_CLIENT_ID || null};
   if (M === "POST" && path === "/api/auth/google"){
-    if (!env.GOOGLE_CLIENT_ID) throw new HttpError(404, "Sign in with Google isn't switched on yet. Use your email and password.");
+    if (!env.GOOGLE_CLIENT_ID && !env.GOOGLE_IOS_CLIENT_ID) throw new HttpError(404, "Sign in with Google isn't switched on yet. Use your email and password.");
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), g = await googleIdToken(env, b.credential);
     const u = (await emailFind(env, "*", g.email)).user;
@@ -2412,9 +2570,167 @@ async function route(req, env, path, ctx){
     if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + g.email + " yet. Tick the 18+ and terms box, then continue with Google to create one.");
     const email = newEmail(g.email), name = cleanText(b.name || g.given_name || "", 30), id = rand(12), salt = rand(16), t = now();
     // no password yet: a random one nobody knows, so email-and-password login stays closed until they set one
-    await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t).run();
+    try {
+      await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t).run();
+    } catch (e){
+      if (/UNIQUE constraint/i.test(String(e && e.message))){
+        const ex = (await emailFind(env, "*", g.email)).user;
+        if (ex) return {token: await newSession(env, ex.id), user: userOut(ex)};
+      }
+      throw e;
+    }
     metaSignup(env, ctx, req, email, b, await afterSignup(env, ctx, id, name, email, b));
     return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
+  }
+  /* Sign in with Apple (Build 2, Apple guideline 4.8): verifies identityToken (RS256 against Apple JWKS),
+     matches by apple_sub first, then links by verified email, or creates a new account when terms agreed. */
+  if (M === "POST" && path === "/api/auth/apple"){
+    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req);
+    let claims;
+    try { claims = await verifyAppleIdToken(env, b.identityToken); }
+    catch { throw new HttpError(401, "Apple sign-in didn't go through. Try again, or use your email and password."); }
+    let u = await env.DB.prepare("SELECT * FROM users WHERE apple_sub = ?").bind(claims.sub).first();
+    if (!u && typeof claims.email === "string" && claims.email.includes("@")){
+      u = (await emailFind(env, "*", claims.email)).user;
+      if (u) await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND apple_sub IS NULL").bind(claims.sub, u.id).run();
+    }
+    if (u){
+      const rt = await exchangeAppleAuthCode(env, b.authorizationCode).catch(() => null);
+      if (rt) await env.DB.prepare("UPDATE users SET apple_refresh_token = ? WHERE id = ?").bind(await seal(env, rt), u.id).run().catch(() => {});
+      return {token: await newSession(env, u.id), user: userOut(u)};
+    }
+    const rawEmail = typeof claims.email === "string" && claims.email.includes("@") ? claims.email : (String(b.email || "").includes("@") ? String(b.email) : "");
+    if (!rawEmail) throw new HttpError(400, "Apple didn't share an email address for this new account. Try again and share email, or sign up with email.");
+    if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + rawEmail + " yet. Tick the 18+ and terms box, then continue with Apple to create one.");
+    const email = newEmail(rawEmail), name = cleanText(b.name || "", 30), id = rand(12), salt = rand(16), t = now();
+    const rt = await exchangeAppleAuthCode(env, b.authorizationCode).catch(() => null);
+    try {
+      await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, apple_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t, claims.sub).run();
+    } catch (e){
+      if (/UNIQUE constraint/i.test(String(e && e.message))){
+        const ex = (await emailFind(env, "*", rawEmail)).user;
+        if (ex){
+          await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND apple_sub IS NULL").bind(claims.sub, ex.id).run();
+          return {token: await newSession(env, ex.id), user: userOut(ex)};
+        }
+      }
+      throw e;
+    }
+    if (rt) await env.DB.prepare("UPDATE users SET apple_refresh_token = ? WHERE id = ?").bind(await seal(env, rt), id).run().catch(() => {});
+    await afterSignup(env, ctx, id, name, email, b);
+    return {token: await newSession(env, id), user: {id, email, name, terms_at: t}, created: true};
+  }
+  /* Public App Store Server Notifications V2 webhook (authenticated by Apple JWS signature) */
+  if (M === "POST" && path === "/api/billing/apple/notifications"){
+    const b = await body(req);
+    let outer;
+    try { outer = (await verifyAppleJws(b.signedPayload, env)).payload; }
+    catch { throw new HttpError(401, "Invalid Apple notification signature."); }
+    if (outer.notificationUUID) await recordWebhookOnce(env, "apple", outer.notificationUUID);
+    const data = outer.data || {};
+    if (!data.signedTransactionInfo) return {ok: true, ignored: true};
+    let tx;
+    try { tx = (await verifyAppleJws(data.signedTransactionInfo, env)).payload; }
+    catch { throw new HttpError(401, "Invalid Apple transaction signature."); }
+    if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Bundle mismatch.");
+    const origId = String(tx.originalTransactionId || tx.transactionId || "");
+    const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
+      : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
+    if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
+    const kind = String(outer.notificationType || "");
+    const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
+    const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
+    const isTrial = tx.offerType === 1;
+    if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+      if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
+        await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
+          .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
+        if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)){
+          await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
+        }
+      } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
+        await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
+          .bind(["REFUND", "REVOKE"].includes(kind) ? null : expIso, u.id).run();
+        if (["REFUND", "REVOKE"].includes(kind)){
+          await recordSubscriptionRefund(env, {
+            id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
+            originalTxId: tx.transactionId ? String(tx.transactionId) : null,
+            source: "apple", productId: tx.productId, refundCents: txGrossCents(tx),
+            currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now()
+          });
+        }
+      }
+    }
+    await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
+    return {ok: true};
+  }
+  /* Public Stripe webhook (authenticated via Stripe-Signature HMAC-SHA256) */
+  if (M === "POST" && path === "/api/billing/stripe/webhook"){
+    if (!env.STRIPE_WEBHOOK_SECRET || !paywallOn(env)) throw new HttpError(404, "Stripe web billing is not enabled yet.");
+    const raw = await req.text();
+    const ok = await verifyStripeSignature(raw, req.headers.get("Stripe-Signature"), env.STRIPE_WEBHOOK_SECRET);
+    if (!ok) throw new HttpError(401, "Invalid Stripe signature.");
+    let ev; try { ev = JSON.parse(raw); } catch { throw new HttpError(400, "Bad webhook JSON."); }
+    if (ev && ev.id) await recordWebhookOnce(env, "stripe", ev.id);
+    const type = String(ev && ev.type || ""), obj = (ev && ev.data && ev.data.object) || {};
+    const metaUid = obj.client_reference_id || (obj.metadata && obj.metadata.user_id) || (obj.subscription_details && obj.subscription_details.metadata && obj.subscription_details.metadata.user_id) || null;
+    const custId = obj.customer ? String(obj.customer) : null;
+    let u = metaUid ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(metaUid)).first() : null;
+    if (!u && custId) u = await env.DB.prepare("SELECT * FROM users WHERE stripe_customer_id = ?").bind(custId).first();
+    if (!u && (obj.invoice || obj.payment_intent)){
+      const pRow = await env.DB.prepare("SELECT user_id FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(obj.invoice || obj.payment_intent)).first().catch(() => null);
+      if (pRow && pRow.user_id) u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(pRow.user_id).first();
+    }
+    if (!u){ await logEvent(env, "stripe_webhook", true, type + ": unmatched"); return {ok: true}; }
+    if (custId && u.stripe_customer_id !== custId){
+      await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
+    }
+    if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+      if (type === "checkout.session.completed"){
+        await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
+          .bind(custId, u.id).run();
+      } else if (type === "customer.subscription.created" || type === "customer.subscription.updated"){
+        const st = String(obj.status || "");
+        const active = st === "active" || st === "trialing";
+        const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
+        await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
+          .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
+      } else if (type === "customer.subscription.deleted"){
+        await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
+      } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
+        const gross = Number(obj.amount_paid || 0);
+        const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
+        const pEnd = line0 && line0.period && line0.period.end ? new Date(line0.period.end * 1000).toISOString() : null;
+        const pId = line0 && line0.price ? String(line0.price.id || "") : "stripe";
+        if (pEnd){
+          await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
+            .bind(pEnd, u.id).run();
+        }
+        await recordSubscriptionPayment(env, {
+          id: rand(12), user: u, txId: String(obj.id || ev.id), source: "stripe", productId: pId,
+          grossCents: gross, currency: String(obj.currency || "usd").toUpperCase(),
+          paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0
+        });
+      } else if (type === "charge.refunded" || type === "charge.refund.updated" || type === "refund.created" || type === "refund.updated"){
+        const invId = obj.invoice ? String(obj.invoice) : (obj.payment_intent ? String(obj.payment_intent) : null);
+        const isRefundObj = type.startsWith("refund.") || type === "charge.refund.updated";
+        const refundAmt = isRefundObj ? Number(obj.amount || 0) : Number(obj.amount_refunded || obj.amount || 0);
+        const validRefund = refundAmt > 0 && (!isRefundObj || !obj.status || obj.status === "succeeded" || obj.status === "pending");
+        if (validRefund){
+          await recordSubscriptionRefund(env, {
+            id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
+            source: "stripe", productId: null, refundCents: refundAmt,
+            currency: String(obj.currency || "usd").toUpperCase(),
+            paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now()
+          });
+        }
+        const fullRefund = obj.refunded === true || (isRefundObj && validRefund && !(obj.metadata && obj.metadata.partial)) || (obj.amount > 0 && obj.amount_refunded >= obj.amount);
+        if (fullRefund) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = NULL WHERE id = ?").bind(u.id).run();
+      }
+    }
+    await logEvent(env, "stripe_webhook", true, type || "unknown");
+    return {ok: true};
   }
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
   if (M === "GET" && devCb && isDevice(devCb[1])){
@@ -2514,6 +2830,10 @@ async function route(req, env, path, ctx){
     const kh = key.length > 20 ? await sha256(key) : null;
     let row = kh ? await env.DB.prepare("SELECT user_id, 'apple' AS kind FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
     if (!row) throw new HttpError(401, "That link isn't valid anymore. Make a new one in Mileset settings.");
+    if (paywallOn(env) && row.kind === "apple"){
+      const u = await env.DB.prepare("SELECT id, email, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(row.user_id).first();
+      if (u && await isDevicePaused(env, u, "apple")) throw new HttpError(402, "Apple Health sync is paused on the Free plan. Upgrade to Mileset to sync multiple devices.", {code: "PAYWALL", feature: "devices"});
+    }
     const src = row.kind === "garmin" ? "garmin" : "apple";
     const get = k => { const v = q.get(k) ?? b[k]; return v == null ? "" : String(v).slice(0, 4000).trim(); };   // Dec 7: a field is a few lines of numbers, never more
     const nums = raw => raw.split(/[\n;|]+/).map(t => t.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(",", ".")).map(t => { const m = t.match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; }).filter(x => !isNaN(x));
@@ -2591,15 +2911,48 @@ async function route(req, env, path, ctx){
     return {ok: true};   // a 200 straight away: Wahoo retries anything else for three days
   }
   if (M === "POST" && path === "/api/login"){
-    await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const ip = req.headers.get("CF-Connecting-IP") || "x";
+    await limitBurst(env, "login-ip:" + ip);
     const b = await body(req);
     const email = String(b.email || "").slice(0, 400).trim().toLowerCase(), password = String(b.password || "");
     await limit(env, await accountKey("login", email));   // Dec 1: many machines can't take turns guessing one member's password
     // Dec 7: an address or password longer than any account can have is simply wrong (same answer as any wrong password)
-    if (email.length > 320 || password.length > 1024) throw new HttpError(401, "Email or password is wrong.");
+    if (email.length > 320 || password.length > 1024){ await limit(env, "auth:" + ip); throw new HttpError(401, "Email or password is wrong."); }
     const u = (await emailFind(env, "*", email)).user;
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
-    if (!ok) throw new HttpError(401, "Email or password is wrong.");
+    if (!ok){ await limit(env, "auth:" + ip); throw new HttpError(401, "Email or password is wrong."); }
+    if (u.totp_enabled){
+      const cid = rand(24), exp = new Date(Date.now() + 300e3).toISOString();
+      await env.DB.prepare("DELETE FROM auth_challenges WHERE user_id = ? OR expires < ?").bind(u.id, now()).run().catch(() => {});
+      await env.DB.prepare("INSERT INTO auth_challenges (id, user_id, expires) VALUES (?, ?, ?)").bind(cid, u.id, exp).run();
+      return {two_factor_required: true, challenge_id: cid, method: "totp"};
+    }
+    return {token: await newSession(env, u.id), user: userOut(u)};
+  }
+  if (M === "POST" && path === "/api/login/2fa"){
+    const ip = req.headers.get("CF-Connecting-IP") || "x";
+    await limitBurst(env, "login-ip:" + ip);
+    await limit(env, "auth:" + ip);
+    const b = await body(req), cid = String(b.challenge_id || ""), code = String(b.code || "").trim();
+    if (!/^[a-f0-9]{48}$/.test(cid) || !code) throw new HttpError(401, "Your sign-in code expired or didn't match. Log in again.");
+    const ch = await env.DB.prepare("SELECT * FROM auth_challenges WHERE id = ?").bind(cid).first();
+    if (!ch || ch.expires < now()) throw new HttpError(401, "Your sign-in code expired. Log in again.");
+    const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(ch.user_id).first();
+    if (!u || !u.totp_enabled || !u.totp_secret) throw new HttpError(401, "Your sign-in code expired. Log in again.");
+    let valid = await verifyTotp(u.totp_secret, code);
+    let nextBackups = null;
+    if (!valid && u.totp_backup_hashes){
+      const norm = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (norm.length === 8){
+        const bh = await sha256(norm.slice(0, 4) + "-" + norm.slice(4));
+        let arr = []; try { arr = JSON.parse(u.totp_backup_hashes); } catch { arr = []; }
+        const idx = arr.findIndex(x => safeEqual(String(x), bh));
+        if (idx >= 0){ valid = true; arr.splice(idx, 1); nextBackups = JSON.stringify(arr); }
+      }
+    }
+    if (!valid) throw new HttpError(401, "That code didn't match. Check your authenticator app or use a backup code.");
+    await env.DB.prepare("DELETE FROM auth_challenges WHERE id = ?").bind(cid).run();
+    if (nextBackups !== null) await env.DB.prepare("UPDATE users SET totp_backup_hashes = ? WHERE id = ?").bind(nextBackups, u.id).run();
     return {token: await newSession(env, u.id), user: userOut(u)};
   }
 
@@ -2793,15 +3146,15 @@ async function route(req, env, path, ctx){
       const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM pw_resets WHERE user_id = ? AND expires > ?").bind(u.id, new Date().toISOString()).first();
       if (!recent || recent.n < 3){
         const code = rand(32), link = appHome(env) + "#reset=" + code;
-        await env.DB.prepare("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?, ?, ?)").bind(await sha256(code), u.id, new Date(Date.now() + 3600e3).toISOString()).run();
+        await env.DB.prepare("INSERT INTO pw_resets (token_hash, user_id, expires) VALUES (?, ?, ?)").bind(await sha256(code), u.id, new Date(Date.now() + 1800e3).toISOString()).run();
         const hi = u.name ? "Hi " + String(u.name).split(" ")[0].replace(/[<>&"]/g, "") + "," : "Hi,";
         const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">' +
           MAIL_HEAD +
-          '<p style="font-size:16px;margin:22px 0 8px">' + hi + '</p><p style="font-size:16px;line-height:1.5;margin:0 0 20px">Tap the button to pick a new password. The link works once and expires in 1 hour.</p>' +
+          '<p style="font-size:16px;margin:22px 0 8px">' + hi + '</p><p style="font-size:16px;line-height:1.5;margin:0 0 20px">Tap the button to pick a new password. The link works once and expires in 30 minutes.</p>' +
           '<p><a href="' + link + '" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:6px">Choose a new password</a></p>' +
           '<p style="font-size:13px;color:#666;line-height:1.5;margin-top:24px">If you didn\'t ask for this, ignore this email. Your password stays the same.</p></div>';
-        const r = await sendMail(env, {to: [u.email], reply_to: "milesetapp@gmail.com", subject: "Reset your Mileset password", html,
-            text: hi + "\n\nOpen this link to pick a new password (works once, expires in 1 hour):\n" + link + "\n\nIf you didn't ask for this, ignore this email."}).catch(() => null);
+        const r = await sendMail(env, {to: [u.email], reply_to: "hello@milesetapp.com", subject: "Reset your Mileset password", html,
+            text: hi + "\n\nOpen this link to pick a new password (works once, expires in 30 minutes):\n" + link + "\n\nIf you didn't ask for this, ignore this email."}).catch(() => null);
         await logEvent(env, "pw_reset_mail", !!(r && r.ok), r ? (r.ok ? "sent" : "HTTP " + r.status) : "net");
       }
     }
@@ -2811,7 +3164,8 @@ async function route(req, env, path, ctx){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), code = String(b.code || ""), next = String(b.password || "");
     if (!/^[a-f0-9]{64}$/.test(code)) throw new HttpError(400, "That reset link isn't valid. Ask for a new one.");
-    if (next.length < 8 || next.length > 200) throw new HttpError(400, "Use a password of at least 8 characters.");
+    const pwErr = checkNewPassword(next, "");
+    if (pwErr) throw new HttpError(400, pwErr);
     // Dec 7: the code is spent by the same statement that checks it, so two requests racing with one link can't both win
     const row = await env.DB.prepare("UPDATE pw_resets SET used = 1 WHERE token_hash = ? AND used = 0 AND expires >= ? RETURNING user_id").bind(await sha256(code), new Date().toISOString()).first();
     if (!row) throw new HttpError(400, "That reset link has expired or was already used. Ask for a new one.");
@@ -2923,13 +3277,16 @@ async function route(req, env, path, ctx){
     return {ok: true};
   }
   if (M === "GET" && path === "/api/me"){
-    const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
+    const ent = entitlementOf(env, user, founding), limited = paywallOn(env) && !ent.active;
+    const histDays = limited ? FREE_HISTORY_DAYS : 60, actDays = limited ? FREE_HISTORY_DAYS : 120;
+    const since = new Date(Date.now() - histDays * 864e5).toISOString().slice(0, 10);
     const [p, d, f] = await env.DB.batch([
       env.DB.prepare("SELECT data FROM profiles WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT key FROM done WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT id, date, meal, name, cal, protein, carbs, fat FROM food WHERE user_id = ? AND date >= ? ORDER BY created").bind(user.id, since)
     ]);
-    const since120 = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+    const since120 = new Date(Date.now() - actDays * 864e5).toISOString().slice(0, 10);
     const [c, w, a, s] = await env.DB.batch([
       env.DB.prepare("SELECT date, sleep_h, sleep_q, soreness, energy, stress FROM checkins WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, lb FROM weights WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
@@ -2949,19 +3306,48 @@ async function route(req, env, path, ctx){
     ]);
     const prof = p.results[0] ? JSON.parse(p.results[0].data) : null;
     const sWait = await stravaWait(env, user.id).catch(() => null), sFull = !s.results[0] && !sWait ? await stravaLinked(env).then(n => n >= stravaCap(env)).catch(() => false) : false;
-    const owner = await ownerId(env) === user.id, founding = await foundingNo(env, user.id);
     const reports = owner ? (await env.DB.prepare("SELECT id, email, text, info, created FROM reports ORDER BY created DESC LIMIT 50").all()).results : undefined;
     const meSet = await settingsOf(env, user.id), health = await sleepPick(env, user.id, hd.results, meSet.sleep_src, since, false), meAi = await aiState(env, user.id, meSet), gear = await gearOf(env, user.id);
-    const rf = await env.DB.prepare("SELECT referral_code, referral_free_until FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9); iOS build 2 reads referral_code
+    const localDay = localNow(meSet.tz).date, weekStart = HP.mondayOf(localDay);
+    const fpRow = await env.DB.prepare("SELECT count FROM food_photo_usage WHERE user_id = ? AND date = ?").bind(user.id, localDay).first().catch(() => null);
+    const photoUsed = fpRow ? fpRow.count : 0;
+    const coachRow = await env.DB.prepare("SELECT count FROM coach_weekly_usage WHERE user_id = ? AND week_start = ?").bind(user.id, weekStart).first().catch(() => null);
+    const coachUsed = coachRow ? coachRow.count : 0;
+    const devs = await connectedDevicesFor(env, user.id);
+    const pausedSet = new Set(limited && devs.list.length > FREE_MAX_DEVICES ? devs.list.filter(x => x.id !== devs.primary).map(x => x.id) : []);
+    const hkLast = await env.DB.prepare("SELECT MAX(updated) AS t FROM health_daily WHERE user_id = ? AND source = 'apple'").bind(user.id).first().catch(() => null);
+    const devItems = deviceList(env, dl.results, owner).map(d => d.connected ? {...d, paused: pausedSet.has(d.id)} : d);
+    const photoMax = limited ? FREE_FOOD_PHOTOS_PER_DAY : PAID_FOOD_PHOTOS_PER_DAY;
+    const iosBeta = await iosBetaCardUrl(env);   // the iPhone beta link for the Today card (Dec 11): null until the link is saved AND the card is switched on
+    const rf = await env.DB.prepare("SELECT referral_code, referral_free_until, totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first().catch(() => null);   // creator gift pages (Dec 9)
     return {user: {...userOut(user), terms_at: user.terms_at || null, created: user.created || null, referral_code: (rf && rf.referral_code) || null, referral_free_until: (rf && rf.referral_free_until) || null}, profile: prof, done: d.results.map(r => r.key), food: f.results, checkins: c.results, weights: w.results, activities: a.results, gear,
-      strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
+      strava: {available: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!s.results[0], paused: !!s.results[0] && pausedSet.has("strava"), name: s.results[0] ? s.results[0].athlete_name : "", last_sync: s.results[0] ? s.results[0].last_sync : null, apple_on: !!(s.results[0] && s.results[0].apple_on), apple_seen: s.results[0] ? s.results[0].apple_seen || null : null, reconnect: !!(s.results[0] && s.results[0].status === "reconnect")},
       ...(sWait && !s.results[0] ? {strava_wait: sWait} : {}), ...(sFull ? {strava_full: true} : {}),
-      garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], last_push: gl.results[0] ? gl.results[0].last_push : null,
+      garmin: {available: !!(env.GARMIN_CLIENT_ID && env.GARMIN_CLIENT_SECRET), connected: !!gl.results[0], paused: !!gl.results[0] && pausedSet.has("garmin"), last_push: gl.results[0] ? gl.results[0].last_push : null,
         workouts: gl.results[0] ? (/WORKOUT_IMPORT/.test(gl.results[0].permissions || "") ? gl.results[0].wk : (gl.results[0].permissions ? -1 : gl.results[0].wk || null)) : null},   // unread permissions but workouts on the calendar: it works
-      devices: deviceList(env, dl.results, owner),
+      devices: devItems, ios_beta_url: iosBeta,
       reviews: Object.fromEntries(rv.results.map(x => [x.activity_id, JSON.parse(x.data)])), notes: cn.results.map(x => ({date: x.date, kind: x.kind, ...JSON.parse(x.data)})),
       settings: meSet, ai: {...meAi, available: !!env.ANTHROPIC_API_KEY}, push: {key: env.VAPID_PUBLIC || null, devices: ps.results[0].n}, coach: !!env.ANTHROPIC_API_KEY && meAi.on,
-      owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding, reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
+      owner, features: {ask: !!env.ANTHROPIC_API_KEY && (await previewOk(env, user, "ask")), rename: await previewOk(env, user, "rename"), liftdays: await previewOk(env, user, "liftdays"), rough: await previewOk(env, user, "rough"), refreward: await previewOk(env, user, "refreward"), source: await askSource(env, user), ready2: await previewOk(env, user, "ready2")}, founding,
+      entitlement: ent,
+      food_photos: {used: photoUsed, limit: photoMax, remaining: Math.max(0, photoMax - photoUsed), unlimited: !limited && !paywallOn(env), limited, day: localDay},
+      limits: {
+        limited,
+        paywall_enabled: paywallOn(env),
+        auto_adjust: !limited,
+        dynamic_fuel: !limited,
+        watch_workouts: !limited,
+        meal_prep: !limited,
+        race_search: !limited,
+        max_devices: limited ? FREE_MAX_DEVICES : null,
+        primary_device: devs.primary,
+        paused_devices: [...pausedSet],
+        history_days: limited ? FREE_HISTORY_DAYS : null,
+        coach_week: {used: coachUsed, limit: FREE_COACH_PER_WEEK, remaining: limited ? Math.max(0, FREE_COACH_PER_WEEK - coachUsed) : null, unlimited: !limited, week_start: weekStart}
+      },
+      healthkit: {last_sync: (hkLast && hkLast.t) || (ik.results[0] && ik.results[0].last_used) || null, paused: !!(hkLast && hkLast.t && pausedSet.has("apple"))},
+      two_factor: {enabled: !!(rf && rf.totp_enabled), backup_remaining: rf && rf.totp_backup_hashes ? JSON.parse(rf.totp_backup_hashes).length : 0},
+      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, paused: pausedSet.has("apple"), last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
     const b = await body(req), name = cleanText(b.name, 30);
@@ -2984,9 +3370,10 @@ async function route(req, env, path, ctx){
   if (M === "POST" && path === "/api/account/password"){
     await limit(env, "auth:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const b = await body(req), cur = String(b.current || ""), next = String(b.next || "");
-    const u = await env.DB.prepare("SELECT salt, pass_hash FROM users WHERE id = ?").bind(user.id).first();
+    const u = await env.DB.prepare("SELECT email, salt, pass_hash FROM users WHERE id = ?").bind(user.id).first();
     if (!u || !safeEqual(await hashPassword(cur, u.salt), u.pass_hash)) throw new HttpError(400, "Your current password is wrong.");
-    if (next.length < 8 || next.length > 200) throw new HttpError(400, "Use a new password of at least 8 characters.");
+    const pwErr = checkNewPassword(next, u.email);
+    if (pwErr) throw new HttpError(400, pwErr);
     const salt = rand(16), tok = (req.headers.get("Authorization") || "").slice(7);
     await env.DB.batch([
       env.DB.prepare("UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?").bind(await hashPassword(next, salt), salt, user.id),
@@ -3003,6 +3390,56 @@ async function route(req, env, path, ctx){
     if (await env.DB.prepare("SELECT 1 FROM users WHERE email = ? AND id != ?").bind(email, user.id).first()) throw new HttpError(409, "That email is already used by another account.");
     await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(email, user.id).run();
     return {user: {...userOut(user), email}};
+  }
+  if (M === "GET" && path === "/api/account/2fa"){
+    const u = await env.DB.prepare("SELECT totp_enabled, totp_backup_hashes FROM users WHERE id = ?").bind(user.id).first();
+    const hashes = u && u.totp_backup_hashes ? JSON.parse(u.totp_backup_hashes) : [];
+    return {enabled: !!(u && u.totp_enabled), backup_remaining: Array.isArray(hashes) ? hashes.length : 0};
+  }
+  if (M === "POST" && path === "/api/account/2fa/setup"){
+    await limit(env, "auth:" + user.id);
+    const u = await env.DB.prepare("SELECT email, totp_enabled FROM users WHERE id = ?").bind(user.id).first();
+    if (u && u.totp_enabled) throw new HttpError(400, "Two-factor authentication is already turned on.");
+    const secret = generateTotpSecret();
+    await env.DB.prepare("UPDATE users SET totp_secret = ?, totp_enabled = 0 WHERE id = ?").bind(secret, user.id).run();
+    return {secret, otpauth_uri: otpauthUri(u ? u.email : user.email, secret)};
+  }
+  if (M === "POST" && path === "/api/account/2fa/enable"){
+    await limit(env, "auth:" + user.id);
+    const b = await body(req), code = String(b.code || "").trim();
+    const u = await env.DB.prepare("SELECT totp_secret, totp_enabled FROM users WHERE id = ?").bind(user.id).first();
+    if (!u || !u.totp_secret) throw new HttpError(400, "Start two-factor setup first.");
+    if (u.totp_enabled) throw new HttpError(400, "Two-factor authentication is already turned on.");
+    if (!(await verifyTotp(u.totp_secret, code))) throw new HttpError(400, "That 6-digit code didn't match. Check your authenticator app and try again.");
+    const codes = generateBackupCodes(8);
+    const hashes = await Promise.all(codes.map(c => sha256(c)));
+    await env.DB.prepare("UPDATE users SET totp_enabled = 1, totp_backup_hashes = ? WHERE id = ?").bind(JSON.stringify(hashes), user.id).run();
+    return {ok: true, enabled: true, backup_codes: codes};
+  }
+  if (M === "POST" && path === "/api/account/2fa/backup"){
+    await limit(env, "auth:" + user.id);
+    const b = await body(req), code = String(b.code || "").trim();
+    const u = await env.DB.prepare("SELECT totp_secret, totp_enabled FROM users WHERE id = ?").bind(user.id).first();
+    if (!u || !u.totp_enabled || !u.totp_secret) throw new HttpError(400, "Turn on two-factor authentication first.");
+    if (!(await verifyTotp(u.totp_secret, code))) throw new HttpError(400, "Enter a valid 6-digit code from your authenticator app.");
+    const codes = generateBackupCodes(8);
+    const hashes = await Promise.all(codes.map(c => sha256(c)));
+    await env.DB.prepare("UPDATE users SET totp_backup_hashes = ? WHERE id = ?").bind(JSON.stringify(hashes), user.id).run();
+    return {ok: true, backup_codes: codes};
+  }
+  if (M === "POST" && path === "/api/account/2fa/disable"){
+    await limit(env, "auth:" + user.id);
+    const b = await body(req), code = String(b.code || "").trim(), pw = String(b.password || "");
+    const u = await env.DB.prepare("SELECT salt, pass_hash, totp_secret, totp_enabled FROM users WHERE id = ?").bind(user.id).first();
+    if (!u || !u.totp_enabled) throw new HttpError(400, "Two-factor authentication isn't enabled.");
+    const okCode = u.totp_secret && code ? await verifyTotp(u.totp_secret, code) : false;
+    const okPw = pw ? safeEqual(await hashPassword(pw, u.salt), u.pass_hash) : false;
+    if (!okCode && !okPw) throw new HttpError(400, "Enter your 6-digit authenticator code or current password to turn off 2FA.");
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET totp_enabled = 0, totp_secret = NULL, totp_backup_hashes = NULL WHERE id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM auth_challenges WHERE user_id = ?").bind(user.id)
+    ]);
+    return {ok: true, enabled: false};
   }
   if (M === "PUT" && path === "/api/profile"){
     const b = await body(req);
@@ -3048,6 +3485,125 @@ async function route(req, env, path, ctx){
   let m = path.match(/^\/api\/food\/([a-f0-9]{20})$/);
   if (M === "DELETE" && m){ await env.DB.prepare("DELETE FROM food WHERE id = ? AND user_id = ?").bind(m[1], user.id).run(); return {ok: true}; }
   if (M === "POST" && path === "/api/food/analyze"){ await limit(env, "ai:" + user.id); return analyze(env, user, await body(req)); }
+  /* StoreKit 2 signed transaction verification from the iOS app */
+  if (M === "POST" && path === "/api/billing/apple/verify"){
+    const b = await body(req);
+    let tx;
+    try { tx = (await verifyAppleJws(b.signedTransaction, env)).payload; }
+    catch { throw new HttpError(400, "Could not verify Apple purchase receipt."); }
+    if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Invalid app bundle ID.");
+    if (!APPLE_PRODUCTS.has(tx.productId)) throw new HttpError(400, "Unknown subscription product.");
+    const founding = await foundingNo(env, user.id);
+    const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
+    const isRevoked = !!tx.revocationDate;
+    const isActive = !isRevoked && (!expIso || Date.parse(expIso) > Date.now());
+    const isTrial = !isRevoked && tx.offerType === 1;
+    const origId = String(tx.originalTransactionId || tx.transactionId || "");
+    if (user.plan !== "founding" && founding == null && user.plan !== "comp" && user.source !== "comp"){
+      await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
+        .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
+    }
+    if (isActive && !isTrial){
+      const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
+      await recordSubscriptionPayment(env, {id: rand(12), user, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
+    }
+    const freshUser = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
+    await logEvent(env, "apple_purchase", true, String(tx.productId || ""));
+    return {entitlement: entitlementOf(env, freshUser || user, founding)};
+  }
+  /* Web subscriptions with Stripe (gated behind PAYWALL_ENABLED) */
+  if (M === "POST" && path === "/api/billing/stripe/checkout"){
+    if (!paywallOn(env) || !env.STRIPE_SECRET_KEY) throw new HttpError(404, "Web billing is not enabled yet.");
+    const founding = await foundingNo(env, user.id);
+    const curEnt = entitlementOf(env, user, founding);
+    if (curEnt.tier === "founding") throw new HttpError(400, "Founding members have Mileset Pro free for life.");
+    if (curEnt.tier === "comp") throw new HttpError(400, "Your account already has complimentary Mileset Pro access.");
+    const b = await body(req);
+    const priceId = b.plan === "yearly" ? env.STRIPE_PRICE_YEARLY : env.STRIPE_PRICE_MONTHLY;
+    if (!priceId) throw new HttpError(503, "Subscription price is not configured yet.");
+    const home = appHome(env);
+    const refEndMs = user.referral_free_until ? Date.parse(user.referral_free_until) : 0;
+    const form = {
+      mode: "subscription",
+      "line_items[0][price]": priceId,
+      "line_items[0][quantity]": 1,
+      client_reference_id: user.id,
+      "metadata[user_id]": user.id,
+      "metadata[referral_code]": user.referral_code || "",
+      "subscription_data[metadata][user_id]": user.id,
+      "subscription_data[metadata][referral_code]": user.referral_code || "",
+      success_url: home + "?sub=ok#set-acct",
+      cancel_url: home + "#set-acct"
+    };
+    if (user.stripe_customer_id) form.customer = user.stripe_customer_id;
+    else form.customer_email = user.email;
+    if (refEndMs > Date.now() + 172800e3) form["subscription_data[trial_end]"] = Math.floor(refEndMs / 1000);
+    else form["subscription_data[trial_period_days]"] = 7;
+    const sess = await stripePost(env, "/v1/checkout/sessions", form);
+    return {url: sess.url};
+  }
+  if (M === "POST" && path === "/api/billing/stripe/portal"){
+    if (!paywallOn(env) || !env.STRIPE_SECRET_KEY) throw new HttpError(404, "Web billing is not enabled yet.");
+    if (!user.stripe_customer_id) throw new HttpError(400, "No web subscription is linked to your account.");
+    const sess = await stripePost(env, "/v1/billing_portal/sessions", {
+      customer: user.stripe_customer_id,
+      return_url: appHome(env) + "#set-acct"
+    });
+    return {url: sess.url};
+  }
+  /* Native iOS Apple HealthKit sync (Bearer session auth, direct SDK data): de-dupes against Garmin/Strava within 5 min */
+  if (M === "POST" && path === "/api/healthkit/sync"){
+    await requireDeviceSlot(env, user, "apple");
+    await requireDeviceActive(env, user, "apple");
+    const b = await body(req);
+    if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid HealthKit payload.");
+    const st = await settingsOf(env, user.id), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
+    let tzOk = true; try { new Intl.DateTimeFormat("en-US", {timeZone: tz}); } catch { tzOk = false; }
+    const {samples, workouts, skipped} = await appleNormalize(b, tzOk ? tz : st.tz);
+    const t = now();
+    const sops = samples.map(x => env.DB.prepare("INSERT INTO health_samples (user_id, uid, kind, date, t0, t1, value, stage, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, uid) DO NOTHING")
+      .bind(user.id, x.uid, x.kind, x.date, x.t0, x.t1, x.value, x.stage, t));
+    let newSamples = 0;
+    for (let i = 0; i < sops.length; i += 100) (await env.DB.batch(sops.slice(i, i + 100))).forEach(r => { newSamples += (r.meta && r.meta.changes) || 0; });
+    const daysMap = {};
+    for (const d of (Array.isArray(b.days) ? b.days.slice(0, 35) : [])){
+      if (!isDate(d && d.date)) continue;
+      const cur = daysMap[d.date] || (daysMap[d.date] = {});
+      const steps = Math.round(Number(d.steps));
+      const ac = Math.round(Number(d.active_cal));
+      if (steps >= 0 && steps <= 250000) cur.steps = steps;
+      if (ac >= 0 && ac <= 20000) cur.active_cal = ac;
+    }
+    const sampleDays = [...new Set(samples.map(x => x.date))];
+    if (sampleDays.length){
+      const all = (await env.DB.prepare("SELECT kind, date, t0, t1, value, stage FROM health_samples WHERE user_id = ? AND date >= ? AND date <= ?")
+        .bind(user.id, sampleDays.slice().sort()[0], sampleDays.slice().sort().pop()).all()).results;
+      for (const d of sampleDays){
+        const n = appleDay(all.filter(x => x.date === d));
+        if (Object.keys(n).length) daysMap[d] = {...(daysMap[d] || {}), ...n};
+      }
+    }
+    const hops = [];
+    for (const [d, n] of Object.entries(daysMap)) if (Object.keys(n).length) hops.push(...healthOps(env, user.id, d, n, "apple"));
+    for (let i = 0; i < hops.length; i += 100) await env.DB.batch(hops.slice(i, i + 100));
+    let wNew = 0, wTwin = 0; const freshIds = [];
+    if (workouts.length){
+      const lo = workouts.reduce((m, w) => w.date < m ? w.date : m, "9999"), hi = workouts.reduce((m, w) => w.date > m ? w.date : m, "");
+      const have = (await env.DB.prepare("SELECT source, ext_id, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND date >= ? AND date <= ?").bind(user.id, lo, hi).all()).results;
+      const wops = [];
+      for (const w of workouts){
+        if (have.some(a => a.source === "apple" && a.ext_id === w.uid)) continue;
+        if (have.some(a => a.source !== "apple" && a.source !== "manual" && sameHealthKitWorkout(a, w))){ wTwin++; continue; }
+        have.push({source: "apple", ext_id: w.uid, ...w}); wNew++; freshIds.push(w.uid);
+        wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, max_hr, start_local, sport, created) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
+          .bind(rand(10), user.id, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, w.max_hr || null, w.start_local, w.sport, t));
+      }
+      for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
+    }
+    if (ctx && freshIds.length) ctx.waitUntil(afterNewActivities(env, user.id, freshIds, "apple", []).catch(() => {}));
+    await logEvent(env, "health_hk_sync", true, newSamples + " samples, " + wNew + " new, " + wTwin + " dedup");
+    return {ok: true, synced_at: t, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
+  }
   if (M === "PUT" && path === "/api/checkin"){
     const b = await body(req), k = x => { x = Math.round(Number(x)); return x >= 1 && x <= 5 ? x : null; }, h = Number(b.sleep_h);
     if (!isDate(b.date) || !(h >= 0 && h <= 16) || [b.sleep_q, b.soreness, b.energy, b.stress].some(x => k(x) == null)) throw new HttpError(400, "Answer every question.");
@@ -3059,11 +3615,15 @@ async function route(req, env, path, ctx){
     return {ok: true};
   }
   if (M === "POST" && path === "/api/import-key"){
+    await requireDeviceSlot(env, user, "apple");
+    await requireDeviceActive(env, user, "apple");
     const key = "hl_" + rand(24);
     await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = excluded.key_hash, created = excluded.created, last_used = NULL").bind(user.id, await sha256(key), now()).run();
     return {key};
   }
   if (M === "POST" && path === "/api/apple/setup"){
+    await requireDeviceSlot(env, user, "apple");
+    await requireDeviceActive(env, user, "apple");
     // a one-time code for the Shortcut's first run (30 minutes, used once); the app opens the Shortcut with it
     await env.DB.prepare("DELETE FROM apple_setup WHERE user_id = ? OR created < ?").bind(user.id, new Date(Date.now() - APPLE_CODE_MIN * 60e3).toISOString()).run();
     const code = "msc_" + rand(20);
@@ -3286,6 +3846,7 @@ async function route(req, env, path, ctx){
   }
   if (M === "POST" && path === "/api/garmin/start"){
     if (!env.GARMIN_CLIENT_ID || !env.GARMIN_CLIENT_SECRET) throw new HttpError(503, "Garmin connection isn't set up yet.");
+    await requireDeviceSlot(env, user, "garmin");
     const st = rand(16), verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), challenge = b64url(await crypto.subtle.digest("SHA-256", enc.encode(verifier)));
     await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, verifier, ret) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), verifier, retFor(req)).run();
     const cb = new URL(req.url).origin + "/api/garmin/callback";
@@ -3299,11 +3860,13 @@ async function route(req, env, path, ctx){
     if (!deviceAvailable(env, id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
     if (devRt[2] === "start"){
       if (!deviceOpen(env, id, (await ownerId(env)) === user.id)) throw new HttpError(503, d.name + " connection isn't set up yet.");
+      await requireDeviceSlot(env, user, id);
       await limit(env, "devstart:" + user.id);
       const st = rand(16);
       await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret, provider) VALUES (?, ?, ?, ?, ?)").bind(st, user.id, now(), retFor(req), id).run();
       return {url: authorizeUrl(env, id, new URL(req.url).origin + "/api/device/" + id + "/callback", st)};
     }
+    await requireDeviceActive(env, user, id);
     await limit(env, "device:" + id + ":" + user.id);
     const r = await deviceSync(env, user.id, id, ctx, 3);
     if (!r) throw new HttpError(400, d.name + " isn't connected.");
@@ -3318,6 +3881,7 @@ async function route(req, env, path, ctx){
       await logEvent(env, "strava_connect", true, "limited");
       return {waitlist: await stravaWait(env, user.id)};
     }
+    await requireDeviceSlot(env, user, "strava");
     const st = rand(16);
     await env.DB.prepare("INSERT INTO oauth_states (state, user_id, created, ret) VALUES (?, ?, ?, ?)").bind(st, user.id, now(), retFor(req)).run();
     const cb = new URL(req.url).origin + "/api/strava/callback";
@@ -3332,6 +3896,10 @@ async function route(req, env, path, ctx){
   }
   /* ---------- race search: Claude + web search, so it covers races worldwide ---------- */
   if (M === "POST" && path === "/api/races/search"){
+    if (paywallOn(env)){
+      const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+      if (!ent.active) throw new HttpError(402, "Race search and taper planning require Mileset.", {code: "PAYWALL", feature: "race_search"});
+    }
     await limit(env, "ai:" + user.id);
     const b = await body(req), q = String(b.q || "").trim().slice(0, 120);
     if (q.length < 3) throw new HttpError(400, "Type a race name, city or sport.");
@@ -3387,10 +3955,35 @@ async function route(req, env, path, ctx){
     await limit(env, "ai:" + user.id);
     if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "The coach isn't set up yet.");
     const b = await body(req);
-    return await askAnything(env, user, b);
+    let tookCoach = false, coachWeek = "";
+    if (paywallOn(env)){
+      const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+      if (!ent.active){
+        const q = typeof b.q === "string" ? b.q.trim() : "";
+        if (q.length >= 2){
+          const cst = await settingsOf(env, user.id);
+          coachWeek = HP.mondayOf(localNow(cst.tz).date);
+          const cw = await env.DB.prepare(
+            "INSERT INTO coach_weekly_usage (user_id, week_start, count) VALUES (?, ?, 1) " +
+            "ON CONFLICT (user_id, week_start) DO UPDATE SET count = count + 1 WHERE count < ? RETURNING count"
+          ).bind(user.id, coachWeek, FREE_COACH_PER_WEEK).first().catch(() => null);
+          if (!cw) throw new HttpError(402, "You've used all " + FREE_COACH_PER_WEEK + " free coach questions this week. Upgrade to Mileset for unlimited coaching.", {code: "PAYWALL", feature: "coach"});
+          tookCoach = true;
+        }
+      }
+    }
+    try { return await askAnything(env, user, b); }
+    catch(e){
+      if (tookCoach) await env.DB.prepare("UPDATE coach_weekly_usage SET count = MAX(0, count - 1) WHERE user_id = ? AND week_start = ?").bind(user.id, coachWeek).run().catch(() => {});
+      throw e;
+    }
   }
   if (M === "POST" && path === "/api/mealplan"){
     if (!(await aiState(env, user.id)).on) throw new HttpError(403, AI_OFF_MSG);
+    if (paywallOn(env)){
+      const ent = entitlementOf(env, user, await foundingNo(env, user.id));
+      if (!ent.active) throw new HttpError(402, "Upgrade to Mileset for weekly meal prep plans.", {code: "PAYWALL", feature: "mealplan"});
+    }
     await limit(env, "ai:" + user.id);
     if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Meal prep isn't set up yet.");
     const b = await body(req), cal = Math.round(Number(b.cal)), pro = Math.round(Number(b.protein));
@@ -3510,6 +4103,52 @@ async function route(req, env, path, ctx){
     if (!r.meta || !r.meta.changes) throw new HttpError(404, "Not found.");
     return {ok: true};
   }
+  if (M === "GET" && path === "/api/admin/comp"){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const comped = (await env.DB.prepare("SELECT id, email, name, plan, source, expires_at, comp_note, comp_by, comp_at FROM users WHERE plan = 'comp' OR source = 'comp' ORDER BY comp_at DESC").all()).results;
+    let log = [];
+    try { log = (await env.DB.prepare("SELECT id, user_id, email, action, expires_at, note, by_email, created FROM comp_log ORDER BY created DESC LIMIT 50").all()).results; } catch(e){}
+    return {comped, log};
+  }
+  if (M === "POST" && path === "/api/admin/comp"){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const b = await body(req), targetEmail = newEmail(b.email);
+    const u = (await emailFind(env, "id, email, name, plan, source", targetEmail)).user;
+    if (!u) throw new HttpError(404, "No member uses " + targetEmail + ".");
+    const modeVal = b.mode === "until" ? "until" : "lifetime";
+    let expIso = null;
+    if (modeVal === "until"){
+      const d = String(b.until || "").trim();
+      if (!isDate(d)) throw new HttpError(400, "Enter a valid end date (YYYY-MM-DD).");
+      expIso = d + "T23:59:59.999Z";
+      if (Date.parse(expIso) <= Date.now()) throw new HttpError(400, "End date must be in the future.");
+    }
+    const note = cleanText(b.note || "", 200) || null, t = now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET plan = 'comp', source = 'comp', expires_at = ?, trial = 0, comp_note = ?, comp_by = ?, comp_at = ? WHERE id = ?")
+        .bind(expIso, note, user.email || user.id, t, u.id),
+      env.DB.prepare("INSERT INTO comp_log (id, user_id, email, action, expires_at, note, by_user_id, by_email, created) VALUES (?, ?, ?, 'grant', ?, ?, ?, ?, ?)")
+        .bind(rand(12), u.id, u.email, expIso, note, user.id, user.email || null, t)
+    ]);
+    await logEvent(env, "admin_comp", true, modeVal);
+    return {ok: true, user: {id: u.id, email: u.email, name: u.name, plan: "comp", source: "comp", expires_at: expIso, comp_note: note, comp_by: user.email || user.id, comp_at: t}};
+  }
+  if (M === "DELETE" && /^\/api\/admin\/comp\/[a-z0-9]+$/i.test(path)){
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    const tid = path.split("/").pop();
+    const u = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?").bind(tid).first();
+    if (!u) throw new HttpError(404, "Member not found.");
+    const fno = await foundingNo(env, u.id), t = now();
+    await env.DB.batch([
+      fno != null
+        ? env.DB.prepare("UPDATE users SET plan = 'founding', source = 'founding', expires_at = NULL, comp_note = NULL, comp_by = NULL, comp_at = NULL WHERE id = ?").bind(u.id)
+        : env.DB.prepare("UPDATE users SET plan = NULL, source = NULL, expires_at = NULL, comp_note = NULL, comp_by = NULL, comp_at = NULL WHERE id = ?").bind(u.id),
+      env.DB.prepare("INSERT INTO comp_log (id, user_id, email, action, expires_at, note, by_user_id, by_email, created) VALUES (?, ?, ?, 'remove', NULL, NULL, ?, ?, ?)")
+        .bind(rand(12), u.id, u.email, user.id, user.email || null, t)
+    ]);
+    await logEvent(env, "admin_comp", true, "remove");
+    return {ok: true};
+  }
   if (M === "GET" && path === "/api/admin/creators"){   // creator gift pages (Dec 9): the list with its counts, owner only
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     return {creators: await creatorStats(env)};
@@ -3572,12 +4211,17 @@ async function route(req, env, path, ctx){
         last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
   }
   if (M === "DELETE" && path === "/api/account"){
+    const uDel = await env.DB.prepare("SELECT apple_refresh_token FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
+    if (uDel && uDel.apple_refresh_token){
+      try { await revokeAppleToken(env, await unseal(env, uDel.apple_refresh_token)); } catch(e){}
+    }
     const link = await env.DB.prepare("SELECT * FROM strava_links WHERE user_id = ?").bind(user.id).first();
     if (link){ try { const tok = await stravaToken(env, link); await fetch((env.STRAVA_BASE || STRAVA) + "/oauth/deauthorize", {method: "POST", headers: {Authorization: "Bearer " + tok}}); } catch(e){} }
     await garminForget(env, user.id, true);
     for (const l of (await env.DB.prepare("SELECT provider FROM device_links WHERE user_id = ?").bind(user.id).all()).results) if (isDevice(l.provider)) await deviceForget(env, user.id, l.provider, true).catch(() => {});
-    await env.DB.batch(["sessions", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
-      .concat([env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
+    await env.DB.batch(["sessions", "auth_challenges", "pw_resets", "garmin_workouts", "profiles", "done", "food", "ai_usage", "food_photo_usage", "coach_weekly_usage", "comp_log", "checkins", "weights", "activities", "strava_links", "strava_waitlist", "oauth_states", "reviews", "coach_notes", "push_subs", "settings", "notif_log", "import_keys", "health_daily", "health_nights", "reports", "link_keys", "lift_logs", "meal_plans", "crew_members", "plan_reviews", "gear", "move_codes", "device_links", "cal_tokens", "health_samples", "apple_setup"].map(t => env.DB.prepare("DELETE FROM " + t + " WHERE user_id = ?").bind(user.id))
+      .concat([env.DB.prepare("UPDATE subscription_payments SET user_id = NULL WHERE user_id = ?").bind(user.id),
+        env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
     return {ok: true};
@@ -3600,7 +4244,12 @@ export default {
       const out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go();
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
-      if (e instanceof HttpError) return reply(h, {error: e.message}, e.status);
+      /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
+         can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.
+         Each refusal is now one failed health event with its status only. Bad-key refusals on /api/apple/sync log themselves. */
+      if (e instanceof HttpError && HEALTH_REFUSALS[path] && !(path === "/api/apple/sync" && e.status === 401))
+        ctx.waitUntil(logEvent(env, HEALTH_REFUSALS[path], false, "HTTP " + e.status).catch(() => {}));
+      if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
       if (isD1Busy(e) && answersBusy(req.method, path)){ console.log("db busy (export running)", req.method, routeOf(path));

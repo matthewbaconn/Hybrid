@@ -9,6 +9,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import crypto from "node:crypto";
 import http from "node:http";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8798, MAILP = 8799, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
@@ -19,7 +20,7 @@ const pub = kp.publicKey.export({format: "der", type: "spki"}).subarray(-32).toS
 const mails = [];
 const fake = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d); q.on("end", () => { const m = JSON.parse(b); if (!(m.headers && m.headers["X-Mileset-Copy"])) mails.push(m);   /* Dec 7: sent copies: tests/sent_copy.mjs */ s.writeHead(200, {"Content-Type": "application/json"}); s.end('{"id":"x"}'); }); }).listen(MAILP);
 const dir = mkdtempSync(join(tmpdir(), "aw-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
   "--var", "VESPER_ADMIN_PUB:" + pub, "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + MAILP + "/emails"], {stdio: process.env.AW_DEBUG ? "inherit" : "ignore", detached: true});

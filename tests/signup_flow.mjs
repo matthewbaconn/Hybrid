@@ -85,10 +85,13 @@ try {
     else if (!await page.locator("#s-name").count()) await page.click('.welcome [data-act="next"]');
     await page.waitForSelector("#s-name"); await page.fill("#s-name", "Signuptest");
     await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-weekly"); await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-w"); await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "180");
-    await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-week"); await page.click('[data-act="next"]');   // "Build my plan"
+    await page.waitForSelector("#s-weekly");
+    // Dec 10: running goals ask one question per screen, ending on a plan preview (the older 4-step setup works here too):
+    // fill the body step when it shows and tap Next until the account form opens
+    for (let i = 0; i < 14 && !await page.locator("#authform").count(); i++){
+      if (await page.locator("#s-w").count() && !await page.inputValue("#s-w")){ await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "180"); }
+      if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]'); await page.waitForTimeout(400);
+    }   // the last Next is "Build my plan"
   });
   await run("Account form shows", async () => {
     await page.waitForSelector("#authform", {timeout: 30000});
@@ -96,7 +99,14 @@ try {
     if (!await page.locator("#a-agree").count()) throw new Error("the 18+ / terms box is missing");
   });
   await run("Create the account", async () => {
-    await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.check("#a-agree");
+    // Dec 10: on the live app the Google sign-in config lands just after the form opens and redraws it (gsiRedraw); typing
+    // that starts mid-redraw goes into the box being replaced and is lost ("Enter a valid email."). A real member's
+    // typing is kept by the redraw; the test checks what the boxes hold and types again until it sticks.
+    for (let i = 0; i < 4; i++){
+      await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.check("#a-agree");
+      await page.waitForTimeout(300);
+      if (await page.inputValue("#a-email") === email && await page.inputValue("#a-pass") === pass && await page.isChecked("#a-agree")) break;
+    }
     await page.click('#authform [type="submit"]');
     try { await page.waitForSelector(".hub-hero", {timeout: 30000}); }
     catch(e){

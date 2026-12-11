@@ -1,0 +1,33 @@
+# App Store Connect — App Privacy Answers (`com.milesetapp.app`)
+
+Use these exact selections in **App Store Connect -> App Privacy** (matches `ios/App/App/PrivacyInfo.xcprivacy` and server code):
+
+## 1. Tracking Question
+- **Do you or your third-party partners use data from this app to track users?** -> **No**
+  - Meta Pixel & Meta server-side CAPI are disabled for all iOS app traffic (`isNativeIOS` + `fromIOS` Worker check).
+  - Zero third-party advertising SDKs, zero IDFA usage, no ATT prompt.
+
+## 2. Data Types Collected (Linked to User, Not Used for Tracking)
+
+| Category | Data Type | Collected? | Linked to User? | Used for Tracking? | Purposes | Implementation Notes |
+|---|---|---|---|---|---|---|
+| **Health & Fitness** | Health | Yes | Yes | No | App Functionality | Sleep, Resting HR, HRV, Heart Rate (HealthKit / linked watches; never used for ads or sold) |
+| **Health & Fitness** | Fitness | Yes | Yes | No | App Functionality | Workouts, distance, active energy, steps, strength sets (`activities`, `lift_logs`) |
+| **Contact Info** | Email Address | Yes | Yes | No | App Functionality | Account auth, password reset, Sign in with Apple email linking |
+| **Contact Info** | Name | Yes | Yes | No | App Functionality | Optional athlete first name / Crew display nickname |
+| **User Content** | Photos or Videos | Yes | Yes | No | App Functionality | Meal photos submitted only after explicit consent (`POST /api/food/analyze`); not persisted as raw files in DB |
+| **Usage Data** | Product Interaction | Yes | Yes | No | App Functionality | Daily food photo quota count, weekly coach usage count, setup step progress |
+| **Purchases** | Purchase History | Yes | Yes | No | App Functionality | StoreKit 2 signed transaction verification (`apple_orig_tx_id`, `subscription_payments` ledger) |
+
+## 3. Data Explicitly NOT Collected in iOS
+- **Financial Info / Payment Info:** Handled solely by Apple App Store / StoreKit 2.
+- **Precise Location:** Weather lookup uses user-typed city name only (optional); no background GPS/location SDK tracking.
+- **Advertising Data, Browsing History, Search History, Contacts, Diagnostics (Crashlytics/third-party):** Not collected.
+
+## 4. Apple Privacy Manifest (`PrivacyInfo.xcprivacy`) Verification
+- `NSPrivacyTracking` = `false`
+- Required-reason APIs declared:
+  - `NSPrivacyAccessedAPICategoryUserDefaults` (`CA92.1`) — local app & HealthKit/notification preferences
+  - `NSPrivacyAccessedAPICategoryFileTimestamp` (`C617.1`) — workout recap image share staging
+  - `NSPrivacyAccessedAPICategoryDiskSpace` (`E174.1`) — WebKit/Capacitor storage checks
+  - `NSPrivacyAccessedAPICategorySystemBootTime` (`35F9.1`) — runtime interval timing

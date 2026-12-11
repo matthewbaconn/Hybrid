@@ -9,6 +9,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {applyMigrations, freshDb} from "./d1_template.mjs";
 import "./fetch_fresh_conn.mjs";   // Dec 7: no reused idle connections to the local API (see that file)
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8791, MOCK = 9911, API = "http://127.0.0.1:" + PORT;
 const state = {activity: 200, athlete: 200, garmin: 200};
@@ -29,7 +30,7 @@ const template = mkdtempSync(join(tmpdir(), "wh-template-"));
 let haveTemplate = true;
 try { applyMigrations(template); process.env.HYBRID_D1_TEMPLATE = template; } catch(e){ haveTemplate = false; rmSync(template, {recursive: true, force: true}); }
 const dir = mkdtempSync(join(tmpdir(), "wh-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 freshDb(dir);
 // Sub-tests that ride along here because pr-checks.yml is a protected file and can't get steps of their own.
 // Dec 7: they used to run one after another (12+ minutes, so passing PRs hit the job's time limit). They now run a few at
@@ -67,6 +68,8 @@ const SUBTESTS = [
   ["domain_mail.mjs", "domain mail test failed", true, [8801, 8802, 8803, 8804], 85],
   // The Garmin-only member email (Dec 6): only Garmin members, never Matthew, every member when no audience is set.
   ["garmin_mail.mjs", "garmin member email test failed", true, [], 5],
+  // The iPhone beta invite (Dec 11): waits for the TestFlight link in app_config, sends once with it, card off in the iPhone app.
+  ["ios_beta.mjs", "iPhone beta invite test failed", true, [], 5],
   // The Garmin backfill test (Nov 23, incident fail-other), on its own local API.
   ["garmin_backfill.mjs", "garmin backfill test failed", true, [8793, 9913], 130],
   // Dec 3 security fixes: a forged Garmin push can write nothing into an account,
