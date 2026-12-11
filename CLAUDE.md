@@ -268,6 +268,10 @@ what's done, and HQ shows it inside the Growth workers card (Growth & Money). On
 ranked ideas to ceo/improvements.md"): it overrides item 11 UPGRADES in the audit's own prompt. The audit still fixes failures every
 night, but builds new upgrades only on Sundays (America/New_York) or after a night where it found a failure. Other nights it adds its
 ideas, ranked, to ceo/improvements.md and builds nothing.
+Screen size (Dec 11, 2026, after #535 shrank Settings, Activities, Plan and Food on iPhone): the nightly browser job runs
+`tests/screen_size_audit.mjs`. It renders Today, Plan, Food, Activities and Settings at 393x852 (web and iPhone app) and compares
+their text and layout size to `tests/fixtures/screen-baseline/`. A shift over 3% is an audit failure: fix the change that caused it.
+Update the baseline (`UPDATE=1`) only in a PR that changes the design on purpose, and say so in its body.
 
 ## Feature audit and previews (Matthew, Dec 1, 2026)
 - `docs/feature-audit.md` lists every feature Mileset has. Read it before pitching or building anything: never pitch
