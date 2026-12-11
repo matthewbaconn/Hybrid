@@ -6780,7 +6780,7 @@ function openDayHold(date){
   const stop = () => { if (hold){ clearTimeout(hold); hold = null; } };
   document.addEventListener("touchstart", e => { stop(); const sd = e.target.closest && e.target.closest(".strip .sd"); if (!sd || e.touches.length !== 1 || !plan) return;
     hx = e.touches[0].clientX; hy = e.touches[0].clientY;
-    hold = setTimeout(() => { hold = null; heldAt = performance.now(); wkNoClick = heldAt; haptic("medium"); openDayHold(sd.dataset.date); }, 480);   // haptic(): a real tap in the iPhone app too, where vibrate() does nothing }, {passive: true});
+    hold = setTimeout(() => { hold = null; heldAt = performance.now(); wkNoClick = heldAt; haptic("medium"); openDayHold(sd.dataset.date); }, 480); }, {passive: true});   // haptic(): a real tap in the iPhone app too, where vibrate() does nothing
   document.addEventListener("touchmove", e => { if (hold && (Math.abs(e.touches[0].clientX - hx) > 8 || Math.abs(e.touches[0].clientY - hy) > 8)) stop(); }, {passive: true});
   document.addEventListener("touchend", stop, {passive: true}); document.addEventListener("touchcancel", stop, {passive: true});
   // the lift after a hold lands on the sheet's backdrop: swallow that one click so the sheet stays open
