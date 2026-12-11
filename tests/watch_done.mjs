@@ -159,7 +159,7 @@ try {
     const want = await expectSets(p, key, lifter, hist);
     await p.click(".tdy .hub-hero .hbig"); await p.waitForSelector(".sheet.ldone", {timeout: 4000}).catch(() => {});
     await p.click('.sheet.ldone [data-act="liftchg"]'); await p.waitForSelector(".liftlog", {timeout: 4000}).catch(() => {});
-    t(!(await p.$(".back .sheet.ldone")) && !!(await p.$(".liftlog")), "Change closes the sheet and opens the lift log");
+    t(!(await p.$(".back:not(.out) .sheet.ldone")) && !!(await p.$(".liftlog")), "Change closes the sheet and opens the lift log");
     const vals = await p.evaluate(n => Array.from({length: n}, (_, i) => [(document.getElementById("lw-" + i) || {}).value || "", (document.getElementById("lr-" + i) || {}).value || ""]), want.length);
     const okPre = want.every((w, i) => { const [wv, rv] = vals[i]; if (w.bw) return wv === "" && rv === (w.reps == null ? "" : String(w.reps)); if (w.next == null) return wv === "" && rv === ""; return +wv === w.next && rv === String(w.reps); });
     t(okPre, "the log is prefilled with the planned weights and reps (" + JSON.stringify(vals) + ")");

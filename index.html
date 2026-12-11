@@ -5195,7 +5195,7 @@ function liftCommit(key, sets, planned){
 }
 function liftChange(key){
   const date = key.slice(0, 10), d = dayOf(date), s = d && d.sessions[+key.slice(11)]; if (!s) return;
-  if ($(".back")) closeMenu();
+  if ($(".back:not(.out)")) closeMenu();
   liftPre = {key, sets: liftPlanSets(s)}; liftOpen[key] = 1;
   const find = () => { const f = date === TODAY ? $(".liftlog") : document.querySelector("#d-" + date + " .liftlog"); if (f) f.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block: "center"}); };
   if (date === TODAY){ go("session"); setTimeout(find, 120); return; }
@@ -10573,7 +10573,7 @@ document.addEventListener("click", ev => {
   if (act === "lclose"){ delete liftOpen[a.dataset.key]; if (liftPre && liftPre.key === a.dataset.key) liftPre = null; render(); return; }
   if (act === "ldone"){ liftDoneOpen(a.dataset.key); return; }
   if (act === "liftplan"){ const key = a.dataset.key || "", d = dayOf(key.slice(0, 10)), s = d && d.sessions[+key.slice(11)]; if (!s || s.type !== "lift") return;
-    if ($(".back")) closeMenu(); a.disabled = true; try { localStorage.setItem("hy-liftask-" + key.slice(0, 10), TODAY); } catch(e){}   // answered: the watch card won't ask about this day again
+    if ($(".back:not(.out)")) closeMenu(); a.disabled = true; try { localStorage.setItem("hy-liftask-" + key.slice(0, 10), TODAY); } catch(e){}   // answered: the watch card won't ask about this day again
     liftCommit(key, liftPlanSets(s), true); return; }
   if (act === "liftchg"){ liftChange(a.dataset.key || ""); return; }
   if (act === "liftasknot"){ try { localStorage.setItem("hy-liftask-" + a.dataset.date, TODAY); } catch(e){} render(); return; }
