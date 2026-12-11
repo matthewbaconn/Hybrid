@@ -241,9 +241,9 @@ try {
     t(/Notifications are on/.test(await p.$eval(".toast", e => e.innerText).catch(() => "")), "a toast says notifications are on");
     t((pn.listeners || []).includes("pushNotificationActionPerformed"), "a notification tap is listened for");
     await p.evaluate(() => window.__pnFire("pushNotificationActionPerformed", {actionId: "tap", notification: {data: {url: "./#training"}}})); await p.waitForTimeout(700);
-    t(await p.evaluate(() => location.hash === "#training" && tab === "training"), "tapping a notification opens the screen in its url (#training)");
+    t(await p.evaluate(() => location.hash === "#training" && (document.querySelector("#tabbar [aria-current]") || {dataset: {}}).dataset.tab === "training"), "tapping a notification opens the screen in its url (#training)");
     // Settings: Training reminders, with the evening and Sunday switches (push is on now: the server said ios_push)
-    await p.evaluate(() => { go("set-notif"); }); await p.waitForTimeout(500);
+    await p.click("[data-act=menu]"); await p.waitForTimeout(400); await p.click('[data-act=go][data-scr="set-notif"]'); await p.waitForTimeout(600);   // the app keeps go() in its closure
     const set = await p.$eval(".nset", e => e.innerText).catch(() => "");
     t(/Training reminders/.test(set) && /Evening reminder if the workout isn't done/.test(set) && /Sunday recap of your week/.test(set) && /Meal log reminder/.test(set) && !/Daily workout reminder/.test(set),
       "Settings on iPhone: Training reminders with the evening and Sunday switches, the meal reminder stays (" + set.replace(/\s+/g, " ").slice(0, 120) + ")");
