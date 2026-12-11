@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["64M99NJFKH.com.milesetapp.app"],
+        "components": [
+          { "/": "/", "#": "reset=*", "comment": "Password reset deep link" },
+          { "/": "/c/*", "comment": "Creator referral links" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["64M99NJFKH.com.milesetapp.app"]
+  }
+}
