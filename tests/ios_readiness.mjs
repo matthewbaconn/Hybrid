@@ -160,14 +160,14 @@ const call = async (method, pathStr, body, headers = {}) => {
 
 await call("POST", "/api/signup", {
   email: "iosuser@mileset-test.com", password: "password123", name: "iOS Runner", agree: true, ios: true,
-  px: { eid: "11111111-1111-4111-8111-111111111111", url: "https://app.milesetapp.com/", fbp: "fb.1.1700000000000.1234567890" }
+  px: { eid: "11111111-1111-4111-8111-111111111111", url: "https://app.milesetapp.com/" }
 }, { Origin: "capacitor://localhost" });
 await new Promise(r => setTimeout(r, 20));
 ok(metaCalls.length === 0, "Meta CAPI never fires for iOS app signups (Origin capacitor:// / ios:true)");
 
 await call("POST", "/api/signup", {
   email: "webuser@mileset-test.com", password: "password123", name: "Web Runner", agree: true,
-  px: { eid: "22222222-2222-4222-8222-222222222222", url: "https://app.milesetapp.com/?src=ig", fbp: "fb.1.1700000000000.1234567890" }
+  px: { eid: "22222222-2222-4222-8222-222222222222", url: "https://app.milesetapp.com/?src=ig" }
 }, { Origin: "https://app.milesetapp.com", "User-Agent": "Mozilla/5.0" });
 await new Promise(r => setTimeout(r, 20));
 ok(metaCalls.length === 1, "Meta CAPI fires normally for web signups");
