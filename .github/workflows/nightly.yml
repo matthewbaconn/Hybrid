@@ -60,6 +60,8 @@ jobs:
           node-version: "22"
       - name: Every workout path on the live app (by hand, Apple Health, each Connect button, Garmin and Strava delivery)
         run: node tests/live_integrations.mjs
+      - name: No plan starts with an empty first week (every goal, start day and race distance, for today's date)
+        run: node tests/plan_never_empty.mjs
 
   # The result goes into the live event log as nightly_audit (codes only): a failed run opens a Vesper incident that sends
   # a worker to read this run's errors and fix them; a clean run closes it. Runs even when a job above failed.
