@@ -10,7 +10,9 @@ import { hqState } from "./hq_state.mjs";
 import { isD1Busy, whileExportRuns, retriesWhenBusy, foodWrite, answersBusy, WRITE_WAITS, BUSY_RETRY_AFTER } from "./d1_busy.mjs";
 import { pageHeaders, isEmbedPath, accountKey } from "./security.mjs";
 import { aiGuard } from "./ai_guard.mjs";
-import { weeklySummary } from "./weekly_push.mjs";   // the Monday "Week done" push, in the plan's own unit (Dec 7)
+import { weeklySummary } from "./weekly_push.mjs";
+import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
+import { parseNews, pickFeatures } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
@@ -2225,7 +2227,10 @@ const API_BASE = env => env.API_URL || "https://hybrid-api.hybridapp.workers.dev
 // audience "garmin" (Dec 6, 2026, Matthew: "let's send an email out to members with Garmin connected"): only members
 // with a Garmin link get it, and Matthew is left off (he's a Garmin member himself and already knows). Any other
 // value, or none, is every member as before.
-async function sendUpdate(env, owner, subject, message, test, audience, skipDomains){
+// weekly (Dec 11): the Friday email's date. Each member then gets the weekly design (api/weekly_mail.mjs): a line about
+// their own week, the feature boxes (features: api/weekly_features.mjs, hero first), from "Matthew at Mileset". Every other
+// member email is unchanged.
+async function sendUpdate(env, owner, subject, message, test, audience, skipDomains, weekly, features){
   const garmin = audience === "garmin", own0 = garmin && !test ? await ownerId(env) : null;
   const skipped = u => (skipDomains || []).includes(String(u.email || "").toLowerCase().split("@").pop());
   const list = test ? [owner] : (garmin
@@ -2246,6 +2251,14 @@ async function sendUpdate(env, owner, subject, message, test, audience, skipDoma
     for (const u of list.slice(i, i + 100)){
       const first = String(u.name || "").trim().split(/\s+/)[0] || "there";
       const body = message.replace(/\{name\}/g, first), unsub = API_BASE(env) + "/api/unsubscribe?u=" + u.id + "&s=" + (await mailSig(env, u.id));
+      if (weekly){
+        let card = null;
+        try { const U = await loadUser(env, u.id, weekly); if (U) card = weekCard(U, weekly, (await settingsOf(env, u.id)).units_pref); } catch(e){ card = null; }   // no box beats no email
+        const w = weeklyMail({body, card, features, unsub, addr: env.MAIL_ADDRESS || ""});
+        batch.push({from: WEEKLY_FROM, to: [u.email], reply_to: "milesetapp@gmail.com", subject: (test ? "[Test] " : "") + subject, html: w.html, text: w.text,
+          headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}});
+        continue;
+      }
       const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' +
         MAIL_HEAD +
         body.split(/\n{2,}/).map(par => '<p style="margin:0 0 14px">' + linkify(esc2(par)).replace(/\n/g, "<br>") + '</p>').join("") +
@@ -2323,27 +2336,25 @@ const etParts = t => {
 const etClock = t => new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"}).format(new Date(t)).replace(/\s/g, "").toLowerCase();
 const weeklyNow = env => { const t = env.WEEKLY_NOW ? Date.parse(env.WEEKLY_NOW) : NaN; return isNaN(t) ? Date.now() : t; };
 const wordCount = s => s.split(/\s+/).filter(Boolean).length;
-// What's new entries from the last 7 days: [icon, title, how to use it, screen, sex filter, release id]
-async function weeklyNews(env, today){
+// The live app's What's new list (index.html NEWS): every entry, newest first (api/weekly_features.mjs parseNews).
+async function newsEntries(env){
   const r = await fetch((env.NEWS_URL || PAGES + "/index.html") + "?t=" + Date.now(), {cf: {cacheTtl: 0}}).catch(() => null);
-  if (!r || !r.ok) return [];
-  const src = await r.text(), a = src.indexOf("const NEWS = ["), b = a < 0 ? -1 : src.indexOf("\n];", a);
-  if (b < 0) return [];
-  const from = new Date(Date.parse(today + "T12:00:00Z") - 7 * 864e5).toISOString().slice(0, 10), out = [];
-  for (const line of src.slice(a, b).split("\n").slice(1)){
-    let e; try { e = JSON.parse(line.trim().replace(/,$/, "")); } catch(x){ continue; }
-    if (!Array.isArray(e) || typeof e[1] !== "string" || typeof e[2] !== "string" || e[4] || typeof e[5] !== "string") continue;
-    const d = e[5].slice(0, 10);
-    if (d <= WEEKLY_ALREADY_SENT.through && WEEKLY_ALREADY_SENT.re.test(e[1] + " " + e[2])) continue;
-    if (d > from && d <= today) out.push({title: e[1].slice(0, 80), how: e[2].slice(0, 400)});
-  }
-  return out.slice(0, 6);
+  return r && r.ok ? parseNews(await r.text()) : [];
 }
+// already in an earlier email some other way (WEEKLY_ALREADY_SENT)
+const weeklySkip = f => f.date <= WEEKLY_ALREADY_SENT.through && WEEKLY_ALREADY_SENT.re.test(f.title + " " + f.how);
 // Friday email (Matthew, Dec 4, 2026: "combine the previous monday emails ... with what i just suggested, don't [make]
 // it too long"): what's new in the app first, then the Monday email's thanks, Founding 100 and Instagram in a few lines.
 // Reads in under a minute: WEEKLY_WORDS at most, and the Instagram link is the only link in the text.
 const WEEKLY_WORDS = 140;
-function weeklyTemplate(news, founding){
+// With feature boxes (cards), the boxes show the features, so the words don't list them and the subject names the biggest.
+function weeklyTemplate(news, founding, cards){
+  if (cards && cards.length){
+    const parts = ["Hey {name},", "Thanks for training with Mileset and for your support. Big things are coming soon."];
+    if (founding) parts.push("Founding members get Mileset free for life. Know someone who trains? Share it before the Founding 100 fills up.");
+    parts.push("Training tips on Instagram: " + IG_URL + "\nGot an idea? Just reply. I read every one.", "Matthew\nMileset");
+    return {subject: (cards[0].fresh ? "New in Mileset: " : "Try this in Mileset: ") + cards[0].title, message: parts.join("\n\n")};
+  }
   for (let n = Math.min(3, news.length); n >= 0; n--){
     const pick = news.slice(0, n), parts = ["Hey {name},"];
     if (pick.length) parts.push("New in Mileset this week:\n\n" + pick.map(x => x.title + ": " + x.how).join("\n\n"));
@@ -2355,44 +2366,51 @@ function weeklyTemplate(news, founding){
   }
 }
 // The AI's draft must follow every rule, or it isn't used.
-function weeklyCheck(d, news, founding){
+function weeklyCheck(d, news, founding, cards){
   if (!d || typeof d.subject !== "string" || typeof d.message !== "string") return "shape";
   const s = d.subject.trim(), m = d.message.trim().replace(/\r/g, "");
   if (s.length < 3 || s.length > 90 || /[\n*#]/.test(s)) return "subject";
   if (!m.startsWith("Hey {name},") || !m.endsWith("\nMatthew\nMileset")) return "frame";
-  if (wordCount(m) > WEEKLY_WORDS || wordCount(m) < 40) return "length";
+  if (wordCount(m) > WEEKLY_WORDS || wordCount(m) < (cards && cards.length ? 25 : 40)) return "length";
   if (news.length && !/^New in Mileset this week:/m.test(m)) return "new";
+  if (cards && cards.length && /New in Mileset this week/i.test(m)) return "boxes";   // the boxes show the features
   if (!m.includes(IG_URL)) return "instagram";
   const bare = (s + "\n" + m).split(IG_URL).join(" ");
   if (/\bMatt\b|hybrd|\*\*|^\s*#|```|\{(?!name\})|https?:\/\//im.test(bare)) return "words";
   if ((m.match(/\{name\}/g) || []).length !== 1) return "name";
   if (founding ? !/Founding 100/.test(m) : /founding|free/i.test(bare)) return "founding";
-  const known = news.map(x => x.title + " " + x.how).join(" ") + (founding ? " 100" : "");
+  const known = news.map(x => x.title + " " + x.how).concat((cards || []).map(c => c.title + " " + c.line)).join(" ") + (founding ? " 100" : "");
   for (const n of bare.match(/\d+/g) || []) if (!new RegExp("(^|\\D)" + n + "(\\D|$)").test(known)) return "number";
   return null;
 }
-async function weeklyWrite(env, news, last, founding){
+async function weeklyWrite(env, news, last, founding, cards){
   if (!env.ANTHROPIC_API_KEY || env.WEEKLY_AI === "0") return null;
   const system = "You write Mileset's weekly email to its members, from Matthew, the founder. Mileset is a training app for runners, triathletes, HYROX and hybrid athletes. " +
     "Voice: an experienced endurance coach, warm, practical, direct. Short sentences. No hype words, no fake urgency, no health or medical claims. Plain text only, no markdown, no bullet symbols, no emojis. " +
     "Rules: start exactly with \"Hey {name},\" (keep {name} as written, once). " +
-    "If the list of new features isn't empty, put them first, right after the greeting: a line that says exactly \"New in Mileset this week:\", then 1 to 3 of them, one short paragraph each saying what it does and where to find it, in plain words, using ONLY what the list says (no other features, numbers or claims). If the list is empty, mention no features. " +
+    (cards && cards.length ? "The email shows this week's features in boxes right under your greeting, so never describe or list any feature in your text and never write \"New in Mileset this week\". Make the subject about the first box (" + JSON.stringify(cards[0].title) + "), in plain words, using only what its box says. "
+      : "If the list of new features isn't empty, put them first, right after the greeting: a line that says exactly \"New in Mileset this week:\", then 1 to 3 of them, one short paragraph each saying what it does and where to find it, in plain words, using ONLY what the list says (no other features, numbers or claims). If the list is empty, mention no features. ") +
     "Then, in one or two short sentences, thank members for being part of Mileset and for the support, and say big things are coming soon, with no specific promises or dates. " +
     (founding ? "Mention briefly that founding members get Mileset free for life (the Founding 100) and ask them to share Mileset with a friend before spots run out; never say how many spots are left. "
               : "Do not mention the Founding 100, founding members or anything being free. ") +
     "Include this Instagram link exactly once, as is: " + IG_URL + " . Ask them to reply with any recommendations or ideas. Never write any other link. Never write HYBRD or Matt. " +
-    "End with exactly \"Matthew\" then a line \"Mileset\". 60 to " + WEEKLY_WORDS + " words in all, so it reads in under a minute. Use a different subject and angle from last week's email. " +
+    "End with exactly \"Matthew\" then a line \"Mileset\". " + (cards && cards.length ? "30 to 80" : "60 to " + WEEKLY_WORDS) + " words in all, so it reads in under a minute. Use a different subject and angle from last week's email. " +
     "Reply with only a JSON object: {\"subject\": \"...\", \"message\": \"...\"} using \\n for line breaks and a blank line between paragraphs.";
-  const user = JSON.stringify({new_features: news, last_week: last || null});
+  const user = JSON.stringify(cards && cards.length ? {feature_boxes: cards.map(c => ({title: c.title, says: c.line})), last_week: last || null} : {new_features: news, last_week: last || null});
+  // Dec 11: the model thinks before it writes, and thinking counts toward max_tokens. With 1200 both tries that morning ran
+  // out mid-email (each was billed the full 1200), the cut-off JSON didn't parse ("bad shape") and the template went out.
+  // So, like the coach chat: low effort, plenty of room, one retry without the effort setting if a model refuses it, and
+  // a failure says why the reply stopped. tests/weekly_auto.mjs
+  const send = extra => AI.paidFetch(env, {feature: "weekly", user: "system"}, {model: env.WEEKLY_MODEL || "claude-haiku-5-5", max_tokens: 3000, system, messages: [{role: "user", content: user}], ...extra}, 30000);
   for (let i = 0; i < 2; i++){
-    let r; try { r = await AI.paidFetch(env, {feature: "weekly", user: "system"}, {model: env.WEEKLY_MODEL || "claude-haiku-5-5", max_tokens: 1200, system, messages: [{role: "user", content: user}]}, 30000); }
+    let r; try { r = await send({output_config: {effort: "low"}}); if (r && r.status === 400) r = await send({}); }
     catch(e){ if (e instanceof HttpError){ await logEvent(env, "weekly_auto", false, "stopped"); return null; } throw e; }   // guard said no: the fixed template is used
     if (!r || !r.ok){ await logEvent(env, "weekly_auto", false, r ? "HTTP " + r.status : "net"); continue; }
-    const raw = ((await r.json().catch(() => ({}))).content || []).filter(c => c.type === "text").map(c => c.text).join("");
+    const out = await r.json().catch(() => ({})), raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
     let d = null; try { d = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch(e){}
-    const why = weeklyCheck(d, news, founding);
+    const why = weeklyCheck(d, news, founding, cards);
     if (!why) return {subject: d.subject.trim(), message: d.message.trim().replace(/\r/g, "")};
-    await logEvent(env, "weekly_auto", false, "bad " + why);
+    await logEvent(env, "weekly_auto", false, "bad " + why + (out.stop_reason && out.stop_reason !== "end_turn" ? " " + out.stop_reason : ""));
   }
   return null;
 }
@@ -2405,18 +2423,22 @@ async function weeklyAuto(env){
     const have = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM weekly_drafts WHERE id = ?1) + (SELECT COUNT(*) FROM mail_sent WHERE id = ?1) AS n").bind(id).first();
     if (!have.n){
       const founding = t < Date.parse("2027-01-01T05:00:00Z");
-      const news = await weeklyNews(env, et.date);
+      // Dec 11: the boxes lead with the biggest live feature, not the newest (api/weekly_features.mjs); one is always food.
+      // Older features the email showed in the last 4 weeks aren't shown again.
+      const recent = (await env.DB.prepare("SELECT cards FROM weekly_drafts WHERE cards IS NOT NULL ORDER BY created DESC LIMIT 4").all()).results;
+      const shown = recent.flatMap(r => { try { return JSON.parse(r.cards).map(c => c.title); } catch(e){ return []; } });
+      const cards = pickFeatures(await newsEntries(env), et.date, {shown, skip: weeklySkip});
       const lastRow = await env.DB.prepare("SELECT subject, message FROM weekly_drafts ORDER BY created DESC LIMIT 1").first();
-      const ai = await weeklyWrite(env, news, lastRow, founding), d = ai || weeklyTemplate(news, founding);
+      const ai = await weeklyWrite(env, [], lastRow, founding, cards), d = ai || weeklyTemplate([], founding, cards);
       const token = rand(16), after = new Date(t + WEEKLY_HOLD).toISOString();
-      const ins = await env.DB.prepare("INSERT OR IGNORE INTO weekly_drafts (id, subject, message, source, created, send_after, status, token) VALUES (?, ?, ?, ?, ?, ?, 'ready', ?)")
-        .bind(id, d.subject, d.message, ai ? "ai" : "template", iso, after, token).run();
+      const ins = await env.DB.prepare("INSERT OR IGNORE INTO weekly_drafts (id, subject, message, source, created, send_after, status, token, cards) VALUES (?, ?, ?, ?, ?, ?, 'ready', ?, ?)")
+        .bind(id, d.subject, d.message, ai ? "ai" : "template", iso, after, token, cards.length ? JSON.stringify(cards) : null).run();
       if (ins.meta.changes){
         await logEvent(env, "weekly_auto", true, ai ? "draft ai" : "draft template");
         const own = await ownerId(env), link = API_BASE(env) + "/api/weekly/" + token, when = etClock(t + WEEKLY_HOLD) + " ET";
         const owner = own ? await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first() : null;
         if (owner){
-          await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true);
+          await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true, null, null, et.date, cards);
           // Dec 11: the notification opens the email's preview page (read it or cancel it there). Without a link of its own it
           // only opened Today, which shows nothing about the email. tests/notif_links.mjs
           await pushTo(env, own, {title: "Weekly email goes out at " + when, body: "\"" + d.subject + "\". Tap to read it or cancel.", tag: "weekly-" + et.date, url: link});
@@ -2430,7 +2452,8 @@ async function weeklyAuto(env){
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO mail_sent (id, sent_at) VALUES (?, ?)").bind(d.id, now()).run();
     if (!claim.meta.changes){ await env.DB.prepare("UPDATE weekly_drafts SET status = 'skipped' WHERE id = ?").bind(d.id).run(); continue; }
     await env.DB.prepare("UPDATE weekly_drafts SET status = 'sent' WHERE id = ?").bind(d.id).run();
-    const res = await sendUpdate(env, null, d.subject, d.message, false);
+    let cards = null; try { cards = d.cards ? JSON.parse(d.cards) : null; } catch(e){ cards = null; }   // no boxes beats no email
+    const res = await sendUpdate(env, null, d.subject, d.message, false, null, null, etParts(t).date, cards);
     await env.DB.prepare("UPDATE mail_sent SET sent = ? WHERE id = ?").bind(res.sent, d.id).run();
     const own = await ownerId(env);
     if (own) await pushTo(env, own, {title: "Weekly email sent", body: "\"" + d.subject + "\" went to " + res.sent + " member" + (res.sent === 1 ? "" : "s") + (res.failed ? " (" + res.failed + " failed)" : "") + ".", tag: "weekly-sent-" + d.id.slice(0, 10)});
@@ -2453,6 +2476,7 @@ async function weeklyPage(req, env, token){
     '<div style="background:#BE383E;display:inline-block;font-weight:800;padding:8px 14px;border-radius:6px">Mileset</div><h1 style="font-size:20px;margin:18px 0 6px">Weekly member email</h1>' +
     '<p style="color:#9aa;margin:0 0 16px">' + e(state) + '</p>' +
     (d ? '<div style="background:#16181f;border-radius:8px;padding:16px"><p style="margin:0 0 12px;font-weight:700">' + e(d.subject) + '</p>' + d.message.split(/\n{2,}/).map(p => '<p style="margin:0 0 12px">' + e(p).replace(/\n/g, "<br>") + '</p>').join("") + '</div>' +
+      (() => { let c = []; try { c = JSON.parse(d.cards || "[]"); } catch(x){} return c.length ? '<p style="color:#9aa;margin:14px 0 6px">Feature boxes, biggest first:</p>' + c.map((x, i) => '<p style="margin:0 0 6px">' + (i ? "" : "<b>Big box:</b> ") + e(x.title) + (x.fresh ? "" : " (worth a try)") + '</p>').join("") : ""; })() +
       '<p style="color:#9aa;font-size:13px">Written by ' + (d.source === "ai" ? "the AI from this week's What's new list" : "the fixed template") + '. {name} becomes each member\'s first name.</p>' +
       (d.status === "ready" ? '<form method="post"><button style="background:#BE383E;color:#fff;border:0;border-radius:6px;padding:14px 20px;font-size:16px;font-weight:600;width:100%">Cancel this email</button></form>' : "") : "") +
     '</div>', {status: d ? 200 : 404, headers: H});

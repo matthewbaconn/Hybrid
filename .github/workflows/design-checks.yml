@@ -27,6 +27,9 @@ jobs:
           npx playwright install --with-deps chromium >/dev/null
           node tests/light_mode.mjs
           node tests/weather_pace.mjs
+          node tests/sheet_close_smooth.mjs
           node tests/touch_no_scrollbar.mjs
+          node tests/change_workout_sheet.mjs
+          node tests/sheets_rounded.mjs
       - name: iPhone app feels native (no zoom or text selection, status bar follows Light, links open in-app, no coming-soon items)
-        run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs
+        run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs

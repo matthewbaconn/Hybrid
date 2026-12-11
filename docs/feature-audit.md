@@ -160,7 +160,7 @@ first workout (below).
 - "Your first workout is waiting": one push, or an email if notifications are off, 12+ hours after the plan if nothing is done.
 - Welcome email with the Founding Member number.
 - Day-7 email to members with no plan and no activity.
-- Weekly member email of what's new (Mondays), one-off member updates, unsubscribe in every email.
+- Weekly member email of what's new (Fridays), sent from "Matthew at Mileset": the member's name and one line on their week at the top, then feature boxes picked by impact (one big box with a drawn preview of that screen, two small ones; only live features, food tracking always in; an older strong feature comes back when a week has nothing big; api/weekly_features.mjs, api/weekly_mail.mjs, icons in brand/email/), and one red Open Mileset button, one-off member updates, unsubscribe in every email.
 - Live calendar link (Dec 6): Settings > Notifications > Your calendar > Sync to calendar makes one private link per member (`/api/cal/<token>.ics` on the API, table `cal_tokens`, migration 0049). Buttons: Apple Calendar (webcal://), Google Calendar (calendar.google.com ?cid=), Copy link (Outlook and others). The calendar holds the member's planned workouts from 7 days ago to 8 weeks ahead at their usual run time, built by `HP.calIcs` in plan.js, and calendar apps refresh it every few hours (member-facing words never say "subscribe": Matthew, Dec 6, it sounds paid), so plan changes show up on their own. Reset link (old link stops working) and Turn off. The one-time 14-day download (Dec 1, `mileset-workouts.ics`, 30-minute alerts) stays as "Download once", and is the only option for guests and the sample runner. `tests/cal_feed.mjs`, `tests/calendar_add.mjs`.
 
 ## 10. Sharing, invites and crews
