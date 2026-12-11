@@ -18,6 +18,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {scrub} from "../api/growth_tools.mjs";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8821, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
@@ -25,7 +26,7 @@ const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sha = s => createHash("sha256").update(s).digest("hex");
 const dir = mkdtempSync(join(tmpdir(), "sec-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 freshDb(dir);
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_VERIFY:verify-token-for-tests"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };

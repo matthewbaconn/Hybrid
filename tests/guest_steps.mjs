@@ -12,6 +12,7 @@ import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
 import {spawn, execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
+import {d1exec} from "./d1_local.mjs";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json"};
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
@@ -130,7 +131,7 @@ try {
   // optional: the live local API (API=1, run from api/)
   if (process.env.API === "1"){
     const PORT = 8795, BASE = "http://127.0.0.1:" + PORT, dir = fs.mkdtempSync(path.join(tmpdir(), "gs-"));
-    const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+    const sql = q => JSON.parse(d1exec(dir, q))[0].results;
     execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
     const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {stdio: "ignore", detached: true});
     try {

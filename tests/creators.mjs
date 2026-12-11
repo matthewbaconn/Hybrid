@@ -18,6 +18,7 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createRequire} from "node:module";
+import {d1exec} from "./d1_local.mjs";
 const {chromium} = createRequire(import.meta.url)("playwright");   // CommonJS lookup also finds a globally installed Playwright
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -28,7 +29,7 @@ const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const dir = mkdtempSync(join(tmpdir(), "creators-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--inspector-port", "9295", "--var", "OWNER_EMAIL:" + OWNER, "--var", "HQ_GITHUB:off"], {stdio: ["ignore", process.env.DEV_LOG ? fs.openSync(process.env.DEV_LOG, "w") : "ignore", process.env.DEV_LOG ? fs.openSync(process.env.DEV_LOG, "a") : "ignore"], detached: true});

@@ -19,6 +19,7 @@ import {mkdtempSync, rmSync, existsSync, readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createRequire} from "node:module";
+import {d1exec} from "./d1_local.mjs";
 
 if (!existsSync(".dev.vars") || !/^ANTHROPIC_API_KEY=.{20,}/m.test(readFileSync(".dev.vars", "utf8")) || /^ANTHROPIC_URL=/m.test(readFileSync(".dev.vars", "utf8"))){
   console.log("::error::needs api/.dev.vars with a real ANTHROPIC_API_KEY and no ANTHROPIC_URL (run it from the 'Coach bar, real AI stress test' workflow)"); process.exit(1); }
@@ -27,7 +28,7 @@ globalThis.self = globalThis; createRequire(import.meta.url)("../plan.js"); cons
 const PORT = 8796, API = "http://127.0.0.1:" + PORT, OWNER = "owner-real@mileset-test.dev";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const dir = mkdtempSync(join(tmpdir(), "askreal-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 // ASK_REAL_URL=http://127.0.0.1:port/v1/messages points it at a stand-in instead (to try the script itself for free)
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OWNER_EMAIL:" + OWNER,

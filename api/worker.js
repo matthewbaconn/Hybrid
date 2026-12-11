@@ -2427,7 +2427,9 @@ async function weeklyAuto(env){
         const owner = own ? await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(own).first() : null;
         if (owner){
           await sendUpdate(env, owner, d.subject, "This is this week's member email. It goes to every member at " + when + ".\nRead it, or cancel it, here: " + link + "\n\n" + d.message, true, null, null, et.date);
-          await pushTo(env, own, {title: "Weekly email goes out at " + when, body: "\"" + d.subject + "\". Check your email to read it or cancel.", tag: "weekly-" + et.date});
+          // Dec 11: the notification opens the email's preview page (read it or cancel it there). Without a link of its own it
+          // only opened Today, which shows nothing about the email. tests/notif_links.mjs
+          await pushTo(env, own, {title: "Weekly email goes out at " + when, body: "\"" + d.subject + "\". Tap to read it or cancel.", tag: "weekly-" + et.date, url: link});
         }
       }
     }

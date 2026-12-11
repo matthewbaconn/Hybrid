@@ -15,6 +15,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import http from "node:http";
 import crypto from "node:crypto";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8797, KEYS = 8798, API = "http://127.0.0.1:" + PORT, CID = "test-client.apps.googleusercontent.com";
 let failed = 0;
@@ -33,7 +34,7 @@ function idToken(claims, {key = good.privateKey, kid = "k1", alg = "RS256"} = {}
 }
 
 const dir = mkdtempSync(join(tmpdir(), "gs-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const devs = [];
 const startDev = (port, vars) => { const d = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, ...vars.flatMap(v => ["--var", v])], {stdio: "ignore", detached: true}); devs.push(d); return d; };
