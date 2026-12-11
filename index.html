@@ -1609,6 +1609,8 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tdy .rnote summary .ic{width:16px;height:16px;color:var(--d-t2);flex:none}
 .tdy .rnote p{margin:0;padding:0 16px 14px;font-size:14px;line-height:20px;color:var(--d-t2)}
 .tdy .rfeel .dgrow{font-weight:500}
+/* Dec 11: the coach line on the readiness card stays one line until tapped open (a long headline wrapped to 3 lines and made the card 308px+ in the nightly check); opening it shows the whole line */
+.tdy .rnote:not([open]) summary .dgrow{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* fuel */
 .tdy .dbig{font-size:34px;line-height:38px;font-weight:700;letter-spacing:-1px}
 .tdy .dbig small{font-size:15px;font-weight:500;color:var(--d-t2);letter-spacing:-.2px;margin-left:4px}
@@ -2508,6 +2510,9 @@ body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{op
 @media (prefers-reduced-motion:reduce){body.asking .tabbar,body.asking .askbar{transform:none}}
 /* ===== Build 5 screen alignment & native polish ===== */
 .wrap{padding-left:16px;padding-right:16px}
+/* Dec 11: Today already keeps its own 16px edges (header padding, section margins), so the page edge above doubled them to 32px:
+   the cards got 32px narrower, the pace stat wrapped to a second row and the readiness card grew past 300px (nightly check, rolled back as #536). */
+#app.wrap:has(> .view > .tdy){padding-left:0;padding-right:0}
 .view > :not(.card):not(.hub-hero):not(.days):not(.pc.wide):not(.tl.wide):not(.scards):not(svg){padding-inline:0}
 #authform > .btn.block,#authform .gsi,#authform .auth-sec,#authform .auth-top{margin-inline:0}
 .card,.scards,.slist,.rs-item,.day,.icard{border-radius:16px;max-width:100%;overflow-x:clip}
