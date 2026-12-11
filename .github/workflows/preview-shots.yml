@@ -13,7 +13,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/watch-autocomplete:watchdone:watch_done claude/week-colors-recovery-pause:weekrow:calendar_ui"
+  PREVIEW_BRANCHES: "claude/watch-autocomplete:watchdone:watch_done"
 
 jobs:
   shots:
