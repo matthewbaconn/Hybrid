@@ -89,11 +89,18 @@ async function open(j, {width = 390, init = {}, ios = false, theme = null} = {})
 }
 const noSideScroll = p => p.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth + 1);
 const shot = async (p, f, sel) => { if (!SHOTS) return; if (sel) await p.$eval(sel, e => e.scrollIntoView({block: "center"})).catch(() => {}); await p.waitForTimeout(250); await p.screenshot({path: SHOTS + "/" + f}); };
-// the plan's sets as Did it as planned should save them, worked out in the page from the same helpers the lift log uses
-const expectSets = (p, key) => p.evaluate(k => { const s = dayOf(k.slice(0, 10)).sessions[+k.slice(11)];
-  return s.steps.map(st => { const ex = exName(st[0]), tg = exTarget(st[0]), h = liftHint(ex, tg), reps = tg.reps != null ? tg.reps : h.nextReps;
-    return {ex, bw: isBodyweight(ex), next: h.next, reps, sets: tg.sets}; }); }, key);
-const exercises = (p, key) => p.evaluate(k => dayOf(k.slice(0, 10)).sessions[+k.slice(11)].steps.map(st => ({ex: exName(st[0]), bw: isBodyweight(exName(st[0]))})), key);
+// the plan's sets as Did it as planned should save them. The app's helpers live inside its closure, so this rebuilds the plan with
+// the shared plan.js (window.HP, the same buildPlan the app calls) and copies the four small lift helpers (lb units, the test's history)
+const expectSets = (p, key, prof, hist = []) => p.evaluate(([k, prof, hist, today]) => {
+  const exName = st => String(st).replace(/\s+\d+\s*[×x].*$/, "").replace(/\s+\d+\s*(rounds?|min).*$/i, "").trim();
+  const exTarget = st => { const sc = (String(st).match(/(\d+\s*[×x]\s*[^,]+)$/) || [])[1] || "", m = sc.match(/(\d+)\s*[×x]\s*(\d+)?/); return {sets: m ? +m[1] : null, reps: m && m[2] ? +m[2] : null}; };
+  const isBodyweight = ex => /plank|push-?up|pull-?up|chin|dip|lunge|step-?up|bridge|dead bug|bird dog|carry|hang|jump|bound|hollow|inverted/i.test(ex) && !/db|dumbbell|barbell|weighted|goblet/i.test(ex);
+  const s = HP.dayOf(HP.buildPlan(prof, today), k.slice(0, 10)).sessions[+k.slice(11)];
+  return s.steps.map(st => { const ex = exName(st[0]), tg = exTarget(st[0]);
+    const last = hist.filter(x => x.ex.toLowerCase() === ex.toLowerCase() && x.date < today).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const next = last && last.weight ? (last.hit ? last.weight + (/squat|deadlift|rdl|hip thrust|leg press|trap/i.test(ex) ? 10 : 5) : last.weight) : null;
+    return {ex, bw: isBodyweight(ex), next, reps: tg.reps, sets: tg.sets}; }); }, [key, prof, hist, today]);
+const exercises = async (p, key, prof) => (await expectSets(p, key, prof)).map(x => ({ex: x.ex, bw: x.bw}));
 try {
   // 1. big Done on a run day
   for (const width of [320, 390]){
@@ -116,7 +123,7 @@ try {
   { const {p, ctx} = await open(me(lifter), {init: {"hy-nask": String(Date.now())}});
     key = await p.$eval('.tdy .hub-hero .hbig[data-act="ldone"]', e => e.dataset.key).catch(() => null);
     t(!!key, "lift day: the big Done opens the lift question (data-act ldone)");
-    if (key){ const xs = await exercises(p, key), weighted = xs.filter(x => !x.bw);
+    if (key){ const xs = await exercises(p, key, lifter), weighted = xs.filter(x => !x.bw);
       hist = weighted.slice(0, Math.max(1, weighted.length - 1)).map((x, i) => ({date: add(today, -7), ex: x.ex, weight: 100 + i * 10, reps: 5, sets: 3, hit: 1}));
       t(weighted.length >= 1, "the lift session has weighted exercises (" + xs.map(x => x.ex).join(", ") + ")"); }
     await ctx.close(); }
@@ -128,7 +135,7 @@ try {
     t(await p.$eval(".sheet.ldone", e => e.getAttribute("role") === "dialog" && e.getAttribute("aria-modal") === "true").catch(() => false), "the sheet is a dialog");
     t(!calls.some(c => c.u === "/api/lifts" || c.u === "/api/done"), "opening it saves nothing");
     await shot(p, "lift-done-sheet.png");
-    const want = await expectSets(p, key);
+    const want = await expectSets(p, key, lifter, hist);
     await p.click('.sheet.ldone [data-act="liftplan"]'); await p.waitForTimeout(700);
     const li = calls.filter(c => c.u === "/api/lifts"), dn = calls.filter(c => c.u === "/api/done"), sets = li[0] ? li[0].body.sets : [];
     t(li.length === 1 && li[0].m === "PUT" && li[0].body.date === today, "Did it as planned sends PUT /api/lifts for today");
@@ -146,7 +153,7 @@ try {
   // 3. Change: the lift log, already filled in with the planned values
   if (key){
     const {p, ctx, calls} = await open(me(lifter, {lifts: hist}), {init: {"hy-nask": String(Date.now())}});
-    const want = await expectSets(p, key);
+    const want = await expectSets(p, key, lifter, hist);
     await p.click(".tdy .hub-hero .hbig"); await p.waitForSelector(".sheet.ldone", {timeout: 4000}).catch(() => {});
     await p.click('.sheet.ldone [data-act="liftchg"]'); await p.waitForSelector(".liftlog", {timeout: 4000}).catch(() => {});
     t(!(await p.$(".back .sheet.ldone")) && !!(await p.$(".liftlog")), "Change closes the sheet and opens the lift log");
