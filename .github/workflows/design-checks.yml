@@ -28,3 +28,5 @@ jobs:
           node tests/light_mode.mjs
           node tests/weather_pace.mjs
           node tests/touch_no_scrollbar.mjs
+      - name: iPhone app feels native (no zoom or text selection, status bar follows Light, links open in-app, no coming-soon items)
+        run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs
