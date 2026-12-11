@@ -1219,23 +1219,40 @@ html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;bord
 .tfa-codes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
 .tfa-codes code{padding:10px 8px;border-radius:10px;background:var(--sunk);border:1px solid var(--line);font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;user-select:all;-webkit-user-select:all}
 .off-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
-.sheet.paywall{background:#0C0D11;color:var(--ink)}
-html[data-theme="light"] .sheet.paywall{background:#fff}
-.pw-hero{display:grid;gap:6px;margin-bottom:14px}
-.pw-hero h2{margin:0;font:700 22px/1.2 var(--disp)}
-.pw-plans{display:grid;gap:10px;margin:14px 0}
-.pw-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.pw-plan[aria-checked="true"]{border-color:#BE383E;background:rgba(190,56,62,.10)}
-.pw-plan b{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font:600 15px/1.25 var(--sans)}
-.pw-plan > div > span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
-.pw-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#BE383E;color:#fff;font-size:11px;font-weight:600;line-height:1.3}
+/* Purchase sheet (Dec 11, Matthew: "the letters seem small and it doesn't feel like it matches the app"): same look as Today and Settings,
+   SF type, big bold title, inset-grouped cards, the app's red. Apple's subscription terms stay in full and readable. */
+.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding-left:16px;padding-right:16px;-webkit-font-smoothing:antialiased}
+.pw-hero{display:grid;gap:8px;margin:6px 4px 22px}
+.pw-hero .pw-brand{display:inline-flex;align-items:center;gap:6px;font:600 13px/18px var(--pw-font);letter-spacing:.6px;text-transform:uppercase;color:var(--d-tint)}
+.pw-hero .pw-brand i{width:8px;height:8px;border-radius:50%;background:var(--d-red)}
+.pw-hero h2{margin:0;font:700 30px/36px var(--pw-font);letter-spacing:-.5px;color:var(--ink)}
+.pw-hero p{margin:0;font:400 16px/22px var(--pw-font);color:var(--d-t2)}
+.pw-perks{list-style:none;margin:0;padding:0 16px;background:var(--d-surf);border-radius:14px}
+.pw-perks li{display:flex;align-items:center;gap:12px;padding:13px 0;font:500 16px/21px var(--pw-font);color:var(--ink)}
+.pw-perks li + li{border-top:.5px solid var(--d-sep)}
+.pw-perks svg{width:22px;height:22px;padding:4px;border-radius:50%;background:rgba(190,56,62,.18);color:var(--d-tint);flex:none;box-sizing:border-box}
+.pw-free{margin:8px 16px 0;font:400 13px/18px var(--pw-font);color:var(--d-t2)}
+.pw-plans{display:grid;gap:10px;margin:24px 0 18px}
+.pw-plan{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:14px;border:2px solid transparent;background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .15s ease,background-color .15s ease}
+.pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--d-surf2)}
+.pw-plan .pw-rad{width:22px;height:22px;border-radius:50%;border:2px solid #48484A;flex:none;display:grid;place-items:center;box-sizing:border-box}
+.pw-plan[aria-checked="true"] .pw-rad{border-color:var(--ink);background:var(--ink)}
+.pw-plan[aria-checked="true"] .pw-rad::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--bg)}
+.pw-plan > div:not(.pw-price){flex:1;min-width:0}
+.pw-plan b{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:600 17px/22px var(--pw-font)}
+.pw-plan > div > span{display:block;font:400 14px/19px var(--pw-font);color:var(--d-t2);margin-top:3px}
+.pw-tag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--d-red);color:#fff;font:600 12px/15px var(--pw-font)}
 .pw-price{text-align:right;flex:none}
-.pw-price strong{display:block;font:700 16px/1.2 var(--disp)}
-.pw-price small{display:block;font-size:12px;color:var(--muted)}
-.pw-perks{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;font-size:13.5px}
-.pw-perks li{display:flex;align-items:center;gap:8px}
-.pw-perks svg{width:16px;height:16px;color:#BE383E;flex:none}
-.pw-foot{font-size:11.5px;line-height:1.45;color:var(--muted);text-align:center;margin:12px 0 0}
+.pw-price strong{display:block;font:700 19px/24px var(--pw-font);letter-spacing:-.2px}
+.pw-price small{display:block;font:400 13px/18px var(--pw-font);color:var(--d-t2)}
+.sheet.paywall .btn.primary.block{min-height:54px;border-radius:14px;background:var(--d-red);font:600 17px/22px var(--pw-font)}
+.pw-links{display:flex;justify-content:center;gap:28px;margin-top:14px}
+.pw-links .linkbtn{min-height:44px;font:600 16px/21px var(--pw-font)}
+.pw-links .linkbtn.pw-no{color:var(--d-t2)!important;font-weight:500}
+.pw-foot{font:400 12.5px/18px var(--pw-font);color:var(--d-t2);text-align:center;margin:14px 8px 0}
+.pw-foot .linkbtn.inl{color:var(--ink);font-weight:500;text-decoration-color:rgba(255,255,255,.35)}
+html[data-theme="light"] .pw-plan .pw-rad{border-color:#C7C7CC}
+html[data-theme="light"] .pw-foot .linkbtn.inl{text-decoration-color:rgba(0,0,0,.3)}
 .hk-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
 html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 #authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -7551,11 +7568,11 @@ function renderPaywall(feature){
   if (gift){
     const gd = fmtD(gift.slice(0, 10));
     sh.innerHTML =
-      '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2 id="pw-h">Your free month runs until ' + esc(gd) + '</h2>' +
-      '<p class="sub">Everything in Mileset is unlocked until then, food photos, coaching and meal prep included. You can choose a plan here from ' + esc(gd) + ', so nothing is charged during your free month.</p></div>' +
-      '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
+      '<div class="pw-hero"><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">Your free month runs until ' + esc(gd) + '</h2>' +
+      '<p>Everything in Mileset is unlocked until then, food photos, coaching and meal prep included. You can choose a plan here from ' + esc(gd) + ', so nothing is charged during your free month.</p></div>' +
+      '<button class="btn primary block" type="button" data-act="close">Got it</button>' +
+      '<div class="pw-links">' +
         '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
-        '<button class="btn primary" type="button" data-act="close">Got it</button>' +
       '</div>';
     return;
   }
@@ -7571,26 +7588,26 @@ function renderPaywall(feature){
   const trialOf = id => { const o = skProducts.find(x => x.id === id); return !o || o.introEligible !== false; }, trial = trialOf(skSel);
   const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
   sh.innerHTML =
-    '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2 id="pw-h">Train smarter every day</h2><p class="sub">' + esc(reason) + '</p></div>' +
+    '<div class="pw-hero"><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">Train smarter every day</h2><p>' + esc(reason) + '</p></div>' +
     '<ul class="pw-perks">' +
       '<li>' + chk + '<span>Up to 30 AI meal photo estimates a day &amp; weekly meal prep</span></li>' +
       '<li>' + chk + '<span>Food targets that scale with long runs, lift days &amp; rest</span></li>' +
       '<li>' + chk + '<span>Auto-adjusting plan, watch workout push &amp; unlimited coach</span></li>' +
       '<li>' + chk + '<span>Connect all your watches &amp; apps, plus full history</span></li>' +
-      '<li>' + chk + '<span>Free always includes your plan, workout logs, 1 device, 1 photo/day &amp; 3 coach Qs/wk</span></li>' +
     '</ul>' +
+    '<p class="pw-free">Free always includes your plan, workout logs, 1 device, 1 photo a day &amp; 3 coach questions a week.</p>' +
     '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
       '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_yearly") + '" data-act="skpick" data-id="mileset_yearly">' +
-        '<div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">7-day free trial</span>' : '') + '</b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
+        '<span class="pw-rad" aria-hidden="true"></span><div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">7-day free trial</span>' : '') + '</b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
         '<div class="pw-price"><strong>' + esc(yr) + '</strong><small>per year</small></div></button>' +
       '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_monthly") + '" data-act="skpick" data-id="mileset_monthly">' +
-        '<div><b>Monthly' + (trialOf("mileset_monthly") ? ' · 7-day free trial' : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
+        '<span class="pw-rad" aria-hidden="true"></span><div><b>Monthly' + (trialOf("mileset_monthly") ? ' · 7-day free trial' : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
         '<div class="pw-price"><strong>' + esc(mo) + '</strong><small>per month</small></div></button>' +
     '</div>' +
     '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : '') + '>' + (skBusy ? 'Processing…' : trial ? 'Start 7-day free trial' : 'Subscribe') + '</button>' +
-    '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
+    '<div class="pw-links">' +
       '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
-      '<button class="linkbtn" type="button" data-act="close" style="color:var(--muted)">Not now</button>' +
+      '<button class="linkbtn pw-no" type="button" data-act="close">Not now</button>' +
     '</div>' +
     '<p class="pw-foot">' + (trial ? '7-day free trial, then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
@@ -8680,7 +8697,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "239";
+const APP_VERSION = "240";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
