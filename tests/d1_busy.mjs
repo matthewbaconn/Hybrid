@@ -28,6 +28,8 @@ ok(!retriesWhenBusy("GET", "/api/me") && !retriesWhenBusy("GET", "/api/hqx") && 
 const FID = "0123456789abcdef0123";
 ok(foodWrite("POST", "/api/food") && foodWrite("DELETE", "/api/food/" + FID), "a food save and a food delete are tried again");
 ok(!foodWrite("GET", "/api/food") && !foodWrite("POST", "/api/food/analyze") && !foodWrite("DELETE", "/api/food/analyze") && !foodWrite("DELETE", "/api/food/" + FID + "x") && !foodWrite("POST", "/api/foodx"), "the paid AI food read and anything else is never run twice");
+ok(foodWrite("PUT", "/api/profile") && foodWrite("PUT", "/api/done") && answersBusy("PUT", "/api/profile") && answersBusy("PUT", "/api/done"), "a plan save and a workout check-off are tried again and answer busy, not 500 (Dec 11)");
+ok(!foodWrite("GET", "/api/profile") && !foodWrite("POST", "/api/profile") && !foodWrite("PUT", "/api/profile/x"), "only the plan save itself, not reads or other paths");
 ok(answersBusy("POST", "/api/food") && answersBusy("DELETE", "/api/food/" + FID) && answersBusy("GET", "/api/hq-state"), "food writes and HQ's reads answer busy with a 503");
 ok(!answersBusy("POST", "/api/food/analyze") && !answersBusy("GET", "/api/me") && !answersBusy("POST", "/api/activity"), "other routes keep the 500 and the Sentry report");
 ok(WRITE_WAITS.length >= 3 && WRITE_WAITS.reduce((a, b) => a + b, 0) >= 4000 && WRITE_WAITS.reduce((a, b) => a + b, 0) <= 6000, "a food write waits about 5 seconds in all, longer than a backup export (waits " + WRITE_WAITS.join(", ") + " ms)");

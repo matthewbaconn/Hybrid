@@ -22,7 +22,12 @@ export const retriesWhenBusy = (method, path) => method === "GET" && (path === "
 /** waits for the food save/delete: 4 tries over about 5 seconds, enough to outlast one export */
 export const WRITE_WAITS = [500, 1500, 3000];
 /** the member's food save and delete: tried again whole (with a fresh copy of the request each time) while busy */
-export const foodWrite = (method, path) => (method === "POST" && path === "/api/food") || (method === "DELETE" && /^\/api\/food\/[a-f0-9]{20}$/.test(path));
+// Dec 11: the plan save (PUT /api/profile) and checking a workout off (PUT /api/done) hit it too: a nightly live check's
+// plan change ran during a backup export and got a 500, which any member saving their plan at that moment would see.
+// Both are safe to run again the same way: one D1 batch (an upsert, plus an optional "clear check-offs from this date")
+// or one INSERT OR IGNORE / DELETE, all the same on a second run, and D1 refuses a busy query before running any of it.
+export const foodWrite = (method, path) => (method === "POST" && path === "/api/food") || (method === "DELETE" && /^\/api\/food\/[a-f0-9]{20}$/.test(path))
+  || (method === "PUT" && (path === "/api/profile" || path === "/api/done"));
 /** routes that answer 503 "busy, try again shortly" instead of a 500 when the export outlasts the waits */
 export const answersBusy = (method, path) => retriesWhenBusy(method, path) || foodWrite(method, path);
 /** Run fn; while D1 is busy exporting, wait and run it again. Any other error, or the last busy one, is thrown. */
