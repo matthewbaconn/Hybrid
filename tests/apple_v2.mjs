@@ -16,6 +16,7 @@ import {tmpdir} from "node:os";
 import {join, dirname} from "node:path";
 import {createHash, randomBytes} from "node:crypto";
 import {fileURLToPath} from "node:url";
+import {d1exec} from "./d1_local.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const AH = await import(join(HERE, "../api/apple_health.mjs"));
@@ -71,7 +72,7 @@ const mock = http.createServer((req, res) => {
 }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "ah2-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64e6}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "STRAVA_CLIENT_ID:test", "--var", "STRAVA_CLIENT_SECRET:test"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };

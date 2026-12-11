@@ -12,6 +12,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {randomBytes} from "node:crypto";
 import {authorizeUrl, listFor, openFor, wahooAct} from "../api/devices.mjs";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8798, MOCK = 9918, API = "http://127.0.0.1:" + PORT, M = "http://127.0.0.1:" + MOCK;
 let failed = 0;
@@ -64,7 +65,7 @@ const mock = http.createServer((req, res) => {
 }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "wahoo-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const vars = {TOKEN_KEY: randomBytes(36).toString("base64url"), WAHOO_CLIENT_ID: "wahoo-id", WAHOO_CLIENT_SECRET: SECRET, WAHOO_WEBHOOK_TOKEN: HOOK, WAHOO_BASE: M + "/wahoo", WAHOO_ENV: "sandbox", WAHOO_PLANS: "0"};
 let out = "";

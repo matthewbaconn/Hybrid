@@ -8,6 +8,7 @@ import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8792, MOCK = 9912, API = "http://127.0.0.1:" + PORT;
 let failed = 0;
@@ -18,7 +19,7 @@ const mails = [];   // fake Resend: record every email
 const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b += c); req.on("end", () => { try { const m = JSON.parse(b); if (!(m.headers && m.headers["X-Mileset-Copy"])) mails.push(m); } catch(e){}   /* Dec 7: sent copies: tests/sent_copy.mjs */ res.writeHead(200, {"Content-Type": "application/json"}); res.end('{"id":"m"}'); }); }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "fw-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
   "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + MOCK + "/emails", "--var", "OUTBOX_URL:http://127.0.0.1:" + MOCK + "/none"], {stdio: process.env.FW_DEBUG ? "inherit" : "ignore", detached: true});

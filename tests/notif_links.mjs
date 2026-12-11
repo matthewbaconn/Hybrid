@@ -2,6 +2,8 @@
 // just to the home stream"). Checks:
 //   1. every member notification the server sends carries its own link (a run's links to its recap through its tag)
 //   2. the service worker opens that link; where the phone can't move the open app (iOS), it tells the app the link
+//   Dec 11: Matthew's weekly email notification opens that email's preview page, and the service worker opens a page
+//   outside the app on its own (the open app can't show it; on iOS it was told a link with no screen in it and did nothing)
 //   3. the app opens each link: #go=set-notif, #checkin, #recovery, #training, and a link passed on by the service worker
 // Test member; a local copy of the app; every API call answered by a stand-in. Run: node tests/notif_links.mjs
 import fs from "node:fs"; import path from "node:path"; import http from "node:http"; import vm from "node:vm"; import {fileURLToPath} from "node:url";
@@ -28,13 +30,16 @@ ok(linkOf(/tag: "test"/) === "./#go=set-notif", "test notification -> Settings >
 const morning = member.filter(c => /morning-/.test(c.text)).map(c => c.text);
 ok(morning.length >= 2 && morning.every(t => /readiness|m\.title/.test(t) ? /url: "\.\/#recovery"/.test(t) || /check in/.test(t) : true)
   && /Tap to check in\.", tag: "morning-" \+ L\.date, url: "\.\/#checkin"/.test(w), "morning: readiness in -> Recovery, check-in asks -> the check-in");
+const weekly = calls.find(c => c.who === "own" && /tag: "weekly-" \+ et\.date/.test(c.text));
+ok(weekly && /url: link\b/.test(weekly.text) && /link = API_BASE\(env\) \+ "\/api\/weekly\/" \+ token/.test(w), "Matthew's weekly email notification -> that email's preview page", weekly && weekly.text.slice(-80));
 
 // 2. the service worker
 const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-async function click(client){
-  const ctx = {self: {addEventListener: (k, f) => { ctx["on" + k] = f; }, location: {href: "https://app.test/sw.js"}, registration: {}, skipWaiting(){},
-    clients: {matchAll: () => Promise.resolve([client]), openWindow: () => Promise.resolve()}}, caches: {}, fetch(){}, URL, Promise, setTimeout, clearTimeout};
-  vm.runInNewContext(sw, ctx); let wait; ctx.onnotificationclick({notification: {close(){}, data: {url: "./#go=set-notif"}}, waitUntil: p => { wait = p; }});
+const opened = [];
+async function click(client, link = "./#go=set-notif"){
+  const ctx = {self: {addEventListener: (k, f) => { ctx["on" + k] = f; }, location: {href: "https://app.test/sw.js", origin: "https://app.test"}, registration: {}, skipWaiting(){},
+    clients: {matchAll: () => Promise.resolve([client]), openWindow: u => { opened.push(u); return Promise.resolve(); }}}, caches: {}, fetch(){}, URL, Promise, setTimeout, clearTimeout};
+  vm.runInNewContext(sw, ctx); let wait; ctx.onnotificationclick({notification: {close(){}, data: {url: link}}, waitUntil: p => { wait = p; }});
   await wait; await new Promise(r => setTimeout(r, 10)); return client.sent; }
 const mk = nav => { const c = {sent: [], focus(){ return Promise.resolve(c); }, postMessage(m){ c.sent.push(m); }}; if (nav) c.navigate = nav; return c; };
 let sent = await click(mk(null));
@@ -43,6 +48,11 @@ sent = await click(mk(() => Promise.reject(new Error("no"))));
 ok(sent.length === 1, "navigate refused: the app is told the link", sent);
 sent = await click(mk(u => Promise.resolve({url: u})));
 ok(sent.length === 0, "navigate worked: nothing extra sent", sent);
+const preview = "https://api.test/api/weekly/" + "a".repeat(32); let moved = 0; opened.length = 0;
+sent = await click(mk(() => { moved++; return Promise.resolve({}); }), preview);
+ok(opened.length === 1 && opened[0] === preview && !moved && !sent.length, "a page outside the app (weekly email preview) opens on its own; the open app stays as it is", {opened, moved, sent});
+opened.length = 0; sent = await click(mk(null));
+ok(!opened.length && sent.length === 1, "an app link still goes to the open app, not a new window", {opened, sent});
 
 // 3. the app
 const TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".woff2": "font/woff2"};

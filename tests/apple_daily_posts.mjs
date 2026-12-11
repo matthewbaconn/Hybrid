@@ -9,12 +9,13 @@ import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createHash, randomBytes} from "node:crypto";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8853, API = "http://127.0.0.1:" + PORT, TZ = "America/New_York";
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "::error::") + m); if (!c) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), sha = s => createHash("sha256").update(s).digest("hex"), hex = n => randomBytes(n).toString("hex");
 const dir = mkdtempSync(join(tmpdir(), "ahd-"));
-const sql = q => execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]});
+const sql = q => d1exec(dir, q);
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
