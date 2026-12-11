@@ -1219,23 +1219,40 @@ html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;bord
 .tfa-codes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
 .tfa-codes code{padding:10px 8px;border-radius:10px;background:var(--sunk);border:1px solid var(--line);font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;user-select:all;-webkit-user-select:all}
 .off-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
-.sheet.paywall{background:#0C0D11;color:var(--ink)}
-html[data-theme="light"] .sheet.paywall{background:#fff}
-.pw-hero{display:grid;gap:6px;margin-bottom:14px}
-.pw-hero h2{margin:0;font:700 22px/1.2 var(--disp)}
-.pw-plans{display:grid;gap:10px;margin:14px 0}
-.pw-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.pw-plan[aria-checked="true"]{border-color:#BE383E;background:rgba(190,56,62,.10)}
-.pw-plan b{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font:600 15px/1.25 var(--sans)}
-.pw-plan > div > span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
-.pw-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#BE383E;color:#fff;font-size:11px;font-weight:600;line-height:1.3}
+/* Purchase sheet (Dec 11, Matthew: "the letters seem small and it doesn't feel like it matches the app"): same look as Today and Settings,
+   SF type, big bold title, inset-grouped cards, the app's red. Apple's subscription terms stay in full and readable. */
+.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding-left:16px;padding-right:16px;-webkit-font-smoothing:antialiased}
+.pw-hero{display:grid;gap:8px;margin:6px 4px 22px}
+.pw-hero .pw-brand{display:inline-flex;align-items:center;gap:6px;font:600 13px/18px var(--pw-font);letter-spacing:.6px;text-transform:uppercase;color:var(--d-tint)}
+.pw-hero .pw-brand i{width:8px;height:8px;border-radius:50%;background:var(--d-red)}
+.pw-hero h2{margin:0;font:700 30px/36px var(--pw-font);letter-spacing:-.5px;color:var(--ink)}
+.pw-hero p{margin:0;font:400 16px/22px var(--pw-font);color:var(--d-t2)}
+.pw-perks{list-style:none;margin:0;padding:0 16px;background:var(--d-surf);border-radius:14px}
+.pw-perks li{display:flex;align-items:center;gap:12px;padding:13px 0;font:500 16px/21px var(--pw-font);color:var(--ink)}
+.pw-perks li + li{border-top:.5px solid var(--d-sep)}
+.pw-perks svg{width:22px;height:22px;padding:4px;border-radius:50%;background:rgba(190,56,62,.18);color:var(--d-tint);flex:none;box-sizing:border-box}
+.pw-free{margin:8px 16px 0;font:400 13px/18px var(--pw-font);color:var(--d-t2)}
+.pw-plans{display:grid;gap:10px;margin:24px 0 18px}
+.pw-plan{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:14px;border:2px solid transparent;background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .15s ease,background-color .15s ease}
+.pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--d-surf2)}
+.pw-plan .pw-rad{width:22px;height:22px;border-radius:50%;border:2px solid #48484A;flex:none;display:grid;place-items:center;box-sizing:border-box}
+.pw-plan[aria-checked="true"] .pw-rad{border-color:var(--ink);background:var(--ink)}
+.pw-plan[aria-checked="true"] .pw-rad::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--bg)}
+.pw-plan > div:not(.pw-price){flex:1;min-width:0}
+.pw-plan b{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:600 17px/22px var(--pw-font)}
+.pw-plan > div > span{display:block;font:400 14px/19px var(--pw-font);color:var(--d-t2);margin-top:3px}
+.pw-tag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--d-red);color:#fff;font:600 12px/15px var(--pw-font)}
 .pw-price{text-align:right;flex:none}
-.pw-price strong{display:block;font:700 16px/1.2 var(--disp)}
-.pw-price small{display:block;font-size:12px;color:var(--muted)}
-.pw-perks{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;font-size:13.5px}
-.pw-perks li{display:flex;align-items:center;gap:8px}
-.pw-perks svg{width:16px;height:16px;color:#BE383E;flex:none}
-.pw-foot{font-size:11.5px;line-height:1.45;color:var(--muted);text-align:center;margin:12px 0 0}
+.pw-price strong{display:block;font:700 19px/24px var(--pw-font);letter-spacing:-.2px}
+.pw-price small{display:block;font:400 13px/18px var(--pw-font);color:var(--d-t2)}
+.sheet.paywall .btn.primary.block{min-height:54px;border-radius:14px;background:var(--d-red);font:600 17px/22px var(--pw-font)}
+.pw-links{display:flex;justify-content:center;gap:28px;margin-top:14px}
+.pw-links .linkbtn{min-height:44px;font:600 16px/21px var(--pw-font)}
+.pw-links .linkbtn.pw-no{color:var(--d-t2)!important;font-weight:500}
+.pw-foot{font:400 12.5px/18px var(--pw-font);color:var(--d-t2);text-align:center;margin:14px 8px 0}
+.pw-foot .linkbtn.inl{color:var(--ink);font-weight:500;text-decoration-color:rgba(255,255,255,.35)}
+html[data-theme="light"] .pw-plan .pw-rad{border-color:#C7C7CC}
+html[data-theme="light"] .pw-foot .linkbtn.inl{text-decoration-color:rgba(0,0,0,.3)}
 .hk-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
 html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 #authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -2509,11 +2526,9 @@ body .tabbar button[aria-current="page"],body .tabbar button[aria-current="page"
 body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{opacity:0;transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){body.asking .tabbar,body.asking .askbar{transform:none}}
 /* ===== Build 5 screen alignment & native polish ===== */
-.wrap{padding-left:16px;padding-right:16px}
-/* Dec 11: Today already keeps its own 16px edges (header padding, section margins), so the page edge above doubled them to 32px:
-   the cards got 32px narrower, the pace stat wrapped to a second row and the readiness card grew past 300px (nightly check, rolled back as #536). */
-#app.wrap:has(> .view > .tdy){padding-left:0;padding-right:0}
-.view > :not(.card):not(.hub-hero):not(.days):not(.pc.wide):not(.tl.wide):not(.scards):not(svg){padding-inline:0}
+/* Dec 11: no extra page edge here. Every screen already keeps its own 16px edges; build 5's 16px page edge on top (#535, with
+   only Today exempted) made Settings, Activities, Plan and Food 32px narrower on a phone, so everything looked shrunk. Cards sit
+   16px from the screen edge, as before Dec 10. tests/design_guard.mjs (8) fails if a page-wide edge or the root text size changes. */
 #authform > .btn.block,#authform .gsi,#authform .auth-sec,#authform .auth-top{margin-inline:0}
 .card,.scards,.slist,.rs-item,.day,.icard{border-radius:16px;max-width:100%;overflow-x:clip}
 .form label,.q{min-width:0;grid-template-columns:minmax(0,1fr)}
@@ -3927,7 +3942,12 @@ function aplFlush(){
    per frame, takes the first move down from the browser so its own scroll/bounce never fights the drag, closes on a quick flick
    (speed at release, not the average), and on letting go the keyboard goes down WITH the sheet in ~220 ms (it used to wait ~370 ms
    for the sheet to be removed). tests/coach_swipe.mjs */
-{ let y0 = null, x0 = 0, dy = 0, sh = null, on = false, raf = 0, bg = null, pts = [];
+/* Dec 11 (Matthew on TestFlight build 3: "some of the swipe downs look and feel glitchy like laggy"): the sheet now moves in the
+   same touchmove that moved the finger (not a frame later), a pull that starts while the sheet is still rising takes it over
+   where it is (it used to ignore the finger until the rise ended, then jump), the sheet keeps one GPU layer while it is open
+   (no layer made and dropped on every tap, which flickered and hitched the first move), and on letting go it carries on at the
+   finger's speed instead of lurching. tests/coach_swipe.mjs, tests/sheet_swipe.mjs */
+{ let y0 = null, x0 = 0, dy = 0, sh = null, on = false, raf = 0, bg = null, pts = [], base = 0;
   const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable],.nodrag");
   const scrolled = (t, top) => { for (let n = t; n && n !== top.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
   const EASE = "cubic-bezier(.32,.72,0,1)", dim = k => bg ? "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + (bg[3] * k).toFixed(3) + ")" : "";
@@ -3935,31 +3955,35 @@ function aplFlush(){
   document.addEventListener("touchstart", e => {
     sh = e.target.closest && e.target.closest(".back > .sheet");
     if (!sh || e.touches.length !== 1 || skip(e.target) || scrolled(e.target, sh) || sh.parentElement.dataset.gone){ y0 = null; return; }
-    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; on = false; pts = []; sh.classList.add("sdrag");   // its own GPU layer before the first move, not during it
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; base = 0; on = false; pts = []; sh.classList.add("sdrag");   // its own GPU layer before the first move (kept until the sheet goes)
   }, {passive: true});
   document.addEventListener("touchmove", e => {
     if (y0 == null || !sh) return;
     const cy = e.touches[0].clientY, y = cy - y0, x = Math.abs(e.touches[0].clientX - x0);
     if (!on){ if (y > 2 && y > 2 * x && e.cancelable) e.preventDefault();   // claim a downward start, or the browser begins its own scroll/bounce
-      if (y > 8 && y > x){ on = true; y0 = cy; sh.style.transition = "none"; const m = (getComputedStyle(sh.parentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number); bg = m.length >= 3 ? [m[0], m[1], m[2], m.length > 3 ? m[3] : 1] : null; }
-      else { if (y < -4 || x > 10){ y0 = null; sh.classList.remove("sdrag"); } return; } }
-    dy = Math.max(0, cy - y0); if (e.cancelable) e.preventDefault();
+      if (y > 8 && y > x){ on = true; y0 = cy; sh.style.transition = "none";
+        const an = sh.getAnimations ? sh.getAnimations() : [];   // still rising: carry on from where it is now
+        if (an.length){ const t = getComputedStyle(sh).transform; base = t && t !== "none" ? Math.max(0, new DOMMatrix(t).m42) : 0; an.forEach(a => a.cancel()); sh.style.transform = "translate3d(0," + base + "px,0)"; }
+        const m = (getComputedStyle(sh.parentElement).backgroundColor.match(/[\d.]+/g) || []).map(Number); bg = m.length >= 3 ? [m[0], m[1], m[2], m.length > 3 ? m[3] : 1] : null; }
+      else { if (y < -4 || x > 10) y0 = null; return; } }
+    dy = Math.max(0, base + cy - y0); if (e.cancelable) e.preventDefault();
     const now = performance.now(); pts.push([now, dy]); while (pts.length > 2 && now - pts[0][0] > 100) pts.shift();
-    if (!raf) raf = requestAnimationFrame(paint);
+    paint();   // in this event, so the sheet is drawn with the finger's newest spot (a frame sooner than waiting for the next one)
   }, {passive: false});
   const end = () => {
     if (y0 == null || !sh){ y0 = null; return; } y0 = null; if (raf){ cancelAnimationFrame(raf); raf = 0; }
-    const s = sh; if (!on){ s.classList.remove("sdrag"); return; } on = false; paint();
+    const s = sh; if (!on) return; on = false; paint();
     const b = s.parentElement, q1 = pts[pts.length - 1] || [0, dy], q0 = pts.find(q => q1[0] - q[0] <= 100) || q1, v = performance.now() - q1[0] < 60 && q1[0] - q0[0] > 8 ? (q1[1] - q0[1]) / (q1[0] - q0[0]) : 0;   // px/ms over the last ~0.1 s of the finger
     if ((dy > Math.min(140, s.offsetHeight * .25) && v > -.2) || (v > .4 && dy > 24)){
       const a = document.activeElement; if (a && s.contains(a) && a.blur) a.blur();   // the keyboard goes down with the sheet, not after it
       if (reduceMotion){ closeMenu(); return; }
-      b.dataset.gone = "1"; const ms = v > 1 ? 200 : 240;
-      s.style.transition = "transform " + ms + "ms " + EASE; s.style.transform = "translate3d(0," + (s.offsetHeight + 40) + "px,0)";
+      // a hard flick goes faster than the finger would otherwise see it slow down (the curve starts at 2.25x its average speed)
+      const to = s.offsetHeight + 40; b.dataset.gone = "1"; const ms = v > 1 ? Math.round(Math.max(150, Math.min(200, 2.25 * Math.max(0, to - dy) / v))) : 240;
+      s.style.transition = "transform " + ms + "ms " + EASE; s.style.transform = "translate3d(0," + to + "px,0)";
       b.style.transition = "background-color " + ms + "ms " + EASE; b.style.backgroundColor = dim(0);
       setTimeout(() => { if (b.isConnected){ if ($(".back:not(.out)") === b) closeMenu(); else b.remove(); } }, ms);
     } else { s.style.transition = reduceMotion ? "none" : "transform .24s " + EASE; s.style.transform = ""; if (b){ b.style.transition = s.style.transition.replace("transform", "background-color"); b.style.backgroundColor = ""; }
-      setTimeout(() => { s.style.transition = ""; s.classList.remove("sdrag"); if (b) b.style.transition = ""; }, 260); }
+      setTimeout(() => { s.style.transition = ""; if (b) b.style.transition = ""; }, 260); }
     dy = 0;
   };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true});
@@ -7542,11 +7566,11 @@ function renderPaywall(feature){
   if (gift){
     const gd = fmtD(gift.slice(0, 10));
     sh.innerHTML =
-      '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2 id="pw-h">Your free month runs until ' + esc(gd) + '</h2>' +
-      '<p class="sub">Everything in Mileset is unlocked until then, food photos, coaching and meal prep included. You can choose a plan here from ' + esc(gd) + ', so nothing is charged during your free month.</p></div>' +
-      '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
+      '<div class="pw-hero"><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">Your free month runs until ' + esc(gd) + '</h2>' +
+      '<p>Everything in Mileset is unlocked until then, food photos, coaching and meal prep included. You can choose a plan here from ' + esc(gd) + ', so nothing is charged during your free month.</p></div>' +
+      '<button class="btn primary block" type="button" data-act="close">Got it</button>' +
+      '<div class="pw-links">' +
         '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
-        '<button class="btn primary" type="button" data-act="close">Got it</button>' +
       '</div>';
     return;
   }
@@ -7562,26 +7586,26 @@ function renderPaywall(feature){
   const trialOf = id => { const o = skProducts.find(x => x.id === id); return !o || o.introEligible !== false; }, trial = trialOf(skSel);
   const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
   sh.innerHTML =
-    '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2 id="pw-h">Train smarter every day</h2><p class="sub">' + esc(reason) + '</p></div>' +
+    '<div class="pw-hero"><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">Train smarter every day</h2><p>' + esc(reason) + '</p></div>' +
     '<ul class="pw-perks">' +
       '<li>' + chk + '<span>Up to 30 AI meal photo estimates a day &amp; weekly meal prep</span></li>' +
       '<li>' + chk + '<span>Food targets that scale with long runs, lift days &amp; rest</span></li>' +
       '<li>' + chk + '<span>Auto-adjusting plan, watch workout push &amp; unlimited coach</span></li>' +
       '<li>' + chk + '<span>Connect all your watches &amp; apps, plus full history</span></li>' +
-      '<li>' + chk + '<span>Free always includes your plan, workout logs, 1 device, 1 photo/day &amp; 3 coach Qs/wk</span></li>' +
     '</ul>' +
+    '<p class="pw-free">Free always includes your plan, workout logs, 1 device, 1 photo a day &amp; 3 coach questions a week.</p>' +
     '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
       '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_yearly") + '" data-act="skpick" data-id="mileset_yearly">' +
-        '<div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">7-day free trial</span>' : '') + '</b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
+        '<span class="pw-rad" aria-hidden="true"></span><div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">7-day free trial</span>' : '') + '</b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
         '<div class="pw-price"><strong>' + esc(yr) + '</strong><small>per year</small></div></button>' +
       '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_monthly") + '" data-act="skpick" data-id="mileset_monthly">' +
-        '<div><b>Monthly' + (trialOf("mileset_monthly") ? ' · 7-day free trial' : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
+        '<span class="pw-rad" aria-hidden="true"></span><div><b>Monthly' + (trialOf("mileset_monthly") ? ' · 7-day free trial' : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
         '<div class="pw-price"><strong>' + esc(mo) + '</strong><small>per month</small></div></button>' +
     '</div>' +
     '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : '') + '>' + (skBusy ? 'Processing…' : trial ? 'Start 7-day free trial' : 'Subscribe') + '</button>' +
-    '<div style="display:flex;justify-content:center;gap:16px;margin-top:10px">' +
+    '<div class="pw-links">' +
       '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
-      '<button class="linkbtn" type="button" data-act="close" style="color:var(--muted)">Not now</button>' +
+      '<button class="linkbtn pw-no" type="button" data-act="close">Not now</button>' +
     '</div>' +
     '<p class="pw-foot">' + (trial ? '7-day free trial, then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
@@ -8671,7 +8695,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "238";
+const APP_VERSION = "241";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

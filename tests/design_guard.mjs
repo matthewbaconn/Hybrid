@@ -59,5 +59,35 @@ t(!sheets.length, "every sheet is a dialog (role=\"dialog\" aria-modal=\"true\")
 const v = /const APP_VERSION = "(\d+)"/.exec(html), c = /const CACHE = "hybrid-v(\d+)"/.exec(sw);
 t(v && c && v[1] === c[1], "APP_VERSION matches sw.js CACHE (" + (v && v[1]) + " / " + (c && c[1]) + ")");
 
+// 8. page scale and root text size stay as they were (Dec 11: #535 added a second 16px page edge for every build, so on an
+// iPhone Settings, Activities, Plan and Food rendered 32px narrower and looked shrunk). The viewport tags, the root and body text
+// size, text-size-adjust, and every side padding, zoom or scale on html, :root, body, #app and .wrap must match this list
+// exactly. A deliberate design change updates the list in the same PR (and the nightly baseline, tests/screen_size_audit.mjs).
+const VIEWPORTS = ["width=device-width,initial-scale=1,viewport-fit=cover",   // the page, web and Home Screen
+  "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"];   // the iPhone app: same scale, no pinch zoom
+const vps = [...html.matchAll(/<meta name="viewport" content="([^"]*)"|vp\.content = "([^"]*)"/g)].map(m => m[1] || m[2]);
+t(vps[0] === VIEWPORTS[0] && vps.every(x => VIEWPORTS.includes(x)), "viewport tags unchanged (" + VIEWPORTS[0] + ")", "found: " + vps.join(" | "));
+const ROOT_SIZING = [
+  'html: -webkit-text-size-adjust:100% | text-size-adjust:100%',
+  'body: font:15px/1.55 var(--f-body) | padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)',
+  '.wrap: padding:14px 14px calc(118px + env(safe-area-inset-bottom,0px))',
+  '.wrap: padding-inline:14px',
+  '.wrap: padding:0 0 calc(92px + env(safe-area-inset-bottom,0px))',
+  'html,body: -webkit-text-size-adjust:100%',
+  '.wrap: padding-left:16px | padding-right:16px',
+  '.wrap: padding-inline:0'];
+const sizing = [];
+for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  const sel = m[1].replace(/\s+/g, " ").trim();
+  if (!sel.split(",").some(s => /^(?:html|:root|body|#app|(?:#app)?\.wrap)(?:[.:#[][^ >+~]*)?$/.test(s.trim()))) continue;
+  const d = m[2].match(/(?:^|;)\s*(?:padding(?:-left|-right|-inline(?:-start|-end)?)?|zoom|font-size|font|transform|scale|-webkit-text-size-adjust|text-size-adjust)\s*:[^;]*/g);
+  if (d) sizing.push(sel + ": " + d.map(x => x.replace(/^;?\s*/, "").trim()).join(" | "));
+}
+// in order and counted, so a second copy of an existing rule (exactly what #535 added) is caught too
+const same = sizing.length === ROOT_SIZING.length && sizing.every((x, i) => x === ROOT_SIZING[i]);
+const extra = sizing.filter((x, i) => x !== ROOT_SIZING[i]), gone = ROOT_SIZING.filter((x, i) => x !== sizing[i]);
+t(same, "root text size, text-size-adjust and page edges unchanged (no extra page edge, zoom or scale)",
+  [...extra.map(x => "new:  " + x), ...gone.map(x => "gone: " + x)].join("\n     "));
+
 console.log(bad ? bad + " design check(s) failed" : "design guard: all checks pass");
 process.exit(bad ? 1 : 0);
