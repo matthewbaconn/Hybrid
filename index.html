@@ -59,15 +59,11 @@ document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.cont
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:none}
+html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-y:none}
 /* Touch screens (Dec 8, Matthew: "why is there a scroll bar on the right side on my phone"): no scrollbar track on a phone or tablet, the page and its inner lists still scroll by touch. Mouse and keyboard users keep theirs. */
 @media (hover:none) and (pointer:coarse){html,*{scrollbar-width:none}html::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}}
-body{touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:none}
-input,select,textarea{font-size:max(16px,1rem)}
-input[type="time"],input[type="date"],input[type="datetime-local"]{width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:flex;align-items:center}
-input[type="time"]::-webkit-date-and-time-value,input[type="date"]::-webkit-date-and-time-value{text-align:left;max-width:100%;overflow:hidden}
-button,[role="button"],.tabbar,.tabbar *,.top,.card-h,.row,.srow,.scard,.actc,.day-h,.askbar,.ask-chips,.pill,.chip,.sd,.deep,.swatch,.afilt{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-input,textarea,select,.tfa-codes code{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+body{touch-action:pan-x pan-y pinch-zoom}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 html,body{overflow-x:clip;max-width:100%}
 body{margin:0;color:var(--ink);font:15px/1.55 var(--f-body);font-variant-numeric:tabular-nums;
   background:var(--bg);
@@ -324,8 +320,6 @@ button{cursor:pointer}
 .an-form .an-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .an-form .an-row .btn{min-height:44px} .an-form .err{margin:0}
 .shs h2,.apls h2{margin:0;font:800 22px/1.2 var(--f-head)} .shs .sub{margin:0}
 :root{--chk:repeating-conic-gradient(#2a2c33 0 25%,#1c1e24 0 50%)}
-.shs-hero{display:grid;gap:10px;justify-items:center}
-.shs-prev{width:min(220px,62vw);aspect-ratio:4/5;border-radius:14px;border:1px solid var(--line);background:var(--sunk);background-size:cover;background-position:center;box-shadow:0 10px 28px rgba(0,0,0,.45)}
 .shs-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .shs-t{display:grid;gap:6px;padding:0;border:0;background:none;color:var(--ink);font:700 14px/1.2 var(--f-body);text-align:center;cursor:pointer}
 .shs-i{display:block;aspect-ratio:4/5;border-radius:12px;border:1px solid var(--line);background-image:var(--chk);background-size:22px 22px;background-repeat:no-repeat,repeat;background-position:center,0 0}
@@ -478,9 +472,9 @@ button{cursor:pointer}
 /* swipe-back (Dec 8, Matthew: "it should be smooth and it should not feel like it's glitchy or laggy"): the screen you came
    from waits underneath (#swipe-under, a still copy kept when you went forward) and slides in from a little to the left while
    this one follows your finger; only transforms and one opacity change move, so every frame stays on the GPU */
-#app.swiping{position:relative;z-index:2;will-change:transform;background:var(--swbg,#07080B);min-height:100vh;box-shadow:-10px 0 28px rgba(0,0,0,.48)}
-#app.swipe-settle{transition:transform var(--swd,.28s) cubic-bezier(.22,1,.36,1)}
-#swipe-under{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:var(--swbg,#07080B);will-change:transform}
+#app.swiping{position:relative;z-index:2;will-change:transform;background:var(--swbg,#0B0C10);min-height:100vh}
+#app.swipe-settle{transition:transform var(--swd,.28s) cubic-bezier(.2,.8,.2,1)}
+#swipe-under{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:var(--swbg,#0B0C10);will-change:transform}
 #swipe-under > .wrap{position:absolute;left:0;right:0;top:0;margin:0 auto}
 #swipe-under *{animation:none!important;transition:none!important}
 #swipe-under .sw-dim{position:absolute;inset:0;background:#000;opacity:.28;will-change:opacity}
@@ -578,16 +572,12 @@ body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
 .ask-about{font-size:13.5px;line-height:1.4;color:var(--muted);border-left:3px solid var(--accent-2);padding:2px 0 2px 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden} .coach .askab{margin-top:8px}
 .ask-chips{display:grid;gap:0;border:1px solid #262A35;border-radius:14px;overflow:hidden;background:#171A21} .ask-chips button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 14px;border:0;border-top:1px solid #23262F;background:none;color:var(--ink);font:500 15px var(--f-body);text-align:left;cursor:pointer}
 .ask-chips button:first-child{border-top:0} .ask-chips button:active{background:#1E2129} .ask-chips button:after{content:"";flex:none;width:7px;height:7px;border-top:2px solid #5A6070;border-right:2px solid #5A6070;transform:rotate(45deg)}
-.ask-f{flex:none;display:flex;align-items:flex-end;gap:8px;padding:5px 5px 5px 14px;border-radius:22px;background:#0D0F13;border:1px solid #2A2E3A;transition:border-color .15s ease} .ask-f:focus-within{border-color:#4A505F}
-.ask-f input,.ask-f textarea{flex:1;min-width:0;min-height:34px;max-height:112px;resize:none;border:0;background:none;color:var(--ink);font:16px/1.38 var(--f-body);outline:none;padding:6px 0;margin:0;overflow-y:auto}
+.ask-f{flex:none;display:flex;align-items:center;gap:6px;padding:4px 4px 4px 16px;border-radius:24px;background:#0D0F13;border:1px solid #2A2E3A;transition:border-color .15s ease} .ask-f:focus-within{border-color:#4A505F}
+.ask-f input{flex:1;min-width:0;min-height:40px;border:0;background:none;color:var(--ink);font:16px var(--f-body);outline:none;padding:0}
 /* Dec 6 (Matthew: "for the message your coach box i dont like that outline"): the global input:focus ring drew a red box inside the
    rounded field, and the Today bar had a hairline ring. The field shows focus by its own edge (.ask-f:focus-within). */
-.ask-f input:focus,.ask-f textarea:focus,html[data-theme="light"] .ask-f input:focus,html[data-theme="light"] .ask-f textarea:focus{border-color:transparent;box-shadow:none;outline:none} html[data-theme="light"] .askbar{border:0}
-.ask-f .btn{flex:none;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;display:grid;place-items:center} .ask-f .btn svg{width:17px;height:17px} .ask-f .btn:disabled{opacity:.45}
-.ask-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;padding-left:14px;font-size:11.5px;color:var(--muted)}
-.ask-rep{border:0;background:none;padding:4px 0;color:var(--muted);font:600 11.5px/1 var(--f-body);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-.stv-wait{display:grid;gap:12px}
-.act-row-btn{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:600 15px/1 var(--f-body)}
+.ask-f input:focus,html[data-theme="light"] .ask-f input:focus{border-color:transparent;box-shadow:none;outline:none} html[data-theme="light"] .askbar{border:0}
+.ask-f .btn{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center} .ask-f .btn svg{width:18px;height:18px} .ask-f .btn:disabled{opacity:.45}
 /* smoother everywhere (Nov 18) */
 .view.stagger > *{animation:ask-in .32s cubic-bezier(.2,.8,.3,1) both} .view.stagger > :nth-child(2){animation-delay:.03s} .view.stagger > :nth-child(3){animation-delay:.06s} .view.stagger > :nth-child(4){animation-delay:.09s} .view.stagger > :nth-child(5){animation-delay:.12s} .view.stagger > :nth-child(n+6){animation-delay:.15s}
 *,button,.tl,.pc,.scard,.srow,.act,.actc,.deep,.day,.sd{-webkit-tap-highlight-color:transparent}
@@ -847,10 +837,8 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 @media (prefers-reduced-motion:reduce){.inst-arrow{animation:none}}
 
 /* sheet + toast */
-.back{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:120;display:grid;align-items:end;justify-items:center;padding:12px;touch-action:none}
-.sheet{grid-template-columns:minmax(0,1fr);width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
-html.sheet-open,html.sheet-open body{overflow:hidden!important}
-html.sheet-open body{position:fixed;left:0;right:0;width:100%}
+.back{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:40;display:grid;align-items:end;justify-items:center;padding:12px}
+.sheet{grid-template-columns:minmax(0,1fr);width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px;margin-bottom:env(safe-area-inset-bottom,0px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:#232736;border:1px solid var(--line);border-radius:6px;padding:12px 16px;font-size:14px;max-width:min(92vw,420px);box-shadow:0 12px 30px rgba(0,0,0,.5)}
 
 /* Screen changes: native slide/fade where the phone supports it (View Transitions), a light fallback otherwise.
@@ -1194,22 +1182,11 @@ a.scard{text-decoration:none;color:var(--ink)}
 .fbwrap{display:grid}
 /* Dec 5 (Matthew: "match the create account button red too"): the same red as the welcome screen's main button (#286), on the sign-up, log-in and reset forms only. */
 #authform > .btn.primary{background:#BE383E}
-#authform .gsi{display:grid;gap:10px;margin-inline:20px}
-#authform .gsi-or{display:flex;align-items:center;gap:12px;margin:2px 0;color:var(--muted);font-size:13px}
+#authform .gsi{display:grid;gap:12px;margin-inline:20px}
+#authform .gsi-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:13px}
 #authform .gsi-or:before,#authform .gsi-or:after{content:"";flex:1;height:1px;background:var(--line)}
-#authform .applebtn,#authform .googlebtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;height:48px;width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#fff;color:#07080B;font:600 15px/1 var(--sans);cursor:pointer}
+#authform .applebtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#fff;color:#07080B;font:600 15px/1 var(--sans);cursor:pointer}
 html[data-theme="light"] #authform .applebtn{background:#07080B;color:#fff;border-color:transparent}
-html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;border-color:rgba(10,12,18,.16)}
-#authform .auth-top{display:flex;align-items:center;padding-inline:20px;margin-bottom:-4px}
-.auth-top-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 0;border:0;background:none;color:var(--ink);font:600 15px/1 var(--sans);cursor:pointer}
-#authform .auth-sec{width:auto;margin-inline:20px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:600 15px/1 var(--sans);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 16px}
-#authform .auth-subbtn{justify-self:center;min-height:42px;padding:0 14px;border:0;background:transparent;color:var(--muted);font:600 14px/1 var(--sans);cursor:pointer}
-.pw-str{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;color:var(--muted)}
-.pw-bar{flex:1;height:4px;border-radius:999px;background:var(--line);overflow:hidden}
-.pw-bar i{display:block;height:100%;width:0;border-radius:999px;background:var(--muted);transition:width .2s var(--ease),background-color .2s var(--ease)}
-.pw-str.ok .pw-bar i{background:var(--ink)}.pw-str.ok span{color:var(--ink)}
-.tfa-codes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
-.tfa-codes code{padding:10px 8px;border-radius:10px;background:var(--sunk);border:1px solid var(--line);font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;user-select:all;-webkit-user-select:all}
 .off-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
 .sheet.paywall{background:#0C0D11;color:var(--ink)}
 html[data-theme="light"] .sheet.paywall{background:#fff}
@@ -2199,9 +2176,7 @@ button.cam{border:0}
 .apl-tt{flex:1;min-width:0}
 .apls .apl-k{margin:0;font:600 15px/1.25 var(--f-body);color:var(--ink);letter-spacing:0;text-transform:none}
 .apl-w{margin:2px 0 0;font:400 13px/1.3 var(--f-body);color:var(--muted)}
-.apl-sh-top{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:10px;font:600 13.5px/1 var(--f-body);flex:none}
-.apl-sh-top .ic{width:15px;height:15px}
-.apl-x{flex:none;width:40px;height:40px;margin:-4px -8px -4px 0;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.apl-x{flex:none;width:44px;height:44px;margin:-6px -10px -6px 0;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
 .apl-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .apl-x:hover{background:var(--sunk)}
 .apls .apl-f{gap:16px}
@@ -2209,15 +2184,12 @@ button.cam{border:0}
 @media (pointer:coarse){.sheet.apls input.apl-name{font-size:30px!important}}   /* above the 16px no-zoom floor */
 .sheet.apls input.apl-name:focus{outline:0;border-bottom-color:var(--muted)}
 .apl-plan{display:flex;align-items:center;gap:6px;margin:-10px 0 0;font:500 13.5px/1.3 var(--f-body);color:var(--st-good)} .apl-plan .ic{flex:none;width:16px;height:16px}
-.apl-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.apl-st div{min-width:0;padding:0}
-.apls .apl-st b{display:block;font:600 clamp(17px,4.8vw,22px)/1.12 var(--f-num);font-stretch:78%;color:var(--ink);white-space:nowrap;letter-spacing:-.01em}
-.apl-st b small{font:400 12.5px var(--f-body);color:var(--muted);margin-left:2px}
-.apl-st span{display:block;margin-top:3px;font:400 12px var(--f-body);color:var(--muted)}
-.apl-splits{display:grid;gap:6px;padding:10px 12px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);font-size:13px}
-.apl-splits b{font:600 12.5px var(--f-body);color:var(--muted);text-transform:none}
-.apl-srow{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;border-top:1px solid var(--line);padding-top:5px}
-.apl-srow:nth-child(2){border-top:0;padding-top:0}
+.apl-st{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.apls .apl-st:has(> div:nth-child(3)) b{font-size:clamp(16px,5vw,24px)}
+.apl-st div{min-width:0;padding:0 10px;border-left:1px solid var(--line)} .apl-st div:first-child{padding-left:0;border-left:0}
+.apls .apl-st b{display:block;font:600 24px/1.1 var(--f-num);font-stretch:78%;color:var(--ink);white-space:nowrap;letter-spacing:-.01em}
+.apl-st b small{font:400 13px var(--f-body);color:var(--muted);margin-left:2px}
+.apl-st span{display:block;margin-top:3px;font:400 12.5px var(--f-body);color:var(--muted)}
 .apls .apl-map{height:170px;border-radius:14px;overflow:hidden}
 .apls .apl-feel .apl-fh,.apls .apl-feel .apl-ends{grid-template-columns:none}
 .apls .apl-feel .apl-fh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
@@ -2498,17 +2470,6 @@ body .tabbar button,body .tabbar button span,body .tabbar button .ic{transition:
 body .tabbar button[aria-current="page"],body .tabbar button[aria-current="page"] span,body .tabbar button[aria-current="page"] .ic{transition:color .34s cubic-bezier(.32,.72,0,1) .14s}
 body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{opacity:0;transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){body.asking .tabbar,body.asking .askbar{transform:none}}
-/* ===== Build 5 screen alignment & native polish ===== */
-.wrap{padding-left:16px;padding-right:16px}
-.view > :not(.card):not(.hub-hero):not(.days):not(.pc.wide):not(.tl.wide):not(.scards):not(svg){padding-inline:0}
-#authform > .btn.block,#authform .gsi,#authform .auth-sec,#authform .auth-top{margin-inline:0}
-.card,.scards,.slist,.rs-item,.day,.icard{border-radius:16px;max-width:100%;overflow-x:clip}
-.form label,.q{min-width:0;grid-template-columns:minmax(0,1fr)}
-.card.form input,.card.form select,.card.form textarea,.q input,.q select,.q textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box;border-radius:12px}
-.card input[type="time"],.card input[type="date"]{min-height:48px;padding:0 14px;background:var(--d-surf2);color:var(--ink)}
-.setup .btn,.card .btn,.sheet .btn,.auth-sec{border-radius:12px;min-height:48px}
-.view > .hello > .wxs,.view > .hello > .racecd{width:100%;margin-inline:0;border-radius:14px;border:1px solid var(--line)}
-.rc-acts{display:grid;gap:10px}
 </style>
 </head>
 <body>
@@ -3011,7 +2972,6 @@ function loadAccount(j){
   planLimits = j.limits || {limited: !!(ent.paywall && !ent.active), paywall_enabled: !!ent.paywall, auto_adjust: !(ent.paywall && !ent.active), dynamic_fuel: !(ent.paywall && !ent.active), watch_workouts: !(ent.paywall && !ent.active), meal_prep: !(ent.paywall && !ent.active), race_search: !(ent.paywall && !ent.active), max_devices: null, primary_device: null, paused_devices: [], history_days: ent.paywall && !ent.active ? 30 : null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: !(ent.paywall && !ent.active)}};
   photoQuota = j.food_photos || {used: 0, limit: planLimits.limited ? 1 : 30, remaining: planLimits.limited ? 1 : 30, unlimited: !planLimits.limited};
   hkState.paused = !!(j.healthkit && j.healthkit.paused);
-  twoFactor = j.two_factor || {enabled: false, backup_remaining: 0}; tfaView = null;
   if (j.healthkit && j.healthkit.last_sync) hkState.last_sync = j.healthkit.last_sync;
   hkLoadLocal();
   const hkPlug = capPlugin("MilesetHealthKit");
@@ -3027,7 +2987,7 @@ function loadAccount(j){
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
   restoreUnsavedDraft();
 }
-function signedOut(keepDraft){ twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(keepDraft){ try { closeMenu(); } catch(e){} calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -3042,7 +3002,7 @@ const stvOpenLine = () => stvFull() ? '<b>Strava spots are limited right now.</b
 const stvFull = () => !!(strava.full && !strava.connected && !stravaWait);
 const stvBtn = () => '<button class="abtn" type="button" data-act="stconnect" aria-label="' + (stvFull() ? 'Join the Strava waitlist">Join waitlist' : 'Connect Strava">Connect') + '</button>';
 function stvStart(onFail){ return api("POST", "/api/strava/start").then(j => {
-  if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the list. We'll let you know.", null, 6000); render(); return; }
+  if (j.waitlist){ stravaWait = j.waitlist; toast("You're on the Strava waitlist (#" + j.waitlist.position + "). We'll notify you when a spot opens, and one tap connects you.", null, 7000); render(); return; }
   openOAuth(j.url, "strava", onFail); }).catch(e => { if (onFail) onFail(); toast(e.message); }); }
 let _oauthBusy = false;
 function openOAuth(url, kind, onDone){
@@ -3353,7 +3313,7 @@ function actStats(a, big){
   if (a.minutes) st.push(["Time", durTxt(a.minutes)]);
   const gp = big && HP.gradePace(a); if (gp) st.push(["Grade-adj. pace", uP(gp.pace)]);   // Dec 5: what the hills were worth
   if (big || st.length < 3){ if (a.avg_hr) st.push(["Avg HR", a.avg_hr + ' bpm' + (big && zoneOf(a.avg_hr) ? ' · Z' + zoneOf(a.avg_hr) : '')]); }
-  if (big){ if (a.max_hr) st.push(["Max HR", a.max_hr + ' bpm']); if (a.elev_ft) st.push(["Elevation", uE(a.elev_ft)]); if (a.cal) st.push(["Calories", comma(a.cal)]); if (a.cadence) st.push(["Cadence", Math.round(a.cadence) + (a.type === "bike" ? ' rpm' : ' spm')]); if (a.work_pace) st.push(["Rep pace", uP(a.work_pace)]); }
+  if (big){ if (a.max_hr) st.push(["Max HR", a.max_hr + ' bpm']); if (a.elev_ft) st.push(["Elevation", uE(a.elev_ft)]); if (a.cal) st.push(["Calories", comma(a.cal)]); if (a.work_pace) st.push(["Rep pace", uP(a.work_pace)]); }
   else if (st.length < 3 && a.cal) st.push(["Calories", comma(a.cal)]);
   return big ? st : st.slice(0, 3);
 }
@@ -3431,23 +3391,18 @@ function renderActivities(){
   const EMPTY = {run: "No runs here yet. They come in from Strava or Garmin, or log one on the Today tab.", bike: "No rides here yet. They come in from Strava or Garmin, or log one on the Today tab.",
     swim: "No swims here yet. They come in from Strava or Garmin, or log one on the Today tab.", lift: "No strength sessions yet. Log one on the Today tab after you lift.",
     other: main === "run" ? "Rides, swims, walks and other sports show up here." : main ? "Runs, walks and other sports show up here." : "Walks, rides, runs, classes and your other sports show up here."};
-  if (!list.length){
-    if (!all.length && mode === "account" && strava.available && !strava.connected){
-      h += '<section class="card stv-wait"><p class="sub">' + (stvWaiting() ? "You're on the list. We'll let you know." : "Strava is full right now.") + '</p>' + (stvWaiting() ? '' : stvBtn()) + '</section>' +
-        '<p class="apnote" style="padding-inline:20px;margin-top:2px">Log workouts manually on Today, or connect Garmin, Apple Health, WHOOP or Oura in Settings.</p>';
-    } else {
-      h += '<section class="card"><p class="sub">' + (all.length ? EMPTY[actFilter] || 'Nothing here for this filter.' :
-        'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync a watch' : '') + '.') + '</p>' + (all.length ? '<button class="btn block act-row-btn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
-    }
-  }
+  if (!list.length) h += '<section class="card"><p class="sub">' + (all.length ? EMPTY[actFilter] || 'Nothing here for this filter.' :
+    mode === "account" && strava.available && !strava.connected && stvWaiting() ? stvWaitLine() + '</p><p class="sub">You can also log workouts by hand on the Today tab.' :
+    mode === "account" && strava.available && !strava.connected ? stvOpenLine() + 'Connect Strava and your ' + ({run: 'runs', bike: 'rides'}[main] || 'workouts') + ' show up here' + (main === "run" || main === "bike" ? ' with a map of your route' : '') + '. Garmin, COROS and Apple Watch work through Strava too.</p>' + stvBtn() + '<p class="sub">You can also log workouts by hand on the Today tab.' :
+    'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync Strava' : '') + '.') + '</p>' + (all.length ? '<button class="linkbtn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
   else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
       h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? uD(rm, 2) : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
   // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
   let ft = '';
-  if (strava.connected) ft += '<button class="btn block act-row-btn" type="button" data-act="stsync">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
-  if (mode === "account" || acts.some(a => a.source !== "sample")) ft += '<button class="btn block act-row-btn" type="button" data-act="actcsv"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
+  if (strava.connected) ft += '<button class="linkbtn" type="button" data-act="stsync">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
+  if (mode === "account" || acts.some(a => a.source !== "sample")) ft += '<button class="linkbtn" type="button" data-act="actcsv"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
   if (strava.connected) ft += '<p class="sub cwsline"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></p>';
-  if (ft) h += '<div class="afoot" style="width:100%;padding-inline:0;display:grid;justify-items:stretch;gap:10px">' + ft + '</div>';
+  if (ft) h += '<div class="afoot">' + ft + '</div>';
   h += crewCardHtml();
   return h;
 }
@@ -3629,16 +3584,12 @@ async function drawSticker(a, k){
 }
 const toBlob = c => new Promise(r => c.toBlob(r, "image/png"));
 async function shareSheet(a){
-  const L = stickers(a).filter(([k]) => k !== "card"), b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet shs" role="dialog" aria-modal="true" aria-labelledby="shs-h"><h2 id="shs-h">Share your workout</h2>' +
-    '<div class="shs-hero"><div class="shs-prev" data-k="card"></div>' +
-    '<button class="btn primary block" type="button" data-act="shpick" data-k="card" data-id="' + esc(a.id) + '">' + ic("share") + '<span>Share workout card</span></button></div>' +
-    '<p class="sub">Or share a see-through sticker for Instagram Stories:</p>' +
-    '<div class="shs-g">' + L.map(([k, l]) => '<button type="button" class="shs-t" data-act="shpick" data-k="' + k + '" data-id="' + esc(a.id) + '" aria-label="Share the ' + l + ' image"><span class="shs-i" data-k="' + k + '"></span><b>' + l + '</b></button>').join("") + '</div>' +
+  const L = stickers(a), b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet shs" role="dialog" aria-modal="true" aria-labelledby="shs-h"><h2 id="shs-h">Share your workout</h2><p class="sub">See-through stickers: tap one, then add it to an Instagram Story or a photo.</p>' +
+    '<div class="shs-g">' + L.map(([k, l]) => '<button type="button" class="shs-t" data-act="shpick" data-k="' + k + '" data-id="' + esc(a.id) + '" aria-label="Share the ' + l + ' image"><span class="shs-i' + (k === "card" ? ' solid' : '') + '" data-k="' + k + '"></span><b>' + l + '</b></button>').join("") + '</div>' +
     '<button class="btn block" type="button" data-act="close">Close</button></div>';
   document.body.appendChild(b);
-  try { const hc = await drawSticker(a, "card"), hp = b.querySelector(".shs-prev"); if (hp) hp.style.backgroundImage = 'url(' + hc.toDataURL("image/png") + ')'; } catch(e){}
-  for (const [k] of L){ try { const c = await drawSticker(a, k), el = b.querySelector('.shs-i[data-k="' + k + '"]'); if (el) el.style.backgroundImage = 'url(' + c.toDataURL("image/png") + '), var(--chk)'; } catch(e){} }
+  for (const [k] of L){ try { const c = await drawSticker(a, k), el = b.querySelector('.shs-i[data-k="' + k + '"]'); if (el) el.style.backgroundImage = 'url(' + c.toDataURL("image/png") + ')' + (k === "card" ? '' : ', var(--chk)'); } catch(e){} }
 }
 async function shareRun(a, k){
   let blob; try { blob = await toBlob(await drawSticker(a, k || "card")); } catch(e){ return toast("Couldn't make the image. Try again."); }
@@ -3755,11 +3706,10 @@ function recapHtml(){
   if (askOn()) h += '<section class="rc-ask" aria-label="Ask your coach"><h3>Ask your coach</h3>' + R.qs.map(q => '<button class="rc-q" type="button" data-act="recapq" data-id="' + esc(a.id) + '"><span>' + esc(q) + '</span><i aria-hidden="true">↗</i></button>').join("") + '</section>';
   const shareOk = a.mi > 0 || ((ptsOf(a) || []).length > 1);
   // the workout's own actions as quiet links, then Done (back to where they were, usually Today) and the week on the Plan tab
-  h += '<div class="rc-acts">' +
-    (canEdit(a) ? '<button class="btn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') +
-    (shareOk ? '<button class="btn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') +
-    '<button class="btn" type="button" data-act="recapfull" data-id="' + esc(a.id) + '">See the full workout</button>' +
-    '<button class="btn primary" type="button" data-act="back">Done</button>' +
+  h += '<div class="rc-links">' + (canEdit(a) ? '<button class="linkbtn" type="button" data-act="aedit" data-id="' + esc(a.id) + '">' + ic("pencil") + ' Edit</button>' : '') +
+    (shareOk ? '<button class="linkbtn" type="button" data-act="ashare" data-id="' + esc(a.id) + '">' + ic("share") + ' Share</button>' : '') +
+    '<button class="linkbtn rc-full" type="button" data-act="recapfull" data-id="' + esc(a.id) + '">See the full workout</button></div>' +
+    '<div class="rc-acts"><button class="btn primary" type="button" data-act="back">Done</button>' +
     '<button class="btn rc-out" type="button" data-act="gotab" data-tab="plan">Back to my week</button></div>';
   return h;
 }
@@ -3819,21 +3769,18 @@ function aplDraw(a){
   const fresh = apl.fresh, more = apl.more != null ? apl.more : !fresh;
   const pd = plan ? dayOf(a.date) : null, pm = pd ? dayMatches(a.date) : {}, pi = Object.keys(pm).find(k => pm[k] && pm[k].id === a.id), ps = pi != null && pd ? pd.sessions[+pi] : null;
   const kind = a.type === "run" ? "Run" : a.type === "lift" ? "Strength" : a.type === "bike" ? "Ride" : a.type === "swim" ? "Swim" : "Workout";
-  const stx = actStats(a, true);
-  const laps = a.type === "run" ? stLaps(a) : [];
+  const stx = actStats(a).slice(0, 3); if (a.avg_hr && !stx.some(x => x[0] === "Avg HR")) stx.push(["Avg HR", a.avg_hr + ' bpm']);
   const big = v => { const m = String(v).match(/^([\d:.,]+(?:h \d+m|m)?)\s*(.*)$/); return m ? m[1] + (m[2] ? '<small>' + m[2] + '</small>' : '') : esc(v); };
   const zt = n => n <= 2 ? "z1" : n <= 4 ? "z2" : n <= 6 ? "z3" : n <= 8 ? "z4" : "z5";
   b.innerHTML = '<div class="sheet apls' + (fresh ? ' fresh' : '') + '" role="dialog" aria-modal="true" aria-labelledby="apl-h">' +
     '<div class="apl-top">' + (fresh ? '<span class="apl-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>' : '') +
       '<div class="apl-tt"><p class="apl-k" id="apl-h">' + (fresh ? kind + (a.type === "run" || a.type === "other" ? ' complete' : ' done') : 'Edit workout') + '</p><p class="apl-w">' + esc(whenTxt(a)) + '</p></div>' +
-      '<button class="btn primary apl-sh-top" type="button" data-act="aplshare" aria-label="Share workout">' + ic("share") + '<span>Share</span></button>' +
       '<button class="apl-x" type="button" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<form id="apl-form" class="apl-f">' +
     (can ? '<input id="apl-q" class="apl-name" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Workout name, tap to rename" value="' + esc(f.name) + '">' : '<h2 class="apl-name">' + esc(a.name) + '</h2>') +
     (ps ? '<p class="apl-plan">' + ic("check") + '<span>Counts for ' + (a.date === TODAY ? 'today' : DAYF[dow(a.date)]) + '\'s ' + escU(ps.title) + '</span></p>' : '') +
     (stx.length ? '<div class="apl-st">' + stx.map(([k, v]) => '<div><b>' + big(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' : '') +
     (pts && pts.length > 1 ? '<div class="amap apl-map" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') +
-    (laps.length > 1 ? '<div class="apl-splits"><b>Splits</b>' + laps.slice(0, 6).map((l, i) => '<div class="apl-srow"><span>Split ' + (i + 1) + '</span><span>' + uP(l[1] / (l[0] / 1609.34)) + '</span></div>').join("") + (laps.length > 6 ? '<span class="sub" style="margin:2px 0 0">+' + (laps.length - 6) + ' more in full workout</span>' : '') + '</div>' : '') +
     '<div class="apl-feel"><div class="apl-fh"><span>How did it feel?</span><b>' + (f.rpe ? f.rpe + '/10 · ' + FEEL[f.rpe] : '') + '</b></div><div class="apl-scale" role="group" aria-label="How hard it felt, 1 to 10">' +
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<button type="button" class="' + zt(n) + (f.rpe && n <= f.rpe ? ' fill' : '') + '" data-act="aplrpe" data-n="' + n + '" aria-pressed="' + (f.rpe === n) + '" aria-label="' + n + ' of 10, ' + FEEL[n] + '">' + n + '</button>').join("") + '</div>' +
       '<div class="apl-ends"><span>Very easy</span><span>All-out</span></div></div>' +
@@ -3844,11 +3791,11 @@ function aplDraw(a){
     '<label class="apl-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><textarea id="apl-n" class="apl-in" rows="2" maxlength="600" placeholder="Private notes. Only you can see these." aria-label="Private notes">' + esc(f.note) + '</textarea></label>' +
     '<label class="apl-row">' + ic("run") + '<select id="apl-g" aria-label="Shoes"><option value="">' + (shoes.length ? 'No shoes' : 'Shoes: none added yet') + '</option>' + shoes.map(g => '<option value="' + esc(g.id) + '"' + (f.gear_id === g.id ? ' selected' : '') + '>' + esc(g.name) + ' · ' + comma(Math.round(uDn(g.mi, 0))) + ' ' + uDU() + '</option>').join("") + '</select></label>' +
     (apl.addShoe ? '<div class="apl-shoe"><input id="apl-sn" class="apl-in" type="text" maxlength="40" placeholder="Shoe name, e.g. Pegasus 41" aria-label="Shoe name" value="' + esc(apl.addShoe.name) + '"><input id="apl-sm" class="apl-in" type="number" inputmode="decimal" min="0" max="3000" placeholder="' + uDC() + ' on them" aria-label="' + uDC() + ' already on them" value="' + esc(apl.addShoe.mi) + '"><button class="btn" type="button" data-act="aplshoeadd">Add</button></div>'
-      : '<button class="btn block apl-add" type="button" data-act="aplshoe">+ Add new shoes</button>') + '</div></details>' +
+      : '<button class="linkbtn apl-add" type="button" data-act="aplshoe">+ Add new shoes</button>') + '</div></details>' +
     (apl.err ? '<p class="err" role="alert">' + esc(apl.err) + '</p>' : '') + '</form>' +
     '<div class="apl-foot"><div class="apl-b"><button class="btn primary" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button>' +
     '<button class="btn apl-sh" type="button" data-act="aplshare" aria-label="Share">' + ic("share") + '<span>Share</span></button></div>' +
-    (fresh ? '<button class="btn block apl-full" type="button" data-act="aplopen">See the full workout</button>' : '') + '</div></div>';
+    (fresh ? '<button class="linkbtn apl-full" type="button" data-act="aplopen">See the full workout</button>' : '') + '</div></div>';
   { const d = b.querySelector(".apl-more"); if (d) d.addEventListener("toggle", () => { if (apl) apl.more = d.open; }); }
   if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); }
   const nm = b.querySelector(".apl-map[data-map]");
@@ -4115,26 +4062,21 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
    the same and sits at the same scroll, so nothing jumps or slides in twice. No copy (a link opened the screen): the plain
    background shows underneath instead. */
 (function(){
-  const appEl = document.getElementById("app"), EDGE = 32;
+  const appEl = document.getElementById("app"), EDGE = 28;
   let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0, btn = null, under = null, edge = null, raf = 0, lastX = 0, lastT = 0, v = 0, busy = false;
   const backBtn = () => document.querySelector('.scrbar [data-act="back"], [data-act="actback"], .setup .nav [data-act="prev"]');
   const paint = () => { raf = 0; const w = innerWidth, f = Math.min(1, dx / w);
     appEl.style.transform = "translate3d(" + dx + "px,0,0)";
-    if (under){ under.style.transform = "translate3d(" + (-28 * (1 - f)).toFixed(2) + "%,0,0)"; if (under.firstChild) under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
+    if (under){ under.style.transform = "translate3d(" + (-30 * (1 - f)).toFixed(2) + "%,0,0)"; under.firstChild.style.opacity = (.28 * (1 - f)).toFixed(3); }
     if (edge) edge.style.transform = "translate3d(" + (dx - 16) + "px,0,0)"; };
   const build = () => {
-    const bg = getComputedStyle(document.body).backgroundColor || "#07080B"; document.documentElement.style.setProperty("--swbg", bg);
+    const bg = getComputedStyle(document.body).backgroundColor; document.documentElement.style.setProperty("--swbg", bg);
     under = document.createElement("div"); under.id = "swipe-under"; under.setAttribute("aria-hidden", "true"); under.inert = true;
     const dim = document.createElement("div"); dim.className = "sw-dim"; under.appendChild(dim);
     // the copy is used only when it is the screen this Back lands on, at the scroll it will land at
     const snap = swipeSnaps[swipeSnaps.length - 1], act = btn && btn.dataset.act, up = act === "back" ? upOf(scr) : null;
     const to = act === "actback" ? "tab:activities" : act === "back" ? (up ? "scr:" + up : "tab:" + tab + (tab === "activities" && actSel ? ":" + actSel : "")) : null;
-    if (snap && to && snap.key === to){
-      const c = snap.el.cloneNode(true);
-      c.querySelectorAll(".leaflet-container").forEach(m => { m.innerHTML = ""; m.style.background = "#111318"; });
-      c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)";
-      under.appendChild(c);
-    }
+    if (snap && to && snap.key === to){ const c = snap.el.cloneNode(true); c.style.transform = "translate3d(0," + (-(scrollMem[to] || 0)) + "px,0)"; under.appendChild(c); }
     edge = document.createElement("div"); edge.id = "swipe-edge";
     document.body.append(under, edge);
     appEl.classList.add("swiping"); paint();
@@ -4150,7 +4092,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
   addEventListener("touchmove", e => {
     if (x0 == null) return;
     const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0, now = performance.now();
-    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 6) return; on = true; build(); }
+    if (!on){ if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)){ x0 = null; return; } if (mx < 10) return; on = true; build(); }
     if (now > lastT) v = .7 * ((t.clientX - lastX) / (now - lastT)) + .3 * v;   // px per ms, smoothed
     lastX = t.clientX; lastT = now;
     dx = Math.max(0, mx); if (!raf) raf = requestAnimationFrame(paint);
@@ -6124,8 +6066,6 @@ function askMsgHtml(m, mi){
   let h = '<p class="ask-m a">' + esc(m.text) + '</p>' + gAttr(m.garmin);
   if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<small>✓ ' + esc(a.done) + '</small>'; const l = askLabel(a);
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
-  h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' +
-    '<button type="button" class="ask-rep" data-act="askrep" data-m="' + mi + '"' + (m.reported ? ' disabled' : '') + '>' + (m.reported ? 'Reported' : 'Report answer') + '</button></div>';
   return h;
 }
 function askOpen(hint, kind, about){
@@ -6194,9 +6134,8 @@ function askRender(focus, keep){
     (ask.busy ? '<p class="ask-m a busy" role="status" aria-label="Coach is typing"><i></i><i></i><i></i></p>' : '') + '</div>' +
     (!ask.busy && (!ask.msgs.length || ask.kind === "feel" || ask.about) ? '<div class="ask-chips">' + chips.map(c => '<button type="button" data-act="askchip">' + esc(c) + '</button>').join("") + '</div>' : '') +
     (ask.err ? '<p class="err" role="alert">' + esc(ask.err) + '</p>' : '') +
-    '<form id="askform" class="ask-f"><textarea id="ask-q" rows="1" maxlength="600" autocomplete="off" enterkeyhint="send" placeholder="' + esc(ask.hint || "Ask, or say what to change") + '" aria-label="Message your coach">' + esc(keep || "") + '</textarea>' +
+    '<form id="askform" class="ask-f"><input id="ask-q" type="text" maxlength="600" autocomplete="off" enterkeyhint="send" placeholder="' + esc(ask.hint || "Ask, or say what to change") + '" aria-label="Message your coach" value="' + esc(keep || "") + '">' +
     '<button class="btn primary" type="submit" aria-label="Send"' + (ask.busy ? ' disabled' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>';
-  const qEl = el.querySelector("#ask-q"); if (qEl){ qEl.style.height = "auto"; qEl.style.height = Math.min(112, qEl.scrollHeight) + "px"; }
   const log = el.querySelector(".ask-log"); if (log) log.scrollTop = log.scrollHeight;
   fitSheets(); setTimeout(fitSheets, 350);   // again once the keyboard has finished opening
   if (focus){ const i = $("#ask-q"); if (i) i.focus({preventScroll: true}); }
@@ -7317,81 +7256,42 @@ function renderFrWeek(st){
     '<button class="linkbtn" type="button" data-act="frback">Change my answers</button></div></section>';
 }
 /* ============ main render ============ */
-const GOOGLE_G_SVG = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.71H.96v2.33C2.44 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.97 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.96l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>';
-const COMMON_PWS = new Set(["1234567890","1234567891","123456789a","0123456789","0987654321","1111111111","0000000000","2222222222","1212121212","1q2w3e4r5t","qwerty1234","qwertyuiop","asdfghjkl1","zxcvbnm123","passw0rd12","password1!","password12","password1234","password01","letmein123","welcome123","admin12345","iloveyou12","sunshine12","princess12","football12","baseball12","dragon1234","monkey1234","trustno123","mileset123","milesetapp","milesetrun","hybrid1234","marathon12"]);
-function checkPwClient(pw, email){
-  const s = String(pw || "");
-  if (s.length < 10 || s.length > 200) return "Use a password of at least 10 characters.";
-  const low = s.toLowerCase().trim();
-  if (COMMON_PWS.has(low) || /^(.)\1+$/.test(s)) return "That password is too common or easy to guess. Pick a stronger passphrase.";
-  const em = String(email || "").trim().toLowerCase(), loc = em.split("@")[0];
-  if (em && (low === em || (loc && loc.length >= 4 && low === loc))) return "Don't use your email address as your password.";
-  return null;
-}
-function pwStrengthHtml(pw, email){
-  const s = String(pw || ""), err = s ? checkPwClient(s, email) : null;
-  let pct = 0, label = "At least 10 characters", ok = false;
-  if (s.length){
-    if (err){ pct = Math.min(45, Math.max(18, s.length * 4)); label = s.length < 10 ? "At least 10 characters (" + s.length + "/10)" : err; }
-    else { const kinds = [/[a-z]/.test(s), /[A-Z]/.test(s), /\d/.test(s), /[^A-Za-z0-9]/.test(s)].filter(Boolean).length;
-      ok = true; pct = s.length >= 14 || kinds >= 3 ? 100 : 72; label = pct === 100 ? "Strong password" : "Good password"; }
-  }
-  return '<div class="pw-str' + (ok ? ' ok' : '') + '" id="pw-str"><div class="pw-bar"><i style="width:' + pct + '%"></i></div><span>' + esc(label) + '</span></div>';
-}
-const authTopHtml = act => '<div class="auth-top"><button class="auth-top-back" type="button" data-act="' + act + '" aria-label="Back"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button></div>';
 function renderAuth(){
   const a = authv, up = a.view === "signup";
-  if (a.view === "2fa") return header() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authlogin") +
-    '<div class="obh"><h2 class="sec-t">Two-factor code</h2><p>Enter the 6-digit code from your authenticator app, or a backup code.</p></div>' +
-    '<div class="q"><label for="a-2fa">Authentication code</label><input id="a-2fa" name="otp" type="text" maxlength="20" autocomplete="one-time-code" enterkeyhint="done" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="123456"></div>' +
-    '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
-    '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Checking…' : 'Verify and log in') + '</button>' +
-    '<button class="auth-sec" type="button" data-act="authlogin">Use another account</button></form>';
-  if (a.view === "forgot") return header() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authlogin") + '<h2 class="sec-t">Reset your password</h2>' +
-    (a.sent ? '<p class="sub">If there\'s an account for <b style="color:var(--ink)">' + esc(a.email) + '</b>, we just emailed it a link to pick a new password. It expires in 30 minutes. Check your spam folder if you don\'t see it.</p><button class="btn primary block" type="button" data-act="authlogin">Back to log in</button>'
-      : '<p class="sub">Enter the email you signed up with and we\'ll send you a link to pick a new password.</p><div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
-        '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>') + '</form>';
-  if (a.view === "reset") return header() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authback") + '<h2 class="sec-t">Pick a new password</h2>' +
-    '<div class="q"><label for="a-pass">New password</label><div class="pwrap"><input id="a-pass" name="new-password" type="password" autocomplete="new-password" enterkeyhint="next" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + pwStrengthHtml("", a.email) + '</div>' +
-    '<div class="q"><label for="a-pass2">Type it again</label><div class="pwrap"><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" enterkeyhint="done" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass2" aria-pressed="false">Show</button></div></div>' +
-    '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button></form>';
+  if (a.view === "forgot") return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">Reset your password</h2>' +
+    (a.sent ? '<p class="sub">If there\'s an account for <b style="color:var(--ink)">' + esc(a.email) + '</b>, we just emailed it a link to pick a new password. It expires in 1 hour. Check your spam folder if you don\'t see it.</p><button class="btn primary block" type="button" data-act="authlogin">Back to log in</button>'
+      : '<p class="sub">Enter the email you signed up with and we\'ll send you a link to pick a new password.</p><div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
+        '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>' +
+        '<button class="linkbtn" type="button" data-act="authlogin" style="justify-self:center">Back to log in</button>') + '</form>';
+  if (a.view === "reset") return header() + '<form class="setup view" id="authform" novalidate><h2 class="sec-t">Pick a new password</h2>' +
+    '<div class="q"><label for="a-pass">New password</label><input id="a-pass" name="new-password" type="password" autocomplete="new-password" minlength="8" maxlength="200"><p class="hint" style="margin-top:0">At least 8 characters.</p></div>' +
+    '<div class="q"><label for="a-pass2">Type it again</label><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" minlength="8" maxlength="200"></div>' +
+    '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button>' +
+    '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Cancel</button></form>';
   // Dec 7 (#391): name + autocomplete="username"/"current-password"/"new-password" let the phone's password manager save and fill it
   const seen = pendingSetup && (pendingSetup.d1 || pendingSetup.fr);   // they already saw the week on the screen before: fold it away
-  const hasSoc = (isNativeIOS && (true)) || GSI.cid;
-  const showNativeG = isNativeIOS && !!GSI.iosCid;
-  const showWebG = !isNativeIOS && !!GSI.cid;
-  return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (a.save && pendingProf && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
+  return header() + '<form class="setup view ob obf" id="authform" novalidate><div class="obh"><h2 class="sec-t">' + (a.save && pendingProf && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
     (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
-    (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || "") + '"></div>' +
-    '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
-    (up ? '<div class="q"><label for="a-name">First name <small>Optional</small></label><input id="a-name" autocomplete="given-name" enterkeyhint="done" maxlength="30" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></div>' : '') +
+    (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || "") + '"></div>' +
+    '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" minlength="8" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? '<p class="hint" style="margin-top:0">At least 8 characters.</p>' : '') + '</div>' +
+    (up ? '<div class="q"><label for="a-name">First name <small>Optional</small></label><input id="a-name" autocomplete="given-name" maxlength="30" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></div>' : '') +
     (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p>' +
     '<button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'One moment…' : up ? 'Create account' : 'Log in') + '</button>' +
-    ((isNativeIOS || showWebG) ? '<div class="gsi"><p class="gsi-or"><span>or</span></p>' +
+    (GSI.cid || isNativeIOS ? '<div class="gsi"><p class="gsi-or"><span>or</span></p>' +
       (isNativeIOS ? '<button class="applebtn" type="button" data-act="appleauth"' + (a.busy ? ' disabled' : '') + '><svg width="16" height="19" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M13.6 10.6c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2.1-1.4 2.5-.4 6.1 1 8.1.7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.6c1.1 0 1.8-.9 2.5-1.9.8-1.1 1.1-2.2 1.1-2.3 0 0-2-.8-2-3.2zM11.6 4.4c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.8-.4 2.3-1.1z"/></svg><span>' + (up ? 'Sign up with Apple' : 'Continue with Apple') + '</span></button>' : '') +
-      (showNativeG ? '<button class="googlebtn" type="button" data-act="googleauth"' + (a.busy ? ' disabled' : '') + '>' + GOOGLE_G_SVG + '<span>' + (up ? 'Sign up with Google' : 'Continue with Google') + '</span></button>' : '') +
-      (showWebG ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '</div>' : '') +
-    (up ? '' : '<button class="auth-subbtn" type="button" data-act="authforgot">Forgot your password?</button>') +
-    '<button class="auth-sec" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
+      (GSI.cid ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '</div>' : '') +
+    (up ? '' : '<button class="linkbtn" type="button" data-act="authforgot" style="justify-self:center">Forgot your password?</button>') +
+    '<button class="linkbtn" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '" style="justify-self:center">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
     // Dec 7 (Matthew: "I want the 'already have an account' above the integrations"): the logos sit under the log-in link
     (up ? worksWith() : '') +
-    (up ? '<p class="ob-foot">Your plan and food log follow you to any phone. Delete them any time in Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') + '</form>';
+    (up ? '<p class="ob-foot">Your plan and food log follow you to any phone. Delete them any time in Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') +
+    '<button class="linkbtn" type="button" data-act="authback" style="justify-self:center;color:var(--muted)">Back</button></form>';
 }
 async function submitAuth(){
   const a = authv, up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
-  if (a.view === "2fa"){
-    const code = v("a-2fa").trim();
-    if (!code){ a.err = "Enter the 6-digit code from your authenticator app or a backup code."; render(); return; }
-    a.busy = true; a.err = ""; render();
-    try {
-      const j = await api("POST", "/api/login/2fa", {challenge_id: a.challenge, code});
-      await authFinish(j, false);
-    } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } render(); }
-    return;
-  }
   if (a.view === "forgot"){
     a.email = v("a-email").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email)){ a.err = "Enter the email you signed up with."; render(); return; }
     a.busy = true; a.err = ""; render();
@@ -7400,8 +7300,7 @@ async function submitAuth(){
   }
   if (a.view === "reset"){
     const p1 = v("a-pass"), p2 = v("a-pass2");
-    const pwErr = checkPwClient(p1, a.email);
-    if (pwErr){ a.err = pwErr; render(); return; }
+    if (p1.length < 8){ a.err = "Use at least 8 characters."; render(); return; }
     if (p1 !== p2){ a.err = "Those two don't match. Type them again."; render(); return; }
     a.busy = true; a.err = ""; render();
     try {
@@ -7413,19 +7312,15 @@ async function submitAuth(){
   }
   a.name = v("a-name").trim(); a.email = v("a-email").trim(); const pw = v("a-pass"); a.agree = !!(document.getElementById("a-agree") || {}).checked;
   // the form re-renders on every error; on sign-up, put the typed password back so a member never has to retype it (kept in this call only, never stored)
-  const rr = () => { render(); const e = up && document.getElementById("a-pass"); if (e){ e.value = pw; const s = document.getElementById("pw-str"); if (s) s.outerHTML = pwStrengthHtml(pw, a.email); } };
+  const rr = () => { render(); const e = up && document.getElementById("a-pass"); if (e) e.value = pw; };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)){ a.err = "Enter a valid email."; rr(); return; }
-  if (up){ const pwErr = checkPwClient(pw, a.email); if (pwErr){ a.err = pwErr; rr(); return; } }
-  else if (!pw){ a.err = "Enter your password."; rr(); return; }
+  if (pw.length < 8){ a.err = up ? "Use a password of at least 8 characters." : "Enter your password."; rr(); return; }
   if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms."; rr(); return; }
   if (up) a.heardNote = v("a-heard-note").trim().slice(0, 60);
   if (up && !a.pxEid) a.pxEid = px.eid();   // one random event ID per sign-up form, kept across retries
   a.busy = true; a.err = ""; rr();
   try {
     const j = await api("POST", up ? "/api/signup" : "/api/login", up ? {email: a.email, password: pw, name: a.name, agree: true, ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(), src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(), referral_code: CR.code() || (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(), heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody(), px: px.body(a.pxEid)} : {email: a.email, password: pw});
-    if (!up && j && j.two_factor_required){
-      authv = {view: "2fa", challenge: j.challenge_id, email: a.email}; render(); window.scrollTo(0, 0); return;
-    }
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
     // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
     try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
@@ -7693,42 +7588,9 @@ async function iosNotifApply(changedKey){
   }
   if (list.length) await LN.schedule({notifications: list}).catch(() => {});
 }
-let GSI = {cid: undefined, iosCid: undefined, js: null, init: false};
-function gsiCfg(){ if (GSI.cid !== undefined || !API) return; GSI.cid = null; GSI.iosCid = null;
-  api("GET", "/api/auth/google/config").then(j => {
-    GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null;
-    GSI.iosCid = j && typeof j.ios_client_id === "string" && j.ios_client_id ? j.ios_client_id : null;
-    if (((isNativeIOS && GSI.iosCid) || (!isNativeIOS && GSI.cid)) && authv) gsiRedraw();
-  }).catch(() => {}); }
-async function googleAuthStart(){
-  const a = authv; if (!a || a.busy) return;
-  const up = a.view === "signup", v = id => (document.getElementById(id) || {}).value || "";
-  if (up){ a.name = v("a-name").trim(); a.agree = !!(document.getElementById("a-agree") || {}).checked; a.heardNote = v("a-heard-note").trim().slice(0, 60); }
-  if (up && !a.agree){ a.err = "Please confirm you're 18 or older and agree to the terms, then continue with Google."; render(); return; }
-  const plug = capPlugin("MilesetGoogleAuth");
-  if (!plug || typeof plug.authorize !== "function" || !GSI.iosCid){ a.err = "Google sign-in isn't available here. Use email and password."; render(); return; }
-  a.busy = true; a.err = ""; render();
-  try {
-    const res = await plug.authorize({clientId: GSI.iosCid});
-    if (!res || res.cancelled){ a.busy = false; render(); return; }
-    if (!res.idToken) throw new Error("Google did not return an ID token.");
-    const body = up
-      ? {credential: res.idToken, agree: true, name: a.name || undefined, ios: isNativeIOS || undefined,
-         ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(),
-         referral_code: CR.code() || (() => { try { return localStorage.getItem("hp-ref-code") || undefined; } catch(e){ return undefined; } })(),
-         src: (() => { try { return localStorage.getItem("hp-src") || undefined; } catch(e){ return undefined; } })(),
-         heard: a.heard || "skip", heard_note: a.heard === "other" ? a.heardNote || undefined : undefined, fr: frBody()}
-      : {credential: res.idToken, ios: isNativeIOS || undefined};
-    const j = await api("POST", "/api/auth/google", body);
-    await authFinish(j, !!j.created);
-  } catch(e){
-    loading = false;
-    const b = authv || (authv = {view: a.view});
-    b.busy = false; b.err = e.message;
-    if (e.status === 409 && b.view === "login") b.view = "signup";
-    render();
-  }
-}
+let GSI = {cid: undefined, js: null, init: false};
+function gsiCfg(){ if (isNativeIOS || GSI.cid !== undefined || !API) return; GSI.cid = null;
+  api("GET", "/api/auth/google/config").then(j => { GSI.cid = j && typeof j.client_id === "string" && j.client_id ? j.client_id : null; if (GSI.cid && authv) gsiRedraw(); }).catch(() => {}); }
 // Dec 8: the answer can land after the member started typing; redraw with the Google button but keep what's in the boxes and where the cursor is
 function gsiRedraw(){
   const keep = {}, f = document.activeElement && document.activeElement.id;
@@ -7743,7 +7605,7 @@ function gsiMount(){
     if (box.dataset.on) return; box.dataset.on = "1";
     google.accounts.id.renderButton(box, {type: "standard", theme: "outline", size: "large", shape: "rectangular",
       text: authv && authv.view === "signup" ? "signup_with" : "continue_with", logo_alignment: "left", width: Math.max(220, Math.min(400, box.clientWidth || 320))}); };
-  if (isNativeIOS || !GSI.cid || !document.getElementById("gbtn")) return;
+  if (!GSI.cid || !document.getElementById("gbtn")) return;
   if (window.google && google.accounts) return draw();
   if (!GSI.js){ GSI.js = document.createElement("script"); GSI.js.src = "https://accounts.google.com/gsi/client"; GSI.js.async = true; GSI.js.onload = draw; GSI.js.onerror = () => { GSI.js = null; }; document.head.appendChild(GSI.js); }
 }
@@ -8374,7 +8236,7 @@ function settingsScreen(k){
   }
   if (k === "set-acct") return (mode === "account" ? group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : '') + (nm ? ' · ' + esc(nm) : ''), "scale")) +
       iosSubGroup() + webSubGroup() +
-      group("Sign-in", row("set-email", "Email", esc(me.email), "user") + row("set-password", "Password", "Change your password", "lock") + row("set-2fa", "Two-factor authentication", twoFactor && twoFactor.enabled ? "On · authenticator app" : "Off", "shield")) +
+      group("Sign-in", row("set-email", "Email", esc(me.email), "user") + row("set-password", "Password", "Change your password", "lock")) +
       group("", row("set-account", "Delete account", "Removes everything for good", "flag", "", "danger"))
     : group("Profile", row("set-profile", "Body and goals", (pr.weight ? uW(pr.weight) : 'Weight not set') + (pr.goalWeight ? ' → ' + uW(pr.goalWeight) : ''), "scale")));
   if (k === "set-train") return training + voiceCard() + (mode === "account" && aiSt.available ? '<section class="card"><div class="card-h">' + ic("spark") + '<span class="lbl">AI coach</span></div>' +
@@ -8399,7 +8261,6 @@ function settingsScreen(k){
   if (mode !== "account" && k !== "set-report") return '';
   if (k === "set-email") return acctForm("email");
   if (k === "set-password") return acctForm("password");
-  if (k === "set-2fa") return tfaHtml();
   if (k === "set-account") return '<section class="card" style="--tone:var(--crit)"><div class="card-h"><span class="lbl">Delete account</span></div><p class="sub">Removes your plan, food, workouts and everything else for good. This can\'t be undone.</p><button class="btn block" type="button" data-act="delacct" style="color:var(--crit)">Delete my account</button></section>';
   if (k === "set-notif") return '<section class="card">' + notifHtml() + '</section>' + (plan ? calCardHtml() : '');
   if (k === "set-watch"){   // Dec 8 redesign: apps first, then what Garmin does on your watch and where sleep comes from, Disconnect last
@@ -8429,40 +8290,8 @@ function acctForm(kind){
   const v = af && af.kind === kind ? af : (af = {kind});
   if (kind === "email") return '<section class="card form"><label>New email<input id="af-email" type="email" maxlength="120" autocomplete="email" value="' + esc(v.email || me.email) + '"></label><label>Your password<small>To confirm it\'s you.</small><input id="af-pw" type="password" maxlength="1024" autocomplete="current-password"></label>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="afsave"' + (v.busy ? ' disabled' : '') + '>Save email</button></section>';
-  return '<section class="card form"><label>Current password<div class="pwrap"><input id="af-cur" type="password" maxlength="1024" autocomplete="current-password" enterkeyhint="next"><button class="pwshow" type="button" data-act="pwshow" aria-controls="af-cur" aria-pressed="false">Show</button></div></label><label>New password<small>At least 10 characters. Other phones get logged out.</small><div class="pwrap"><input id="af-new" type="password" minlength="10" maxlength="200" autocomplete="new-password" enterkeyhint="done"><button class="pwshow" type="button" data-act="pwshow" aria-controls="af-new" aria-pressed="false">Show</button></div>' + pwStrengthHtml("", me.email) + '</label>' +
+  return '<section class="card form"><label>Current password<input id="af-cur" type="password" maxlength="1024" autocomplete="current-password"></label><label>New password<small>At least 8 characters. Other phones get logged out.</small><input id="af-new" type="password" maxlength="200" autocomplete="new-password"></label>' +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="afsave"' + (v.busy ? ' disabled' : '') + '>Change password</button></section>';
-}
-let twoFactor = {enabled: false, backup_remaining: 0};
-let tfaView = null;
-function tfaHtml(){
-  const v = tfaView || (tfaView = {err: ""});
-  const on = !!(twoFactor && twoFactor.enabled);
-  if (v.codes && v.codes.length){
-    return '<section class="card form"><div class="card-h"><span class="lbl">Save your backup codes</span></div>' +
-      '<p class="sub">Store these one-time codes somewhere safe. Each works once if you lose access to your authenticator app.</p>' +
-      '<div class="tfa-codes">' + v.codes.map(c => '<code>' + esc(c) + '</code>').join("") + '</div>' +
-      '<button class="btn primary block" type="button" data-act="tfadone">Done</button></section>';
-  }
-  if (on){
-    return '<section class="card form"><div class="card-h"><span class="lbl">Authenticator app is on</span></div>' +
-      '<p class="sub">Signing in with email and password asks for a 6-digit code. Apple and Google sign-in use their own security and skip this step.' +
-      (twoFactor.backup_remaining != null ? ' You have ' + twoFactor.backup_remaining + ' unused backup codes.' : '') + '</p>' +
-      '<label>Authenticator code or password<small>Enter either to disable two-factor authentication.</small><input id="tfa-off" type="text" maxlength="200" autocomplete="one-time-code" enterkeyhint="done" placeholder="6-digit code or password"></label>' +
-      (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
-      '<button class="btn block" type="button" data-act="tfadis"' + (v.busy ? ' disabled' : '') + ' style="color:var(--crit)">Turn off two-factor authentication</button></section>';
-  }
-  if (v.secret){
-    return '<section class="card form"><div class="card-h"><span class="lbl">Set up authenticator app</span></div>' +
-      '<p class="sub">Copy this setup key into 1Password, Apple Passwords, or Google Authenticator, then enter the 6-digit code it generates.</p>' +
-      '<div class="q"><label>Setup key</label><div class="pwrap"><input id="tfa-sec" type="text" readonly value="' + esc(v.secret) + '"><button class="pwshow" type="button" data-act="tfacopy">Copy</button></div></div>' +
-      '<label>6-digit code<input id="tfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" maxlength="8" placeholder="123456"></label>' +
-      (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
-      '<button class="btn primary block" type="button" data-act="tfaenable"' + (v.busy ? ' disabled' : '') + '>Verify and turn on</button></section>';
-  }
-  return '<section class="card form"><div class="card-h"><span class="lbl">Two-factor authentication</span></div>' +
-    '<p class="sub">Add a free authenticator app code for extra protection when signing in with email and password. Off by default.</p>' +
-    (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') +
-    '<button class="btn primary block" type="button" data-act="tfasetup"' + (v.busy ? ' disabled' : '') + '>Set up authenticator app</button></section>';
 }
 /* ---------- heart rate zones (% of max HR or of lactate threshold HR) ---------- */
 const HR_DEF = {max: [60, 70, 80, 90], lthr: [85, 90, 95, 100]};
@@ -8639,7 +8468,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "235";
+const APP_VERSION = "236";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9501,32 +9330,17 @@ function onbAct(act, a){
   return false;
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && onb && !$("#onb[hidden]")){ const x = $('#onb [data-act="onbx"]'); if (x) x.click(); } });
-let _bgScrollY = null;
-function syncSheetLock(){
-  const open = !!document.querySelector(".back:not(.out):not([data-gone])");
-  if (open && _bgScrollY === null){
-    _bgScrollY = window.scrollY || 0;
-    document.documentElement.classList.add("sheet-open");
-    document.body.style.top = (-_bgScrollY) + "px";
-  } else if (!open && _bgScrollY !== null){
-    const y = _bgScrollY; _bgScrollY = null;
-    document.documentElement.classList.remove("sheet-open");
-    document.body.style.top = "";
-    window.scrollTo(0, y);
-  }
-}
-if (typeof MutationObserver === "function") new MutationObserver(syncSheetLock).observe(document.body, {childList: true});
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   const bar = $("#askbar"), from = b && !b.dataset.gone && b.classList.contains("askback") && bar && !bar.hidden ? bar.getBoundingClientRect() : null, m = from ? askMorph(b, from, true) : null;
   document.body.classList.remove("asking");
-  if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); m.finished.then(() => { b.remove(); syncSheetLock(); }, () => { b.remove(); syncSheetLock(); }); }   // back into the coach bar
-  else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); syncSheetLock(); setTimeout(() => { b.remove(); syncSheetLock(); }, 170); }   // the coach sheet slides down instead of vanishing
-  else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
+  if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); b.querySelector("input") && b.querySelector("input").blur(); m.finished.then(() => b.remove(), () => b.remove()); }   // back into the coach bar
+  else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); setTimeout(() => b.remove(), 170); }   // the coach sheet slides down instead of vanishing
+  else if (b) b.remove(); const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
-  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
-const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
+  "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password",  "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
+const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
 let navDir = null;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let noVT = false;
@@ -9919,7 +9733,7 @@ function faqHtml(){
   return '<section class="card faq">' + FAQ.map(([q, a]) => '<details><summary>' + esc(q) + '</summary><p>' + esc(a) + '</p></details>').join("") + '</section>' +
     '<p class="sub" style="text-align:center">Still stuck? <button class="linkbtn inl" type="button" data-act="go" data-scr="set-report">Report a problem</button></p>';
 }
-function setTab(t, scroll, bar){ if (bar) haptic("light"); nav("fade", () => setTab_(t, scroll, bar)); }
+function setTab(t, scroll, bar){ nav("fade", () => setTab_(t, scroll, bar)); }
 /* Each tab keeps its place (Nov 20, Matthew: "preserve sub-view state and scroll across tab switches"): leave Plan on
    week 6 or Activities on a run, tap Today, come back with the tab bar and you are where you were, same scroll.
    Tapping the tab you are already on goes back to its top level, like any phone app. Other ways in (links, buttons,
@@ -10282,7 +10096,7 @@ document.addEventListener("click", ev => {
     const v = af; v.err = "";
     const body = v.kind === "email" ? {email: ($("#af-email") || {}).value.trim(), password: ($("#af-pw") || {}).value} : {current: ($("#af-cur") || {}).value, next: ($("#af-new") || {}).value};
     if (v.kind === "email") v.email = body.email;
-    if (v.kind === "password"){ const pwErr = checkPwClient(body.next, me.email); if (pwErr){ v.err = pwErr; render(); return; } }
+    if (v.kind === "password" && body.next.length < 8){ v.err = "Use a new password of at least 8 characters."; render(); return; }
     v.busy = true; render();
     api("POST", v.kind === "email" ? "/api/account/email" : "/api/account/password", body).then(j => { if (j.user) me = j.user; af = null; toast(v.kind === "email" ? "Email updated." : "Password changed."); go("set-acct"); })
       .catch(e => { v.busy = false; v.err = e.message; render(); });
@@ -10404,12 +10218,6 @@ document.addEventListener("click", ev => {
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
   if (act === "appleauth"){ appleAuthStart(); return; }
-  if (act === "googleauth"){ googleAuthStart(); return; }
-  if (act === "tfasetup"){ tfaView = {busy: true, err: ""}; render(); api("POST", "/api/account/2fa/setup", {}).then(j => { tfaView = {secret: j.secret, uri: j.otpauth_uri, err: ""}; render(); }).catch(e => { tfaView = {err: e.message}; render(); }); return; }
-  if (act === "tfacopy"){ const s = ($("#tfa-sec") || {}).value; if (s && navigator.clipboard) navigator.clipboard.writeText(s).catch(() => {}); toast("Setup key copied."); return; }
-  if (act === "tfaenable"){ const code = ($("#tfa-code") || {}).value || ""; tfaView = {...(tfaView || {}), busy: true, err: ""}; render(); api("POST", "/api/account/2fa/enable", {code}).then(j => { twoFactor = {enabled: true, backup_remaining: (j.backup_codes || []).length}; tfaView = {codes: j.backup_codes || []}; render(); }).catch(e => { tfaView = {...(tfaView || {}), busy: false, err: e.message}; render(); }); return; }
-  if (act === "tfadone"){ tfaView = null; go("set-acct"); return; }
-  if (act === "tfadis"){ const val = ($("#tfa-off") || {}).value || ""; const body = /^\d{6}$/.test(val.replace(/\s+/g, "")) ? {code: val} : {password: val}; tfaView = {busy: true, err: ""}; render(); api("POST", "/api/account/2fa/disable", body).then(() => { twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; toast("Two-factor authentication turned off."); go("set-acct"); }).catch(e => { tfaView = {busy: false, err: e.message}; render(); }); return; }
   if (act === "openpaywall"){ openPaywall(a.dataset.f || "upgrade"); return; }
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
   if (act === "skpick"){ skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
@@ -10697,7 +10505,7 @@ document.addEventListener("click", ev => {
   if (act === "aiset"){ a.disabled = true; setAi(a.dataset.v === "1"); return; }
   if (act === "sleepset"){ a.disabled = true; setSleepSrc(a.dataset.v); return; }
   if (act === "askopen"){ if (askOn()) askOpen(); return; }
-  if (act === "pwshow"){ const i = document.getElementById(a.getAttribute("aria-controls") || "a-pass"); if (i){ const on = i.type === "password"; i.type = on ? "text" : "password"; a.textContent = on ? "Hide" : "Show"; a.setAttribute("aria-pressed", String(on)); } return; }
+  if (act === "pwshow"){ const i = document.getElementById("a-pass"); if (i){ const on = i.type === "password"; i.type = on ? "text" : "password"; a.textContent = on ? "Hide" : "Show"; a.setAttribute("aria-pressed", String(on)); } return; }
   if (act === "heardpick" && authv){   // sign-up question: mark the pick in place so typed fields keep their values
     authv.heard = authv.heard === a.dataset.v ? "" : a.dataset.v;   // optional: tapping the picked answer again clears it
     a.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === a && !!authv.heard)));
@@ -10715,13 +10523,11 @@ document.addEventListener("click", ev => {
   if (act === "askclose"){ closeMenu(); return; }
   if (act === "askchip"){ if (a.textContent === ROUGH_Q) ask.kind = "rough"; askSend(a.textContent); return; }
   if (act === "askdo"){ askDo(+a.dataset.m, +a.dataset.i); return; }
-  if (act === "askrep"){ const m = ask.msgs[+a.dataset.m]; if (!m || m.reported) return; m.reported = true; askRender(); if (mode === "account") api("POST", "/api/report", {text: "[AI Coach Flag] " + String(m.text || "").slice(0, 400), info: {kind: "ai_coach"}}).catch(() => {}); toast("Reported for review. Thanks for letting us know."); return; }
   if (act === "edit"){ closeMenu(); scr = null; const p = plan.profile.sample ? blankProfile() : {...plan.profile}; delete p.sample; delete p.start; setup = {step: 0, p}; render(); window.scrollTo(0, 0); return; }
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
 });
 document.addEventListener("input", ev => {
   if (ev.target.id && ev.target.id.startsWith("est-") && fs.est){ captureFood(); const tot = (fs.est.items || []).reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0}); const tb = $(".fa-tot b"); if (tb) tb.textContent = comma(tot.cal) + " cal · P " + tot.protein + " · C " + tot.carbs + " · F " + tot.fat; return; }
-  if (ev.target.id === "a-pass" || ev.target.id === "af-new"){ const st = document.getElementById("pw-str"); if (st){ const em = (authv && authv.email) || (document.getElementById("a-email") || {}).value || (me && me.email) || ""; st.outerHTML = pwStrengthHtml(ev.target.value, em); } }
   if (ev.target.id === "s-keepmi"){ const o = document.getElementById("s-keepv"); if (o) o.textContent = uDn(+ev.target.value, 0); return; }
   if (ev.target.id === "chg-q" && chg){ chg.q = ev.target.value; const r = $("#chg-res"); if (r) r.innerHTML = chgList(); return; }
   if (!["s-goal", "s-pr", "s-easy", "a-wp"].includes(ev.target.id)) return;
@@ -10802,10 +10608,10 @@ function readBody(p, pre, optional){
   return "";
 }
 function readStepSoft(){ const keep = setup.err; if (runFlow(setup) && rsOf(setup) > 0) readRun(setup, RUN_FLOW[rsOf(setup)]); else readStep(); setup.err = keep && ""; }
-document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey){ ev.preventDefault(); askSend(ev.target.value); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); });
 document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
-document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q"){ ev.target.style.height = "auto"; ev.target.style.height = Math.min(112, ev.target.scrollHeight) + "px"; } });
+document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; });
 document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); askSend(q ? q.value : ""); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
 /* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
    stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
@@ -10885,14 +10691,6 @@ if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; re
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
 if (isNativeIOS){
-  const Kb = capPlugin("Keyboard");
-  if (Kb){
-    try { if (typeof Kb.setAccessoryBarVisible === "function") Kb.setAccessoryBarVisible({isVisible: false}); } catch(e){}
-    try { if (typeof Kb.setStyle === "function") Kb.setStyle({style: "DARK"}); } catch(e){}
-    try { if (typeof Kb.setResizeMode === "function") Kb.setResizeMode({mode: "native"}); } catch(e){}
-  }
-  const Sb = capPlugin("StatusBar");
-  if (Sb && typeof Sb.setStyle === "function") try { Sb.setStyle({style: "DARK"}); } catch(e){}
   const App = capPlugin("App"), Browser = capPlugin("Browser");
   if (App && typeof App.addListener === "function"){
     App.addListener("appUrlOpen", ev => {
