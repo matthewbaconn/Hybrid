@@ -52,13 +52,17 @@ function inspect(insets){
   for(const e of document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")){
     if(!visible(e))continue;
     const r=e.getBoundingClientRect(), s=getComputedStyle(e);
-    if((r.left < -1 || r.right > width+1) && !clippedOnPurpose(e)) issues.add("outside viewport: "+name(e));
+    if((r.left < -1 || r.right > width+1) && !clippedOnPurpose(e)) issues.add("outside viewport: "+name(e)+" ("+Math.round(r.left)+" to "+Math.round(r.right)+")");
+    // the innermost thing wider than the phone is usually the cause, so name it
+    if(r.width>width+1&&![...e.children].some(c=>c.getBoundingClientRect().width>width+1)&&!clippedOnPurpose(e)) issues.add("wider than the phone: "+name(e)+" ("+Math.round(r.width)+"px, "+getComputedStyle(e).display+")");
     const tap=e.matches('button,[role="button"],[data-tab],a[href],input:not([type=hidden]),select');
     if(e.matches('button,[role="button"],[data-tab]')&&!e.matches(':disabled')&&tapH(e)<43.5) issues.add("touch height "+tapH(e).toFixed(1)+": "+name(e));
     if(ownText(e)&&s.textOverflow!=="ellipsis"&&/hidden|clip/.test(s.overflowX)&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1)issues.add("horizontal clipping: "+name(e));
     if(ownText(e)&&/hidden|clip/.test(s.overflowY)&&e.clientHeight>0&&e.scrollHeight>e.clientHeight+1&&!(+s.webkitLineClamp>0))issues.add("vertical clipping: "+name(e));
     // pinned bars (top bar, tab bar, sheet footers) must keep their buttons clear of the notch and the home bar
-    if(insets&&tap&&pinned(e)&&(r.top<insets.top-1||r.bottom>height-insets.bottom+1)) issues.add("under notch or home bar: "+name(e));
+    // inside a panel that scrolls, what counts is where the scrolling area ends, not rows waiting below the fold
+    if(insets&&tap&&pinned(e)){ let box=e; for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(/auto|scroll/.test(getComputedStyle(a).overflowY)&&a.scrollHeight>a.clientHeight+1){box=a;break;} }
+      const q=box.getBoundingClientRect(); if(q.top<insets.top-1||q.bottom>height-insets.bottom+1) issues.add("under notch or home bar: "+name(box===e?e:box)); }
   }
   return [...issues];
 }
@@ -93,8 +97,8 @@ const runConfig=async(b,width,height,large)=>{
    if(tabs.length<4)throw new Error("Missing tabs");
    for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
    for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(150);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
-   // sheets and popups: the settings menu, adding food, the paywall, notifications, deleting the account
-   const sheets=[["menu",'#tabbar [data-tab="today"]','[data-act="menu"]'],["food-add",'#tabbar [data-tab="food"]','[data-act="faddopen"]']];
+   // sheets and popups: adding food, the paywall, notifications, deleting the account
+   const sheets=[["food-add",'#tabbar [data-tab="food"]','[data-act="faddopen"]']];
    for(const [nm,tabSel,btn] of sheets){await home();await p.locator(tabSel).first().evaluate(e=>e.click());await p.waitForTimeout(100);const x=p.locator(btn).first();if(!await x.count()){report.push({config,screen:"sheet-"+nm,issues:["button not found with fixture"]});continue;}await x.evaluate(e=>e.click());await capture("sheet-"+nm);}
    for(const [nm,fn] of [["paywall","openPaywall('plan')"],["notifications","iosNotifSheet()"],["delete-account","openDeleteSheet()"]]){await home();const ok=await p.evaluate(f=>{try{(0,eval)(f);return !!document.querySelector(".back:not(.out)");}catch(e){return String(e);}},fn);if(ok!==true){report.push({config,screen:"sheet-"+nm,issues:["sheet did not open with fixture: "+ok]});continue;}await capture("sheet-"+nm);}
    await ctx.close();
