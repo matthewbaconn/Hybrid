@@ -22,5 +22,10 @@ const fn = w.slice(w.indexOf("async function tellOwnerSignup"), w.indexOf("/* Fo
 ok(!/email/i.test(fn) && !/sendMail/.test(fn), "no email alert, and the alert code never touches the member's email");
 ok(/pushTo\(env, own, \{[^}]*tag: ownTag\("signup"\)/.test(fn), "pushes to Matthew's own account with its own tag");
 ok(/"push sent to " \+ n/.test(fn), "the event log says how many of his devices it reached");
+const pt = w.slice(w.indexOf("async function pushTo"), w.indexOf("async function once("));
+ok(/urgency: "high"/.test(pt) && !/urgency: "normal"/.test(pt), "pushes go out as high urgency, so Apple doesn't hold them for later");
 ok(/tellOwnerSignup\(env, name, src, heard\)/.test(w), "the sign-up passes the source, not the email");
+const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+const cp = html.slice(html.indexOf("async function checkPush"), html.indexOf("function notifHtml"));
+ok(/pushState\.on && token\) api\("POST", "\/api\/push\/subscribe", \{subscription: sub\.toJSON\(\)\}\)\.catch/.test(cp), "opening the app re-sends this phone's subscription, quietly");
 console.log(fails ? fails + " sign-up alert check(s) failed" : "sign-up alert: all checks pass"); process.exit(fails ? 1 : 0);

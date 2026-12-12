@@ -1769,10 +1769,12 @@ async function pushTo(env, userId, msg){
   const vapid = {subject: env.VAPID_SUBJECT || "mailto:hybrid-app@users.noreply.github.com", publicKey: env.VAPID_PUBLIC, privateKey: env.VAPID_PRIVATE};
   let sent = 0;
   // Apple rejects some topics ("BadWebPushTopic"): send a short letters-and-digits one made from the tag
+  // Dec 11 (Matthew: sign-up notifications came, then stopped; Cody's arrived ~30 min late, right after a test): every push is a
+  // notification the person sees, so it goes as "high" urgency. "normal" lets Apple hold it for battery and deliver it later.
   const topic = (await sha256(msg.tag || "hybrid")).slice(0, 24);
   for (const s of subs){
     try {
-      const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "normal", topic}},
+      const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "high", topic}},
         {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid);
       const r = await fetch(s.endpoint, payload);
       if (r.status === 404 || r.status === 410){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", false, "expired subscription removed (" + r.status + ")"); }
