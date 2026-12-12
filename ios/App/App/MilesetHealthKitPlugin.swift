@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Capacitor
 import HealthKit
 
@@ -88,9 +89,29 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // Dec 11: the background watch is set up again every time the app starts. iOS can relaunch the app in the background
+    // when a new workout lands in Apple Health, but only an observer registered at launch hears it; before, the observer
+    // lived only until the app closed, so a finished workout waited until the member opened Mileset.
+    private static let bgKey = "mileset.healthkit.background"
+
+    override public func load() {
+        if UserDefaults.standard.bool(forKey: MilesetHealthKitPlugin.bgKey) {
+            startWorkoutWatch(nil)
+        }
+    }
+
     @objc func enableBackgroundDelivery(_ call: CAPPluginCall) {
-        guard let store = healthStore else {
+        guard healthStore != nil else {
             call.resolve(["enabled": false])
+            return
+        }
+        UserDefaults.standard.set(true, forKey: MilesetHealthKitPlugin.bgKey)
+        startWorkoutWatch(call)
+    }
+
+    private func startWorkoutWatch(_ call: CAPPluginCall?) {
+        guard let store = healthStore else {
+            call?.resolve(["enabled": false])
             return
         }
         let wType = HKObjectType.workoutType()
@@ -99,20 +120,32 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             observerQuery = nil
         }
         let query = HKObserverQuery(sampleType: wType, predicate: nil) { [weak self] _, completionHandler, error in
-            if error == nil {
-                let ts = ISO8601DateFormatter().string(from: Date())
-                self?.notifyListeners("healthKitWorkoutUpdate", data: ["timestamp": ts])
+            guard error == nil, let self = self else {
+                completionHandler()
+                return
             }
-            completionHandler()
+            // keep the app awake long enough for the page to send the new workout to Mileset (iOS allows about 30 seconds)
+            DispatchQueue.main.async {
+                var task: UIBackgroundTaskIdentifier = .invalid
+                task = UIApplication.shared.beginBackgroundTask(withName: "MilesetWorkoutSync") {
+                    if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+                }
+                let ts = ISO8601DateFormatter().string(from: Date())
+                self.notifyListeners("healthKitWorkoutUpdate", data: ["timestamp": ts], retainUntilConsumed: true)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
+                    if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+                    completionHandler()
+                }
+            }
         }
         observerQuery = query
         store.execute(query)
         store.enableBackgroundDelivery(for: wType, frequency: .immediate) { ok, error in
             if let error = error {
-                call.reject(error.localizedDescription)
+                call?.reject(error.localizedDescription)
                 return
             }
-            call.resolve(["enabled": ok])
+            call?.resolve(["enabled": ok])
         }
     }
 
@@ -125,6 +158,7 @@ public class MilesetHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             store.stop(existing)
             observerQuery = nil
         }
+        UserDefaults.standard.set(false, forKey: MilesetHealthKitPlugin.bgKey)
         store.disableAllBackgroundDelivery { _, _ in
             call.resolve(["disconnected": true])
         }
