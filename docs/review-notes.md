@@ -37,3 +37,9 @@ Seeded demo data included on first sign-in:
 - **Encryption:** `ITSAppUsesNonExemptEncryption = NO`
 - **Privacy Policy:** `https://milesetapp.com/privacy` · **Terms of Use:** `https://milesetapp.com/terms` · **Support:** `https://milesetapp.com/support`
 - **No Ad Tracking:** Meta Pixel & Meta Conversions API are completely disabled inside the iOS app.
+
+## Notes for this review (Dec 2026)
+- **Seeing the paid plans:** paid plans open for everyone on Jan 1, 2027. Until then only this demo account has the free limits switched on, so the reviewer sees the paywall from **Settings → Account and profile → Upgrade**, when adding a second meal photo in a day in **Food**, or from **Weekly meal prep**. Purchases run in the Apple sandbox.
+- **Founding 100:** members who joined before Jan 1, 2027 are free for life, granted on our server; they never see a purchase screen. The demo account is not one of them.
+- **Strava:** Strava limits new apps to a small number of athletes until it approves the app, so connecting Strava may show "Strava is full right now". Apple Health and the seeded demo data cover every flow without it.
+- **AI:** meal photos and coach questions go to Anthropic only after the member says yes on a permission screen; both can be turned off in Settings, and every coach answer has a Report button.
