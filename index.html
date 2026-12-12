@@ -85,7 +85,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .muted{color:var(--muted)}
-.wrap{max-width:640px;margin:0 auto;padding:14px 14px calc(118px + env(safe-area-inset-bottom,0px));display:grid;gap:28px;align-content:start;min-height:100vh;min-height:calc(100lvh + 1px)}
+.wrap{grid-template-columns:minmax(0,1fr);max-width:640px;margin:0 auto;padding:14px 14px calc(118px + env(safe-area-inset-bottom,0px));display:grid;gap:28px;align-content:start;min-height:100vh;min-height:calc(100lvh + 1px)}
 
 /* header */
 .top{display:flex;align-items:center;gap:12px}
@@ -1903,6 +1903,9 @@ body{font-variant-numeric:tabular-nums}
 .strip{gap:2px}.sd{min-height:58px}
 .linkbtn:not(.inl){min-height:44px;display:inline-flex;align-items:center}.day-h .mvb,.day-h .skb{min-height:44px}
 .afilt button,.mseg button,.seg button,.wrng button,.pseg .mseg button{min-height:44px}
+/* Dec 12 (iPhone sizes): small buttons keep their look but get a full 44-point tap area through an invisible ::after */
+.card-h button,.card-h .linkbtn,.apl-g button,.abtn,.btn[data-act="hkconnect"],.linkbtn.inl{position:relative}
+.card-h button::after,.card-h .linkbtn::after,.apl-g button::after,.abtn::after,.btn[data-act="hkconnect"]::after,.linkbtn.inl::after,.pwshow::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;min-height:100%;transform:translateY(-50%)}
 .rpe{grid-template-columns:repeat(5,1fr);gap:6px}.rpe button{min-height:44px}
 .segsw button,.prog-h button{min-height:44px}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -2146,7 +2149,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 /* ===== Food tab (Dec 6) ===== */
 .tabbar [hidden]{display:none!important}
 .tabbar [data-tab="food"]{--tabc:var(--easy)}
-.tabbar button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.tabbar button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* header buttons, More and Settings (Matthew, Dec 6: make them look like header chrome, not like the cards).  Bare icons, no box. */
 .hdr-act{margin-left:auto;display:flex;align-items:center;flex:none;position:relative}
 .getapp + .hdr-act{margin-left:12px}
@@ -2171,7 +2174,7 @@ button:active,[role="button"]:active,.card[data-act]:active,.actc:active,.dr:act
 .fd-in{padding:16px;display:grid;gap:16px}
 .fd-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:6px 4px}
 .fd-d{display:grid;justify-items:center;align-content:center;gap:7px;min-height:68px;padding:8px 0;border:0;border-radius:10px;background:none;color:var(--d-t2);font:500 11px/1 var(--f-body);min-width:0}
-.fd-d span{max-width:100%;overflow:hidden;white-space:nowrap}
+.fd-d span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fd-d b{font:600 15px/1 var(--f-num);color:var(--ink)}
 .fd-d .t{position:relative;display:block;width:6px;height:26px;border-radius:3px;background:var(--d-surf2);overflow:hidden}
 .fd-d .t i{position:absolute;left:0;right:0;bottom:0;background:var(--d-t2);border-radius:3px}
@@ -2255,7 +2258,7 @@ button.cam{border:0}
 .apl-w{margin:2px 0 0;font:400 13px/1.3 var(--f-body);color:var(--muted)}
 .apl-sh-top{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:10px;font:600 13.5px/1 var(--f-body);flex:none}
 .apl-sh-top .ic{width:15px;height:15px}
-.apl-x{flex:none;width:40px;height:40px;margin:-4px -8px -4px 0;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.apl-x{flex:none;width:44px;height:44px;margin:-6px -10px -6px 0;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
 .apl-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 @media (hover:hover) and (pointer:fine){.apl-x:hover{background:var(--sunk)}}
 .apls .apl-f{gap:16px}
