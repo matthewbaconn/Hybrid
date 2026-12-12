@@ -73,7 +73,7 @@ try {
   await open(base({...restProf, days: [dw(today), dw(add(today, 3))], longDay: dw(add(today, 3))}));
   t(!(await p.$(".fwc")), "a day with a session: no rest-day card");
   const hint = await p.$eval(".hfirst", e => e.innerText).catch(() => "");
-  t(/Your plan is ready\. Day 1: /.test(hint) && /I did it/.test(hint) && /Link your watch/.test(hint), "plan built today, a day with a session: hint opens with Day 1 is today, says tap I did it, keeps Link your watch (" + hint.slice(0, 60) + ")");
+  t(/Your plan is ready\. Day 1: /.test(hint) && /Tap Done/.test(hint) && /Link your watch/.test(hint), "plan built today, a day with a session: hint opens with Day 1 is today, says tap Done, keeps Link your watch (" + hint.slice(0, 60) + ")");
   t(/Start with my phone/.test(hint), "run day: hint points to Start with my phone (no watch needed)");
   await open(base({...restProf, built: add(today, -3), days: [dw(today), dw(add(today, 3))], longDay: dw(add(today, 3))}));
   const hint2 = await p.$eval(".hfirst", e => e.innerText).catch(() => "");
