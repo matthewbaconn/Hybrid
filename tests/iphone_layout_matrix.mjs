@@ -49,7 +49,7 @@ function inspect(insets){
   const ownText = e => [...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
   // a small button can carry a bigger invisible tap area (its ::after), which is what a finger hits
   const tapH = e => { const a=getComputedStyle(e,"::after"); const h=e.getBoundingClientRect().height; return a.content!=="none"&&a.position==="absolute"?Math.max(h,parseFloat(a.height)||0):h; };
-  const pinned = e => { for(let a=e;a&&a!==document.body;a=a.parentElement){ const p=getComputedStyle(a).position; if(p==="fixed"||p==="sticky") return true; } return false; };
+  const pinned = e => { for(let a=e;a&&a!==document.body;a=a.parentElement){ const p=getComputedStyle(a).position; if(p==="fixed"||(p==="sticky"&&a.getBoundingClientRect().height<window.innerHeight*0.4)) return true; } return false; };
   if(document.documentElement.scrollWidth>width+1) issues.add("document horizontal overflow");
   for(const e of document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")){
     if(!visible(e))continue;
