@@ -2179,13 +2179,16 @@ function gapSession(s, date, k, f){
 }
 function fillGap(plan, p, today){
   if (!plan || !Array.isArray(plan.weeks) || !plan.weeks.length || !plan.raceDate) return plan;
-  const s0 = mondayOf((p && p.start) || mondayOf(today)), G = Math.round(daysBetween(s0, plan.start) / 7);
-  if (G < 1 || plan.start <= GAP_FROM) return plan;
+  // gap weeks line up with the race block's weeks, counted back from its start; days before the chosen start stay empty.
+  // A gap shorter than a week is only the builder lining weeks up, not a far-off race: left alone (Dec 12).
+  const s1 = (p && p.start) || today, gd = daysBetween(s1, plan.start);
+  if (gd < 7 || plan.start <= GAP_FROM) return plan;
+  const G = Math.ceil(gd / 7), s0 = addDays(plan.start, -G * 7);
   const t = plan.weeks[0], gap = [];
   for (let i = 0; i < G; i++){
     const ws = addDays(s0, i * 7), light = i % 4 === 3, f = (light ? .8 : 1) * (1 + .1 * (G > 1 ? i / (G - 1) : 0));
     const days = t.days.map((d, j) => { const date = addDays(ws, j), out = {date, sessions: []};
-      if (date < GAP_FROM){ out.pre = 1; return out; }
+      if (date < GAP_FROM || date < s1){ out.pre = 1; return out; }
       out.sessions = d.sessions.map((s, k) => gapSession(s, date, k, f)); return out; });
     const w = {n: 0, start: ws, phase: "Base" + (light ? " · lighter" : ""), miles: 0, days, gap: 1};
     if (t.hours != null) w.hours = 0;

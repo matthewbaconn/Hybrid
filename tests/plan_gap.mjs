@@ -53,6 +53,14 @@ for (const [label, p] of [["v3 running plan", base], ["older running plan (pv 2)
   t(!fit.raceStart && fit.start === "2026-12-07", "no race: plan exactly as before");
   const later = HP.buildPlan({...base, start: "2027-01-04", startOn: "2027-01-04"}, today);
   t(later.start === "2027-01-04" && later.weeks[0].gap && HP.dayOf(later, "2027-01-05").sessions.length > 0, "a start day in January: base weeks from that day");
+  // Dec 12: a Saturday start day with a race under 24 weeks away must not grow an extra week (iPhone screen test caught it)
+  for (const pv of [2, 3]){
+    const sat = HP.buildPlan({...base, pv, start: "2026-12-12", raceDate: "2027-04-20"}, "2026-12-12");
+    t(!sat.raceStart && !sat.weeks.some(w => w.gap) && sat.start <= "2026-12-12", "pv " + pv + ": a Saturday start day with a near race: no base week added (" + sat.start + ")");
+    const far = HP.buildPlan({...base, pv, start: "2026-12-12"}, "2026-12-12"), d0 = far.weeks[0].days;
+    t(far.raceStart && far.weeks[0].gap && d0.every(x => x.date < "2026-12-12" ? x.pre && !x.sessions.length : true) && far.weeks.every((w, i) => w.start === HP.addDays(far.start, i * 7)), "pv " + pv + ": a Saturday start day with a far race: base weeks line up with the race block, days before the start stay empty");
+    t(HP.dayOf(far, "2026-12-12") && HP.addDays(far.start, 13) >= "2026-12-12", "pv " + pv + ": the first base week holds the start day");
+  }
   const fut = HP.buildPlan(base, "2027-01-20"), wk = fut.weeks[HP.weekIdx(fut, "2027-01-20")];
   t(fut.start === "2026-12-07" && sess(wk).length > 0, "built again later in the gap: same start, this week still has workouts");
 }
