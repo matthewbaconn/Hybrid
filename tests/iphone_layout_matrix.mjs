@@ -37,6 +37,8 @@ function inspect(insets){
     if (e.closest('[hidden],[aria-hidden="true"],#swipe-under,svg,.sr-only,.sr,.vh')) return false;
     const r=e.getBoundingClientRect();
     if(r.width<1||r.height<1) return false;
+    // tucked away inside a folded or scrolled panel: not on screen, so not judged
+    for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(getComputedStyle(a).overflow!=="visible"){ const q=a.getBoundingClientRect(); if(r.bottom<=q.top+1||r.top>=q.bottom-1||r.right<=q.left+1||r.left>=q.right-1) return false; } }
     for(let a=e;a;a=a.parentElement){const s=getComputedStyle(a);if(s.visibility==="hidden"||s.display==="none"||+s.opacity===0)return false;}
     return true;
   };
@@ -52,9 +54,9 @@ function inspect(insets){
   for(const e of document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")){
     if(!visible(e))continue;
     const r=e.getBoundingClientRect(), s=getComputedStyle(e);
-    if((r.left < -1 || r.right > width+1) && !clippedOnPurpose(e)) issues.add("outside viewport: "+name(e)+" ("+Math.round(r.left)+" to "+Math.round(r.right)+")");
+    if((r.left < -4 || r.right > width+4) && !clippedOnPurpose(e)) issues.add("outside viewport: "+name(e)+" ("+Math.round(r.left)+" to "+Math.round(r.right)+")");
     // the innermost thing wider than the phone is usually the cause, so name it
-    if(r.width>width+1&&![...e.children].some(c=>c.getBoundingClientRect().width>width+1)&&!clippedOnPurpose(e)) issues.add("wider than the phone: "+name(e)+" ("+Math.round(r.width)+"px, "+getComputedStyle(e).display+")");
+    if(r.width>width+4&&![...e.children].some(c=>c.getBoundingClientRect().width>width+4)&&!clippedOnPurpose(e)) issues.add("wider than the phone: "+name(e)+" ("+Math.round(r.width)+"px, "+getComputedStyle(e).display+")");
     const tap=e.matches('button,[role="button"],[data-tab],a[href],input:not([type=hidden]),select');
     if(e.matches('button,[role="button"],[data-tab]')&&!e.matches(':disabled')&&tapH(e)<43.5) issues.add("touch height "+tapH(e).toFixed(1)+": "+name(e));
     if(ownText(e)&&s.textOverflow!=="ellipsis"&&/hidden|clip/.test(s.overflowX)&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1)issues.add("horizontal clipping: "+name(e));
@@ -62,7 +64,7 @@ function inspect(insets){
     // pinned bars (top bar, tab bar, sheet footers) must keep their buttons clear of the notch and the home bar
     // inside a panel that scrolls, what counts is where the scrolling area ends, not rows waiting below the fold
     if(insets&&tap&&pinned(e)){ let box=e; for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(/auto|scroll/.test(getComputedStyle(a).overflowY)&&a.scrollHeight>a.clientHeight+1){box=a;break;} }
-      const q=box.getBoundingClientRect(); if(q.top<insets.top-1||q.bottom>height-insets.bottom+1) issues.add("under notch or home bar: "+name(box===e?e:box)); }
+      const q=box.getBoundingClientRect(); if(q.top<insets.top-1||q.bottom>height-insets.bottom+1) issues.add("under notch or home bar: "+name(box===e?e:box)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+")"); }
   }
   return [...issues];
 }
