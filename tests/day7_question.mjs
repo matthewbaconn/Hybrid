@@ -49,7 +49,7 @@ try {
   t(/Pause my plan/.test(await txt(p)) && !!(await p.$('.q7c [data-act=pauseopen]')), "No time: it points to Pause my plan");
   await shot(p, "q7-tip.png");
   await p.click('.q7c [data-act=pauseopen]'); await p.waitForTimeout(400);
-  t(!!(await p.$('.sheet.pzs [data-act=pzsave]')), "the button opens the pause sheet");
+  t(!!(await p.$('[data-act=pauseset]')), "the button opens the pause sheet");
   await p.keyboard.press("Escape").catch(() => {}); await p.evaluate(() => { const c = document.querySelector('[data-act=close]'); if (c) c.click(); }); await p.waitForTimeout(300);
   await p.click('.q7c [data-act=q7done]').catch(() => {}); await p.waitForTimeout(300);
   t(!(await p.$(".q7c")), "Done: the card is gone");
