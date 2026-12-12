@@ -37,6 +37,8 @@ function inspect(insets){
   const issues = new Set(), width = document.documentElement.clientWidth, height = window.innerHeight;
   const visible = e => {
     if (e.closest('[hidden],[aria-hidden="true"],#swipe-under,svg,.sr-only,.sr,.vh')) return false;
+    // the folded part of a closed "More" section isn't on screen
+    if (e.closest("details:not([open]) > :not(summary)")) return false;
     const r=e.getBoundingClientRect();
     if(r.width<1||r.height<1) return false;
     // tucked away inside a folded or scrolled panel: not on screen, so not judged
