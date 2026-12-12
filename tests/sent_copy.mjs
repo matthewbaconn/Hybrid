@@ -92,7 +92,7 @@ const reset = () => { posts.length = 0; mode.copy = 200; mode.real = 200; };
   t(k.headers && !Object.keys(k.headers).some(h => /unsubscribe/i.test(h)) && !k.reply_to, "the copy has no List-Unsubscribe header (our inbox can't unsubscribe the member)");
   t(JSON.stringify(k.tags) === '[{"name":"category","value":"sent_copy"}]', "the copy is tagged sent_copy in Resend");
   const notice = real().filter(m => /^New sign-up/.test(m.subject || ""));
-  t(notice.length === 1 && !c.some(x => /^New sign-up/.test(x.subject || "")), "mail to milesetapp@gmail.com itself (the sign-up notice) gets no copy");
+  t(notice.length === 0 && !c.some(x => /^New sign-up/.test(x.subject || "")), "the sign-up alert is a push to Matthew's phone, not an email (Dec 11)");
   t(posts.findIndex(p => p.list.some(isCopy)) > posts.findIndex(p => p.list.some(m => /^Welcome/.test(m.subject || ""))), "the copy is sent after the real email");
   t(events(db, "copy_failed").length === 0, "no copy_failed event when the copy goes through");
 }

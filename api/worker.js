@@ -206,7 +206,7 @@ async function afterSignup(env, ctx, id, name, email, b){
   // creator code counts; an unknown or made-up ?ref_code= stores nothing (Dec 10 review).
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
-    ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(tellOwnerSignup(env, name, src, heard).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
     const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
@@ -1781,10 +1781,12 @@ async function pushTo(env, userId, msg){
   const subs = (await env.DB.prepare("SELECT * FROM push_subs WHERE user_id = ?").bind(userId).all()).results;
   const vapid = {subject: env.VAPID_SUBJECT || "mailto:hybrid-app@users.noreply.github.com", publicKey: env.VAPID_PUBLIC, privateKey: env.VAPID_PRIVATE};
   // Apple rejects some topics ("BadWebPushTopic"): send a short letters-and-digits one made from the tag
+  // Dec 11 (Matthew: sign-up notifications came, then stopped; Cody's arrived ~30 min late, right after a test): every push is a
+  // notification the person sees, so it goes as "high" urgency. "normal" lets Apple hold it for battery and deliver it later.
   const topic = (await sha256(msg.tag || "hybrid")).slice(0, 24);
   for (const s of subs){
     try {
-      const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "normal", topic}},
+      const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "high", topic}},
         {endpoint: s.endpoint, expirationTime: null, keys: {p256dh: s.p256dh, auth: s.auth}}, vapid);
       const r = await fetch(s.endpoint, payload);
       if (r.status === 404 || r.status === 410){ await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(s.endpoint).run(); await logEvent(env, "push", false, "expired subscription removed (" + r.status + ")"); }
@@ -2136,17 +2138,26 @@ async function cron(env, ctx){
 
 /* ---------- routes ---------- */
 /* ---------- owner: new sign-up notice (push to the owner's phone + an email to the Mileset inbox) ---------- */
-async function tellOwnerSignup(env, name, email){
-  const own = await ownerId(env), total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
-  const who = (name ? name + " · " : "") + email;
-  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: ownTag("signup"), url: "./#members"}).catch(() => {});
-  if (env.RESEND_API_KEY){
-    const esc2 = x => String(x).replace(/[<>&"]/g, "");
-    const r = await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: "New sign-up: " + (name || email),
-        text: who + " just joined Mileset. You have " + total + " members.\n\nSee everyone in the app: More → Members.",
-        html: '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;color:#111"><p><b>' + esc2(name || "Someone") + '</b> (' + esc2(email) + ') just joined Mileset.</p><p>You have <b>' + total + '</b> members.</p><p style="color:#666">See everyone in the app: More → Members.</p></div>'}).catch(() => null);
-    await logEvent(env, "signup_notice", !!(r && r.ok), r ? "HTTP " + r.status : "net");
-  }
+/* Sign-up alert to Matthew (Dec 11 bug: "I am NOT receiving notifications ... when new members sign up"; 7:34 PM: "I don't
+   wanna have to go through an email. I want a notification on my phone", "I am talking about the webapp"). A push to his
+   own account in the web app: first name, time in Eastern, where they came from, member count; never the member's email,
+   and no email alert. The server sent every push, but his only phone subscription was from the old address's home-screen
+   app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
+   says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
+const SIGNUP_HEARD = {instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
+function signupAlertText(name, src, heard, total, at){
+  const first = String(name || "").trim().split(/\s+/)[0] || "Someone";
+  const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
+  const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
+  const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
+  return {first, title: "New sign-up: " + first, body: time + " · " + from + " · " + total + " members now"};
+}
+async function tellOwnerSignup(env, name, src, heard){
+  const own = await ownerId(env); if (!own) return;
+  const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
+  const a = signupAlertText(name, src, heard, total, Date.now());
+  const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
+  await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
 const FOUNDING_END = "2027-01-01T05:00:00.000Z", FOUNDING_MAX = 100;   // midnight Jan 1 in Florida

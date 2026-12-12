@@ -9707,7 +9707,9 @@ function autoStep(step){
 /* ---------- notifications (web push) ---------- */
 const pushOK = () => !isNativeIOS && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 let pushState = {on: false, checked: false};
-async function checkPush(){ try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no worker")), 1500))]), sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === "granted", checked: true}; } catch(e){ pushState = {on: false, checked: true}; } }
+// Dec 11 (Matthew: notifications worked, then stopped): each open re-sends this phone's subscription, so a server copy that was
+// lost, or one Apple swapped for a new one, is put back without turning notifications off and on. tests/signup_alert.mjs
+async function checkPush(){ try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no worker")), 1500))]), sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === "granted", checked: true}; if (pushState.on && token) api("POST", "/api/push/subscribe", {subscription: sub.toJSON()}).catch(() => {}); } catch(e){ pushState = {on: false, checked: true}; } }
 function notifHtml(){
   let h = '<div class="nset"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bell") + '<span class="lbl">Notifications</span></div>';
   const tgOn = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] !== false ? ' checked' : '') + '><span>' + label + '</span></label>';   // on unless turned off (server default)
