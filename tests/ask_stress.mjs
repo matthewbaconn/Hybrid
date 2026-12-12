@@ -11,6 +11,7 @@ import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8795, MOCK = 9915, API = "http://127.0.0.1:" + PORT, OWNER = "owner-stress@mileset-test.dev";
 let failed = 0, mode = {text: '{"answer":"ok","actions":[]}'}, biggestSent = 0;
@@ -28,7 +29,7 @@ const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b
 }); }).listen(MOCK, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "askst-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_API_KEY:test-key", "--var", "OWNER_EMAIL:" + OWNER], {stdio: "ignore", detached: true});

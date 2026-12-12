@@ -18,6 +18,7 @@ import {freshDb} from "./d1_template.mjs";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {d1exec} from "./d1_local.mjs";
 
 const PORT = 8797, MOCK = 9917, EVIL = 9918, API = "http://127.0.0.1:" + PORT, SECRET = "test-secret-0123456789abcdef";
 let failed = 0;
@@ -41,7 +42,7 @@ const mock = http.createServer((req, res) => {
 const evilSrv = http.createServer((req, res) => { evil.push(req.url); res.end("[]"); }).listen(EVIL, "127.0.0.1");
 
 const dir = mkdtempSync(join(tmpdir(), "gpa-"));
-const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
+const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 freshDb(dir);
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "GARMIN_API:http://127.0.0.1:" + MOCK], {stdio: "ignore", detached: true});

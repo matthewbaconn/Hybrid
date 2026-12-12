@@ -17,6 +17,7 @@ import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {d1exec} from "./d1_local.mjs";
 
 // Dec 3: a Garmin post is only a ping unless it carries the Worker's own secret; this test sends the full data in the post, so it carries it
 const PUSH_KEY = "one-push-secret-0123456789";
@@ -37,7 +38,7 @@ const mock = http.createServer((req, res) => { let b = ""; req.on("data", c => b
 const dir = mkdtempSync(join(tmpdir(), "onep-"));
 // The dev server may still be writing (a review saved in the background), so a read can hit a brief
 // database lock. Retry a few times, and show wrangler's own error if it still fails (it used to be hidden).
-const sql = q => { for (let i = 1; ; i++){ try { return JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]}))[0].results; } catch(e){ if (i >= 4){ console.log("wrangler said: " + String(e.stderr || e.stdout || e.message).slice(-600)); throw e; } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500 * i); } } };
+const sql = q => { for (let i = 1; ; i++){ try { return JSON.parse(d1exec(dir, q))[0].results; } catch(e){ if (i >= 4){ console.log("wrangler said: " + String(e.stderr || e.stdout || e.message).slice(-600)); throw e; } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500 * i); } } };
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "ANTHROPIC_URL:http://127.0.0.1:" + MOCK + "/v1/messages", "--var", "ANTHROPIC_API_KEY:test-key", "--var", "GARMIN_PUSH_SECRET:" + PUSH_KEY, "--var", "OWNER_EMAIL:" + OWNER], {stdio: "ignore", detached: true});
