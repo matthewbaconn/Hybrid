@@ -1,0 +1,92 @@
+19	35	word	MILESET
+13	80	ddate	Thursday, Dec 10
+34	100	ttl	Today
+17	143	greet	800s day, Alex.
+13	191	B	84 days
+13	189	SPAN	to go
+12	140	lab rgl	Waiting
+12	134	lab	Add food
+34	266	H3	800s
+34	266	sr	·
+34	264	SPAN	5 mi
+15	312	hcoach	Warm up properly, then hit your paces.
+13	389	B	Warm-up
+13	389	B	5 × 800 m
+20	442	B	5
+13	444	SMALL	mi
+13	468	SPAN	Distance
+20	442	B	42
+13	444	SMALL	min
+13	468	SPAN	Time
+20	442	B	7:14
+13	444	SMALL	/mi
+13	468	SPAN	Pace
+15	521	hbtn glass hsee	See the workout
+15	521	hbtn pri hcheck	I did it
+15	608	B	Weather and best time to run
+13	630	SPAN	Add your city
+13	682	SPAN	Readiness
+13	682	SPAN	Garmin
+15	724	STRONG	Waiting for your watch
+13	746	SPAN	Last night's sleep and today's readiness
+15	742	linkbtn	Check in by hand
+13	857	lbl	Train with your cycle
+13	844	linkbtn r	Not for me
+14	888	sub	Mileset can adjust hard days to your cyc
+15	962	btn block	Set it up
+13	1044	SPAN	Fuel
+34	1086	dbig	2,640
+15	1101	SMALL	cal left
+13	1136	dsub	0 eaten of 2,640
+15	1199	dgrow	Log food
+13	1256	SPAN	Morning weigh-in
+13	1243	dact	Not today
+15	1308	SPAN	lb
+15	1294	btn primary	Save
+13	1378	SPAN	This week
+13	1420	l	Workouts
+20	1442	v	2
+13	1449	SMALL	done
+13	1472	n	run
+13	1420	l	Miles
+20	1442	v st-w	0
+13	1449	SMALL	of 32.5 mi
+13	1472	n	Week 3 · Build
+13	1528	SPAN	Plan
+15	1570	dgrow	Skip today's workout
+15	1622	dgrow	Can't do it today? Move it
+15	1674	dgrow	Sick, hurt or away? Pause your plan
+15	340	apl-k	Workout done
+13	361	apl-w	Yesterday
+13.5	352	SPAN	Share
+30	395	apl-name	Morning run
+18.864	464	B	148
+12.5	469	SMALL	bpm
+12	488	SPAN	Avg HR
+15	532	SPAN	How did it feel?
+14	569	z1	1
+14	569	z1	2
+14	569	z2	3
+14	569	z2	4
+14	569	z3	5
+14	569	z3	6
+14	569	z4	7
+14	569	z4	8
+14	569	z5	9
+14	569	z5	10
+12	627	SPAN	Very easy
+12	627	SPAN	All-out
+15	676	SPAN	Add details
+13	677	SMALL	Description, type, tag, notes, shoes
+13.5	870	BUTTON	Race
+13.5	870	BUTTON	Long run
+13.5	870	BUTTON	Workout
+13.5	870	BUTTON	Easy
+13.5	910	BUTTON	Recovery
+13.5	910	BUTTON	Treadmill
+13.5	910	BUTTON	Commute
+13.5	950	BUTTON	Group run
+16	1140	btn block apl-add	+ Add new shoes
+16	740	btn primary	Save
+16	752	SPAN	Share
+16	792	btn block apl-full	See the full workout

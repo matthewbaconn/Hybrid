@@ -1,0 +1,11 @@
+FAIL web/today text or layout size shifted more than 3%: textMedian 13.5 (was 14, 3.6%)
+ok   web/plan (text 15/15.5px, cards at 16px, 361px wide)
+ok   web/food (text 14/14.8px, cards at 16px, 361px wide)
+ok   web/activities (text 13.5/14.6px, cards at 16px, 361px wide)
+ok   web/settings (text 14/15.5px, cards at 16px, 361px wide)
+FAIL ios/today text or layout size shifted more than 3%: textMedian 13.5 (was 14, 3.6%)
+ok   ios/plan (text 15/15.5px, cards at 16px, 361px wide)
+ok   ios/food (text 14/14.8px, cards at 16px, 361px wide)
+ok   ios/activities (text 13.5/14.6px, cards at 16px, 361px wide)
+ok   ios/settings (text 14/15.4px, cards at 16px, 361px wide)
+::error::screen size audit: 2 screen(s) shifted from the baseline. If the design change was intended, update the baseline in that PR (UPDATE=1); otherwise it is a bug.
