@@ -1,9 +1,12 @@
 // Weekly member email from the Worker (Matthew, Nov 23, 2026). Runs its own local API on a throwaway database with a
 // stand-in AI, a stand-in What's new list and a fake Resend (no live data, no real mail). The clock is set to a Friday
-// 10:30 ET with the test-only WEEKLY_NOW. Checks: one draft a week, written from this week's What's new entries only
-// (old and sex-filtered entries left out, no member data sent to the AI); Matthew alone gets a [Test] copy with a
+// 10:30 ET with the test-only WEEKLY_NOW. Checks: one draft a week, with feature boxes picked from the What's new list
+// (old small, sex-filtered and already-emailed entries left out, no member data sent to the AI) and words that don't
+// repeat the boxes; Matthew alone gets a [Test] copy with a
 // private cancel link; a draft that breaks the rules is never used (the fixed template goes instead); cancel stops it;
-// after the hold it goes once to every member (not to opted-out or test accounts), never twice.
+// after the hold it goes once to every member (not to opted-out or test accounts), never twice. Dec 11: the AI is asked with
+// low effort and room to finish (thinking used to eat the whole 1200-token budget, so both tries came back cut off and the
+// template went); a cut-off reply is logged with why it stopped; a model that refuses the effort setting is asked again without it.
 //   cd api && node ../tests/weekly_auto.mjs
 import {spawn, execFileSync} from "node:child_process";
 import {mkdtempSync, rmSync} from "node:fs";
@@ -17,8 +20,8 @@ let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const IG = "https://www.instagram.com/hybrdrunning/";
-const good = {subject: "Your lifts, tracked", message: "Hey {name},\n\nNew in Mileset this week:\n\nMy workouts. Open More, then My workouts, build a session like a shoulder day, log weight and reps, and watch each lift go up week to week.\n\nThank you for being part of Mileset and for all the support. Big things are coming soon.\n\nAs a founding member, Mileset is free for you for life. Share it with a friend before the Founding 100 spots run out.\n\nWe're on Instagram at " + IG + " for training tips.\n\nGot an idea? Just reply. I read every one.\n\nMatthew\nMileset"};
-let reply = good;
+const good = {subject: "Your lifts, tracked", message: "Hey {name},\n\nThank you for being part of Mileset and for all the support. Big things are coming soon.\n\nAs a founding member, Mileset is free for you for life. Share it with a friend before the Founding 100 spots run out.\n\nWe're on Instagram at " + IG + " for training tips.\n\nGot an idea? Just reply. I read every one.\n\nMatthew\nMileset"};
+let reply = good, rejectEffort = false;
 const seenAI = [], mails = [];
 const NEWS_PAGE = `<script>
 const NEWS = [
@@ -33,7 +36,11 @@ const mock = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d)
   if (q.url.startsWith("/outbox")){ s.writeHead(200, {"Content-Type": "application/json"}); return s.end(JSON.stringify({id: "2026-12-11-weekly", subject: "Old outbox weekly", send_after: new Date(Date.now() - 60e3).toISOString(), message: "Hey {name},\n\nThis came from mail/outbox.json and must not go out.\n\nMatthew\nMileset"})); }
   if (q.url.startsWith("/news")){ s.writeHead(200, {"Content-Type": "text/html"}); return s.end(NEWS_PAGE); }
   if (q.url.startsWith("/emails")){ const j = JSON.parse(b); for (const m of Array.isArray(j) ? j : [j]) if (!(m.headers && m.headers["X-Mileset-Copy"])) mails.push(m);   /* Dec 7: sent copies: tests/sent_copy.mjs */ s.writeHead(200, {"Content-Type": "application/json"}); return s.end(Array.isArray(j) ? '{"data":[]}' : '{"id":"x"}'); }
-  seenAI.push(b); s.writeHead(200, {"Content-Type": "application/json"});
+  seenAI.push(b);
+  if (rejectEffort && JSON.parse(b).output_config){ s.writeHead(400, {"Content-Type": "application/json"}); return s.end('{"type":"error","error":{"type":"invalid_request_error","message":"effort not supported"}}'); }
+  s.writeHead(200, {"Content-Type": "application/json"});
+  // {cut: true}: the reply ran out of room mid-email, as both tries did on Dec 11
+  if (reply && reply.cut) return s.end(JSON.stringify({stop_reason: "max_tokens", content: [{type: "text", text: JSON.stringify(good).slice(0, 160)}]}));
   s.end(JSON.stringify({stop_reason: "end_turn", content: [{type: "text", text: typeof reply === "string" ? reply : JSON.stringify(reply)}]}));
 }); }).listen(MOCK, "127.0.0.1");
 const dir = mkdtempSync(join(tmpdir(), "wa-"));
@@ -47,7 +54,7 @@ const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-up
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 const H = {"Content-Type": "application/json", Origin: "http://localhost:8000"};
 const tick = async () => { for (let k = 0; k < 4; k++){ try { if ((await fetch(API + "/__scheduled?cron=*+*+*+*+*")).ok) break; } catch(e){} await sleep(1000); } await sleep(3000); };
-const drafts = () => sql("SELECT id, subject, message, source, status, token, send_after FROM weekly_drafts");
+const drafts = () => sql("SELECT id, subject, message, source, status, token, send_after, cards FROM weekly_drafts");
 const memberMails = () => mails.filter(m => !/^\[Test\]/.test(m.subject));
 const due = () => sql(`UPDATE weekly_drafts SET send_after = '${new Date(Date.parse(NOW) - 60e3).toISOString()}'`);
 try {
@@ -65,6 +72,8 @@ try {
   const ai = seenAI.join("\n");
   ok(/Your own workouts, with progress/.test(ai) && !/Cycle tracking/.test(ai) && !/Old feature/.test(ai) && !/Oura|WHOOP/.test(ai), "the AI gets this week's What's new entries only (no old, sex-filtered or already-emailed Oura/WHOOP ones)");
   ok(!/@wa\.test|@example\.com|Ana Runner|Ben/.test(ai), "no member's email or name is sent to the AI");
+  const asked = JSON.parse(seenAI[0]);
+  ok(asked.output_config && asked.output_config.effort === "low" && asked.max_tokens >= 2000, "the AI is asked with low effort and room to finish (" + JSON.stringify([asked.output_config, asked.max_tokens]) + ")");
   ok(mails.length === 1 && mails[0].to[0] === OWNER && /^\[Test\] Your lifts, tracked/.test(mails[0].subject) && mails[0].text.includes("/api/weekly/" + d[0].token), "only Matthew gets a [Test] copy, with the private link");
   ok(!memberMails().length, "no member gets anything before the hold is over");
   ok(!mails.some(m => m.subject === "Old outbox weekly"), "a mail/outbox.json with this week's weekly id is never sent while the Worker owns the weekly email");
@@ -84,12 +93,13 @@ try {
   // rule breakers: each one is refused, the fixed template goes instead
   const bad = [
     {...good, message: good.message.replace("Matthew\nMileset", "Matt\nMileset")},
-    {...good, message: good.message.replace("week to week.", "week to week. Members lift 30% more.")},
+    {...good, message: good.message.replace("coming soon.", "coming soon. Members lift 30% more.")},
     {...good, message: good.message.replace("for training tips.", "for training tips. Also see https://evil.example.com")},
     {...good, message: good.message.replace(IG, "https://www.instagram.com/someoneelse/")},
     {...good, message: good.message + " " + "word ".repeat(120)},
-    {...good, message: good.message.replace("New in Mileset this week:\n\n", "")},
+    {...good, message: good.message.replace("Hey {name},\n\n", "Hey {name},\n\nNew in Mileset this week:\n\nMy workouts: build a session and log each lift.\n\n")},   // the boxes already show it
     "not json at all",
+    {cut: true},
   ];
   for (const [i, b] of bad.entries()){
     reply = b; sql("DELETE FROM weekly_drafts"); const n0 = seenAI.length;
@@ -97,8 +107,15 @@ try {
     const x = drafts()[0] || {};
     ok(x.source === "template" && seenAI.length - n0 === 2 && !/30%|evil|someoneelse|Matt\n/.test(x.message), "rule-breaking AI draft " + (i + 1) + " is refused twice, the fixed template is used");
   }
+  const why = sql("SELECT detail FROM events WHERE kind = 'weekly_auto' AND ok = 0").map(e => e.detail);
+  ok(why.includes("bad shape max_tokens") && why.includes("bad shape"), "a cut-off reply is logged with why it stopped (" + JSON.stringify([...new Set(why)]) + ")");
   const tpl = drafts()[0];
-  ok(tpl.message.startsWith("Hey {name},") && tpl.message.endsWith("Matthew\nMileset") && tpl.message.includes(IG) && /Founding 100/.test(tpl.message) && tpl.message.includes("My workouts") && tpl.message.split(/\s+/).length <= 140 && tpl.message.indexOf("New in Mileset this week:") < tpl.message.indexOf("Thanks for training"), "the template follows the rules too");
+  ok(tpl.message.startsWith("Hey {name},") && tpl.message.endsWith("Matthew\nMileset") && tpl.message.includes(IG) && /Founding 100/.test(tpl.message) && !tpl.message.includes("New in Mileset this week") && tpl.message.split(/\s+/).length <= 140 && tpl.subject === "New in Mileset: Your own workouts, with progress", "the template follows the rules too, names the big box in the subject and leaves the features to the boxes");
+
+  reply = good; rejectEffort = true; sql("DELETE FROM weekly_drafts"); let n1 = seenAI.length;
+  await tick();
+  ok((drafts()[0] || {}).source === "ai" && seenAI.length - n1 === 2 && !JSON.parse(seenAI[seenAI.length - 1]).output_config, "a model that refuses the effort setting is asked again without it, and the AI draft is used");
+  rejectEffort = false;
 
   reply = good; sql("DELETE FROM weekly_drafts"); mails.length = 0;
   sql(`UPDATE users SET no_mail = 1 WHERE email = '${OWNER}'`);   // Matthew gets his copy even if his own account is unsubscribed
@@ -106,6 +123,8 @@ try {
   const sent = memberMails();
   ok(sent.length === 2 && sent.every(m => m.subject === "Your lifts, tracked") && sent.some(m => m.to[0].startsWith("ana-") && /^Hey Ana,/.test(m.text)) && sent.filter(m => m.to[0] === OWNER).length === 1, "after the hold it goes to every member who gets email, with their first name, and Matthew gets exactly one members' copy");
   ok(!sent.some(m => /ben-|@example\.com/.test(m.to[0])), "never to members who unsubscribed or test accounts");
+  // Dec 11: the light, personal email (api/weekly_mail.mjs): from "Matthew at Mileset", no button, one-click unsubscribe kept
+  ok(sent.every(m => m.from === "Matthew at Mileset <hello@milesetapp.com>" && !/<button|<svg/.test(m.html) && />Open Mileset</.test(m.html) && /One new thing for your training/.test(m.html) && /font-size:22px[^>]*>Your own workouts, with progress/.test(m.html) && /brand\/email\/ic-dumbbell\.png/.test(m.html) && m.headers && m.headers["List-Unsubscribe-Post"]), "goes from Matthew at Mileset with the feature box and the red Open Mileset button, unsubscribe kept");
   ok(drafts()[0].status === "sent" && sql("SELECT sent FROM mail_sent WHERE id = '2026-12-11-weekly'")[0].sent === 2, "marked sent once, under this week's id");
   await tick(); await tick();
   ok(memberMails().length === 2 && !mails.some(m => m.subject === "Old outbox weekly"), "never sent twice, and the stale outbox weekly never goes");
