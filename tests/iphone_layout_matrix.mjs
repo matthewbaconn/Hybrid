@@ -76,7 +76,8 @@ const runConfig=async(b,width,height,large)=>{
   const capture=async(screen)=>{
     await p.waitForTimeout(150);
     // let sheets finish sliding in, so a half-open sheet isn't mistaken for one under the home bar
-    await p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect&&a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,1500))]));
+    // (a sheet that pops up on its own a moment after the tab opens counts too, so settle twice)
+    for(let i=0;i<3;i++){ await p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect&&a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,1500))])); await p.waitForTimeout(250); }
     // larger text: work out every size first, then apply, so nested text is scaled once, not again and again
     if(large) await p.evaluate(()=>{const xs=[...document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")].filter(e=>e instanceof HTMLElement&&!e.dataset.matrixScaled).map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);for(const [e,f] of xs){e.dataset.matrixScaled="1";e.style.fontSize=(f*1.35)+"px";}});
     const issues=await p.evaluate(inspect,safe?insets:null);
