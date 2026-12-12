@@ -31,53 +31,92 @@ const block = html.match(/const SCR_T\s*=\s*\{([\s\S]*?)\};/);
 if (!block) throw new Error("Cannot inventory SCR_T");
 const screens = [...block[1].matchAll(/(?:^|[,\s])"?([a-z][a-z0-9-]*)"?\s*:\s*"[^"]*"/g)].map(x=>x[1]);
 if (screens.length < 25) throw new Error("Incomplete screen inventory: "+screens.length);
-function inspect(){
-  const issues = new Set(), width = document.documentElement.clientWidth;
+function inspect(insets){
+  const issues = new Set(), width = document.documentElement.clientWidth, height = window.innerHeight;
   const visible = e => {
-    if (e.closest('[hidden],[aria-hidden="true"],#swipe-under,svg,.sr-only,.vh')) return false;
+    if (e.closest('[hidden],[aria-hidden="true"],#swipe-under,svg,.sr-only,.sr,.vh')) return false;
     const r=e.getBoundingClientRect();
     if(r.width<1||r.height<1) return false;
     for(let a=e;a;a=a.parentElement){const s=getComputedStyle(a);if(s.visibility==="hidden"||s.display==="none"||+s.opacity===0)return false;}
     return true;
   };
   const name = e => e.tagName+" "+(e.getAttribute("data-act")||e.getAttribute("data-tab")||e.getAttribute("aria-label")||e.textContent.trim().slice(0,60));
+  // a row that scrolls sideways on purpose, or a pager that only shows one page, keeps its other items off screen by design
+  const roots = new Set([document.documentElement, document.body, document.getElementById("app")]);
+  const clippedOnPurpose = e => { for(let a=e.parentElement;a&&!roots.has(a);a=a.parentElement){ const ox=getComputedStyle(a).overflowX; if(ox!=="visible"){ const r=a.getBoundingClientRect(); if(r.left>=-1&&r.right<=width+1) return true; } } return false; };
+  const ownText = e => [...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
+  // a small button can carry a bigger invisible tap area (its ::after), which is what a finger hits
+  const tapH = e => { const a=getComputedStyle(e,"::after"); const h=e.getBoundingClientRect().height; return a.content!=="none"&&a.position==="absolute"?Math.max(h,parseFloat(a.height)||0):h; };
+  const pinned = e => { for(let a=e;a&&a!==document.body;a=a.parentElement){ const p=getComputedStyle(a).position; if(p==="fixed"||p==="sticky") return true; } return false; };
   if(document.documentElement.scrollWidth>width+1) issues.add("document horizontal overflow");
   for(const e of document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")){
     if(!visible(e))continue;
     const r=e.getBoundingClientRect(), s=getComputedStyle(e);
-    if(r.left < -1 || r.right > width+1) issues.add("outside viewport: "+name(e));
-    if(e.matches('button,[role="button"],[data-tab]')&&!e.matches(':disabled')&&r.height<43.5) issues.add("touch height "+r.height.toFixed(1)+": "+name(e));
-    if(/hidden|clip/.test(s.overflowX)&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1&&e.innerText?.trim())issues.add("horizontal clipping: "+name(e));
-    if(/hidden|clip/.test(s.overflowY)&&e.clientHeight>0&&e.scrollHeight>e.clientHeight+1&&e.innerText?.trim())issues.add("vertical clipping: "+name(e));
+    if((r.left < -1 || r.right > width+1) && !clippedOnPurpose(e)) issues.add("outside viewport: "+name(e));
+    const tap=e.matches('button,[role="button"],[data-tab],a[href],input:not([type=hidden]),select');
+    if(e.matches('button,[role="button"],[data-tab]')&&!e.matches(':disabled')&&tapH(e)<43.5) issues.add("touch height "+tapH(e).toFixed(1)+": "+name(e));
+    if(ownText(e)&&s.textOverflow!=="ellipsis"&&/hidden|clip/.test(s.overflowX)&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1)issues.add("horizontal clipping: "+name(e));
+    if(ownText(e)&&/hidden|clip/.test(s.overflowY)&&e.clientHeight>0&&e.scrollHeight>e.clientHeight+1&&!(+s.webkitLineClamp>0))issues.add("vertical clipping: "+name(e));
+    // pinned bars (top bar, tab bar, sheet footers) must keep their buttons clear of the notch and the home bar
+    if(insets&&tap&&pinned(e)&&(r.top<insets.top-1||r.bottom>height-insets.bottom+1)) issues.add("under notch or home bar: "+name(e));
   }
   return [...issues];
 }
-const b=await chromium.launch(), report=[];
-try{
- for(const [width,height] of sizes) for(const large of [false,true]){
+const runConfig=async(b,width,height,large)=>{
   const config=width+"x"+height+(large?"-large-proxy":"-default");
+  const insets=height<700?{top:20,bottom:0}:{top:height>=852?59:47,bottom:34};
   const ctx=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,timezoneId:"America/New_York",locale:"en-US",serviceWorkers:"block"});
-  try{
-   await ctx.clock.setFixedTime(new Date(NOW));
-   await ctx.addInitScript(()=>{localStorage.setItem("hp-token","test");localStorage.setItem("hy-new","9999");localStorage.setItem("hy-nask",String(Date.now()));localStorage.setItem("hy-nonew","1");localStorage.setItem("hy-ftour","1");window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{}};});
-   await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/me")return r.fulfill({json:ME});if(u.hostname.endsWith("workers.dev")||u.hostname.startsWith("api."))return r.fulfill({json:{ok:true,items:[],list:[]}});return r.abort();});
-   const p=await ctx.newPage();
-   p.on("pageerror",e=>report.push({config,screen:"pageerror",issues:[e.message]}));
-   await p.goto(ORIGIN+"/"); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
-   const capture=async(screen)=>{
-    await p.waitForTimeout(350);
-    if(large) await p.evaluate(()=>{for(const e of document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")){if(e instanceof HTMLElement&&!e.dataset.matrixScaled){e.dataset.matrixScaled="1";e.style.fontSize=(parseFloat(getComputedStyle(e).fontSize)*1.35)+"px";}}});
-    const issues=await p.evaluate(inspect);
+  let p, safe=false;
+  const capture=async(screen)=>{
+    await p.waitForTimeout(150);
+    // larger text: work out every size first, then apply, so nested text is scaled once, not again and again
+    if(large) await p.evaluate(()=>{const xs=[...document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")].filter(e=>e instanceof HTMLElement&&!e.dataset.matrixScaled).map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);for(const [e,f] of xs){e.dataset.matrixScaled="1";e.style.fontSize=(f*1.35)+"px";}});
+    const issues=await p.evaluate(inspect,safe?insets:null);
     report.push({config,screen,issues});
     if(width===320||width===440||issues.length){const dir=path.join(SHOTS,config);fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,screen.replace(/[^a-z0-9-]/gi,"_")+".png")});}
     console.log((issues.length?"FAIL ":"ok ")+config+" "+screen+" "+issues.join("; "));
-   };
-   const home=async()=>{await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(150);}};
+  };
+  const open=async(me)=>{
+    await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/me")return me?r.fulfill({json:me}):r.fulfill({status:401,json:{error:"auth"}});if(u.hostname.endsWith("workers.dev")||u.hostname.startsWith("api."))return r.fulfill({json:{ok:true,items:[],list:[]}});return r.abort();});
+    p=await ctx.newPage();
+    try{const cdp=await ctx.newCDPSession(p);await cdp.send("Emulation.setSafeAreaInsetsOverride",{insets});safe=true;}catch{}
+    p.on("pageerror",e=>report.push({config,screen:"pageerror",issues:[e.message]}));
+    await p.goto(ORIGIN+"/");
+  };
+  try{
+   await ctx.clock.setFixedTime(new Date(NOW));
+   await ctx.addInitScript(()=>{localStorage.setItem("hp-token","test");localStorage.setItem("hy-new","9999");localStorage.setItem("hy-nask",String(Date.now()));localStorage.setItem("hy-nonew","1");localStorage.setItem("hy-ftour","1");window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{}};});
+   await open(ME); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
+   const closeSheets=async()=>{await p.evaluate(()=>{document.querySelectorAll(".back").forEach(b=>b.remove());try{closeMenu()}catch{}});};
+   const home=async()=>{await closeSheets();await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(80);}};
    const tabs=await p.locator("#tabbar [data-tab]").evaluateAll(xs=>xs.map(x=>x.dataset.tab));
    if(tabs.length<4)throw new Error("Missing tabs");
    for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
-   for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(350);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
-  }catch(e){report.push({config,screen:"setup",issues:[String(e)]});}finally{await ctx.close();}
- }
+   for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(150);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
+   // sheets and popups: the settings menu, adding food, the paywall, notifications, deleting the account
+   const sheets=[["menu",'#tabbar [data-tab="today"]','[data-act="menu"]'],["food-add",'#tabbar [data-tab="food"]','[data-act="faddopen"]']];
+   for(const [nm,tabSel,btn] of sheets){await home();await p.locator(tabSel).first().evaluate(e=>e.click());await p.waitForTimeout(100);const x=p.locator(btn).first();if(!await x.count()){report.push({config,screen:"sheet-"+nm,issues:["button not found with fixture"]});continue;}await x.evaluate(e=>e.click());await capture("sheet-"+nm);}
+   for(const [nm,fn] of [["paywall","openPaywall('plan')"],["notifications","iosNotifSheet()"],["delete-account","openDeleteSheet()"]]){await home();const ok=await p.evaluate(f=>{try{(0,eval)(f);return !!document.querySelector(".back:not(.out)");}catch(e){return String(e);}},fn);if(ok!==true){report.push({config,screen:"sheet-"+nm,issues:["sheet did not open with fixture: "+ok]});continue;}await capture("sheet-"+nm);}
+   await ctx.close();
+   // signed out: log in, sign up, and the first setup steps of a brand-new member
+   const ctx2=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,timezoneId:"America/New_York",locale:"en-US",serviceWorkers:"block"});
+   await ctx2.clock.setFixedTime(new Date(NOW));
+   await ctx2.addInitScript(()=>{window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{}};});
+   await ctx2.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/me")return r.fulfill({status:401,json:{error:"auth"}});return r.abort();});
+   p=await ctx2.newPage(); safe=false;
+   try{const cdp=await ctx2.newCDPSession(p);await cdp.send("Emulation.setSafeAreaInsetsOverride",{insets});safe=true;}catch{}
+   p.on("pageerror",e=>report.push({config,screen:"pageerror",issues:[e.message]}));
+   await p.goto(ORIGIN+"/"); await p.waitForTimeout(600); await p.evaluate(()=>document.fonts.ready);
+   await capture("signed-out-start");
+   for(const v of ["login","signup"]){const ok=await p.evaluate(v=>{try{authv.view=v;render();return true;}catch(e){return String(e);}},v);if(ok!==true){report.push({config,screen:"auth-"+v,issues:["view not reached: "+ok]});continue;}await capture("auth-"+v);}
+   await ctx2.close();
+  }catch(e){report.push({config,screen:"setup",issues:[String(e)]});await ctx.close().catch(()=>{});}
+};
+const b=await chromium.launch(), report=[];
+try{
+ const jobs=[]; for(const [w,h] of sizes) for(const large of [false,true]) jobs.push([w,h,large]);
+ // four phones at a time, so the whole set fits in a few minutes
+ const lanes=Array.from({length:4},async()=>{while(jobs.length){const [w,h,l]=jobs.shift();await runConfig(b,w,h,l);}});
+ await Promise.all(lanes);
 }finally{await b.close();await new Promise(r=>srv.close(r));fs.mkdirSync(SHOTS,{recursive:true});fs.writeFileSync(path.join(SHOTS,"report.json"),JSON.stringify(report,null,2));}
 if(report.some(r=>r.issues.length))process.exitCode=1;
