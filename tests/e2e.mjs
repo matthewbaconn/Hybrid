@@ -158,7 +158,10 @@ await check("First workout: one tap on Today checks it off (then undone)", async
   await tab("today"); const btn = page.locator(".hub-hero .hcheck").first();
   if (!(await btn.count())){ if (await page.locator(".hfirst").count()) throw new Error("first-workout tip shown without a check-off button"); return "rest day today: no button (correct)"; }
   if (!(await page.locator(".hub-hero .hfirst").count())) throw new Error("new member: first-workout tip missing");
-  await shot("02c-first-workout"); await btn.click(); await page.waitForSelector(".hub-hero .hdone", {timeout: 5000});
+  await shot("02c-first-workout"); await btn.click();
+  // Dec 11: on a lift day the big Done asks how it went first; "Did it as planned" saves the plan's lifts and checks it off
+  if (await page.locator(".sheet.ldone").count() || await page.waitForSelector(".sheet.ldone", {timeout: 800}).then(() => true, () => false)) await page.click('.sheet.ldone [data-act="liftplan"]');
+  await page.waitForSelector(".hub-hero .hdone", {timeout: 5000});
   const msg = await page.innerText(".toast"); if (!/First workout checked off/.test(msg)) throw new Error("toast: " + msg);
   if (await page.locator(".hub-hero .hfirst").count()) throw new Error("tip still shown after the check-off"); await shot("02d-first-done");
   await open("session"); await page.click('.hero [data-act="done"] >> nth=0'); await back();   // undo: later checks expect today's workout open

@@ -37,6 +37,18 @@ const at = (d, hm) => d + "T" + hm + ":00" + off(d);
 // workouts sit at 6 am: the server skips anything more than 14 hours ahead, so a 5 pm "today" was skipped between midnight and 3 am (Dec 8)
 const fixture = name => readFileSync(join(HERE, "fixtures/apple", name), "utf8");
 
+// ---------- 0. the iPhone app hears a new Apple Health workout while it is closed (Dec 11, no server) ----------
+// iOS only wakes an app for a new workout when the app has the background-delivery permission and registers its watch at
+// every launch. Before, the permission was missing and the watch was set up only on the day Apple Health was connected.
+{
+  const ent = readFileSync(join(HERE, "../ios/App/App/App.entitlements"), "utf8"), sw = readFileSync(join(HERE, "../ios/App/App/MilesetHealthKitPlugin.swift"), "utf8");
+  const page = readFileSync(join(HERE, "../index.html"), "utf8");
+  ok(/<key>com\.apple\.developer\.healthkit\.background-delivery<\/key>\s*<true\/>/.test(ent), "the iPhone app may be woken by Apple Health for a new workout (background-delivery permission)");
+  ok(/override public func load\(\)[\s\S]{0,200}startWorkoutWatch/.test(sw), "the workout watch is set up again every time the app starts");
+  ok(/beginBackgroundTask/.test(sw) && /enableBackgroundDelivery\(for: wType, frequency: \.immediate\)/.test(sw), "the app stays awake long enough to send the workout, asked for at once");
+  ok(/hkState\.connected && !hkBgOn[^\n]*enableBackgroundDelivery\(\)/.test(page), "the page turns the watch back on at each start for members with Apple Health connected");
+}
+
 // ---------- 1. pure checks: dates, time zones and DST (no server) ----------
 {
   const w = AH.parseWhen("2026-12-05T23:41:12-05:00", TZ);
@@ -189,6 +201,23 @@ try {
     ok(nobody.status === 400, "a body that isn't JSON gets a 400, not a crash");
     const get = await fetch(API + "/api/apple/sync");
     ok(get.status === 405, "a GET is refused with a reason");
+  }
+
+  // ---------- 6b. a Shortcut workout gets its review (and "logged" notification) right away (Dec 11) ----------
+  // Matthew: "My set should be getting the activity from every single integration ASAP". Garmin, Strava and the iPhone app's
+  // own Apple Health sync already reviewed a new workout the moment it landed; the Shortcut path saved it and told nobody.
+  {
+    const [m] = members(1, {key: true});
+    // a member with a plan (a review is written against the plan; members without one have nothing to review against)
+    const prof = JSON.stringify({name: "T", goal: "half", start: D(14), raceDate: D(-70), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6});
+    sql(`INSERT INTO profiles (user_id, data, updated) VALUES ('${m.id}', '${prof}', '${D(14)}T12:00:00.000Z')`);
+    const r = await sync(m, {workouts: [{start: at(D(0), "06:05"), duration: "41 min", type: "Running", distance: "4.2 mi", energy: "430 kcal"}]});
+    ok(r.status === 200 && r.j.workouts && r.j.workouts.new === 1, "a Shortcut post with today's run stores it", r.j);
+    let n = 0; for (let i = 0; i < 40 && !n; i++){ await sleep(250); n = count(`SELECT COUNT(*) AS n FROM reviews WHERE user_id = '${m.id}'`); }
+    ok(n === 1, "and the run is reviewed within 10 seconds, without waiting for the app to open", n);
+    const again = await sync(m, {workouts: [{start: at(D(0), "06:05"), duration: "41 min", type: "Running", distance: "4.2 mi", energy: "430 kcal"}]});
+    await sleep(1500);
+    ok(again.j.workouts.new === 0 && count(`SELECT COUNT(*) AS n FROM reviews WHERE user_id = '${m.id}'`) === 1, "the same run sent again is not reviewed (or announced) twice", again.j.workouts);
   }
 
   // ---------- 7. partial post, empty run, empty day ----------
