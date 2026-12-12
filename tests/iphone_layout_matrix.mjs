@@ -26,6 +26,8 @@ const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: 
 
 
 const sizes = [[320,568],[375,667],[375,812],[390,844],[393,852],[402,874],[414,896],[428,926],[430,932],[440,956]];
+// SIZES=320x568,440x956 runs just those (used for the before and after pictures)
+const only = (process.env.SIZES||"").split(",").filter(Boolean); if (only.length) sizes.splice(0, sizes.length, ...sizes.filter(([w,h]) => only.includes(w+"x"+h)));
 const html = fs.readFileSync(path.join(root,"index.html"),"utf8");
 const block = html.match(/const SCR_T\s*=\s*\{([\s\S]*?)\};/);
 if (!block) throw new Error("Cannot inventory SCR_T");
