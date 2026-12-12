@@ -3198,7 +3198,7 @@ function openWebUpgrade(feature){
     '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>';
   document.body.appendChild(b);
 }
-let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false};
+let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}, hkBgOn = false;
 let hkOffer = null, skProducts = [], skLoad = "idle", skBusy = false, skSel = "mileset_yearly", iosNotif = {workoutOn: false, workoutTime: "07:00", mealOn: false, mealTime: "12:30"};
 function hkKey(){ return me ? "hp-hk-" + me.id : ""; }
 function hkLoadLocal(){
@@ -3248,11 +3248,15 @@ function restoreUnsavedDraft(){
     }
   } catch(e){}
 }
+// Dec 11: the AI routes get a time limit a little past the server's own worst case (two tries at its AI time limit), so a
+// stuck answer ends with a plain message, never an endless spinner. tests/ai_failures.mjs
+const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan": 250000};
 async function api(method, path, data){
-  let r; const wait = token && canWait(method, path, data);
+  let r; const wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
-  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : {})}); }
-  catch(e){ if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
+  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : aiWait ? {signal: AbortSignal.timeout(aiWait)} : {})}); }
+  catch(e){ if (aiWait && e && (e.name === "TimeoutError" || e.name === "AbortError")){ const er = new Error("That took too long. Try again in a minute."); er.timeout = true; throw er; }
+    if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "Session expired — sign in to keep your unsaved log." : (j.error || "Please log in again.")); }
   if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
@@ -3275,6 +3279,9 @@ function loadAccount(j){
   if (j.healthkit && j.healthkit.last_sync) hkState.last_sync = j.healthkit.last_sync;
   hkLoadLocal();
   const hkPlug = capPlugin("MilesetHealthKit");
+  // Dec 11: turn the background watch back on once per start, so a workout that lands in Apple Health reaches Mileset while
+  // the app is closed (it used to be set up only on the day Apple Health was connected, and was gone after a restart)
+  if (hkState.connected && !hkBgOn && hkPlug && typeof hkPlug.enableBackgroundDelivery === "function"){ hkBgOn = true; hkPlug.enableBackgroundDelivery().catch(() => { hkBgOn = false; }); }
   if (hkPlug && hkPlug.isAvailable) hkPlug.isAvailable().then(r => { hkState.available = !!(r && r.available); }).catch(() => {});
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null;
@@ -6692,10 +6699,15 @@ function fitSheets(){
   const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv) return;
   document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
   if (!b) return;
-  b.style.top = Math.round(vv.offsetTop) + "px"; b.style.height = Math.round(vv.height) + "px"; b.style.bottom = "auto";
+  /* Dec 11 (Matthew's screenshot: "a blind spot at the bottom of my screen"): only pin the backdrop while a keyboard really takes
+     room. The iPhone app resizes itself for the keyboard and can report a short visible area while it lays out at launch, which left
+     the backdrop, and the sheet on it, stuck short of the bottom edge with the page showing underneath. No keyboard: fill the screen. */
+  if (vv.height > window.innerHeight - 120){ b.style.top = b.style.height = b.style.bottom = ""; }
+  else { b.style.top = Math.round(vv.offsetTop) + "px"; b.style.height = Math.round(vv.height) + "px"; b.style.bottom = "auto"; }
   const log = b.querySelector(".ask-log"); if (log) log.scrollTop = log.scrollHeight;
 }
 if (window.visualViewport){ visualViewport.addEventListener("resize", fitSheets); visualViewport.addEventListener("scroll", fitSheets); }
+window.addEventListener("resize", fitSheets);   // the iPhone app resizes the window itself for the keyboard
 /* the coach bar's first suggestion is about what they signed up for (Dec 7, Matthew: "everything should be working towards what they
    signed up for"): their race by name, their weight goal, or their own sport next to lifting */
 function goalQ(){
@@ -9247,7 +9259,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "256";
+const APP_VERSION = "260";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
