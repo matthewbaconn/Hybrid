@@ -1235,6 +1235,9 @@ html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;bord
 .pw-plans{display:grid;gap:10px;margin:24px 0 18px}
 .pw-plan{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:14px;border:2px solid transparent;background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .15s ease,background-color .15s ease}
 .pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--d-surf2)}
+.pw-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--d-surf);font:400 15px/20px var(--pw-font);color:var(--ink)}
+.pw-err .linkbtn{flex:none;font:600 15px/20px var(--pw-font)}
+.sheet.paywall .btn[data-act="skbuy"][disabled]{opacity:.5}
 .pw-plan .pw-rad{width:22px;height:22px;border-radius:50%;border:2px solid #48484A;flex:none;display:grid;place-items:center;box-sizing:border-box}
 .pw-plan[aria-checked="true"] .pw-rad{border-color:var(--ink);background:var(--ink)}
 .pw-plan[aria-checked="true"] .pw-rad::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--bg)}
@@ -2108,6 +2111,12 @@ html.vt-hero .tdy .hero:not(.hero2){view-transition-name:hero}
 ::view-transition-old(hero){animation:none;opacity:1}::view-transition-new(hero){animation:vt-fade-in .32s ease-out both}
 .sheet{animation:ui-up .28s cubic-bezier(.2,.9,.25,1)}
 .back{animation:ask-fade .22s ease both}
+/* Dec 11 (Matthew: "when you hit a button or you swipe out of something ... there should be smooth transition. It should not be
+   instant"): a sheet you close slides back down with an ease that speeds up as it leaves (like iOS), and the backdrop fades with it.
+   It can't be tapped while it leaves, and opening another sheet clears it at once. */
+.back.out:not(.askback){animation:sh-fade .24s ease both;pointer-events:none}
+.back.out:not(.askback) .sheet{animation:sh-down .26s cubic-bezier(.4,0,.9,.55) both}
+@keyframes sh-fade{from{opacity:1}to{opacity:0}} @keyframes sh-down{from{transform:none}to{transform:translateY(100%)}}
 .sheet,.ask-log,.apls{overscroll-behavior:contain}
 *{-webkit-tap-highlight-color:transparent}
 html{scroll-padding:84px 0 200px}
@@ -3036,7 +3045,7 @@ function openWebUpgrade(feature){
   document.body.appendChild(b);
 }
 let hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false};
-let hkOffer = null, skProducts = [], skBusy = false, skSel = "mileset_yearly", iosNotif = {workoutOn: false, workoutTime: "07:00", mealOn: false, mealTime: "12:30"};
+let hkOffer = null, skProducts = [], skLoad = "idle", skBusy = false, skSel = "mileset_yearly", iosNotif = {workoutOn: false, workoutTime: "07:00", mealOn: false, mealTime: "12:30"};
 function hkKey(){ return me ? "hp-hk-" + me.id : ""; }
 function hkLoadLocal(){
   if (!isNativeIOS || !me) return;
@@ -3872,7 +3881,7 @@ function recapOpen(id, tries){
   aplMark([a.id]);   // the after-workout sheet doesn't slide up over the recap for this workout
   recapId = a.id;
   if (!reviewFor(a) && coachOn && mode === "account" && recapWait !== a.id){ recapWait = a.id; waitForReview(a.id); }
-  if ($(".back")) closeMenu();
+  if ($(".back:not(.out)")) closeMenu();
   if (scr === "recap"){ render(); window.scrollTo(0, 0); return; }
   go("recap");
 }
@@ -3884,7 +3893,7 @@ function aplSeen(){ try { return JSON.parse(localStorage.getItem(APL_KEY) || "nu
 function aplMark(ids){ try { const old = aplSeen() || []; localStorage.setItem(APL_KEY, JSON.stringify([...new Set(ids.concat(old))].slice(0, 60))); } catch(e){} }
 let apl = null;   // {id, fresh, err, busy, f: {fields being edited}, addShoe: {name, mi} | null} while the editor is open
 function actPop(){
-  if (mode !== "account" || !plan || setup || authv || needsConsent() || $(".back") || scr === "recap") return;
+  if (mode !== "account" || !plan || setup || authv || needsConsent() || $(".back:not(.out)") || scr === "recap") return;
   const fresh = acts.filter(a => a.source !== "manual" && a.source !== "sample" && a.date && daysBetween(a.date, TODAY) <= 1);
   const seen = aplSeen();
   if (!seen){ aplMark(acts.filter(a => !fresh.includes(a)).map(a => a.id)); }   // first time: older workouts never pop up
@@ -3907,7 +3916,7 @@ function aplKeep(){   // copy what's typed into the open sheet before it's redra
   if (apl.addShoe){ const n = v("apl-sn"), m = v("apl-sm"); if (n != null) apl.addShoe.name = n; if (m != null) apl.addShoe.mi = m; }
 }
 function aplDraw(a){
-  let b = $(".back.apl"); if (!b){ b = document.createElement("div"); b.className = "back apl"; b.dataset.close = "1"; document.body.appendChild(b); }
+  let b = $(".back.apl:not(.out)"); if (!b){ b = document.createElement("div"); b.className = "back apl"; b.dataset.close = "1"; document.body.appendChild(b); }
   const pts = ptsOf(a), can = canRename(a), f = apl.f, st = b.querySelector(".apls") ? b.querySelector(".apls").scrollTop : 0;
   const shoes = gear.filter(g => !g.retired || g.id === f.gear_id);
   const oldMap = b.querySelector(".apl-map[data-map]"), keep = oldMap && oldMap._map && oldMap.dataset.map === a.id ? oldMap : null;   // redraws (tags, effort) keep the live map
@@ -4107,7 +4116,7 @@ function sampleActs(){
    (at most every 45 s), and every 10 min while it's open. A sync never redraws over something
    you're typing: it waits until you leave the field. */
 let syncing = false, pendingRender = false;
-function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || !!$(".back"); }
+function typing(){ const a = document.activeElement; return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || aw.open || !!$(".back:not(.out)"); }
 function safeRender(){ if (typing()){ pendingRender = true; return; } pendingRender = false; captureFood(); render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !typing()) safeRender(); }, 150));
 function waitForReview(id){
@@ -4258,7 +4267,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
   const clear = () => { if (under) under.remove(); if (edge) edge.remove(); under = edge = null;
     appEl.classList.remove("swiping", "swipe-settle"); appEl.style.transform = ""; appEl.style.removeProperty("--swd"); };
   addEventListener("touchstart", e => {
-    x0 = null; if (busy) return; drop(); if (e.touches.length !== 1 || $(".back")) return;
+    x0 = null; if (busy) return; drop(); if (e.touches.length !== 1 || $(".back:not(.out)")) return;
     const t = e.touches[0]; if (t.clientX > EDGE) return;
     btn = backBtn(); if (!btn) return;
     x0 = lastX = t.clientX; y0 = t.clientY; dx = 0; v = 0; on = false; t0 = lastT = performance.now();
@@ -4298,7 +4307,7 @@ document.addEventListener("focusout", () => setTimeout(reloadIfIdle, 400));
 (function(){
   const ptr = document.getElementById("ptr"), appEl = document.getElementById("app"), MAX = 120, GO = 72;
   let y0 = null, d = 0, busy = false;
-  const blocked = () => !plan || setup || authv || loading || $(".back:not(#ptr)") || $(".sheet") || window.scrollY > 0;
+  const blocked = () => !plan || setup || authv || loading || $(".back:not(#ptr):not(.out)") || $(".sheet") || window.scrollY > 0;
   const inner = t => { for (let n = t; n && n !== document.body; n = n.parentElement){ if (n.nodeType !== 1) continue; if (n.matches(".leaflet-container,.amap,input,textarea,select,[contenteditable]")) return true; if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1) return true; } return false; };
   const show = (dist, spin) => { const p = Math.min(1, dist / GO); ptr.style.opacity = p; ptr.style.transform = "translateY(" + (Math.min(dist, MAX) * .6 - 50 + 50 * p) + "px) rotate(" + dist * 3 + "deg)"; appEl.style.transform = dist ? "translateY(" + Math.min(dist, MAX) * .4 + "px)" : ""; if (spin) ptr.classList.add("go"); };
   const reset = () => { ptr.classList.add("ptr-back"); appEl.classList.add("settle"); ptr.style.opacity = 0; ptr.style.transform = "translateY(-50px)"; appEl.style.transform = ""; ptr.classList.remove("go");
@@ -7604,9 +7613,32 @@ async function appleAuthStart(){
   }
 }
 /* ---------- Build 2 native iOS helpers: StoreKit 2 paywall, Apple HealthKit, Local Notifications, Delete sheet ---------- */
-function skPriceOf(id, fallback){
-  const p = skProducts.find(x => x.id === id);
-  return p && p.displayPrice ? p.displayPrice : fallback;
+/* Dec 11 fix: nothing on the paywall is guessed. Buy stays off until the App Store has returned the chosen plan with its own
+   localized price, and the free trial shows only when that plan has a free-trial introductory offer AND the App Store says
+   this Apple ID is eligible for it. If the plans don't load, the sheet says so, offers Try again, and Buy stays off. */
+function skProd(id){
+  const p = skProducts.find(x => x && x.id === id);
+  return p && typeof p.displayPrice === "string" && p.displayPrice ? p : null;
+}
+function skTrialDays(id){
+  const p = skProd(id);
+  return p && p.introEligible === true && Number(p.introTrialDays) > 0 ? Math.round(Number(p.introTrialDays)) : 0;
+}
+function loadSkProducts(feature){
+  const sk = capPlugin("MilesetStoreKit");
+  if (skProd("mileset_yearly") && skProd("mileset_monthly")){ skLoad = "ok"; return; }
+  if (!sk || typeof sk.getProducts !== "function"){ skLoad = "fail"; renderPaywall(feature); return; }
+  if (skLoad === "loading") return;
+  skLoad = "loading"; renderPaywall(feature);
+  let done = false;
+  const finish = ok => { if (done) return; done = true; skLoad = ok ? "ok" : "fail"; renderPaywall(feature); };
+  const timer = setTimeout(() => finish(false), 15000);
+  Promise.resolve().then(() => sk.getProducts({productIds: ["mileset_monthly", "mileset_yearly"]})).then(r => {
+    clearTimeout(timer);
+    const list = r && Array.isArray(r.products) ? r.products.filter(x => x && typeof x.displayPrice === "string" && x.displayPrice) : [];
+    if (list.length) skProducts = list;
+    finish(!!list.length);
+  }).catch(() => { clearTimeout(timer); finish(false); });
 }
 function openPaywall(feature){
   if (ent.tier === "founding" || ent.tier === "comp") return;
@@ -7614,13 +7646,10 @@ function openPaywall(feature){
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
   document.body.appendChild(b);
+  b.dataset.feature = feature || "";
+  if (!(skProd("mileset_yearly") || skProd("mileset_monthly")) && skLoad !== "loading") skLoad = "idle";
   renderPaywall(feature);
-  const sk = capPlugin("MilesetStoreKit");
-  if (sk && typeof sk.getProducts === "function" && !skProducts.length){
-    sk.getProducts({productIds: ["mileset_monthly", "mileset_yearly"]}).then(r => {
-      if (r && Array.isArray(r.products) && r.products.length){ skProducts = r.products; renderPaywall(feature); }
-    }).catch(() => {});
-  }
+  loadSkProducts(feature);
 }
 /* Creator gift month (Dec 10 fix): a member who joined through a creator link has everything unlocked until referral_free_until.
    Apple can't start a subscription on a later date, and the 7-day trial would bill before the gift ends, so during the gift
@@ -7643,16 +7672,18 @@ function renderPaywall(feature){
       '</div>';
     return;
   }
-  const yr = skPriceOf("mileset_yearly", "$79.99"), mo = skPriceOf("mileset_monthly", "$12.99");
-  const yrObj = skProducts.find(x => x.id === "mileset_yearly");
-  const yrEq = yrObj && yrObj.price ? ("~" + new Intl.NumberFormat(undefined, {style: "currency", currency: "USD"}).format(yrObj.price / 12) + "/mo") : "~$6.67/mo";
+  const yrP = skProd("mileset_yearly"), moP = skProd("mileset_monthly"), selP = skProd(skSel);
+  const yr = yrP ? yrP.displayPrice : "", mo = moP ? moP.displayPrice : "";
+  // the per-month figure is only shown for a dollar price, so it never shows in the wrong currency
+  const yrEq = yrP && yrP.price && /^\$/.test(yrP.displayPrice) ? ("~$" + (yrP.price / 12).toFixed(2) + "/mo · ") : "";
+  const loadingPlans = !selP && skLoad !== "fail" && skLoad !== "ok", failed = !selP && !loadingPlans;
   const reason = feature === "food_photo" ? "You've used today's free meal photo estimate. Unlock up to 30 food photo reads a day, unlimited coaching, and meal prep."
     : feature === "coach" ? "You've used your 3 free coach questions this week. Unlock unlimited AI coaching, adaptive plans, and up to 30 food photos/day."
     : feature === "devices" ? "Free accounts include 1 active device connection. Upgrade to Mileset to connect and sync all your watches and apps."
     : "Unlock adaptive training plans, workout-dynamic food targets, all connected devices, up to 30 food photo reads/day, meal prep, and unlimited coaching.";
-  // Apple 3.1.2 (Dec 11): show the free trial only to someone the App Store will give it to. A member who already had a trial
-  // sees plain prices and "Subscribe"; with no answer from the App Store yet (older build), the trial shows as before.
-  const trialOf = id => { const o = skProducts.find(x => x.id === id); return !o || o.introEligible !== false; }, trial = trialOf(skSel);
+  // Apple 3.1.2 (Dec 11): the trial shows only for a loaded plan whose free-trial offer this Apple ID is eligible for.
+  const trialOf = skTrialDays, trial = trialOf(skSel);
+  const tag = d => d + "-day free trial";
   const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
   sh.innerHTML =
     '<div class="pw-hero"><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">Train smarter every day</h2><p>' + esc(reason) + '</p></div>' +
@@ -7665,24 +7696,26 @@ function renderPaywall(feature){
     '<p class="pw-free">Free always includes your plan, workout logs, 1 device, 1 photo a day &amp; 3 coach questions a week.</p>' +
     '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
       '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_yearly") + '" data-act="skpick" data-id="mileset_yearly">' +
-        '<span class="pw-rad" aria-hidden="true"></span><div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">7-day free trial</span>' : '') + '</b><span>' + esc(yrEq) + ' · billed yearly · best value</span></div>' +
-        '<div class="pw-price"><strong>' + esc(yr) + '</strong><small>per year</small></div></button>' +
+        '<span class="pw-rad" aria-hidden="true"></span><div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">' + tag(trialOf("mileset_yearly")) + '</span>' : '') + '</b><span>' + esc(yrEq) + 'billed yearly · best value</span></div>' +
+        '<div class="pw-price"><strong>' + (yr ? esc(yr) : '–') + '</strong><small>per year</small></div></button>' +
       '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_monthly") + '" data-act="skpick" data-id="mileset_monthly">' +
-        '<span class="pw-rad" aria-hidden="true"></span><div><b>Monthly' + (trialOf("mileset_monthly") ? ' · 7-day free trial' : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
-        '<div class="pw-price"><strong>' + esc(mo) + '</strong><small>per month</small></div></button>' +
+        '<span class="pw-rad" aria-hidden="true"></span><div><b>Monthly' + (trialOf("mileset_monthly") ? ' · ' + tag(trialOf("mileset_monthly")) : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
+        '<div class="pw-price"><strong>' + (mo ? esc(mo) : '–') + '</strong><small>per month</small></div></button>' +
     '</div>' +
-    '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : '') + '>' + (skBusy ? 'Processing…' : trial ? 'Start 7-day free trial' : 'Subscribe') + '</button>' +
+    (failed ? '<div class="pw-err" role="alert"><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
+    '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
     '<div class="pw-links">' +
       '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
       '<button class="linkbtn pw-no" type="button" data-act="close">Not now</button>' +
     '</div>' +
-    '<p class="pw-foot">' + (trial ? '7-day free trial, then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
+    '<p class="pw-foot">' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. ' : '') + 'Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
       '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>';
 }
 async function buySubscription(){
   if (skBusy) return;
   if (giftUntil()){ renderPaywall(); return; }   // no purchase during the creator gift month (see giftUntil)
+  if (!skProd(skSel)){ renderPaywall(); return; }   // Dec 11: never buy a plan the App Store hasn't returned with its price
   const sk = capPlugin("MilesetStoreKit");
   if (!sk || typeof sk.purchase !== "function"){ toast("In-app purchases require the iOS App Store build."); return; }
   skBusy = true; renderPaywall();
@@ -8042,7 +8075,7 @@ function plResume(r){
   plSay("Back on. " + plCue(PL.steps[PL.i])); plDraw(); plSave();
 }
 function plRestore(){
-  const r = plStored(); if (!r || PL || !plan || mode === "sample" || $(".back")) return;
+  const r = plStored(); if (!r || PL || !plan || mode === "sample" || $(".back:not(.out)")) return;
   const old = Date.now() - r.at > 6 * 3600e3, min = Math.max(1, Math.round((r.at - r.start) / 60000));
   const b = document.createElement("div"); b.className = "back"; b.id = "plres";
   b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Your run is saved"><h2 class="sec-t" style="margin:0">Your run is saved</h2>' +
@@ -8764,7 +8797,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "247";
+const APP_VERSION = "253";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9252,7 +9285,7 @@ const NEWS = [
   ["heart", "Optional: cycle-aware training", "Adjusts hard days to your cycle and how you feel. Stays on your phone. Look for the invite on Today.", null, "f"]
 ];
 function whatsNew(force){
-  if (!plan || mode === "sample" || setup || $(".back") || onb) return;
+  if (!plan || mode === "sample" || setup || $(".back:not(.out)") || onb) return;
   let seen = "", off = ""; try { seen = localStorage.getItem("hy-new") || ""; off = localStorage.getItem("hy-nonew") || ""; } catch(e){}
   if (!force && (seen === NEW_ID || off)) return;   // hy-nonew: automated tests
   // First look on this device (a new member): nothing to catch up on. Before Nov 20 they got every entry since Nov 14,
@@ -9322,7 +9355,7 @@ function addToCal(){
 }
 const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 function askNotif(first){
-  if (isNativeIOS || mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back") || onb) return;
+  if (isNativeIOS || mode !== "account" || !plan || setup || authv || !pushInfo.key || pushState.on || $(".back:not(.out)") || onb) return;
   const ios = !pushOK();   // iPhone in a Safari tab: reminders only work once Mileset is on the Home Screen
   if (ios && !(first && isIOS && !standalone())) return;
   const denied = !ios && Notification.permission === "denied"; let last = 0; try { last = +localStorage.getItem("hy-nask") || 0; } catch(e){}
@@ -9651,12 +9684,20 @@ function syncSheetLock(){
     window.scrollTo(0, y);
   }
 }
-if (typeof MutationObserver === "function") new MutationObserver(syncSheetLock).observe(document.body, {childList: true});
+/* a new sheet takes the place of one still sliding away at once, before anything looks inside the page for the new sheet
+   (an opener appends its backdrop, then fills it by class: a leaving sheet of the same kind must not be found first) */
+const clearLeaving = () => document.querySelectorAll("body > .back.out:not(.askback)").forEach(x => x.remove());
+{ const ap = document.body.appendChild.bind(document.body);
+  document.body.appendChild = n => { if (n && n.classList && n.classList.contains("back") && !n.classList.contains("out")) clearLeaving(); return ap(n); }; }
+if (typeof MutationObserver === "function") new MutationObserver(recs => {
+  if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
+  syncSheetLock(); }).observe(document.body, {childList: true});
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
   const bar = $("#askbar"), from = b && !b.dataset.gone && b.classList.contains("askback") && bar && !bar.hidden ? bar.getBoundingClientRect() : null, m = from ? askMorph(b, from, true) : null;
   document.body.classList.remove("asking");
   if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); m.finished.then(() => { b.remove(); syncSheetLock(); }, () => { b.remove(); syncSheetLock(); }); }   // back into the coach bar
   else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); syncSheetLock(); setTimeout(() => { b.remove(); syncSheetLock(); }, 170); }   // the coach sheet slides down instead of vanishing
+  else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 260); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
 const SCR_T = {myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
@@ -9714,7 +9755,7 @@ window.addEventListener("popstate", e => {
   try { if (location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab); } catch(err){}   // stay on this tab
   if (performance.now() - swipeBackAt < 800){ if (scr || actSel) histPush(); return; }   // the swipe that just went back was this same gesture: one Back, not two
   sysBackAt = performance.now();
-  if ($(".back")){ closeMenu(); if (scr || actSel) histPush(); return; }
+  if ($(".back:not(.out)")){ closeMenu(); if (scr || actSel) histPush(); return; }
   const b = document.querySelector('.scrbar [data-act="back"], [data-act="actback"]');
   if (b){ const stay = b.dataset.act === "back" && !!upOf(scr); b.click(); if (stay) histPush(); return; }   // still a screen under this one: guard again
   try { history.back(); } catch(err){}                                   // nothing open: the phone's Back leaves, in one press
@@ -10550,6 +10591,7 @@ document.addEventListener("click", ev => {
   if (act === "webupgrade"){ openWebUpgrade(a.dataset.f || "upgrade"); return; }
   if (act === "skpick"){ skSel = a.dataset.id || "mileset_yearly"; renderPaywall(); return; }
   if (act === "skbuy"){ buySubscription(); return; }
+  if (act === "skretry"){ const bk = a.closest(".back"); skLoad = "idle"; loadSkProducts(bk && bk.dataset.feature || undefined); return; }
   if (act === "skrestore"){ restoreSubscriptions(); return; }
   if (act === "stripecheckout" || act === "stripecheckout-yr"){
     if (isNativeIOS) return;
@@ -10632,7 +10674,7 @@ document.addEventListener("click", ev => {
     return;
   }
   if (/^cyc/.test(act) && cycAct(act, a)) return;
-  if (act === "d1start"){ if ($(".back")) closeMenu(); const x = dayOne(); if (x && x.key === a.dataset.key && x.s.type !== "lift" && gtCan(x.s)) gtOpen(x.s, x.key); else if (x && x.key === a.dataset.key && x.play) playerOpen(x.s, x.key); else go("session"); return; }
+  if (act === "d1start"){ if ($(".back:not(.out)")) closeMenu(); const x = dayOne(); if (x && x.key === a.dataset.key && x.s.type !== "lift" && gtCan(x.s)) gtOpen(x.s, x.key); else if (x && x.key === a.dataset.key && x.play) playerOpen(x.s, x.key); else go("session"); return; }
   if (act === "play"){ const [d, i] = [a.dataset.key.slice(0, 10), +a.dataset.key.slice(11)], day = dayOf(d), sx = day && day.sessions[i]; if (sx) playerOpen(sx, a.dataset.key); return; }
   if (act === "gtstart"){ const day = dayOf(a.dataset.key.slice(0, 10)), sx = day && day.sessions[+a.dataset.key.slice(11)]; if (sx) gtOpen(sx, a.dataset.key); return; }
   if (act === "runby"){
@@ -10955,7 +10997,7 @@ function notifLink(h){
   if (ckin) ckinDay = TODAY;   // day one hides the check-in on Today; arriving from "Tap to check in" brings it back for the day
   try { history.replaceState(null, "", location.pathname + location.search + "#" + (ckin ? "today" : tab)); } catch(e){}
   if (!plan || setup || authv || loading || needsConsent()) return true;
-  if ($(".back")) closeMenu();
+  if ($(".back:not(.out)")) closeMenu();
   if (g){ if (scr !== g[1]) go(g[1]); return true; }
   if (tab !== "today" || scr) setTab_("today", true); else render();
   requestAnimationFrame(() => { const c = $(".card.ci") || $("#d-ready"); if (c) c.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); });

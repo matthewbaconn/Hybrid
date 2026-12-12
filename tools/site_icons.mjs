@@ -1,7 +1,7 @@
 // Site and app icons (Matthew, Dec 7, 2026: "Fix the site icon so the Mileset logo fills the icon in search results and
 // browser tabs ... scale the mark up so it takes about 70 to 80% of the square, centered, with even edges").
 // Draws the Mileset mark (the same path as MARK in index.html) in white on the app's red, full-bleed square, and writes:
-//   favicon.svg + favicon.ico (round, 16/32/48 px, packed in Node), apple-touch-icon.png (180,
+//   favicon.svg + favicon.ico (round, 16/32/48 px, packed in Node), home/favicon-192.png (round), apple-touch-icon.png (180,
 //   opaque), icon-192.png, icon-512.png, icon-maskable-512.png (mark inside the 80% safe circle), home/icon.png (192).
 // Small sizes get a thicker stroke so the mark stays readable at 16 and 32 px.
 // Favicons are ROUND (Matthew, Dec 9, 2026: "i want it to fill out the circle, no border"): Google shows every site's icon
@@ -52,6 +52,11 @@ async function writeFavicons(p){
   fs.writeFileSync(path.join(root, "favicon.ico"), packIco(pngs));
   fs.writeFileSync(path.join(root, "favicon.svg"), favSvg(64).replace(/ width="64" height="64"/, "") + "\n");
   for (const f of ["favicon.ico", "favicon.svg"]) fs.copyFileSync(path.join(root, f), path.join(root, "home", f));
+  // Dec 11, 2026: a large round PNG for the website (home/favicon-192.png, 192 = a multiple of 48 as Google asks), so the
+  // only big icon the site offers Google is round, not the square 180 px apple-touch-icon.
+  await p.setViewportSize({width: 192, height: 192});
+  await p.setContent(`<html><body style="margin:0;background:transparent">${favSvg(64).replace(/ width="64" height="64"/, ' width="192" height="192"')}</body></html>`);
+  await p.locator("svg").screenshot({path: path.join(root, "home", "favicon-192.png"), omitBackground: true});
 }
 const OUT = [
   ["apple-touch-icon.png", 180], ["icon-192.png", 192], ["icon-512.png", 512],
