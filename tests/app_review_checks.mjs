@@ -83,8 +83,8 @@ try {
           MilesetHealthKit: { isAvailable: async () => ({ available: true }) },
           MilesetStoreKit: {
             getProducts: async () => ({ products: [
-              { id: "mileset_monthly", displayPrice: "$12.99", price: 12.99 },
-              { id: "mileset_yearly", displayPrice: "$79.99", price: 79.99 },
+              { id: "mileset_monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7, introEligible: true },
+              { id: "mileset_yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7, introEligible: true },
             ] })
           }
         }
