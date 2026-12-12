@@ -1,0 +1,139 @@
+// Initial iPhone layout matrix: mock member, no live API. Larger text is a CSS stress proxy, not native Dynamic Type.
+import {chromium} from "playwright";
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+const here = path.dirname(new URL(import.meta.url).pathname);
+const root = path.resolve(process.env.ROOT || path.join(here, ".."));
+const SHOTS = process.env.SHOTS || "e2e-shots/iphone-matrix";
+
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2"};
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+  const f = path.join(root, p); if (!f.startsWith(root)){ r.writeHead(404); r.end(); return; }
+  fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
+await new Promise(r => srv.listen(0, "127.0.0.1", r)); const ORIGIN = "http://127.0.0.1:" + srv.address().port;
+// the brand fonts from the app's own copies, so every machine measures the same type
+const FONT_CSS = fs.readFileSync(path.join(root, "ios", "fonts", "fonts.css"), "utf8").replace(/url\(fonts\//g, "url(" + ORIGIN + "/ios/fonts/");
+
+// a fixed member and a fixed day (Thursday Dec 10, 2026, 9am ET), so the same screens are drawn every night
+const NOW = "2026-12-10T14:00:00Z", today = "2026-12-10";
+const add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const USER = {id: "u1", name: "Alex Runner", email: "fit@example.com", terms_at: "2026-11-01T10:00:00Z", created: add(today, -20)};
+const PROFILE = {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 6300, weekly: 28, longest: 9, prDist: "10k", prSec: 2880, days: [0, 1, 3, 5, 6], longDay: 6,
+  lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: add(today, -17), built: add(today, -17), pv: 3, peak: 40};
+const ACTS = [1, 2, 4, 6].map((n, i) => ({id: "a" + n, date: add(today, -n), type: i === 2 ? "WeightTraining" : "Run", name: i === 2 ? "Upper body strength" : "Morning run",
+  distance_mi: i === 2 ? 0 : 4 + i, moving_sec: 2400 + i * 300, avg_hr: 148, source: "garmin"}));
+const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true},
+  push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
+
+
+const sizes = [[320,568],[375,667],[375,812],[390,844],[393,852],[402,874],[414,896],[428,926],[430,932],[440,956]];
+// SIZES=320x568,440x956 runs just those (used for the before and after pictures)
+const only = (process.env.SIZES||"").split(",").filter(Boolean); if (only.length) sizes.splice(0, sizes.length, ...sizes.filter(([w,h]) => only.includes(w+"x"+h)));
+const html = fs.readFileSync(path.join(root,"index.html"),"utf8");
+const block = html.match(/const SCR_T\s*=\s*\{([\s\S]*?)\};/);
+if (!block) throw new Error("Cannot inventory SCR_T");
+const screens = [...block[1].matchAll(/(?:^|[,\s])"?([a-z][a-z0-9-]*)"?\s*:\s*"[^"]*"/g)].map(x=>x[1]);
+if (screens.length < 25) throw new Error("Incomplete screen inventory: "+screens.length);
+function inspect(insets){
+  const issues = new Set(), width = document.documentElement.clientWidth, height = window.innerHeight;
+  const visible = e => {
+    if (e.closest('[hidden],[aria-hidden="true"],#swipe-under,svg,.sr-only,.sr,.vh')) return false;
+    // the folded part of a closed "More" section isn't on screen
+    if (e.closest("details:not([open]) > :not(summary)")) return false;
+    const r=e.getBoundingClientRect();
+    if(r.width<1||r.height<1) return false;
+    // tucked away inside a folded or scrolled panel: not on screen, so not judged
+    for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(getComputedStyle(a).overflow!=="visible"){ const q=a.getBoundingClientRect(); if(r.bottom<=q.top+1||r.top>=q.bottom-1||r.right<=q.left+1||r.left>=q.right-1) return false; } }
+    for(let a=e;a;a=a.parentElement){const s=getComputedStyle(a);if(s.visibility==="hidden"||s.display==="none"||+s.opacity===0)return false;}
+    return true;
+  };
+  const name = e => e.tagName+" "+(e.getAttribute("data-act")||e.getAttribute("data-tab")||e.getAttribute("aria-label")||e.textContent.trim().slice(0,60));
+  // a row that scrolls sideways on purpose, or a pager that only shows one page, keeps its other items off screen by design
+  const roots = new Set([document.documentElement, document.body, document.getElementById("app")]);
+  const clippedOnPurpose = e => { for(let a=e.parentElement;a&&!roots.has(a);a=a.parentElement){ const ox=getComputedStyle(a).overflowX; if(ox!=="visible"){ const r=a.getBoundingClientRect(); if(r.left>=-1&&r.right<=width+1) return true; } } return false; };
+  const ownText = e => [...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
+  // a small button can carry a bigger invisible tap area (its ::after), which is what a finger hits
+  const tapH = e => { const a=getComputedStyle(e,"::after"); const h=e.getBoundingClientRect().height; return a.content!=="none"&&a.position==="absolute"?Math.max(h,parseFloat(a.height)||0):h; };
+  const pinned = e => { for(let a=e;a&&a!==document.body;a=a.parentElement){ const p=getComputedStyle(a).position; if(p==="fixed"||(p==="sticky"&&a.getBoundingClientRect().height<window.innerHeight*0.4)) return true; } return false; };
+  if(document.documentElement.scrollWidth>width+1) issues.add("document horizontal overflow");
+  for(const e of document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")){
+    if(!visible(e))continue;
+    const r=e.getBoundingClientRect(), s=getComputedStyle(e);
+    if((r.left < -4 || r.right > width+4) && !clippedOnPurpose(e)) issues.add("outside viewport: "+name(e)+" ("+Math.round(r.left)+" to "+Math.round(r.right)+")");
+    // the innermost thing wider than the phone is usually the cause, so name it
+    if(r.width>width+4&&![...e.children].some(c=>c.getBoundingClientRect().width>width+4)&&!clippedOnPurpose(e)) issues.add("wider than the phone: "+name(e)+" ("+Math.round(r.width)+"px, "+getComputedStyle(e).display+")");
+    const tap=e.matches('button,[role="button"],[data-tab],a[href],input:not([type=hidden]),select');
+    if(e.matches('button,[role="button"],[data-tab]')&&!e.matches(':disabled')&&tapH(e)<43.5) issues.add("touch height "+tapH(e).toFixed(1)+": "+name(e));
+    if(ownText(e)&&s.textOverflow!=="ellipsis"&&/hidden|clip/.test(s.overflowX)&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1)issues.add("horizontal clipping: "+name(e));
+    if(ownText(e)&&/hidden|clip/.test(s.overflowY)&&e.clientHeight>0&&e.scrollHeight>e.clientHeight+1&&!(+s.webkitLineClamp>0))issues.add("vertical clipping: "+name(e));
+    // pinned bars (top bar, tab bar, sheet footers) must keep their buttons clear of the notch and the home bar
+    // inside a panel that scrolls, what counts is where the scrolling area ends, not rows waiting below the fold
+    if(insets&&tap&&pinned(e)){ let box=e; for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(/auto|scroll/.test(getComputedStyle(a).overflowY)&&a.scrollHeight>a.clientHeight+1){box=a;break;} }
+      const q=box.getBoundingClientRect(); if(q.top<insets.top-1||q.bottom>height-insets.bottom+1) issues.add("under notch or home bar: "+name(box===e?e:box)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+") in "+(()=>{const c=[];for(let a=e.parentElement;a&&a!==document.body&&c.length<7;a=a.parentElement){const t=getComputedStyle(a),z=a.getBoundingClientRect();c.push(a.tagName.toLowerCase()+"."+[...a.classList].slice(0,2).join(".")+"["+t.position[0]+","+t.overflowY+","+a.scrollHeight+"/"+a.clientHeight+","+Math.round(z.top)+"-"+Math.round(z.bottom)+"]");}return c.join(" < ");})()); }
+  }
+  return [...issues];
+}
+const runConfig=async(b,width,height,large)=>{
+  const config=width+"x"+height+(large?"-large-proxy":"-default");
+  const insets=height<700?{top:20,bottom:0}:{top:height>=852?59:47,bottom:34};
+  const ctx=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,timezoneId:"America/New_York",locale:"en-US",serviceWorkers:"block"});
+  let p, safe=false;
+  const capture=async(screen)=>{
+    await p.waitForTimeout(150);
+    // let sheets finish sliding in, so a half-open sheet isn't mistaken for one under the home bar
+    // (a sheet that pops up on its own a moment after the tab opens counts too, so settle twice)
+    for(let i=0;i<3;i++){ await p.evaluate(()=>Promise.race([Promise.all(document.getAnimations().filter(a=>a.effect&&a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,1500))])); await p.waitForTimeout(250); }
+    // larger text: work out every size first, then apply, so nested text is scaled once, not again and again
+    if(large) await p.evaluate(()=>{const xs=[...document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")].filter(e=>e instanceof HTMLElement&&!e.dataset.matrixScaled).map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);for(const [e,f] of xs){e.dataset.matrixScaled="1";e.style.fontSize=(f*1.35)+"px";}});
+    const issues=await p.evaluate(inspect,safe?insets:null);
+    report.push({config,screen,issues,printed:true});
+    if(width===320||width===440||issues.length){const dir=path.join(SHOTS,config);fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,screen.replace(/[^a-z0-9-]/gi,"_")+".png")});}
+    console.log((issues.length?"FAIL ":"ok ")+config+" "+screen+" "+issues.join("; "));
+  };
+  const open=async(me)=>{
+    await ctx.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/me")return me?r.fulfill({json:me}):r.fulfill({status:401,json:{error:"auth"}});if(u.hostname.endsWith("workers.dev")||u.hostname.startsWith("api."))return r.fulfill({json:{ok:true,items:[],list:[]}});return r.abort();});
+    p=await ctx.newPage();
+    try{const cdp=await ctx.newCDPSession(p);await cdp.send("Emulation.setSafeAreaInsetsOverride",{insets});safe=true;}catch{}
+    p.on("pageerror",e=>report.push({config,screen:"pageerror",issues:[e.message]}));
+    await p.goto(ORIGIN+"/");
+  };
+  try{
+   await ctx.clock.setFixedTime(new Date(NOW));
+   await ctx.addInitScript(()=>{localStorage.setItem("hp-token","test");localStorage.setItem("hy-new","9999");localStorage.setItem("hy-nask",String(Date.now()));localStorage.setItem("hy-nonew","1");localStorage.setItem("hy-ftour","1");window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{}};});
+   await open(ME); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(()=>document.fonts.ready);
+   const closeSheets=async()=>{await p.evaluate(()=>{document.querySelectorAll(".back").forEach(b=>b.remove());try{closeMenu()}catch{}});};
+   const home=async()=>{await closeSheets();await p.keyboard.press("Escape");for(let i=0;i<6;i++){const back=p.locator('#app .scrbar [data-act="back"]').first();if(!await back.count())break;await back.evaluate(e=>e.click());await p.waitForTimeout(80);}};
+   const tabs=await p.locator("#tabbar [data-tab]").evaluateAll(xs=>xs.map(x=>x.dataset.tab));
+   if(tabs.length<4)throw new Error("Missing tabs");
+   for(const tab of tabs){await home();await p.locator('#tabbar [data-tab="'+tab+'"]').first().evaluate(e=>e.click());await capture("tab-"+tab);}
+   for(const screen of screens){await home();await p.evaluate(s=>{const e=document.createElement("button");e.dataset.act="go";e.dataset.scr=s;e.hidden=true;document.body.append(e);e.click();e.remove();},screen);await p.waitForTimeout(150);if(!await p.locator("#app .scrbar h1").count()){report.push({config,screen,issues:["screen not reached with fixture"]});continue;}await capture("screen-"+screen);}
+   // sheets and popups: adding food, the paywall, notifications, deleting the account
+   const sheets=[["food-add",'#tabbar [data-tab="food"]','[data-act="faddopen"]']];
+   for(const [nm,tabSel,btn] of sheets){await home();await p.locator(tabSel).first().evaluate(e=>e.click());await p.waitForTimeout(100);const x=p.locator(btn).first();if(!await x.count()){report.push({config,screen:"sheet-"+nm,issues:["button not found with fixture"]});continue;}await x.evaluate(e=>e.click());await capture("sheet-"+nm);}
+   for(const [nm,fn] of [["paywall","openPaywall('plan')"],["notifications","iosNotifSheet()"],["delete-account","openDeleteSheet()"]]){await home();const ok=await p.evaluate(f=>{try{(0,eval)(f);return !!document.querySelector(".back:not(.out)");}catch(e){return String(e);}},fn);if(ok!==true){report.push({config,screen:"sheet-"+nm,issues:["sheet did not open with fixture: "+ok]});continue;}await capture("sheet-"+nm);}
+   await ctx.close();
+   // signed out: log in, sign up, and the first setup steps of a brand-new member
+   const ctx2=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,timezoneId:"America/New_York",locale:"en-US",serviceWorkers:"block"});
+   await ctx2.clock.setFixedTime(new Date(NOW));
+   await ctx2.addInitScript(()=>{window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>"ios",Plugins:{}};});
+   await ctx2.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin===ORIGIN)return r.continue();if(u.hostname==="fonts.googleapis.com")return r.fulfill({contentType:"text/css",body:FONT_CSS});if(u.pathname==="/api/me")return r.fulfill({status:401,json:{error:"auth"}});return r.abort();});
+   p=await ctx2.newPage(); safe=false;
+   try{const cdp=await ctx2.newCDPSession(p);await cdp.send("Emulation.setSafeAreaInsetsOverride",{insets});safe=true;}catch{}
+   p.on("pageerror",e=>report.push({config,screen:"pageerror",issues:[e.message]}));
+   await p.goto(ORIGIN+"/"); await p.waitForTimeout(600); await p.evaluate(()=>document.fonts.ready);
+   await capture("signed-out-start");
+   for(const v of ["login","signup"]){const ok=await p.evaluate(v=>{try{authv.view=v;render();return true;}catch(e){return String(e);}},v);if(ok!==true){report.push({config,screen:"auth-"+v,issues:["view not reached: "+ok]});continue;}await capture("auth-"+v);}
+   await ctx2.close();
+  }catch(e){report.push({config,screen:"setup",issues:[String(e)]});await ctx.close().catch(()=>{});}
+};
+const b=await chromium.launch(), report=[];
+try{
+ const jobs=[]; for(const [w,h] of sizes) for(const large of [false,true]) jobs.push([w,h,large]);
+ // four phones at a time, so the whole set fits in a few minutes
+ const lanes=Array.from({length:4},async()=>{while(jobs.length){const [w,h,l]=jobs.shift();await runConfig(b,w,h,l);}});
+ await Promise.all(lanes);
+}finally{
+ // a screen or popup the pretend member can't reach is listed, not failed: nothing was measured there
+ const skip=r=>r.issues.every(x=>/^(screen not reached|sheet did not open|button not found|view not reached)/.test(x));
+ for(const r of report)if(r.issues.length&&!r.printed)console.log((skip(r)?"SKIP ":"FAIL ")+r.config+" "+r.screen+" "+r.issues.join("; "));
+ for(const r of report)if(skip(r))r.skipped=true;await b.close();await new Promise(r=>srv.close(r));fs.mkdirSync(SHOTS,{recursive:true});fs.writeFileSync(path.join(SHOTS,"report.json"),JSON.stringify(report,null,2));}
+if(report.some(r=>r.issues.length&&!r.skipped))process.exitCode=1;

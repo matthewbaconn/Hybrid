@@ -14,7 +14,7 @@ permissions:
 jobs:
   design:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,3 +36,22 @@ jobs:
         run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs && node tests/sheet_reaches_bottom.mjs
       - name: Watch auto-complete in the app (big Done, lift Did it as planned, the watch lift card, the nudge question, iPhone push)
         run: node tests/watch_done.mjs
+      # Dec 12 (Matthew: fix iPhone layouts before build 6): every screen at 10 iPhone sizes, 320 to 440 wide, plus larger text.
+      # Nothing off the edge, cut off, under the notch or home bar, or smaller than a 44-point tap.
+      - name: iPhone sizes (every screen at 10 widths and larger text)
+        if: always()
+        run: node tests/iphone_layout_matrix.mjs
+      # before pictures: the same check on the live app, smallest and largest phone only (its problems don't fail this run)
+      - name: iPhone sizes before this change (320 and 440 wide)
+        if: always()
+        run: |
+          git fetch -q --depth=1 origin main && git worktree add -q /tmp/before FETCH_HEAD
+          ROOT=/tmp/before SIZES=320x568,440x956 SHOTS=e2e-shots/iphone-matrix/before node tests/iphone_layout_matrix.mjs > /tmp/before.txt || true
+          echo "Before this change: $(grep -c '^FAIL' /tmp/before.txt) of $(grep -c '^\(ok\|FAIL\)' /tmp/before.txt) checks had problems"
+      - name: Save iPhone size screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-sizes
+          path: e2e-shots/iphone-matrix
+          retention-days: 7
