@@ -2020,27 +2020,26 @@ async function cron(env, ctx){
 
 /* ---------- routes ---------- */
 /* ---------- owner: new sign-up notice (push to the owner's phone + an email to the Mileset inbox) ---------- */
-/* Sign-up alert to Matthew (Dec 11 bug: "I am NOT receiving notifications ... when new members sign up"). Gmail was filing the
-   old HTML notice under Updates, which doesn't ping his phone, and it carried the member's email address. Now: a short plain
-   text email from hello@milesetapp.com via Resend (first name, time in Eastern, where they came from, member count; never
-   the member's email), plus the push to his phone. tests/signup_alert.mjs */
+/* Sign-up alert to Matthew (Dec 11 bug: "I am NOT receiving notifications ... when new members sign up"; 7:34 PM: "I don't
+   wanna have to go through an email. I want a notification on my phone", "I am talking about the webapp"). A push to his
+   own account in the web app: first name, time in Eastern, where they came from, member count; never the member's email,
+   and no email alert. The server sent every push, but his only phone subscription was from the old address's home-screen
+   app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
+   says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
 const SIGNUP_HEARD = {instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
 function signupAlertText(name, src, heard, total, at){
   const first = String(name || "").trim().split(/\s+/)[0] || "Someone";
-  const when = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + " ET";
+  const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
   const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
   const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
-  return {first, subject: "New sign-up: " + first, push: first + " · " + from + " · " + total + " members now",
-    text: first + " just signed up for Mileset.\n\nWhen: " + when + "\nWhere from: " + from + "\nMembers now: " + total + "\n\nSee everyone in the app: More > Members."};
+  return {first, title: "New sign-up: " + first, body: time + " · " + from + " · " + total + " members now"};
 }
 async function tellOwnerSignup(env, name, src, heard){
-  const own = await ownerId(env), total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
+  const own = await ownerId(env); if (!own) return;
+  const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
   const a = signupAlertText(name, src, heard, total, Date.now());
-  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: a.push, tag: ownTag("signup"), url: "./#members"}).catch(() => {});
-  if (env.RESEND_API_KEY){
-    const r = await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: a.subject, text: a.text}).catch(() => null);
-    await logEvent(env, "signup_notice", !!(r && r.ok), r ? "HTTP " + r.status : "net");
-  }
+  const n = await pushTo(env, own, {title: a.title, body: a.body, tag: ownTag("signup"), url: "./#members"}).catch(() => 0);
+  await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
 const FOUNDING_END = "2027-01-01T05:00:00.000Z", FOUNDING_MAX = 100;   // midnight Jan 1 in Florida
