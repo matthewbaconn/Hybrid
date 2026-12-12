@@ -36,3 +36,15 @@ jobs:
         run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs && node tests/sheet_reaches_bottom.mjs
       - name: Watch auto-complete in the app (big Done, lift Did it as planned, the watch lift card, the nudge question, iPhone push)
         run: node tests/watch_done.mjs
+      # Dec 12 (Matthew: fix iPhone layouts before build 6): every screen at 10 iPhone sizes, 320 to 440 wide, plus larger text.
+      # Nothing off the edge, cut off, under the notch or home bar, or smaller than a 44-point tap.
+      - name: iPhone sizes (every screen at 10 widths and larger text)
+        if: always()
+        run: node tests/iphone_layout_matrix.mjs
+      - name: Save iPhone size screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-sizes
+          path: e2e-shots/iphone-matrix
+          retention-days: 7
