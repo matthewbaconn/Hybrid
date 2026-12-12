@@ -66,7 +66,7 @@ function inspect(insets){
     // pinned bars (top bar, tab bar, sheet footers) must keep their buttons clear of the notch and the home bar
     // inside a panel that scrolls, what counts is where the scrolling area ends, not rows waiting below the fold
     if(insets&&tap&&pinned(e)){ let box=e; for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement){ if(/auto|scroll/.test(getComputedStyle(a).overflowY)&&a.scrollHeight>a.clientHeight+1){box=a;break;} }
-      const q=box.getBoundingClientRect(); if(q.top<insets.top-1||q.bottom>height-insets.bottom+1) issues.add("under notch or home bar: "+name(box===e?e:box)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+")"); }
+      const q=box.getBoundingClientRect(); if(q.top<insets.top-1||q.bottom>height-insets.bottom+1) issues.add("under notch or home bar: "+name(box===e?e:box)+" ("+Math.round(q.top)+" to "+Math.round(q.bottom)+" of "+height+") in "+(()=>{const c=[];for(let a=e.parentElement;a&&a!==document.body&&c.length<7;a=a.parentElement){const t=getComputedStyle(a),z=a.getBoundingClientRect();c.push(a.tagName.toLowerCase()+"."+[...a.classList].slice(0,2).join(".")+"["+t.position[0]+","+t.overflowY+","+a.scrollHeight+"/"+a.clientHeight+","+Math.round(z.top)+"-"+Math.round(z.bottom)+"]");}return c.join(" < ");})()); }
   }
   return [...issues];
 }
