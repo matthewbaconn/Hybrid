@@ -56,6 +56,8 @@ const SUBTESTS = [
   ["report_kind.mjs", "report kind test failed", false, [8798], 45],
   // The visitor-kind diagnostic test (Nov 17).
   ["visits.mjs", "visitor-kind test failed", false, [], 0],
+  // Dec 11: what members see when an AI call fails (busy, out of credit, timed out)
+  ["ai_failures.mjs", "AI failure message test failed", false, [], 0],
   // The Clarity tag test (Dec 1): website only, off without an ID, never our own browsers.
   ["clarity.mjs", "clarity tag test failed", false, [], 0],
   ["meta_pixel.mjs", "meta pixel test failed", false, [], 0],
