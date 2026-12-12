@@ -42,6 +42,19 @@ Mileset's iOS app packages the web UI locally inside Capacitor 8 (`ios/App/`) pa
 - Xcode Build Settings / xcconfig: `GOOGLE_IOS_URL_SCHEME` (reversed iOS client ID, e.g., `com.googleusercontent.apps.<id>`)
 - `.well-known/apple-app-site-association`: set `$(APPLE_TEAM_ID)` for Universal Links & iCloud Keychain AutoFill
 - `APP_REVIEW_PASSWORD` (used only when running `tools/seed-app-review.mjs`)
+- `APNS_KEY` (the `.p8` key text from Apple Developer > Keys, with **Apple Push Notifications service** ticked) and `APNS_KEY_ID` (that key's 10-character Key ID) for training reminders in the iPhone app. `APNS_TEAM_ID` is optional and defaults to `64M99NJFKH`. See **Push notifications** below.
+
+### Push notifications (training reminders, Dec 11)
+The iPhone app gets the same server reminders as the web app (at most 2 a day: the plan in the morning, an evening reminder only if the workout isn't done, never overnight), sent through Apple's push service with `@capacitor/push-notifications`. The app asks for permission only when the member taps **Turn on** (the "Want a nudge to train?" question on Today, or Settings > Notifications > Training reminders), then sends its device token to `POST /api/push/ios`. While it's on, the app's own fixed "Time to train" local reminder is cancelled so members don't get two; the meal reminder stays local.
+
+One-time setup:
+1. **Apple Developer > Certificates, Identifiers & Profiles > Identifiers > `com.milesetapp.app`:** tick **Push Notifications** and save. Regenerate or refresh the provisioning profiles (Xcode's automatic signing does this).
+2. **Apple Developer > Keys:** create a key with **Apple Push Notifications service (APNs)** ticked, download the `.p8` (it downloads once) and note its Key ID.
+3. **Cloudflare secrets** (never in the repo): `cd api && npx wrangler secret put APNS_KEY` (paste the whole `.p8` text) and `npx wrangler secret put APNS_KEY_ID`. `APNS_TEAM_ID` defaults to `64M99NJFKH`. Until both secrets are set, the app doesn't ask (`/api/me` reports `push.ios_ready: false`) and keeps its local reminders.
+4. **Xcode:** the App target shows **Push Notifications** under Signing & Capabilities. `App.entitlements` says `aps-environment` = `development`; Xcode switches it to `production` when it signs an App Store or TestFlight build.
+5. Run `npm run ios:sync` after pulling, so the new plugin is installed and added to the Swift package.
+
+Note: the app registers its token as a production token, which is right for TestFlight and App Store builds. A build run straight from Xcode gets a sandbox token, so the server's pushes to it fail; test push with a TestFlight build.
 
 ---
 
@@ -63,6 +76,7 @@ Mileset's iOS app packages the web UI locally inside Capacitor 8 (`ios/App/`) pa
 3. **Signing & Capabilities:**
    - Select the **App** target -> **Signing & Capabilities**.
    - Pick your Apple Developer **Team** and ensure **HealthKit**, **Sign in with Apple**, **In-App Purchase**, and **Associated Domains** (`applinks:app.milesetapp.com`, `webcredentials:app.milesetapp.com`) capabilities show no warnings (`App.entitlements` is already linked).
+   - Add the **Push Notifications** capability if Xcode doesn't already show it (`App.entitlements` has `aps-environment`; see **Push notifications** below).
    - Set **User-Defined Build Setting** `GOOGLE_IOS_URL_SCHEME` to your reversed Google iOS Client ID (e.g., `com.googleusercontent.apps.123456-abc`). See [docs/build5-summary.md](docs/build5-summary.md) for the Google Cloud Console setup steps.
 4. **Enable Local StoreKit Testing in Simulator:**
    - In Xcode menu: **Product -> Scheme -> Edit Scheme -> Run -> Options**.

@@ -58,7 +58,7 @@ try {
   ok(to("due").length === 1, "member with a 5-day-old plan and no workout got one reminder (" + to("due").length + ")");
   const m = to("due")[0] || {};
   ok(/Your first workout, Due/.test(m.subject || ""), "subject: " + m.subject);
-  ok(/I did it/.test(m.text || "") && /Matthew/.test(m.text || "") && /Unsubscribe/.test(m.text || ""), "body names the one tap, is signed Matthew, has unsubscribe");
+  ok(/tap Done on Today/.test(m.text || "") && /Matthew/.test(m.text || "") && /Unsubscribe/.test(m.text || ""), "body names the one tap, is signed Matthew, has unsubscribe");
   // Nov 28: from about 12 h after sign-up and 2 h after the last plan edit; link on the new domain, tagged
   ok(/Your Mileset plan is ready/.test(m.text || "") && !/few days/.test(m.text || ""), "copy says the plan is ready, not ready for a few days");
   ok((m.text || "").includes("https://app.milesetapp.com/?src=x-nudge-auto&m=1#today") && (m.html || "").includes("https://app.milesetapp.com/?src=x-nudge-auto&amp;m=1#today"), "button and text link go to app.milesetapp.com with ?src=x-nudge-auto");
