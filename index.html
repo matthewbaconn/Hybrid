@@ -3094,11 +3094,15 @@ function restoreUnsavedDraft(){
     }
   } catch(e){}
 }
+// Dec 11: the AI routes get a time limit a little past the server's own worst case (two tries at its AI time limit), so a
+// stuck answer ends with a plain message, never an endless spinner. tests/ai_failures.mjs
+const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan": 250000};
 async function api(method, path, data){
-  let r; const wait = token && canWait(method, path, data);
+  let r; const wait = token && canWait(method, path, data), aiWait = method === "POST" && AI_WAIT[path];
   if (token && obMine().length && (wait || (method === "GET" && path === "/api/me"))){ const empty = await obFlush(); if (wait && !empty){ obAdd(method, path, data); return {queued: true}; } }
-  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : {})}); }
-  catch(e){ if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
+  try { r = await fetch(API + path, {method, headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data === undefined ? undefined : JSON.stringify(data), ...(wait ? {signal: AbortSignal.timeout(obWait(path))} : aiWait ? {signal: AbortSignal.timeout(aiWait)} : {})}); }
+  catch(e){ if (aiWait && e && (e.name === "TimeoutError" || e.name === "AbortError")){ const er = new Error("That took too long. Try again in a minute."); er.timeout = true; throw er; }
+    if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "Session expired — sign in to keep your unsaved log." : (j.error || "Please log in again.")); }
   if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
