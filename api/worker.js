@@ -692,7 +692,7 @@ async function stravaConfirmDeauth(env, athleteId){
    skipped comes back with the reason, and a run that saves nothing says so plainly. api/apple_health.mjs has the parsing. */
 const APPLE_CODE_MIN = 30;
 const HEALTH_REFUSALS = {"/api/apple/sync": "health_apple_sync", "/api/import": "health_import"};   // see the main catch (Dec 11)
-async function appleSync(env, req){
+async function appleSync(env, req, ctx){
   const b = await body(req);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
   const code = String(b.code || "").trim(), auth0 = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim(), key = String(b.key || auth0 || "").trim();
@@ -735,6 +735,7 @@ async function appleSync(env, req){
   }
   // workouts: once each by id; one already here from Strava, Garmin or a linked device (or by hand) is not added again
   let wNew = 0, wTwin = 0;
+  const freshW = [];
   if (workouts.length){
     const lo = workouts.reduce((m, w) => w.date < m ? w.date : m, "9999"), hi = workouts.reduce((m, w) => w.date > m ? w.date : m, "");
     const have = (await env.DB.prepare("SELECT source, ext_id, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND date >= ? AND date <= ?").bind(userId, lo, hi).all()).results;
@@ -742,12 +743,16 @@ async function appleSync(env, req){
     for (const w of workouts){
       if (have.some(a => a.source === "apple" && a.ext_id === w.uid)) continue;
       if (have.some(a => a.source !== "apple" && sameWorkout(a, w))){ wTwin++; continue; }
-      have.push({source: "apple", ext_id: w.uid, ...w}); wNew++;
+      have.push({source: "apple", ext_id: w.uid, ...w}); wNew++; freshW.push(w.uid);
       wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, sport, created) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
         .bind(rand(10), userId, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, w.start_local, w.sport, t));
     }
     for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
   }
+  // Dec 11 (Matthew: "My set should be getting the activity from every single integration ASAP"): a workout that comes in
+  // through the Apple Health Shortcut gets its review and "logged" notification right away, like Garmin, Strava and the
+  // iPhone app's own Apple Health sync already do. Before, this path saved the workout and told nobody.
+  if (ctx && freshW.length) ctx.waitUntil(afterNewActivities(env, userId, freshW, "apple", []).catch(e => console.log("apple review", e && e.message)));
   const got = samples.length + workouts.length, skips = Object.entries(skipped).map(([why, n]) => n + " " + why);
   const err = !got && skips.length ? "Nothing readable came in (" + skips.slice(0, 3).join("; ") + ")." : null;
   await env.DB.prepare("UPDATE import_keys SET v2_last = ?, last_used = ?, last_err = ? WHERE user_id = ?").bind(t, t, err, userId).run();
@@ -1519,7 +1524,8 @@ async function askCoach(env, system, data, meta){
   catch(e){ if (e instanceof HttpError){ lastCoachError = "guard " + (e.aiGuard || e.status); return null; } throw e; }
   if (!r){ lastCoachError = "net"; await logEvent(env, "ai_coach", false, "net"); return null; }
   if (!r.ok){ const t = (await r.text()).slice(0, 300); console.log("coach error", r.status, t); lastCoachError = "api " + r.status + " " + apiErrType(t); await logEvent(env, "ai_coach", false, lastCoachError); return null; }
-  const out = await r.json(), raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+  // Dec 11: a garbled reply body falls back to the fixed-rule note like any other failure, never a server error
+  const out = await r.json().catch(() => ({})), raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
   try { const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); await logEvent(env, "ai_coach", true); return j; } catch(e){ lastCoachError = "unreadable reply (" + out.stop_reason + ", " + raw.length + " chars)"; await logEvent(env, "ai_coach", false, lastCoachError); return null; }
 }
 /* ---------- Ask bar: any question about your training, and plan changes the member confirms with a tap ----------
@@ -1977,6 +1983,17 @@ async function saveFunnelDaily(env){
   catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } } }
 }
 
+// Dec 11: member_trained (migration 0063) mirrors the ONE "trained" definition (api/trained.mjs) per member, so Vesper's
+// "not started" list, power users and milestones count a member who trains through watch sync. Only the member id and the
+// first and last day trained are stored (no workout details), and rows are only added or refreshed, never deleted.
+// Before the migration runs the write fails and is logged, and nothing else changes.
+async function saveMemberTrained(env){
+  const m = await memberTraining(env, REAL), now = new Date().toISOString(), rows = [...m.entries()];
+  const st = env.DB.prepare("INSERT OR REPLACE INTO member_trained (user_id, first_day, last_day, updated) VALUES (?, ?, ?, ?)");
+  for (let i = 0; i < rows.length; i += 50) await env.DB.batch(rows.slice(i, i + 50).map(([id, t]) => st.bind(id, t.first, t.last, now)));
+  return rows.length;
+}
+
 /* Sync watch (Dec 8, Matthew: "I wanna be sure peoples workouts are going to be synced with the app when they are completed
    on Apple Watch and any other integrations"). Once a day it checks every link. A link that stopped syncing on our side (a
    Strava or device link not synced in 8 hours, checked at midday US time, that isn't waiting for the member to sign in again, or Garmin silent for every
@@ -2025,6 +2042,7 @@ async function cron(env, ctx){
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + errName(e)));
   await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + errName(e)));
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + errName(e)));
+  await saveMemberTrained(env).catch(e => logEvent(env, "funnel_daily", false, "member_trained " + errName(e)));
   // HQ mailbox housekeeping: commands and confirmations are kept six hours (the latest "state" row stays). Dec 4: two days
   // was too long. Normal use is about 100 rows an hour per kind, so the box hit its 2,000 ceiling within a day and every
   // approval came back "didn't reach Vesper". The confirmations are up to 48 KB each, so 4,000 of them were also ~80 MB
@@ -2994,7 +3012,7 @@ async function route(req, env, path, ctx){
   }
   if (path === "/api/apple/sync"){
     if (M !== "POST") throw new HttpError(405, "Send a POST.");
-    return appleSync(env, req);
+    return appleSync(env, req, ctx);
   }
   if (path === "/api/strava/webhook"){
     if (M === "GET"){

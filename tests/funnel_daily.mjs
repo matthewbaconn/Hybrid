@@ -79,6 +79,13 @@ try {
   ok(r.plan === 5, "built a plan (" + r.plan + ")");
   ok(r.checked_off === 1, "checked off in the app (" + r.checked_off + ")");
   ok(r.trained === 3, "trained = check-off OR synced workout since joining; a run from BEFORE joining (Strava history) does not count (" + r.trained + ")");
+  // Dec 11 (migration 0063): member_trained mirrors "trained" per member for Vesper: the same 3 members, ids and days only
+  const mt = sql("SELECT * FROM member_trained ORDER BY user_id"), mtId = new Set(mt.map(x => x.user_id));
+  ok(mt.length === 3 && mtId.has(id.Checked) && mtId.has(id.Synced) && mtId.has(id.Quick), "member_trained lists the 3 trained members, watch-synced ones included (" + mt.length + ")");
+  ok(!mtId.has(id.Old) && !mtId.has(id.Owner) && !mtId.has(id.Robot), "member_trained leaves out pre-sign-up history, the owner and test accounts");
+  const mq = mt.find(x => x.user_id === id.Quick) || {};
+  ok(mq.first_day === day(-9) && mq.last_day === day(-9), "member_trained keeps the first and last day trained");
+  ok(Object.keys(mt[0] || {}).sort().join() === "first_day,last_day,updated,user_id", "member_trained holds no workout details");
   ok(r.trained_7d === 2, "trained in the last 7 days leaves out the 20-day-old run (" + r.trained_7d + ")");
   const tc = sql("SELECT workouts_7d, synced_7d FROM funnel_daily")[0] || {};   // Dec 7: the one true workout count (api/trained.mjs)
   ok(tc.workouts_7d === 2, "workouts_7d = training days in the last 7 days (Checked's check-off, Synced's run); the 9- and 20-day-old runs and the owner and test account are left out (" + tc.workouts_7d + ")");

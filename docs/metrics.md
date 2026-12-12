@@ -55,6 +55,9 @@ it goes to Vesper. `tests/members_page.mjs` checks the match against `/api/hq-st
 - **Vesper** reads the newest `funnel_daily` row: `ceo_state.json` shows `funnel.trained_ever`, `trained_7d`,
   `workouts_7d`, `synced_7d` and (Dec 9) `started`. `logged_first_workout` is the same number as `trained_ever`. The morning brief and HQ
   alerts use those fields and give totals only.
+- **Vesper, per member** (Dec 11, migration 0063): the cron copies "trained" into `member_trained` (member id, first
+  and last day trained, no workout details). Vesper's not-started list, power users and milestones read it, so a member
+  who trains through watch sync counts as started even though Vesper can't read `activities`.
 
 ## Started (Dec 9, 2026)
 
