@@ -94,6 +94,8 @@ const SUBTESTS = [
   ["food_button.mjs", "Add food from Today test failed", false, [8347], 60],
   // Dec 8: each of Matthew's own alerts (sign-ups, reports) has its own tag, so none replaces another without a sound.
   ["owner_alerts.mjs", "owner alert test failed", false, [], 5],
+  // Dec 11: Matthew's sign-up alert (plain email, first name, time, source; never the member's email)
+  ["signup_alert.mjs", "Sign-up alert test failed", false, [], 0],
   // Dec 8: every member notification opens its own place in the app (links, the service worker's iOS hand-off, the app's routing).
   ["notif_links.mjs", "notification links test failed", false, [8345], 30],
   // Dec 8: swiping back from the left edge shows the screen you came from underneath, stays smooth, lands at your old scroll.

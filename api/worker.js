@@ -203,7 +203,7 @@ async function afterSignup(env, ctx, id, name, email, b){
   // creator code counts; an unknown or made-up ?ref_code= stores nothing (Dec 10 review).
   const notMember = await env.DB.prepare("SELECT 1 FROM not_members WHERE user_id = ?").bind(id).first().catch(() => null);
   if (ctx && !/@example\.com$/.test(email) && !notMember){
-    ctx.waitUntil(tellOwnerSignup(env, name, email).catch(e => console.log("signup notice", e && e.message)));
+    ctx.waitUntil(tellOwnerSignup(env, name, src, heard).catch(e => console.log("signup notice", e && e.message)));
     ctx.waitUntil(welcomeMail(env, id, name, email).catch(e => console.log("welcome", e && e.message)));
     // first-run variant (Dec 4): {variant, id} from the sign-up body. Both checked; anything else is ignored and never blocks the sign-up.
     const fr = b.fr && typeof b.fr === "object" && FR_VARIANTS.includes(b.fr.variant) && /^[a-f0-9]{32}$/.test(String(b.fr.id || "")) ? b.fr : null;
@@ -2020,15 +2020,25 @@ async function cron(env, ctx){
 
 /* ---------- routes ---------- */
 /* ---------- owner: new sign-up notice (push to the owner's phone + an email to the Mileset inbox) ---------- */
-async function tellOwnerSignup(env, name, email){
+/* Sign-up alert to Matthew (Dec 11 bug: "I am NOT receiving notifications ... when new members sign up"). Gmail was filing the
+   old HTML notice under Updates, which doesn't ping his phone, and it carried the member's email address. Now: a short plain
+   text email from hello@milesetapp.com via Resend (first name, time in Eastern, where they came from, member count; never
+   the member's email), plus the push to his phone. tests/signup_alert.mjs */
+const SIGNUP_HEARD = {instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
+function signupAlertText(name, src, heard, total, at){
+  const first = String(name || "").trim().split(/\s+/)[0] || "Someone";
+  const when = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + " ET";
+  const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
+  const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
+  return {first, subject: "New sign-up: " + first, push: first + " · " + from + " · " + total + " members now",
+    text: first + " just signed up for Mileset.\n\nWhen: " + when + "\nWhere from: " + from + "\nMembers now: " + total + "\n\nSee everyone in the app: More > Members."};
+}
+async function tellOwnerSignup(env, name, src, heard){
   const own = await ownerId(env), total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE " + REAL()).first()).n;
-  const who = (name ? name + " · " : "") + email;
-  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: who + " · " + total + " members now", tag: ownTag("signup"), url: "./#members"}).catch(() => {});
+  const a = signupAlertText(name, src, heard, total, Date.now());
+  if (own) await pushTo(env, own, {title: "New Mileset sign-up", body: a.push, tag: ownTag("signup"), url: "./#members"}).catch(() => {});
   if (env.RESEND_API_KEY){
-    const esc2 = x => String(x).replace(/[<>&"]/g, "");
-    const r = await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: "New sign-up: " + (name || email),
-        text: who + " just joined Mileset. You have " + total + " members.\n\nSee everyone in the app: More → Members.",
-        html: '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;color:#111"><p><b>' + esc2(name || "Someone") + '</b> (' + esc2(email) + ') just joined Mileset.</p><p>You have <b>' + total + '</b> members.</p><p style="color:#666">See everyone in the app: More → Members.</p></div>'}).catch(() => null);
+    const r = await sendMail(env, {to: [env.OWNER_NOTIFY || "milesetapp@gmail.com"], subject: a.subject, text: a.text}).catch(() => null);
     await logEvent(env, "signup_notice", !!(r && r.ok), r ? "HTTP " + r.status : "net");
   }
 }
