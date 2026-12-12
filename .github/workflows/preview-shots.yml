@@ -14,7 +14,7 @@ permissions:
   contents: write      # only to push the pictures to preview-out/<run id>
 
 env:
-  PREVIEW_BRANCHES: "claude/watch-autocomplete:today:screen_size_audit"
+  PREVIEW_BRANCHES: "claude/combo-check-556-570:today:screen_size_audit"
 
 jobs:
   shots:
@@ -39,8 +39,8 @@ jobs:
             ROOT="/tmp/before-$name" OUT="shots/$name/before" SCENES="$scene" node tests/preview_shots.mjs
             ROOT="/tmp/after-$name" OUT="shots/$name/after" SCENES="$scene" node tests/preview_shots.mjs
           done
-          ROOT="/tmp/before-watch-autocomplete" node tools/size_diag.mjs > diag-before.txt 2>&1 || true
-          ROOT="/tmp/after-watch-autocomplete" node tools/size_diag.mjs > diag-after.txt 2>&1 || true
+          ROOT="/tmp/before-combo-check-556-570" node tools/size_diag.mjs > diag-before.txt 2>&1 || true
+          ROOT="/tmp/after-combo-check-556-570" node tools/size_diag.mjs > diag-after.txt 2>&1 || true
           mkdir -p shots && cp diag-*.txt shots/ && cat shots-*-test.txt > shots/tests.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with: {name: preview-shots, path: shots, retention-days: 14}
