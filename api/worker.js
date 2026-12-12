@@ -1737,6 +1737,7 @@ async function wakeUp(env, userId, date){
   if (await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind = 'wake' AND day = ?").bind(userId, L.date).first()) return;
   const U = await loadUser(env, userId, L.date); if (!U || !U.plan) return;
   if (HP.preStart(U.plan, L.date)) return;   // start day (Dec 3): nothing before the member's chosen Day 1
+  if (HP.pauseOn(U.plan, L.date)) return;   // time off (Dec 10): no morning read, note or push
   const r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date)); if (!r) return;
   if (!(await once(env, userId, "wake", L.date))) return;
   await logEvent(env, "wake_read", true, String(r.score));
@@ -1762,7 +1763,7 @@ async function stressCheck(env, userId, date, today){
   const hist = (await env.DB.prepare("SELECT stress FROM health_daily WHERE user_id = ? AND date < ? AND date >= ? AND stress IS NOT NULL ORDER BY stress").bind(userId, L.date, HP.addDays(L.date, -28)).all()).results.map(x => x.stress);
   const usual = hist.length >= 5 ? hist[Math.floor(hist.length / 2)] : null;
   let level = null;
-  try { const U = await loadUser(env, userId, L.date); const r = U ? HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date)) : null; level = r ? r.level : null; } catch(e){}
+  try { const U = await loadUser(env, userId, L.date); if (U && HP.pauseOn(U.plan, L.date)) return; const r = U ? HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date)) : null; level = r ? r.level : null; } catch(e){}
   const n = HP.stressNudge(today, usual, level); if (!n) return;
   if (!(await once(env, userId, "stress", L.date))) return;
   await logEvent(env, "stress_nudge", true, n.kind);
@@ -2093,7 +2094,7 @@ async function cron(env, ctx){
       if (!(await hasDevice(env, id))) continue;
       let U0; const U = async () => U0 === undefined ? (U0 = await loadUser(env, id, L.date)) : U0;
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
-        const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date), todayS = HU.text(sessionsText(u, L.date, fbk), st.units_pref);
+        const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date), todayS = HU.text(sessionsText(u, L.date, fbk), st.units_pref);
           // Dec 6 (Matthew: "I got a notification this morning that my readiness and sleep were in, but nothing is synced"):
           // "are in" only when last night's sleep or HRV is really saved for today, from any tracker. Any data in the last
           // 3 days used to be enough, so a watch that stopped syncing still got "your readiness and sleep are in".
@@ -2106,7 +2107,7 @@ async function cron(env, ctx){
             : {title: "Morning check-in · 20 seconds", body: pre + "Today: " + todayS + ". Tap to check in and see today's fuel.", tag: "morning-" + L.date, url: "./#checkin"}, st, L); }
       }
       if (st.n_bed && inWindow(L.hm, st.bedtime) && await once(env, id, "bed", L.date)){
-        const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
+        const u = await U(), tm = HP.addDays(L.date, 1); if (u && !HP.preStart(u.plan, tm) && !HP.pauseOn(u.plan, tm)){ const fbk = HP.feedback(u.plan, u.acts, tm);   // the night before Day 1 is the first one
           const avg = weekSleepAvg(u.dev, u.checkins, L.date);   // Dec 6: the last 7 nights by date, 3 at least (api/sleep_week.mjs)
           await memberPush(env, id, "bed", {title: "Wind down for tomorrow", body: "Tomorrow: " + HU.text(sessionsText(u, tm, fbk), st.units_pref) + "." + (avg ? " This week you're averaging " + avg.toFixed(1) + " h of sleep." : "") + " Aim for 7.5 h tonight.", tag: "bed-" + L.date, url: "./#recovery"}, st, L); }
       }
