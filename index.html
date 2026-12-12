@@ -577,19 +577,24 @@ body.has-ask .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))} body.h
 .askbar .go{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#20232C;color:var(--muted)} .askbar .go svg{width:16px;height:16px}
 body.has-ask .wrap{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}   /* room for the coach bar above the tab bar, so the last row on every tab can still be tapped (restored; dropped by #107, which is why #112 rolled it back) */
 .cav{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#BE383E,#800000);color:#FFF4EC;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)} .cav .mark{width:auto;height:58%} .cav.sm{width:24px;height:24px}
-.back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .22s ease both}
-.back.askback{-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);animation-duration:.34s}
-.back.askback.morph .sheet,.back.askback.shrink .sheet{animation:none!important;will-change:clip-path}
-.back.askback.morph,.back.askback.shrink{animation:none!important} .back.askback.out{animation:ask-fade .16s ease reverse both;pointer-events:none}
-.sheet.asks,.sheet.asks-out{max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:22px 22px 0 0;border:1px solid #262A35;border-bottom:0;background:#121419;padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:ask-up .34s cubic-bezier(.2,.9,.25,1) both}
-.back.askback.out .sheet{animation:ask-down .16s ease-in both} .sheet.sdrag{will-change:transform} .sheet.asks{touch-action:none} .ask-log{touch-action:pan-y}
+.back.askback{padding:0;align-items:end;background:rgba(5,6,9,.6);animation:ask-fade .2s ease both}
+.back.askback.out{animation:ask-fade .2s ease reverse both;pointer-events:none}
+.back.askback.await-keyboard .sheet{opacity:0;animation:none;pointer-events:none}
+.sheet.asks,.sheet.asks-out{min-height:0;max-height:calc(100% - max(12px,env(safe-area-inset-top,0px)));max-width:560px;display:flex;flex-direction:column;gap:14px;overflow:hidden;border-radius:22px 22px 0 0;border:1px solid #262A35;border-bottom:0;background:#121419;padding:8px 18px calc(12px + env(safe-area-inset-bottom,0px));margin-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:ask-up .24s cubic-bezier(.2,.9,.25,1) both}
+.back.askback.out .sheet{animation:ask-down .2s ease-in both}
+.back.askback.keyboard .sheet{padding-bottom:12px}
+.askback .ask-f textarea{scroll-margin:0}
+.sheet.sdrag{will-change:transform}
 .sheet.asks:before,.sheet.asks-out:before{content:"";flex:none;align-self:center;width:38px;height:4px;border-radius:4px;background:#363B48;margin-bottom:2px}
-@keyframes ask-up{from{transform:translateY(100%)}to{transform:none}} @keyframes ask-down{to{transform:translateY(100%)}} @keyframes ask-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.back.askback,.back.askback .sheet,.ask-m.busy i{animation:none}}
+@keyframes ask-up{from{transform:translateY(16px)}to{transform:none}} @keyframes ask-down{to{transform:translateY(100%)}} @keyframes ask-fade{from{opacity:0}to{opacity:1}}
 @keyframes ask-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} @keyframes ask-dot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-3px)}}
 .ask-h{display:flex;align-items:center;gap:11px;flex:none} .ask-h .who{display:grid;gap:3px;min-width:0} .ask-h b{font:700 17px/1.1 var(--f-display);color:var(--ink)} .ask-h .who span{font-size:12.5px;color:var(--muted)}
 .ask-x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#20232C;color:var(--muted);display:grid;place-items:center;cursor:pointer} .ask-x svg{width:16px;height:16px}
-.ask-log{display:grid;gap:14px;flex:0 1 auto;min-height:56px;max-height:min(52dvh,max(90px,calc(var(--vvh,100dvh) - 300px)));overflow-y:auto;overscroll-behavior:contain;align-content:start;scroll-behavior:smooth;padding:2px 0}
-.ask-log > :last-child{animation:ask-in .26s ease both}
+.ask-log{flex:0 1 auto;min-height:0;max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 0}
+.ask-messages{display:grid;gap:14px;align-content:start}
+.ask-messages:not(:empty) + .ask-chips:not(:empty){margin-top:14px}
+.ask-chips:empty,.asks .err:empty{display:none}
 .ask-hello{margin:0;font:600 19px/1.3 var(--f-display);color:var(--ink)}
 .ask-m{margin:0;max-width:86%;font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}
 .ask-m.u{justify-self:end;padding:9px 14px;border-radius:18px 18px 6px 18px;background:#262A35;color:var(--ink)}
@@ -1310,7 +1315,6 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .sheet{max-width:640px;border:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom,0px));margin-bottom:0;
   max-height:calc(100dvh - 12px - env(safe-area-inset-top,0px));animation:ui-up .34s var(--ease)}
 .sheet::before{content:"";justify-self:center;width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin-bottom:4px}
-.sheet.asks{animation:none}   /* the coach sheet follows the keyboard (visual viewport); it appears in place */
 @keyframes ui-up{from{transform:translateY(100%)}} @keyframes ui-fade{from{opacity:0}}
 /* things answer a tap */
 .btn,.card[data-act],.actc,.linkbtn,.tabbar button{transition:transform .18s var(--ease),background-color .2s var(--ease),opacity .2s var(--ease)}
@@ -2636,8 +2640,8 @@ html[data-theme="light"] .bz-d[aria-pressed="true"]{background:#1C1C1E;color:#ff
 body .askbar,body .tabbar{transition:opacity .3s cubic-bezier(.32,.72,0,1),transform .38s cubic-bezier(.32,.72,0,1)}
 body .tabbar button,body .tabbar button span,body .tabbar button .ic{transition:color .16s ease-out}
 body .tabbar button[aria-current="page"],body .tabbar button[aria-current="page"] span,body .tabbar button[aria-current="page"] .ic{transition:color .34s cubic-bezier(.32,.72,0,1) .14s}
-body.asking .tabbar{opacity:0;transform:translateY(14px)} body.asking .askbar{opacity:0;transform:scale(.97)}
-@media (prefers-reduced-motion:reduce){body.asking .tabbar,body.asking .askbar{transform:none}}
+body.asking .tabbar,body.asking .askbar{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){body .askbar,body .tabbar{transition:none}}
 /* week view colours (Dec 10, 2026): one block per session under each date in the 7-day row, one colour per KIND of session
    (the same everywhere a kind is shown small: the 7-day row, the day cards' dots, Today's labels, the key, the month calendar).
    easy = blue, tempo or intervals = amber, long = indigo, strength = brand red, cardio = cyan, race = gold (and a diamond, so it never
@@ -3679,11 +3683,11 @@ function actChips(a){
 // the plan's run miles for a week (Mon..Sun), to show "12.4 of 20 mi"
 function weekPlanMi(ws){ if (!plan) return 0; let t = 0; for (let i = 0; i < 7; i++){ const d = HP.dayOf(plan, addDays(ws, i)); if (d) d.sessions.forEach(x => { if (["easy", "long", "workout", "race"].includes(x.type)) t += x.mi || 0; }); } return Math.round(t * 10) / 10; }
 const weekLabel = ws => ws === mondayOf(TODAY) ? "This week" : ws === addDays(mondayOf(TODAY), -7) ? "Last week" : fmtD(ws) + " – " + fmtD(addDays(ws, 6));
-function actCard(a){
+function actCard(a, all){
   const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", src = srcName(a.source, "Logged");
   return '<article class="card actc" style="--tc:var(--' + tone + ')" data-act="actopen" data-id="' + esc(a.id) + '" tabindex="0" role="button" aria-label="Open ' + esc(a.name) + '">' +
     '<div class="ah"><span class="aic">' + ic(ACT_IC[a.type] || "watch") + '</span><div><b>' + esc((me && me.name) || (plan && plan.profile.name) || "You") + '</b><span><i class="tw">' + (TYPE_N[a.type] || 'Activity') + '</i> · ' + whenTxt(a) + ' · ' + src + '</span></div></div>' +
-    '<h3>' + esc(a.name) + '</h3>' + (a.descr ? '<p class="acd">' + esc(a.descr) + '</p>' : '') + (plan && a.type !== "run" && a.type !== "lift" ? '<span class="asub">' + esc(HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow()).headline) + '</span>' : '') + '<div class="ast">' + actStats(a).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + actChips(a) +
+    '<h3>' + esc(a.name) + '</h3>' + (a.descr ? '<p class="acd">' + esc(a.descr) + '</p>' : '') + (plan && a.type !== "run" && a.type !== "lift" ? '<span class="asub">' + esc(HP.actSummary(plan, all, a, TODAY, maxHrNow()).headline) + '</span>' : '') + '<div class="ast">' + actStats(a).map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' + actChips(a) +
     (pts && pts.length > 1 ? '<div class="amap" data-map="' + esc(a.id) + '">' + routeSvg(pts) + '</div>' : '') + '</article>';
 }
 function feedActs(){
@@ -3727,8 +3731,29 @@ function renderActivities(){
         'No activities yet. Log a workout on the Today tab' + (mode === "account" ? ' or sync a watch' : '') + '.') + '</p>' + (all.length ? '<button class="btn block act-row-btn" type="button" data-act="afilt" data-k="all">Show all activities</button>' : '') + '</section>';
     }
   }
-  else { let lastW = "", openA = false; list.slice(0, 40).forEach(a => { const w = a.date ? mondayOf(a.date) : ""; if (w && w !== lastW){ lastW = w; const wa = list.filter(x => x.date && mondayOf(x.date) === w), rm = wa.reduce((t, x) => t + (x.type === "run" ? x.mi || 0 : 0), 0);
-      h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + wa.length + ' · ' + (rm > 0 ? uD(rm, 2) : durTxt(wa.reduce((t, x) => t + (x.minutes || 0), 0))) + '</em></h3><div class="alist">'; openA = true; } h += actCard(a); }); if (openA) h += '</div>'; }
+  else {
+    const weeks = new Map();
+    for (const a of list){
+      if (!a.date) continue;
+      const w = mondayOf(a.date);
+      let totals = weeks.get(w);
+      if (!totals) weeks.set(w, totals = {count: 0, miles: 0, minutes: 0});
+      totals.count++;
+      if (a.type === "run") totals.miles += a.mi || 0;
+      totals.minutes += a.minutes || 0;
+    }
+    let lastW = "", openA = false;
+    for (const a of list.slice(0, 40)){
+      const w = a.date ? mondayOf(a.date) : "";
+      if (w && w !== lastW){
+        const {count, miles, minutes} = weeks.get(w);
+        h += (openA ? '</div>' : '') + '<h3 class="awk"><span>' + weekLabel(w) + '</span><em>' + count + ' · ' + (miles > 0 ? uD(miles, 2) : durTxt(minutes)) + '</em></h3><div class="alist">';
+        lastW = w; openA = true;
+      }
+      h += actCard(a, all);
+    }
+    if (openA) h += '</div>';
+  }
   // the list's footer: sync, export and the Strava mark read as one group, not three loose lines (Dec 6)
   let ft = '';
   if (strava.connected) ft += '<button class="btn block act-row-btn" type="button" data-act="stsync">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
@@ -4379,7 +4404,7 @@ addEventListener("focus", () => autoSync());
    never while you're typing, and land back on the same screen. No closing and reopening. */
 const verHash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
 let myVer = null, newVer = false, lastVerCheck = 0;
-fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t) myVer = verHash(t); }).catch(() => {});
+if (!isNativeIOS) fetch("index.html?v=" + Date.now(), {cache: "no-store"}).then(r => r.ok ? r.text() : null).then(t => { if (t) myVer = verHash(t); }).catch(() => {});
 function checkVersion(){
   if (isNativeIOS || myVer == null || document.visibilityState !== "visible" || Date.now() - lastVerCheck < 20e3) return;
   lastVerCheck = Date.now();
@@ -6747,53 +6772,56 @@ function askMsgHtml(m, mi){
 }
 function askOpen(hint, kind, about){
   closeMenu(); ask.hint = hint || ""; ask.kind = kind || ""; ask.about = about || ""; ask.err = "";
-  document.querySelectorAll(".back.out").forEach(x => x.remove());
   const b = document.createElement("div"); b.className = "back askback"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet asks" role="dialog" aria-modal="true" aria-label="Message your coach"></div>';
-  const bar = $("#askbar"), from = bar && !bar.hidden ? bar.getBoundingClientRect() : null;
-  document.body.appendChild(b); askRender(true); askMorph(b, from, false);
+  b.innerHTML = '<div class="sheet asks" role="dialog" aria-modal="true" aria-label="Message your coach">' +
+    '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span class="ask-caption"></span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
+    '<div class="ask-log"><div class="ask-messages" aria-live="polite"></div><div class="ask-chips"></div></div><p class="err" role="alert"></p>' +
+    '<form id="askform" class="ask-f"><textarea id="ask-q" rows="1" maxlength="600" autocomplete="off" enterkeyhint="send" aria-label="Message your coach"></textarea>' +
+    '<button class="btn primary" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div>';
+  if (isNativeIOS && coachKeyboardTop == null){
+    // Focus in the same tap so iOS opens the keyboard. Start the entrance once its destination is known.
+    b.classList.add("await-keyboard");
+    setTimeout(() => b.classList.remove("await-keyboard"), 110);  // hardware keyboard or no software keyboard
+  }
+  b.addEventListener("mousedown", e => {
+    // Pointer taps on suggestions and Send should keep the focused composer and its keyboard.
+    if (document.activeElement?.id === "ask-q" && e.target.closest('[data-act="askchip"],#askform button')) e.preventDefault();
+  });
+  document.body.appendChild(b);
+  document.body.classList.add("asking");
+  syncSheetLock();
+  askRender();
+  fitSheets();
+  b.querySelector("#ask-q").focus({preventScroll: true});
 }
-/* The coach bar grows into the coach (Dec 8, Matthew: "I want the coaches bar to be as smooth as this"): the sheet is clipped to
-   the bar's pill, then opens out to its full size while the page behind dims and blurs, and its contents fade in just behind
-   the edge. Closing runs it backwards into the bar. One clip-path animation on the GPU; no layout moves, so the keyboard
-   (fitSheets) is never fought. Reduced motion, or no bar on screen: the plain fade. */
-const ASK_EASE = "cubic-bezier(.32,.72,0,1)";
-function askPill(sh, from){
-  const r = sh.getBoundingClientRect(), c = v => Math.max(0, Math.round(v)) + "px", rad = Math.round(from.height / 2) + "px";
-  return "inset(" + c(from.top - r.top) + " " + c(r.right - from.right) + " " + c(r.bottom - from.bottom) + " " + c(from.left - r.left) + " round " + [rad, rad, rad, rad].join(" ") + ")";
-}
-function askMorph(b, from, out){
-  const sh = b.querySelector(".sheet"); if (!sh || !sh.animate || reduceMotion || !from || !from.width) return null;
-  const full = "inset(0px 0px 0px 0px round 22px 22px 0px 0px)", pill = askPill(sh, from), dur = out ? 340 : 520;
-  b.classList.add("morph");
-  // the dim and blur behind come in on their own, so the sheet itself is solid from the first frame
-  const dim = [{backgroundColor: "rgba(5,6,9,0)", backdropFilter: "blur(0px) saturate(1)", webkitBackdropFilter: "blur(0px) saturate(1)"},
-    {backgroundColor: "rgba(5,6,9,.6)", backdropFilter: "blur(14px) saturate(1.2)", webkitBackdropFilter: "blur(14px) saturate(1.2)"}];
-  b.animate(out ? dim.slice().reverse() : dim, {duration: out ? 300 : 420, easing: out ? "ease-in" : "ease-out", fill: "both"});
-  const kids = [...sh.children];
-  const a = sh.animate([{clipPath: out ? full : pill}, {clipPath: out ? pill : full}], {duration: dur, easing: ASK_EASE, fill: "both"});
-  kids.forEach(k => k.animate(out ? [{opacity: 1}, {opacity: 0}] : [{opacity: 0, transform: "translateY(10px)"}, {opacity: 1, transform: "none"}],
-    out ? {duration: 140, easing: "ease-out", fill: "both"} : {duration: 300, delay: 110, easing: ASK_EASE, fill: "both"}));
-  document.body.classList.toggle("asking", !out);
-  a.finished.then(() => { if (!out) a.cancel(); }).catch(() => {});   // open: drop the clip (the sheet then follows the keyboard freely); "morph" stays on so the CSS fade never restarts
-  return a;
-}
-/* On-screen keyboard (Nov 17, Matthew: "the keyboard covers it"). iOS doesn't shrink the page when the keyboard opens,
-   so a sheet pinned to the bottom ends up behind it. While a sheet is open, its backdrop follows the visible area
-   (visualViewport) and --vvh tells the coach's message list how much room is left. */
+/* Capacitor changes WKWebView's frame late in the keyboard transition. Use its early keyboard event for Coach,
+   then clamp to the actual visible area as WebKit catches up. Web sheets continue to follow visualViewport. */
+let sheetFrame = 0, coachKeyboardTop = null;
 function fitSheets(){
-  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv) return;
-  document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
-  if (!b) return;
-  /* Dec 11 (Matthew's screenshot: "a blind spot at the bottom of my screen"): only pin the backdrop while a keyboard really takes
-     room. The iPhone app resizes itself for the keyboard and can report a short visible area while it lays out at launch, which left
-     the backdrop, and the sheet on it, stuck short of the bottom edge with the page showing underneath. No keyboard: fill the screen. */
-  if (vv.height > window.innerHeight - 120){ b.style.top = b.style.height = b.style.bottom = ""; }
-  else { b.style.top = Math.round(vv.offsetTop) + "px"; b.style.height = Math.round(vv.height) + "px"; b.style.bottom = "auto"; }
-  const log = b.querySelector(".ask-log"); if (log) log.scrollTop = log.scrollHeight;
+  const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv || !b) return;
+  const coach = b.classList.contains("askback"), nativeTop = coach ? coachKeyboardTop : null;
+  const top = Math.round(vv.offsetTop), inset = vv.height <= window.innerHeight - 120;
+  const height = nativeTop == null ? Math.round(vv.height) : Math.max(0, Math.min(Math.round(vv.height), nativeTop - top));
+  const pin = inset || nativeTop != null;
+  const nextTop = pin ? top + "px" : "", nextHeight = pin ? height + "px" : "", nextBottom = pin ? "auto" : "";
+  if (b.style.height !== nextHeight || b.style.top !== nextTop){
+    Object.assign(b.style, {top: nextTop, height: nextHeight, bottom: nextBottom});
+  }
+  if (coach) b.classList.toggle("keyboard", inset || nativeTop != null);
 }
-if (window.visualViewport){ visualViewport.addEventListener("resize", fitSheets); visualViewport.addEventListener("scroll", fitSheets); }
-window.addEventListener("resize", fitSheets);   // the iPhone app resizes the window itself for the keyboard
+function queueSheetFit(){
+  if (!sheetFrame) sheetFrame = requestAnimationFrame(() => { sheetFrame = 0; fitSheets(); });
+}
+if (window.visualViewport){ visualViewport.addEventListener("resize", queueSheetFit); visualViewport.addEventListener("scroll", queueSheetFit); }
+window.addEventListener("resize", queueSheetFit);
+if (isNativeIOS){
+  window.addEventListener("keyboardWillShow", e => {
+    if (e.keyboardHeight > 0) coachKeyboardTop = Math.round(window.innerHeight - e.keyboardHeight * (window.innerWidth / screen.width));
+    fitSheets();
+    $(".askback.await-keyboard")?.classList.remove("await-keyboard");
+  });
+  window.addEventListener("keyboardDidHide", () => { coachKeyboardTop = null; fitSheets(); });
+}
 /* the coach bar's first suggestion is about what they signed up for (Dec 7, Matthew: "everything should be working towards what they
    signed up for"): their race by name, their weight goal, or their own sport next to lifting */
 function goalQ(){
@@ -6803,38 +6831,47 @@ function goalQ(){
   if (p.goal !== "everyday") return "";
   return p.bodyGoal === "lose" ? "Am I on track to lose weight?" : p.bodyGoal === "gain" ? "Am I eating enough to build muscle?" : own ? "How do I fit lifting around " + own + "?" : "What should I focus on to get fitter?";
 }
-function askRender(focus, keep){
-  const el = $(".sheet.asks"); if (!el) return;
+function askRender(retry){
+  const el = $(".back.askback:not(.out):not([data-gone]) .sheet.asks"); if (!el) return;
+  const goal = !ask.kind && !ask.about ? goalQ() : "";
   const chips = ask.kind === "feel" ? ["Legs feel heavy today", "Slept badly, but I feel fine", "I feel great"]
     : ask.kind === "screen" ? ["Explain this in depth", "How is this worked out?", "What should I do with this?"]
     : ask.about ? ["Why did you say this?", "What numbers is this based on?", "What should I do differently?"]
-    : (feat && feat.rough ? [ROUGH_Q] : []).concat(goalQ() ? [goalQ()] : [], ["Why this workout today?", "How is my readiness score worked out?", "How do you set my calories?", "Move today's workout to tomorrow"]);
+    : (feat && feat.rough ? [ROUGH_Q] : []).concat(goal ? [goal] : [], ["Why this workout today?", "How is my readiness score worked out?", "How do you set my calories?", "Move today's workout to tomorrow"]);
   const cw = planLimits && planLimits.coach_week;
   const cwHint = planLimits && planLimits.limited && cw && !cw.unlimited ? ' · ' + Math.max(0, cw.remaining ?? (cw.limit - cw.used)) + ' of ' + cw.limit + ' free this week' : '';
-  el.innerHTML = '<div class="ask-h"><span class="cav" aria-hidden="true">' + MARK + '</span><div class="who"><b>Coach</b><span>AI coach · knows your plan, workouts and recovery' + cwHint + '</span></div><button class="ask-x" type="button" data-act="askclose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
-    '<div class="ask-log" aria-live="polite">' + (ask.about ? '<p class="ask-about">About: ' + esc(ask.kind === "screen" ? ask.about.replace(/ of the app:.*$/, "") : ask.about) + '</p>' : '') + (ask.msgs.length ? ask.msgs.map(askMsgHtml).join("") : ask.about ? '' : '<p class="ask-hello">' + (ask.kind === "feel" ? 'How do you feel today?' : 'What do you want to know or change?') + '</p>') +
-    (ask.busy ? '<p class="ask-m a busy" role="status" aria-label="Coach is typing"><i></i><i></i><i></i></p>' : '') + '</div>' +
-    (!ask.busy && (!ask.msgs.length || ask.kind === "feel" || ask.about) ? '<div class="ask-chips">' + chips.map(c => '<button type="button" data-act="askchip">' + esc(c) + '</button>').join("") + '</div>' : '') +
-    (ask.err ? '<p class="err" role="alert">' + esc(ask.err) + '</p>' : '') +
-    '<form id="askform" class="ask-f"><textarea id="ask-q" rows="1" maxlength="600" autocomplete="off" enterkeyhint="send" placeholder="' + esc(ask.hint || "Ask, or say what to change") + '" aria-label="Message your coach">' + esc(keep || "") + '</textarea>' +
-    '<button class="btn primary" type="submit" aria-label="Send"' + (ask.busy ? ' disabled' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>';
-  const qEl = el.querySelector("#ask-q"); if (qEl){ qEl.style.height = "auto"; qEl.style.height = Math.min(112, qEl.scrollHeight) + "px"; }
-  const log = el.querySelector(".ask-log"); if (log) log.scrollTop = log.scrollHeight;
-  fitSheets(); setTimeout(fitSheets, 350);   // again once the keyboard has finished opening
-  if (focus){ const i = $("#ask-q"); if (i) i.focus({preventScroll: true}); }
+  el.querySelector(".ask-caption").textContent = "AI coach · knows your plan, workouts and recovery" + cwHint;
+  const messages = el.querySelector(".ask-messages");
+  messages.innerHTML = (ask.about ? '<p class="ask-about">About: ' + esc(ask.kind === "screen" ? ask.about.replace(/ of the app:.*$/, "") : ask.about) + '</p>' : '') +
+    (ask.msgs.length ? ask.msgs.map(askMsgHtml).join("") : ask.about ? '' : '<p class="ask-hello">' + (ask.kind === "feel" ? 'How do you feel today?' : 'What do you want to know or change?') + '</p>') +
+    (ask.busy ? '<p class="ask-m a busy" role="status" aria-label="Coach is typing"><i></i><i></i><i></i></p>' : '');
+  el.querySelector(".ask-chips").innerHTML = !ask.busy && (!ask.msgs.length || ask.kind === "feel" || ask.about) ?
+    chips.map(c => '<button type="button" data-act="askchip">' + esc(c) + '</button>').join("") : "";
+  el.querySelector(".err").textContent = ask.err;
+  const q = el.querySelector("#ask-q");
+  q.placeholder = ask.hint || "Ask, or say what to change";
+  if (retry && !q.value){ q.value = retry; sizeCoachInput(q); }
+  el.querySelector('button[type="submit"]').disabled = ask.busy;
+  const log = el.querySelector(".ask-log");
+  if (ask.msgs.length) log.scrollTop = log.scrollHeight;
+}
+function sizeCoachInput(q){
+  q.style.height = "auto";
+  q.style.height = Math.min(112, q.scrollHeight) + "px";
 }
 /* Rough night (preview: features.rough). One chip: the coach is told it is a rough night and offers easier options as buttons. */
 const ROUGH_Q = "Rough night: adjust today";
-async function askSend(q){
+async function askSend(q, composer){
   q = String(q || "").replace(/\s+/g, " ").trim(); if (q.length < 2 || ask.busy) return;
   const history = ask.msgs.slice(-6).map(m => ({role: m.role, text: m.text})), kind = ask.kind, about = ask.about;
+  if (composer){ composer.value = ""; sizeCoachInput(composer); }
   ask.msgs.push({role: "user", text: q}); ask.busy = true; ask.err = ""; ask.hint = ""; askRender();
   let keep = "";
   try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
     if (planLimits && planLimits.limited && planLimits.coach_week && !planLimits.coach_week.unlimited){ planLimits.coach_week.used = (planLimits.coach_week.used || 0) + 1; planLimits.coach_week.remaining = Math.max(0, (planLimits.coach_week.limit || 3) - planLimits.coach_week.used); } }   // ask.about stays for follow-ups until the sheet is opened for something else
   catch(e){ if (e && e.status === 402){ ask.busy = false; ask.msgs.pop(); upgradeFeature("coach"); return; } ask.err = e.message; ask.msgs.pop(); keep = q; }
   ask.busy = false; if (ask.msgs.length > 40) ask.msgs = ask.msgs.slice(-40);
-  askRender(true, keep);
+  askRender(keep);
 }
 function askDo(mi, i){
   const m = ask.msgs[mi], a = m && m.actions && m.actions[i]; if (!a || a.done) return;
@@ -8492,13 +8529,23 @@ function render(){
       setup = {step: -2, p: setup.p, fr: frNew(lift ? {kind: "lift", body: cp.bodyGoal} : dg && dg !== "fitness" ? {kind: "race", sport: dSport, dist: dGoal} : null)}; }
     return render(); }
   paceSync();
+  const tabWasHidden = bar.hidden;
   bar.hidden = false; askBarShow(!scr);
-  bar.querySelectorAll("[data-tab]").forEach(b => b.dataset.tab === (tab === "recovery" ? "training" : tab) ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  tabLens();
+  const activeTab = tab === "recovery" ? "training" : tab;
+  const selected = bar.querySelector('[data-tab][aria-current="page"]');
+  if (selected?.dataset.tab !== activeTab){
+    selected?.removeAttribute("aria-current");
+    bar.querySelector('[data-tab="' + activeTab + '"]')?.setAttribute("aria-current", "page");
+  }
   if (scr && !SCR_T[scr]) scr = null;
   const keepMaps = {}; app.querySelectorAll(".amap[data-map]").forEach(e => { if (e._map) keepMaps[e.dataset.map + "|" + (e.dataset.big || "")] = e; });   // reuse live maps: no flash, no re-download
   app.innerHTML = (scr ? '' : header()) + '<div class="view' + (navDir ? ' nav-' + navDir : '') + '" style="display:grid;gap:22px">' + (scr ? renderScreen() : tab === "plan" ? renderPlan() : tab === "recovery" ? progSwitch("recovery") + renderRecovery() : tab === "training" ? progSwitch("training") + renderTraining() : tab === "more" ? renderMore() : tab === "food" ? renderFood() : tab === "activities" ? renderActivities() : renderToday()) + '</div>';
-  { const tp = app.querySelector(".wrap > .top, #app > .top"); if (tp) document.documentElement.style.setProperty("--toph", tp.offsetHeight + "px"); }
+  const top = app.querySelector("#app > .top");
+  if (top){
+    const height = top.offsetHeight + "px", style = document.documentElement.style;
+    if (style.getPropertyValue("--toph") !== height) style.setProperty("--toph", height);
+  }
+  if (tabWasHidden || selected?.dataset.tab !== activeTab || !bar.classList.contains("lens-on")) tabLens(tabWasHidden);
   app.querySelectorAll(".amap[data-map]").forEach(n => { const o = keepMaps[n.dataset.map + "|" + (n.dataset.big || "")]; if (o && o !== n){ n.replaceWith(o); try { o._map.invalidateSize(false); } catch(e){} } });
   if ((tab === "activities" || scr) && app.querySelector(".amap[data-map]")) mountMaps();
   countUp(); fitEffort(); fitHs();
@@ -8511,7 +8558,13 @@ function fitHs(){
   const fit = h => { h.classList.remove("hsw"); const L = h.getBoundingClientRect().left; if ([...h.children].some(c => c.getBoundingClientRect().left - L + c.scrollWidth > h.clientWidth + 2)) h.classList.add("hsw"); };
   if (hsRO) hsRO.disconnect();
   const rows = app.querySelectorAll(".tdy .hs3"); rows.forEach(fit);   // Dec 10: every three-stat row, not only pace ranges
-  if (rows.length && window.ResizeObserver){ hsRO = new ResizeObserver(es => es.forEach(e => fit(e.target.closest(".hs")))); rows.forEach(h => [h, ...h.children].forEach(n => hsRO.observe(n))); }
+  if (rows.length && window.ResizeObserver){
+    hsRO = new ResizeObserver(entries => {
+      const changed = new Set(entries.map(e => e.target.closest(".hs3")));
+      changed.forEach(fit);
+    });
+    rows.forEach(h => [h, ...h.children].forEach(n => hsRO.observe(n)));
+  }
 }
 /* Effort bar labels: the first sits flush left, the last flush right, the rest centred under their block. Where two would
    touch (narrow phones, short warm-ups), the one under the smaller block is dropped; a warm-up, cool-down or sprints label
@@ -8519,13 +8572,21 @@ function fitHs(){
 function fitEffort(){
   app.querySelectorAll(".tdy .effort").forEach(ef => {
     const g = [...ef.querySelectorAll(".eg")]; g.forEach(e => e.querySelector("span").classList.remove("ehide"));
-    const w = e => parseFloat(e.style.flex) || 0, r = e => e.querySelector("span b").getBoundingClientRect();
+    const labels = g.map(e => ({span: e.querySelector("span"), rect: e.querySelector("span b").getBoundingClientRect(),
+      flex: parseFloat(e.style.flex) || 0, narrow: e.dataset.edge && e.getBoundingClientRect().width < 56}));
     const bx = ef.getBoundingClientRect();
-    for (let k = 0; k < g.length; k++){ const sp = g[k].querySelector("span"); if (sp.classList.contains("ehide")) continue;
-      const a = r(g[k]); if (a.left < bx.left - .5 || a.right > bx.right + .5 || (g[k].dataset.edge && g[k].getBoundingClientRect().width < 56)){ sp.classList.add("ehide"); continue; }
-      for (let j = k + 1; j < g.length; j++){ const sj = g[j].querySelector("span"); if (sj.classList.contains("ehide")) continue;
-        if (r(g[j]).left < a.right + 8){ (w(g[j]) < w(g[k]) ? sj : sp).classList.add("ehide"); if (sp.classList.contains("ehide")) break; }
-        else break; } }
+    for (let k = 0; k < labels.length; k++){
+      const {span, rect, flex, narrow} = labels[k];
+      if (span.classList.contains("ehide")) continue;
+      if (rect.left < bx.left - .5 || rect.right > bx.right + .5 || narrow){ span.classList.add("ehide"); continue; }
+      for (let j = k + 1; j < labels.length; j++){
+        const next = labels[j];
+        if (next.span.classList.contains("ehide")) continue;
+        if (next.rect.left >= rect.right + 8) break;
+        if (next.flex < flex) next.span.classList.add("ehide");
+        else { span.classList.add("ehide"); break; }
+      }
+    }
   });
 }
 addEventListener("resize", () => { if (tab === "today" && !scr) fitEffort(); });
@@ -9346,7 +9407,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "261";
+const APP_VERSION = "262";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10374,17 +10435,18 @@ function syncSheetLock(){
 }
 /* a new sheet takes the place of one still sliding away at once, before anything looks inside the page for the new sheet
    (an opener appends its backdrop, then fills it by class: a leaving sheet of the same kind must not be found first) */
-const clearLeaving = () => document.querySelectorAll("body > .back.out:not(.askback)").forEach(x => x.remove());
+const clearLeaving = () => document.querySelectorAll("body > .back.out").forEach(x => x.remove());
 { const ap = document.body.appendChild.bind(document.body);
   document.body.appendChild = n => { if (n && n.classList && n.classList.contains("back") && !n.classList.contains("out")) clearLeaving(); return ap(n); }; }
 if (typeof MutationObserver === "function") new MutationObserver(recs => {
   if (recs.some(r => [...r.addedNodes].some(n => n.classList && n.classList.contains("back") && !n.classList.contains("out")))) clearLeaving();   // and for a backdrop added any other way
   syncSheetLock(); }).observe(document.body, {childList: true});
 function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (mywEd) mywDraftKeep(); const b = $(".back:not(.out)");
-  const bar = $("#askbar"), from = b && !b.dataset.gone && b.classList.contains("askback") && bar && !bar.hidden ? bar.getBoundingClientRect() : null, m = from ? askMorph(b, from, true) : null;
   document.body.classList.remove("asking");
-  if (m){ b.classList.add("out", "shrink"); const ms = b.querySelector(".sheet.asks"); if (ms) ms.classList.replace("asks", "asks-out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); m.finished.then(() => { b.remove(); syncSheetLock(); }, () => { b.remove(); syncSheetLock(); }); }   // back into the coach bar
-  else if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out"); syncSheetLock(); setTimeout(() => { b.remove(); syncSheetLock(); }, 170); }   // the coach sheet slides down instead of vanishing
+  if (b && b.classList.contains("askback") && !reduceMotion && !b.dataset.gone){ b.classList.remove("await-keyboard"); b.classList.add("out");
+    const sh = b.querySelector(".sheet.asks"); if (sh) sh.classList.replace("asks", "asks-out");
+    const af = b.querySelector("#ask-q"); if (af) af.blur();
+    syncSheetLock(); setTimeout(() => { b.remove(); syncSheetLock(); }, 210); }
   else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 260); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
@@ -10393,7 +10455,9 @@ const SCR_T = {cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "
   "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
 let navDir = null;
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+let reduceMotion = motionPreference.matches;
+motionPreference.addEventListener("change", e => { reduceMotion = e.matches; });
 let noVT = false;
 /* Dec 7 (Matthew: "it just feels a little sluggish/laggy"): screens animate in with plain CSS on the new screen (.view.nav-*,
    the same fade and slide curves), not a view transition. A view transition waits a frame to photograph the old screen, then
@@ -11706,11 +11770,11 @@ function readBody(p, pre, optional){
   return "";
 }
 function readStepSoft(){ const keep = setup.err; if (runFlow(setup) && rsOf(setup) > 0) readRun(setup, RUN_FLOW[rsOf(setup)]); else readStep(); setup.err = keep && ""; }
-document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey){ ev.preventDefault(); askSend(ev.target.value); } });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeMenu(); if (ev.target && ev.target.id === "ask-q" && ev.key === "Enter" && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); askSend(ev.target.value, ev.target); } });
 document.addEventListener("touchstart", () => {}, {passive: true});
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
-document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q"){ ev.target.style.height = "auto"; ev.target.style.height = Math.min(112, ev.target.scrollHeight) + "px"; } });
-document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); askSend(q ? q.value : ""); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
+document.addEventListener("input", ev => { if (ev.target.id === "an-q" && actName && !actName.busy) actName.v = ev.target.value; if (ev.target.id === "ask-q") sizeCoachInput(ev.target); });
+document.addEventListener("submit", ev => { if (ev.target.id === "apl-form"){ ev.preventDefault(); aplSave(); return; } if (ev.target.id === "an-form"){ ev.preventDefault(); const q = $("#an-q"); if (actName) saveActName(actName.id, q ? q.value : actName.v); return; } if (ev.target.id === "askform"){ ev.preventDefault(); const q = $("#ask-q"); if (q) askSend(q.value, q); return; } if (ev.target.id === "rs-form"){ ev.preventDefault(); if (!rsv.busy) rsSearch(); return; } if (ev.target.id === "authform"){ ev.preventDefault(); if (!authv.busy) submitAuth(); } });
 /* Notification links (Dec 8, Matthew: "every notification people get goes to something in the app and not just to the home
    stream"): #go=<screen> opens that screen (the same short list the coach may open), #checkin opens Today at the morning
    check-in. Tabs (#recovery, #training) and #recap=<id> already had their own links. */
