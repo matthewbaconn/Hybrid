@@ -1,0 +1,11 @@
+ok   web/today (text 14/15.5px, cards at 16px, 361px wide)
+ok   web/plan (text 14.5/15.5px, cards at 16px, 361px wide)
+ok   web/food (text 14/14.8px, cards at 16px, 361px wide)
+ok   web/activities (text 13.5/14.6px, cards at 16px, 361px wide)
+ok   web/settings (text 14/15.5px, cards at 16px, 361px wide)
+ok   ios/today (text 14/15.5px, cards at 16px, 361px wide)
+ok   ios/plan (text 14.5/15.5px, cards at 16px, 361px wide)
+ok   ios/food (text 14/14.8px, cards at 16px, 361px wide)
+ok   ios/activities (text 13.5/14.6px, cards at 16px, 361px wide)
+ok   ios/settings (text 14/15.4px, cards at 16px, 361px wide)
+screen size audit: all screens match the baseline
