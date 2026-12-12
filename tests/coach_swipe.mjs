@@ -77,6 +77,33 @@ const R = {runs: []}; let bad = 0; const fail = m => { console.log("FAIL " + m);
   await openSheet(p, true); const ly = await p.evaluate(() => { const l = document.querySelector(".ask-log"), r = l.getBoundingClientRect(); return {y: Math.round(r.top + 30), top: l.scrollTop}; });
   R.list = await drag(p, cdp, ly.y, 200, 12, 16); R.list.scrolledFrom = ly.top; R.list.scrolledTo = await p.evaluate(() => document.querySelector(".ask-log")?.scrollTop ?? -1);
   R.errors = errs; await ctx.close(); }
+// Pending replies must leave the existing composer focused and preserve a follow-up draft.
+{
+  const {ctx, p, errs} = await open("dark");
+  let finish;
+  const waiting = new Promise(resolve => { finish = resolve; });
+  await p.route("**/api/ask", async route => {
+    await waiting;
+    await route.fulfill({json: {answer: "Fixture coach response"}});
+  });
+  try {
+    await openSheet(p, false);
+    const input = p.locator("#ask-q");
+    await p.evaluate(() => { window.__coachComposer = document.activeElement; });
+    await input.fill("First question");
+    const requested = p.waitForRequest("**/api/ask");
+    await input.press("Enter");
+    await requested;
+    const composerStayed = () => p.evaluate(() =>
+      document.activeElement === window.__coachComposer && document.activeElement.id === "ask-q");
+    if (!(await composerStayed())) fail("sending a message replaced or blurred the composer");
+    await input.fill("Follow-up draft");
+    finish();
+    await p.getByText("Fixture coach response", {exact: true}).waitFor();
+    if (!(await composerStayed()) || await input.inputValue() !== "Follow-up draft") fail("a reply replaced the focused composer or cleared the draft");
+    if (errs.length) fail("coach reply page errors: " + errs.join(" | "));
+  } finally { finish(); await ctx.close(); }
+}
 if (process.env.SHOTS){ fs.mkdirSync(process.env.SHOTS, {recursive: true});
   for (const t of ["dark", "light"]){ const {ctx, p} = await open(t); await openSheet(p, true); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(400); await p.screenshot({path: path.join(process.env.SHOTS, t + ".png")}); await ctx.close(); } }
 await b.close(); srv.close();

@@ -427,7 +427,23 @@ function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: v
 // list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
 // Dec 9 (Matthew: "HQ is scattered and hard to read"): Home is six sections (hq/home.js); the day-by-day charts moved to the
 // top of Growth & Money, so no number shows twice on Home.
-function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
+function vOverview(){ return (HQ.home ? HQ.home.html(homeCtx()) : vBrief() + vInbox() + `<div class="gap">${vPulse()}</div>`) + vAppStore() + (apvLive() ? "" : `<div class="gap">${vGate()}</div>`); }
+// Dec 12 (Matthew: "one centralized App Store readiness checklist in HQ"): every requirement for Apple's first review,
+// marked verified, pending or blocked. Vesper sends it as hq2.appstore {at, items: [{id, area, text, status, proof, his}]}
+// from the relay's ceo/appstore-readiness.json. Nothing is marked verified there without the proof line that backs it.
+function vAppStore(){ const A = (M.h2 && M.h2.appstore) || null, L = A && Array.isArray(A.items) ? A.items : [];
+  if (!L.length) return "";
+  const ST = {blocked: ["Blocked", "var(--bad)"], pending: ["Pending", "var(--warn)"], verified: ["Verified", "var(--ok)"]};
+  const n = k => L.filter(x => x.status === k).length;
+  const row = x => { const s = ST[x.status] || ST.pending;
+    return `<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span aria-hidden="true" style="flex:none;width:9px;height:9px;margin-top:6px;border-radius:50%;background:${s[1]}"></span>` +
+      `<div><b style="font-weight:600">${esc(x.text)}</b>${x.his ? ` <span class="xs" style="border:1px solid var(--line);border-radius:999px;padding:1px 7px">Your step</span>` : ""}` +
+      `<div class="xs mut">${esc(s[0])} · ${esc(x.area || "")}${x.proof ? " · " + esc(x.proof) : ""}</div></div></div>`; };
+  const open = L.filter(x => x.status !== "verified").sort((a, b) => (a.status === "blocked" ? 0 : 1) - (b.status === "blocked" ? 0 : 1)), done = L.filter(x => x.status === "verified");
+  return `<div class="gap"><section class="card" id="appstore"><h2>App Store readiness</h2><p class="sub">${esc(n("verified"))} verified, ${esc(n("pending"))} pending, ${esc(n("blocked"))} blocked. ${esc(A.goal || "Submit by Dec 16 (Dec 18 at the latest), release by hand on Jan 1.")}</p>` +
+    open.map(row).join("") +
+    (done.length ? `<details class="fold" data-open="appstore-done"${UI.open.has("appstore-done") ? " open" : ""}><summary class="xs mut" style="padding:8px 0">Show the ${esc(done.length)} verified items</summary>${done.map(row).join("")}</details>` : "") +
+    (A.at ? `<p class="xs dim" style="margin:10px 0 0">Checked ${esc(when(A.at))}.</p>` : "") + `</section></div>`; }
 
 // ---------- Tab 2: Growth & Money ----------
 // Dec 1 (Matthew's master directive): the roadmap's Directive checklist, inside the Growth workers card (no new board).

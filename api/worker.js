@@ -2160,6 +2160,7 @@ async function tellOwnerSignup(env, name, src, heard){
   await logEvent(env, "signup_notice", n > 0, "push sent to " + n + " device" + (n === 1 ? "" : "s"));
 }
 /* Founding members: the first 100 real accounts made before Jan 1, 2027 get Mileset free for life when paid features come out */
+const APP_REVIEW_ID = "appreview_demo_001";   // the App Store review demo account (tools/seed-app-review.mjs)
 const FOUNDING_END = "2027-01-01T05:00:00.000Z", FOUNDING_MAX = 100;   // midnight Jan 1 in Florida
 async function foundingNo(env, userId){
   const u = await env.DB.prepare("SELECT created, email FROM users WHERE id = ?").bind(userId).first();
@@ -3396,6 +3397,10 @@ async function route(req, env, path, ctx){
     return {ok: true};
   }
   const user = await auth(req, env);
+  // Dec 12 (App Store review, guideline 2.1(b)): Apple's reviewer has to see the paid plans and the free limits while
+  // the paywall stays off for members until Jan 1, so only the seeded review account (tools/seed-app-review.mjs) gets
+  // it early. Every other account is unchanged.
+  if (user.id === APP_REVIEW_ID && !paywallOn(env)) env = {...env, PAYWALL_ENABLED: "1"};
   const mr = path.match(/^\/api\/report\/([a-f0-9]+)$/);
   if (M === "DELETE" && mr){
     if (await ownerId(env) !== user.id) throw new HttpError(403, "Not allowed.");
