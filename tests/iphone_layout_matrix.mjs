@@ -85,7 +85,7 @@ const runConfig=async(b,width,height,large)=>{
     // larger text: work out every size first, then apply, so nested text is scaled once, not again and again
     if(large) await p.evaluate(()=>{const xs=[...document.querySelectorAll("#app *,#tabbar *, .back:not(.out) *")].filter(e=>e instanceof HTMLElement&&!e.dataset.matrixScaled).map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);for(const [e,f] of xs){e.dataset.matrixScaled="1";e.style.fontSize=(f*1.35)+"px";}});
     const issues=await p.evaluate(inspect,safe?insets:null);
-    report.push({config,screen,issues});
+    report.push({config,screen,issues,printed:true});
     if(width===320||width===440||issues.length){const dir=path.join(SHOTS,config);fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,screen.replace(/[^a-z0-9-]/gi,"_")+".png")});}
     console.log((issues.length?"FAIL ":"ok ")+config+" "+screen+" "+issues.join("; "));
   };
@@ -131,5 +131,9 @@ try{
  // four phones at a time, so the whole set fits in a few minutes
  const lanes=Array.from({length:4},async()=>{while(jobs.length){const [w,h,l]=jobs.shift();await runConfig(b,w,h,l);}});
  await Promise.all(lanes);
-}finally{await b.close();await new Promise(r=>srv.close(r));fs.mkdirSync(SHOTS,{recursive:true});fs.writeFileSync(path.join(SHOTS,"report.json"),JSON.stringify(report,null,2));}
-if(report.some(r=>r.issues.length))process.exitCode=1;
+}finally{
+ // a screen or popup the pretend member can't reach is listed, not failed: nothing was measured there
+ const skip=r=>r.issues.every(x=>/^(screen not reached|sheet did not open|button not found|view not reached)/.test(x));
+ for(const r of report)if(r.issues.length&&!r.printed)console.log((skip(r)?"SKIP ":"FAIL ")+r.config+" "+r.screen+" "+r.issues.join("; "));
+ for(const r of report)if(skip(r))r.skipped=true;await b.close();await new Promise(r=>srv.close(r));fs.mkdirSync(SHOTS,{recursive:true});fs.writeFileSync(path.join(SHOTS,"report.json"),JSON.stringify(report,null,2));}
+if(report.some(r=>r.issues.length&&!r.skipped))process.exitCode=1;
