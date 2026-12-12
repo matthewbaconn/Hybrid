@@ -3734,7 +3734,7 @@ function renderActivities(){
   if (strava.connected) ft += '<button class="btn block act-row-btn" type="button" data-act="stsync">Sync Strava now · ' + agoText(strava.last_sync) + '</button>';
   if (mode === "account" || acts.some(a => a.source !== "sample")) ft += '<button class="btn block act-row-btn" type="button" data-act="actcsv"' + (csvBusy ? ' disabled' : '') + '>' + (csvBusy ? 'Getting your workouts…' : 'Export workouts as CSV') + '</button>';
   if (strava.connected) ft += '<p class="sub cwsline"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></p>';
-  if (ft) h += '<div class="afoot" style="width:100%;padding-inline:0;display:grid;justify-items:stretch;gap:10px">' + ft + '</div>';
+  if (ft) h += '<div class="afoot" style="padding-inline:0;display:grid;justify-items:stretch;gap:10px">' + ft + '</div>';
   h += crewCardHtml();
   return h;
 }
@@ -9346,7 +9346,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "260";
+const APP_VERSION = "261";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
