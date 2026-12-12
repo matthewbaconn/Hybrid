@@ -1,0 +1,24 @@
+name: Watch checks
+
+# Dec 11 (watch auto-complete, Matthew: "Yes that sounds good"). Its own file, like design-checks, so it adds to PR checks
+# without touching pr-checks.yml, which guards main: watch workouts check themselves off, the 2-a-day push budget and quiet
+# hours, and iPhone notifications, against its own local API and a stand-in Apple server. Fake members, no live data.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Watch workouts check themselves off, the 2-a-day push budget, iPhone notifications
+        run: |
+          cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
+          node ../tests/watch_autodone.mjs

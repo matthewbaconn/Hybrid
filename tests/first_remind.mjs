@@ -3,7 +3,7 @@
 // their plan; the ask only came on a later open, and a new member's first open showed the whole What's new history
 // instead (and kept showing it after a tap outside the sheet), which blocked the ask. Mocks the API in the browser.
 // Checks:
-//   - building a FIRST plan asks for notifications right away (Allow / Not now)
+//   - building a FIRST plan asks for notifications right away (Turn on / Not now; "Want a nudge to train?" since Dec 11)
 //   - on an iPhone Safari tab (no web push there) it offers the Home Screen steps instead, and "Show me how" opens them
 //   - members asked in the last 3 days (and automated tests that set hy-nask) are not asked again
 //   - a new member's first open shows no What's new history, and the notification ask is not blocked by it
@@ -67,8 +67,8 @@ try {
     await buildFirstPlan(p);
     t(!!state.saved, "the first plan was saved");
     const s = await sheet(p), txt = s === "nask" ? await p.textContent(".nask") : "";
-    t(s === "nask" && /Want a reminder/.test(txt) && await p.$('.nask [data-act="naskyes"]') && await p.$('.nask [data-act="nasknot"]'),
-      "right after the first plan: 'Want a reminder for your workouts?' with Allow and Not now (got: " + (s || "nothing") + ")");
+    t(s === "nask" && /Want a nudge to train\?/.test(txt) && /At most 2 a day/.test(txt) && await p.$('.nask [data-act="naskyes"]') && await p.$('.nask [data-act="nasknot"]'),
+      "right after the first plan: 'Want a nudge to train?' (at most 2 a day) with Turn on and Not now (got: " + (s || "nothing") + ")");
     await p.click('.nask [data-act="nasknot"]');
     t(!(await sheet(p)), "Not now closes it");
     t(await p.evaluate(() => /^2026-/.test(localStorage.getItem("hy-new") || "")), "a new member's What's new is marked as seen (no history pop-up later)");
