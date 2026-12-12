@@ -1924,6 +1924,17 @@ async function saveFunnelDaily(env){
   catch(e){ try { await put(sc, stuck); } catch(e2){ await put("", []); } } } } } }
 }
 
+// Dec 11: member_trained (migration 0063) mirrors the ONE "trained" definition (api/trained.mjs) per member, so Vesper's
+// "not started" list, power users and milestones count a member who trains through watch sync. Only the member id and the
+// first and last day trained are stored (no workout details), and rows are only added or refreshed, never deleted.
+// Before the migration runs the write fails and is logged, and nothing else changes.
+async function saveMemberTrained(env){
+  const m = await memberTraining(env, REAL), now = new Date().toISOString(), rows = [...m.entries()];
+  const st = env.DB.prepare("INSERT OR REPLACE INTO member_trained (user_id, first_day, last_day, updated) VALUES (?, ?, ?, ?)");
+  for (let i = 0; i < rows.length; i += 50) await env.DB.batch(rows.slice(i, i + 50).map(([id, t]) => st.bind(id, t.first, t.last, now)));
+  return rows.length;
+}
+
 /* Sync watch (Dec 8, Matthew: "I wanna be sure peoples workouts are going to be synced with the app when they are completed
    on Apple Watch and any other integrations"). Once a day it checks every link. A link that stopped syncing on our side (a
    Strava or device link not synced in 8 hours, checked at midday US time, that isn't waiting for the member to sign in again, or Garmin silent for every
@@ -1955,6 +1966,7 @@ async function cron(env, ctx){
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + errName(e)));
   await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + errName(e)));
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + errName(e)));
+  await saveMemberTrained(env).catch(e => logEvent(env, "funnel_daily", false, "member_trained " + errName(e)));
   // HQ mailbox housekeeping: commands and confirmations are kept six hours (the latest "state" row stays). Dec 4: two days
   // was too long. Normal use is about 100 rows an hour per kind, so the box hit its 2,000 ceiling within a day and every
   // approval came back "didn't reach Vesper". The confirmations are up to 48 KB each, so 4,000 of them were also ~80 MB
