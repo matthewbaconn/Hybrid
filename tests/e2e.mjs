@@ -454,6 +454,10 @@ await check("Ask bar: shows only when the server says so; ask, confirm a move, p
     if ((await page.locator(".sheet.asks .gattr").count()) !== 1 || (await page.innerText(".sheet.asks .gattr")).trim() !== "Insights derived in part from Garmin device-sourced data.") throw new Error("the Garmin attribution line is missing or worded differently under a Garmin-based answer");
     const labels = await page.locator(".ask-acts .btn").allInnerTexts();
     if (labels.length !== 2 || !/^Move /.test(labels[0]) || !/^Open Fuel and food$/.test(labels[1])) throw new Error("action buttons: " + labels.join(" | "));
+    // the Coach sheet itself never fades: only its backdrop dims, so the page behind can't show through the messages
+    { const op = await page.evaluate(() => { const b = document.querySelector(".back.askback"), sh = b && b.querySelector(".sheet.asks"); return b && sh ? [getComputedStyle(b).opacity, getComputedStyle(sh).opacity, getComputedStyle(sh).backgroundColor] : null; });
+      if (!op || op[0] !== "1" || op[1] !== "1" || /rgba\(.*,\s*0(\.\d+)?\)$/.test(op[2])) throw new Error("the Coach sheet is see-through: " + JSON.stringify(op)); }
+    await page.waitForTimeout(300);   // let the backdrop's dim finish so the shot shows the settled sheet
     await shot("03-ask-sheet", true);
     // the sheet follows the visible area: on a phone the keyboard shrinks it, and the input must stay above it
     { const vp = page.viewportSize(); await page.setViewportSize({width: vp.width, height: Math.round(vp.height * 0.55)}); await page.waitForTimeout(500);
