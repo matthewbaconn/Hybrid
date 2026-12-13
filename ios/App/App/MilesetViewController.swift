@@ -40,22 +40,39 @@ class MilesetViewController: CAPBridgeViewController {
 
     @objc private func textSizeChanged() { applyTextSize() }
 
+    // Re-check after layout too: at launch the view may not have its real width yet, and Display Zoom changes it.
+    override open func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        applyTextSize()
+    }
+
+    // The page never gets narrower than this many CSS pixels. Zooming the page makes it narrower (a 390-point phone at
+    // 124% is only 314 pixels wide), and with Display Zoom set to Larger Text on top (the phone is then 320 points) it
+    // was 258, far below the smallest screen the layouts are built and checked for (320). Dec 13, 2026: a tester's
+    // phone with bigger text settings came out crammed and cut off. 340 keeps every screen at a real iPhone width.
+    static let minPageWidth: CGFloat = 340
+
     // iPhone Settings > Display & Brightness > Text Size (and Larger Text): the whole page scales a little with it, the way
-    // native apps grow their text. The default size stays at 100%; the biggest sizes stop at 124% so every screen still fits.
+    // native apps grow their text. The default size stays at 100%; the biggest sizes stop at 124%, and never past what
+    // keeps the page at least minPageWidth wide, so every screen still fits. A phone already on Display Zoom gets no
+    // extra zoom from here, since Display Zoom has made everything bigger already.
     private func applyTextSize() {
         guard let webView = webView else { return }
-        let zoom: CGFloat
+        let wanted: CGFloat
         switch UIApplication.shared.preferredContentSizeCategory {
-        case .extraSmall: zoom = 0.94
-        case .small: zoom = 0.97
-        case .extraLarge: zoom = 1.06
-        case .extraExtraLarge: zoom = 1.12
-        case .extraExtraExtraLarge: zoom = 1.18
+        case .extraSmall: wanted = 0.94
+        case .small: wanted = 0.97
+        case .extraLarge: wanted = 1.06
+        case .extraExtraLarge: wanted = 1.12
+        case .extraExtraExtraLarge: wanted = 1.18
         case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
-             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge: zoom = 1.24
-        default: zoom = 1.0
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge: wanted = 1.24
+        default: wanted = 1.0
         }
-        if webView.pageZoom != zoom { webView.pageZoom = zoom }
+        let width = view.bounds.width > 0 ? view.bounds.width : UIScreen.main.bounds.width
+        let most = max(1.0, width / MilesetViewController.minPageWidth)
+        let zoom = (min(wanted, most) * 100).rounded(.down) / 100
+        if abs(webView.pageZoom - zoom) > 0.001 { webView.pageZoom = zoom }
     }
 }
 

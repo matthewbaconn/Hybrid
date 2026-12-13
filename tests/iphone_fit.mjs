@@ -1,6 +1,7 @@
 // iPhone fit check (Dec 12, 2026, Build 5 beta report: the app "isn't fitting" a tester's iPhone). Opens Today, Plan, Food,
 // Activities and Settings as the iPhone app at every width a phone really gives the page: 302-347 are the 375-430pt phones
-// with Larger Text (the app zooms the page up to 124%, MilesetViewController.swift, so the page gets fewer CSS pixels),
+// with Larger Text (the app zooms the page up to 124%, MilesetViewController.swift, so the page gets fewer CSS pixels;
+// since Dec 13 the zoom stops where the page would go under 340 wide, tests/ios_text_zoom.mjs),
 // 320 is Display Zoom, 375-430 are the normal sizes. Fails when the page scrolls sideways or any element sticks out past
 // the screen edge (outside a row that scrolls on purpose). Root cause it caught: the Activities footer was width:100%
 // plus the 16px side margin every screen child gets, so Export CSV / Sync Strava ran 16px off the right edge.
