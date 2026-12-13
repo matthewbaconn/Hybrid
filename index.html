@@ -76,6 +76,8 @@ html.native-ios a,html.native-ios button,html.native-ios [role="button"],html.na
 html.native-ios img,html.native-ios svg{-webkit-user-drag:none;-webkit-touch-callout:none}
 html.native-ios input,html.native-ios textarea,html.native-ios select,html.native-ios [contenteditable],html.native-ios .tfa-codes code,html.native-ios .ask-m.a{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html,body{overflow-x:clip;max-width:100%}
+/* Keep a single device-width page scroll surface. Individual horizontal lists still scroll. */
+html.native-ios{overflow-x:hidden}
 body{margin:0;color:var(--ink);font:15px/1.55 var(--f-body);font-variant-numeric:tabular-nums;
   background:var(--bg);
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
@@ -2877,11 +2879,8 @@ const isNativeIOS = (() => {
       (typeof c.getPlatform === "function" ? c.getPlatform() === "ios" : c.platform === "ios"));
   } catch(e){ return false; }
 })();
-// iPhone app: mark the page so the native-feel CSS applies, and lock pinch zoom (the app scales its whole page with iOS Larger Text instead, see MilesetViewController.swift).
-if (isNativeIOS){ try {
-  document.documentElement.classList.add("native-ios");
-  const vp = document.querySelector('meta[name="viewport"]'); if (vp) vp.content = "width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";
-} catch(e){} }
+// The iOS bundle sets its viewport before WebKit lays out the page.
+if (isNativeIOS) document.documentElement.classList.add("native-ios");
 const capPlugin = name => {
   try { return isNativeIOS && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name] || null; } catch(e){ return null; }
 };
@@ -6781,7 +6780,7 @@ function askOpen(hint, kind, about){
     '<div class="ask-log"><div class="ask-messages" aria-live="polite"></div><div class="ask-chips"></div></div><p class="err" role="alert"></p>' +
     '<form id="askform" class="ask-f"><textarea id="ask-q" rows="1" maxlength="600" autocomplete="off" enterkeyhint="send" aria-label="Message your coach"></textarea>' +
     '<button class="btn primary" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div>';
-  if (isNativeIOS && coachKeyboardTop == null){
+  if (isNativeIOS && keyboardTop == null){
     // Focus in the same tap so iOS opens the keyboard. Start the entrance once its destination is known.
     b.classList.add("await-keyboard");
     setTimeout(() => b.classList.remove("await-keyboard"), 110);  // hardware keyboard or no software keyboard
@@ -6798,11 +6797,11 @@ function askOpen(hint, kind, about){
   b.querySelector("#ask-q").focus({preventScroll: true});
 }
 /* Capacitor changes WKWebView's frame late in the keyboard transition. Use its early keyboard event for Coach,
-   then clamp to the actual visible area as WebKit catches up. Web sheets continue to follow visualViewport. */
-let sheetFrame = 0, coachKeyboardTop = null;
+   then clamp all sheets to the actual visible area as WebKit catches up. CSS pixels and iOS points share the same viewport scale. */
+let sheetFrame = 0, keyboardTop = null;
 function fitSheets(){
   const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv || !b) return;
-  const coach = b.classList.contains("askback"), nativeTop = coach ? coachKeyboardTop : null;
+  const coach = b.classList.contains("askback"), nativeTop = keyboardTop;
   const top = Math.round(vv.offsetTop), inset = vv.height <= window.innerHeight - 120;
   const height = nativeTop == null ? Math.round(vv.height) : Math.max(0, Math.min(Math.round(vv.height), nativeTop - top));
   const pin = inset || nativeTop != null;
@@ -6819,11 +6818,11 @@ if (window.visualViewport){ visualViewport.addEventListener("resize", queueSheet
 window.addEventListener("resize", queueSheetFit);
 if (isNativeIOS){
   window.addEventListener("keyboardWillShow", e => {
-    if (e.keyboardHeight > 0) coachKeyboardTop = Math.round(window.innerHeight - e.keyboardHeight * (window.innerWidth / screen.width));
+    if (e.keyboardHeight > 0) keyboardTop = Math.round(screen.height - e.keyboardHeight);
     fitSheets();
     $(".askback.await-keyboard")?.classList.remove("await-keyboard");
   });
-  window.addEventListener("keyboardDidHide", () => { coachKeyboardTop = null; fitSheets(); });
+  window.addEventListener("keyboardDidHide", () => { keyboardTop = null; fitSheets(); });
 }
 /* the coach bar's first suggestion is about what they signed up for (Dec 7, Matthew: "everything should be working towards what they
    signed up for"): their race by name, their weight goal, or their own sport next to lifting */
@@ -9410,7 +9409,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "262";
+const APP_VERSION = "263";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

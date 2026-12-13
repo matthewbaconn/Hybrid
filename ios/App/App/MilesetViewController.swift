@@ -3,6 +3,8 @@ import WebKit
 import Capacitor
 
 class MilesetViewController: CAPBridgeViewController {
+    private var textSizeUserScript: WKUserScript?
+
     // The app's two page colours (index.html: dark #07080B, Light #F2F2F7). A dynamic colour follows the interface style
     // that MilesetAppearancePlugin sets, so the edges behind the page never flash the wrong colour.
     static let pageColor = UIColor { traits in
@@ -32,30 +34,59 @@ class MilesetViewController: CAPBridgeViewController {
             // Native feel (Dec 11): no pinch zoom and no link preview pop-ups on a long press, like Strava or Runna.
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
             webView.allowsLinkPreview = false
-            applyTextSize()
+            installTextSizeScript(in: webView)
         }
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
     }
 
-    @objc private func textSizeChanged() { applyTextSize() }
+    @objc private func textSizeChanged() {
+        guard let webView else { return }
+        installTextSizeScript(in: webView)
+        webView.evaluateJavaScript(textSizeScript)
+    }
 
-    // iPhone Settings > Display & Brightness > Text Size (and Larger Text): the whole page scales a little with it, the way
-    // native apps grow their text. The default size stays at 100%; the biggest sizes stop at 124% so every screen still fits.
-    private func applyTextSize() {
-        guard let webView = webView else { return }
-        let zoom: CGFloat
-        switch UIApplication.shared.preferredContentSizeCategory {
-        case .extraSmall: zoom = 0.94
-        case .small: zoom = 0.97
-        case .extraLarge: zoom = 1.06
-        case .extraExtraLarge: zoom = 1.12
-        case .extraExtraExtraLarge: zoom = 1.18
-        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
-             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge: zoom = 1.24
-        default: zoom = 1.0
+    private func installTextSizeScript(in webView: WKWebView) {
+        let controller = webView.configuration.userContentController
+        if let previous = textSizeUserScript {
+            let otherScripts = controller.userScripts.filter { $0 !== previous }
+            controller.removeAllUserScripts()
+            otherScripts.forEach { controller.addUserScript($0) }
         }
-        if webView.pageZoom != zoom { webView.pageZoom = zoom }
+        let script = WKUserScript(source: textSizeScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        controller.addUserScript(script)
+        textSizeUserScript = script
+    }
+
+    // Scale text inside the layout. WKWebView.pageZoom leaves the layout wider and taller than
+    // the visible viewport, so iOS can pan the whole page, including fixed toolbars.
+    private var textSizeScript: String {
+        let percent: Int
+        switch UIApplication.shared.preferredContentSizeCategory {
+        case .extraSmall: percent = 94
+        case .small: percent = 97
+        case .extraLarge: percent = 106
+        case .extraExtraLarge: percent = 112
+        case .extraExtraExtraLarge: percent = 118
+        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge: percent = 124
+        default: percent = 100
+        }
+        return """
+        (() => {
+          const apply = () => document.documentElement.style.fontSize = "\(percent)%";
+          if (document.documentElement) apply();
+          else {
+            const observer = new MutationObserver(() => {
+              if (document.documentElement) {
+                observer.disconnect();
+                apply();
+              }
+            });
+            observer.observe(document, {childList: true});
+          }
+        })()
+        """
     }
 }
 

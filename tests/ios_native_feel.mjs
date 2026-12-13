@@ -5,12 +5,15 @@
 // Run: node tests/ios_native_feel.mjs   (screenshots go to /tmp/native-feel when SHOTS=1)
 
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(process.cwd() + "/package.json")("playwright");
 
 const root = process.cwd();
+// The iOS viewport is part of the prepared document, before the first WebKit layout.
+execFileSync(process.execPath, ["tools/ios-prepare.mjs"], {cwd: root});
 const shots = process.env.SHOTS ? "/tmp/native-feel" : null;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
@@ -96,7 +99,7 @@ try {
       }, theme);
       const tag = `${theme} ${sz.name}`;
 
-      await p.goto(BASE);
+      await p.goto(BASE + "www/index.html");
       await p.waitForSelector('[data-act="authlogin"]', { timeout: 10000 });
       const base = await p.evaluate(() => ({
         cls: document.documentElement.classList.contains("native-ios"),

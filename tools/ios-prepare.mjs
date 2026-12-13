@@ -48,6 +48,21 @@ for (const f of FILES) {
   fs.writeFileSync(f, html);
 }
 
+// Native text follows iOS text size without changing WebKit's viewport scale. Convert the
+// app's authored CSS text sizes and line heights (including inline styles) to root-relative
+// units. At the default 16px root size these resolve to the original design values.
+{
+  const f = path.join(OUT, "index.html");
+  const html = fs.readFileSync(f, "utf8").replace(
+    /(?<![\w-])(font(?:-size)?|line-height):(?![\w-]*=)([^;{}<>"'\n]+)(?=[;{}<>"'\n])/g,
+    (declaration, property, value) => property + ":" + value.replace(
+      /(?<![\w.-])(\d+(?:\.\d+)?)px\b/g,
+      (_, size) => (Number(size) / 16) + "rem"
+    )
+  );
+  fs.writeFileSync(f, html);
+}
+
 // Dec 11 (polish pass): the brand fonts ship inside the app instead of loading from Google at every launch. The first screen
 // paints in the right type straight away (no font swap flash), works with no signal, and the app makes no call to Google.
 {
@@ -55,6 +70,14 @@ for (const f of FILES) {
   fs.cpSync(fontsSrc, path.join(OUT, "fonts"), { recursive: true });
   const f = path.join(OUT, "index.html");
   let html = fs.readFileSync(f, "utf8");
+  html = html.replace(
+    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">'
+  );
+  if (!html.includes("maximum-scale=1,user-scalable=no,viewport-fit=cover")) {
+    throw new Error("ios-prepare: could not configure the native viewport");
+  }
+  html = html.replace('<html lang="en"', '<html lang="en" class="native-ios"');
   const before = html;
   html = html.replace(/<link rel="preconnect" href="https:\/\/fonts\.(googleapis|gstatic)\.com"[^>]*>\n?/g, "");
   html = html.replace(/<link rel="preload" as="style" href="https:\/\/fonts\.googleapis\.com\/[^"]*"[^>]*>\n?/, () =>
