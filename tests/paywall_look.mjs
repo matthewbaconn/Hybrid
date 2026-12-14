@@ -82,8 +82,11 @@ try {
     ok(st.side && st.yrOn, tag + ": Yearly and Monthly side by side, Yearly picked");
     ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && /Save 49%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices, Save 49% and $6.67/mo shown");
     // the red card reads the same in Light as in Dark: white words on red
-    const card = await p.evaluate(() => [".pw-vis h2", ".pw-vis > p", ".pw-day b", ".pw-vis .pw-brand"].map(s => getComputedStyle(document.querySelector(".sheet.paywall " + s)).color));
+    const card = await p.evaluate(() => [".pw-vis h2", ".pw-vis .pw-brand"].map(s => getComputedStyle(document.querySelector(".sheet.paywall " + s)).color));
     ok(card.every(c => /^rgba?\(255, 255, 255/.test(c)), tag + ": white words on the red card " + card.join(" | "));
+    // v2 (Matthew, Dec 14: "somewhere on there that explains what you get with pro ... don't overcrowd it"): four short lines
+    const gets = await p.evaluate(() => [...document.querySelectorAll(".sheet.paywall .pw-get li")].map(li => li.textContent.trim()));
+    ok(/What you get with Pro/.test(st.txt) && gets.length === 4 && gets.every(t => t.length <= 52), tag + ": What you get with Pro, 4 short lines");
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){
@@ -92,16 +95,58 @@ try {
       ok(/Subscribe/.test(st.buy) && !/free trial|remind you/i.test(st.txt), tag + ": trial already used: no trial and no reminder promised");
     }
     ok(!errs.length, tag + ": no page errors " + errs.join("; "));
-    await p.screenshot({path: path.join(SHOTS, "paywall-" + tag + ".png")});
+    await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + ".png")});
     // the bottom of the sheet too, where Apple's terms sit
     await p.evaluate(() => { const s = document.querySelector(".sheet.paywall"); s.scrollTop = s.scrollHeight; });
     await p.waitForTimeout(150);
-    await p.screenshot({path: path.join(SHOTS, "paywall-" + tag + "-bottom.png")});
+    await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + "-bottom.png")});
     // picking Monthly re-draws the sheet without replaying the opening animation
     await p.click('.sheet.paywall [data-id="mileset_monthly"]'); await p.waitForTimeout(250);
     const mo = await p.evaluate(() => ({on: document.querySelector('.sheet.paywall [data-id="mileset_monthly"]').getAttribute("aria-checked"),
       first: document.querySelector(".sheet.paywall").classList.contains("pw-first"), sum: document.querySelector(".sheet.paywall .pw-sum").textContent}));
     ok(mo.on === "true" && !mo.first && /\$12\.99\/month/.test(mo.sum), tag + ": tapping Monthly picks it and the terms follow ($12.99/month)");
+    await ctx.close();
+  }
+  // Pro features stay in view with a small lock, and a tap opens the paywall with a line about that feature
+  for (const theme of ["dark", "light"]){
+    const tag = "lock-393x852-" + theme;
+    const ctx = await b.newContext({viewport: {width: 393, height: 852}, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: theme,
+      timezoneId: "America/New_York", locale: "en-US", serviceWorkers: "block"});
+    await ctx.clock.setFixedTime(new Date(NOW));
+    await ctx.addInitScript(({theme, products}) => {
+      localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-theme", theme);
+      localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-ftour", "1");
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {
+        MilesetStoreKit: {getProducts: async () => ({products}), purchase: async () => ({cancelled: true}), restorePurchases: async () => ({transactions: []})},
+        Haptics: {impact: async () => {}, notification: async () => {}}}};
+    }, {theme, products: PRODUCTS(true)});
+    const ME2 = {...ME, limits: {limited: true, paywall_enabled: true, dynamic_fuel: false, auto_adjust: false, watch_workouts: false, meal_prep: false, race_search: false, history_days: 30, max_devices: 1, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: false}}};
+    await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === ORIGIN) return r.continue();
+      if (u.hostname === "fonts.googleapis.com") return r.fulfill({contentType: "text/css", body: FONT_CSS});
+      if (u.pathname === "/api/me") return r.fulfill({json: ME2});
+      if (u.hostname.endsWith("workers.dev") || u.hostname.startsWith("api.")) return r.fulfill({json: {ok: true, items: [], list: []}});
+      return r.abort(); });
+    const p = await ctx.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    try { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: 59, bottom: 34}}); } catch {}
+    await p.goto(ORIGIN + "/"); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(() => document.fonts.ready);
+    await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });
+    await p.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "go"; e.dataset.scr = "fuel"; e.hidden = true; document.body.append(e); e.click(); e.remove(); });
+    await p.waitForSelector(".rec.pro-lock", {timeout: 8000}).catch(() => {});
+    const lk = await p.evaluate(() => { const l = document.querySelector(".rec.pro-lock"); if (!l) return null; l.scrollIntoView({block: "center"});
+      return {tag: l.tagName, act: l.dataset.act, f: l.dataset.f, svg: !!l.querySelector(".pl-ic svg"), pro: (l.querySelector(".pl-pro") || {}).textContent, txt: l.textContent, h: l.getBoundingClientRect().height}; });
+    ok(lk && lk.tag === "BUTTON" && lk.act === "openpaywall" && lk.f === "fuel" && lk.svg && lk.pro === "Pro" && lk.h >= 44, tag + ": Dynamic food targets shows with a lock and Pro, as one tap target " + JSON.stringify(lk && {f: lk.f, h: Math.round(lk.h)}));
+    await p.waitForTimeout(200);
+    await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + ".png")});
+    if (lk){
+      await p.click(".rec.pro-lock");
+      await p.waitForSelector('.sheet.paywall [data-act="skbuy"]:not([disabled])', {timeout: 8000}).catch(() => {});
+      await p.waitForTimeout(1300);
+      const why = await p.evaluate(() => { const e = document.querySelector(".sheet.paywall .pw-vis > p"); return e ? {t: e.textContent, c: getComputedStyle(e).color} : null; });
+      ok(why && /Food targets that change with your training/.test(why.t) && /^rgba?\(255, 255, 255/.test(why.c), tag + ": the tap opens the paywall with a line about that feature, white on red");
+      await p.screenshot({path: path.join(SHOTS, "paywall-v2-" + tag + "-open.png")});
+    }
+    ok(!errs.length, tag + ": no page errors " + errs.join("; "));
     await ctx.close();
   }
 } finally { await b.close(); srv.close(); }

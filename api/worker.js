@@ -2043,6 +2043,7 @@ async function cron(env, ctx){
   await weeklyAuto(env).catch(e => logEvent(env, "weekly_auto", false, "cron " + errName(e)));
   await day7Nudges(env).catch(e => logEvent(env, "nudge_mail", false, "cron " + errName(e)));
   await firstWorkoutNudges(env).catch(e => logEvent(env, "first_workout", false, "cron " + errName(e)));
+  await trialEndReminders(env).catch(e => logEvent(env, "trial_end", false, "cron " + errName(e)));
   await stravaWaitNudges(env).catch(e => logEvent(env, "strava_wait", false, "cron " + errName(e)));
   await saveFunnelDaily(env).catch(e => logEvent(env, "funnel_daily", false, "cron " + errName(e)));
   await saveMemberTrained(env).catch(e => logEvent(env, "funnel_daily", false, "member_trained " + errName(e)));
@@ -2333,6 +2334,45 @@ async function firstWorkoutMail(env, id, name, email, when, title){
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this once, because you built a Mileset plan.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
   const text = paras.join("\n\n") + "\n\nOpen today's workout: https://app.milesetapp.com/?src=x-nudge-auto&m=1#today\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Your first workout, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
+  return !!(r && r.ok);
+}
+// Trial ends in 2 days (paywall redesign, Dec 14, 2026; held until Apple approves): the paywall promises "We'll remind you
+// 2 days before it ends". The iPhone app sets that reminder on the phone itself and tells us with settings.trial_local.
+// When it couldn't (notifications off, or an older app), this email is the backup: once per member, from hello@ via
+// Resend, 9 am to 7 pm their time. It's about their subscription, so it goes out even with update emails turned off.
+async function trialEndReminders(env){
+  if (!env.RESEND_API_KEY) return;
+  const t = Date.now(), at = h => new Date(t + h * 36e5).toISOString();
+  const rows = (await env.DB.prepare(
+    "SELECT u.id, u.name, u.email, u.expires_at FROM users u WHERE " + REAL("u.") + " AND u.source = 'apple' AND u.plan = 'paid' AND u.trial = 1 " +
+    "AND u.expires_at > ? AND u.expires_at <= ? AND NOT EXISTS (SELECT 1 FROM lifecycle_mail l WHERE l.user_id = u.id AND l.kind = 'trial_end') LIMIT 20"
+  ).bind(at(24), at(60)).all()).results;
+  for (const u of rows){
+    const st = await settingsOf(env, u.id);
+    if (st.trial_local === true) continue;                         // the phone reminds them itself
+    const L = localNow(st.tz);
+    if (L.hm < "09:00" || L.hm >= "19:00") continue;
+    const claim = await env.DB.prepare("INSERT OR IGNORE INTO lifecycle_mail (user_id, kind, sent_at) VALUES (?, 'trial_end', ?)").bind(u.id, now()).run();
+    if (!claim.meta.changes) continue;
+    const ok = await trialEndMail(env, u.name, u.email, u.expires_at, st.tz);
+    await env.DB.prepare("UPDATE lifecycle_mail SET ok = ? WHERE user_id = ? AND kind = 'trial_end'").bind(ok ? 1 : 0, u.id).run();
+    await logEvent(env, "trial_end", ok, "mail");
+  }
+}
+async function trialEndMail(env, name, email, endsIso, tz){
+  const first = String(name || "").trim().split(/\s+/)[0] || "there", esc2 = x => String(x).replace(/[<>&"]/g, "");
+  let day = "in 2 days";
+  try { day = "on " + new Date(endsIso).toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric", timeZone: tz || "America/New_York"}); } catch(e){}
+  const paras = ["Hey " + first + ",",
+    "Your free week of Mileset Pro ends " + day + ". After that, Apple renews it on the plan you picked.",
+    "You don't need to do anything to keep Pro. To cancel, open Settings on your iPhone, tap your name, then Subscriptions. If you've already cancelled, you keep Pro until then and won't be charged.",
+    "Questions about your plan? Reply and tell me. I read every reply."];
+  const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
+    paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") +
+    '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
+    '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this once, because you started a free trial of Mileset Pro.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + '</p></div>';
+  const text = paras.join("\n\n") + "\n\nMatthew\nMileset";
+  const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Your Mileset free trial ends " + day, html, text}).catch(() => null);
   return !!(r && r.ok);
 }
 async function nudgeMail(env, id, name, email){
@@ -3929,6 +3969,8 @@ async function route(req, env, path, ctx){
     else if (Number.isFinite(+b.lat) && Number.isFinite(+b.lon) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lon) <= 180){ next.lat = Math.round(+b.lat * 100) / 100; next.lon = Math.round(+b.lon * 100) / 100; if (typeof b.place === "string") next.place = b.place.slice(0, 60); }
     for (const k of ["n_morning", "n_run", "n_weekly", "n_bed", "n_stress", "n_evening", "n_recap"]) if (typeof b[k] === "boolean") next[k] = b[k];
     // Dec 11: the day a member tapped "Not now" on the app's notification question, so it isn't asked again too soon
+    // paywall redesign: whether the iPhone app set the 2-days-before-trial-ends reminder itself (see trialEndReminders)
+    if (typeof b.trial_local === "boolean") next.trial_local = b.trial_local;
     if (b.notif_ask === null) delete next.notif_ask; else if (/^\d{4}-\d{2}-\d{2}$/.test(b.notif_ask || "")) next.notif_ask = b.notif_ask;
     // heart rate zones: % of max HR or of lactate threshold HR
     if (b.hr_method === "max" || b.hr_method === "lthr") next.hr_method = b.hr_method;

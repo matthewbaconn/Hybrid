@@ -1189,6 +1189,14 @@ a.scard{text-decoration:none;color:var(--ink)}
 .seg.hauto{display:flex;width:100%;margin:10px 0 8px}.seg.hauto button{flex:1;padding:10px 6px;font-size:0.875rem}.hautot{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:0.9375rem;white-space:nowrap}.hautot input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}.htaps{margin:6px 0 12px;padding-left:22px;font-size:0.9375rem;line-height:1.7}.htaps li::marker{color:var(--muted)}
 .venue{margin:14px 0 4px}.venue .seg{display:flex;width:100%;border-radius:12px;padding:3px;background:var(--surface,transparent);gap:3px}.venue .seg button{flex:1;padding:10px 0;border-radius:9px;font-size:0.9375rem}.venue .vnote{margin:8px 2px 0;font-size:0.8125rem;color:var(--muted)}
 .rec{display:flex;gap:12px;align-items:flex-start;margin:14px 0 10px;padding:14px;border-radius:14px;background:var(--accent-soft,rgba(255,255,255,.05));border:1px solid var(--line)}.rec>svg{flex:none;width:22px;height:22px;margin-top:2px;color:var(--accent)}.rec b{display:block;font-size:1rem;margin-bottom:3px}.rec span{display:block;font-size:0.875rem;color:var(--muted);line-height:1.4}.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{padding:8px 14px;background:transparent;border:0;color:var(--muted);font:600 0.875rem/1 inherit}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+/* Pro lock card (Dec 14): the whole card is the button; a small lock, the name, what it does, a quiet Pro pill */
+.rec.pro-lock{width:100%;text-align:left;align-items:center;font:inherit;color:var(--ink);cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+.rec.pro-lock:active{transform:scale(.98)}
+.pro-lock .pl-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(190,56,62,.16);color:var(--d-tint,#E8545A)}
+.pro-lock .pl-ic svg{width:17px;height:17px}
+.pro-lock .pl-t{flex:1;min-width:0}.pro-lock .pl-t b{display:block;font-weight:600}.pro-lock .pl-t span{display:block;margin-top:2px;font-size:0.8125rem;line-height:1.125rem;color:var(--muted)}
+.pro-lock .pl-pro{flex:none;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font:700 0.75rem/1rem var(--f-body);letter-spacing:.3px;color:var(--ink)}
+.abtn.pro-btn{gap:6px}.abtn.pro-btn svg{width:14px;height:14px}
 .rpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
 .rpe button{min-height:38px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 0.875rem/1 inherit;font-variant-numeric:tabular-nums}
 .rpe button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -1253,20 +1261,18 @@ html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;bord
 .pw-hero h2{margin:0;font:700 1.875rem/2.25rem var(--pw-font,inherit);letter-spacing:-.5px;color:var(--ink)}
 .pw-hero p{margin:0;font:400 1rem/1.375rem var(--pw-font,inherit);color:var(--d-t2)}
 .pw-grab{justify-self:center;width:36px;height:5px;border-radius:3px;background:var(--d-t2);opacity:.35;margin:0 0 10px}
-.pw-vis{position:relative;overflow:hidden;border-radius:22px;padding:20px 18px 16px;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#E8545A 0%,rgba(232,84,90,0) 55%),linear-gradient(160deg,#C7363D 0%,#9E2329 52%,#5E1115 100%);isolation:isolate}
-.pw-vis::after{content:"";position:absolute;right:-46px;bottom:-60px;width:210px;height:210px;z-index:-1;opacity:.12;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M13 2 4 14h6l-1 8 9-12h-6z'/%3E%3C/svg%3E")}
+.pw-vis{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 20px;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#E8545A 0%,rgba(232,84,90,0) 55%),linear-gradient(160deg,#C7363D 0%,#9E2329 52%,#5E1115 100%);isolation:isolate}
+.pw-vis::after{content:"";position:absolute;right:-40px;bottom:-58px;width:170px;height:170px;z-index:-1;opacity:.12;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M13 2 4 14h6l-1 8 9-12h-6z'/%3E%3C/svg%3E")}
 .pw-vis .pw-brand{display:inline-flex;align-items:center;gap:7px;font:700 0.75rem/1rem var(--pw-font);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.82)}
 .pw-vis .pw-brand i{width:7px;height:7px;border-radius:50%;background:#fff}
-.pw-vis h2{margin:10px 0 0;font:800 1.875rem/2.0625rem var(--pw-font);letter-spacing:-.8px;color:#fff;max-width:15ch;text-wrap:balance}
-.pw-vis > p{margin:8px 0 0;font:500 0.9375rem/1.25rem var(--pw-font);color:rgba(255,255,255,.84);max-width:30ch}
-.pw-day{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
-.pw-day > div{min-width:0;padding:10px 10px 11px;border-radius:14px;background:rgba(20,4,6,.34);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}
-.pw-day svg{width:17px;height:17px;display:block;color:#fff;opacity:.9}
-.pw-day span{display:block;margin-top:8px;font:600 0.6875rem/0.875rem var(--pw-font);letter-spacing:.3px;text-transform:uppercase;color:rgba(255,255,255,.7)}
-.pw-day b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font:700 0.875rem/1.125rem var(--pw-font);color:#fff;overflow-wrap:anywhere}
-.pw-proof{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px 8px 0;font:500 0.8125rem/1.125rem var(--pw-font);color:var(--d-t2);text-align:center}
-.pw-proof svg{width:15px;height:15px;flex:none;color:var(--d-tint)}
-.pw-why{margin:6px 10px 0;font:400 0.875rem/1.1875rem var(--pw-font);color:var(--ink);text-align:center}
+.pw-vis h2{margin:8px 0 0;font:800 1.75rem/1.9375rem var(--pw-font);letter-spacing:-.7px;color:#fff;max-width:14ch;text-wrap:balance}
+.pw-vis > p{margin:8px 0 0;font:500 0.9375rem/1.25rem var(--pw-font);color:rgba(255,255,255,.88);max-width:30ch}
+/* what you get with Pro: four short lines, a small red icon each (Dec 14, Matthew: "somewhere on there that explains what you get with pro") */
+.pw-get{margin:18px 4px 0}
+.pw-get h3{margin:0 0 10px;font:600 0.8125rem/1.125rem var(--pw-font);letter-spacing:.4px;text-transform:uppercase;color:var(--d-t2)}
+.pw-get ul{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.pw-get li{display:flex;align-items:center;gap:12px;font:500 0.9375rem/1.25rem var(--pw-font);color:var(--ink)}
+.pw-get li svg{width:20px;height:20px;flex:none;color:var(--d-tint)}
 .pw-plans{display:grid;gap:10px;margin:24px 0 18px}
 .sheet.paywall .pw-plans{grid-template-columns:repeat(2,minmax(0,1fr));margin:22px 0 0}
 .pw-plan{position:relative;display:grid;align-content:start;gap:2px;min-width:0;min-height:128px;text-align:left;padding:18px 14px 14px;border-radius:18px;border:2px solid var(--d-sep);background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .2s ease,background-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
@@ -2517,7 +2523,7 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
 /* the paywall's red card (Dec 14): the same in Light as in Dark, white words on red (the generated pass would turn them dark) */
-html[data-theme="light"] .pw-vis .pw-brand,html[data-theme="light"] .pw-vis h2,html[data-theme="light"] .pw-day b{color:#fff}html[data-theme="light"] .pw-vis > p{color:rgba(255,255,255,.84)}html[data-theme="light"] .pw-vis .pw-brand{color:rgba(255,255,255,.82)}html[data-theme="light"] .pw-vis .pw-brand i{background:#fff}html[data-theme="light"] .pw-day span{color:rgba(255,255,255,.7)}html[data-theme="light"] .pw-day > div{background:rgba(20,4,6,.34);color:#fff;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}html[data-theme="light"] .pw-day svg{color:#fff}
+html[data-theme="light"] .pw-vis .pw-brand,html[data-theme="light"] .pw-vis h2{color:#fff}html[data-theme="light"] .pw-vis > p{color:rgba(255,255,255,.88)}html[data-theme="light"] .pw-vis .pw-brand{color:rgba(255,255,255,.82)}html[data-theme="light"] .pw-vis .pw-brand i{background:#fff}
 /* the Notifications sheet (Dec 11): white switch knobs and a light grey list, as on an iPhone (the generated pass would darken them) */
 html[data-theme="light"] .np-sw i::after{background:#fff}html[data-theme="light"] .np-sw i{background:#E5E5EA}html[data-theme="light"] .np-sw input:checked+i{background:var(--good)}html[data-theme="light"] .np-list{background:#F2F2F7}
 /* the glass bars in Light (Dec 8): white frosted glass, a solid red lens with white label */
@@ -3230,9 +3236,14 @@ addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && tok
 let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
 let photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false};
 let planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}};
+/* A Pro feature a free member can see but not use (Dec 14, Matthew: show Pro features with a lock, not hidden; "make sure this pops
+   up whenever somebody tries to use something that is pro"): a small lock, the feature's name and what it does, and the whole card
+   opens the paywall on the iPhone (the web upgrade sheet on the web). */
+const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function proAct(feature){ return (isNativeIOS ? 'openpaywall' : 'webupgrade') + '" data-f="' + esc(feature) + '"'; }
 function milesetLock(feature, title, desc){
-  const act = isNativeIOS ? 'openpaywall" data-f="' + esc(feature) + '"' : 'webupgrade" data-f="' + esc(feature) + '"';
-  return '<div class="rec" style="justify-content:space-between;gap:12px"><div><b>Mileset · ' + esc(title) + '</b><span>' + esc(desc) + '</span></div><button class="abtn" type="button" data-act="' + act + '>Upgrade</button></div>';
+  return '<button class="rec pro-lock" type="button" data-act="' + proAct(feature) + ' aria-label="' + esc(title) + ', Mileset Pro. Unlock">' +
+    '<span class="pl-ic">' + LOCK_SVG + '</span><span class="pl-t"><b>' + esc(title) + '</b><span>' + esc(desc) + '</span></span><span class="pl-pro">Pro</span></button>';
 }
 function upgradeFeature(feature){ if (isNativeIOS) openPaywall(feature); else openWebUpgrade(feature); }
 function openWebUpgrade(feature){
@@ -8304,15 +8315,22 @@ function renderPaywall(feature){
   const reason = feature === "food_photo" ? "You've used today's free meal photo. Pro reads up to 30 a day."
     : feature === "coach" ? "You've used this week's 3 free coach questions. Pro makes coaching unlimited."
     : feature === "devices" ? "Free includes 1 device. Pro syncs all your watches and apps."
-    : feature === "mealplan" ? "Weekly meal prep is part of Mileset Pro." : "";
+    : feature === "mealplan" ? "Weekly meal prep is part of Mileset Pro."
+    : feature === "fuel" ? "Food targets that change with your training are part of Mileset Pro."
+    : feature === "race_search" ? "Race search and taper are part of Mileset Pro."
+    : feature === "history" ? "Free shows your last 30 days. Pro keeps your full history."
+    : feature === "watch_workouts" ? "Sending workouts to your watch is part of Mileset Pro." : "";
   // Apple 3.1.2 (Dec 11): the trial shows only for a loaded plan whose free-trial offer this Apple ID is eligible for.
   const trialOf = skTrialDays, trial = trialOf(skSel);
   const tag = d => d + "-day free trial";
   const svg = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
-  // his own day on the visual: today's session, today's fuel target and this morning's readiness (plain words when there's no plan yet)
-  let td = null; try { td = typeof pwToday === "function" ? pwToday() : null; } catch(e){ td = null; }
-  td = td || {train: "Built for your race", fuel: "Daily targets", rec: "Sleep & HRV"};
+  // what you get with Pro, in four short lines (only what Pro really unlocks: see planLimits)
+  const gets = [
+    [svg('<path d="M4 19c4 0 4-6 8-6s4 6 8 6"/><circle cx="12" cy="6" r="2.5"/>'), "Paces that adjust to the runs you actually do"],
+    [svg('<path d="M12 3c3 4 6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 9 7 12 3z"/>'), "Daily fuel targets, meal prep and grocery lists"],
+    [svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'), "Unlimited AI coach and 30 food photos a day"],
+    [svg('<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>'), "Workouts sent to your Garmin, plus full history"]];
   const plan1 = (id, name, price, per, sub) => {
     const t = trialOf(id), on = skSel === id, p = skProd(id);
     return '<button class="pw-plan" type="button" role="radio" aria-checked="' + on + '" data-act="skpick" data-id="' + id + '">' +
@@ -8328,14 +8346,8 @@ function renderPaywall(feature){
     '<span class="pw-grab" aria-hidden="true"' + D() + '></span>' +
     '<div class="pw-vis"' + D() + '><span class="pw-brand"><i></i>Mileset Pro</span>' +
       '<h2 id="pw-h">Your training, fuel and recovery in one plan</h2>' +
-      '<p>It adapts every day to your race, your lifts and how you slept.</p>' +
-      '<div class="pw-day">' +
-        '<div>' + svg('<path d="M13 4a1.5 1.5 0 1 0 0-.01M10 21l2-6 3 3v3M7 12l3-3 4 1 3 3M9 9l-2 5"/>') + '<span>Today</span><b>' + esc(td.train) + '</b></div>' +
-        '<div>' + svg('<path d="M12 3c3 4 6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 9 7 12 3z"/>') + '<span>Fuel</span><b>' + esc(td.fuel) + '</b></div>' +
-        '<div>' + svg('<path d="M3 12h4l2-5 4 10 2-5h6"/>') + '<span>Recovery</span><b>' + esc(td.rec) + '</b></div>' +
-      '</div></div>' +
-    '<p class="pw-proof"' + D() + '>' + svg('<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>') + 'Works with Garmin, Strava, Oura, WHOOP &amp; Apple Health</p>' +
-    (reason ? '<p class="pw-why"' + D() + '>' + esc(reason) + '</p>' : '') +
+      (reason ? '<p>' + esc(reason) + '</p>' : '') + '</div>' +
+    '<div class="pw-get"' + D() + '><h3>What you get with Pro</h3><ul>' + gets.map(g => '<li>' + g[0] + '<span>' + g[1] + '</span></li>').join("") + '</ul></div>' +
     '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan"' + D() + '>' +
       plan1("mileset_yearly", "Yearly", yr, "/yr", yrEq ? esc(yrEq) + ', billed yearly' : 'Billed yearly') +
       plan1("mileset_monthly", "Monthly", mo, "/mo", 'Billed monthly') +
@@ -8352,30 +8364,22 @@ function renderPaywall(feature){
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
       '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>';
 }
-/* The paywall's visual shows the member's own day (Dec 14): today's session, today's fuel target and readiness, from the same
-   plan, fuel and readiness the Today screen uses. Anything missing falls back to plain words; nothing is made up. */
-function pwToday(){
-  if (!plan || (mode !== "account" && mode !== "sample")) return null;
-  const day = dayOf(TODAY); if (!day) return null;
-  const s = day.sessions && day.sessions.length && !day.paused ? day.sessions[0] : null;
-  const train = s ? String(s.title || "").split(" ·")[0] + (s.mi ? " · " + uD(s.mi) : "") : "Rest day";
-  let fuel = "Daily targets", rec = "Sleep & HRV";
-  try { const f = fuelFor(plan.profile, day, TODAY); if (f && f.cal > 0) fuel = comma(f.cal) + " cal"; } catch(e){}
-  try { const r = ringsData().r; if (r && r.score != null) rec = (RDY_SHORT[r.level] || "Ready") + " · " + r.score; } catch(e){}
-  return {train: train || "Today's session", fuel, rec};
-}
-/* Trial reminder (Dec 14): the paywall says "We'll remind you 2 days before your trial ends", so the app keeps that promise with a
-   local notification on this iPhone, set when the trial starts. If notifications are off, it says so instead of staying quiet. */
+/* Trial reminder (Dec 14): the paywall says "We'll remind you 2 days before your trial ends", so the app keeps that promise. Right
+   after the trial starts it asks for notifications (iOS asks only once) and sets a local notification on this iPhone. It tells the
+   server whether that worked (settings.trial_local), and when it didn't, the server emails the reminder instead (trialEndReminders). */
 async function pwTrialReminder(days, priceLine){
-  const LN = capPlugin("LocalNotifications"); if (!LN || !(days > 2)) return;
+  if (!(days > 2)) return;
+  const tell = on => api("PUT", "/api/settings", {trial_local: on}).catch(() => {});
+  const LN = capPlugin("LocalNotifications"); if (!LN){ tell(false); return; }
   try {
     let pm = await LN.checkPermissions();
     if (!pm || pm.display !== "granted") pm = await LN.requestPermissions();
-    if (!pm || pm.display !== "granted"){ toast("Turn on notifications for Mileset in iPhone Settings to get your trial reminder."); return; }
+    if (!pm || pm.display !== "granted"){ tell(false); toast("Notifications are off, so we'll email your trial reminder instead."); return; }
     const at = new Date(Date.now() + (days - 2) * 864e5);
     await LN.cancel({notifications: [{id: 103}]}).catch(() => {});
     await LN.schedule({notifications: [{id: 103, title: "Your free trial ends in 2 days", body: "Mileset Pro then renews at " + priceLine + ". To cancel, open iPhone Settings, tap your name, then Subscriptions.", schedule: {at, allowWhileIdle: true}}]});
-  } catch(e){}
+    tell(true);
+  } catch(e){ tell(false); }
 }
 async function buySubscription(){
   if (skBusy) return;
@@ -9624,7 +9628,7 @@ function healthHtml(){
   const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
   const linked = [], add = [];
   const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || strava.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
-  const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn" type="button" data-act="' + (isNativeIOS ? 'openpaywall" data-f="devices"' : 'webupgrade" data-f="devices"') + '>Mileset</button>' : fallbackBtn;
+  const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn pro-btn" type="button" data-act="' + proAct("devices") + ' aria-label="Connect ' + esc(lbl) + ', Mileset Pro">' + LOCK_SVG + 'Pro</button>' : fallbackBtn;
   // Connected items first (Linked), then Add: Garmin, Apple Health, Oura/WHOOP/Wahoo right away before Strava (limited spots)
   if (garmin.connected && garmin.paused)
     linked.push(row(A("garmin"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing without reconnecting.", stat("Paused", "soon")));
