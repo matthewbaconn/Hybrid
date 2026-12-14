@@ -30,7 +30,7 @@ const readBox = "d".repeat(64), cmdBox = "e".repeat(64), readFlood = "f".repeat(
 fill(readBox, 10, 400, "r");           // 400 reads in the last hour: commands still go in
 fill(cmdBox, 10, 200);                 // 200 commands in the last hour: reads still go in
 fill(readFlood, 10, 600, "r");         // 600 reads in the last hour: the read allowance is full
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
 const post = async (box, n, kind) => { for (let i = 0; ; i++){ try { const r = await fetch(API + "/api/hq/box/" + box, {method: "POST", headers: {"Content-Type": "application/json", "CF-Connecting-IP": "10.0.0." + n},

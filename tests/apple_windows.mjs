@@ -16,7 +16,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), sha = s => createHash("
 const dir = mkdtempSync(join(tmpdir(), "ahw-"));
 const sql = q => d1exec(dir, q);
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
 const call = (path, o = {}) => fetch(API + path, {method: o.method || "POST", headers: {"Content-Type": "application/json", ...(o.token ? {Authorization: "Bearer " + o.token} : {})}, ...(o.body ? {body: JSON.stringify(o.body)} : {})})
   .then(async r => ({status: r.status, j: await r.json().catch(() => ({}))}));
