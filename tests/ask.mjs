@@ -85,6 +85,14 @@ try {
   const jS = await (await call(owner, "POST", "/api/ask", {q: "Where do my paces come from?"})).json();
   ok(jS.answer === "See them on the Training paces screen, or change your race in Coaching and training. Your set-up is fine.", "screen ids in the answer become the names members see: " + jS.answer);
 
+  // 2b. week changes (Dec 14, 2026): the coach may offer a "plan" change; days come back as 0-6, junk is dropped
+  reply = {answer: "Lift Monday, Wednesday and Friday.", actions: [{type: "plan", lift_days: ["Mon", "Wednesday", "fri"], long_day: "Sun"}, {type: "plan", days: ["Mon"]}]};
+  let jW = await (await call(owner, "POST", "/api/ask", {q: "Can I lift Mon, Wed and Fri?"})).json();
+  ok(JSON.stringify(jW.actions) === JSON.stringify([{type: "plan", lift_days: [0, 2, 4], long_day: 6}]), "week change: a sane plan change is kept, a 1-day week is dropped: " + JSON.stringify(jW.actions));
+  ok(/your_week/.test(JSON.stringify(seen[seen.length - 1])) && /lifting_days/.test(JSON.stringify(seen[seen.length - 1])), "week change: the coach is told the member's current week");
+  reply = {answer: "Done.", actions: [{type: "plan", lifts: 9}, {type: "plan", race_date: "2001-01-01"}, {type: "plan"}]};
+  jW = await (await call(owner, "POST", "/api/ask", {q: "Lift 9 days"})).json();
+  ok(Array.isArray(jW.actions) && jW.actions.length === 0, "week change: impossible counts, past race dates and empty changes are dropped: " + JSON.stringify(jW.actions));
   // 3. a reply that isn't JSON still comes back as plain text with no actions; an empty question is refused
   reply = "Just rest today.";
   const jP = await (await call(owner, "POST", "/api/ask", {q: "Should I rest?"})).json();

@@ -601,6 +601,11 @@ body.has-ask .wrap{padding-bottom:calc(max(176px,11rem) + env(safe-area-inset-bo
 .ask-m.a{justify-self:start;max-width:100%;color:#E4E7EE;padding-left:12px;border-left:2px solid #BE383E}
 .ask-m.busy{display:inline-flex;gap:5px;align-items:center;height:22px;border-left-color:#3A3F4D} .ask-m.busy i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:ask-dot 1.1s infinite ease-in-out} .ask-m.busy i:nth-child(2){animation-delay:.15s} .ask-m.busy i:nth-child(3){animation-delay:.3s}
 .ask-acts{display:grid;gap:8px;justify-self:stretch;max-width:100%;padding-left:14px} .ask-acts .btn{justify-content:space-between;text-align:left;min-height:46px;white-space:normal;height:auto;padding:11px 14px;border-radius:12px;background:#1B1E26;border:1px solid #2E3340;color:var(--ink);font-weight:600}
+.ask-wk{display:grid;gap:10px;padding:14px;border-radius:14px;background:#1B1E26;border:1px solid #2E3340;animation:ask-wk-in .22s ease-out} .ask-wk b{font-size:0.9375rem}
+.ask-wk ul{list-style:none;margin:0;padding:0;display:grid;gap:6px} .ask-wk li{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:0.875rem;color:#E4E7EE} .ask-wk li span{color:var(--muted);font-weight:600}
+.ask-wk p{margin:0;font-size:0.8125rem;color:var(--muted)} .ask-wk-b{display:grid;grid-template-columns:1fr 1fr;gap:8px} .ask-acts .ask-wk .btn{justify-content:center;text-align:center;min-height:44px} .ask-acts .ask-wk .btn:after{content:none}
+.ask-acts .ask-wk .btn.primary{background:var(--accent,#BE383E);border-color:transparent;color:#fff}
+@keyframes ask-wk-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} @media (prefers-reduced-motion:reduce){.ask-wk{animation:none}}
 .ask-acts .btn:after{content:"";flex:none;width:7px;height:7px;margin-left:12px;border-top:2px solid #BE383E;border-right:2px solid #BE383E;transform:rotate(45deg)} .ask-acts small{color:var(--muted);font-size:0.8125rem}
 .ask-about{font-size:0.84375rem;line-height:1.4;color:var(--muted);border-left:3px solid var(--accent-2);padding:2px 0 2px 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden} .coach .askab{margin-top:8px}
 .ask-chips{display:grid;gap:0;border:1px solid #262A35;border-radius:14px;overflow:hidden;background:#171A21} .ask-chips button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 14px;border:0;border-top:1px solid #23262F;background:none;color:var(--ink);font:500 0.9375rem var(--f-body);text-align:left;cursor:pointer}
@@ -6789,12 +6794,116 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
     return 'Pick a different workout for ' + lc1(dayName(a.date)) + ' (' + uX(x.title) + ')';
   }
   if (a.type === "open") return typeof a.screen === "string" && ASK_SCREENS.includes(a.screen) && SCR_T[a.screen] ? 'Open ' + SCR_T[a.screen] : null;
+  if (a.type === "plan"){ const w = askWeekMemo(a); return w.err ? null : 'Change my week: ' + w.say.join(' · '); }
   return null;
+}
+/* Coach week changes (Dec 14, 2026; Matthew: members should change their days just by asking the coach). The coach offers
+   {type:"plan"} (run/cardio/training days, lifting days or a lifting count, long day, race date); askWeekOf turns it into the
+   new profile with the same rules the setup screens use, the member sees the new week, and Confirm rebuilds the plan from today
+   exactly like Settings > Race, training days and lifting does. Logs stay. */
+const askFam = p => HP.isRun3(p) ? "run" : p.goal === "everyday" ? "fit" : "multi";
+const askDl = a => a.map(d => DAYS[d]).join(", ");
+function askLiftNow(p){   // the lifting days the plan has now: the saved picks, else the next two weeks as built
+  if (Array.isArray(p.liftDays) && p.liftDays.length) return p.liftDays.slice().sort((a, b) => a - b);
+  const s = new Set(); for (let k = 0; k < 14; k++){ const d = dayOf(addDays(TODAY, k)); if (d && d.sessions.some(x => x.type === "lift")) s.add(HP.dow(addDays(TODAY, k))); }
+  return [...s].sort((a, b) => a - b);
+}
+function askLiftWeek(pl){   // lifting days in the first full week after this one, as that plan builds it
+  const mon = addDays(mondayOf(TODAY), 7), out = [];
+  for (let i = 0; i < 7; i++){ const d = HP.dayOf(pl, addDays(mon, i)); if (d && d.sessions.some(x => x.type === "lift")) out.push(i); }
+  return out;
+}
+const askWeekMemo = a => { if (a._wp !== plan){ a._w = askWeekOf(a); a._wp = plan; } return a._w; };   // built once per plan, not on every render
+function askSpread(keep, n, from, avoid){   // n days: keep what they lift on now, add days furthest from the others, steer clear of avoid
+  const out = keep.filter(d => from.includes(d)).slice(0, n), gap = d => out.length ? Math.min(...out.map(x => Math.min(Math.abs(x - d), 7 - Math.abs(x - d)))) : 7;
+  while (out.length < n){
+    const c = from.filter(d => !out.includes(d)); if (!c.length) break;
+    c.sort((a, b) => (avoid.includes(a) - avoid.includes(b)) || (gap(b) - gap(a)) || a - b); out.push(c[0]);
+  }
+  return out.sort((a, b) => a - b);
+}
+function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches the plan
+  if (!plan || plan.profile.sample) return {err: "Build your plan first."};
+  const o = plan.profile, p = JSON.parse(JSON.stringify(o)), fam = askFam(p), say = [];
+  const bad = m => ({err: m}), all = [0, 1, 2, 3, 4, 5, 6];
+  const runsOf = q => fam === "fit" ? (Array.isArray(q.cardioDays) && q.cardioDays.length ? q.cardioDays : (q.days || []).filter(d => !askLiftNow(o).includes(d))) : (q.days || []);
+  const runs0 = runsOf(o).slice().sort((x, y) => x - y), lifts0 = askLiftNow(o);
+  let runs = a.days ? a.days.slice() : runs0.slice(), lifts = a.lift_days ? a.lift_days.slice() : lifts0.slice();
+  if (a.days){
+    if (fam === "run" && (runs.length < 3)) return bad("Running plans need at least 3 run days.");
+    if (fam === "multi" && (runs.length < 3 || runs.length > 6)) return bad("Pick between 3 and 6 training days.");
+  }
+  if (!a.lift_days && a.lifts != null){
+    const max = fam === "multi" ? 4 : 5; if (a.lifts > max) return bad("Pick up to " + max + " lifting days.");
+    const long = Number.isInteger(a.long_day) ? a.long_day : p.longDay, avoid = Number.isInteger(long) ? [long, (long + 6) % 7] : [];
+    const from = fam === "multi" ? runs : fam === "fit" ? all.filter(d => !runs.includes(d)).concat(runs) : all;
+    lifts = askSpread(lifts0, a.lifts, from, fam === "fit" ? avoid.concat(runs) : avoid);
+    if (lifts.length < a.lifts) return bad("There aren't enough days for " + a.lifts + " lifting days.");
+  } else if (a.days && fam === "multi"){ const long = Number.isInteger(a.long_day) ? a.long_day : p.longDay;   // lifts on a dropped day move to a training day that's left
+    lifts = askSpread(lifts.filter(d => runs.includes(d)), Math.min(lifts0.length, runs.length, 4), runs, Number.isInteger(long) ? [long] : []); }
+  if (fam === "run" && lifts.length > 5) return bad("Pick up to 5 lifting days.");
+  if (fam === "multi"){ if (lifts.length > 4) return bad("Pick up to 4 lifting days."); if (lifts.some(d => !runs.includes(d))) return bad("Lifting days have to be on your training days."); }
+  // write it the way the setup screens do
+  if (fam === "run"){
+    p.days = runs; if (p.shortDays){ p.shortDays = p.shortDays.filter(x => runs.includes(+x.d)); if (!p.shortDays.length) delete p.shortDays; }
+    if (lifts.length){ p.liftDays = lifts; p.lifts = lifts.length; p.ownWeek = 1; delete p.noLift; } else { delete p.liftDays; delete p.ownWeek; p.lifts = 0; p.noLift = true; }
+    delete p.cardioDays;
+  } else if (fam === "fit"){
+    p.ownWeek = 1; p.lifts = lifts.length; if (lifts.length) p.liftDays = lifts; else delete p.liftDays;
+    if (runs.length) p.cardioDays = runs; else delete p.cardioDays;
+    p.days = [...new Set(runs.concat(lifts))].sort((x, y) => x - y);
+    if (p.days.length < 2) return bad("Strength plans need at least 2 training days.");
+    if (HP.keepMiOf(p) && !runs.length) return bad("Keeping your running miles needs at least one run day.");
+  } else {
+    p.days = runs; p.lifts = lifts.length; if (lifts.length) p.liftDays = lifts; else delete p.liftDays;
+  }
+  const longFrom = fam === "run" ? (p.days || []).filter(d => !(p.shortDays || []).some(x => +x.d === d)) : fam === "fit" && p.cardioDays ? p.cardioDays : p.days;
+  if (Number.isInteger(a.long_day)){
+    if (!longFrom.includes(a.long_day)) return bad("Your " + (fam === "run" ? "long run" : "longer session") + " has to be on one of your " + (fam === "run" ? "run" : fam === "fit" && p.cardioDays ? "cardio" : "training") + " days.");
+    p.longDay = a.long_day;
+  } else if (longFrom.length && !longFrom.includes(p.longDay)) p.longDay = longFrom.includes(6) ? 6 : longFrom.includes(5) ? 5 : longFrom[longFrom.length - 1];
+  if (a.race_date){
+    if (!o.raceDate || p.goal === "fitness" || p.goal === "everyday") return bad("Your plan doesn't have a race date.");
+    p.raceDate = a.race_date;
+  }
+  const rl = fam === "run" ? "Run days" : fam === "fit" ? "Cardio days" : "Training days", same = (x, y) => x.join() === y.join();
+  let np; try { np = buildPlan(askWeekProf(p)); } catch(e){ return bad("That week doesn't work with your plan."); }
+  const nr = runsOf(p).slice().sort((x, y) => x - y), nl = askLiftWeek(np), ol = askLiftWeek(plan);
+  if (fam === "multi" && a.lift_days && lifts.some(d => !nl.includes(d))) return bad(askDl(lifts.filter(d => !nl.includes(d))) + " already " + (lifts.filter(d => !nl.includes(d)).length > 1 ? "have" : "has") + " two sessions, so lifting doesn't fit there. Try other training days.");
+  if (!same(nr, runs0)) say.push(rl + ": " + (nr.length ? askDl(nr) : "none"));
+  if (!same(nl, ol)) say.push("Lifting: " + (nl.length ? askDl(nl) : "no lifting"));
+  if (Number.isInteger(p.longDay) && p.longDay !== o.longDay) say.push((fam === "run" ? "Long run" : "Longer session") + ": " + DAYF[p.longDay]);
+  if (p.raceDate !== o.raceDate) say.push("Race day: " + fmtD(p.raceDate) + " " + p.raceDate.slice(0, 4));
+  if (!say.length) return bad("Your week already looks like that.");
+  return {p, say, np};
+}
+function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
+  const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V};
+  delete prof.startOn; if (so) prof.startOn = so; delete prof.swaps; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
+  return prof;
+}
+function askWeekRows(pl){   // the new week, Monday to Sunday, from the first full week the change applies to
+  const mon = addDays(mondayOf(TODAY), 7), rows = [];
+  for (let i = 0; i < 7; i++){ const d = addDays(mon, i), dy = HP.dayOf(pl, d); rows.push([DAYS[i], dy ? sessShort(dy.sessions) : "Rest"]); }
+  return rows;
+}
+async function askWeekSave(mi, i){
+  const m = ask.msgs[mi], a = m && m.actions && m.actions[i]; if (!a || !a.prev || a.saving) return;
+  const prof = askWeekProf(a.prev.p), prev = plan; a.saving = true; askRender();
+  if (mode === "account"){ try { await api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}); } catch(e){ a.saving = false; askRender(); toast(e.message); return; }
+    Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; }); }
+  a.done = "Your week is updated"; delete a.prev; a.saving = false;
+  plan = buildPlan(prof); fbCache = null; save(); closeMenu(); render();
+  toast("Your week is updated. Your plan rebuilt from today." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Your week is back the way it was."));
 }
 function askMsgHtml(m, mi){
   if (m.role === "user") return '<p class="ask-m u">' + esc(m.text) + '</p>';
   let h = '<p class="ask-m a">' + esc(m.text) + '</p>' + gAttr(m.garmin);
-  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<small>✓ ' + esc(a.done) + '</small>'; const l = askLabel(a);
+  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<small>✓ ' + esc(a.done) + '</small>';
+    if (a.type === "plan" && a.prev) return '<div class="ask-wk"><b>Your new week</b>' + (a.prev.rows ? '<ul>' + a.prev.rows.map(r => '<li><span>' + r[0] + '</span>' + esc(r[1]) + '</li>').join("") + '</ul>' : '') +
+      '<p>Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
+    if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
+    const l = askLabel(a);
     return l ? '<button class="btn" type="button" data-act="askdo" data-m="' + mi + '" data-i="' + i + '">' + esc(l) + '</button>' : '<small>That change isn\'t possible on your plan right now.</small>'; }).join("") + '</div>';
   h += '<div class="ask-meta"><span>Informational only · not medical advice</span>' +
     '<button type="button" class="ask-rep" data-act="askrep" data-m="' + mi + '"' + (m.reported ? ' disabled' : '') + '>' + (m.reported ? 'Reported' : 'Report answer') + '</button></div>';
@@ -6908,7 +7017,8 @@ function askDo(mi, i){
   const label = askLabel(a); if (!label){ askRender(); return; }
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
-  if (a.type === "open"){ closeMenu(); go(a.screen); }
+  if (a.type === "open"){ closeMenu(); go(a.screen); return; }
+  if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np)}; askRender(); }
 }
 /* trade two days (the Move sheet's confirm button, and the coach's "move" button) */
 function doMove(A, B, msg){
@@ -9439,7 +9549,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "266";
+const APP_VERSION = "267";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9843,8 +9953,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-11.2";
+const NEW_ID = "2026-12-14";
 const NEWS = [
+  ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-14"],
   ["check", "Check off a workout in one tap", "Tap the big Done on Today. On a lift day, Did it as planned saves the suggested weights and reps, and Change lets you fix any. Workouts from your watch check off on their own; for a lift, Today asks once so the weights get saved too. Want a nudge? Turn on reminders: at most 2 a day, never overnight.", null, null, "2026-12-11.2"],
   ["watch", "Send your plan to your watch", "On Plan, tap Send to watch under the week's totals. Garmin gets your next 7 days with warm-up, reps and pace targets. Apple Watch is coming soon.", "plan", null, "2026-12-11"],
   ["cal", "Your plan as a month calendar", "On Plan, tap the calendar button next to the week arrows. Each day shows its workouts, like Easy 3 or Lift. Swipe between months, tap the month name to jump to any month, and tap a day to open its workouts.", "cal", null, "2026-12-11"],
@@ -11708,6 +11819,8 @@ document.addEventListener("click", ev => {
   if (act === "askclose"){ closeMenu(); return; }
   if (act === "askchip"){ if (a.textContent === ROUGH_Q) ask.kind = "rough"; askSend(a.textContent); return; }
   if (act === "askdo"){ askDo(+a.dataset.m, +a.dataset.i); return; }
+  if (act === "askwk"){ askWeekSave(+a.dataset.m, +a.dataset.i); return; }
+  if (act === "askwkno"){ const x = ask.msgs[+a.dataset.m], y = x && x.actions && x.actions[+a.dataset.i]; if (y) delete y.prev; askRender(); return; }
   if (act === "askrep"){ const m = ask.msgs[+a.dataset.m]; if (!m || m.reported) return; m.reported = true; askRender(); if (mode === "account") api("POST", "/api/report", {text: "[AI Coach Flag] " + String(m.text || "").slice(0, 400), info: {kind: "ai_coach"}}).catch(() => {}); toast("Reported for review. Thanks for letting us know."); return; }
   if (act === "edit"){ closeMenu(); scr = null; const p = plan.profile.sample ? blankProfile() : {...plan.profile}; delete p.sample; delete p.start; setup = {step: 0, p}; render(); window.scrollTo(0, 0); return; }
   if (act === "reset"){ closeMenu(); scr = null; plan = null; for (const k in done) delete done[k]; for (const k in food) delete food[k]; store.set(null); setup = {step: -1, p: blankProfile()}; render(); window.scrollTo(0, 0); return; }
