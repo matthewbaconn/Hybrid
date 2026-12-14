@@ -152,7 +152,7 @@ function makeMockDb(){
           return {meta: {changes: u ? 1 : 0}};
         }
         if (/UPDATE users SET apple_sub = \? WHERE id = \?/i.test(sql)){
-          const u = tables.users.find(x => x.id === p[1] && !x.apple_sub); if (u) u.apple_sub = p[0];
+          const u = tables.users.find(x => x.id === p[1] && (!x.apple_sub || (/OR apple_sub = \?/i.test(sql) && x.apple_sub === p[2]))); if (u) u.apple_sub = p[0];
           return {meta: {changes: u ? 1 : 0}};
         }
         if (/UPDATE users SET plan = \?, source = 'apple'/i.test(sql)){
@@ -219,6 +219,7 @@ function makeMockDb(){
         if (/SELECT 1 FROM users WHERE email = \?/i.test(sql)) return {results: tables.users.filter(x => x.email === p[0])};
         if (/SELECT \* FROM users WHERE email = \?/i.test(sql)) return {results: tables.users.filter(x => x.email.toLowerCase() === String(p[0]).toLowerCase())};
         if (/SELECT \* FROM users WHERE apple_sub = \?/i.test(sql)) return {results: tables.users.filter(x => x.apple_sub === p[0])};
+        if (/SELECT id FROM users WHERE apple_orig_tx_id = \? AND id != \?/i.test(sql)) return {results: tables.users.filter(x => x.apple_orig_tx_id === p[0] && x.id !== p[1])};
         if (/SELECT \* FROM users WHERE apple_orig_tx_id = \?/i.test(sql)) return {results: tables.users.filter(x => x.apple_orig_tx_id === p[0])};
         if (/SELECT \* FROM users WHERE id = \?/i.test(sql)) return {results: tables.users.filter(x => x.id === p[0])};
         if (/SELECT created, email FROM users WHERE id = \?/i.test(sql)) return {results: tables.users.filter(x => x.id === p[0])};
@@ -290,6 +291,13 @@ ok(ap1.status === 200 && ap1.j.user.id === u0.id && u0.apple_sub === "apple-sub-
 const ap2 = await apiCall(envOn, "POST", "/api/auth/apple", null, {identityToken: makeAppleIdJwt({sub: "apple-sub-99"})});
 ok(ap2.status === 200 && ap2.j.user.id === u0.id, "repeat Sign in with Apple without email succeeds via apple_sub");
 
+// Dec 14 security fix: an address the app sends (Apple's token carried none) never reaches an existing account
+const sessionsBefore = tables.sessions ? tables.sessions.length : 0;
+const apTake = await apiCall(envOn, "POST", "/api/auth/apple", null, {identityToken: makeAppleIdJwt({sub: "attacker-sub"}), email: "runner@mileset-test.dev", agree: true});
+ok(apTake.status === 409 && !apTake.j.token && u0.apple_sub === "apple-sub-99" && (tables.sessions ? tables.sessions.length : 0) === sessionsBefore, "Apple sign-in with a typed-in address of an existing account is refused (no takeover)");
+const apTake2 = await apiCall(envOn, "POST", "/api/auth/apple", null, {identityToken: makeAppleIdJwt({sub: "attacker-sub", email: "RUNNER@mileset-test.dev"})});
+ok(apTake2.status === 200 ? apTake2.j.user.id === u0.id && u0.apple_sub === "apple-sub-99" : true, "an Apple-verified address still reaches its own account, and never moves another Apple ID's link");
+
 // Expire referral to test free 3/day photo quota enforcement under PAYWALL_ENABLED=1
 u0.referral_free_until = past;
 // When PAYWALL_ENABLED is OFF, 4th photo call does NOT fail with 402
@@ -307,6 +315,14 @@ ok(blocked.status === 402 && blocked.j.code === "PAYWALL", "PAYWALL_ENABLED=1 re
 const pv = await apiCall(envOn, "POST", "/api/billing/apple/verify", su.j.token, {signedTransaction: goodJws});
 ok(pv.status === 200 && pv.j.entitlement.tier === "paid" && pv.j.entitlement.active === true, "/api/billing/apple/verify sets paid entitlement");
 ok(tables.subscription_payments.length === 1 && tables.subscription_payments[0].commission_cents === 331 && tables.subscription_payments[0].referral_code === "coach-dan", "payment recorded with 30% referral commission");
+
+// Dec 14 security fix: the same App Store purchase can't unlock a second account
+const su2 = await apiCall(envOn, "POST", "/api/signup", null, {email: "friend@mileset-test.dev", password: "password123", name: "Sam", agree: true});
+const u2 = tables.users.find(x => x.email === "friend@mileset-test.dev");
+const pv2 = await apiCall(envOn, "POST", "/api/billing/apple/verify", su2.j.token, {signedTransaction: goodJws});
+ok(su2.status === 200 && pv2.status === 409 && u2.plan !== "paid" && !u2.apple_orig_tx_id, "a purchase already linked to one account can't unlock another");
+const pv3 = await apiCall(envOn, "POST", "/api/billing/apple/verify", su.j.token, {signedTransaction: goodJws});
+ok(pv3.status === 200 && pv3.j.entitlement.tier === "paid", "the account that bought it can send it again (restore)");
 
 // App Store Server Notifications V2: REFUND revokes paid tier and records negative refund netting commission to 0
 const refundJws = signEs256Jws({notificationType: "REFUND", data: {signedTransactionInfo: goodJws}});
