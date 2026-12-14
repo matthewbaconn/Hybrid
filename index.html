@@ -3292,10 +3292,10 @@ const AI_WAIT = {"/api/ask": 75000, "/api/races/search": 135000, "/api/mealplan"
    Now coming back to the app reads the account again (syncFromAccount). wrote: when this phone last changed its plan or a
    check-off, and how many of those saves are still on their way, so a read that started before a change never undoes it. */
 const wrote = {plan: 0, done: 0, planOut: 0, doneOut: 0};
-let lastMeAt = 0;
+let lastMeAt = 0, acctProf = "";   // acctProf: the account's plan settings as last read or saved here, so an unchanged week is never rebuilt
 async function api(method, path, data){
   const wk = method === "PUT" && path === "/api/profile" ? "plan" : method === "PUT" && path === "/api/done" ? "done" : null;
-  if (wk){ wrote[wk] = Date.now(); wrote[wk + "Out"]++; try { return await apiCall(method, path, data); } finally { wrote[wk + "Out"]--; wrote[wk] = Date.now(); } }
+  if (wk){ wrote[wk] = Date.now(); wrote[wk + "Out"]++; try { const j = await apiCall(method, path, data); if (wk === "plan" && j && !j.queued && data && data.profile) acctProf = JSON.stringify(data.profile); return j; } finally { wrote[wk + "Out"]--; wrote[wk] = Date.now(); } }
   return apiCall(method, path, data);
 }
 async function apiCall(method, path, data){
@@ -3331,7 +3331,7 @@ function loadAccount(j){
   if (hkState.connected && !hkBgOn && hkPlug && typeof hkPlug.enableBackgroundDelivery === "function"){ hkBgOn = true; hkPlug.enableBackgroundDelivery().catch(() => { hkBgOn = false; }); }
   if (hkPlug && hkPlug.isAvailable) hkPlug.isAvailable().then(r => { hkState.available = !!(r && r.available); }).catch(() => {});
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
-  plan = j.profile ? buildPlan(j.profile) : null;
+  plan = j.profile ? buildPlan(j.profile) : null; acctProf = j.profile ? JSON.stringify(j.profile) : "";
   { const L = obGet(), mine = L.filter(x => !x.u || x.u === me.id); if (mine.length !== L.length) obSet(mine); if (mine.length){ obApply(); obPill(mine.length); setTimeout(obFlush, 0); } }
   const dr = plan ? null : setupDraft.get(me.id);
   if (plan) setupDraft.clear();
@@ -4358,8 +4358,9 @@ function syncFromAccount(j, t0){
   if (mode !== "account" || !j || obMine().length) return false;
   let changed = false;
   const busy = mv || chg || setup || onb || PL || GT;
-  if (!busy && !wrote.planOut && wrote.plan < t0 && j.profile && typeof j.profile === "object" && (!plan || JSON.stringify(j.profile) !== JSON.stringify(plan.profile))){
-    try { plan = buildPlan(j.profile); fbCache = null; changed = true; } catch(e){}
+  const pj = j.profile && typeof j.profile === "object" ? JSON.stringify(j.profile) : "";
+  if (!busy && !wrote.planOut && wrote.plan < t0 && pj && pj !== acctProf){
+    try { plan = buildPlan(j.profile); acctProf = pj; fbCache = null; changed = true; } catch(e){}
   }
   if (!wrote.doneOut && wrote.done < t0 && Array.isArray(j.done)){
     const next = {}; j.done.forEach(k => next[k] = 1);
