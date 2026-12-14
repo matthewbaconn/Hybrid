@@ -31,7 +31,7 @@ const dir = mkdtempSync(join(tmpdir(), "askreal-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 // ASK_REAL_URL=http://127.0.0.1:port/v1/messages points it at a stand-in instead (to try the script itself for free)
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OWNER_EMAIL:" + OWNER,
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OWNER_EMAIL:" + OWNER,
   ...(process.env.ASK_REAL_URL ? ["--var", "ANTHROPIC_URL:" + process.env.ASK_REAL_URL] : [])], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
 const results = []; let crashed = null;

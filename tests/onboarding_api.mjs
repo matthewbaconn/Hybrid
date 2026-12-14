@@ -17,7 +17,7 @@ const PORT = 8825, API = "http://127.0.0.1:" + PORT, dir = mkdtempSync(join(tmpd
 const wr = a => execFileSync("npx", ["wrangler", "d1", ...a], {cwd: APIDIR, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env: {...process.env, CI: "1"}});
 const sql = q => JSON.parse(wr(["execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q]))[0].results;
 wr(["migrations", "apply", "hybrid", "--local", "--persist-to", dir]);
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {cwd: APIDIR, stdio: "ignore", detached: true});
 const H = token => ({"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})});
 const signup = async email => (await (await fetch(API + "/api/signup", {method: "POST", headers: H(), body: JSON.stringify({email, password: "onboarding-test-123", name: "Onb Test", agree: true})})).json()).token;
 const step = (token, data) => fetch(API + "/api/onboarding", {method: "POST", headers: H(token), body: JSON.stringify(data)});

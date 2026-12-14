@@ -129,7 +129,7 @@ const hm0 = localHm();
 const dir = mkdtempSync(join(tmpdir(), "wa-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
   "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "APNS_KEY:" + der, "--var", "APNS_KEY_ID:TESTKEY123", "--var", "APNS_HOST:http://127.0.0.1:" + MOCK,
   "--var", "EVENING_AT:" + hm0], {stdio: process.env.WA_DEBUG ? "inherit" : "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };

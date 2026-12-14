@@ -22,7 +22,7 @@ const fake = http.createServer((q, s) => { let b = ""; q.on("data", d => b += d)
 const dir = mkdtempSync(join(tmpdir(), "aw-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
   "--var", "VESPER_ADMIN_PUB:" + pub, "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + MAILP + "/emails"], {stdio: process.env.AW_DEBUG ? "inherit" : "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} fake.close(); rmSync(dir, {recursive: true, force: true}); };
 const H = {"Content-Type": "application/json", Origin: "http://localhost:8000"};

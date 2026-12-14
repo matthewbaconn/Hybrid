@@ -133,11 +133,6 @@ if (SMOKE) await check("Smoke: AI coach off for the test account (no AI cost)", 
     await page.evaluate(() => { const m = document.documentElement.innerHTML.match(/const API = "([^"]+)"/); return m ? m[1] : ""; }));
   if (r !== 200) throw new Error("settings answered " + r); return "coach off";
 });
-if (!SMOKE) await check("AI coach: this account says yes (the server asks everyone first since Dec 14)", async () => {
-  const r = await page.evaluate(async api => { const t = localStorage.getItem("hp-token"); const x = await fetch(api + "/api/settings", {method: "PUT", headers: {"Content-Type": "application/json", Authorization: "Bearer " + t}, body: JSON.stringify({ai: true})}); return x.status; },
-    await page.evaluate(() => { const m = document.documentElement.innerHTML.match(/const API = "([^"]+)"/); return m ? m[1] : ""; }));
-  if (r !== 200) throw new Error("settings answered " + r); return "coach on";
-});
 await check("Build a plan (4 steps)", async () => {
   await page.click('label.opt:has(input[value="half"])');
   const race = new Date(Date.now() + 84 * 864e5).toISOString().slice(0, 10);

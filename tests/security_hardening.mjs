@@ -28,7 +28,7 @@ const sha = s => createHash("sha256").update(s).digest("hex");
 const dir = mkdtempSync(join(tmpdir(), "sec-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 freshDb(dir);
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_VERIFY:verify-token-for-tests"], {stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--var", "STRAVA_VERIFY:verify-token-for-tests"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} rmSync(dir, {recursive: true, force: true}); };
 
 // pure checks first (no server needed)

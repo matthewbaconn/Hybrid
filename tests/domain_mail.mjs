@@ -25,7 +25,7 @@ async function withApi({port, mailPort, live, verified}, fn){
     s.writeHead(200, {"Content-Type": "application/json"}); s.end('{"id":"x"}'); }); }).listen(mailPort);
   const dir = mkdtempSync(join(tmpdir(), "dm-"));
   freshDb(dir);
-  const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
+  const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir, "--var", "OUTBOX_URL:http://127.0.0.1:1/none",
     "--var", "MILESET_DOMAIN:" + (live ? "on" : "off"), "--var", "APP_URL:https://app." + (live ? "milesetapp" : "hybrdrunning") + ".com/", "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:" + mailPort + "/emails"],
     {stdio: process.env.DM_DEBUG ? "inherit" : "ignore", detached: true});
   const API = "http://127.0.0.1:" + port;

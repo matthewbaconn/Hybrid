@@ -28,7 +28,7 @@ if (useApi){
   sql = q => { const o = d1exec(dir, q);
     return JSON.parse(o.slice(o.indexOf("[")))[0].results; };   // skip any banner line wrangler prints before the JSON
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-  dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
+  dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
     "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {stdio: process.env.SP_DEBUG ? "inherit" : "ignore", detached: true});
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
 }

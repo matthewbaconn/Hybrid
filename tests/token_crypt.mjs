@@ -50,7 +50,7 @@ const vars = {TOKEN_KEY: randomBytes(36).toString("base64url"),   // a long rand
   STRAVA_BASE: M + "/strava", STRAVA_CLIENT_ID: "st-id", STRAVA_CLIENT_SECRET: "st-secret",
   GARMIN_TOKEN_URL: M + "/garmin/token", GARMIN_API: M + "/garmin", GARMIN_CLIENT_ID: "g-id", GARMIN_CLIENT_SECRET: "g-secret",
   OURA_CLIENT_ID: "oura-id", OURA_CLIENT_SECRET: "oura-secret", OURA_BASE: M + "/oura"};
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 const H = token => ({"Content-Type": "application/json", Origin: "http://localhost:8000", Authorization: "Bearer " + token});
 const enc = v => typeof v === "string" && /^enc1:[A-Za-z0-9+/=]{20,}$/.test(v);

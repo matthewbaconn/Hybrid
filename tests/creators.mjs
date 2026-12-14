@@ -31,11 +31,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const dir = mkdtempSync(join(tmpdir(), "creators-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--inspector-port", "9295", "--var", "OWNER_EMAIL:" + OWNER, "--var", "HQ_GITHUB:off"], {stdio: ["ignore", process.env.DEV_LOG ? fs.openSync(process.env.DEV_LOG, "w") : "ignore", process.env.DEV_LOG ? fs.openSync(process.env.DEV_LOG, "a") : "ignore"], detached: true});
 // a second copy of the same Worker and database that sees itself as app.milesetapp.com, to test the /c/<code> route
 // (--local-upstream is the host the Worker believes it was called on)
-const appDev = () => spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(APP_PORT), "--inspector-port", "9296", "--local-upstream", "app.milesetapp.com", "--persist-to", dir,
+const appDev = () => spawn("npx", ["wrangler", "dev", "--port", String(APP_PORT), "--inspector-port", "9296", "--local-upstream", "app.milesetapp.com", "--persist-to", dir,
   "--var", "OWNER_EMAIL:" + OWNER, "--var", "HQ_GITHUB:off"], {stdio: "ignore", detached: true});
 let dev2 = null;
 

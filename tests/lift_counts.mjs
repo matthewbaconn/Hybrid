@@ -88,7 +88,7 @@ async function workerPart(){
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lc-"));
   const sql = q => JSON.parse(d1exec(dir, q))[0].results;
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {cwd: api, stdio: "ignore", env: {...process.env, CI: "1"}});
-  const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(P2), "--local-upstream", "127.0.0.1:" + P2, "--persist-to", dir, "--test-scheduled",
+  const dev = spawn("npx", ["wrangler", "dev", "--port", String(P2), "--local-upstream", "127.0.0.1:" + P2, "--persist-to", dir, "--test-scheduled",
     "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:http://127.0.0.1:1/emails"], {cwd: api, stdio: process.env.LC_DEBUG ? "inherit" : "ignore", detached: true});
   const stop = () => { try { process.kill(-dev.pid); } catch(e){} fs.rmSync(dir, {recursive: true, force: true}); };
   const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);

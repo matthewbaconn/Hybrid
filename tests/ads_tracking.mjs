@@ -50,7 +50,7 @@ const dir = mkdtempSync(join(tmpdir(), "ads-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const vars = ["GOOGLE_CLIENT_ID:" + CID, "GOOGLE_CERTS_URL:http://127.0.0.1:" + KEYS, "META_CAPI_TOKEN:" + TOKEN, "META_GRAPH_BASE:http://127.0.0.1:" + META, "META_CAPI:on"];
-const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...vars.flatMap(v => ["--var", v])], {stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...vars.flatMap(v => ["--var", v])], {stdio: "ignore", detached: true});
 let browser;
 const stop = async () => { try { if (browser) await browser.close(); } catch(e){} try { process.kill(-dev.pid); } catch(e){} [keySrv, metaSrv, siteSrv].forEach(s => s.close()); rmSync(dir, {recursive: true, force: true}); };
 

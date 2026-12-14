@@ -37,7 +37,7 @@ const sqlIn = dir => cmd => JSON.parse(wr(dir, ["execute", "hybrid", "--local", 
 async function server(port, vars){
   const dir = mkdtempSync(join(tmpdir(), "aiguard-")); dirs.push(dir);
   freshDb(dir, {cwd: APIDIR});
-  const v = {ANTHROPIC_URL: "http://127.0.0.1:" + MOCK + "/v1/messages", ANTHROPIC_API_KEY: "test-key", AI_DAY_USD: "10", AI_USER_DAY_USD: "2", AI_USER_INFLIGHT: "2", AI_ASK_ALL: "0", ...vars};   // AI_ASK_ALL "0": these test members count as having said yes to the AI coach (wrangler.toml asks everyone first)
+  const v = {ANTHROPIC_URL: "http://127.0.0.1:" + MOCK + "/v1/messages", ANTHROPIC_API_KEY: "test-key", AI_DAY_USD: "10", AI_USER_DAY_USD: "2", AI_USER_INFLIGHT: "2", ...vars};
   const dev = spawn("npx", ["wrangler", "dev", "--port", String(port), "--inspector-port", String(port + 1000), "--local-upstream", "127.0.0.1:" + port, "--persist-to", dir,
     ...Object.entries(v).flatMap(([k, x]) => ["--var", k + ":" + x])], {cwd: APIDIR, stdio: "ignore", detached: true}); devs.push(dev);
   const API = "http://127.0.0.1:" + port;
