@@ -46,6 +46,8 @@ jobs:
           d=$(date +%F)
           mon=$(date -d "$d -$(( ($(date +%u) + 6) % 7 )) days" +%F)
           call PUT /api/profile "{\"profile\":{\"name\":\"Test\",\"goal\":\"half\",\"raceDate\":\"$(date -d "+12 weeks" +%F)\",\"weekly\":20,\"longest\":8,\"prDist\":\"10k\",\"prSec\":2900,\"lifts\":2,\"days\":[0,2,4,6],\"longDay\":6,\"weight\":180,\"goalWeight\":172,\"start\":\"$mon\"}}" | jq -e .ok > /dev/null
+          # Dec 14: since #591 a new member must say yes before the AI coach reads their data, so the test account says yes
+          call PUT /api/settings '{"ai":true}' | jq -e '.ai.on == true' > /dev/null || { echo "::error::could not turn the AI coach on for the test account"; exit 1; }
           note=$(call PUT /api/checkin "{\"date\":\"$d\",\"sleep_h\":6,\"sleep_q\":3,\"soreness\":3,\"energy\":3,\"stress\":3}")
           echo "morning coach note: $(echo "$note" | jq -c .)"
           [ "$(echo "$note" | jq -r '.note.headline // empty')" != "" ] || { echo "::error::no morning coach note: $note"; exit 1; }
