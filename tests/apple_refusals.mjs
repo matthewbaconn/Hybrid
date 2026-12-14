@@ -25,16 +25,16 @@ try {
   ok(await post("/api/apple/sync", "{not json") === 400, "/api/apple/sync: an unreadable body is refused (400)");
   await sleep(500);
   let ev = events("health_apple_sync");
-  ok(ev.some(e => e.ok === 0 && e.detail === "HTTP 400"), "the refusal is logged as a failed health_apple_sync, HTTP 400");
+  ok(ev.some(e => e.ok === 0 && e.detail === "HTTP 400 unreadable or nothing to save"), "the refusal is logged as a failed health_apple_sync, HTTP 400, with its reason");
   // a bad key still logs once, by its own line ("bad token"), not twice
   ok(await post("/api/apple/sync", JSON.stringify({key: "x".repeat(30)})) === 401, "/api/apple/sync: an unknown key is refused (401)");
   await sleep(500);
   ev = events("health_apple_sync");
-  ok(ev.filter(e => e.ok === 0).length === 2 && ev.some(e => e.detail === "bad token") && !ev.some(e => e.detail === "HTTP 401"), "a bad key logs once (bad token), not a second time");
+  ok(ev.filter(e => e.ok === 0).length === 2 && ev.some(e => e.detail === "bad token") && !ev.some(e => String(e.detail).startsWith("HTTP 401")), "a bad key logs once (bad token), not a second time");
   // the older Shortcut's link: a link that no longer works leaves a trace too
   ok(await post("/api/import", JSON.stringify({key: "y".repeat(30), sleep: "7 hr"})) === 401, "/api/import: a dead link is refused (401)");
   await sleep(500);
-  ok(events("health_import").some(e => e.ok === 0 && e.detail === "HTTP 401"), "the refusal is logged as a failed health_import, HTTP 401");
+  ok(events("health_import").some(e => e.ok === 0 && e.detail === "HTTP 401 link or key not recognised"), "the refusal is logged as a failed health_import, HTTP 401, with its reason");
   // other routes are untouched: a refused login is not a health event
   await post("/api/login", JSON.stringify({email: "nobody@example.com", password: "x"}));
   await sleep(500);

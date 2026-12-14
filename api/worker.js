@@ -691,6 +691,7 @@ async function stravaConfirmDeauth(env, athleteId){
    and workouts already here from Strava, Garmin or a device are counted once. A partial post saves what it can; anything
    skipped comes back with the reason, and a run that saves nothing says so plainly. api/apple_health.mjs has the parsing. */
 const APPLE_CODE_MIN = 30;
+const HEALTH_WHY = {400: "unreadable or nothing to save", 401: "link or key not recognised", 402: "paused on Free plan", 413: "too large", 429: "too many tries", 503: "paused or busy"};   // fixed words only, Dec 14: a failed health event says why, never who
 const HEALTH_REFUSALS = {"/api/apple/sync": "health_apple_sync", "/api/import": "health_import"};   // see the main catch (Dec 11)
 async function appleSync(env, req, ctx){
   const b = await body(req);
@@ -4458,7 +4459,7 @@ export default {
          can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.
          Each refusal is now one failed health event with its status only. Bad-key refusals on /api/apple/sync log themselves. */
       if (e instanceof HttpError && HEALTH_REFUSALS[path] && !(path === "/api/apple/sync" && e.status === 401))
-        ctx.waitUntil(logEvent(env, HEALTH_REFUSALS[path], false, "HTTP " + e.status).catch(() => {}));
+        ctx.waitUntil(logEvent(env, HEALTH_REFUSALS[path], false, "HTTP " + e.status + (HEALTH_WHY[e.status] ? " " + HEALTH_WHY[e.status] : "")).catch(() => {}));
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
