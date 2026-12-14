@@ -77,7 +77,7 @@ const SCENES = {
     const prof = {...REST, goal: "half", raceDate: add(today, 84), days: [1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2, liftDays: [1, 3], ownWeek: 1, start: monday, built: today};
     const {p, ctx} = await page(view, {...me(prof), coach: true, features: {ask: true}, ai: {on: true, asked: true, needs: false, available: true}}, {"hy-nask": String(Date.now()), "hy-nonew": "1", "hy-ftour": "1"});
     await p.route(/hybrid-api\.hybridapp\.workers\.dev\/api\/ask/, r => r.fulfill({json: {answer: "Sure. Lifting Monday, Wednesday and Friday keeps a day between each session, and your Sunday long run stays put.", actions: [{type: "plan", lift_days: [0, 2, 4]}]}}));
-    await p.evaluate(() => askOpen()); await p.waitForTimeout(700);
+    await p.waitForSelector("#askbar:not([hidden])", {timeout: 15000}).catch(() => {}); await p.evaluate(() => document.getElementById("askbar").click()); await p.waitForTimeout(900);
     await p.fill("#ask-q", "Can I lift Monday, Wednesday and Friday instead?"); await p.click("#askform button[type=submit]");
     await p.waitForSelector('[data-act="askdo"]', {timeout: 8000}).catch(() => {}); await p.waitForTimeout(600); await shot(p, "coachweek-1-offer-" + view);
     if (await p.$('[data-act="askdo"]')){ await p.click('[data-act="askdo"]'); await p.waitForTimeout(700);
