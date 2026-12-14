@@ -61,7 +61,8 @@ try {
     try { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: h < 700 ? {top: 20, bottom: 0} : {top: 59, bottom: 34}}); } catch {}
     await p.goto(ORIGIN + "/"); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(() => document.fonts.ready);
     await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });
-    await p.evaluate(() => openPaywall("upgrade"));
+    // the app keeps its functions private, so open it the way a tap on "Upgrade to Mileset Pro" does
+    await p.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "openpaywall"; e.dataset.f = "upgrade"; e.hidden = true; document.body.append(e); e.click(); e.remove(); });
     // it slides up: halfway through, the sheet is still lower than where it ends
     await p.waitForTimeout(90);
     const mid = await p.evaluate(() => { const s = document.querySelector(".sheet.paywall"); return {anim: getComputedStyle(s).animationName, y: s.getBoundingClientRect().top}; });
