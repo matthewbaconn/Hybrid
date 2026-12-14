@@ -1804,7 +1804,7 @@ async function pushTo(env, userId, msg){
         for (const t of r.removed) await env.DB.prepare("DELETE FROM push_ios WHERE token = ?").bind(t).run();
         if (r.removed.length) await logEvent(env, "push_ios", false, "expired token removed (" + r.removed.length + ")");
         if (r.sent) await logEvent(env, "push_ios", true, "sent " + r.sent);
-        if (r.failed) await logEvent(env, "push_ios", false, r.keyError ? "secret bad shape" : "HTTP " + ((r.last && r.last.status) || 0));
+        if (r.failed) await logEvent(env, "push_ios", false, r.keyError ? "secret bad shape" : "HTTP " + ((r.last && r.last.status) || 0) + (r.last && r.last.reason ? " " + String(r.last.reason).replace(/[^A-Za-z]/g, "").slice(0, 40) : ""));   // Dec 14: Apple's reason (a fixed code like InvalidProviderToken) so a refusal says why
         sent += r.sent;
       }
     } catch(e){ console.log("apns", e && e.message); }   // before migration 0065 there is no push_ios table
