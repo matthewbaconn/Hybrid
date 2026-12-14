@@ -81,6 +81,9 @@ try {
     });
     ok(st.side && st.yrOn, tag + ": Yearly and Monthly side by side, Yearly picked");
     ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && /Save 49%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices, Save 49% and $6.67/mo shown");
+    // the red card reads the same in Light as in Dark: white words on red
+    const card = await p.evaluate(() => [".pw-vis h2", ".pw-vis > p", ".pw-day b", ".pw-vis .pw-brand"].map(s => getComputedStyle(document.querySelector(".sheet.paywall " + s)).color));
+    ok(card.every(c => /^rgba?\(255, 255, 255/.test(c)), tag + ": white words on the red card " + card.join(" | "));
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){

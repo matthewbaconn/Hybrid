@@ -2516,6 +2516,8 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 <style id="lightfix">
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
+/* the paywall's red card (Dec 14): the same in Light as in Dark, white words on red (the generated pass would turn them dark) */
+html[data-theme="light"] .pw-vis .pw-brand,html[data-theme="light"] .pw-vis h2,html[data-theme="light"] .pw-day b{color:#fff}html[data-theme="light"] .pw-vis > p{color:rgba(255,255,255,.84)}html[data-theme="light"] .pw-vis .pw-brand{color:rgba(255,255,255,.82)}html[data-theme="light"] .pw-vis .pw-brand i{background:#fff}html[data-theme="light"] .pw-day span{color:rgba(255,255,255,.7)}html[data-theme="light"] .pw-day > div{background:rgba(20,4,6,.34);color:#fff;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}html[data-theme="light"] .pw-day svg{color:#fff}
 /* the Notifications sheet (Dec 11): white switch knobs and a light grey list, as on an iPhone (the generated pass would darken them) */
 html[data-theme="light"] .np-sw i::after{background:#fff}html[data-theme="light"] .np-sw i{background:#E5E5EA}html[data-theme="light"] .np-sw input:checked+i{background:var(--good)}html[data-theme="light"] .np-list{background:#F2F2F7}
 /* the glass bars in Light (Dec 8): white frosted glass, a solid red lens with white label */
