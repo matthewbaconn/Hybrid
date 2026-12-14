@@ -52,7 +52,10 @@ jobs:
       # App Store answering, in Light and Dark, plans side by side, nothing off the screen. Pictures go in the iphone-sizes download.
       - name: Paywall in Light and Dark
         if: always()
-        run: node tests/paywall_look.mjs
+        run: |
+          node tests/paywall_look.mjs
+          # TEMPORARY (remove before ship): copy the four main pictures into the log, for the chat preview
+          for f in e2e-shots/iphone-matrix/paywall/paywall-393x852-{dark,light}{,-bottom}.png; do echo "BEGIN-SHOT $(basename $f)"; base64 -w 100 "$f"; echo "END-SHOT"; done
       - name: Save iPhone size screenshots
         if: always()
         uses: actions/upload-artifact@v4
