@@ -86,20 +86,17 @@ try {
   ok(jS.answer === "See them on the Training paces screen, or change your race in Coaching and training. Your set-up is fine.", "screen ids in the answer become the names members see: " + jS.answer);
 
   // 2b. week changes (Dec 14, 2026): the coach may offer a "plan" change; days come back as 0-6, junk is dropped
-  reply = {answer: "Lift Monday, Wednesday and Friday.", actions: [{type: "plan", lift_days: ["Mon", "Wednesday", "fri"], long_day: "Sun"}, {type: "plan", days: ["Mon"]}]};
-  let jW = await (await call(owner, "POST", "/api/ask", {q: "Can I lift Mon, Wed and Fri?"})).json();
-  ok(JSON.stringify(jW.actions) === JSON.stringify([{type: "plan", lift_days: [0, 2, 4], long_day: 6}]), "week change: a sane plan change is kept, a 1-day week is dropped: " + JSON.stringify(jW.actions));
+  reply = {answer: "Lift Monday, Wednesday and Friday.", actions: [{type: "plan", lifts: 9}, {type: "plan", race_date: "2001-01-01"}, {type: "plan"}, {type: "plan", days: ["Mon"]}, {type: "plan", lift_days: ["Mon", "Wednesday", "fri"], long_day: "Sun"}]};
+  const jW = await (await call(owner, "POST", "/api/ask", {q: "Can I lift Mon, Wed and Fri?"})).json();
+  ok(JSON.stringify(jW.actions) === JSON.stringify([{type: "plan", lift_days: [0, 2, 4], long_day: 6}]), "week change: a sane plan change is kept; impossible counts, past race dates, empty changes and a 1-day week are dropped: " + JSON.stringify(jW.actions));
   ok(/your_week/.test(JSON.stringify(seen[seen.length - 1])) && /lifting_days/.test(JSON.stringify(seen[seen.length - 1])), "week change: the coach is told the member's current week");
-  reply = {answer: "Done.", actions: [{type: "plan", lifts: 9}, {type: "plan", race_date: "2001-01-01"}, {type: "plan"}]};
-  jW = await (await call(owner, "POST", "/api/ask", {q: "Lift 9 days"})).json();
-  ok(Array.isArray(jW.actions) && jW.actions.length === 0, "week change: impossible counts, past race dates and empty changes are dropped: " + JSON.stringify(jW.actions));
   // 3. a reply that isn't JSON still comes back as plain text with no actions; an empty question is refused
   reply = "Just rest today.";
   const jP = await (await call(owner, "POST", "/api/ask", {q: "Should I rest?"})).json();
   ok(jP.answer === "Just rest today." && Array.isArray(jP.actions) && jP.actions.length === 0, "a plain-text reply is passed through with no actions");
   ok(!("garmin" in jP), "no Garmin data went in, so the answer carries no Garmin attribution mark");
   ok((await call(owner, "POST", "/api/ask", {q: " "})).status === 400, "an empty question is refused");
-  ok(sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0].count === 4, "each answered question is counted toward the daily cap");
+  ok(sql("SELECT count FROM ai_usage WHERE user_id = '" + uid + "' AND day LIKE 'ask:%'")[0].count === 5, "each answered question is counted toward the daily cap");
 
   // 3a. paces that follow the runs (Dec 3, ship gate on #254): a Strava-only race moves the member's paces in the app, but the
   // coach must get paces worked out without Strava runs, because Strava data, even data derived from it, never goes to the AI
