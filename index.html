@@ -1239,43 +1239,67 @@ html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;bord
 .tfa-codes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
 .tfa-codes code{padding:10px 8px;border-radius:10px;background:var(--sunk);border:1px solid var(--line);font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;user-select:all;-webkit-user-select:all}
 .off-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
-/* Purchase sheet (Dec 11, Matthew: "the letters seem small and it doesn't feel like it matches the app"): same look as Today and Settings,
-   SF type, big bold title, inset-grouped cards, the app's red. Apple's subscription terms stay in full and readable. */
-.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding-left:16px;padding-right:16px;-webkit-font-smoothing:antialiased}
-.pw-hero{display:grid;gap:8px;margin:6px 4px 22px}
-.pw-hero .pw-brand{display:inline-flex;align-items:center;gap:6px;font:600 13px/18px var(--pw-font);letter-spacing:.6px;text-transform:uppercase;color:var(--d-tint)}
+/* Purchase sheet. Dec 14 redesign (Matthew: "we should build it, I wanna see it. For light and dark mode", modelled on the Calm paywall):
+   one big red visual with his own day on it (today's session, fuel and recovery), a short headline, two plans side by side with the
+   yearly one picked, the trial reminder, one big button, and Apple's full subscription terms underneath. Prices and the trial still
+   come only from the App Store (Dec 11 fix). It rises like an iPhone sheet: a soft spring, then the content settles in. */
+.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased;animation:pw-up .52s cubic-bezier(.32,.72,0,1) both}
+.sheet.paywall.pw-first > *{animation:pw-in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 45ms + 120ms)}
+@keyframes pw-up{from{transform:translateY(100%)}to{transform:none}} @keyframes pw-in{from{opacity:0;transform:translateY(10px)}}
+/* the creator gift month sheet and the web upgrade sheet keep the plain header */
+.pw-hero{display:grid;gap:8px;margin:6px 4px 18px}
+.pw-hero .pw-brand{display:inline-flex;align-items:center;gap:6px;font:600 13px/18px var(--pw-font,inherit);letter-spacing:.6px;text-transform:uppercase;color:var(--d-tint)}
 .pw-hero .pw-brand i{width:8px;height:8px;border-radius:50%;background:var(--d-red)}
-.pw-hero h2{margin:0;font:700 30px/36px var(--pw-font);letter-spacing:-.5px;color:var(--ink)}
-.pw-hero p{margin:0;font:400 16px/22px var(--pw-font);color:var(--d-t2)}
-.pw-perks{list-style:none;margin:0;padding:0 16px;background:var(--d-surf);border-radius:14px}
-.pw-perks li{display:flex;align-items:center;gap:12px;padding:13px 0;font:500 16px/21px var(--pw-font);color:var(--ink)}
-.pw-perks li + li{border-top:.5px solid var(--d-sep)}
-.pw-perks svg{width:22px;height:22px;padding:4px;border-radius:50%;background:rgba(190,56,62,.18);color:var(--d-tint);flex:none;box-sizing:border-box}
-.pw-free{margin:8px 16px 0;font:400 13px/18px var(--pw-font);color:var(--d-t2)}
+.pw-hero h2{margin:0;font:700 30px/36px var(--pw-font,inherit);letter-spacing:-.5px;color:var(--ink)}
+.pw-hero p{margin:0;font:400 16px/22px var(--pw-font,inherit);color:var(--d-t2)}
+.pw-grab{justify-self:center;width:36px;height:5px;border-radius:3px;background:var(--d-t2);opacity:.35;margin:0 0 10px}
+.pw-vis{position:relative;overflow:hidden;border-radius:22px;padding:20px 18px 16px;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#E8545A 0%,rgba(232,84,90,0) 55%),linear-gradient(160deg,#C7363D 0%,#9E2329 52%,#5E1115 100%);isolation:isolate}
+.pw-vis::after{content:"";position:absolute;right:-46px;bottom:-60px;width:210px;height:210px;z-index:-1;opacity:.12;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M13 2 4 14h6l-1 8 9-12h-6z'/%3E%3C/svg%3E")}
+.pw-vis .pw-brand{display:inline-flex;align-items:center;gap:7px;font:700 12px/16px var(--pw-font);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.82)}
+.pw-vis .pw-brand i{width:7px;height:7px;border-radius:50%;background:#fff}
+.pw-vis h2{margin:10px 0 0;font:800 30px/33px var(--pw-font);letter-spacing:-.8px;color:#fff;max-width:15ch;text-wrap:balance}
+.pw-vis > p{margin:8px 0 0;font:500 15px/20px var(--pw-font);color:rgba(255,255,255,.84);max-width:30ch}
+.pw-day{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
+.pw-day > div{min-width:0;padding:10px 10px 11px;border-radius:14px;background:rgba(20,4,6,.34);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16)}
+.pw-day svg{width:17px;height:17px;display:block;color:#fff;opacity:.9}
+.pw-day span{display:block;margin-top:8px;font:600 11px/14px var(--pw-font);letter-spacing:.3px;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.pw-day b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font:700 14px/18px var(--pw-font);color:#fff;overflow-wrap:anywhere}
+.pw-proof{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px 8px 0;font:500 13px/18px var(--pw-font);color:var(--d-t2);text-align:center}
+.pw-proof svg{width:15px;height:15px;flex:none;color:var(--d-tint)}
+.pw-why{margin:6px 10px 0;font:400 14px/19px var(--pw-font);color:var(--ink);text-align:center}
 .pw-plans{display:grid;gap:10px;margin:24px 0 18px}
-.pw-plan{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:14px;border:2px solid transparent;background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .15s ease,background-color .15s ease}
-.pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--d-surf2)}
-.pw-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--d-surf);font:400 15px/20px var(--pw-font);color:var(--ink)}
-.pw-err .linkbtn{flex:none;font:600 15px/20px var(--pw-font)}
-.sheet.paywall .btn[data-act="skbuy"][disabled]{opacity:.5}
-.pw-plan .pw-rad{width:22px;height:22px;border-radius:50%;border:2px solid #48484A;flex:none;display:grid;place-items:center;box-sizing:border-box}
+.sheet.paywall .pw-plans{grid-template-columns:repeat(2,minmax(0,1fr));margin:22px 0 0}
+.pw-plan{position:relative;display:grid;align-content:start;gap:2px;min-width:0;min-height:128px;text-align:left;padding:18px 14px 14px;border-radius:18px;border:2px solid var(--d-sep);background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .2s ease,background-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
+.pw-plan:active{transform:scale(.98)}
+.pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--d-surf)}
+.pw-plan .pw-n{font:600 15px/20px var(--pw-font);color:var(--ink)}
+.pw-plan strong{display:block;margin-top:6px;font:800 24px/28px var(--pw-font);letter-spacing:-.6px;color:var(--ink)}
+.pw-plan strong small{font:600 14px/18px var(--pw-font);letter-spacing:0;color:var(--d-t2)}
+.pw-plan .pw-s{font:500 13px/17px var(--pw-font);color:var(--d-t2)}
+.pw-plan .pw-t{margin-top:6px;font:600 12.5px/16px var(--pw-font);color:var(--d-tint)}
+.pw-rad{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;border:2px solid var(--d-sep);display:grid;place-items:center;box-sizing:border-box;transition:background-color .2s ease,border-color .2s ease}
 .pw-plan[aria-checked="true"] .pw-rad{border-color:var(--ink);background:var(--ink)}
-.pw-plan[aria-checked="true"] .pw-rad::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--bg)}
-.pw-plan > div:not(.pw-price){flex:1;min-width:0}
-.pw-plan b{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:600 17px/22px var(--pw-font)}
-.pw-plan > div > span{display:block;font:400 14px/19px var(--pw-font);color:var(--d-t2);margin-top:3px}
-.pw-tag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--d-red);color:#fff;font:600 12px/15px var(--pw-font)}
-.pw-price{text-align:right;flex:none}
-.pw-price strong{display:block;font:700 19px/24px var(--pw-font);letter-spacing:-.2px}
-.pw-price small{display:block;font:400 13px/18px var(--pw-font);color:var(--d-t2)}
-.sheet.paywall .btn.primary.block{min-height:54px;border-radius:14px;background:var(--d-red);font:600 17px/22px var(--pw-font)}
-.pw-links{display:flex;justify-content:center;gap:28px;margin-top:14px}
-.pw-links .linkbtn{min-height:44px;font:600 16px/21px var(--pw-font)}
+.pw-rad svg{width:12px;height:12px;color:var(--bg);opacity:0;transform:scale(.5);transition:opacity .2s ease,transform .25s cubic-bezier(.2,.9,.25,1.3)}
+.pw-plan[aria-checked="true"] .pw-rad svg{opacity:1;transform:none}
+.pw-save{position:absolute;top:-11px;left:12px;padding:3px 9px;border-radius:999px;background:var(--d-red);color:#fff;font:700 12px/16px var(--pw-font);letter-spacing:.2px;white-space:nowrap}
+.pw-remind{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 4px 0;font:500 14px/19px var(--pw-font);color:var(--ink);text-align:center}
+.pw-remind svg{width:18px;height:18px;flex:none;color:var(--d-tint)}
+.pw-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--d-surf);font:400 15px/20px var(--pw-font);color:var(--ink)}
+.pw-err .linkbtn{flex:none;font:600 15px/20px var(--pw-font)}
+.sheet.paywall .btn.primary.block{min-height:56px;margin-top:14px;border-radius:16px;background:var(--d-red);font:700 17px/22px var(--pw-font);letter-spacing:-.2px;transition:transform .15s ease,background-color .15s ease}
+.sheet.paywall .btn.primary.block:active:not(:disabled){transform:scale(.985)}
+.sheet.paywall .btn[data-act="skbuy"][disabled]{opacity:.5}
+.pw-sum{margin:10px 8px 0;font:500 13px/18px var(--pw-font);color:var(--d-t2);text-align:center}
+.pw-links{display:flex;justify-content:center;flex-wrap:wrap;column-gap:22px;margin-top:4px}
+.pw-links .linkbtn{min-height:44px;font:600 14px/19px var(--pw-font);color:var(--ink)}
 .pw-links .linkbtn.pw-no{color:var(--d-t2)!important;font-weight:500}
-.pw-foot{font:400 12.5px/18px var(--pw-font);color:var(--d-t2);text-align:center;margin:14px 8px 0}
+.pw-foot{font:400 12.5px/18px var(--pw-font,inherit);color:var(--d-t2);text-align:center;margin:14px 8px 0}
+.sheet.paywall .pw-foot{font-size:11.5px;line-height:16px;margin:2px 6px 0}
 .pw-foot .linkbtn.inl{color:var(--ink);font-weight:500;text-decoration-color:rgba(255,255,255,.35)}
-html[data-theme="light"] .pw-plan .pw-rad{border-color:#C7C7CC}
 html[data-theme="light"] .pw-foot .linkbtn.inl{text-decoration-color:rgba(0,0,0,.3)}
+html[data-theme="light"] .pw-plan{border-color:#E6D3D3;box-shadow:0 1px 2px rgba(60,10,12,.05)}
+html[data-theme="light"] .pw-rad{border-color:#D5C4C5}
+@media (prefers-reduced-motion:reduce){.sheet.paywall,.sheet.paywall.pw-first > *{animation:none}.pw-plan,.pw-rad svg{transition:none}}
 .hk-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
 html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 #authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -8239,8 +8263,9 @@ function openPaywall(feature){
   if (ent.tier === "founding" || ent.tier === "comp") return;
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
+  b.innerHTML = '<div class="sheet paywall pw-first" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
   document.body.appendChild(b);
+  setTimeout(() => { const s = b.querySelector(".sheet.paywall"); if (s) s.classList.remove("pw-first"); }, 1100);   // the content settles in once, not on every plan tap
   b.dataset.feature = feature || "";
   if (!(skProd("mileset_yearly") || skProd("mileset_monthly")) && skLoad !== "loading") skLoad = "idle";
   renderPaywall(feature);
@@ -8270,42 +8295,85 @@ function renderPaywall(feature){
   const yrP = skProd("mileset_yearly"), moP = skProd("mileset_monthly"), selP = skProd(skSel);
   const yr = yrP ? yrP.displayPrice : "", mo = moP ? moP.displayPrice : "";
   // the per-month figure is only shown for a dollar price, so it never shows in the wrong currency
-  const yrEq = yrP && yrP.price && /^\$/.test(yrP.displayPrice) ? ("~$" + (yrP.price / 12).toFixed(2) + "/mo · ") : "";
+  const yrEq = yrP && yrP.price && /^\$/.test(yrP.displayPrice) ? "$" + (yrP.price / 12).toFixed(2) + "/mo" : "";
+  // "Save" comes from the two App Store prices themselves (same storefront, same currency), never a fixed number
+  const save = yrP && moP && yrP.price > 0 && moP.price > 0 ? Math.round((1 - yrP.price / (moP.price * 12)) * 100) : 0;
   const loadingPlans = !selP && skLoad !== "fail" && skLoad !== "ok", failed = !selP && !loadingPlans;
-  const reason = feature === "food_photo" ? "You've used today's free meal photo estimate. Unlock up to 30 food photo reads a day, unlimited coaching, and meal prep."
-    : feature === "coach" ? "You've used your 3 free coach questions this week. Unlock unlimited AI coaching, adaptive plans, and up to 30 food photos/day."
-    : feature === "devices" ? "Free accounts include 1 active device connection. Upgrade to Mileset to connect and sync all your watches and apps."
-    : "Unlock adaptive training plans, workout-dynamic food targets, all connected devices, up to 30 food photo reads/day, meal prep, and unlimited coaching.";
+  const reason = feature === "food_photo" ? "You've used today's free meal photo. Pro reads up to 30 a day."
+    : feature === "coach" ? "You've used this week's 3 free coach questions. Pro makes coaching unlimited."
+    : feature === "devices" ? "Free includes 1 device. Pro syncs all your watches and apps."
+    : feature === "mealplan" ? "Weekly meal prep is part of Mileset Pro." : "";
   // Apple 3.1.2 (Dec 11): the trial shows only for a loaded plan whose free-trial offer this Apple ID is eligible for.
   const trialOf = skTrialDays, trial = trialOf(skSel);
   const tag = d => d + "-day free trial";
-  const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  const svg = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  // his own day on the visual: today's session, today's fuel target and this morning's readiness (plain words when there's no plan yet)
+  let td = null; try { td = typeof pwToday === "function" ? pwToday() : null; } catch(e){ td = null; }
+  td = td || {train: "Built for your race", fuel: "Daily targets", rec: "Sleep & HRV"};
+  const plan1 = (id, name, price, per, sub) => {
+    const t = trialOf(id), on = skSel === id, p = skProd(id);
+    return '<button class="pw-plan" type="button" role="radio" aria-checked="' + on + '" data-act="skpick" data-id="' + id + '">' +
+      (id === "mileset_yearly" && save >= 5 ? '<span class="pw-save">Save ' + save + '%</span>' : '') +
+      '<span class="pw-rad" aria-hidden="true">' + chk + '</span>' +
+      '<span class="pw-n">' + name + '</span>' +
+      '<strong>' + (price ? esc(price) + '<small>' + per + '</small>' : '–') + '</strong>' +
+      '<span class="pw-s">' + (p ? sub : '&nbsp;') + '</span>' +
+      (t ? '<span class="pw-t">' + tag(t) + '</span>' : '') + '</button>';
+  };
+  let d = 0; const D = () => ' style="--d:' + (d++) + '"';
   sh.innerHTML =
-    '<div class="pw-hero"><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">Train smarter every day</h2><p>' + esc(reason) + '</p></div>' +
-    '<ul class="pw-perks">' +
-      '<li>' + chk + '<span>Up to 30 AI meal photo estimates a day &amp; weekly meal prep</span></li>' +
-      '<li>' + chk + '<span>Food targets that scale with long runs, lift days &amp; rest</span></li>' +
-      '<li>' + chk + '<span>Auto-adjusting plan, watch workout push &amp; unlimited coach</span></li>' +
-      '<li>' + chk + '<span>Connect all your watches &amp; apps, plus full history</span></li>' +
-    '</ul>' +
-    '<p class="pw-free">Free always includes your plan, workout logs, 1 device, 1 photo a day &amp; 3 coach questions a week.</p>' +
-    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
-      '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_yearly") + '" data-act="skpick" data-id="mileset_yearly">' +
-        '<span class="pw-rad" aria-hidden="true"></span><div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">' + tag(trialOf("mileset_yearly")) + '</span>' : '') + '</b><span>' + esc(yrEq) + 'billed yearly · best value</span></div>' +
-        '<div class="pw-price"><strong>' + (yr ? esc(yr) : '–') + '</strong><small>per year</small></div></button>' +
-      '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_monthly") + '" data-act="skpick" data-id="mileset_monthly">' +
-        '<span class="pw-rad" aria-hidden="true"></span><div><b>Monthly' + (trialOf("mileset_monthly") ? ' · ' + tag(trialOf("mileset_monthly")) : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
-        '<div class="pw-price"><strong>' + (mo ? esc(mo) : '–') + '</strong><small>per month</small></div></button>' +
+    '<span class="pw-grab" aria-hidden="true"' + D() + '></span>' +
+    '<div class="pw-vis"' + D() + '><span class="pw-brand"><i></i>Mileset Pro</span>' +
+      '<h2 id="pw-h">Your training, fuel and recovery in one plan</h2>' +
+      '<p>It adapts every day to your race, your lifts and how you slept.</p>' +
+      '<div class="pw-day">' +
+        '<div>' + svg('<path d="M13 4a1.5 1.5 0 1 0 0-.01M10 21l2-6 3 3v3M7 12l3-3 4 1 3 3M9 9l-2 5"/>') + '<span>Today</span><b>' + esc(td.train) + '</b></div>' +
+        '<div>' + svg('<path d="M12 3c3 4 6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 9 7 12 3z"/>') + '<span>Fuel</span><b>' + esc(td.fuel) + '</b></div>' +
+        '<div>' + svg('<path d="M3 12h4l2-5 4 10 2-5h6"/>') + '<span>Recovery</span><b>' + esc(td.rec) + '</b></div>' +
+      '</div></div>' +
+    '<p class="pw-proof"' + D() + '>' + svg('<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>') + 'Works with Garmin, Strava, Oura, WHOOP &amp; Apple Health</p>' +
+    (reason ? '<p class="pw-why"' + D() + '>' + esc(reason) + '</p>' : '') +
+    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan"' + D() + '>' +
+      plan1("mileset_yearly", "Yearly", yr, "/yr", yrEq ? esc(yrEq) + ', billed yearly' : 'Billed yearly') +
+      plan1("mileset_monthly", "Monthly", mo, "/mo", 'Billed monthly') +
     '</div>' +
-    (failed ? '<div class="pw-err" role="alert"><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
-    '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
-    '<div class="pw-links">' +
+    (failed ? '<div class="pw-err" role="alert"' + D() + '><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
+    (trial > 2 ? '<p class="pw-remind"' + D() + '>' + svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + 'We\'ll remind you 2 days before your trial ends</p>' : '') +
+    '<button class="btn primary block" type="button" data-act="skbuy"' + D() + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
+    '<p class="pw-sum"' + D() + '>' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + ' · ' : '') + 'Cancel anytime</p>' +
+    '<div class="pw-links"' + D() + '>' +
       '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
       '<button class="linkbtn pw-no" type="button" data-act="close">Not now</button>' +
     '</div>' +
-    '<p class="pw-foot">' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. ' : '') + 'Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
+    '<p class="pw-foot"' + D() + '>Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
       '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>';
+}
+/* The paywall's visual shows the member's own day (Dec 14): today's session, today's fuel target and readiness, from the same
+   plan, fuel and readiness the Today screen uses. Anything missing falls back to plain words; nothing is made up. */
+function pwToday(){
+  if (!plan || (mode !== "account" && mode !== "sample")) return null;
+  const day = dayOf(TODAY); if (!day) return null;
+  const s = day.sessions && day.sessions.length && !day.paused ? day.sessions[0] : null;
+  const train = s ? String(s.title || "").split(" ·")[0] + (s.mi ? " · " + uD(s.mi) : "") : "Rest day";
+  let fuel = "Daily targets", rec = "Sleep & HRV";
+  try { const f = fuelFor(plan.profile, day, TODAY); if (f && f.cal > 0) fuel = comma(f.cal) + " cal"; } catch(e){}
+  try { const r = ringsData().r; if (r && r.score != null) rec = (RDY_SHORT[r.level] || "Ready") + " · " + r.score; } catch(e){}
+  return {train: train || "Today's session", fuel, rec};
+}
+/* Trial reminder (Dec 14): the paywall says "We'll remind you 2 days before your trial ends", so the app keeps that promise with a
+   local notification on this iPhone, set when the trial starts. If notifications are off, it says so instead of staying quiet. */
+async function pwTrialReminder(days, priceLine){
+  const LN = capPlugin("LocalNotifications"); if (!LN || !(days > 2)) return;
+  try {
+    let pm = await LN.checkPermissions();
+    if (!pm || pm.display !== "granted") pm = await LN.requestPermissions();
+    if (!pm || pm.display !== "granted"){ toast("Turn on notifications for Mileset in iPhone Settings to get your trial reminder."); return; }
+    const at = new Date(Date.now() + (days - 2) * 864e5);
+    await LN.cancel({notifications: [{id: 103}]}).catch(() => {});
+    await LN.schedule({notifications: [{id: 103, title: "Your free trial ends in 2 days", body: "Mileset Pro then renews at " + priceLine + ". To cancel, open iPhone Settings, tap your name, then Subscriptions.", schedule: {at, allowWhileIdle: true}}]});
+  } catch(e){}
 }
 async function buySubscription(){
   if (skBusy) return;
@@ -8313,6 +8381,7 @@ async function buySubscription(){
   if (!skProd(skSel)){ renderPaywall(); return; }   // Dec 11: never buy a plan the App Store hasn't returned with its price
   const sk = capPlugin("MilesetStoreKit");
   if (!sk || typeof sk.purchase !== "function"){ toast("In-app purchases require the iOS App Store build."); return; }
+  const trialAtBuy = skTrialDays(skSel), priceAtBuy = skSel === "mileset_yearly" ? skProd(skSel).displayPrice + "/year" : skProd(skSel).displayPrice + "/month";
   skBusy = true; renderPaywall();
   try {
     const res = await sk.purchase({productId: skSel});
@@ -8324,7 +8393,9 @@ async function buySubscription(){
       photoQuota.unlimited = !!ent.active;
       await refreshMe();
       skBusy = false; closeMenu(); render(); toast("Welcome to Mileset Pro.");
-      haptic("success"); return;
+      haptic("success");
+      if (trialAtBuy > 2 && typeof pwTrialReminder === "function") pwTrialReminder(trialAtBuy, priceAtBuy);   // keeps the paywall's reminder promise
+      return;
     }
   } catch(e){ toast(e.message || "Purchase didn't go through."); }
   skBusy = false; renderPaywall();
@@ -9417,7 +9488,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "264";
+const APP_VERSION = "265";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

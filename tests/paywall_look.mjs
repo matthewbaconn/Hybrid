@@ -1,0 +1,104 @@
+// iPhone paywall look (Dec 14 redesign, Matthew: "we should build it, I wanna see it. For light and dark mode"): opens the paywall as a
+// free member on the iPhone app, with the App Store mocked to return the real plans, in Dark and in Light, at the smallest and a
+// common iPhone size. Checks the two plans sit side by side with Yearly picked, Save is worked out from the two prices, the trial
+// reminder shows only with a trial, nothing runs off the screen, and the sheet slides up instead of popping in. Saves the pictures
+// to e2e-shots/iphone-matrix/paywall (the Design checks run uploads that folder). Fake member, no live API.
+//   node tests/paywall_look.mjs
+import {chromium} from "playwright";
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+const here = path.dirname(new URL(import.meta.url).pathname);
+const root = path.resolve(process.env.ROOT || path.join(here, ".."));
+const SHOTS = path.join(process.env.SHOTS || "e2e-shots/iphone-matrix", "paywall");
+let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+
+const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2"};
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+  const f = path.join(root, p); if (!f.startsWith(root)){ r.writeHead(404); r.end(); return; }
+  fs.readFile(f, (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": types[path.extname(p)] || "application/octet-stream"}); r.end(b); }); });
+await new Promise(r => srv.listen(0, "127.0.0.1", r)); const ORIGIN = "http://127.0.0.1:" + srv.address().port;
+const FONT_CSS = fs.readFileSync(path.join(root, "ios", "fonts", "fonts.css"), "utf8").replace(/url\(fonts\//g, "url(" + ORIGIN + "/ios/fonts/");
+
+const NOW = "2026-12-10T14:00:00Z", today = "2026-12-10";
+const add = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const ME = {
+  user: {id: "u1", name: "Alex Runner", email: "fit@example.com", terms_at: "2026-11-01T10:00:00Z", created: add(today, -20), plan: "free", paywall: true},
+  profile: {name: "Alex", goal: "half", raceDate: add(today, 84), goalSec: 6300, weekly: 28, longest: 9, prDist: "10k", prSec: 2880, days: [0, 1, 3, 5, 6], longDay: 6,
+    lifts: 2, liftDays: [1, 4], liftExp: "Some", ownWeek: 1, weight: 168, heightIn: 69, age: 31, sex: "f", start: add(today, -17), built: add(today, -17), pv: 3, peak: 40},
+  activities: [1, 2, 4].map(n => ({id: "a" + n, date: add(today, -n), type: "Run", name: "Morning run", distance_mi: 4 + n, moving_sec: 2400, avg_hr: 148, source: "garmin"})),
+  done: [], features: {}, strava: {available: true, connected: false}, garmin: {available: true, connected: true},
+  checkins: [{date: today, sleep_h: 7.6, sleep_q: 4, soreness: 2, energy: 4, stress: 2}],
+  settings: {tz: "America/New_York", run_time: "07:00"},
+  entitlement: {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, paywall: true},
+  limits: {limited: true, paywall_enabled: true}
+};
+const PRODUCTS = eligible => [
+  {id: "mileset_monthly", displayPrice: "$12.99", price: 12.99, introTrialDays: 7, introEligible: eligible},
+  {id: "mileset_yearly", displayPrice: "$79.99", price: 79.99, introTrialDays: 7, introEligible: eligible}];
+
+const b = await chromium.launch();
+fs.mkdirSync(SHOTS, {recursive: true});
+try {
+  for (const [w, h] of [[393, 852], [320, 568]]) for (const theme of ["dark", "light"]) for (const eligible of [true, false]){
+    if (!eligible && w !== 393) continue;
+    const tag = w + "x" + h + "-" + theme + (eligible ? "" : "-trial-used");
+    const ctx = await b.newContext({viewport: {width: w, height: h}, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: theme,
+      timezoneId: "America/New_York", locale: "en-US", serviceWorkers: "block"});
+    await ctx.clock.setFixedTime(new Date(NOW));
+    await ctx.addInitScript(({theme, products}) => {
+      localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-theme", theme);
+      localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-ftour", "1");
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {
+        MilesetStoreKit: {getProducts: async () => ({products}), purchase: async () => ({cancelled: true}), restorePurchases: async () => ({transactions: []})},
+        Haptics: {impact: async () => {}, notification: async () => {}}}};
+    }, {theme, products: PRODUCTS(eligible)});
+    await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === ORIGIN) return r.continue();
+      if (u.hostname === "fonts.googleapis.com") return r.fulfill({contentType: "text/css", body: FONT_CSS});
+      if (u.pathname === "/api/me") return r.fulfill({json: ME});
+      if (u.hostname.endsWith("workers.dev") || u.hostname.startsWith("api.")) return r.fulfill({json: {ok: true, items: [], list: []}});
+      return r.abort(); });
+    const p = await ctx.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    try { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: h < 700 ? {top: 20, bottom: 0} : {top: 59, bottom: 34}}); } catch {}
+    await p.goto(ORIGIN + "/"); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(() => document.fonts.ready);
+    await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });
+    await p.evaluate(() => openPaywall("upgrade"));
+    // it slides up: halfway through, the sheet is still lower than where it ends
+    await p.waitForTimeout(90);
+    const mid = await p.evaluate(() => { const s = document.querySelector(".sheet.paywall"); return {anim: getComputedStyle(s).animationName, y: s.getBoundingClientRect().top}; });
+    await p.waitForSelector('.sheet.paywall [data-act="skbuy"]:not([disabled])');
+    await p.waitForTimeout(1300);
+    const end = await p.evaluate(() => document.querySelector(".sheet.paywall").getBoundingClientRect().top);
+    ok(mid.anim === "pw-up" && mid.y > end + 20, tag + ": the sheet slides up like an iPhone sheet (" + Math.round(mid.y) + " → " + Math.round(end) + ")");
+    const st = await p.evaluate(() => {
+      const q = s => document.querySelector(".sheet.paywall " + s), r = e => e.getBoundingClientRect();
+      const yr = q('[data-id="mileset_yearly"]'), mo = q('[data-id="mileset_monthly"]');
+      return {txt: document.querySelector(".sheet.paywall").innerText,
+        side: yr && mo && Math.abs(r(yr).top - r(mo).top) < 2 && r(yr).right <= r(mo).left,
+        yrOn: yr && yr.getAttribute("aria-checked") === "true", over: document.documentElement.scrollWidth > innerWidth + 1,
+        offEdge: [...document.querySelectorAll(".sheet.paywall *")].filter(e => { const x = r(e); return x.width && (x.left < -1 || x.right > innerWidth + 1); }).map(e => e.className || e.tagName).slice(0, 3),
+        buy: q('[data-act="skbuy"]').textContent};
+    });
+    ok(st.side && st.yrOn, tag + ": Yearly and Monthly side by side, Yearly picked");
+    ok(/\$79\.99/.test(st.txt) && /\$12\.99/.test(st.txt) && /Save 49%/.test(st.txt) && /\$6\.67\/mo/.test(st.txt), tag + ": App Store prices, Save 49% and $6.67/mo shown");
+    ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
+    ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
+    if (eligible){
+      ok(/Start 7-day free trial/.test(st.buy) && /remind you 2 days before your trial ends/.test(st.txt), tag + ": trial button and the 2-days-before reminder line");
+    } else {
+      ok(/Subscribe/.test(st.buy) && !/free trial|remind you/i.test(st.txt), tag + ": trial already used: no trial and no reminder promised");
+    }
+    ok(!errs.length, tag + ": no page errors " + errs.join("; "));
+    await p.screenshot({path: path.join(SHOTS, "paywall-" + tag + ".png")});
+    // the bottom of the sheet too, where Apple's terms sit
+    await p.evaluate(() => { const s = document.querySelector(".sheet.paywall"); s.scrollTop = s.scrollHeight; });
+    await p.waitForTimeout(150);
+    await p.screenshot({path: path.join(SHOTS, "paywall-" + tag + "-bottom.png")});
+    // picking Monthly re-draws the sheet without replaying the opening animation
+    await p.click('.sheet.paywall [data-id="mileset_monthly"]'); await p.waitForTimeout(250);
+    const mo = await p.evaluate(() => ({on: document.querySelector('.sheet.paywall [data-id="mileset_monthly"]').getAttribute("aria-checked"),
+      first: document.querySelector(".sheet.paywall").classList.contains("pw-first"), sum: document.querySelector(".sheet.paywall .pw-sum").textContent}));
+    ok(mo.on === "true" && !mo.first && /\$12\.99\/month/.test(mo.sum), tag + ": tapping Monthly picks it and the terms follow ($12.99/month)");
+    await ctx.close();
+  }
+} finally { await b.close(); srv.close(); }
+console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0);
