@@ -10,6 +10,7 @@
 //   - log in with Google for an email with no account (409): moves to sign-up and says why
 //   - log in with Google for a member: signed in
 //   - email and password log in still works and hands the password to the browser's password manager where it can
+//   - after logging out, Welcome back fills in the last email that logged in on this phone (Dec 14)
 //   cd api && node ../tests/signin_ui.mjs   (serves this folder itself)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
@@ -135,6 +136,12 @@ for (const theme of ["dark", "light"]){
   const l = sent.filter(s => s.path === "/api/login"), st = await p.evaluate(() => ({has: !!window.PasswordCredential, s: window.__stored}));
   t(l.length === 1 && l[0].body.email === "casey@t.test" && l[0].body.password === "secret-pass-123" && await p.evaluate(() => localStorage.getItem("hp-token")) === "f".repeat(64), "email and password log in still works");
   t(!st.has || (st.s && st.s.id === "casey@t.test" && st.s.pw === "secret-pass-123"), "the browser's password manager is handed the login (" + (st.has ? "PasswordCredential" : "not in this browser") + ")");
+  // 7. Dec 14 ("Save my info"): logged out on this phone, "Welcome back" has the email filled in; sign-up stays blank
+  t(await p.evaluate(() => localStorage.getItem("hp-last-email")) === "casey@t.test", "the email that logged in is kept on this phone");
+  await p.evaluate(() => localStorage.removeItem("hp-token")); await p.reload(); await p.waitForTimeout(900);
+  await toAuth(p, "login"); const pre = await p.inputValue("#a-email");
+  await toAuth(p, "signup"); const preUp = await p.inputValue("#a-email");
+  t(pre === "casey@t.test" && preUp === "", "after logging out, Welcome back fills in the email and Create account doesn't (" + JSON.stringify([pre, preUp]) + ")");
   await ctx.close(); }
 
 await b.close(); srv.close();

@@ -2824,6 +2824,10 @@ const SAMPLE = {name:"Jordan", sample:true, goal:"half", raceDate: addDays(monda
 const API = "https://hybrid-api.hybridapp.workers.dev";
 const tokenStore = { get(){ try { return localStorage.getItem("hp-token"); } catch(e){ return null; } },
   set(t){ try { t ? localStorage.setItem("hp-token", t) : localStorage.removeItem("hp-token"); } catch(e){} } };
+// Dec 14 (Matthew: "Save my info" at sign-in): the last email that logged in on this phone, filled in on "Welcome back".
+// Passwords stay with the phone's own password manager (autocomplete + webcredentials); Mileset never stores one.
+const LAST_EMAIL = "hp-last-email";
+function lastEmail(){ try { const e = localStorage.getItem(LAST_EMAIL) || ""; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e.slice(0, 120) : ""; } catch(e){ return ""; } }
 // Appearance (Matthew, Dec 4): dark (the default), light, or System to follow the phone. Saved on this device; the script in
 // <head> applies it before the first paint, and System follows the phone when it switches (sunset, Control Center).
 const THEME_KEY = "hy-theme", themeMq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
@@ -8082,7 +8086,7 @@ function renderAuth(){
   return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (a.save && pendingProf && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
     (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
-    (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || "") + '"></div>' +
+    (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
     '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
     (up ? '<div class="q"><label for="a-name">First name <small>Optional</small></label><input id="a-name" autocomplete="given-name" enterkeyhint="done" maxlength="30" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></div>' : '') +
     (up ? srcAsk(a) : '') +
@@ -8107,6 +8111,7 @@ async function submitAuth(){
     a.busy = true; a.err = ""; render();
     try {
       const j = await api("POST", "/api/login/2fa", {challenge_id: a.challenge, code});
+      try { if (a.email) localStorage.setItem(LAST_EMAIL, a.email); } catch(e){}
       await authFinish(j, false);
     } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } render(); }
     return;
@@ -8146,6 +8151,7 @@ async function submitAuth(){
       authv = {view: "2fa", challenge: j.challenge_id, email: a.email}; render(); window.scrollTo(0, 0); return;
     }
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
+    try { localStorage.setItem(LAST_EMAIL, a.email); } catch(e){}   // "Welcome back" fills it in next time (this phone only; deleting the account clears it)
     // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
     try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
     await authFinish(j, up);
@@ -9410,7 +9416,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "262";
+const APP_VERSION = "264";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11389,7 +11395,7 @@ document.addEventListener("click", ev => {
     a.disabled = true; a.textContent = "Deleting…";
     const uid = me && me.id;
     api("DELETE", "/api/account").then(() => {
-      try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); } catch(e){}
+      try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); localStorage.removeItem(LAST_EMAIL); } catch(e){}
       closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
     }).catch(e => { a.disabled = false; a.textContent = "Delete my account for good"; toast(e.message); });
     return;
