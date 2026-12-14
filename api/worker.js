@@ -1365,7 +1365,8 @@ async function settingsOf(env, userId){
 /* ---------- AI coach: the member's own OK (Nov 17) ----------
    Garmin's developer terms ask for a member's explicit consent before their data is processed by AI, and an easy way to
    take it back. settings.ai: true = they said yes, false = they said no or switched it off, missing = never asked.
-   Never asked WITH a Garmin link = off until they answer. Never asked without Garmin = on, as before.
+   Never asked WITH a Garmin link = off until they answer. Never asked without Garmin = on, unless AI_ASK_ALL is "1"
+   (on in wrangler.toml since Dec 14: Apple 5.1.2(i) wants explicit permission before data goes to a third-party AI).
    Off means nothing of theirs is sent to the AI: no coach chat, no morning note, no AI workout review (the fixed-rule
    review still runs and still notifies), no "how did it feel" coaching, no meal prep ideas. Food photo estimates and
    race search stay: they only send what the member types or snaps at that moment. */
@@ -2083,10 +2084,10 @@ async function cron(env, ctx){
   await env.DB.prepare("DELETE FROM page_view_kinds WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // diagnostic counts: 30 days
   await env.DB.prepare("DELETE FROM notif_log WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
   // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
-  const usersSql = ios => "SELECT DISTINCT u.id FROM users u LEFT JOIN push_subs p ON p.user_id = u.id LEFT JOIN strava_links s ON s.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
+  const usersSql = ios => "SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN push_subs p ON p.user_id = u.id LEFT JOIN strava_links s ON s.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
     " WHERE p.user_id IS NOT NULL OR s.user_id IS NOT NULL" + (ios ? " OR i.user_id IS NOT NULL" : "");
   let users; try { users = (await env.DB.prepare(usersSql(true)).all()).results; } catch(e){ users = (await env.DB.prepare(usersSql(false)).all()).results; }
-  for (const {id} of users){
+  for (const {id, email} of users){
     try {
       const st = await settingsOf(env, id), L = localNow(st.tz);
       // Strava backup sync, hourly 5 am–10 pm local, in case a Strava notice was missed
@@ -2094,6 +2095,7 @@ async function cron(env, ctx){
       const hr = +L.hm.slice(0, 2);
       if (link && hr >= 5 && hr <= 22 && (!link.last_sync || Date.now() - Date.parse(link.last_sync) > 55 * 60e3)) await stravaSync(env, {id}, ctx).catch(e => console.log("cron sync", e.message));
       if (!(await hasDevice(env, id))) continue;
+      if (/@example\.com$/.test(email || "")) continue;   // Dec 14: the nightly robot's test accounts get no reminder pushes (the Strava backup sync above still runs)
       let U0; const U = async () => U0 === undefined ? (U0 = await loadUser(env, id, L.date)) : U0;
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
         const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date), todayS = HU.text(sessionsText(u, L.date, fbk), st.units_pref);
@@ -2754,8 +2756,12 @@ async function route(req, env, path, ctx){
       if (rt) await env.DB.prepare("UPDATE users SET apple_refresh_token = ? WHERE id = ?").bind(await seal(env, rt), u.id).run().catch(() => {});
       return {token: await newSession(env, u.id), user: userOut(u)};
     }
-    const rawEmail = typeof claims.email === "string" && claims.email.includes("@") ? claims.email : (String(b.email || "").includes("@") ? String(b.email) : "");
+    // Dec 14 security fix: an address the app typed in (not one inside Apple's signed token) is never trusted to reach an
+    // existing account. Before this, sending someone else's address here signed straight into their account.
+    const appleEmail = typeof claims.email === "string" && claims.email.includes("@");
+    const rawEmail = appleEmail ? claims.email : (String(b.email || "").includes("@") ? String(b.email) : "");
     if (!rawEmail) throw new HttpError(400, "Apple didn't share an email address for this new account. Try again and share email, or sign up with email.");
+    if (!appleEmail && (await emailFind(env, "*", rawEmail)).user) throw new HttpError(409, "That email already has a Mileset account. Log in with your email and password.");
     if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + rawEmail + " yet. Tick the 18+ and terms box, then continue with Apple to create one.");
     const email = newEmail(rawEmail), name = cleanText(b.name || "", 30), id = rand(12), salt = rand(16), t = now();
     const rt = await exchangeAppleAuthCode(env, b.authorizationCode).catch(() => null);
@@ -2763,11 +2769,13 @@ async function route(req, env, path, ctx){
       await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, apple_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t, claims.sub).run();
     } catch (e){
       if (/UNIQUE constraint/i.test(String(e && e.message))){
-        const ex = (await emailFind(env, "*", rawEmail)).user;
+        const ex = appleEmail ? (await emailFind(env, "*", rawEmail)).user : null;
         if (ex){
-          await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND apple_sub IS NULL").bind(claims.sub, ex.id).run();
+          const linked = await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND (apple_sub IS NULL OR apple_sub = ?)").bind(claims.sub, ex.id, claims.sub).run();
+          if (linked && linked.meta && linked.meta.changes === 0) throw new HttpError(409, "That email already has a Mileset account. Log in with your email and password.");
           return {token: await newSession(env, ex.id), user: userOut(ex)};
         }
+        throw new HttpError(409, "That email already has a Mileset account. Log in with your email and password.");
       }
       throw e;
     }
@@ -3093,6 +3101,7 @@ async function route(req, env, path, ctx){
     if (!ch || ch.expires < now()) throw new HttpError(401, "Your sign-in code expired. Log in again.");
     const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(ch.user_id).first();
     if (!u || !u.totp_enabled || !u.totp_secret) throw new HttpError(401, "Your sign-in code expired. Log in again.");
+    await limit(env, "2fa:" + u.id);   // Dec 14: guesses at one member's code are limited however many machines send them
     let valid = await verifyTotp(u.totp_secret, code);
     let nextBackups = null;
     if (!valid && u.totp_backup_hashes){
@@ -3106,7 +3115,10 @@ async function route(req, env, path, ctx){
     }
     if (!valid) throw new HttpError(401, "That code didn't match. Check your authenticator app or use a backup code.");
     await env.DB.prepare("DELETE FROM auth_challenges WHERE id = ?").bind(cid).run();
-    if (nextBackups !== null) await env.DB.prepare("UPDATE users SET totp_backup_hashes = ? WHERE id = ?").bind(nextBackups, u.id).run();
+    if (nextBackups !== null){   // Dec 14: a backup code works once, even if two tries arrive together
+      const used = await env.DB.prepare("UPDATE users SET totp_backup_hashes = ? WHERE id = ? AND totp_backup_hashes = ?").bind(nextBackups, u.id, u.totp_backup_hashes).run();
+      if (used && used.meta && used.meta.changes === 0) throw new HttpError(401, "That code didn't match. Check your authenticator app or use a backup code.");
+    }
     return {token: await newSession(env, u.id), user: userOut(u)};
   }
 
@@ -3342,6 +3354,14 @@ async function route(req, env, path, ctx){
     if (!GUEST_STEPS.includes(st)) return {ok: true};
     await env.DB.prepare("INSERT INTO guest_steps (day, src, step, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, src, step) DO UPDATE SET n = n + 1")
       .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
+    return {ok: true};
+  }
+  if (M === "POST" && path === "/api/beta-click"){
+    // iPhone beta (Dec 14): a signed-out iPhone visitor tapped "Get the iPhone beta" (TestFlight). One beta_click event with the
+    // visitor's ?src= ad tag as "src-<tag>" so Matthew can see which ad sent them; a tag that isn't a plain [a-z0-9_-] code is "src-none".
+    await limit(env, "beta:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req).catch(() => ({})), s = String(b.src || "").toLowerCase();
+    await logEvent(env, "beta_click", true, "src-" + (/^[a-z0-9_-]{1,48}$/.test(s) ? s : "none"));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/first-run"){
@@ -3654,7 +3674,7 @@ async function route(req, env, path, ctx){
     let tx;
     try { tx = (await verifyAppleJws(b.signedTransaction, env)).payload; }
     catch { throw new HttpError(400, "Could not verify Apple purchase receipt."); }
-    if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Invalid app bundle ID.");
+    if (tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Invalid app bundle ID.");   // Dec 14: required, not just checked when present
     if (!APPLE_PRODUCTS.has(tx.productId)) throw new HttpError(400, "Unknown subscription product.");
     const founding = await foundingNo(env, user.id);
     const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
@@ -3662,6 +3682,11 @@ async function route(req, env, path, ctx){
     const isActive = !isRevoked && (!expIso || Date.parse(expIso) > Date.now());
     const isTrial = !isRevoked && tx.offerType === 1;
     const origId = String(tx.originalTransactionId || tx.transactionId || "");
+    // Dec 14 security fix: one App Store purchase unlocks one account (the one that first sent it)
+    if (origId){
+      const other = await env.DB.prepare("SELECT id FROM users WHERE apple_orig_tx_id = ? AND id != ?").bind(origId, user.id).first();
+      if (other) throw new HttpError(409, "This App Store subscription is already linked to another Mileset account.");
+    }
     if (user.plan !== "founding" && founding == null && user.plan !== "comp" && user.source !== "comp"){
       await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
         .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();

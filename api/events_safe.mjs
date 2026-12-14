@@ -28,6 +28,7 @@ const WORDS = new Set(`
   api_error overloaded_error billing_error timeout_error
 `.split(/\s+/).filter(Boolean));
 const TAG = /^(morning|bed|weekly|run|mail|report|signup|first|nudge|creator)-[a-z0-9-]{1,40}$/;
+const SRC = /^src-[a-z0-9_-]{1,48}$/;   // an ad/link tag our app checked to [a-z0-9_-] (beta_click, Dec 14): a campaign code, never a person
 const ROUTE = /^\/api(\/[a-z_-]{1,24})?(\/:id)?$/;
 const NUM = /^\d{1,9}(\.\d{1,3})?$/;
 
@@ -39,7 +40,7 @@ export function safeDetail(d){
   if (s.length > 120 || !/^[A-Za-z0-9_:,() \/.-]+$/.test(s)) return REMOVED;
   const words = s.split(/[\s,()]+|(?<!\/):/).filter(Boolean);   // "/api/:id" stays one word
   if (words.length > 16) return REMOVED;
-  for (const w of words) if (!(NUM.test(w) || WORDS.has(w) || TAG.test(w) || ROUTE.test(w))) return REMOVED;
+  for (const w of words) if (!(NUM.test(w) || WORDS.has(w) || TAG.test(w) || SRC.test(w) || ROUTE.test(w))) return REMOVED;
   return s;
 }
 

@@ -71,12 +71,14 @@ ok(eveningCopy(later, [], T, new Set(), "imperial") === null, "evening copy: not
 ok(comebackLine(plan, [], T, new Set()) === "Yesterday got away.", "comeback: yesterday's planned run missed");
 ok(comebackLine(plan, [{...run, date: day(-1)}], T, new Set()) === "", "comeback: nothing when yesterday's run synced");
 ok(comebackLine(plan, [], T, new Set(), T) === "", "comeback: nothing for a member who joined today");
+// Today's word follows today's planned session (a long-run day says "long run"), so the check holds on every weekday.
+const w0 = s0.type === "long" ? "long run" : "run";
 const lg = loggedCopy(run, s0, T, T, "imperial");
-ok(lg.title === "Workout checked off" && lg.body === "Nice 4.2 mi. Today's run is done.", "logged copy: " + lg.body);
+ok(lg.title === "Workout checked off" && lg.body === "Nice 4.2 mi. Today's " + w0 + " is done.", "logged copy: " + lg.body);
 const yd = HP.addDays(T, -1), lgY = loggedCopy({...run, date: yd}, {type: "easy"}, yd, T, "imperial");
 ok(lgY.body === "Nice 4.2 mi. " + HP.DAYF[HP.dow(yd)] + "'s run is done.", "logged copy, yesterday: " + lgY.body);
 ok(loggedCopy({...run, mi: 0, minutes: 50, type: "lift"}, {type: "lift"}, T, T).body === "Lift logged from your watch. Tap to check your weights.", "logged copy: lifts");
-ok(loggedCopy(run, s0, T, T, "metric").body === "Nice 6.8 km. Today's run is done.", "logged copy: metric");
+ok(loggedCopy(run, s0, T, T, "metric").body === "Nice 6.8 km. Today's " + w0 + " is done.", "logged copy: metric");
 const sun = HP.addDays(mon0, 6), rc = recapCopy(plan, [], sun, new Set([mon0 + "-0"]), "imperial");
 ok(rc && /^This week: 1 of \d+ workouts done$/.test(rc.title) && /^Next week's key session: \w+'s .+\.$/.test(rc.body), "recap copy: " + (rc && rc.title + " / " + rc.body));
 ok(/long \d+(\.\d)? mi run/.test(rc.body), "recap: the key session is next week's long run");
@@ -127,7 +129,7 @@ const hm0 = localHm();
 const dir = mkdtempSync(join(tmpdir(), "wa-"));
 const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--command", q], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
+const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
   "--var", "OUTBOX_URL:http://127.0.0.1:1/none", "--var", "APNS_KEY:" + der, "--var", "APNS_KEY_ID:TESTKEY123", "--var", "APNS_HOST:http://127.0.0.1:" + MOCK,
   "--var", "EVENING_AT:" + hm0], {stdio: process.env.WA_DEBUG ? "inherit" : "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
@@ -211,7 +213,7 @@ try {
   const to = k => apple.filter(x => x.token === tokOf[k]);
   const bodyOf = k => to(k).map(x => x.body.aps.alert.title + " / " + x.body.aps.alert.body);
   const lgd = to("Auto").filter(x => x.body.aps.alert.title === "Workout checked off");
-  ok(lgd.length === 1 && lgd[0].body.aps.alert.body === "Nice 4.2 mi. Today's run is done.", "logged push: " + bodyOf("Auto"));
+  ok(lgd.length === 1 && lgd[0].body.aps.alert.body === "Nice 4.2 mi. Today's " + w0 + " is done.", "logged push: " + bodyOf("Auto"));
   const ah = (lgd[0] || {}).headers || {};
   ok(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(ah.authorization || "") && ah["apns-topic"] === "com.milesetapp.app" && ah["apns-push-type"] === "alert", "APNs request carries the provider token and topic");
   ok(!to("Own").some(x => x.body.aps.alert.title === "Workout checked off"), "no logged push for a session the member checked off themselves");

@@ -69,7 +69,7 @@ const vps = [...html.matchAll(/<meta name="viewport" content="([^"]*)"|vp\.conte
 t(vps[0] === VIEWPORTS[0] && vps.every(x => VIEWPORTS.includes(x)), "viewport tags unchanged (" + VIEWPORTS[0] + ")", "found: " + vps.join(" | "));
 const ROOT_SIZING = [
   'html: -webkit-text-size-adjust:100% | text-size-adjust:100%',
-  'body: font:15px/1.55 var(--f-body) | padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)',
+  'body: font:0.9375rem/1.55 var(--f-body) | padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)',
   '.wrap: padding:14px 14px calc(118px + env(safe-area-inset-bottom,0px))',
   '.wrap: padding-inline:14px',
   '.wrap: padding:0 0 calc(92px + env(safe-area-inset-bottom,0px))',

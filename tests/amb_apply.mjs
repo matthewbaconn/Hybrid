@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PORT = 8796, BASE = "http://127.0.0.1:" + PORT, dir = fs.mkdtempSync(path.join(tmpdir(), "amb-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {stdio: "ignore", detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir], {stdio: "ignore", detached: true});
 const H = {"Content-Type": "application/json", Origin: "https://milesetapp.com"};
 const apply = async j => { const r = await fetch(BASE + "/api/apply", {method: "POST", headers: H, body: JSON.stringify(j)}); return {s: r.status, j: await r.json().catch(() => ({})), cors: r.headers.get("access-control-allow-origin")}; };
 const good = {name: "Jane Runner", email: "jane.runner@example.org", instagram: "https://instagram.com/@Jane_Run?x=1", sport: "hyrox", about: "I run 40 miles a week and lift three days. Love the hybrid community.", src: "Home-Ambassador!", website: "", t: 9000};
