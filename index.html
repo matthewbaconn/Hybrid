@@ -858,6 +858,10 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 /* get app button */
 .getapp{margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:6px;border:0;background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff;font-weight:600;font-size:14px;box-shadow:0 6px 16px rgba(190,50,55,.35);flex:none}
 .getapp + .iconbtn{margin-left:0}
+/* iPhone beta (Dec 14): a signed-out visitor on an iPhone browser sees one full-width brand button under the header,
+   above the first-run screen; Android, computers and the iPhone app itself never render it (betaBtn) */
+.btn.betabtn{display:flex;width:auto;min-height:56px;margin:4px 16px 14px;font-size:17px;font-weight:700;text-decoration:none;gap:10px}
+.btn.betabtn .ic{width:20px;height:20px}
 /* install sheet */
 
 .inst{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,#14161C),#14161C 80%);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:8px;padding:18px;display:grid;gap:12px}
@@ -5838,11 +5842,29 @@ function openInstall(){
   document.body.appendChild(b); b.querySelector("button").focus();
   if (isIOS && !inApp){ b.style.paddingBottom = "56px"; const ar = document.createElement("div"); ar.className = "inst-arrow"; ar.setAttribute("aria-hidden", "true"); ar.textContent = "Share is down here ↓"; document.body.appendChild(ar); setTimeout(() => ar.remove(), 9000); }
 }
+/* iPhone beta (Dec 14, 2026): ad visitors on an iPhone (?src=<ad tag>&go=plan) get a "Get the iPhone beta" button at the top
+   of the page, above the plan picker, which still works as before. Only an iPhone browser (user agent says iPhone), signed out,
+   and never inside the iPhone app; Android and computers see the page exactly as before. The tap keeps the visitor's tag in
+   hp-src (where sign-ups read it; first source still wins), logs one beta_click with that tag (/api/beta-click), then opens
+   TestFlight in the same tab. */
+const TESTFLIGHT = "https://testflight.apple.com/join/yDUYpv7V";
+const isIPhone = /iPhone/.test(ua);
+const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none";
+const betaBtn = () => showBeta() ? '<a class="btn primary block betabtn" href="' + TESTFLIGHT + '" data-beta="1">' + ic("download") + '<span>Get the iPhone beta</span></a>' : '';
+function betaGo(a){
+  let src = ""; try { src = String(new URLSearchParams(location.search).get("src") || localStorage.getItem("hp-src") || "").trim().toLowerCase(); } catch(e){}
+  if (!/^[a-z0-9_-]{1,48}$/.test(src)) src = "";
+  try { if (src && !localStorage.getItem("hp-src")) localStorage.setItem("hp-src", src); } catch(e){}
+  let gone = false; const go = () => { if (gone) return; gone = true; location.href = a.href; };
+  try { fetch(API + "/api/beta-click", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({src})}).then(go, go); } catch(e){}
+  setTimeout(go, 400);
+}
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); betaGo(a); });
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
     (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') +
-    (plan ? '<div class="hdr-act"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>';
+    (plan ? '<div class="hdr-act"><button class="hdr-more" type="button" data-act="gotab" data-tab="more" aria-label="More"' + (tab === "more" ? ' aria-current="page"' : '') + '><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button type="button" data-act="menu" aria-label="Settings">' + ic("gear") + '</button></div>' : '') + '</header>' + betaBtn();
 }
 const WKEND = new WeakMap(), wkEnd = w => { let e = WKEND.get(w); if (!e || e[0] !== w.start){ e = [w.start, addDays(w.start, 6)]; WKEND.set(w, e); } return e[1]; };   // a week's last day, worked out once (speed, Dec 7)
 function weekOf(date){ return plan.weeks.findIndex(w => date >= w.start && date <= wkEnd(w)); }
@@ -9410,7 +9432,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "262";
+const APP_VERSION = "263";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

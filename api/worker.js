@@ -3344,6 +3344,14 @@ async function route(req, env, path, ctx){
       .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
     return {ok: true};
   }
+  if (M === "POST" && path === "/api/beta-click"){
+    // iPhone beta (Dec 14): a signed-out iPhone visitor tapped "Get the iPhone beta" (TestFlight). One beta_click event with the
+    // visitor's ?src= ad tag as "src-<tag>" so Matthew can see which ad sent them; a tag that isn't a plain [a-z0-9_-] code is "src-none".
+    await limit(env, "beta:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req).catch(() => ({})), s = String(b.src || "").toLowerCase();
+    await logEvent(env, "beta_click", true, "src-" + (/^[a-z0-9_-]{1,48}$/.test(s) ? s : "none"));
+    return {ok: true};
+  }
   if (M === "POST" && path === "/api/first-run"){
     // First run steps (Dec 4): a signed-out visitor reached one step of the first run. Goes to PostHog (off until POSTHOG_KEY) under a
     // hashed random id the browser made; nothing is stored here. Same rate limit as guest steps. Unknown steps, variants or ids are dropped quietly.
