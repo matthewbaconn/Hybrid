@@ -75,6 +75,18 @@ try {
     const {ctx, p} = await open("iphone", "?src=x-scale-winner-1207-75e0-v3&go=plan&fr=week");
     t(!!(await p.$("a[data-beta]")), "iPhone, the 'week' first run: the button shows there too"); await ctx.close();
   }
+  // Dec 14 fix (Matthew: a red "Get the beta" box flashed and went away when he opened the web app): a member with a saved
+  // sign-in never sees the button, not even while the app is still loading their account
+  {
+    const ctx = await b.newContext(DEVICES.iphone), p = await ctx.newPage();
+    await p.addInitScript(() => { try { localStorage.setItem("hp-token", "t-member"); } catch(e){}
+      window.__betaSeen = false; new MutationObserver(() => { if (document.querySelector("a[data-beta]")) window.__betaSeen = true; }).observe(document, {childList: true, subtree: true}); });
+    await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo|connect\.facebook|accounts\.google/, r => r.abort());
+    await p.route(/workers\.dev|api\.milesetapp\.com|\/api\//, async r => { await new Promise(res => setTimeout(res, 1500)); return r.fulfill({status: 503, json: {error: "slow"}}); });
+    await p.goto("http://localhost:" + PORT + "/index.html?src=x-scale-winner-1207-75e0-v3&go=plan"); await p.waitForTimeout(2600);
+    t(!(await p.evaluate(() => window.__betaSeen)), "iPhone, signed-in member while the account loads: the beta button never flashes");
+    await ctx.close();
+  }
   // the tap: keeps the tag, logs beta_click with it, opens TestFlight in the same tab
   {
     const tag = "x-scale-winner-1207-75e0-v3", {ctx, p, beta, live} = await open("iphone", "?src=" + tag + "&go=plan");
