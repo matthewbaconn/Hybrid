@@ -48,7 +48,7 @@ const mock = http.createServer((req, res) => {
 const dir = mkdtempSync(join(tmpdir(), "sth-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 freshDb(dir);
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--test-scheduled", "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--inspector-port", String(PORT + 1000), "--test-scheduled", "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "STRAVA_BASE:http://127.0.0.1:" + MOCK, "--var", "SYNC_WATCH_HOUR:0", "--var", "STRAVA_CLIENT_ID:1", "--var", "STRAVA_CLIENT_SECRET:s"], {stdio: "ignore", detached: true});
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 const hook = (owner, id, aspect = "create") => fetch(API + "/api/strava/webhook", {method: "POST", headers: {"Content-Type": "application/json"},
