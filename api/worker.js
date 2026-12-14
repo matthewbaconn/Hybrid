@@ -1365,7 +1365,8 @@ async function settingsOf(env, userId){
 /* ---------- AI coach: the member's own OK (Nov 17) ----------
    Garmin's developer terms ask for a member's explicit consent before their data is processed by AI, and an easy way to
    take it back. settings.ai: true = they said yes, false = they said no or switched it off, missing = never asked.
-   Never asked WITH a Garmin link = off until they answer. Never asked without Garmin = on, as before.
+   Never asked WITH a Garmin link = off until they answer. Never asked without Garmin = on, unless AI_ASK_ALL is "1"
+   (on in wrangler.toml since Dec 14: Apple 5.1.2(i) wants explicit permission before data goes to a third-party AI).
    Off means nothing of theirs is sent to the AI: no coach chat, no morning note, no AI workout review (the fixed-rule
    review still runs and still notifies), no "how did it feel" coaching, no meal prep ideas. Food photo estimates and
    race search stay: they only send what the member types or snaps at that moment. */
