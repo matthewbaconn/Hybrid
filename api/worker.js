@@ -2795,8 +2795,12 @@ async function route(req, env, path, ctx){
       if (rt) await env.DB.prepare("UPDATE users SET apple_refresh_token = ? WHERE id = ?").bind(await seal(env, rt), u.id).run().catch(() => {});
       return {token: await newSession(env, u.id), user: userOut(u)};
     }
-    const rawEmail = typeof claims.email === "string" && claims.email.includes("@") ? claims.email : (String(b.email || "").includes("@") ? String(b.email) : "");
+    // Dec 14 security fix: an address the app typed in (not one inside Apple's signed token) is never trusted to reach an
+    // existing account. Before this, sending someone else's address here signed straight into their account.
+    const appleEmail = typeof claims.email === "string" && claims.email.includes("@");
+    const rawEmail = appleEmail ? claims.email : (String(b.email || "").includes("@") ? String(b.email) : "");
     if (!rawEmail) throw new HttpError(400, "Apple didn't share an email address for this new account. Try again and share email, or sign up with email.");
+    if (!appleEmail && (await emailFind(env, "*", rawEmail)).user) throw new HttpError(409, "That email already has a Mileset account. Log in with your email and password.");
     if (b.agree !== true) throw new HttpError(409, "No Mileset account uses " + rawEmail + " yet. Tick the 18+ and terms box, then continue with Apple to create one.");
     const email = newEmail(rawEmail), name = cleanText(b.name || "", 30), id = rand(12), salt = rand(16), t = now();
     const rt = await exchangeAppleAuthCode(env, b.authorizationCode).catch(() => null);
@@ -2804,11 +2808,13 @@ async function route(req, env, path, ctx){
       await env.DB.prepare("INSERT INTO users (id, email, name, pass_hash, salt, created, terms_at, apple_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, email, name, await hashPassword(rand(32), salt), salt, t, t, claims.sub).run();
     } catch (e){
       if (/UNIQUE constraint/i.test(String(e && e.message))){
-        const ex = (await emailFind(env, "*", rawEmail)).user;
+        const ex = appleEmail ? (await emailFind(env, "*", rawEmail)).user : null;
         if (ex){
-          await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND apple_sub IS NULL").bind(claims.sub, ex.id).run();
+          const linked = await env.DB.prepare("UPDATE users SET apple_sub = ? WHERE id = ? AND (apple_sub IS NULL OR apple_sub = ?)").bind(claims.sub, ex.id, claims.sub).run();
+          if (linked && linked.meta && linked.meta.changes === 0) throw new HttpError(409, "That email already has a Mileset account. Log in with your email and password.");
           return {token: await newSession(env, ex.id), user: userOut(ex)};
         }
+        throw new HttpError(409, "That email already has a Mileset account. Log in with your email and password.");
       }
       throw e;
     }
@@ -3134,6 +3140,7 @@ async function route(req, env, path, ctx){
     if (!ch || ch.expires < now()) throw new HttpError(401, "Your sign-in code expired. Log in again.");
     const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(ch.user_id).first();
     if (!u || !u.totp_enabled || !u.totp_secret) throw new HttpError(401, "Your sign-in code expired. Log in again.");
+    await limit(env, "2fa:" + u.id);   // Dec 14: guesses at one member's code are limited however many machines send them
     let valid = await verifyTotp(u.totp_secret, code);
     let nextBackups = null;
     if (!valid && u.totp_backup_hashes){
@@ -3147,7 +3154,10 @@ async function route(req, env, path, ctx){
     }
     if (!valid) throw new HttpError(401, "That code didn't match. Check your authenticator app or use a backup code.");
     await env.DB.prepare("DELETE FROM auth_challenges WHERE id = ?").bind(cid).run();
-    if (nextBackups !== null) await env.DB.prepare("UPDATE users SET totp_backup_hashes = ? WHERE id = ?").bind(nextBackups, u.id).run();
+    if (nextBackups !== null){   // Dec 14: a backup code works once, even if two tries arrive together
+      const used = await env.DB.prepare("UPDATE users SET totp_backup_hashes = ? WHERE id = ? AND totp_backup_hashes = ?").bind(nextBackups, u.id, u.totp_backup_hashes).run();
+      if (used && used.meta && used.meta.changes === 0) throw new HttpError(401, "That code didn't match. Check your authenticator app or use a backup code.");
+    }
     return {token: await newSession(env, u.id), user: userOut(u)};
   }
 
@@ -3383,6 +3393,14 @@ async function route(req, env, path, ctx){
     if (!GUEST_STEPS.includes(st)) return {ok: true};
     await env.DB.prepare("INSERT INTO guest_steps (day, src, step, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, src, step) DO UPDATE SET n = n + 1")
       .bind(new Date().toISOString().slice(0, 10), guestSrc(b.src), st).run();
+    return {ok: true};
+  }
+  if (M === "POST" && path === "/api/beta-click"){
+    // iPhone beta (Dec 14): a signed-out iPhone visitor tapped "Get the iPhone beta" (TestFlight). One beta_click event with the
+    // visitor's ?src= ad tag as "src-<tag>" so Matthew can see which ad sent them; a tag that isn't a plain [a-z0-9_-] code is "src-none".
+    await limit(env, "beta:" + (req.headers.get("CF-Connecting-IP") || "x"));
+    const b = await body(req).catch(() => ({})), s = String(b.src || "").toLowerCase();
+    await logEvent(env, "beta_click", true, "src-" + (/^[a-z0-9_-]{1,48}$/.test(s) ? s : "none"));
     return {ok: true};
   }
   if (M === "POST" && path === "/api/first-run"){
@@ -3695,7 +3713,7 @@ async function route(req, env, path, ctx){
     let tx;
     try { tx = (await verifyAppleJws(b.signedTransaction, env)).payload; }
     catch { throw new HttpError(400, "Could not verify Apple purchase receipt."); }
-    if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Invalid app bundle ID.");
+    if (tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Invalid app bundle ID.");   // Dec 14: required, not just checked when present
     if (!APPLE_PRODUCTS.has(tx.productId)) throw new HttpError(400, "Unknown subscription product.");
     const founding = await foundingNo(env, user.id);
     const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
@@ -3703,6 +3721,11 @@ async function route(req, env, path, ctx){
     const isActive = !isRevoked && (!expIso || Date.parse(expIso) > Date.now());
     const isTrial = !isRevoked && tx.offerType === 1;
     const origId = String(tx.originalTransactionId || tx.transactionId || "");
+    // Dec 14 security fix: one App Store purchase unlocks one account (the one that first sent it)
+    if (origId){
+      const other = await env.DB.prepare("SELECT id FROM users WHERE apple_orig_tx_id = ? AND id != ?").bind(origId, user.id).first();
+      if (other) throw new HttpError(409, "This App Store subscription is already linked to another Mileset account.");
+    }
     if (user.plan !== "founding" && founding == null && user.plan !== "comp" && user.source !== "comp"){
       await env.DB.prepare("UPDATE users SET plan = ?, source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = ? WHERE id = ?")
         .bind(isActive ? "paid" : "free", isRevoked ? null : expIso, isTrial ? 1 : 0, origId || null, user.id).run();
