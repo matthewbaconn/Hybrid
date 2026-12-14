@@ -37,7 +37,8 @@ const d1 = (today + 1) % 7, d3 = (today + 3) % 7, d5 = (today + 5) % 7;
 base = {...base, start: day(-today - 14), weekly: 15, days: [d1, d3, d5].sort((x, y) => x - y), longDay: d5};
 server.profile = base;
 await p.reload(); await p.waitForTimeout(2200);
-const btn = () => p.evaluate(d => { const x = document.querySelector('[data-act="done"][data-key^="' + d + '-"]'); return x ? (x.classList.contains("done") ? "done" : "open") : "none"; }, T0);
+// today's workout on the Today screen: "done" (its card shows Done), "open" (its Done button), or "none" (a rest day)
+const btn = () => p.evaluate(d => document.querySelector(".hub-hero.hdn") ? "done" : document.querySelector('[data-act="done"][data-key^="' + d + '-"], [data-act="ldone"][data-key^="' + d + '-"]') ? "open" : "none", T0);
 const comeBack = async () => { await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
 t(await btn() === "none", "the app opens with today as a rest day, from the account");
 console.log("  days " + JSON.stringify(base.days) + ", today " + today + ", screen: " + await p.evaluate(() => ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 300)));
@@ -57,12 +58,15 @@ t(await btn() === "done", "a workout checked off on another phone shows checked 
 calls0 = meCalls; await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2200);
 t(meCalls === calls0, "a quick switch back within a minute doesn't read the account again");
 
-// another phone un-checks it, but this phone ticks it again while a slow read (started before the tap) is on its way
-server.done = []; meDelay = 1500; doneDelay = 300;
+// another phone un-checks it
+server.done = []; await comeBack();
+t(await btn() === "open", "a workout un-checked on another phone shows open here");
+
+// this phone checks it off while a slow read (which started before the tap, with the old copy) is on its way
+meDelay = 1500; doneDelay = 300;
 await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 await p.waitForTimeout(1700);   // the read has started (1.5s after coming back) and is waiting
-if (await btn() === "done"){ await p.click('[data-act="done"][data-key^="' + T0 + '-"]'); await p.waitForTimeout(150); await p.click('[data-act="done"][data-key^="' + T0 + '-"]'); }
-else await p.click('[data-act="done"][data-key^="' + T0 + '-"]');
+await p.click('[data-act="done"][data-key^="' + T0 + '-"]');
 await p.waitForTimeout(2500); meDelay = 0; doneDelay = 0;
 t(await btn() === "done", "a read that started before this phone's own tap doesn't undo it");
 t(server.done.includes(T0 + "-0"), "this phone's tap reached the account");
