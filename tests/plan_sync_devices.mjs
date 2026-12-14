@@ -39,12 +39,14 @@ await p.reload(); await p.waitForTimeout(2200);
 const btn = () => p.evaluate(d => { const x = document.querySelector('[data-act="done"][data-key^="' + d + '-"]'); return x ? (x.classList.contains("done") ? "done" : "open") : "none"; }, T0);
 const comeBack = async () => { await p.clock.fastForward(61000); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await p.waitForTimeout(2600); };
 t(await btn() === "none", "the app opens with today as a rest day, from the account");
+console.log("  days " + JSON.stringify(base.days) + ", today " + today + ", screen: " + await p.evaluate(() => ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 300)));
 
 // another phone moves tomorrow's run to today; this phone comes back from the background
 server.profile = {...base, swaps: [[T0, day(1)]]};
 let calls0 = meCalls; await comeBack();
 t(meCalls > calls0, "coming back to the app reads the account again");
 t(await btn() === "open", "the run moved to today on another phone shows here");
+if (bad) console.log("  screen: " + await p.evaluate(() => JSON.stringify({tab: (document.querySelector(".view") || {}).className, text: ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 400), done: [...document.querySelectorAll('[data-act="done"]')].map(x => x.dataset.key)})));
 
 // another phone checks it off
 server.done = [T0 + "-0"]; await comeBack();
