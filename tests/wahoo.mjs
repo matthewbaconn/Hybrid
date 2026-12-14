@@ -69,7 +69,7 @@ const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const vars = {TOKEN_KEY: randomBytes(36).toString("base64url"), WAHOO_CLIENT_ID: "wahoo-id", WAHOO_CLIENT_SECRET: SECRET, WAHOO_WEBHOOK_TOKEN: HOOK, WAHOO_BASE: M + "/wahoo", WAHOO_ENV: "sandbox", WAHOO_PLANS: "0"};
 let out = "";
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: ["ignore", "pipe", "pipe"], detached: true});
+const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, ...Object.entries(vars).flatMap(([k, v]) => ["--var", k + ":" + v])], {stdio: ["ignore", "pipe", "pipe"], detached: true});
 dev.stdout.on("data", c => out += c); dev.stderr.on("data", c => out += c);
 const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rmSync(dir, {recursive: true, force: true}); };
 const H = token => ({"Content-Type": "application/json", Origin: "http://localhost:8000", Authorization: "Bearer " + token});

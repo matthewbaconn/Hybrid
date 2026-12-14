@@ -69,39 +69,67 @@ function parseX509Cert(der){
   // serialNumber(0), signature(1), issuer(2), validity(3), subject(4), subjectPublicKeyInfo(5)
   const spki = fields[idx + 5];
   if (!spki || spki.tag !== 0x30) throw new Error("x509_spki");
-  // Convert DER ECDSA BIT STRING (SEQUENCE { INTEGER r, INTEGER s }) -> 64-byte IEEE P1363 signature for WebCrypto
+  // Dec 14: keep r and s as numbers; their padded size depends on the signer's curve (Apple's root is P-384)
   const derSig = sigBit.data.subarray(1); // skip unused-bits byte
   const sigSeq = derRead(derSig, 0);
   if (sigSeq.tag !== 0x30) throw new Error("x509_ecdsa_seq");
   const rs = derChildren(derSig, sigSeq.start, sigSeq.end);
   if (rs.length !== 2) throw new Error("x509_ecdsa_rs");
-  const sig64 = new Uint8Array(64);
-  for (let i = 0; i < 2; i++){
-    let v = rs[i].data;
-    while (v.length > 32 && v[0] === 0) v = v.subarray(1);
-    if (v.length > 32) throw new Error("x509_ecdsa_len");
-    sig64.set(v, i * 32 + (32 - v.length));
-  }
-  return {tbsRaw: tbs.raw, spkiRaw: spki.raw, sig64};
+  const sigAlg = derChildren(der, top[1].start, top[1].end)[0];
+  return {tbsRaw: tbs.raw, spkiRaw: spki.raw, rs: rs.map(x => x.data), sigAlgHex: sigAlg ? hex(sigAlg.data) : "", tbsHex: hex(tbs.raw)};
 }
 
+// OIDs, hex of the DER content bytes
+const OID_P256 = "2a8648ce3d030107", OID_P384 = "2b81040022";
+const OID_ECDSA_SHA256 = "2a8648ce3d040302", OID_ECDSA_SHA384 = "2a8648ce3d040303";
+// Apple's marker extensions: leaf = App Store receipt signing, intermediate = Apple WWDR. Apple's own library checks both, so a
+// certificate Apple issued for something else (whose key a developer may hold) can't sign a receipt.
+const OID_APPLE_RECEIPT_LEAF = "060a2a864886f76364060b01", OID_APPLE_WWDR_INTERMEDIATE = "060a2a864886f76364060201";
+
+function curveOf(spkiRaw){
+  const h = hex(spkiRaw);
+  if (h.includes(OID_P384)) return {name: "P-384", size: 48};
+  if (h.includes(OID_P256)) return {name: "P-256", size: 32};
+  throw new Error("x509_curve");
+}
+function p1363(rs, size){
+  const out = new Uint8Array(size * 2);
+  for (let i = 0; i < 2; i++){
+    let v = rs[i];
+    while (v.length > size && v[0] === 0) v = v.subarray(1);
+    if (v.length > size) throw new Error("x509_ecdsa_len");
+    out.set(v, i * size + (size - v.length));
+  }
+  return out;
+}
+async function importEcSpki(spkiRaw){
+  return crypto.subtle.importKey("spki", spkiRaw, {name: "ECDSA", namedCurve: curveOf(spkiRaw).name}, false, ["verify"]);
+}
 async function importP256Spki(spkiRaw){
+  if (curveOf(spkiRaw).name !== "P-256") throw new Error("x509_leaf_curve");
   return crypto.subtle.importKey("spki", spkiRaw, {name: "ECDSA", namedCurve: "P-256"}, false, ["verify"]);
 }
 
-async function verifyX509Chain(x5cB64, expectedRootSha256, allowXcodeRoot){
+async function verifyX509Chain(x5cB64, expectedRootSha256, allowXcodeRoot, appleShape){
   if (!Array.isArray(x5cB64) || x5cB64.length < 1) throw new Error("missing_x5c");
   const ders = x5cB64.map(unb64);
   const certs = ders.map(parseX509Cert);
   // Check each child certificate is signed by its parent in x5c
   for (let i = 0; i < certs.length - 1; i++){
-    const parentKey = await importP256Spki(certs[i + 1].spkiRaw);
-    const ok = await crypto.subtle.verify({name: "ECDSA", hash: "SHA-256"}, parentKey, certs[i].sig64, certs[i].tbsRaw);
+    const parentKey = await importEcSpki(certs[i + 1].spkiRaw);
+    const hash = certs[i].sigAlgHex === OID_ECDSA_SHA384 ? "SHA-384" : certs[i].sigAlgHex === OID_ECDSA_SHA256 ? "SHA-256" : null;
+    if (!hash) throw new Error("x509_sig_alg");
+    const ok = await crypto.subtle.verify({name: "ECDSA", hash}, parentKey, p1363(certs[i].rs, curveOf(certs[i + 1].spkiRaw).size), certs[i].tbsRaw);
     if (!ok) throw new Error("x5c_chain_invalid");
   }
   const topDer = ders[ders.length - 1];
   const topFp = hex(await crypto.subtle.digest("SHA-256", topDer));
-  if (expectedRootSha256 && topFp === expectedRootSha256.toLowerCase()) return certs[0];
+  if (expectedRootSha256 && topFp === expectedRootSha256.toLowerCase()){
+    // Apple's real chain is exactly receipt-signing leaf, WWDR intermediate, root (Dec 14)
+    if (appleShape && (certs.length !== 3 ||
+      !certs[0].tbsHex.includes(OID_APPLE_RECEIPT_LEAF) || !certs[1].tbsHex.includes(OID_APPLE_WWDR_INTERMEDIATE))) throw new Error("x5c_not_apple_receipt");
+    return certs[0];
+  }
   if (allowXcodeRoot) return certs[0];
   throw new Error("x5c_root_untrusted");
 }
@@ -126,7 +154,9 @@ export async function verifyAppleJws(jws, env = {}){
 
   const allowXcode = env.APPLE_ALLOW_XCODE === "1" && (payload.environment === "Xcode" || (payload.data && payload.data.environment === "Xcode"));
   const rootPin = env.APPLE_TEST_ROOT_SHA256 || APPLE_ROOT_G3_SHA256;
-  const leaf = await verifyX509Chain(header.x5c, rootPin, allowXcode);
+  // the Apple shape check is always on with Apple's own root; tests with their own root can turn it on (APPLE_TEST_SHAPE)
+  const appleShape = !env.APPLE_TEST_ROOT_SHA256 || env.APPLE_TEST_SHAPE === "1";
+  const leaf = await verifyX509Chain(header.x5c, rootPin, allowXcode, appleShape);
   const leafKey = await importP256Spki(leaf.spkiRaw);
   const sig = unb64url(parts[2]);
   const signed = enc.encode(parts[0] + "." + parts[1]);

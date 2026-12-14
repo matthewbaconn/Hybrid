@@ -47,7 +47,7 @@ const dir = mkdtempSync(join(tmpdir(), "wa-"));
 const sql = q => JSON.parse(d1exec(dir, q))[0].results;
 execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}});
 const M = "http://127.0.0.1:" + MOCK;
-const dev = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
+const dev = spawn("npx", ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir, "--test-scheduled",
   "--var", "OUTBOX_URL:" + "http://127.0.0.1:" + MOCK + "/outbox", "--var", "WEEKLY_NOW:" + NOW, "--var", "NEWS_URL:" + M + "/news", "--var", "OWNER_EMAIL:" + OWNER,
   "--var", "ANTHROPIC_URL:" + M + "/v1/messages", "--var", "ANTHROPIC_API_KEY:test-key", "--var", "RESEND_API_KEY:test", "--var", "RESEND_URL:" + M + "/emails"],
   {stdio: process.env.WA_DEBUG ? "inherit" : "ignore", detached: true});

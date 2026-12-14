@@ -30,7 +30,7 @@ const WIN = process.platform === "win32", NPX = WIN ? "npx.cmd" : "npx";   // Wi
 let qn = 0;
 const sql = q => { const f = join(qdir, "q" + (++qn) + ".sql"); writeFileSync(f, q); const out = JSON.parse(execFileSync(NPX, ["wrangler", "d1", "execute", "hybrid", "--local", "--persist-to", dir, "--json", "--file", f], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], shell: WIN})); return out[out.length - 1].results; };
 execFileSync(NPX, ["wrangler", "d1", "migrations", "apply", "hybrid", "--local", "--persist-to", dir], {stdio: "ignore", env: {...process.env, CI: "1"}, shell: WIN});
-const dev = spawn(NPX, ["wrangler", "dev", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
+const dev = spawn(NPX, ["wrangler", "dev", "--var", "AI_ASK_ALL:0", "--port", String(PORT), "--local-upstream", "127.0.0.1:" + PORT, "--persist-to", dir,
   "--var", "OUTBOX_URL:http://127.0.0.1:1/none"], {stdio: process.env.MP_DEBUG ? "inherit" : "ignore", detached: !WIN, shell: WIN});
 const stop = () => { try { WIN ? execFileSync("taskkill", ["/pid", String(dev.pid), "/T", "/F"], {stdio: "ignore"}) : process.kill(-dev.pid); } catch(e){} for (const d of [dir, qdir]) try { rmSync(d, {recursive: true, force: true}); } catch(e){} };
 const H = {"Content-Type": "application/json", Origin: "http://localhost:8000"};
