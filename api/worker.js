@@ -2083,10 +2083,10 @@ async function cron(env, ctx){
   await env.DB.prepare("DELETE FROM page_view_kinds WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run().catch(() => {});   // diagnostic counts: 30 days
   await env.DB.prepare("DELETE FROM notif_log WHERE day < ?").bind(new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).run();
   // Dec 11: iPhone app tokens (push_ios, migration 0065) count as a phone to notify; an older database reads the old list
-  const usersSql = ios => "SELECT DISTINCT u.id FROM users u LEFT JOIN push_subs p ON p.user_id = u.id LEFT JOIN strava_links s ON s.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
+  const usersSql = ios => "SELECT DISTINCT u.id, u.email FROM users u LEFT JOIN push_subs p ON p.user_id = u.id LEFT JOIN strava_links s ON s.user_id = u.id" + (ios ? " LEFT JOIN push_ios i ON i.user_id = u.id" : "") +
     " WHERE p.user_id IS NOT NULL OR s.user_id IS NOT NULL" + (ios ? " OR i.user_id IS NOT NULL" : "");
   let users; try { users = (await env.DB.prepare(usersSql(true)).all()).results; } catch(e){ users = (await env.DB.prepare(usersSql(false)).all()).results; }
-  for (const {id} of users){
+  for (const {id, email} of users){
     try {
       const st = await settingsOf(env, id), L = localNow(st.tz);
       // Strava backup sync, hourly 5 am–10 pm local, in case a Strava notice was missed
@@ -2094,6 +2094,7 @@ async function cron(env, ctx){
       const hr = +L.hm.slice(0, 2);
       if (link && hr >= 5 && hr <= 22 && (!link.last_sync || Date.now() - Date.parse(link.last_sync) > 55 * 60e3)) await stravaSync(env, {id}, ctx).catch(e => console.log("cron sync", e.message));
       if (!(await hasDevice(env, id))) continue;
+      if (/@example\.com$/.test(email || "")) continue;   // Dec 14: the nightly robot's test accounts get no reminder pushes (the Strava backup sync above still runs)
       let U0; const U = async () => U0 === undefined ? (U0 = await loadUser(env, id, L.date)) : U0;
       if (st.n_morning && inWindow(L.hm, st.morning) && await once(env, id, "morning", L.date)){
         const u = await U(); if (u && !u.checkins[L.date] && !HP.preStart(u.plan, L.date) && !HP.pauseOn(u.plan, L.date)){ const fbk = HP.feedback(u.plan, u.acts, L.date), todayS = HU.text(sessionsText(u, L.date, fbk), st.units_pref);
