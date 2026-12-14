@@ -53,12 +53,6 @@ jobs:
       - name: Paywall in Light and Dark
         if: always()
         run: node tests/paywall_look.mjs
-      - name: TEMPORARY paywall picture printout (removed in the next commit)
-        if: always()
-        run: |
-          cd e2e-shots/iphone-matrix/paywall
-          for f in paywall-v2-393x852-dark.png paywall-v2-393x852-light.png paywall-v2-lock-393x852-dark.png paywall-v2-lock-393x852-light.png paywall-v2-lock-393x852-light-open.png paywall-v2-lock-393x852-dark-open.png; do
-            [ -f "$f" ] || continue; echo "BEGINPIC $f"; base64 -w 0 "$f"; echo; echo "ENDPIC $f"; done
       - name: Save iPhone size screenshots
         if: always()
         uses: actions/upload-artifact@v4
