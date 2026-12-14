@@ -109,9 +109,9 @@ try {
     await ctx.close();
   }
   // Pro features stay in view with a small lock, and a tap opens the paywall with a line about that feature
-  for (const theme of ["dark", "light"]){
-    const tag = "lock-393x852-" + theme;
-    const ctx = await b.newContext({viewport: {width: 393, height: 852}, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: theme,
+  for (const theme of ["dark", "light", "founding"]){
+    const founding = theme === "founding", tag = founding ? "lock-393x852-founding" : "lock-393x852-" + theme;
+    const ctx = await b.newContext({viewport: {width: 393, height: 852}, isMobile: true, hasTouch: true, deviceScaleFactor: 3, colorScheme: founding ? "dark" : theme,
       timezoneId: "America/New_York", locale: "en-US", serviceWorkers: "block"});
     await ctx.clock.setFixedTime(new Date(NOW));
     await ctx.addInitScript(({theme, products}) => {
@@ -120,8 +120,10 @@ try {
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {
         MilesetStoreKit: {getProducts: async () => ({products}), purchase: async () => ({cancelled: true}), restorePurchases: async () => ({transactions: []})},
         Haptics: {impact: async () => {}, notification: async () => {}}}};
-    }, {theme, products: PRODUCTS(true)});
-    const ME2 = {...ME, limits: {limited: true, paywall_enabled: true, dynamic_fuel: false, auto_adjust: false, watch_workouts: false, meal_prep: false, race_search: false, history_days: 30, max_devices: 1, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: false}}};
+    }, {theme: founding ? "dark" : theme, products: PRODUCTS(true)});
+    // Founding 100 (and any paid member) have no limits, so nothing shows a lock for them
+    const ME2 = founding ? {...ME, user: {...ME.user, plan: "founding"}, entitlement: {tier: "founding", active: true, paid: true, source: "founding", expires_at: null, trial: false, founding_no: 12, paywall: true},
+      limits: {limited: false, paywall_enabled: true, dynamic_fuel: true, auto_adjust: true, watch_workouts: true, meal_prep: true, race_search: true, history_days: null, max_devices: null, coach_week: {used: 0, limit: 3, remaining: null, unlimited: true}}} : {...ME, limits: {limited: true, paywall_enabled: true, dynamic_fuel: false, auto_adjust: false, watch_workouts: false, meal_prep: false, race_search: false, history_days: 30, max_devices: 1, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: false}}};
     await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === ORIGIN) return r.continue();
       if (u.hostname === "fonts.googleapis.com") return r.fulfill({contentType: "text/css", body: FONT_CSS});
       if (u.pathname === "/api/me") return r.fulfill({json: ME2});
@@ -134,6 +136,13 @@ try {
     await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });
     await p.evaluate(() => { const s = document.getElementById("splash"); if (s) s.remove(); });   // the fixed test clock keeps the opening logo up
     await p.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "go"; e.dataset.scr = "fuel"; e.hidden = true; document.body.append(e); e.click(); e.remove(); });
+    if (founding){
+      await p.waitForTimeout(1500);
+      const st = await p.evaluate(() => ({locks: document.querySelectorAll(".rec.pro-lock, .abtn.pro-btn").length, title: /Fuel and food/.test(document.body.innerText) ? "Fuel and food" : ""}));
+      ok(st.locks === 0 && /Fuel/i.test(st.title), tag + ": a Founding 100 member sees no locks " + JSON.stringify(st));
+      ok(!errs.length, tag + ": no page errors " + errs.join("; "));
+      await ctx.close(); continue;
+    }
     await p.waitForSelector(".rec.pro-lock", {timeout: 8000}).catch(() => {});
     const lk = await p.evaluate(() => { const l = document.querySelector(".rec.pro-lock"); if (!l) return null; l.scrollIntoView({block: "center"});
       return {tag: l.tagName, act: l.dataset.act, f: l.dataset.f, svg: !!l.querySelector(".pl-ic svg"), pro: (l.querySelector(".pl-pro") || {}).textContent, txt: l.textContent, h: l.getBoundingClientRect().height}; });

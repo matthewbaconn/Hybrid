@@ -8422,7 +8422,8 @@ async function buySubscription(){
       await refreshMe();
       skBusy = false; closeMenu(); render(); toast("Welcome to Mileset Pro.");
       haptic("success");
-      if (trialAtBuy > 2 && typeof pwTrialReminder === "function") pwTrialReminder(trialAtBuy, priceAtBuy);   // keeps the paywall's reminder promise
+      // keeps the paywall's reminder promise; asked once the sheet has slid away, so iPhone's question never lands mid-animation
+      if (trialAtBuy > 2 && typeof pwTrialReminder === "function") setTimeout(() => pwTrialReminder(trialAtBuy, priceAtBuy), 900);
       return;
     }
   } catch(e){ toast(e.message || "Purchase didn't go through."); }
