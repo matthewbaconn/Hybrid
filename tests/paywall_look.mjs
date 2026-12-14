@@ -86,7 +86,8 @@ try {
     ok(card.every(c => /^rgba?\(255, 255, 255/.test(c)), tag + ": white words on the red card " + card.join(" | "));
     // v2 (Matthew, Dec 14: "somewhere on there that explains what you get with pro ... don't overcrowd it"): four short lines
     const gets = await p.evaluate(() => [...document.querySelectorAll(".sheet.paywall .pw-get li")].map(li => li.textContent.trim()));
-    ok(/What you get with Pro/.test(st.txt) && gets.length === 4 && gets.every(t => t.length <= 52), tag + ": What you get with Pro, 4 short lines");
+    const oneLine = await p.evaluate(() => [...document.querySelectorAll(".sheet.paywall .pw-get li span")].every(e => e.getBoundingClientRect().height < 30));
+    ok(/What you get with Pro/i.test(st.txt) && gets.length === 4 && gets.every(t => t.length <= 40), tag + ": What you get with Pro, 4 short lines" + (oneLine ? ", one row each" : ""));
     ok(!st.over && !st.offEdge.length, tag + ": nothing runs off the screen " + st.offEdge.join(", "));
     ok(/Restore purchases/.test(st.txt) && /Terms of Use/.test(st.txt) && /Privacy Policy/.test(st.txt) && /automatically renews unless canceled/i.test(st.txt) && /Cancel anytime/.test(st.txt), tag + ": Restore, Terms, Privacy, renewal terms and Cancel anytime shown");
     if (eligible){
@@ -131,6 +132,7 @@ try {
     try { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {top: 59, bottom: 34}}); } catch {}
     await p.goto(ORIGIN + "/"); await p.waitForSelector("#tabbar:not([hidden])"); await p.evaluate(() => document.fonts.ready);
     await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); });
+    await p.evaluate(() => { const s = document.getElementById("splash"); if (s) s.remove(); });   // the fixed test clock keeps the opening logo up
     await p.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "go"; e.dataset.scr = "fuel"; e.hidden = true; document.body.append(e); e.click(); e.remove(); });
     await p.waitForSelector(".rec.pro-lock", {timeout: 8000}).catch(() => {});
     const lk = await p.evaluate(() => { const l = document.querySelector(".rec.pro-lock"); if (!l) return null; l.scrollIntoView({block: "center"});
