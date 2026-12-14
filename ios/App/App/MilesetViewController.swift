@@ -32,30 +32,71 @@ class MilesetViewController: CAPBridgeViewController {
             // Native feel (Dec 11): no pinch zoom and no link preview pop-ups on a long press, like Strava or Runna.
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
             webView.allowsLinkPreview = false
-            applyTextSize()
+            if webView.pageZoom != 1.0 { webView.pageZoom = 1.0 }
+            applyTextSize(force: true)
         }
         NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
     }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            applyTextSize()
+        }
+    }
+
+    private var appliedTextScale: Double?
 
     @objc private func textSizeChanged() { applyTextSize() }
 
-    // iPhone Settings > Display & Brightness > Text Size (and Larger Text): the whole page scales a little with it, the way
-    // native apps grow their text. The default size stays at 100%; the biggest sizes stop at 124% so every screen still fits.
-    private func applyTextSize() {
-        guard let webView = webView else { return }
-        let zoom: CGFloat
-        switch UIApplication.shared.preferredContentSizeCategory {
-        case .extraSmall: zoom = 0.94
-        case .small: zoom = 0.97
-        case .extraLarge: zoom = 1.06
-        case .extraExtraLarge: zoom = 1.12
-        case .extraExtraExtraLarge: zoom = 1.18
+    private static func textScale(for category: UIContentSizeCategory) -> Double {
+        switch category {
+        case .extraSmall: return 0.94
+        case .small: return 0.97
+        case .extraLarge: return 1.06
+        case .extraExtraLarge: return 1.12
+        case .extraExtraExtraLarge: return 1.18
         case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
-             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge: zoom = 1.24
-        default: zoom = 1.0
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge: return 1.24
+        default: return 1.0
         }
-        if webView.pageZoom != zoom { webView.pageZoom = zoom }
+    }
+
+    // iPhone Settings > Display & Brightness > Text Size (and Larger Text): scale root rem font size instead of
+    // webView.pageZoom so text grows/shrinks with Dynamic Type while the viewport stays exact device width and centered.
+    private func applyTextSize(force: Bool = false) {
+        guard let webView = webView else { return }
+        if webView.pageZoom != 1.0 { webView.pageZoom = 1.0 }
+        let category = UIApplication.shared.preferredContentSizeCategory
+        let scale = MilesetViewController.textScale(for: category)
+        if !force && appliedTextScale == scale { return }
+        appliedTextScale = scale
+
+        let rootPx = String(format: "%.4gpx", 16.0 * scale)
+        let js = """
+        /* mileset-text-scale */
+        (function(){
+          var root = document.documentElement;
+          if (root) root.style.fontSize = "\(rootPx)";
+          window.__milesetTextScale = \(scale);
+          if (typeof tabLens === "function") tabLens(true);
+          if (typeof fitHs === "function") fitHs();
+        })();
+        """
+
+        let controller = webView.configuration.userContentController
+        let existing = controller.userScripts.filter { !$0.source.contains("mileset-text-scale") }
+        controller.removeAllUserScripts()
+        for script in existing { controller.addUserScript(script) }
+        controller.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        webView.evaluateJavaScript(js, completionHandler: nil)
     }
 }
 
