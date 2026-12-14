@@ -6794,7 +6794,7 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
     return 'Pick a different workout for ' + lc1(dayName(a.date)) + ' (' + uX(x.title) + ')';
   }
   if (a.type === "open") return typeof a.screen === "string" && ASK_SCREENS.includes(a.screen) && SCR_T[a.screen] ? 'Open ' + SCR_T[a.screen] : null;
-  if (a.type === "plan"){ const w = askWeekMemo(a); return w.err ? null : 'Change my week: ' + w.say.join(' · '); }
+  if (a.type === "plan"){ const w = askWeekMemo(a); return w.err ? null : 'Change my week: ' + w.say.join(', '); }
   return null;
 }
 /* Coach week changes (Dec 14, 2026; Matthew: members should change their days just by asking the coach). The coach offers
@@ -6866,14 +6866,14 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
     if (!o.raceDate || p.goal === "fitness" || p.goal === "everyday") return bad("Your plan doesn't have a race date.");
     p.raceDate = a.race_date;
   }
-  const rl = fam === "run" ? "Run days" : fam === "fit" ? "Cardio days" : "Training days", same = (x, y) => x.join() === y.join();
+  const rl = fam === "run" ? "run on" : fam === "fit" ? "cardio on" : "train on", same = (x, y) => x.join() === y.join();
   let np; try { np = buildPlan(askWeekProf(p)); } catch(e){ return bad("That week doesn't work with your plan."); }
   const nr = runsOf(p).slice().sort((x, y) => x - y), nl = askLiftWeek(np), ol = askLiftWeek(plan);
   if (fam === "multi" && a.lift_days && lifts.some(d => !nl.includes(d))) return bad(askDl(lifts.filter(d => !nl.includes(d))) + " already " + (lifts.filter(d => !nl.includes(d)).length > 1 ? "have" : "has") + " two sessions, so lifting doesn't fit there. Try other training days.");
-  if (!same(nr, runs0)) say.push(rl + ": " + (nr.length ? askDl(nr) : "none"));
-  if (!same(nl, ol)) say.push("Lifting: " + (nl.length ? askDl(nl) : "no lifting"));
-  if (Number.isInteger(p.longDay) && p.longDay !== o.longDay) say.push((fam === "run" ? "Long run" : "Longer session") + ": " + DAYF[p.longDay]);
-  if (p.raceDate !== o.raceDate) say.push("Race day: " + fmtD(p.raceDate) + " " + p.raceDate.slice(0, 4));
+  if (!same(nr, runs0)) say.push(nr.length ? rl + " " + askDl(nr) : "no cardio days");
+  if (!same(nl, ol)) say.push(nl.length ? "lift on " + askDl(nl) : "no lifting");
+  if (Number.isInteger(p.longDay) && p.longDay !== o.longDay) say.push((fam === "run" ? "long run on " : "longer session on ") + DAYF[p.longDay]);
+  if (p.raceDate !== o.raceDate) say.push("race day " + fmtD(p.raceDate) + " " + p.raceDate.slice(0, 4));
   if (!say.length) return bad("Your week already looks like that.");
   return {p, say, np};
 }
