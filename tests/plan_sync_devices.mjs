@@ -12,7 +12,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   fs.readFile(path.join(root, p), (e, b) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": T[path.extname(p)] || "application/octet-stream"}); r.end(b); }); }).listen(8151);
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-let base = null;   // set once the page has HP: everyday plan with today as the one rest day
+let base = null;   // set once the page has HP (plan.js), which gives today's weekday
 const server = {profile: null, done: []}; let meCalls = 0, meDelay = 0, meSnapshot = null, doneDelay = 0;
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), errs = [];
 p.on("pageerror", e => errs.push(e.message));
@@ -27,12 +27,13 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   return r.fulfill({json: {}});
 });
 await ctx.addInitScript(() => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-ftour", "1"); });
-// HP (plan.js) gives the weekday numbers, so today can be the plan's one rest day
 const T0 = day(0);
 server.profile = base = {name: "Casey", goal: "half", start: day(-9), raceDate: day(70), weekly: 20, longest: 8, prDist: "10k", prSec: 2910, weight: 178, lifts: 0, liftExp: "Some", days: [0, 1, 2, 3, 4, 5, 6], longDay: 6};
 await p.goto("http://localhost:8151/index.html"); await p.waitForTimeout(2200);
 const today = await p.evaluate(() => HP.dow(HP.isoLocal ? HP.isoLocal(new Date()) : ""));
-base = {...base, days: [0, 1, 2, 3, 4, 5, 6].filter(x => x !== today), longDay: [0, 1, 2, 3, 4, 5, 6].filter(x => x !== today)[0]};
+// three run days (tomorrow, and 3 and 5 days on), so tomorrow surely has a run and today is a rest day
+const d1 = (today + 1) % 7, d3 = (today + 3) % 7, d5 = (today + 5) % 7;
+base = {...base, weekly: 15, days: [d1, d3, d5].sort((x, y) => x - y), longDay: d5};
 server.profile = base;
 await p.reload(); await p.waitForTimeout(2200);
 const btn = () => p.evaluate(d => { const x = document.querySelector('[data-act="done"][data-key^="' + d + '-"]'); return x ? (x.classList.contains("done") ? "done" : "open") : "none"; }, T0);
