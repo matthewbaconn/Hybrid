@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 let base = null;   // set once the page has HP (plan.js), which gives today's weekday
-const server = {profile: null, done: []}; let meCalls = 0, meDelay = 0, meSnapshot = null, doneDelay = 0;
+const server = {profile: null, done: []}; let putCalls = 0, meCalls = 0, meDelay = 0, meSnapshot = null, doneDelay = 0;
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), errs = [];
 p.on("pageerror", e => errs.push(e.message));
 await p.clock.install();
@@ -22,7 +22,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   const u = new URL(r.request().url()), m = r.request().method();
   if (u.pathname === "/api/me"){ meCalls++; const snap = meSnapshot || {profile: server.profile, done: server.done.slice()}; if (meDelay) await new Promise(f => setTimeout(f, meDelay));
     return r.fulfill({json: {user: {id: "u1", name: "Casey", email: "c@t.test", terms_at: "2026-11-01T00:00:00Z"}, profile: snap.profile, done: snap.done, activities: [], health: [], features: {}, ai: {on: true, asked: true, needs: false, available: true}, health_link: {on: false}, strava: {available: true, connected: false}, garmin: {available: true, connected: false}}}); }
-  if (m === "PUT" && u.pathname === "/api/profile"){ server.profile = JSON.parse(r.request().postData()).profile; return r.fulfill({json: {ok: true}}); }
+  if (m === "PUT" && u.pathname === "/api/profile"){ putCalls++; server.profile = JSON.parse(r.request().postData()).profile; return r.fulfill({json: {ok: true}}); }
   if (m === "PUT" && u.pathname === "/api/done"){ if (doneDelay) await new Promise(f => setTimeout(f, doneDelay)); const d = JSON.parse(r.request().postData()); server.done = server.done.filter(k => k !== d.key); if (d.done) server.done.push(d.key); return r.fulfill({json: {ok: true}}); }
   return r.fulfill({json: {}});
 });
@@ -46,7 +46,7 @@ server.profile = {...base, swaps: [[T0, day(1)]]};
 let calls0 = meCalls; await comeBack();
 t(meCalls > calls0, "coming back to the app reads the account again");
 t(await btn() === "open", "the run moved to today on another phone shows here");
-if (bad) console.log("  screen: " + await p.evaluate(() => JSON.stringify({tab: (document.querySelector(".view") || {}).className, text: ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 400), done: [...document.querySelectorAll('[data-act="done"]')].map(x => x.dataset.key)})));
+if (bad) console.log("  puts " + putCalls + ", screen: " + await p.evaluate(() => JSON.stringify({active: (document.activeElement || {}).tagName, sheets: [...document.querySelectorAll(".back:not(.out)")].map(x => (x.id || x.className) + ": " + (x.innerText || "").replace(/\s+/g, " ").slice(0, 160)), outbox: localStorage.getItem("hy-outbox"), tab: (document.querySelector(".view") || {}).className, text: ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 400), done: [...document.querySelectorAll('[data-act="done"]')].map(x => x.dataset.key)})));
 
 // another phone checks it off
 server.done = [T0 + "-0"]; await comeBack();
