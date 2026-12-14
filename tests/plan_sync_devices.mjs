@@ -15,7 +15,7 @@ const day = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullY
 let base = null;   // set once the page has HP (plan.js), which gives today's weekday
 const server = {profile: null, done: []}; let putCalls = 0, meCalls = 0, meDelay = 0, meSnapshot = null, doneDelay = 0;
 const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 844}}), p = await ctx.newPage(), errs = [];
-p.on("pageerror", e => errs.push(e.message));
+p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error" || m.type() === "warning") console.log("  console " + m.type() + ": " + m.text().slice(0, 200)); });
 await p.clock.install();
 await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
 await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
@@ -43,9 +43,12 @@ console.log("  days " + JSON.stringify(base.days) + ", today " + today + ", scre
 
 // another phone moves tomorrow's run to today; this phone comes back from the background
 server.profile = {...base, swaps: [[T0, day(1)]]};
+await p.evaluate(() => { window.__bp = []; const o = HP.buildPlan; HP.buildPlan = (pr, td) => { const r = o(pr, td); try { const d = HP.dayOf(r, td); window.__bp.push({td, swaps: pr && pr.swaps, today: d ? d.sessions.map(x => x.type + ":" + (x.t || "")) : null}); } catch(e){ window.__bp.push({err: e.message}); } return r; };
+  window.__mut = 0; new MutationObserver(() => window.__mut++).observe(document.body, {childList: true, subtree: true}); });
 let calls0 = meCalls; await comeBack();
 t(meCalls > calls0, "coming back to the app reads the account again");
 t(await btn() === "open", "the run moved to today on another phone shows here");
+if (bad) console.log("  rebuilt: " + await p.evaluate(() => JSON.stringify({bp: window.__bp, mut: window.__mut})));
 if (bad) console.log("  puts " + putCalls + ", screen: " + await p.evaluate(() => JSON.stringify({active: (document.activeElement || {}).tagName, sheets: [...document.querySelectorAll(".back:not(.out)")].map(x => (x.id || x.className) + ": " + (x.innerText || "").replace(/\s+/g, " ").slice(0, 160)), outbox: localStorage.getItem("hy-outbox"), tab: (document.querySelector(".view") || {}).className, text: ((document.querySelector(".view") || document.body).innerText || "").replace(/\s+/g, " ").slice(0, 400), done: [...document.querySelectorAll('[data-act="done"]')].map(x => x.dataset.key)})));
 
 // another phone checks it off
