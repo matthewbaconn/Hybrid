@@ -32,6 +32,15 @@ jobs:
           node tests/touch_no_scrollbar.mjs
           node tests/change_workout_sheet.mjs
           node tests/sheets_rounded.mjs
+          node tests/pace_hr_leaving.mjs
+      - name: "Pace vs heart rate and leaving box pictures in the log too (test data only), for the chat preview"
+        if: always()
+        run: for f in e2e-shots/iphone-matrix/pace-hr/pace-hr-card-*.png e2e-shots/iphone-matrix/pace-hr/leaving-box-*.png; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done; true
+      # Dec 15 (Matthew: "Add all three"): the optional "why are you leaving?" answer never stops an account delete
+      - name: Why are you leaving (own local API; a missing, odd or huge answer still deletes the account; no user id kept; owner-only list)
+        run: |
+          cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
+          node ../tests/leaving_reasons.mjs
       - name: iPhone app feels native (no zoom or text selection, status bar follows Light, links open in-app, no coming-soon items)
         run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs && node tests/sheet_reaches_bottom.mjs
       - name: Watch auto-complete in the app (big Done, lift Did it as planned, the watch lift card, the nudge question, iPhone push)
