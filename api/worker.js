@@ -561,9 +561,13 @@ const ONB_ACTS = {meal: ["seen", "log", "saved", "skip", "next"], gear: ["seen",
   first: ["seen", "start", "done", "cal", "skip"], day1: ["seen", "next"], flow: ["open", "resume", "close"]};
 const ONB_DEVS = ["strava", "garmin", "apple", "oura", "whoop"];
 const ONB_VIA = ["auto", "settings", "meta_day1"];
-const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite"];   // invite-<surface> (Dec 5): member invite links
+const GUEST_SRC = ["embed", "pdf", "home", "calc", "site", "ig", "fb", "google", "tiktok", "reddit", "x", "said", "amb", "ambassador", "creator", "cr", "em", "member", "ref", "invite", "meta"];   // invite-<surface> (Dec 5): member invite links
+// Paid Meta ads (Dec 15): meta_<name>, any <channel>_ad (ig_intro_ad, meta_jan_v1_ad) and the older x-scale-<name> ad tags are one
+// group, "meta". Before this, meta_* fell into "other" and x-scale-* was counted as X (Twitter).
+const META_AD_SRC = /^(meta([_-]|$)|x-scale-)|_ad$/;
 function guestSrc(v){
   const t = String(v || "").toLowerCase(); if (!t) return "none";
+  if (/^[a-z0-9_-]{1,48}$/.test(t) && META_AD_SRC.test(t)) return "meta";
   const g = (t.match(/^[a-z0-9]+/) || [""])[0];
   return GUEST_SRC.includes(g) ? g : "other";
 }

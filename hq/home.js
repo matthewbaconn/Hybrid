@@ -76,7 +76,7 @@ function vGrowth(C){ const hs = C.M.hs;
     tile("firstrate", "First workout rate", fw == null ? "–" : fw + "%", mem ? nf(a.first_workout) + " of " + plural(mem, "member") + " ever trained" : "no members yet"),
     tile("ads", "Ads spend", ad.big, ad.sub, "", "growth#adscard"),
     tile("seo", "Google search clicks", seo.big, seo.sub, "", "growth#search")];
-  const src = Object.entries(hs.sources || {}).map(([k, v]) => ({name: C.srcName ? C.srcName(k) : k, s: +v.signed_up || 0})).filter(r => r.s).sort((x, y) => y.s - x.s);
+  const src = (C.srcGroups ? C.srcGroups(hs.sources).map(r => ({name: r.name, s: r.signed_up})) : Object.entries(hs.sources || {}).map(([k, v]) => ({name: C.srcName ? C.srcName(k) : k, s: +v.signed_up || 0}))).filter(r => r.s).sort((x, y) => y.s - x.s);   // Dec 15: Meta ad tags as one "Meta ads" bar
   const top = src.slice(0, 5), rest = src.slice(5).reduce((m, r) => m + r.s, 0); if (rest) top.push({name: "Everything else", s: rest});
   const mx = Math.max(1, ...top.map(r => r.s));
   const bars = top.length ? `<h3 class="hsub">Sign-ups by source</h3><ul class="hbars">${top.map(r => `<li><span class="hbn">${esc(r.name)}</span><span class="hbt" aria-hidden="true"><u style="width:${Math.max(3, Math.round(100 * r.s / mx))}%"></u></span><b>${esc(nf(r.s))}</b></li>`).join("")}</ul>` : `<h3 class="hsub">Sign-ups by source</h3>` + none("No sign-up sources yet.");
