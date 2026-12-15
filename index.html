@@ -10335,7 +10335,7 @@ function wnPill(on){
    plan, add it again (same event ids, so calendars that support it update instead of duplicating). */
 const CAL_DAYS = 14;
 function calIcs(now){   // the builder lives in plan.js (HP.calIcs), shared with the live calendar link the API serves
-  return HP.calIcs(plan, {from: TODAY, days: CAL_DAYS, stamp: now, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
+  return HP.calIcs(plan, {from: TODAY, days: CAL_DAYS, stamp: now, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30, units: units()});
 }
 /* Live calendar link (Dec 6, 2026, Matthew: "every member's planned workouts show in Apple Calendar, Google Calendar and
    Outlook and keep updating when the plan changes"). Link it once: the calendar app checks the member's private link
@@ -10759,7 +10759,7 @@ function day1Done(){
   onbOpen(ONB_D1, "auto"); return !!onb;
 }
 function onbCal(from){
-  const c = HP.calIcs(plan, {from, days: CAL_DAYS, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
+  const c = HP.calIcs(plan, {from, days: CAL_DAYS, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30, units: units()});
   if (!c.n){ toast("No workouts in your first 2 weeks to add."); return; }
   const url = URL.createObjectURL(new Blob([c.text], {type: "text/calendar"})), a = document.createElement("a");
   a.href = url; a.download = "mileset-workouts.ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);

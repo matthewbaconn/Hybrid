@@ -28,6 +28,19 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(HU.text("Tomorrow's long run · 8 mi stays, but start it 10 s/mi slower", "metric") !== "Tomorrow's long run · 8 mi stays, but start it 10 s/mi slower", "a summary line in miles converts for metric");
 }
 
+// 3. Phone calendar (download and live link) follows the member's units
+{
+  const today = "2026-12-14";
+  const pl = HP.buildPlan({goal: "half", raceDate: HP.addDays(today, 84), days: [1, 2, 4, 6], longDay: 6, weekly: 20, longest: 8, age: 30}, today);
+  const unf = s => s.text.replace(/\r\n[ \t]/g, "");
+  const imp = unf(HP.calIcs(pl, {from: today, days: 14, time: "07:00"})), met = unf(HP.calIcs(pl, {from: today, days: 14, time: "07:00", units: "metric"}));
+  t(/\d mi\b|\/mi\b/.test(imp), "imperial calendar still reads miles");
+  const desc = met.split("\n").filter(l => /^(DESCRIPTION|SUMMARY):/.test(l)).join("\n");
+  t(/km/.test(desc) && !/\d mi\b|\/mi\b/.test(desc), "metric calendar workouts read km, never mi");
+  t((IDX.match(/HP\.calIcs\(plan, \{[^}]*units: units\(\)\}/g) || []).length === 2, "both app calendar exports pass the member's units");
+  t(/HP\.calIcs\(U\.plan, \{[^}]*units: st\.units_pref\}/.test(read("api/worker.js")), "the live calendar link passes the member's units");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;

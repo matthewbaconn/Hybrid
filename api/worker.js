@@ -2749,7 +2749,7 @@ async function calFeed(env, token){
   // Every saved settings row carries a run time (the defaults are saved with it), so all-day events are only the fallback.
   // an absolute link: a calendar app has no app address of its own (pushes stay relative, tests/domain_mail.mjs)
   const todayLink = (env.APP_URL || "https://app.milesetapp.com/") + "#today";
-  const c = U && U.plan ? HP.calIcs(U.plan, {from: HP.addDays(today, -7), days: 7 + 56, time: st.run_time || null, tz: st.tz, uid: "plan-", name: "Mileset", refresh: true, alarm: 30, url: todayLink})
+  const c = U && U.plan ? HP.calIcs(U.plan, {from: HP.addDays(today, -7), days: 7 + 56, time: st.run_time || null, tz: st.tz, uid: "plan-", name: "Mileset", refresh: true, alarm: 30, url: todayLink, units: st.units_pref})
     : HP.calIcs({weeks: []}, {from: today, days: 0, name: "Mileset", refresh: true});
   return new Response(c.text, {headers: {"Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="mileset.ics"', "Cache-Control": "private, max-age=1800", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"}});
 }
