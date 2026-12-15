@@ -135,7 +135,7 @@ try {
     t(!(await tabsShown(p)), q + ": no app tabs"); await done(q, o); }
 
   // 8. already signed in with a plan: straight to the app, never the start page
-  { const o0 = await open(), prof = await o0.p.evaluate(() => d1Profile({goal: "half", sport: "run", lifts: 2, longDay: 6, date: addDays(TODAY, 84)})); await o0.ctx.close();
+  { const day = new Date().toISOString().slice(0, 10), prof = {name: "Alex", start: day, built: day, raceDate: "2027-04-20", goal: "half", days: [1, 3, 5, 6], longDay: 6, lifts: 2, sex: "m", wt: 170, goalWt: 170, age: 30, ht: 70, act: "mod", runDays: [1, 3, 5, 6], liftDays: [2, 4]};
     const o = await open({token: true, profile: prof}), p = o.p;
     t(await wait(p, "#tabbar:not([hidden])"), "already signed in: the app opens"); t(!(await has(p, START)), "already signed in: no start page"); await done("signed in", o);
     const o2 = await open({token: true, profile: prof}, "?goal=half&src=home"), p2 = o2.p;
