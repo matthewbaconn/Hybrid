@@ -35,7 +35,7 @@ const has = async () => !!(await p.$(".wask"));
 try {
   await open(mk(add(today, -3)));
   t(await has(), "trained, joined 3 days ago, nothing linked: the Link a watch card shows");
-  if (process.env.SHOT){ await p.$eval(".wask", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(300); await p.screenshot({path: process.env.SHOT}); }
+  if (process.env.SHOT){ await p.$eval(".wask", e => e.scrollIntoView({block: "center"})); await p.waitForTimeout(3000); await p.screenshot({path: process.env.SHOT}); }
   t(/Let your watch log it for you/.test(await p.$eval(".wask", e => e.innerText).catch(() => "")), "it says what linking does");
   await p.evaluate(() => document.querySelector(".wask [data-scr=set-watch]").click()); await p.waitForTimeout(700);
   t(/Devices and apps/.test(await p.innerText("body")), "Link a watch opens Devices and apps");
