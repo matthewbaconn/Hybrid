@@ -86,6 +86,24 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(!/fs\.err = msg \|\|/.test(IDX), "the camera's own error text is never shown");
 }
 
+// 9. Restore purchases and Connect Apple Health run once per tap; Apple's own error text never shows
+{
+  const fn = name => { const i = IDX.indexOf("async function " + name + "("); return IDX.slice(i, IDX.indexOf("\n}\n", i) + 2); };
+  let calls = 0, release; const toasts = [];
+  const env = {skBusy: false, ent: {active: false}, toast: m => toasts.push(m), closeMenu(){}, render(){}, refreshMe: async () => {}, api: async () => ({}),
+    capPlugin: () => ({restorePurchases: () => { calls++; return new Promise(r => { release = () => r({transactions: []}); }); }})};
+  const restore = new Function(...Object.keys(env), fn("restoreSubscriptions") + "; return restoreSubscriptions;")(...Object.values(env));
+  const a = restore(), b = restore(); release(); await Promise.all([a, b]);
+  t(calls === 1, "two taps on Restore purchases ask the App Store once");
+  t(/Checking your Apple ID/.test(toasts[0] || "") && /No active Mileset subscription/.test(toasts[toasts.length - 1] || ""), "Restore says it started, then what it found");
+  const env2 = {...env, skBusy: false, capPlugin: () => ({restorePurchases: () => Promise.reject(new Error("Restore failed: The operation couldn’t be completed. (StoreKit.StoreKitError error 2.)"))})};
+  const t2 = []; env2.toast = m => t2.push(m);
+  await new Function(...Object.keys(env2), fn("restoreSubscriptions") + "; return restoreSubscriptions;")(...Object.values(env2))();
+  t(!t2.some(m => /StoreKit|operation couldn/.test(m)) && t2.some(m => /Couldn't reach the App Store/.test(m)), "a StoreKit error shows a plain line");
+  t(/let hkConnecting = false;/.test(IDX) && /if \(hkConnecting\) return; hkConnecting = true;/.test(IDX), "Connect Apple Health ignores a second tap while it runs");
+  t(/Your purchase went through\. Tap Restore purchases/.test(IDX), "a purchase whose check can't be reached says it went through and how to finish");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
