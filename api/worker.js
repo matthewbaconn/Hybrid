@@ -728,6 +728,19 @@ async function appleSync(env, req, ctx){
     await limit(env, "apple-key:" + (req.headers.get("CF-Connecting-IP") || "x")); await logEvent(env, "health_apple_sync", false, "bad token");
     throw new HttpError(401, "Mileset doesn't recognise this Shortcut anymore. Open Mileset, go to Apple Health and tap Connect again.");
   }
+  if (!newKey) return appleImport(env, b, userId, ctx);
+  /* First connect (Dec 15, Matthew: "if the import fails after the setup code is used, keep the connection so the member
+     doesn't have to tap Connect again"). The setup code is used up and the key is saved before the import runs; if the import
+     then fails, the reply still carries the key (200, ok false), so the Shortcut keeps it and its next run just tries again. */
+  try { return {...(await appleImport(env, b, userId, ctx)), key: newKey}; }
+  catch(e){
+    const why = e instanceof HttpError && e.status < 500 ? String(e.message || "") : "";
+    await logEvent(env, "health_apple_sync", false, "first import failed, key kept: " + String((e && e.message) || e).slice(0, 120));
+    await env.DB.prepare("UPDATE import_keys SET last_err = ? WHERE user_id = ?").bind(why || "The first sync didn't go through.", userId).run().catch(() => {});
+    return {ok: false, key: newKey, message: "Connected to Mileset. " + (why ? why + " " : "This first sync didn't go through. ") + "Run the Shortcut again to sync; no need to tap Connect again."};
+  }
+}
+async function appleImport(env, b, userId, ctx){
   const st = await settingsOf(env, userId), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
   let tzOk = true; try { new Intl.DateTimeFormat("en-US", {timeZone: tz}); } catch(e){ tzOk = false; }
   const {samples, workouts, skipped} = await appleNormalize(b, tzOk ? tz : st.tz);
@@ -782,7 +795,7 @@ async function appleSync(env, req, ctx){
     : have ? "Synced " + have + " day" + (have === 1 ? "" : "s") + wTxt + " to Mileset (the last " + APPLE_DAYS + " days)."
     : wNew ? "Synced" + wTxt + " to Mileset. No sleep or heart data from the last " + APPLE_DAYS + " days yet."
     : "Synced, but Apple Health gave Mileset no sleep or heart data from the last " + APPLE_DAYS + " days. On your iPhone open Settings > Health > Data Access & Devices > Shortcuts, tap Turn On All, then tap Sync now.";
-  return {ok: !err, message, ...(newKey ? {key: newKey} : {}), days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
+  return {ok: !err, message, days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
 }
 // the Apple Watch via Strava path: Strava's own Apple Health import sets device_name to the watch on each workout
 const appleDevice = d => !!d && (/apple|iphone/i.test(String(d.device_name || "")) || /^(apple|healthkit)/i.test(String(d.external_id || "")));
