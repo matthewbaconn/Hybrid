@@ -79,7 +79,7 @@ try {
   { const o = await open(), p = o.p, cls = () => p.evaluate(() => (document.querySelector("#app .view") || {}).className || "");
     await tap(p, '.welcome [data-act="intent"][data-v="run"]'); t(!/nav-/.test(await cls()), "a tap on a choice doesn't slide the page");
     await tap(p, GO); await wait(p, ".d1 #d1-goals"); t(/nav-fwd/.test(await cls()), "Create my plan slides the next step in");
-    await tap(p, '.d1 [data-act="d1pick"][data-k="lifts"][data-v="1"]'); t(!/nav-/.test(await cls()), "a choice on quick answers doesn't slide");
+    await tap(p, '.d1 [data-act="d1pick"][data-k="goal"]'); t(!/nav-/.test(await cls()), "a choice on quick answers doesn't slide");
     await tap(p, '.d1 [data-act="prev"]'); await wait(p, START); t(/nav-back/.test(await cls()), "Back slides the other way");
     await done("slides", o); }
   { const o = await open(), p = o.p; await p.emulateMedia({reducedMotion: "reduce"}); await p.reload(); await wait(p, START);
