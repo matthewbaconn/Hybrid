@@ -5891,7 +5891,7 @@ function openInstall(){
    TestFlight in the same tab. */
 const TESTFLIGHT = "https://testflight.apple.com/join/yDUYpv7V";
 const isIPhone = /iPhone/.test(ua);
-const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none";
+const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none" && !token;   // Dec 14 fix: a saved sign-in means a member is loading (mode is "none" until /api/me answers), so the button flashed for members
 const betaBtn = () => showBeta() ? '<a class="btn primary block betabtn" href="' + TESTFLIGHT + '" data-beta="1">' + ic("download") + '<span>Get the iPhone beta</span></a>' : '';
 function betaGo(a){
   let src = ""; try { src = String(new URLSearchParams(location.search).get("src") || localStorage.getItem("hp-src") || "").trim().toLowerCase(); } catch(e){}

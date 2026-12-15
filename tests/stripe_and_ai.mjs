@@ -202,6 +202,10 @@ ok((await call(envOff, "POST", "/api/ask", suA.j.token, {q: "Hi"})).status === 4
 store.garmin_links = [];
 ok((await call({...envOff, AI_ASK_ALL: "1"}, "POST", "/api/ask", suA.j.token, {q: "Hi"})).status === 403 && aiHits === preHits, "AI_ASK_ALL=1: no-device member must consent before /api/ask");
 
+// Dec 14 (Apple 5.1.2(i)): production asks every member before the AI coach reads their data
+{ const fsx = await import("node:fs"), toml = fsx.readFileSync(new URL("../api/wrangler.toml", import.meta.url), "utf8");
+  ok(/^AI_ASK_ALL = "1"$/m.test(toml), "wrangler.toml: AI_ASK_ALL is on, so nobody's data reaches the AI before they say yes"); }
+
 globalThis.fetch = origFetch;
 if (failed) process.exit(1);
 console.log("all Stripe web checkout & AI consent checks passed.");
