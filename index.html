@@ -7477,10 +7477,8 @@ function renderSetup(){
       '<div class="wi-pick">' + pick + '<p class="wi-hint" aria-live="polite">' + hint + '</p></div>' +
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
         ? /* Dec 15 (Matthew's brother: two buttons fighting, no clear log in): one main button, "See my plan", live once something is
-             picked. A plan they built and left unsaved opens straight at sign-up; tapping a chip starts a new one. Log in sits right under it. */
-          ((pendingProf && !ps.length)
-            ? '<button class="btn primary block go wi rise" type="button" data-act="authsignup" data-save="1"' + d(800) + '>See my plan</button>'
-            : '<button class="btn primary block go wi rise" type="button" data-act="d1"' + (ps.length ? '' : ' disabled aria-describedby="wi-need"') + d(800) + '>See my plan</button>' + (ps.length ? '' : '<p class="wi-need wi rise" id="wi-need"' + d(840) + '>Pick at least one to see your plan.</p>')) +
+             picked (his brother: the red button only turns on after picks, even for someone who built a plan before). Log in sits right under it. */
+          '<button class="btn primary block go wi rise" type="button" data-act="d1"' + (ps.length ? '' : ' disabled aria-describedby="wi-need"') + d(800) + '>See my plan</button>' + (ps.length ? '' : '<p class="wi-need wi rise" id="wi-need"' + d(840) + '>Pick at least one to see your plan.</p>') +
           '<button class="btn block wel-login wi rise" type="button" data-act="authlogin"' + d(870) + '>Log in</button>' +
           (sampleOk() && navigator.webdriver ? '<button class="linkbtn wel-sample" type="button" data-act="sample">See a sample plan</button>' : '')
         : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(870) + '>See a sample plan</button>') + '</div>' +

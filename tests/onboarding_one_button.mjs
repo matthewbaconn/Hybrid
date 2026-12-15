@@ -14,7 +14,7 @@ let bad = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + na
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const b = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
 async function open(theme){
-  const ctx = await b.newContext({viewport: {width: 393, height: 852}, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: theme});
+  const ctx = await b.newContext({viewport: {width: 393, height: 852}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme});
   const p = await ctx.newPage();
   await p.addInitScript(th => { try { Object.defineProperty(Navigator.prototype, "webdriver", {get: () => false, configurable: true});
     localStorage.setItem("hy-theme", th); localStorage.setItem("hp-intro-seen", "1"); localStorage.setItem("hp-fr", "current"); } catch(e){} }, theme);

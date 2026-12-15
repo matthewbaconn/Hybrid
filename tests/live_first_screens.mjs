@@ -7,7 +7,7 @@ import fs from "node:fs"; import path from "node:path";
 const URL0 = process.env.LIVE || "https://app.milesetapp.com/", SHOTS = process.env.SHOTS || "e2e-shots/live";
 fs.mkdirSync(SHOTS, {recursive: true});
 const b = await chromium.launch();
-const ctx = await b.newContext({viewport: {width: 393, height: 852}, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+const ctx = await b.newContext({viewport: {width: 393, height: 852}, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
   userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
 await ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, "webdriver", {get: () => false, configurable: true}); localStorage.setItem("hp-intro-seen", "1"); } catch(e){} });
 await ctx.route("**/*", r => { const q = r.request(); if (q.method() !== "GET" || /connect\.facebook|googletagmanager|google-analytics/.test(q.url())) return r.abort(); return r.continue(); });
