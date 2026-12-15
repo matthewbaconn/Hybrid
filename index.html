@@ -2867,7 +2867,21 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp
 const TODAY = isoLocal(new Date());
 const store = { get(){ try { return JSON.parse(localStorage.getItem("hp-demo-v1") || "null"); } catch(e){ return null; } },
                 set(v){ try { localStorage.setItem("hp-demo-v1", JSON.stringify(v)); } catch(e){} } };
-const buildPlan = p => HP.buildPlan(p, TODAY);
+/* A new member's first week (Dec 15, Matthew: "hide days before their sign-up date (no 'Mark as done' on them)"). Week 1 starts on
+   its Monday, so someone who joined on a Thursday saw Monday to Wednesday as workouts to mark done. Those days are emptied and
+   marked pre, like days before a chosen start day. Only days in the sign-up week, and never one already checked off. */
+const joinDay = () => { const c = me && me.created ? String(me.created) : ""; if (!/^\d{4}-\d\d-\d\d/.test(c)) return null;
+  const t = new Date(c.slice(0, 19).replace(" ", "T") + "Z"); return isNaN(t) ? c.slice(0, 10) : HP.isoLocal(t); };
+function preJoin(pl){
+  const j = pl && joinDay(); if (!j) return pl;
+  const m0 = HP.mondayOf(j);
+  pl.weeks.forEach(w => { if (w.start > j || addDays(w.start, 6) < m0) return; let ch = false;
+    w.days.forEach(d => { if (d.date >= j || d.date < m0 || d.sessions.some((x, i) => done[d.date + "-" + i])) return;
+      d.pre = 1; d.preJoin = j; if (d.sessions.length){ d.sessions = []; ch = true; } });
+    if (ch) HP.weekTotals(w); });
+  return pl;
+}
+const buildPlan = p => preJoin(HP.buildPlan(p, TODAY));
 
 /* ============ state ============ */
 /* No app without an account (Dec 15; Matthew's brother reached the tabs and menu from "See a sample plan" without logging in).
@@ -6821,7 +6835,7 @@ function renderPlan(){
   w.days.forEach((d, k) => {
     const t = dayType(d);
     h += '<article class="card day t-' + t + (d.date === TODAY ? ' today' : d.date < TODAY ? ' past' : '') + '" id="d-' + d.date + '"><header class="day-h"><div><b>' + (d.date === TODAY ? 'Today' : DAYF[k]) + '</b> <span>' + fmtD(d.date) + '</span>' + (movedNote(d.date) ? '<p class="mvmark">' + movedNote(d.date) + '</p>' : '') + '</div>' + moveBtn(d.date) + skipBtn(d.date) + '<span class="chip">' + esc(dayLab(d, t)) + '</span></header><div class="day-b">' +
-      (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
+      (d.sessions.length ? d.sessions.map((s, i) => sessHtml(s, d.date + "-" + i, false)).join("") : d.paused ? '<p class="muted">Plan paused. Rest up.</p>' : d.preJoin ? '<p class="muted">Before you joined. Your plan starts ' + fmtD(d.preJoin) + '.</p>' : d.pre ? '<p class="muted">Before your start day. Your plan begins ' + fmtD(plan.profile.startOn) + '.</p>' : '<p class="muted">Rest. Walk, stretch, sleep.</p>') + '</div></article>';
   });
   return h + '</div>';
 }
@@ -9753,7 +9767,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "280";
+const APP_VERSION = "281";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
