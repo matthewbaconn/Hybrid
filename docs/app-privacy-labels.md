@@ -1,5 +1,7 @@
 # App Store Connect — App Privacy Questionnaire Answers
 
+Dec 14, 2026: checked against what the app actually sends. Added Coarse Location, Other User Content, Customer Support and User ID. Personal data (not Apple Health) goes to Anthropic for the AI coach only after the member says yes; Anthropic is a service provider, so this is "collected", not "shared for tracking".
+
 Use these exact responses when filling out **App Privacy** in App Store Connect for Mileset (`com.milesetapp.app`).
 
 ## Privacy Tracking Declaration
@@ -18,10 +20,14 @@ Use these exact responses when filling out **App Privacy** in App Store Connect 
 | **User Content** | Photos or Videos (Meal photos) | Yes | Yes | No | App Functionality | Only when member taps AI photo estimation after explicit consent |
 | **Usage Data** | Product Interaction | Yes | Yes | No | App Functionality | Feature state, quota counters (e.g. daily photo estimate count) |
 | **Purchases** | Purchase History | Yes | Yes | No | App Functionality | StoreKit 2 transaction verification & subscription entitlement |
+| **Location** | Coarse Location | Yes | Yes | No | App Functionality | Weather card: "Use my location" or a typed city is saved to the account rounded to about 1 km (settings lat/lon), and the forecast is fetched from Open-Meteo |
+| **User Content** | Other User Content | Yes | Yes | No | App Functionality | Food logs, workout notes and titles, check-ins, coach questions, crew nickname |
+| **User Content** | Customer Support | Yes | Yes | No | App Functionality | Settings > Report a problem |
+| **Identifiers** | User ID | Yes | Yes | No | App Functionality | The Mileset account ID that ties the data above to the member |
 
 ## Data NOT Collected
 - Financial Info (Apple handles all payment details natively via StoreKit 2)
-- Precise Location (Weather uses optional city name or user-initiated lookup only when requested, not background location)
+- Precise Location (only "Coarse Location" above: the weather spot is rounded to about 1 km before it is saved; the run tracker's GPS points stay on the phone and only the distance and time are saved)
 - Contacts, Browsing History, Search History, Identifiers for Advertising (IDFA)
 
 ## Required-Reason APIs (`PrivacyInfo.xcprivacy`)
