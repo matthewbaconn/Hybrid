@@ -4937,7 +4937,7 @@ function bodyCards(){
     h += '</div>' + tChart({n: N, kind: "line", H: 190, series: [{vals: av.map(v => v == null ? null : uWn(v, 2)), color: "var(--lift)", name: "7-day average", w: 2.6}, {vals: wv.map(v => v == null ? null : uWn(v, 2)), color: "#8D94A6", name: "Weigh-ins", line: false, r: N > 60 ? 2.2 : 2.8}],
         refs: goalNear ? [{v: uWn(g, 2), name: 'Goal ' + uW(g)}] : [], xl: days.map((d, i) => (N - 1 - i) % every ? '' : i === N - 1 ? 'Today' : shortD(d)),
         read: i => ({v: av[i] != null ? uWn(av[i]).toFixed(1) : wv[i] != null ? uWn(wv[i]).toFixed(1) : '–', u: av[i] != null || wv[i] != null ? uWU() : '', d: dn(days[i]),
-          n: av[i] != null ? '7-day average · ' + (wv[i] != null ? 'weighed in at ' + wv[i].toFixed(1) : 'no weigh-in') : wv[i] != null ? 'Weigh-in' : 'No weigh-in'}),
+          n: av[i] != null ? '7-day average · ' + (wv[i] != null ? 'weighed in at ' + uWn(wv[i]).toFixed(1) : 'no weigh-in') : wv[i] != null ? 'Weigh-in' : 'No weigh-in'}),
         aria: "Daily weigh-ins and 7-day average, last " + N + " days"}) +
       '<div class="figs"><div><span>This week</span><b>' + (wk != null ? sg(uWn(wk, 2)) + ' ' + uWU() : '–') + '</b><small>7-day average</small></div>' +
       '<div><span>' + (nA > 7 ? 'Since ' + fmtD(days[i0]) : 'Weigh-ins') + '</span><b>' + (nA > 7 ? sg(uWn(tot, 2)) + ' ' + uWU() : nW) + '</b><small>' + (nA > 7 ? nW + ' weigh-ins' : 'so far') + '</small></div>' +
@@ -5268,7 +5268,7 @@ function fuelCard(f, extra){
     '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
     '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
-      (f.brk ? ' ' + esc(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + esc(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + esc(f.why) : '') : f.why ? ' ' + esc(f.why) : '') + '</p>' +
+      (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. With your day ' + esc(f.daily) + ', maintenance is about ' + comma(f.maint) + '.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
       (f.dynamicLocked ? milesetLock("fuel", "Dynamic food targets", "Targets scale up on long runs & lift days and ease on rest days.") : '') + (extra || '') +
       '<p class="fine">Estimates for healthy adults, not medical or nutrition advice. Check with your doctor before changing how you eat. <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety</button></p></section>';
@@ -7576,9 +7576,10 @@ function progressHtml(){
   if (p.goal === "everyday" && (p.bodyGoal === "lose" || p.bodyGoal === "gain")){
     const aw = avgWeight(TODAY), a4 = avgWeight(addDays(TODAY, -28)), gw = +p.goalWeight || 0, ch = aw && a4 ? r1(aw - a4) : null, lose = p.bodyGoal === "lose";
     const left = aw && gw ? r1(lose ? aw - gw : gw - aw) : null;
-    h += pc("t-body", "scale", "Body weight", aw ? '<div class="pv">' + aw.toFixed(1) + '<small>lb, 7-day average</small></div>' + (ch != null ? '<p class="pk">' + (ch === 0 ? 'Steady' : (ch < 0 ? 'Down ' : 'Up ') + Math.abs(ch) + ' lb') + ' in 4 weeks.</p>' : '') +
-        (gw ? '<div class="pf"><span>Goal ' + gw + ' lb</span><b' + (left <= 0 ? ' class="up sv-g"' : '') + '>' + (left <= 0 ? 'Reached' : left + ' lb to go') + '</b></div>' : '')
-      : '<div class="pf"><span>Weigh in on a few mornings and your trend' + (gw ? ' toward ' + gw + ' lb' : '') + ' shows here.</span></div>');
+    // Dec 15 (build 9 audit): in the member's units; a metric member read "182.4 lb, 7-day average · Goal 172 lb"
+    h += pc("t-body", "scale", "Body weight", aw ? '<div class="pv">' + uWn(aw).toFixed(1) + '<small>' + uWU() + ', 7-day average</small></div>' + (ch != null ? '<p class="pk">' + (ch === 0 ? 'Steady' : (ch < 0 ? 'Down ' : 'Up ') + uW(Math.abs(ch))) + ' in 4 weeks.</p>' : '') +
+        (gw ? '<div class="pf"><span>Goal ' + uW(gw) + '</span><b' + (left <= 0 ? ' class="up sv-g"' : '') + '>' + (left <= 0 ? 'Reached' : uW(left) + ' to go') + '</b></div>' : '')
+      : '<div class="pf"><span>Weigh in on a few mornings and your trend' + (gw ? ' toward ' + uW(gw) : '') + ' shows here.</span></div>');
   }
   h += '<h3 class="pgh">Load and fitness</h3>' +
     pc("p-load", "dumbbell", "Training load", '<div class="pv">' + st.load7 + '<small>load in the last 7 days</small></div><p class="pk"><b' + (st.young || !st.load7 ? '' : ' class="sv-' + (st.ratio > 1.5 ? 'b' : st.ratio > 1.3 ? 'w' : st.ratio >= .8 ? 'g' : 'o') + '"') + '>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
