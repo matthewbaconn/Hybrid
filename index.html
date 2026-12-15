@@ -9566,7 +9566,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "268";
+const APP_VERSION = "269";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9970,8 +9970,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-11.2";
+const NEW_ID = "2026-12-15";
 const NEWS = [
+  ["heart", "Pace vs heart rate", "Open Progress and find Pace vs heart rate: it compares your easy runs with a heart rate over 12 weeks, so you can see the same effort getting faster.", "progress", null, "2026-12-15"],
   ["check", "Check off a workout in one tap", "Tap the big Done on Today. On a lift day, Did it as planned saves the suggested weights and reps, and Change lets you fix any. Workouts from your watch check off on their own; for a lift, Today asks once so the weights get saved too. Want a nudge? Turn on reminders: at most 2 a day, never overnight.", null, null, "2026-12-11.2"],
   ["watch", "Send your plan to your watch", "On Plan, tap Send to watch under the week's totals. Garmin gets your next 7 days with warm-up, reps and pace targets. Apple Watch is coming soon.", "plan", null, "2026-12-11"],
   ["cal", "Your plan as a month calendar", "On Plan, tap the calendar button next to the week arrows. Each day shows its workouts, like Easy 3 or Lift. Swipe between months, tap the month name to jump to any month, and tap a day to open its workouts.", "cal", null, "2026-12-11"],
