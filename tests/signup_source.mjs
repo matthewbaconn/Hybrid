@@ -102,7 +102,7 @@ if (!process.env.NO_BROWSER){
   const submit = async p => { await p.click('#authform button[type="submit"]'); await p.waitForTimeout(400); };
   let {p, sent} = await page("?src=ig_bio");
   t(await p.isVisible("#a-heard"), "the sign-up form shows the question");
-  t((await p.$$eval("#a-heard [data-act=heardpick]", x => x.map(e => e.textContent))).join("|") === "Instagram|TikTok|A friend|Matthew told me|Google search|A coach or gym|A run club|A creator or ambassador|Other", "it lists the 9 answers");
+  t((await p.$$eval("#a-heard [data-act=heardpick]", x => x.map(e => e.textContent))).join("|") === "An Instagram or Facebook ad|Instagram post or Reel|TikTok|A friend|Matthew told me|Google search|A coach or gym|A run club|A creator or ambassador|Other", "it lists the 10 answers");
   t(!(await p.isVisible("#a-heard-note")), "the Other box is hidden until Other is picked");
   t(/optional/i.test(await p.textContent("#a-heard-l")), "the question says it's optional");
   await submit(p);

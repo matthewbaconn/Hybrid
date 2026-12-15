@@ -50,7 +50,7 @@ const EVK = {push: "Push notifications", email: "Emails", emails: "Emails", week
 const evKind = k => EVK[k] || words(String(k || "").replace(/[-.]/g, " "));
 const SRCN = {ig: "Instagram", insta: "Instagram", instagram: "Instagram", ig_bio: "Instagram bio link", fb: "Facebook", facebook: "Facebook", meta: "Meta ads", ad: "Meta ads", ads: "Meta ads",
   tt: "TikTok", tiktok: "TikTok", unknown: "Not tagged (came in directly)", none: "Not tagged (came in directly)", direct: "Not tagged (came in directly)", "": "Not tagged (came in directly)",
-  google: "Google search", seo: "Google search", email: "Email", outreach: "Outreach email", referral: "Member referral", calc: "Website calculator"};
+  "said-ad": "They told us: an Instagram or Facebook ad", google: "Google search", seo: "Google search", email: "Email", outreach: "Outreach email", referral: "Member referral", calc: "Website calculator"};
 function srcName(k){ k = String(k == null ? "" : k).trim(); const lk = k.toLowerCase();
   if (SRCN[lk] != null) return SRCN[lk];
   if (/^said-/.test(lk)) return "They told us: " + words(k.slice(5).replace(/-/g, " ")).toLowerCase();
@@ -59,7 +59,8 @@ function srcName(k){ k = String(k == null ? "" : k).trim(); const lk = k.toLower
   return words(k.replace(/-/g, " ")); }
 // Paid Meta ads (Dec 15): every ad tag (meta_<name>, any <channel>_ad, the older x-scale-<name>) adds up into one "Meta ads"
 // line, with each tag listed under it, so ad sign-ups aren't scattered across rows (same groups as api/worker.js guestSrc).
-const META_AD = /^(meta([_-]|$)|x-scale-)|_ad$/, SCOLS = ["signed_up", "trained", "w1_7d", "w2_7d"];
+// "said-ad" (Dec 15): an untagged member who answered "An Instagram or Facebook ad" at sign-up (iPhone app installs lose the tag).
+const META_AD = /^(meta([_-]|$)|x-scale-|said-ad$)|_ad$/, SCOLS = ["signed_up", "trained", "w1_7d", "w2_7d"];
 const isMetaAd = k => META_AD.test(String(k == null ? "" : k).trim().toLowerCase());
 function srcGroups(src){ const out = [], meta = {k: "meta-ads", name: "Meta ads", tags: []}; for (const c of SCOLS) meta[c] = 0;
   for (const [k, v] of Object.entries(src || {})){ const r = {k, name: srcName(k)}; for (const c of SCOLS) r[c] = +(v && v[c]) || 0;
