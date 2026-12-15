@@ -55,6 +55,11 @@ jobs:
       - name: Try to break sign-up and first run
         if: always()
         run: node tests/onboarding_break.mjs
+      # Dec 14 (Matthew, the new paywall: "I wanna see it. For light and dark mode"): the paywall as a free member with the
+      # App Store answering, in Light and Dark, plans side by side, nothing off the screen. Pictures go in the iphone-sizes download.
+      - name: Paywall in Light and Dark
+        if: always()
+        run: node tests/paywall_look.mjs
       - name: Save iPhone size screenshots
         if: always()
         uses: actions/upload-artifact@v4
