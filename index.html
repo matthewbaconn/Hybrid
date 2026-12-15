@@ -977,6 +977,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .thm-system{background:linear-gradient(120deg,#F2F2F7 0 50%,#0A0B0F 50% 100%)} .thm-system s{background:linear-gradient(120deg,#fff 0 50%,#1C1C1E 50% 100%)}
 .slist:has(> .thm){padding:12px} .thm-n{margin:10px 4px 0;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
 .chg .mvo small{display:block;font-size:0.78125rem;color:var(--muted);margin-top:4px} .chg .mvo .ty{display:inline-block;font-size:0.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tc,var(--muted));margin-bottom:2px}
+.del-why{display:grid;gap:6px;margin:0 0 14px;font-size:0.875rem;color:var(--ink)} .del-why small{color:var(--muted);font-weight:400;margin-left:4px} .del-why textarea{min-height:64px;box-sizing:border-box;resize:none;line-height:1.4}
 .chg label.f{display:grid;gap:5px;font-size:0.8125rem;color:var(--muted)} .chg textarea{min-height:110px;font:inherit} .chg .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mcard p{margin:4px 0 10px} .mcard .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .lrow b{display:block;font-size:0.90625rem}.lrow span{display:block;font-size:0.78125rem;color:var(--muted);line-height:1.4;margin-top:2px}
@@ -1198,6 +1199,14 @@ a.scard{text-decoration:none;color:var(--ink)}
 .seg.hauto{display:flex;width:100%;margin:10px 0 8px}.seg.hauto button{flex:1;padding:10px 6px;font-size:0.875rem}.hautot{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:0.9375rem;white-space:nowrap}.hautot input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink)}.htaps{margin:6px 0 12px;padding-left:22px;font-size:0.9375rem;line-height:1.7}.htaps li::marker{color:var(--muted)}
 .venue{margin:14px 0 4px}.venue .seg{display:flex;width:100%;border-radius:12px;padding:3px;background:var(--surface,transparent);gap:3px}.venue .seg button{flex:1;padding:10px 0;border-radius:9px;font-size:0.9375rem}.venue .vnote{margin:8px 2px 0;font-size:0.8125rem;color:var(--muted)}
 .rec{display:flex;gap:12px;align-items:flex-start;margin:14px 0 10px;padding:14px;border-radius:14px;background:var(--accent-soft,rgba(255,255,255,.05));border:1px solid var(--line)}.rec>svg{flex:none;width:22px;height:22px;margin-top:2px;color:var(--accent)}.rec b{display:block;font-size:1rem;margin-bottom:3px}.rec span{display:block;font-size:0.875rem;color:var(--muted);line-height:1.4}.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{padding:8px 14px;background:transparent;border:0;color:var(--muted);font:600 0.875rem/1 inherit}.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+/* Pro lock card (Dec 14): the whole card is the button; a small lock, the name, what it does, a quiet Pro pill */
+.rec.pro-lock{width:100%;text-align:left;align-items:center;font:inherit;color:var(--ink);cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+.rec.pro-lock:active{transform:scale(.98)}
+.pro-lock .pl-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(190,56,62,.16);color:var(--d-tint,#E8545A)}
+.pro-lock .pl-ic svg{width:17px;height:17px}
+.pro-lock .pl-t{flex:1;min-width:0}.rec.pro-lock .pl-t b{display:block;font-weight:600;color:var(--ink)}.pro-lock .pl-t span{display:block;margin-top:2px;font-size:0.8125rem;line-height:1.125rem;color:var(--muted)}
+.pro-lock .pl-pro{flex:none;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font:700 0.75rem/1rem var(--f-body);letter-spacing:.3px;color:var(--ink)}
+.abtn.pro-btn{gap:6px}.abtn.pro-btn svg{width:14px;height:14px}
 .rpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
 .rpe button{min-height:38px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 0.875rem/1 inherit;font-variant-numeric:tabular-nums}
 .rpe button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -1248,43 +1257,65 @@ html[data-theme="light"] #authform .googlebtn{background:#fff;color:#07080B;bord
 .tfa-codes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
 .tfa-codes code{padding:10px 8px;border-radius:10px;background:var(--sunk);border:1px solid var(--line);font:600 0.8125rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;user-select:all;-webkit-user-select:all}
 .off-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:0.6875rem;font-weight:600;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
-/* Purchase sheet (Dec 11, Matthew: "the letters seem small and it doesn't feel like it matches the app"): same look as Today and Settings,
-   SF type, big bold title, inset-grouped cards, the app's red. Apple's subscription terms stay in full and readable. */
-.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding-left:16px;padding-right:16px;-webkit-font-smoothing:antialiased}
-.pw-hero{display:grid;gap:8px;margin:6px 4px 22px}
-.pw-hero .pw-brand{display:inline-flex;align-items:center;gap:6px;font:600 0.8125rem/1.125rem var(--pw-font);letter-spacing:.6px;text-transform:uppercase;color:var(--d-tint)}
+/* Purchase sheet. Dec 14 redesign (Matthew: "we should build it, I wanna see it. For light and dark mode", modelled on the Calm paywall):
+   one big red visual with his own day on it (today's session, fuel and recovery), a short headline, two plans side by side with the
+   yearly one picked, the trial reminder, one big button, and Apple's full subscription terms underneath. Prices and the trial still
+   come only from the App Store (Dec 11 fix). It rises like an iPhone sheet: a soft spring, then the content settles in. */
+.sheet.paywall{--pw-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-family:var(--pw-font);gap:0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased;animation:pw-up .52s cubic-bezier(.32,.72,0,1) both}
+.sheet.paywall.pw-first > *{animation:pw-in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 45ms + 120ms)}
+@keyframes pw-up{from{transform:translateY(100%)}to{transform:none}} @keyframes pw-in{from{opacity:0;transform:translateY(10px)}}
+/* the creator gift month sheet and the web upgrade sheet keep the plain header */
+.pw-hero{display:grid;gap:8px;margin:6px 4px 18px}
+.pw-hero .pw-brand{display:inline-flex;align-items:center;gap:6px;font:600 0.8125rem/1.125rem var(--pw-font,inherit);letter-spacing:.6px;text-transform:uppercase;color:var(--d-tint)}
 .pw-hero .pw-brand i{width:8px;height:8px;border-radius:50%;background:var(--d-red)}
-.pw-hero h2{margin:0;font:700 1.875rem/2.25rem var(--pw-font);letter-spacing:-.5px;color:var(--ink)}
-.pw-hero p{margin:0;font:400 1rem/1.375rem var(--pw-font);color:var(--d-t2)}
-.pw-perks{list-style:none;margin:0;padding:0 16px;background:var(--d-surf);border-radius:14px}
-.pw-perks li{display:flex;align-items:center;gap:12px;padding:13px 0;font:500 1rem/1.3125rem var(--pw-font);color:var(--ink)}
-.pw-perks li + li{border-top:.5px solid var(--d-sep)}
-.pw-perks svg{width:22px;height:22px;padding:4px;border-radius:50%;background:rgba(190,56,62,.18);color:var(--d-tint);flex:none;box-sizing:border-box}
-.pw-free{margin:8px 16px 0;font:400 0.8125rem/1.125rem var(--pw-font);color:var(--d-t2)}
+.pw-hero h2{margin:0;font:700 1.875rem/2.25rem var(--pw-font,inherit);letter-spacing:-.5px;color:var(--ink)}
+.pw-hero p{margin:0;font:400 1rem/1.375rem var(--pw-font,inherit);color:var(--d-t2)}
+.pw-grab{justify-self:center;width:36px;height:5px;border-radius:3px;background:var(--d-t2);opacity:.35;margin:0 0 10px}
+.pw-vis{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 20px;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#E8545A 0%,rgba(232,84,90,0) 55%),linear-gradient(160deg,#C7363D 0%,#9E2329 52%,#5E1115 100%);isolation:isolate}
+.pw-vis::after{content:"";position:absolute;right:-40px;bottom:-58px;width:170px;height:170px;z-index:-1;opacity:.12;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M13 2 4 14h6l-1 8 9-12h-6z'/%3E%3C/svg%3E")}
+.pw-vis .pw-brand{display:inline-flex;align-items:center;gap:7px;font:700 0.75rem/1rem var(--pw-font);letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.82)}
+.pw-vis .pw-brand i{width:7px;height:7px;border-radius:50%;background:#fff}
+.pw-vis h2{margin:8px 0 0;font:800 1.75rem/1.9375rem var(--pw-font);letter-spacing:-.7px;color:#fff;max-width:14ch;text-wrap:balance}
+.pw-vis > p{margin:8px 0 0;font:500 0.9375rem/1.25rem var(--pw-font);color:rgba(255,255,255,.88);max-width:30ch}
+/* what you get with Pro: four short lines, a small red icon each (Dec 14, Matthew: "somewhere on there that explains what you get with pro") */
+.pw-get{margin:18px 4px 0}
+.pw-get h3{margin:0 0 10px;font:600 0.8125rem/1.125rem var(--pw-font);letter-spacing:.4px;text-transform:uppercase;color:var(--d-t2)}
+.pw-get ul{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.pw-get li{display:flex;align-items:center;gap:12px;font:500 0.9375rem/1.25rem var(--pw-font);color:var(--ink)}
+.pw-get li svg{width:20px;height:20px;flex:none;color:var(--d-tint)}
 .pw-plans{display:grid;gap:10px;margin:24px 0 18px}
-.pw-plan{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:14px;border:2px solid transparent;background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .15s ease,background-color .15s ease}
-.pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--d-surf2)}
-.pw-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--d-surf);font:400 0.9375rem/1.25rem var(--pw-font);color:var(--ink)}
-.pw-err .linkbtn{flex:none;font:600 0.9375rem/1.25rem var(--pw-font)}
-.sheet.paywall .btn[data-act="skbuy"][disabled]{opacity:.5}
-.pw-plan .pw-rad{width:22px;height:22px;border-radius:50%;border:2px solid #48484A;flex:none;display:grid;place-items:center;box-sizing:border-box}
+.sheet.paywall .pw-plans{grid-template-columns:repeat(2,minmax(0,1fr));margin:22px 0 0}
+.pw-plan{position:relative;display:grid;align-content:start;gap:2px;min-width:0;min-height:128px;text-align:left;padding:18px 14px 14px;border-radius:18px;border:2px solid var(--d-sep);background:var(--d-surf);color:var(--ink);cursor:pointer;font-family:var(--pw-font);-webkit-tap-highlight-color:transparent;transition:border-color .2s ease,background-color .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
+.pw-plan:active{transform:scale(.98)}
+.pw-plan[aria-checked="true"]{border-color:var(--ink);background:var(--d-surf)}
+.pw-plan .pw-n{font:600 0.9375rem/1.25rem var(--pw-font);color:var(--ink)}
+.pw-plan strong{display:block;margin-top:6px;font:800 1.5rem/1.75rem var(--pw-font);letter-spacing:-.6px;color:var(--ink)}
+.pw-plan strong small{font:600 0.875rem/1.125rem var(--pw-font);letter-spacing:0;color:var(--d-t2)}
+.pw-plan .pw-s{font:500 0.8125rem/1.0625rem var(--pw-font);color:var(--d-t2)}
+.pw-plan .pw-t{margin-top:6px;font:600 0.78125rem/1rem var(--pw-font);color:var(--d-tint)}
+.pw-rad{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;border:2px solid var(--d-sep);display:grid;place-items:center;box-sizing:border-box;transition:background-color .2s ease,border-color .2s ease}
 .pw-plan[aria-checked="true"] .pw-rad{border-color:var(--ink);background:var(--ink)}
-.pw-plan[aria-checked="true"] .pw-rad::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--bg)}
-.pw-plan > div:not(.pw-price){flex:1;min-width:0}
-.pw-plan b{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:600 1.0625rem/1.375rem var(--pw-font)}
-.pw-plan > div > span{display:block;font:400 0.875rem/1.1875rem var(--pw-font);color:var(--d-t2);margin-top:3px}
-.pw-tag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--d-red);color:#fff;font:600 0.75rem/0.9375rem var(--pw-font)}
-.pw-price{text-align:right;flex:none}
-.pw-price strong{display:block;font:700 1.1875rem/1.5rem var(--pw-font);letter-spacing:-.2px}
-.pw-price small{display:block;font:400 0.8125rem/1.125rem var(--pw-font);color:var(--d-t2)}
-.sheet.paywall .btn.primary.block{min-height:54px;border-radius:14px;background:var(--d-red);font:600 1.0625rem/1.375rem var(--pw-font)}
-.pw-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 28px;margin-top:14px}
-.pw-links .linkbtn{min-height:44px;font:600 1rem/1.3125rem var(--pw-font)}
+.pw-rad svg{width:12px;height:12px;color:var(--bg);opacity:0;transform:scale(.5);transition:opacity .2s ease,transform .25s cubic-bezier(.2,.9,.25,1.3)}
+.pw-plan[aria-checked="true"] .pw-rad svg{opacity:1;transform:none}
+.pw-save{position:absolute;top:-11px;left:12px;padding:3px 9px;border-radius:999px;background:var(--d-red);color:#fff;font:700 0.75rem/1rem var(--pw-font);letter-spacing:.2px;white-space:nowrap}
+.pw-remind{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 4px 0;font:500 0.875rem/1.1875rem var(--pw-font);color:var(--ink);text-align:center}
+.pw-remind svg{width:18px;height:18px;flex:none;color:var(--d-tint)}
+.pw-err{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--d-surf);font:400 0.9375rem/1.25rem var(--pw-font);color:var(--ink)}
+.pw-err .linkbtn{flex:none;font:600 0.9375rem/1.25rem var(--pw-font)}
+.sheet.paywall .btn.primary.block{min-height:56px;margin-top:14px;border-radius:16px;background:var(--d-red);font:700 1.0625rem/1.375rem var(--pw-font);letter-spacing:-.2px;transition:transform .15s ease,background-color .15s ease}
+.sheet.paywall .btn.primary.block:active:not(:disabled){transform:scale(.985)}
+.sheet.paywall .btn[data-act="skbuy"][disabled]{opacity:.5}
+.pw-sum{margin:10px 8px 0;font:500 0.8125rem/1.125rem var(--pw-font);color:var(--d-t2);text-align:center}
+.pw-links{display:flex;justify-content:center;flex-wrap:wrap;column-gap:22px;margin-top:4px}
+.pw-links .linkbtn{min-height:44px;font:600 0.875rem/1.1875rem var(--pw-font);color:var(--ink)}
 .pw-links .linkbtn.pw-no{color:var(--d-t2)!important;font-weight:500}
-.pw-foot{font:400 0.78125rem/1.125rem var(--pw-font);color:var(--d-t2);text-align:center;margin:14px 8px 0}
+.pw-foot{font:400 0.78125rem/1.125rem var(--pw-font,inherit);color:var(--d-t2);text-align:center;margin:14px 8px 0}
+.sheet.paywall .pw-foot{font-size:0.71875rem;line-height:1rem;margin:2px 6px 0}
 .pw-foot .linkbtn.inl{color:var(--ink);font-weight:500;text-decoration-color:rgba(255,255,255,.35)}
-html[data-theme="light"] .pw-plan .pw-rad{border-color:#C7C7CC}
 html[data-theme="light"] .pw-foot .linkbtn.inl{text-decoration-color:rgba(0,0,0,.3)}
+html[data-theme="light"] .pw-plan{border-color:#E6D3D3;box-shadow:0 1px 2px rgba(60,10,12,.05)}
+html[data-theme="light"] .pw-rad{border-color:#D5C4C5}
+@media (prefers-reduced-motion:reduce){.sheet.paywall,.sheet.paywall.pw-first > *{animation:none}.pw-plan,.pw-rad svg{transition:none}}
 .hk-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
 html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 #authform #gbtn{display:flex;justify-content:center;min-height:44px;width:100%}
@@ -2501,6 +2532,8 @@ svg.stp{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;st
 <style id="lightfix">
 /* hand-tuned light details (the generated block can't know these) */
 html[data-theme="light"]{color-scheme:light}
+/* the paywall's red card (Dec 14): the same in Light as in Dark, white words on red (the generated pass would turn them dark) */
+html[data-theme="light"] .pw-vis .pw-brand,html[data-theme="light"] .pw-vis h2{color:#fff}html[data-theme="light"] .pw-vis > p{color:rgba(255,255,255,.88)}html[data-theme="light"] .pw-vis .pw-brand{color:rgba(255,255,255,.82)}html[data-theme="light"] .pw-vis .pw-brand i{background:#fff}
 /* the Notifications sheet (Dec 11): white switch knobs and a light grey list, as on an iPhone (the generated pass would darken them) */
 html[data-theme="light"] .np-sw i::after{background:#fff}html[data-theme="light"] .np-sw i{background:#E5E5EA}html[data-theme="light"] .np-sw input:checked+i{background:var(--good)}html[data-theme="light"] .np-list{background:#F2F2F7}
 /* the glass bars in Light (Dec 8): white frosted glass, a solid red lens with white label */
@@ -3213,9 +3246,14 @@ addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && tok
 let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
 let photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false};
 let planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}};
+/* A Pro feature a free member can see but not use (Dec 14, Matthew: show Pro features with a lock, not hidden; "make sure this pops
+   up whenever somebody tries to use something that is pro"): a small lock, the feature's name and what it does, and the whole card
+   opens the paywall on the iPhone (the web upgrade sheet on the web). */
+const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function proAct(feature){ return (isNativeIOS ? 'openpaywall' : 'webupgrade') + '" data-f="' + esc(feature) + '"'; }
 function milesetLock(feature, title, desc){
-  const act = isNativeIOS ? 'openpaywall" data-f="' + esc(feature) + '"' : 'webupgrade" data-f="' + esc(feature) + '"';
-  return '<div class="rec" style="justify-content:space-between;gap:12px"><div><b>Mileset · ' + esc(title) + '</b><span>' + esc(desc) + '</span></div><button class="abtn" type="button" data-act="' + act + '>Upgrade</button></div>';
+  return '<button class="rec pro-lock" type="button" data-act="' + proAct(feature) + ' aria-label="' + esc(title) + ', Mileset Pro. Unlock">' +
+    '<span class="pl-ic">' + LOCK_SVG + '</span><span class="pl-t"><b>' + esc(title) + '</b><span>' + esc(desc) + '</span></span><span class="pl-pro">Pro</span></button>';
 }
 function upgradeFeature(feature){ if (isNativeIOS) openPaywall(feature); else openWebUpgrade(feature); }
 function openWebUpgrade(feature){
@@ -7394,6 +7432,51 @@ function focusDetail(){
       '<div class="mrows">' + HR_NAMES.map((nm, i) => mrow('Z' + (i + 1) + ' ' + nm, Z.range(i) + ' bpm', hmin(Z.zt[i]), Z.zs ? Math.round(Z.zt[i] / Z.zs * 100) + '%' : '', Z.zs ? Z.zt[i] / Z.zs : 0, ZC[i])).join("") + '</div>' +
       (Z.zs ? '' : '<p class="sub">No heart rate in your workouts from the last 30 days.</p>')) + '</section>';
 }
+/* Pace vs heart rate (Dec 15, Matthew: "Add all three"). Easy and long runs of 2 mi or more with a heart rate, over 12
+   weeks: is the same easy effort getting faster? Each week is one point (pace over the week's easy miles, heart rate
+   weighted by minutes). The headline compares the last 4 weeks with the first 4 weeks that have runs in them, by
+   speed per heartbeat, so a faster pace at a higher heart rate isn't called fitter. Runs only; no server, no AI. */
+const PHR_MIN_MI = 2;
+function paceHrRuns(acts){
+  return acts.filter(a => a.type === "run" && a.mi >= PHR_MIN_MI && a.minutes > 0 && a.avg_hr >= 80 && a.avg_hr <= 215 && runClass(a) === 0)
+    .filter(a => { const pc = a.minutes * 60 / a.mi; return pc >= 240 && pc <= 1200; });   // 4:00 to 20:00 a mile: anything else is a bad sync
+}
+function paceHrState(acts){
+  const wk0 = mondayOf(TODAY), N = 12, runs = paceHrRuns(acts);
+  const weeks = Array.from({length: N}, (_, i) => { const ws = addDays(wk0, -7 * (N - 1 - i)), we = addDays(ws, 6), xs = runs.filter(a => a.date >= ws && a.date <= we);
+    const mi = xs.reduce((t, a) => t + a.mi, 0), min = xs.reduce((t, a) => t + a.minutes, 0);
+    return {ws, n: xs.length, mi, min, pace: mi ? min * 60 / mi : null, hr: min ? xs.reduce((t, a) => t + a.avg_hr * a.minutes, 0) / min : null}; });
+  const pool = ws => { const mi = ws.reduce((t, w) => t + w.mi, 0), min = ws.reduce((t, w) => t + w.min, 0), n = ws.reduce((t, w) => t + w.n, 0);
+    return n ? {n, pace: min * 60 / mi, hr: ws.reduce((t, w) => t + (w.hr || 0) * w.min, 0) / min, ws: ws.find(w => w.n).ws} : {n: 0}; };
+  const first = weeks.findIndex(w => w.n), now = pool(weeks.slice(N - 4)), then = first >= 0 && first <= N - 8 ? pool(weeks.slice(first, first + 4)) : {n: 0};
+  const ready = now.n >= 2 && then.n >= 2, eff = x => 3600 / x.pace / x.hr;   // speed per heartbeat: higher is fitter
+  const ch = ready ? eff(now) / eff(then) - 1 : 0;
+  return {weeks, runs, now, then, ready, ch, k: !ready ? '' : ch >= .03 ? 'g' : ch <= -.03 ? 'w' : 'o'};
+}
+function paceHrCard(acts){
+  const S = paceHrState(acts), N = S.weeks.length, U = uPU();
+  const head = '<div class="ph">' + ic("heart") + '<span>Pace vs heart rate</span></div>';
+  if (!S.runs.length) return '<div class="pc wide phr">' + head + '<div class="pf"><span>Easy runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate show up here, so you can see the same effort get faster.</span></div></div>';
+  let say;
+  if (!S.ready) say = '<p class="pk">Keep going: ' + (S.then.n < 2 ? 'a few more weeks of easy runs with a heart rate' : 'two easy runs with a heart rate in the last 4 weeks') + ' and the comparison shows up here.</p>';
+  else {
+    const dp = Math.round(S.now.pace - S.then.pace), dh = Math.round(S.now.hr - S.then.hr), since = 'than the weeks of ' + shortD(S.then.ws);
+    const sec = Math.round(Math.abs(uPO(dp))), paceT = Math.abs(dp) < 3 ? 'about the same pace' : (sec < 60 ? sec + ' s' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')) + U + (dp < 0 ? ' faster' : ' slower');
+    const hrT = Math.abs(dh) < 2 ? 'about the same heart rate' : Math.abs(dh) + ' bpm ' + (dh < 0 ? 'lower' : 'higher');
+    const v = S.k === 'g' ? ['Getting fitter', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '.']
+      : S.k === 'w' ? ['Easy runs cost more', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '. Heat, short sleep or tired legs can do this; if it lasts, take an easier week.']
+      : ['Holding steady', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '.'];
+    say = '<p class="pk"><b class="sv-' + S.k + '">' + v[0] + '.</b> ' + v[1] + '</p>';
+  }
+  const figs = '<div class="figs"><div><span>Easy pace</span><b>' + (S.now.n ? uPn(S.now.pace) : '–') + '</b><small>' + U.replace(/^\//, 'per ') + ', last 4 weeks</small></div><div><span>Heart rate</span><b>' + (S.now.n ? Math.round(S.now.hr) : '–') + '</b><small>bpm, same runs</small></div><div><span>Runs</span><b>' + S.now.n + '</b><small>last 4 weeks</small></div></div>';
+  // the line is speed, so up is faster; the axis and the readout say pace
+  const sp = S.weeks.map(w => w.pace ? Math.round(36000 / w.pace) / 10 : null);
+  const chart = sp.filter(v => v != null).length >= 2 ? tChart({n: N, kind: "line", H: 150, series: [{vals: sp, color: "var(--long)", name: "Easy pace", w: 2.4}], yfmt: v => uPn(3600 / v),
+    xl: S.weeks.map((w, i) => (N - 1 - i) % 4 ? '' : shortD(w.ws)),
+    read: i => { const w = S.weeks[i]; return {v: w.pace ? uPn(w.pace) : '–', u: w.pace ? U : '', d: 'Week of ' + shortD(w.ws) + (i === N - 1 ? ' · this week' : ''), n: w.n ? Math.round(w.hr) + ' bpm · ' + w.n + (w.n === 1 ? ' easy run' : ' easy runs') : 'No easy runs with a heart rate'}; },
+    aria: "Easy run pace per week, 12 weeks, higher is faster"}) : '';
+  return '<div class="pc wide phr">' + head + figs + say + chart + (chart ? '<p class="fine">Higher on the chart is faster. Easy and long runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate.</p>' : '') + '</div>';
+}
 /* Progress tab (Nov 21, Matthew: "more detailed and easier to read ... the graphs don't really show all the numbers"). The
    12-week chart is bars with the number on every week, in miles or in time; each card below it says its number in words
    and draws it against a labelled scale, full width so nothing wraps or gets cut off. */
@@ -7438,6 +7521,7 @@ function progressHtml(){
     pc("p-load", "dumbbell", "Training load", '<div class="pv">' + st.load7 + '<small>load in the last 7 days</small></div><p class="pk"><b' + (st.young || !st.load7 ? '' : ' class="sv-' + (st.ratio > 1.5 ? 'b' : st.ratio > 1.3 ? 'w' : st.ratio >= .8 ? 'g' : 'o') + '"') + '>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
       '<div class="pf"><span>' + st.n7 + (st.n7 === 1 ? ' workout' : ' workouts') + ' · this week vs your last 4</span><b>' + (st.ratio && !st.young ? st.ratio.toFixed(2) + '×' : '–') + '</b></div>') +
     pc("p-fit", "heart", "Fitness and form", F.figs + '<p class="pk"><b' + ({Fresh: ' class="sv-g"', Tired: ' class="sv-o"', "Very tired": ' class="sv-w"'}[F.say[0]] || '') + '>' + F.say[0] + '.</b> ' + F.say[1] + ' Fitness is ' + (F.trend >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(F.trend)) + ' in 4 weeks.</p>');
+  if (ranAny) h += paceHrCard(acts);
   // recovery
   const dk = Object.keys(dev).sort().slice(-1)[0], dv = dk ? dev[dk] : null, sig = dk ? sigOn(dk) : null;
   if (dv){ const nrm = (v, a) => a && v ? 'normal ' + Math.round(a) : '';
@@ -8371,8 +8455,9 @@ function openPaywall(feature){
   if (ent.tier === "founding" || ent.tier === "comp") return;
   closeMenu();
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
-  b.innerHTML = '<div class="sheet paywall" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
+  b.innerHTML = '<div class="sheet paywall pw-first" role="dialog" aria-modal="true" aria-labelledby="pw-h"></div>';
   document.body.appendChild(b);
+  setTimeout(() => { const s = b.querySelector(".sheet.paywall"); if (s) s.classList.remove("pw-first"); }, 1100);   // the content settles in once, not on every plan tap
   b.dataset.feature = feature || "";
   if (!(skProd("mileset_yearly") || skProd("mileset_monthly")) && skLoad !== "loading") skLoad = "idle";
   renderPaywall(feature);
@@ -8402,42 +8487,78 @@ function renderPaywall(feature){
   const yrP = skProd("mileset_yearly"), moP = skProd("mileset_monthly"), selP = skProd(skSel);
   const yr = yrP ? yrP.displayPrice : "", mo = moP ? moP.displayPrice : "";
   // the per-month figure is only shown for a dollar price, so it never shows in the wrong currency
-  const yrEq = yrP && yrP.price && /^\$/.test(yrP.displayPrice) ? ("~$" + (yrP.price / 12).toFixed(2) + "/mo · ") : "";
+  const yrEq = yrP && yrP.price && /^\$/.test(yrP.displayPrice) ? "$" + (yrP.price / 12).toFixed(2) + "/mo" : "";
+  // "Save" comes from the two App Store prices themselves (same storefront, same currency), never a fixed number
+  const save = yrP && moP && yrP.price > 0 && moP.price > 0 ? Math.round((1 - yrP.price / (moP.price * 12)) * 100) : 0;
   const loadingPlans = !selP && skLoad !== "fail" && skLoad !== "ok", failed = !selP && !loadingPlans;
-  const reason = feature === "food_photo" ? "You've used today's free meal photo estimate. Unlock up to 30 food photo reads a day, unlimited coaching, and meal prep."
-    : feature === "coach" ? "You've used your 3 free coach questions this week. Unlock unlimited AI coaching, adaptive plans, and up to 30 food photos/day."
-    : feature === "devices" ? "Free accounts include 1 active device connection. Upgrade to Mileset to connect and sync all your watches and apps."
-    : "Unlock adaptive training plans, workout-dynamic food targets, all connected devices, up to 30 food photo reads/day, meal prep, and unlimited coaching.";
+  const reason = feature === "food_photo" ? "You've used today's free meal photo. Pro reads up to 30 a day."
+    : feature === "coach" ? "You've used this week's 3 free coach questions. Pro makes coaching unlimited."
+    : feature === "devices" ? "Free includes 1 device. Pro syncs all your watches and apps."
+    : feature === "mealplan" ? "Weekly meal prep is part of Mileset Pro."
+    : feature === "fuel" ? "Food targets that change with your training are part of Mileset Pro."
+    : feature === "race_search" ? "Race search and taper are part of Mileset Pro."
+    : feature === "history" ? "Free shows your last 30 days. Pro keeps your full history."
+    : feature === "watch_workouts" ? "Sending workouts to your watch is part of Mileset Pro." : "";
   // Apple 3.1.2 (Dec 11): the trial shows only for a loaded plan whose free-trial offer this Apple ID is eligible for.
   const trialOf = skTrialDays, trial = trialOf(skSel);
   const tag = d => d + "-day free trial";
-  const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  const svg = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+  // what you get with Pro, in four short lines (only what Pro really unlocks: see planLimits)
+  const gets = [
+    [svg('<path d="M4 19c4 0 4-6 8-6s4 6 8 6"/><circle cx="12" cy="6" r="2.5"/>'), "Paces that follow your real runs"],
+    [svg('<path d="M12 3c3 4 6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 9 7 12 3z"/>'), "Fuel targets, meal prep, grocery lists"],
+    [svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'), "Unlimited coach, 30 food photos a day"],
+    [svg('<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/>'), "Workouts to your Garmin, full history"]];
+  const plan1 = (id, name, price, per, sub) => {
+    const t = trialOf(id), on = skSel === id, p = skProd(id);
+    return '<button class="pw-plan" type="button" role="radio" aria-checked="' + on + '" data-act="skpick" data-id="' + id + '">' +
+      (id === "mileset_yearly" && save >= 5 ? '<span class="pw-save">Save ' + save + '%</span>' : '') +
+      '<span class="pw-rad" aria-hidden="true">' + chk + '</span>' +
+      '<span class="pw-n">' + name + '</span>' +
+      '<strong>' + (price ? esc(price) + '<small>' + per + '</small>' : '–') + '</strong>' +
+      '<span class="pw-s">' + (p ? sub : '&nbsp;') + '</span>' +
+      (t ? '<span class="pw-t">' + tag(t) + '</span>' : '') + '</button>';
+  };
+  let d = 0; const D = () => ' style="--d:' + (d++) + '"';
   sh.innerHTML =
-    '<div class="pw-hero"><span class="pw-brand"><i></i>Mileset Pro</span><h2 id="pw-h">Train smarter every day</h2><p>' + esc(reason) + '</p></div>' +
-    '<ul class="pw-perks">' +
-      '<li>' + chk + '<span>Up to 30 AI meal photo estimates a day &amp; weekly meal prep</span></li>' +
-      '<li>' + chk + '<span>Food targets that scale with long runs, lift days &amp; rest</span></li>' +
-      '<li>' + chk + '<span>Auto-adjusting plan, watch workout push &amp; unlimited coach</span></li>' +
-      '<li>' + chk + '<span>Connect all your watches &amp; apps, plus full history</span></li>' +
-    '</ul>' +
-    '<p class="pw-free">Free always includes your plan, workout logs, 1 device, 1 photo a day &amp; 3 coach questions a week.</p>' +
-    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan">' +
-      '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_yearly") + '" data-act="skpick" data-id="mileset_yearly">' +
-        '<span class="pw-rad" aria-hidden="true"></span><div><b>Annual' + (trialOf("mileset_yearly") ? ' <span class="pw-tag">' + tag(trialOf("mileset_yearly")) + '</span>' : '') + '</b><span>' + esc(yrEq) + 'billed yearly · best value</span></div>' +
-        '<div class="pw-price"><strong>' + (yr ? esc(yr) : '–') + '</strong><small>per year</small></div></button>' +
-      '<button class="pw-plan" type="button" role="radio" aria-checked="' + (skSel === "mileset_monthly") + '" data-act="skpick" data-id="mileset_monthly">' +
-        '<span class="pw-rad" aria-hidden="true"></span><div><b>Monthly' + (trialOf("mileset_monthly") ? ' · ' + tag(trialOf("mileset_monthly")) : '') + '</b><span>Cancel anytime in Apple Settings</span></div>' +
-        '<div class="pw-price"><strong>' + (mo ? esc(mo) : '–') + '</strong><small>per month</small></div></button>' +
+    '<span class="pw-grab" aria-hidden="true"' + D() + '></span>' +
+    '<div class="pw-vis"' + D() + '><span class="pw-brand"><i></i>Mileset Pro</span>' +
+      '<h2 id="pw-h">Your training, fuel and recovery in one plan</h2>' +
+      (reason ? '<p>' + esc(reason) + '</p>' : '') + '</div>' +
+    '<div class="pw-get"' + D() + '><h3>What you get with Pro</h3><ul>' + gets.map(g => '<li>' + g[0] + '<span>' + g[1] + '</span></li>').join("") + '</ul></div>' +
+    '<div class="pw-plans" role="radiogroup" aria-label="Subscription plan"' + D() + '>' +
+      plan1("mileset_yearly", "Yearly", yr, "/yr", yrEq ? esc(yrEq) + ', billed yearly' : 'Billed yearly') +
+      plan1("mileset_monthly", "Monthly", mo, "/mo", 'Billed monthly') +
     '</div>' +
-    (failed ? '<div class="pw-err" role="alert"><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
-    '<button class="btn primary block" type="button" data-act="skbuy"' + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
-    '<div class="pw-links">' +
+    (failed ? '<div class="pw-err" role="alert"' + D() + '><span>Can\'t load plans from the App Store right now.</span><button class="linkbtn" type="button" data-act="skretry">Try again</button></div>' : '') +
+    (trial > 2 ? '<p class="pw-remind"' + D() + '>' + svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>') + 'We\'ll remind you 2 days before your trial ends</p>' : '') +
+    '<button class="btn primary block" type="button" data-act="skbuy"' + D() + (skBusy ? ' disabled aria-busy="true"' : !selP ? ' disabled aria-disabled="true"' : '') + '>' + (skBusy ? 'Processing…' : loadingPlans ? 'Loading plans…' : !selP ? 'Plans unavailable' : trial ? 'Start ' + tag(trial) : 'Subscribe') + '</button>' +
+    '<p class="pw-sum"' + D() + '>' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + ' · ' : '') + 'Cancel anytime</p>' +
+    '<div class="pw-links"' + D() + '>' +
       '<button class="linkbtn" type="button" data-act="skrestore">Restore purchases</button>' +
       '<button class="linkbtn pw-no" type="button" data-act="close">Not now</button>' +
     '</div>' +
-    '<p class="pw-foot">' + (selP ? (trial ? tag(trial) + ', then ' : '') + esc(skSel === "mileset_yearly" ? yr + "/year" : mo + "/month") + '. ' : '') + 'Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
+    '<p class="pw-foot"' + D() + '>Payment will be charged to your Apple ID account at confirmation of purchase' + (trial ? ' (or after your free trial ends)' : '') + '. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in App Store Account Settings.<br>' +
       '<button class="linkbtn inl" type="button" data-act="exturl" data-url="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use (EULA)</button> · ' +
       '<a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>';
+}
+/* Trial reminder (Dec 14): the paywall says "We'll remind you 2 days before your trial ends", so the app keeps that promise. Right
+   after the trial starts it asks for notifications (iOS asks only once) and sets a local notification on this iPhone. It tells the
+   server whether that worked (settings.trial_local), and when it didn't, the server emails the reminder instead (trialEndReminders). */
+async function pwTrialReminder(days, priceLine){
+  if (!(days > 2)) return;
+  const tell = on => api("PUT", "/api/settings", {trial_local: on}).catch(() => {});
+  const LN = capPlugin("LocalNotifications"); if (!LN){ tell(false); return; }
+  try {
+    let pm = await LN.checkPermissions();
+    if (!pm || pm.display !== "granted") pm = await LN.requestPermissions();
+    if (!pm || pm.display !== "granted"){ tell(false); toast("Notifications are off, so we'll email your trial reminder instead."); return; }
+    const at = new Date(Date.now() + (days - 2) * 864e5);
+    await LN.cancel({notifications: [{id: 103}]}).catch(() => {});
+    await LN.schedule({notifications: [{id: 103, title: "Your free trial ends in 2 days", body: "Mileset Pro then renews at " + priceLine + ". To cancel, open iPhone Settings, tap your name, then Subscriptions.", schedule: {at, allowWhileIdle: true}}]});
+    tell(true);
+  } catch(e){ tell(false); }
 }
 async function buySubscription(){
   if (skBusy) return;
@@ -8445,6 +8566,7 @@ async function buySubscription(){
   if (!skProd(skSel)){ renderPaywall(); return; }   // Dec 11: never buy a plan the App Store hasn't returned with its price
   const sk = capPlugin("MilesetStoreKit");
   if (!sk || typeof sk.purchase !== "function"){ toast("In-app purchases require the iOS App Store build."); return; }
+  const trialAtBuy = skTrialDays(skSel), priceAtBuy = skSel === "mileset_yearly" ? skProd(skSel).displayPrice + "/year" : skProd(skSel).displayPrice + "/month";
   skBusy = true; renderPaywall();
   try {
     const res = await sk.purchase({productId: skSel});
@@ -8456,7 +8578,10 @@ async function buySubscription(){
       photoQuota.unlimited = !!ent.active;
       await refreshMe();
       skBusy = false; closeMenu(); render(); toast("Welcome to Mileset Pro.");
-      haptic("success"); return;
+      haptic("success");
+      // keeps the paywall's reminder promise; asked once the sheet has slid away, so iPhone's question never lands mid-animation
+      if (trialAtBuy > 2 && typeof pwTrialReminder === "function") setTimeout(() => pwTrialReminder(trialAtBuy, priceAtBuy), 900);
+      return;
     }
   } catch(e){ toast(e.message || "Purchase didn't go through."); }
   skBusy = false; renderPaywall();
@@ -8496,6 +8621,8 @@ function openDeleteSheet(){
     '<ul class="tips" style="margin:8px 0 12px"><li>Training plan, history, and body profile</li><li>Logged workouts, strength sets, and check-ins</li><li>Food diary, photo logs, and meal prep plans</li><li>Garmin, Strava, Apple Health, and device tokens</li><li>Active sessions and push notifications</li></ul>' +
     (hasAppleSub ? '<section class="card" style="margin:10px 0;padding:12px"><b style="display:block;margin-bottom:4px">Cancel your Apple subscription</b><p class="sub" style="margin:0 0 8px">Deleting your Mileset account does not stop App Store billing automatically. Cancel in Apple Settings so you aren\'t billed again.</p><button class="btn block" type="button" data-act="skmanage">Manage Apple subscription</button></section>' : '') +
     '<p class="sub" style="margin-bottom:12px">This cannot be undone.</p>' +
+    // Dec 15 (Matthew: "Add all three"): an optional "why are you leaving?" box. Nothing is required: Delete works the same with it empty.
+    '<label class="del-why" for="del-why"><span>Why are you leaving? <small>Optional</small></span><textarea id="del-why" rows="2" maxlength="300" placeholder="Anything we could do better"></textarea></label>' +
     '<div style="display:grid;gap:8px"><button class="btn block" type="button" data-act="delacctgo" style="color:var(--crit);border-color:var(--crit)">Delete my account for good</button>' +
     '<button class="btn ghost block" type="button" data-act="close">Keep my account</button></div></div>';
   document.body.appendChild(b);
@@ -9549,7 +9676,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "268";
+const APP_VERSION = "270";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9683,7 +9810,7 @@ function healthHtml(){
   const group = (title, rows) => rows ? '<section class="sgroup">' + (title ? '<h2>' + title + '</h2>' : '') + '<div class="slist">' + rows + '</div></section>' : '';
   const linked = [], add = [];
   const devLock = !!(planLimits && planLimits.max_devices === 1 && (garmin.connected || strava.connected || hkState.connected || (healthLink && healthLink.on) || devices.some(d => d.connected)));
-  const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn" type="button" data-act="' + (isNativeIOS ? 'openpaywall" data-f="devices"' : 'webupgrade" data-f="devices"') + '>Mileset</button>' : fallbackBtn;
+  const lockDevBtn = (lbl, fallbackBtn) => devLock ? '<button class="abtn pro-btn" type="button" data-act="' + proAct("devices") + ' aria-label="Connect ' + esc(lbl) + ', Mileset Pro">' + LOCK_SVG + 'Pro</button>' : fallbackBtn;
   // Connected items first (Linked), then Add: Garmin, Apple Health, Oura/WHOOP/Wahoo right away before Strava (limited spots)
   if (garmin.connected && garmin.paused)
     linked.push(row(A("garmin"), "Paused on the Free plan (1 active device limit). Upgrade to resume syncing without reconnecting.", stat("Paused", "soon")));
@@ -9953,9 +10080,10 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-14";
+const NEW_ID = "2026-12-15.2";
 const NEWS = [
-  ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-14"],
+  ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-15.2"],
+  ["heart", "Pace vs heart rate", "Open Progress and find Pace vs heart rate: it compares your easy runs with a heart rate over 12 weeks, so you can see the same effort getting faster.", "progress", null, "2026-12-15"],
   ["check", "Check off a workout in one tap", "Tap the big Done on Today. On a lift day, Did it as planned saves the suggested weights and reps, and Change lets you fix any. Workouts from your watch check off on their own; for a lift, Today asks once so the weights get saved too. Want a nudge? Turn on reminders: at most 2 a day, never overnight.", null, null, "2026-12-11.2"],
   ["watch", "Send your plan to your watch", "On Plan, tap Send to watch under the week's totals. Garmin gets your next 7 days with warm-up, reps and pace targets. Apple Watch is coming soon.", "plan", null, "2026-12-11"],
   ["cal", "Your plan as a month calendar", "On Plan, tap the calendar button next to the week arrows. Each day shows its workouts, like Easy 3 or Lift. Swipe between months, tap the month name to jump to any month, and tap a day to open its workouts.", "cal", null, "2026-12-11"],
@@ -10945,7 +11073,7 @@ function memListHtml(L, ago, seen, joined){
 }
 function membersHtml(){
   if (!isOwner) return '<section class="card"><p class="sub">Not available.</p></section>';
-  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list, comp: mem && mem.comp}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null), api("GET", "/api/admin/comp").catch(() => null)]).then(([j, fj, cj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel, comp: cj || {comped: [], log: []}}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
+  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list, comp: mem && mem.comp}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null), api("GET", "/api/admin/comp").catch(() => null), api("GET", "/api/admin/leaving").catch(() => null)]).then(([j, fj, cj, lj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel, comp: cj || {comped: [], log: []}, leaving: (lj && lj.leaving) || []}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
   if (mem.err) return '<section class="card"><p class="err">' + esc(mem.err) + '</p></section>';
   if (!mem.list) return '<section class="card">' + skBox("Loading members", 4) + '</section>';
   const L = mem.list, wk = addDays(TODAY, -7), n = k => L.filter(k).length;
@@ -10972,6 +11100,10 @@ function membersHtml(){
     '<label>Note (optional)<input id="cp-note" maxlength="200" placeholder="Creator / VIP / beta tester"></label>' +
     '<button class="btn primary block" type="button" data-act="compgrant">Give free access</button>' +
     ((cp.comped || []).length ? '<ul class="fl" style="margin-top:12px">' + cp.comped.map(c => '<li><div class="fi"><b>' + esc(c.email) + '</b><span>' + (c.expires_at ? 'Until ' + fmtD(c.expires_at.slice(0, 10)) : 'Free for life') + (c.comp_note ? ' · ' + esc(c.comp_note) : '') + (c.comp_by ? ' · by ' + esc(c.comp_by) + ' ' + fmtD(c.comp_at.slice(0, 10)) : '') + '</span></div><button class="abtn" type="button" data-act="comprm" data-id="' + esc(c.id) + '" style="color:var(--crit)">Remove</button></li>').join("") + '</ul>' : '<p class="sub">No comped members yet.</p>') + '</section>';
+  // Dec 15: what members typed in the optional "why are you leaving?" box when they deleted their account (no names kept)
+  const lv = mem.leaving || [];
+  if (lv.length) h += '<section class="card"><div class="card-h"><span class="lbl">Why people left</span><span class="r">' + lv.length + '</span></div><ul class="fl">' +
+    lv.slice(0, 20).map(x => '<li><div class="fi"><b>' + esc(x.reason) + '</b><span>' + fmtD(localDay(x.at)) + (x.days != null ? ' · member ' + x.days + (x.days === 1 ? ' day' : ' days') : '') + '</span></div></li>').join("") + '</ul></section>';
   h += memListHtml(L, ago, seen, joined);
   return h;
 }
@@ -11527,8 +11659,9 @@ document.addEventListener("click", ev => {
   if (act === "delacct"){ openDeleteSheet(); return; }
   if (act === "delacctgo"){
     a.disabled = true; a.textContent = "Deleting…";
-    const uid = me && me.id;
-    api("DELETE", "/api/account").then(() => {
+    const uid = me && me.id, why = ((document.getElementById("del-why") || {}).value || "").trim().slice(0, 300);
+    // if the phone can't send the answer with the delete for any reason, delete again without it: the answer never blocks it
+    api("DELETE", "/api/account", why ? {reason: why} : undefined).catch(e => why && e.status !== 401 && e.status !== 403 ? api("DELETE", "/api/account") : Promise.reject(e)).then(() => {
       try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); localStorage.removeItem(LAST_EMAIL); } catch(e){}
       closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
     }).catch(e => { a.disabled = false; a.textContent = "Delete my account for good"; toast(e.message); });
