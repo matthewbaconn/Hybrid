@@ -78,6 +78,14 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(plFmt(59) === "0:59" && plFmt(600) === "10:00" && plFmt(4523) === "1:15:23" && plFmt(4200) === "1:10:00" && plFmt(-3) === "0:00", "timer clock: 0:59, 10:00, 1:15:23 (not 75:23)");
 }
 
+// 8. Plain wording: no developer or system error text where a member can see it
+{
+  for (const w of ["did not return an identity token", "did not return an ID token", "require the iOS App Store build", "Native camera", "No photo was returned", "Session expired —"])
+    t(!IDX.includes(w), "no \"" + w + "\" in the app");
+  t(/plug\.authorize\(\)\.catch\(/.test(IDX) && /plug\.authorize\(\{clientId: GSI\.iosCid\}\)\.catch\(/.test(IDX), "Apple and Google sign-in errors from iOS are replaced with a plain line");
+  t(!/fs\.err = msg \|\|/.test(IDX), "the camera's own error text is never shown");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
