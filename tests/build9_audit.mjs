@@ -1,0 +1,26 @@
+// Build 9 audit (Dec 15, 2026): one check per bug fixed on the build9-audit branch, so none of them comes back.
+// Runs with the plan tests (tests/plan_features.mjs, PR checks) and on its own: node tests/build9_audit.mjs
+// Most checks read the shipped code itself (index.html, plan.js, api/*) instead of a copy, like tests/km_labels.mjs.
+import fs from "node:fs";
+import "../units.js";
+import "../plan.js";
+const HU = globalThis.HU, HP = globalThis.HP;
+const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+const IDX = read("index.html");
+let bad = 0;
+const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
+// the source of one function or block, from its first line to the next line that starts at column 0
+const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return ""; const j = src.indexOf("\n}", i); return src.slice(i, j < 0 ? undefined : j); };
+
+// 1. Body weight follows the member's units (a metric member read "182.4 lb, 7-day average · Goal 172 lb")
+{
+  const body = IDX.slice(IDX.indexOf('pc("t-body"'), IDX.indexOf('pc("t-body"') + 900);
+  t(body && !/'\s*lb\b|lb to go|<small>lb/.test(body) && /uWU\(\)/.test(body) && /uW\(gw\)/.test(body), "Progress > Body weight card has no hardcoded lb");
+  t(!/weighed in at ' \+ wv\[i\]\.toFixed/.test(IDX), "weight chart note converts the weigh-in");
+  t(HU.text("You lost 2.2 lb last week, faster than is safe for muscle", "metric") === "You lost 1 kg last week, faster than is safe for muscle", "fuel card's weight sentence reads kg for metric");
+  t(!/esc\(f\.why\)/.test(IDX), "fuel card's reason goes through the units");
+}
+
+console.log(bad ? bad + " failed" : "ALL PASS");
+if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
+export default bad;
