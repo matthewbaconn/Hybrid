@@ -48,6 +48,23 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(/steps: uX\(s0\.steps/.test(IDX) && /pre = s0 \? uX\(s0\.steps/.test(IDX), "Change workout > My own fills and compares its steps in the member's units");
 }
 
+// 5. A double tap on Save / Add / a recent food logs the food once (the same food twice in a row, after the first save, still logs twice)
+{
+  const src = IDX.slice(IDX.indexOf("const addFoodBusy"), IDX.indexOf("function fuelCard"));
+  let posts = 0, release;
+  const env = {food: {}, fdate: "2026-12-15", mode: "account", isNativeIOS: false, hkState: {}, haptic(){}, save(){}, n0: x => +x || 0,
+    api: () => { posts++; return new Promise(r => { release = () => r({items: [{id: "f" + posts}]}); }); }};
+  const mk = new Function(...Object.keys(env), src + "; return addFood;");
+  const addFood = mk(...Object.values(env));
+  const item = [{name: "Banana", cal: 105, protein: 1, carbs: 27, fat: 0}];
+  const a = addFood("Breakfast", item), b = addFood("Breakfast", item);
+  t(posts === 1, "two quick taps on the same food send one save");
+  release(); await Promise.all([a, b]);
+  t(env.food["2026-12-15"].length === 1, "and the diary has it once");
+  const c = addFood("Breakfast", item); release(); await c;
+  t(posts === 2 && env.food["2026-12-15"].length === 2, "logging the same food again after it saved still works");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
