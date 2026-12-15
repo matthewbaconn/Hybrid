@@ -95,7 +95,13 @@ const bl = (appJs.match(/const BRAND_LOGOS = \{([^}]*)\}/) || [])[1] || "";
 const blIds = [...bl.matchAll(/(["']?)([a-z-]+)\1\s*:/g)].map(m => m[2]);
 t(blIds.length > 0 && blIds.every(i => LIVE.includes(i)), "BRAND_LOGOS only lists live integrations (" + blIds.join(", ") + ")");
 for (const m of bl.matchAll(/"(brand\/[^"]+)"/g)) t(existsSync(join(ROOT, m[1])), "BRAND_LOGOS file exists: " + m[1]);
-t(!/polar|suunto|coros|zwift|apple/i.test(logoFiles.join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, COROS, Zwift, Apple)");
+t(!/polar|suunto|coros|zwift|apple/i.test(logoFiles.filter(f => f !== "brand/works-with-apple-health.svg").join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, COROS, Zwift; Apple only its own badge)");
+// Dec 15: Apple's Works with Apple Health badge (Matthew accepted Apple's artwork license): Apple's file byte for byte, 30px+ high, a quarter clear space, its own line
+{ const AHB = "brand/works-with-apple-health.svg";
+  t(existsSync(join(ROOT, AHB)) && createHash("sha256").update(readFileSync(join(ROOT, AHB))).digest("hex") === "31782111fb788796a204688ac9eaba0a0b5d33c9711c14f4f9f60fd03b81bb13", "the Apple Health badge is Apple's own file, unchanged");
+  const ah = [...appJs.matchAll(/img\.ww-ahb\{[^}]*height:(\d+)px[^}]*margin:(\d+)px/g)].map(m => [+m[1], +m[2]]);
+  t(ah.length === 1 && ah[0][0] >= 30 && ah[0][1] * 4 >= ah[0][0] && !/ww-ahb\{[^}]*height:([0-2]?\d)px/.test(appJs.replace(/img\.ww-ahb\{[^}]*\}/, "")), "the Apple Health badge is 30px+ high with a quarter of its height clear all round (" + JSON.stringify(ah) + ")");
+  t(/<\/span>' \+[\s\S]{0,1200}<img class="ww-ahb" src="brand\/works-with-apple-health\.svg" alt="Works with Apple Health"/.test(wf0()), "the Apple Health badge sits on its own line under the logo row"); }
 t(!/wahoo/i.test(read("home/index.html")) || !/brand\/wahoo/.test(read("home/index.html")), "no Wahoo logo on the website (Wahoo's API Agreement: no Wahoo Marks in advertising without written consent)");
 t(!/brand\/wahoo/.test(wf0()), "the Wahoo logo is only on its card tile, not in the Connects-to row");
 t(/const SOON = \["polar", "suunto", "wahoo"\]/.test(appJs) && !/"coros"|"whoop"/.test((appJs.match(/const SOON = [^;]*;/) || [""])[0]), "Polar, Suunto and Wahoo get a Coming soon label; WHOOP (live) and COROS do not");
@@ -114,7 +120,7 @@ for (const f of logoFiles) t(swFiles.includes(f.split("/")[1]), f + " is cached 
 const wf = (appJs.match(/function worksWith\(\)[\s\S]*?\n\}/) || [""])[0];
 t(wf.includes("mix-blend-mode") === false && /<p class="ww">/.test(wf) && !/class="wwc|<span class="wk-l"/.test(wf), "worksWith() is one bare inline row (no chips)");
 t(/<p class="ww"><span class="ww-row">/.test(wf) && !/ww-l(?![a-z-])|>Connects to</.test(wf) && !/text-transform\s*:\s*uppercase/.test((appJs.match(/\.ww\{[^}]*\}/) || [""])[0]), "the logo row has no label (Matthew, Dec 8), just the logos on their own row");
-t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
+t(!/Works with/.test(wf.replace(/\/\*[\s\S]*?\*\//g, "").replace('alt="Works with Apple Health"', "")) && /alt="Compatible with Strava"/.test(wf), "the label doesn't say 'with' twice next to Strava's 'Compatible with Strava' logo, which stays as is");
 t(/<p class="ww"><img class="ww-s"/.test(read("home/index.html")) && !/Works with|Connects to/.test(read("home/index.html")), "the homepage logo row has no label (Matthew, Dec 8), so nothing sits next to Strava's 'Compatible with Strava' logo");
 t(/\.ww-row\{[^}]*justify-content:center/.test(appJs), "the logo row is centred so it wraps cleanly on a 360px phone");
 // Dec 8: the Devices and apps redesign builds its rows with row(...) instead of card(...); the sentence itself must stay word for word.
