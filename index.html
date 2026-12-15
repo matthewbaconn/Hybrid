@@ -3125,9 +3125,28 @@ let pendingProf = (() => { try { const x = JSON.parse(localStorage.getItem("hp-p
 async function applyPending(){
   if (!pendingProf || mode !== "account") return false;
   if (plan){ pendingProf = null; try { localStorage.removeItem("hp-pending"); } catch(e){} return false; }   // they already have a plan: theirs wins
-  const prof = pendingProf; pendingProf = null; pendingSetup = null; try { localStorage.removeItem("hp-pending"); } catch(e){}
-  try { await api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}); } catch(e){ toast(e.message); return false; }
-  plan = buildPlan(prof); setup = null; setupDraft.clear(); render(); firstRemind(); return true;
+  daysAskOpen(pendingProf); setup = null; render(); window.scrollTo(0, 0); return "ask";
+}
+/* Dec 15 (Matthew: "add the days screen"): the plan built before sign-up is saved only after one more screen, right after the account
+   is made, asks which days they can train. The plan is built around those days, keeping the long day on one of them. */
+let daysAsk = null;
+function daysAskOpen(prof){ daysAsk = {prof, days: (prof.days || []).map(Number).filter(d => d >= 0 && d <= 6).sort((a, b) => a - b), busy: false, err: ""}; }
+const daysAskOk = a => a.days.length >= 3 && a.days.length <= 6;
+function renderDaysAsk(){
+  const a = daysAsk, ok = daysAskOk(a);
+  return header() + '<section class="setup view d1 ob dask"><div class="obh"><h2 class="sec-t">Which days can you train?</h2><p class="lead">Your account is ready. Pick the days that work for you, and your plan fits every workout into them.</p></div>' +
+    '<div class="q"><div class="opts days" role="group" aria-label="Days you can train">' + DAYS.map((x, i) => '<button type="button" class="chipb" data-act="daskday" data-v="' + i + '" aria-pressed="' + (a.days.includes(i) ? "true" : "false") + '">' + x + '</button>').join("") + '</div><p class="hint" style="margin-top:0">Pick 3 to 6. You can change them any time.</p></div>' +
+    '<p class="err" id="s-err" role="alert">' + esc(a.err || "") + '</p>' +
+    '<div class="nav"><button class="btn primary block" type="button" data-act="dasksave"' + (ok && !a.busy ? '' : ' disabled') + '>' + (a.busy ? 'Building your plan…' : 'Build my plan') + '</button></div></section>';
+}
+async function daysAskSave(){
+  const a = daysAsk; if (!a || a.busy || !daysAskOk(a)) return;
+  const days = a.days.slice().sort((x, y) => x - y), prof = Object.assign({}, a.prof, {days});
+  if (!days.includes(prof.longDay)) prof.longDay = days.includes(6) ? 6 : days.includes(5) ? 5 : days[days.length - 1];
+  a.busy = true; a.err = ""; render();
+  try { await api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}); } catch(e){ a.busy = false; a.err = e.message; render(); return; }
+  pendingProf = null; pendingSetup = null; daysAsk = null; try { localStorage.removeItem("hp-pending"); } catch(e){}
+  plan = buildPlan(prof); setup = null; setupDraft.clear(); tab = "today"; render(); window.scrollTo(0, 0); firstRemind(); toast("Your plan is saved. Day 1 is on Today.");
 }
 if (resetCode && API){ token = null; loading = false; authv = {view: "reset", code: resetCode}; }
 addEventListener("hashchange", () => { if (/^#reset=[a-f0-9]{64}$/.test(location.hash)) location.reload(); });
@@ -7408,6 +7427,18 @@ function pickSummary(st){
 /* The chip pre-selects only an exact match on the step it opens, never advances, and never overwrites an answer the visitor
    picked themselves (it changes a field only while it is still empty or still holds what an earlier chip put there). The first-run
    split, its step names and its counts are untouched. */
+/* A milesetapp.com plan link's goal as start-page picks, and its distance on the next screen when that sport is still the main one. */
+function linkPicks(cp){
+  if (!cp || !cp.goal) return [];
+  const g = cp.goal;
+  if (g === "everyday") return cp.bodyGoal === "lose" ? ["lose"] : ["strength"];
+  if (g === "hyrox") return ["hyrox"]; if (/^tri_/.test(g)) return ["tri"]; if (g === "bike" || g === "swim") return [g];
+  return /^(5k|10k|half|marathon|50k|fitness)$/.test(g) ? ["run"] : [];
+}
+function d1FromLink(st){
+  const l = st && st.link, d = st && st.d1; if (!l || !d || !l.goal || l.sport !== d.sport) return;
+  if ((d1Dists(d.sport) || []).some(x => x[0] === l.goal)) d.goal = l.goal;
+}
 function intentApply(st){
   const k = pickInfo(st); if (!k.any) return;
   if (!st.fr && (!st.d1 || !st.d1Touched)){
@@ -7442,14 +7473,16 @@ function intentHint(st){
 /* The entrance: once per browser (hp-intro-seen), after the splash has gone, about 1.6s; a tap or key skips to the end; reduced motion
    shows the end at once. Returns "wait" (splash still up), the ms into the entrance, or "" (show the end state). */
 let introT0 = null, introOff = false, introFallback = false;
-function introSeen(){ try { return localStorage.getItem("hp-intro-seen") === "1"; } catch(e){ return false; } }
+/* Dec 15 (Matthew: "when you open up the page, it has a nice animation"): it plays on every fresh visit (once per tab), not only the
+   first visit ever. Test browsers that set hp-intro-seen still skip it. */
+function introSeen(){ try { return sessionStorage.getItem("hp-intro-seen") === "1" || (navigator.webdriver && localStorage.getItem("hp-intro-seen") === "1"); } catch(e){ return false; } }
 function introMode(){
   if (introOff) return "";
   if (introT0 == null){
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || introSeen()){ introOff = true; return ""; }
     const sp = document.getElementById("splash");
     if (sp && !sp.classList.contains("out")){ if (!introFallback){ introFallback = true; setTimeout(introKick, 5000); } return "wait"; }
-    introT0 = performance.now(); try { localStorage.setItem("hp-intro-seen", "1"); } catch(e){}
+    introT0 = performance.now(); try { sessionStorage.setItem("hp-intro-seen", "1"); } catch(e){}
   }
   const ms = performance.now() - introT0; if (ms > 3000){ introOff = true; return ""; }
   return ms;
@@ -7477,9 +7510,9 @@ function renderSetup(){
       '<p class="lead wi"' + d(200) + '>Running, strength or both. It adapts to how you sleep and recover.</p>' +
       '<div class="wi-pick">' + pick + '<p class="wi-hint" aria-live="polite">' + hint + '</p></div>' +
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
-        ? /* Dec 15 (Matthew's brother: two buttons fighting, no clear log in): one main button, "See my plan", live once something is
+        ? /* Dec 15 (Matthew's brother: two buttons fighting, no clear log in): one main button, "Create my plan", live once something is
              picked (his brother: the red button only turns on after picks, even for someone who built a plan before). Log in sits right under it. */
-          '<button class="btn primary block go wi rise" type="button" data-act="d1"' + (ps.length ? '' : ' disabled aria-describedby="wi-need"') + d(800) + '>See my plan</button>' + (ps.length ? '' : '<p class="wi-need wi rise" id="wi-need"' + d(840) + '>Pick at least one to see your plan.</p>') +
+          '<button class="btn primary block go wi rise" type="button" data-act="d1"' + (ps.length ? '' : ' disabled aria-describedby="wi-need"') + d(800) + '>Create my plan</button>' + (ps.length ? '' : '<p class="wi-need wi rise" id="wi-need"' + d(840) + '>Pick at least one to create your plan.</p>') +
           '<button class="btn block wel-login wi rise" type="button" data-act="authlogin"' + d(870) + '>Log in</button>' +
           (sampleOk() && navigator.webdriver ? '<button class="linkbtn wel-sample" type="button" data-act="sample">See a sample plan</button>' : '')
         : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(870) + '>See a sample plan</button>') + '</div>' +
@@ -7951,7 +7984,7 @@ function renderD1Ask(st){
       : '<button class="linkbtn oblink d1addlift" type="button" data-act="d1lift">Add strength days</button>') +
     (!d1Long(sp) ? '' : '<div class="q"><span class="ql">' + ldl + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>') +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
-    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>' + (multi ? 'See my plan' : 'Show my week') + '</button></div>' +
+    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>' + (multi ? 'Create my plan' : 'Show my week') + '</button></div>' +
     (multi ? '' : '<button class="linkbtn oblink" type="button" data-act="d1full">Answer the full questions instead</button>') + '</section>';   // signed out: no side paths (his brother, Dec 15)
 }
 function renderD1Show(st){
@@ -8214,7 +8247,7 @@ async function authFinish(j, up){
   // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
   if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
   loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
-  if (await applyPending()) toast("Your plan is saved. Day 1 is on Today.");
+  if (await applyPending()){ /* the days screen is up; it saves the plan */ }
   else if (!up && (onbAuto(), !onb)) toast("Welcome back" + (me.name ? ", " + me.name.split(" ")[0] : "") + ".");
 }
 /* Sign in with Google (Dec 7). The server says whether it's on (GOOGLE_CLIENT_ID); the button is Google's own, drawn by
@@ -8562,6 +8595,9 @@ function render(){
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
+  if (!daysAsk && mode === "account" && !plan && pendingProf) daysAskOpen(pendingProf);   // a reload between sign-up and the days screen
+  if (daysAsk && (mode !== "account" || plan)) daysAsk = null;
+  if (daysAsk){ bar.hidden = true; askBarShow(false); app.innerHTML = renderDaysAsk(); return; }
   if (setup){ bar.hidden = true; askBarShow(false); app.innerHTML = renderSetup(); if (mode === "none") frSend(setup.fr ? (setup.step === -2 ? "fr_days" : setup.step === -3 ? "fr_week_seen" : "") : "");
     gstep(setup.step === -1 ? "door" : setup.step >= 0 && setup.step <= 3 ? "q" + (setup.step + 1) : setup.step === -2 && !setup.fr ? "d1_ask" : setup.step === -3 && !setup.fr ? "d1_show" : ""); return; }
   if (!plan){ const cp = calcPick, go = startPlan && API && mode === "none"; calcPick = null; startPlan = false; setup = {step: go ? 0 : -1, p: Object.assign(blankProfile(), cp || {})};
@@ -8573,6 +8609,10 @@ function render(){
     const dg = !cp ? null : cp.goalSec ? undefined : /^(5k|10k|half|marathon|fitness|hyrox|tri_sprint|tri_olympic|tri_half|tri_full)$/.test(cp.goal) ? cp.goal
       : cp.goal === "bike" || cp.goal === "swim" ? (cp[cp.goal + "Event"] && (SPORT_DISTS[cp.goal] || []).some(x => x[0] === cp.goal + ":" + cp[cp.goal + "Event"]) ? cp.goal + ":" + cp[cp.goal + "Event"] : cp.goal) : undefined;
     const dSport = dg ? sportOfGoal(dg) : null, dGoal = dg === "bike" || dg === "swim" ? null : dg;
+    /* Dec 15 (Matthew: "if you arent logged in, it should alwasy pull that page up"): a signed-out visitor always lands on the start
+       page, whatever link brought them. A plan button on milesetapp.com only ticks its goal there (and its distance carries to the next
+       screen, d1FromLink); nothing skips ahead. */
+    if (API && mode === "none"){ setup.step = -1; const pk = linkPicks(cp); if (pk.length){ setup.picks = pk; setup.intent = pk[0]; } if (dg) setup.link = {goal: dGoal, sport: dSport}; return render(); }
     if (go && dg !== undefined){ setup.step = -2; setup.d1 = {goal: dGoal, sport: dSport, lifts: null, longDay: null, date: addDays(TODAY, 84)}; }
     // First run split (Dec 4): everyone who lands on the welcome page or the Day 1 screen is in it. Straight-to-question-1 visits
     // (a calculator result with a goal time, HYROX, triathlon) keep the questions and are not in the split.
@@ -10968,7 +11008,9 @@ document.addEventListener("click", ev => {
     render();
     const c = document.querySelector('.setup [data-act="intent"][data-k="' + k + '"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
   if (act === "d1lift" && setup && setup.d1){ setup.d1.liftOpen = true; setup.d1Touched = true; render(); const f = document.querySelector('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); if (f) f.focus(); return; }
-  if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
+  if (act === "daskday" && daysAsk){ const v = +a.dataset.v, k = daysAsk; k.days = k.days.includes(v) ? k.days.filter(x => x !== v) : k.days.concat(v).sort((x, y) => x - y); render(); const f = document.querySelector('.dask [data-act="daskday"][data-v="' + v + '"]'); if (f) f.focus(); return; }
+  if (act === "dasksave" && daysAsk){ daysAskSave(); return; }
+  if (act === "d1"){ intentApply(setup); d1FromLink(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
   if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
     const k = a.dataset.k, v = a.dataset.v;
     const o = otherVal("d1-other"); if (o != null) d.other = o;
