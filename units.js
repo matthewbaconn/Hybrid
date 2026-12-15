@@ -58,6 +58,11 @@ const weightStr = (lb, u, dp) => ok(lb) ? weight(lb, u, dp) + " " + wu(u) : "";
 const heightStr = (inch, u) => !ok(inch) ? "" : isM(u) ? height(inch, u) + " cm" : Math.floor(Math.round(+inch) / 12) + "′" + (Math.round(+inch) % 12) + "″";
 const tempStr = (f, u) => ok(f) ? temp(f, u) + tu(u) : "";
 const fluidStr = (oz, u) => ok(oz) ? fluid(oz, u) + " " + fu(u) : "";
+// swim distances (Dec 15: "EVERYTHING in the app" follows the setting): plans count yards; metric reads meters, rounded to
+// 5 m under 100 and 25 m from there (a pool set reads 1375 m, not 1371.6 m). Thousands get a comma.
+const swimM = yd => { const m = yd * 0.9144; return m < 100 ? Math.round(m / 5) * 5 : Math.round(m / 25) * 25; };
+const swim = (yd, u) => !ok(yd) ? null : isM(u) ? swimM(+yd) : Math.round(+yd);
+const swimStr = (yd, u) => ok(yd) ? String(swim(yd, u)).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " " + (isM(u) ? "m" : "yd") : "";
 
 /* what the member typed (in their unit) -> stored unit. Empty or not a number gives null. */
 const num = v => { const n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : null; };
@@ -100,7 +105,9 @@ function convertText(t, u){
     // weights, elevation, temperature
     .replace(new RegExp(RANGE + "\\s*(lbs|lb|pounds)\\b", "g"), (m0, a, d, b) => weight(+a, u) + (b ? d + weight(+b, u) : "") + " kg")
     .replace(new RegExp(NUM + "(\\s*|-)(ft|feet|foot)\\b", "g"), (m0, a, sp) => elev(+a, u) + (sp === "-" ? "-m" : " m"))
-    .replace(new RegExp(NUM + "\\s*°\\s*F\\b", "g"), (m0, a) => temp(+a, u) + "°C");
+    .replace(new RegExp(NUM + "\\s*°\\s*F\\b", "g"), (m0, a) => temp(+a, u) + "°C")
+    // swims: "1500 yd", "25 yd pickups", "100 yd" (Dec 15)
+    .replace(new RegExp(RANGE + "\\s*(yd|yards?)\\b", "g"), (m0, a, d, b) => swimM(+a) + (b ? d + swimM(+b) : "") + " m");
 }
 function text(str, u){
   if (str == null || !isM(u)) return str;
@@ -118,6 +125,6 @@ const aiLine = u => isM(u)
 
 root.HU = {norm, isM, miToKm, kmToMi, ftToM, mToFt, lbToKg, kgToLb, inToCm, cmToIn, fToC, cToF, secMiToKm, secKmToMi, mphToKmh, ozToMl, mlToOz,
   du, dWord, dCap, pu, su, eu, wu, hu, tu, fu, dist, pace, paceOff, speed, elev, weight, height, temp, fluid,
-  distStr, paceStr, paceRange, speedStr, elevStr, weightStr, heightStr, tempStr, fluidStr, mss,
+  distStr, paceStr, paceRange, speedStr, elevStr, weightStr, heightStr, tempStr, fluidStr, mss, swim, swimStr,
   distIn, weightIn, heightIn, elevIn, paceIn, tempIn, fluidIn, fromLocale, text, IMPERIAL_LEFT, aiLine, MI_KM};
 })(typeof globalThis !== "undefined" ? globalThis : self);
