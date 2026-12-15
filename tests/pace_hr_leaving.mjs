@@ -38,7 +38,7 @@ async function open({theme = "", acts = [], metric = false, w = 375, h = 812, pr
   await p.goto("http://localhost:8137/index.html"); await p.waitForTimeout(2200);
   return {p, ctx, errs, dels, failFirst: v => failFirst = v};
 }
-const TAB = (p, x) => p.evaluate(x => [...document.querySelectorAll("#tabbar button")].find(b => b.textContent.trim().toLowerCase().startsWith(x)).click(), x);
+const TAB = (p, x) => p.evaluate(x => { const b = document.querySelector('#tabbar button[data-tab="' + x + '"]'); if (!b) throw new Error("no " + x + " tab"); b.click(); }, x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 const card = p => p.evaluate(() => { const c = document.querySelector(".phr"); if (!c) return null; c.scrollIntoView({block: "center"}); const r = c.getBoundingClientRect();
   return {text: c.innerText.replace(/\s+/g, " "), left: r.left, right: r.right, sw: document.documentElement.scrollWidth, iw: innerWidth, svg: !!c.querySelector("svg"),
