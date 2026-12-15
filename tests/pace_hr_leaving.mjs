@@ -24,7 +24,7 @@ const lifts = [1, 3, 5, 8].map(n => ({id: "l" + n, source: "garmin", date: day(-
 const b = await chromium.launch();
 async function open({theme = "", acts = [], metric = false, w = 375, h = 812, prof = profile} = {}){
   const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2, reducedMotion: "reduce"}), p = await ctx.newPage(), errs = [], dels = [];
-  let failFirst = false;
+  let failFirst = false; if (process.env.TALL) await p.setViewportSize({width: w, height: 1400});
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => { const u = new URL(r.request().url()), m = r.request().method();
@@ -53,9 +53,13 @@ try {
     t(c && c.left >= 0 && c.right <= c.iw && c.sw <= c.iw && c.over === 0, theme + ": fits a 375-wide phone, nothing sticks out", JSON.stringify(c));
     await s.p.waitForTimeout(300);
     await s.p.waitForTimeout(1200);
-    const bx = await s.p.evaluate(() => { const c = document.querySelector(".phr"); c.scrollIntoView({block: "center"}); const r = c.getBoundingClientRect(); return {x: Math.max(0, r.left - 8), y: Math.max(0, r.top - 8), width: Math.min(innerWidth, r.width + 16), height: Math.min(innerHeight - Math.max(0, r.top - 8), r.height + 16)}; });
-    await s.p.waitForTimeout(800);
-    await s.p.screenshot({path: path.join(SHOTS, "pace-hr-card-" + theme + ".png"), clip: bx});
+    try {
+      const bx = await s.p.evaluate(() => { const c = document.querySelector(".phr"); c.scrollIntoView({block: "start"}); const r = c.getBoundingClientRect(); return {top: r.top, h: r.height, iw: innerWidth, ih: innerHeight}; });
+      await s.p.waitForTimeout(800);
+      const y = Math.max(0, bx.top - 8), hh = Math.min(bx.h + 16, bx.ih - y);
+      console.log("     card box " + JSON.stringify(bx));
+      await s.p.screenshot({path: path.join(SHOTS, "pace-hr-card-" + theme + ".png"), ...(hh > 40 ? {clip: {x: 0, y, width: bx.iw, height: hh}} : {})});
+    } catch(e){ console.log("     picture: " + e.message); }
     await s.p.screenshot({path: path.join(SHOTS, "pace-hr-screen-" + theme + ".png")});
     // the delete sheet with the box
     await GO(s.p, "set-account"); await s.p.waitForTimeout(500);
