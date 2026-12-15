@@ -1056,14 +1056,18 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .wi-hint{margin:12px 0 0;min-height:22px;font-size:0.9375rem;line-height:1.375rem;color:var(--muted)}.wi-hint b{color:var(--ink);font-weight:500}
 @media (max-width:370px){.wi-chips{gap:8px}.wi-chip{padding:0 14px}}
 .welcome .nav{gap:10px;margin-top:22px}.welcome .btn.go{background:#BE383E;min-height:52px;font-size:1rem}.welcome .btn.ghost{min-height:52px;color:var(--ink);background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}
-.d1lock{display:grid;gap:12px}.d1lock-h{display:flex;gap:12px;align-items:flex-start}.d1lock-h .ic{flex:none;width:22px;height:22px;color:var(--accent);margin-top:2px}.d1lock-h b{display:block}.d1lock-h span{display:block;color:var(--muted);font-size:0.9375rem}.d1lock-l{list-style:none;margin:0;padding:0;display:grid;gap:8px;filter:blur(2.5px);opacity:.75;user-select:none;pointer-events:none}.d1lock-l li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface-2,rgba(127,127,127,.12))}.d1lock-l span{font-weight:600}.d1lock-l i{font-style:normal;color:var(--muted)}.d1lock-l em{width:56px;height:10px;border-radius:5px;background:currentColor;opacity:.25}.d1lock-more{margin:0;color:var(--muted);font-size:0.875rem;text-align:center}
+.d1lock{display:grid;gap:12px}.d1lock-h{display:flex;gap:12px;align-items:flex-start}.d1lock-h .ic{flex:none;width:22px;height:22px;color:var(--accent);margin-top:2px}.d1lock-h b{display:block}.d1lock-h span{display:block;color:var(--muted);font-size:0.9375rem}.d1lock-l{list-style:none;margin:0;padding:0;display:grid;gap:8px;user-select:none;pointer-events:none}.d1lock-l li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface-2,rgba(127,127,127,.12))}.d1lock-l span{font-weight:600}.d1lock-l i{font-style:normal;color:var(--muted)}.d1lock-l em{display:grid;place-items:center;color:var(--muted)}.d1lock-l em .ic{width:16px;height:16px}.d1lock-more{margin:0;color:var(--muted);font-size:0.875rem;text-align:center}
+/* Dec 15 (Matthew: "make sure nothing is too dark or transparent ... work good with apple ui"): an off main button on the start and
+   sign-up steps is Apple's plain grey fill with readable grey text, not a faded red (dark mode read muddy, light mode washed out) */
+.welcome .btn.primary:disabled,.ob .btn.primary:disabled,#authform .btn.primary:disabled{opacity:1;background:rgba(118,118,128,.24);color:#8E8E93;box-shadow:none;border-color:transparent}
+html[data-theme="light"] .welcome .btn.primary:disabled,html[data-theme="light"] .ob .btn.primary:disabled,html[data-theme="light"] #authform .btn.primary:disabled{background:rgba(118,118,128,.16);color:#6A6063}
 .welcome .wel-login{margin-top:10px}.welcome .wi-need{margin:8px 0 0;text-align:center;font-size:0.875rem;color:var(--muted)}.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}.welcome .linkbtn{min-height:44px;display:inline-flex;align-items:center;font-size:0.9375rem;font-weight:500;color:var(--muted)}
 .welcome .wel-sample{align-self:center;color:var(--muted);font-weight:600;font-size:1rem;min-height:44px;padding-inline:12px;margin-top:-8px}
 .wi-foot{margin-top:18px}.wi-foot .fbanner{margin:0 0 14px}
 /* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
    are white at .8 (about 12:1) so they stay quieter than the buttons. The opacity is on each logo, not the row: on the row it would
    isolate the group and Garmin's mix-blend-mode would show its black field. */
-.welcome .ww{margin:0;gap:8px;font-size:0.75rem}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:.8}.welcome .ww-row>.ww-w,.welcome .ww-row>.ww-o{opacity:1}.welcome .ww img{height:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-w{height:16px}.welcome .ww .ww-o{height:16px;margin:0 4px}.welcome .ww .ww-g{height:30px;margin:-10px}.welcome .ww b{font-size:0.75rem}
+.welcome .ww{margin:0;gap:8px;font-size:0.75rem}.welcome .ww-l{color:var(--muted)}.welcome .ww-row{gap:6px 14px}.welcome .ww-row>*{opacity:1}.welcome .ww-row>.ww-w,.welcome .ww-row>.ww-o{opacity:1}.welcome .ww img{height:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-w{height:16px}.welcome .ww .ww-o{height:16px;margin:0 4px}.welcome .ww .ww-g{height:30px;margin:-10px}.welcome .ww b{font-size:0.75rem}
 @media (max-width:370px){.welcome .ww-row{column-gap:10px}.welcome .ww .ww-s{height:10px}.welcome .ww .ww-g{height:30px;margin:-10px}}
 .wi-wait .wi,.top:has(+ .wi-wait) .mark{opacity:0}
 .wi-run .wi{animation:wi-in .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0ms) - var(--el,0ms))}
@@ -1110,11 +1114,11 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .ww-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 22px;max-width:100%}
 .ww img{display:block;width:auto;height:14px;flex:none}.ww .ww-s{height:15px}.ww .ww-w{height:16px}.ww .ww-o{height:16px;margin:0 4px}
 .ww .ww-lt{display:none} html[data-theme="light"] .ww .ww-lt{display:block} html[data-theme="light"] .ww .ww-dk{display:none}
-#authform > .ww{margin:6px 0 0;gap:8px;font-size:0.75rem;width:100%;min-width:0} #authform > .ww .ww-row{gap:8px 14px;width:100%} #authform > .ww .ww-row>*{opacity:.75}
+#authform > .ww{margin:6px 0 0;gap:8px;font-size:0.75rem;width:100%;min-width:0} #authform > .ww .ww-row{gap:8px 14px;width:100%} #authform > .ww .ww-row>*{opacity:1}
 #authform > .ww img{height:10px} #authform > .ww .ww-g{height:30px;margin:-10px} #authform > .ww b{font-size:0.75rem}
 .oldicon{margin:0 0 4px;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:0.875rem;line-height:1.45;color:var(--muted)}
 .oldicon b{color:var(--ink)} .oldicon a{display:inline-block;margin-top:8px;font-weight:600;color:var(--accent-2,#E0565C)}
-.ww .ww-ot{display:none} html[data-theme="light"] .ww .ww-ot{display:inline} html[data-theme="light"] .ww img.ww-o{display:none}   /* Oura ships only a white wordmark: light mode names it in text */
+.ww .ww-ah{font-size:0.875rem;font-weight:700;color:var(--ink);letter-spacing:-.01em;white-space:nowrap} .ww .ww-ot{display:none} html[data-theme="light"] .ww .ww-ot{display:inline} html[data-theme="light"] .ww img.ww-o{display:none}   /* Oura ships only a white wordmark: light mode names it in text */
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:0.9375rem;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-o{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:1.0625rem}}
 
@@ -8007,7 +8011,7 @@ function renderD1Show(st){
   let locked = "";
   if (API && mode === "none"){ try { const ws = buildPlan(prof).weeks || [], rest = ws.slice(1), shown = rest.slice(0, 4);
     if (rest.length) locked = '<section class="card d1lock" aria-label="The rest of your plan, locked"><div class="d1lock-h">' + ic("lock") + '<div><b>' + rest.length + ' more week' + (rest.length === 1 ? '' : 's') + ' planned</b><span>Make a free account to unlock the rest of your plan.</span></div></div>' +
-      '<ul class="d1lock-l" aria-hidden="true">' + shown.map(w => '<li><span>Week ' + w.n + '</span><i>' + esc(w.phase || "") + '</i><em></em></li>').join("") + '</ul>' + (rest.length > shown.length ? '<p class="d1lock-more">and ' + (rest.length - shown.length) + ' more</p>' : '') + '</section>';
+      '<ul class="d1lock-l" aria-hidden="true">' + shown.map(w => '<li><span>Week ' + w.n + '</span><i>' + esc(w.phase || "") + '</i><em>' + ic("lock") + '</em></li>').join("") + '</ul>' + (rest.length > shown.length ? '<p class="d1lock-more">and ' + (rest.length - shown.length) + ' more</p>' : '') + '</section>';
   } catch(e){} }
   return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Your first week</h2><p>' + esc(weekLine(prof)) + '</p></div>' + weekStats(prof) + day1 + previewWeek(prof, {title: "The whole week", sub: false}) + locked +
     '<p class="obnote">You can change anything after you save it.</p>' +
@@ -9611,6 +9615,11 @@ function worksWith(){
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
     '<img class="ww-o" src="brand/oura-white.svg" alt="Oura" width="2215" height="697">' +
     '<b class="ww-ot">Oura</b>' +
+    /* Dec 15 (Matthew: "add the apple health logo ... since we can fully integrate with it now"). Apple's own rules
+       (developer.apple.com/licensing-trademarks/works-with-apple-health): the official badge is Apple's artwork only, for the approved
+       app, never animated, and its download is an agreement that is Matthew's to accept. Until then Apple Health is named in plain text,
+       which Apple allows ("Refer to Apple Health app compatibility in text"); no home-made logo or heart. */
+    '<b class="ww-ah">Apple Health</b>' +
     '</span></p>';
 }
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
