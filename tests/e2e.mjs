@@ -544,6 +544,7 @@ await check("AI coach consent: a Garmin member is asked once; yes turns the coac
     if (!(await page.isChecked('input[data-ai]'))) throw new Error("the AI coach switch is not on after saying yes");
     await noOverflow();
     await page.click('label.tgl:has(input[data-ai])'); await page.waitForFunction(() => { const b = document.getElementById("askbar"); return b && b.hidden; }, null, {timeout: 5000});
+    for (let i = 0; i < 50 && puts.length < 2; i++) await page.waitForTimeout(100);   // the bar can hide (Settings is open) before the save lands; wait for the save itself (Dec 15)
     if (puts.join() !== "true,false") throw new Error("off was not saved: " + puts.join());
     if (await page.isChecked('input[data-ai]')) throw new Error("the AI coach switch still shows on");
     await back(); await back(); await tab("today"); await page.waitForSelector(".hub-hero");
