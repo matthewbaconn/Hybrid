@@ -6434,7 +6434,7 @@ function firstCard(day){
    installs the iPhone app (an App Store or TestFlight install can't carry the ad tag) still counts under Meta ads in HQ. */
 const SRC_Q = [["ad", "An Instagram or Facebook ad"], ["instagram", "Instagram post or Reel"], ["tiktok", "TikTok"], ["friend", "A friend"], ["matthew", "Matthew told me"], ["search", "Google search"], ["gym", "A coach or gym"], ["club", "A run club"], ["creator", "A creator or ambassador"], ["other", "Other"]];
 function srcAsk(a){
-  return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset? <small>(optional)</small></span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
+  return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset? <small>Optional</small></span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
     SRC_Q.map(([k, l]) => '<button type="button" data-act="heardpick" data-v="' + k + '" aria-pressed="' + (a.heard === k) + '">' + l + '</button>').join("") + '</div>' +
     '<input id="a-heard-note" maxlength="60" placeholder="Where? (optional)" aria-label="Where did you hear about Mileset?" value="' + esc(a.heardNote || "") + '"' + (a.heard === "other" ? '' : ' hidden') + '></div>';
 }
@@ -9967,7 +9967,7 @@ function healthHtml(){
         (hkState.paused ? stat("Paused", "soon") : '<span style="display:flex;align-items:center;gap:6px;flex:none">' + btn("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", "Sync Apple Health now", hkState.syncing ? ' disabled' : '') +
         '<button class="iconbtn" type="button" data-act="hlsetup" aria-label="Apple Health settings">' + CHEV + '</button></span>')));
     } else {
-      add.push(row(A("apple-health"), "Connects right away in the iPhone app · workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep",
+      add.push(row(A("apple-health"), "Connects right away · workouts, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep",
         lockDevBtn("Apple Health", btn("hkconnect", "Connect", "Connect Apple Health"))));
     }
   } else {
@@ -9996,7 +9996,7 @@ function healthHtml(){
     {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
   else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
   else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine(), stat("#" + stravaWait.position, "wait")));
-  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and HR.", stvBtn()));
+  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and heart rate.", stvBtn()));
   const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id) && !(isNativeIOS && SOON.includes(x.id))).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
   const anyOwn = devices.some(d => d.connected);
   return '<div class="apps">' +
@@ -10084,7 +10084,7 @@ function healthSteps(){
   if (isNativeIOS){
     return '<div class="hstat ' + (hkState.connected ? 'on' : '') + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + (hkState.connected ? HDOT.live : HDOT.off) + '</svg></i>' +
       '<div><b>' + (hkState.connected ? 'Apple Health connected' : 'Not connected yet') + '</b>' +
-      '<span>' + (hkState.connected ? (hkState.last_sync ? 'Last synced ' + agoText(hkState.last_sync) + '. Duplicate Garmin or Strava workouts are merged automatically.' : 'Reading workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep.') : 'Connect directly with HealthKit — no Shortcut needed.') + '</span></div></div>' +
+      '<span>' + (hkState.connected ? (hkState.last_sync ? 'Last synced ' + agoText(hkState.last_sync) + '. Duplicate Garmin or Strava workouts are merged automatically.' : 'Reading workouts, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep.') : 'Connect in one tap. No Shortcut needed.') + '</span></div></div>' +
       (hkState.connected
         ? '<div class="fbtns" style="margin:12px 0"><button class="btn primary" type="button" data-act="hksyncnow"' + (hkState.syncing ? ' disabled' : '') + '>' + (hkState.syncing ? 'Syncing…' : 'Sync now') + '</button>' +
           '<button class="btn" type="button" data-act="hkdisc" style="color:var(--crit)">Disconnect</button></div>' +
@@ -12200,7 +12200,7 @@ document.addEventListener("change", ev => {
 /* height, weight, age, sex and daily activity: used for the resting burn (BMR) and daily calories */
 function bodyFields(p, pre){
   const ft = p.heightIn ? Math.floor(p.heightIn / 12) : "", inch = p.heightIn ? Math.round((p.heightIn - ft * 12) * 10) / 10 : "", ev = p.goal === "everyday", bg = p.bodyGoal;
-  const showGoal = !ev || bg !== "maintain", opt = ev ? '' : ' <small>(optional)</small>';
+  const showGoal = !ev || bg !== "maintain", opt = ev ? '' : ' <small>Optional</small>';
   const hgt = uM() ? '<label for="' + pre + '-cm">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-cm" inputmode="numeric" placeholder="178" value="' + (p.heightIn ? HU.height(p.heightIn, "metric") : '') + '"> cm</span></div>'   // metric (Dec 7): one box in cm, kept in inches
     : '<label for="' + pre + '-ft">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-ft" inputmode="numeric" placeholder="5" value="' + ft + '"> ft</span><span class="unit"><input id="' + pre + '-in" inputmode="decimal" placeholder="10" value="' + inch + '"> in</span></div>';
   return '<h3 class="sub-t">Your body</h3><div class="two"><div class="q">' + hgt + '</div>' +
