@@ -7630,13 +7630,11 @@ function renderSetup(){
       '<p class="lead wi"' + d(200) + '>Running, strength or both. It adapts to how you sleep and recover.</p>' +
       '<div class="wi-pick">' + pick + '<p class="wi-hint" aria-live="polite">' + hint + '</p></div>' +
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
-        ? (pendingProf   // they built a plan, then left before saving it: saving it comes first (main, kept)
-          ? '<button class="btn primary block go wi rise" type="button" data-act="authsignup" data-save="1"' + d(800) + '>Save my plan</button><div class="wel-links wi rise"' + d(870) + '><button class="linkbtn" type="button" data-act="d1">Start a new plan</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
-          : /* Dec 15 (Matthew's brother: two buttons fighting, no clear log in): one main button, "Create my plan", live once something is
+        ? /* Dec 15 (Matthew's brother: two buttons fighting, no clear log in): one main button, "Create my plan", live once something is
              picked (his brother: the red button only turns on after picks, even for someone who built a plan before). Log in sits right under it. */
           '<button class="btn primary block go wi rise" type="button" data-act="d1"' + (ps.length ? '' : ' disabled aria-describedby="wi-need"') + d(800) + '>Create my plan</button>' + (ps.length ? '' : '<p class="wi-need wi rise" id="wi-need"' + d(840) + '>Pick at least one to create your plan.</p>') +
           '<button class="btn block wel-login wi rise" type="button" data-act="authlogin"' + d(870) + '>Log in</button>' +
-          (sampleOk() && navigator.webdriver ? '<button class="linkbtn wel-sample" type="button" data-act="sample">See a sample plan</button>' : ''))
+          (sampleOk() && navigator.webdriver ? '<button class="linkbtn wel-sample" type="button" data-act="sample">See a sample plan</button>' : '')
         : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(870) + '>See a sample plan</button>') + '</div>' +
       '<div class="wi-foot"><div class="wi"' + d(1000) + '>' + (mode !== "account" ? foundLine() : '') + '</div>' + worksWith() + '</div></section>';
   }
