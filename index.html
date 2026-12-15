@@ -9663,7 +9663,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "273";
+const APP_VERSION = "275";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9828,7 +9828,9 @@ function healthHtml(){
     const ws = strava.connected && strava.apple_seen, rl = appleRecLast(), on = ws || rl;
     if (on) linked.push(row(A("apple-health"), healthLink && healthLink.paused ? "Paused on Free (1 active device limit)." : ([ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · ")),
       (healthLink && healthLink.paused ? stat("Paused", "soon") : appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
-    else add.push(row(A("apple-health"), "In the iPhone app, Apple Health connects natively; here on the web it syncs sleep and HRV via an iPhone Shortcut", lockDevBtn("Apple Health", btn("hlsetup", "Set up", "Set up Apple Health"))));
+    /* Dec 15 (Matthew: "let's work on taking that off the web app"): Apple Health connects only inside the iPhone app, straight
+       through HealthKit. The website no longer offers the Shortcut set-up; members already linked that way keep their row above. */
+    else add.push(row(A("apple-health"), "Connects in the Mileset iPhone app · workouts, sleep, HRV and heart rate", stat("iPhone app", "soon")));
   }
   // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
@@ -10449,7 +10451,7 @@ function onbGear(){
   const D = id => devices.find(d => d.id === id) || {}, ah = !!(healthLink && healthLink.on);
   return [
     {g: "w", id: "garmin", name: "Garmin Connect", sub: "Connects right away · workouts, sleep and HRV", on: garmin.connected, can: garmin.available},
-    {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isNativeIOS ? "Connects right away · workouts, sleep and HRV" : (isIOS ? "On the website, through an iPhone Shortcut" : "Native on iPhone app · Shortcut on web"), on: isNativeIOS ? hkState.connected : (ah && !!healthLink.last_used), wait: !isNativeIOS && ah && !healthLink.last_used, can: isNativeIOS || (!!SHORTCUT_URL && isIOS)},
+    {g: "w", id: "apple", tile: "apple-health", name: "Apple Health", sub: isNativeIOS ? "Connects right away · workouts, sleep and HRV" : "Connects in the Mileset iPhone app", on: isNativeIOS ? hkState.connected : (ah && !!healthLink.last_used), wait: !isNativeIOS && ah && !healthLink.last_used, can: isNativeIOS},   // Dec 15: Apple Health connects only in the iPhone app
     {g: "w", id: "strava", name: "Strava", sub: "Spots are limited right now (Garmin, Apple Health, WHOOP & Oura connect right away) · COROS and Zwift", on: strava.connected, can: strava.available},
     {g: "r", id: "oura", name: "Oura", sub: "Connects right away · sleep, HRV and readiness", on: !!D("oura").connected, can: !!D("oura").available},
     {g: "r", id: "whoop", name: "WHOOP", sub: "Connects right away · sleep, HRV and recovery", on: !!D("whoop").connected, can: !!D("whoop").available}];
@@ -10489,7 +10491,7 @@ function onbGearHtml(){
   const row = x => '<div class="onb-row' + (x.can || x.on || x.wait ? '' : ' off') + '">' + appTile({id: x.tile || x.id}) + '<div><b>' + x.name + '</b><span>' + x.sub + '</span></div>' +
     (x.on ? '<span class="onb-ok' + (onb.just === x.id ? ' pop' : '') + '"><i>' + ONB_CHK + '</i>Connected</span>' : x.wait ? '<span class="onb-wait">Waiting for sync</span>'
       : x.can ? '<button class="onb-con" type="button" data-act="onbcon" data-dev="' + x.id + '" aria-label="Connect ' + x.name + '">Connect</button>'
-      : '<span class="onb-wait">' + (x.id === "apple" && !isIOS ? 'iPhone only' : 'Soon') + '</span>') + '</div>';
+      : '<span class="onb-wait">' + (x.id === "apple" ? 'iPhone app' : 'Soon') + '</span>') + '</div>';
   return '<h2 class="onb-h" id="onb-h" tabindex="-1">Connect your gear</h2><p class="onb-s">Workouts check off on their own, and your plan adjusts to how you slept.</p>' +
     ["w", "r"].map(g => L.some(x => x.g === g) ? '<p class="onb-g">' + (g === "w" ? 'Workouts' : 'Recovery') + '</p><div class="onb-list">' + L.filter(x => x.g === g).map(row).join("") + '</div>' : '').join("") +
     (isNativeIOS ? '' : '<p class="onb-soon">Coming soon: <b>Wahoo</b>, <b>Polar</b> and <b>Suunto</b></p>') +   // the app lists only what works today (Apple 2.1)
