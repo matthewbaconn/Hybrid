@@ -5247,7 +5247,17 @@ function foodAddNow(){
     return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note: r.note, est:null, saving:false}; render(); });
   }).catch(e => { fs.busy = false; if (e && e.status === 402){ fs.err = ""; render(); upgradeFeature("food_photo"); return; } fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
 }
-async function addFood(meal, items){
+/* Dec 15 (build 9 audit): a double tap on Save, Add (barcode) or a recent food logged the food twice (double calories), since none of
+   them blocks a second tap while the first save is on its way. The same food for the same meal and day, while it is still saving,
+   shares the first save instead of starting another. A different food, or the same one once saved, goes through as usual. */
+const addFoodBusy = new Map();
+function addFood(meal, items){
+  const k = fdate + "|" + meal + "|" + JSON.stringify(items);
+  if (addFoodBusy.has(k)) return addFoodBusy.get(k);
+  const p = addFood0(meal, items).finally(() => addFoodBusy.delete(k));
+  addFoodBusy.set(k, p); return p;
+}
+async function addFood0(meal, items){
   const list = food[fdate] = food[fdate] || [];
   if (mode === "account"){ const j = await api("POST", "/api/food", {date: fdate, meal, items}); j.items.forEach(x => list.push(x)); }
   else { items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})); save(); }
