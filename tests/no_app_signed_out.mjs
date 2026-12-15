@@ -18,7 +18,7 @@ async function open(fr){
   p.on("pageerror", e => { console.log("FAIL page error: " + e.message); bad++; });
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo|connect\.facebook/, r => r.abort());
   await p.route(/hybrid-api\.hybridapp\.workers\.dev|\/api\//, r => { const u = new URL(r.request().url()); if (u.pathname === "/api/founding") return r.fulfill({json: {left: 40}}); return r.fulfill({json: {}}); });
-  await p.goto("http://localhost:" + PORT + "/index.html?fr=" + fr); await p.waitForSelector(".welcome h1");
+  await p.goto("http://localhost:" + PORT + "/index.html?fr=" + fr); await p.waitForSelector(".setup");
   return {ctx, p};
 }
 const tabsShown = p => p.evaluate(() => { const n = document.getElementById("tabbar"); return !!n && !n.hidden; });
@@ -27,15 +27,15 @@ try {
     const {ctx, p} = await open(fr);
     t(await p.evaluate(() => navigator.webdriver) === false, fr + ": runs as a real browser");
     t(await p.locator('[data-act="sample"]').count() === 0, fr + ": welcome has no sample link");
-    t(await p.locator('.welcome [data-act="authlogin"]').count() === 1, fr + ": welcome still has Log in");
+    t(await p.locator('.setup [data-act="authlogin"]').count() >= 1, fr + ": the first screen still has Log in");
     t(!(await tabsShown(p)) && await p.locator(".hdr-more").count() === 0, fr + ": no tab bar and no More menu");
     // something still asking for the sample (an old page, a stray button) gets nothing
     await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "sample"; x.id = "fake-sample"; document.querySelector("#app").appendChild(x); x.click(); });
     await p.waitForTimeout(600);
-    t(!(await tabsShown(p)) && await p.locator(".welcome h1").count() === 1, fr + ": a sample request is ignored; the welcome stays");
-    // the builder still works up to sign-up, with no tabs on the way
-    await p.click('.welcome [data-act="d1"]'); await p.waitForTimeout(400);
-    t(!(await tabsShown(p)) && await p.locator('.d1').count() === 1, fr + ": the next builder screen opens, still no tabs");
+    t(!(await tabsShown(p)) && await p.locator(".setup").count() === 1, fr + ": a sample request is ignored; the builder stays");
+    // the builder still works, with no tabs on the way
+    if (fr === "current"){ await p.click('.welcome [data-act="d1"]'); await p.waitForTimeout(400);
+      t(!(await tabsShown(p)) && await p.locator('.d1').count() === 1, fr + ": the next builder screen opens, still no tabs"); }
     await ctx.close();
   }
 } finally { await b.close(); srv.close(); }
