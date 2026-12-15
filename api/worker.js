@@ -2343,7 +2343,7 @@ async function firstWorkoutMail(env, id, name, email, when, title){
 // When it couldn't (notifications off, or an older app), this email is the backup: once per member, from hello@ via
 // Resend, 9 am to 7 pm their time. It's about their subscription, so it goes out even with update emails turned off.
 async function trialEndReminders(env){
-  if (!env.RESEND_API_KEY) return;
+  if (!env.RESEND_API_KEY || !paywallOn(env)) return;   // off until the Jan 1 paywall switch, like the rest of billing
   const t = Date.now(), at = h => new Date(t + h * 36e5).toISOString();
   const rows = (await env.DB.prepare(
     "SELECT u.id, u.name, u.email, u.expires_at FROM users u WHERE " + REAL("u.") + " AND u.source = 'apple' AND u.plan = 'paid' AND u.trial = 1 " +
