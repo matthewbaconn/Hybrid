@@ -14,6 +14,7 @@ class MilesetViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(MilesetHealthKitPlugin())
         bridge?.registerPluginInstance(MilesetStoreKitPlugin())
+        bridge?.registerPluginInstance(MilesetWatchPlugin())
         bridge?.registerPluginInstance(MilesetAppleAuthPlugin())
         bridge?.registerPluginInstance(MilesetGoogleAuthPlugin())
         bridge?.registerPluginInstance(MilesetAppearancePlugin())

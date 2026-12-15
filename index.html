@@ -3278,6 +3278,9 @@ let offlineBoot = false;
 addEventListener("online", () => { obFlush().then(() => { if (offlineBoot && token) api("GET", "/api/me").then(j => { offlineBoot = false; loadAccount(j); render(); }).catch(() => {}); }); });
 let ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false};
 let photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false};
+// Apple Watch state (Dec 15); declared up here because render() and the loaders use it before the Apple Watch section further down
+const AW_KEY = "mileset_aw_on";
+const awch = {supported: false, state: null, scheduled: 0, busy: false, on: (() => { try { return localStorage.getItem(AW_KEY) === "1"; } catch(e){ return false; } })(), sent: "", t: null, checked: false};
 let planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}};
 /* A Pro feature a free member can see but not use (Dec 14, Matthew: show Pro features with a lock, not hidden; "make sure this pops
    up whenever somebody tries to use something that is pro"): a small lock, the feature's name and what it does, and the whole card
@@ -3406,6 +3409,7 @@ function loadAccount(j){
   // the app is closed (it used to be set up only on the day Apple Health was connected, and was gone after a restart)
   if (hkState.connected && !hkBgOn && hkPlug && typeof hkPlug.enableBackgroundDelivery === "function"){ hkBgOn = true; hkPlug.enableBackgroundDelivery().catch(() => { hkBgOn = false; }); }
   if (hkPlug && hkPlug.isAvailable) hkPlug.isAvailable().then(r => { hkState.available = !!(r && r.available); }).catch(() => {});
+  if (!awch.checked){ awch.checked = true; awStatus(); }   // Apple Watch (Dec 15): is WorkoutKit here and allowed?
   gear = j.gear || []; liftLog = j.lifts || []; mealplan = j.mealplan || null; crews = j.crews || []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null;
   plan = j.profile ? buildPlan(j.profile) : null; acctProf = j.profile ? JSON.stringify(j.profile) : "";
   { const L = obGet(), mine = L.filter(x => !x.u || x.u === me.id); if (mine.length !== L.length) obSet(mine); if (mine.length){ obApply(); obPill(mine.length); setTimeout(obFlush, 0); } }
@@ -3417,7 +3421,7 @@ function loadAccount(j){
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
   restoreUnsavedDraft();
 }
-function signedOut(keepDraft){ twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
+function signedOut(keepDraft){ if (awch.on) awOff(); twoFactor = {enabled: false, backup_remaining: 0}; tfaView = null; try { closeMenu(); } catch(e){} calSt = null; obPill(0); if (!keepDraft){ mywDraftDrop(); try { localStorage.removeItem(UNSAVED_DRAFT); } catch(e){} } try { localStorage.removeItem(MECACHE); } catch(e){} offlineBoot = false; scr = null; feat = {}; ent = {tier: "free", active: false, paid: false, source: null, expires_at: null, trial: false, founding_no: null, referral_code: null, referral_free_until: null, paywall: false}; photoQuota = {used: 0, limit: 1, remaining: 1, unlimited: false}; planLimits = {limited: false, paywall_enabled: false, auto_adjust: true, dynamic_fuel: true, watch_workouts: true, meal_prep: true, race_search: true, max_devices: null, primary_device: null, paused_devices: [], history_days: null, coach_week: {used: 0, limit: 3, remaining: 3, unlimited: true}}; hkState = {available: false, connected: false, last_sync: null, nutrition_write: false, syncing: false}; hkOffer = null; inv = null; revOpen = false; aiSt = {on: true, asked: true, needs: false, available: false}; ask.msgs = []; liftLog = []; mealplan = null; crews = []; liftOpen = {}; mpv = null; crv = null; crewSel = null; bc = null; fp = null; rsv = null; fsh = null; fs = {busy:false, photo:null, text:"", meal:null, err:"", errKind:"", manual:false, note:"", est:null, saving:false}; isOwner = false; mem = null; reports = []; reportView = null; token = null; tokenStore.set(null); me = null; mode = "none"; plan = null; setup = null; authv = null; clearObj(done); clearObj(food); clearObj(checkins); clearObj(weights); dev = {}; acts = []; reviews = {}; notes = []; strava = {available: false, connected: false, name: "", last_sync: null}; stravaWait = null; devices = []; render(); }
 /* ============ tracking: check-ins, weigh-ins, workouts, Strava ============ */
 const checkins = S.checkins || {};          // date -> {sleep_h, sleep_q, soreness, energy, stress}
 const weights = S.weights || {};            // date -> lb
@@ -4514,6 +4518,7 @@ function autoSync(force){
   lastAutoSync = Date.now(); stravaSync(true);
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") autoSync(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && awch.checked) awStatus(); });   // Apple Watch permission may have changed in Settings
 /* back in the app after a while (Dec 14): read the account again, after Strava's own read had its turn, so a change made on
    another phone or the web shows here without closing the app */
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && mode === "account") setTimeout(() => { if (document.visibilityState === "visible" && Date.now() - lastMeAt > 60e3) refreshMe(); }, 1500); });
@@ -6077,9 +6082,12 @@ const watchRec = () => mode === "account" && (garmin.connected || strava.connect
 const garminPush = () => mode === "account" && garmin.connected && garmin.workouts != null && garmin.workouts >= 0;
 function startHtml(s, key){
   const tm = s.venue === "treadmill", phone = '<button class="btn block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Use my phone instead</button>';
+  if (awOnWatch() && key.slice(0, 10) >= TODAY && key.slice(0, 10) < addDays(TODAY, 7) && !garminPush()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Apple Watch</b><span>Open the Workout app, scroll to Scheduled and pick ' + escU(s.title.split(" ·")[0]) + '. It guides each step and checks off here once it\'s in Apple Health.</span></div></div>' + phone;
   if (garminPush()) return '<div class="rec">' + ic("watch") + '<div><b>It\'s on your Garmin</b><span>Open Workouts on your watch and pick ' + escU(s.title.split(" ·")[0]) + (tm ? ' (labeled Treadmill)' : '') + '. It guides each step and checks off here after you sync.</span></div></div>' + phone;
   // Dec 9: Garmin linked but the workout isn't on it yet: one tap sends it from here (before, only Settings, Devices and apps could)
   const gsend = mode !== "account" || !garmin.connected ? '' : !planLimits.watch_workouts ? milesetLock("watch_workouts", "Send workouts to watch", "Push structured pace & HR workouts directly to Garmin.") : garmin.workouts === -1 ? '<button class="btn primary block" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + ' Allow workouts on my Garmin</button>' : '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (gwBusy ? ' Sending…' : ' Send to my Garmin') + '</button>';
+  const asend = awch.supported && mode === "account" && !awOnWatch() && !garmin.connected && awch.state !== "denied" && awch.state !== "restricted" ? (!planLimits.watch_workouts ? milesetLock("watch_workouts", "Send workouts to watch", "Send structured pace & HR workouts to your Apple Watch.") : '<button class="btn primary block" type="button" data-act="awsync"' + (awch.busy ? ' disabled aria-busy="true"' : '') + '>' + ic("watch") + (awch.busy ? ' Sending…' : ' Send to my Apple Watch') + '</button>') : '';
+  if (asend) return '<div class="rec">' + ic("watch") + '<div><b>Get it on your Apple Watch</b><span>Send your week to the Workout app with each step and pace targets. It checks off here once it\'s in Apple Health.</span></div></div>' + asend + phone.replace('Use my phone instead', 'Or let my phone coach me');
   if (watchRec()) return '<div class="rec">' + ic("watch") + '<div><b>' + (gsend ? 'Get it on your Garmin' : 'Record it on your watch') + '</b><span>' + (gsend ? 'Send it to your watch with pace targets and each step, then sync your watch.' : 'Start a ' + (tm ? 'treadmill' : '') + ' run on your watch. It checks off here when it syncs.') + '</span></div></div>' + gsend + phone.replace('Use my phone instead', 'Or let my phone coach me');
   return '<button class="btn primary block" type="button" data-act="play" data-key="' + key + '">' + ic("run") + ' Start with my phone</button><p class="fine">A voice coach calls every step and the phone keeps time' + (tm ? '' : ' and tracks distance by GPS') + ', then it logs itself.' + (tm ? '' : ' Keep Mileset open on screen during the run: iPhone stops GPS in the background.') + '</p>';
 }
@@ -6708,7 +6716,7 @@ function calTotalsOpen(){
 /* Send to watch (Dec 10): one button on the Plan tab, one sheet. Garmin is the only watch Mileset can push planned workouts to today
    (gwsync, same call as Settings > Devices and apps); Apple Health / Apple Watch is shown as coming soon and never calls the API. */
 function sendWatchBtn(){
-  const n = mode === "account" && garmin.connected ? garmin.workouts : null, on = n != null && n > 0;
+  const n = mode === "account" && garmin.connected ? garmin.workouts : awOnWatch() ? awch.scheduled : null, on = n != null && n > 0;
   return '<div class="swwrap"><button class="swb" type="button" data-act="swopen">' + ic("watch") + '<span>' + (on ? 'On your watch · ' + n + ' workout' + (n === 1 ? '' : 's') : 'Send to watch') + '</span>' + D_CHEV + '</button></div>';
 }
 function openSendWatch(){
@@ -6729,8 +6737,55 @@ function swRender(){
     '<button class="btn primary block" type="button" data-act="gwsync"' + (gwBusy ? ' disabled aria-busy="true"' : '') + '>' + (gwBusy ? 'Sending…' : ok && n ? 'Send my plan again' : 'Send my plan to Garmin') + '</button>';
   el.innerHTML = '<h2 id="sw-h">Send to watch</h2>' +
     '<div class="swt"><div class="swh"><b>Garmin</b>' + (acct && garmin.connected && ok ? '<span class="swon">Connected</span>' : '') + '</div>' + g + '</div>' +
-    '<div class="swt"><div class="swh"><b>Apple Health</b><span class="swsoon">Coming soon</span></div><p class="sub">Sending workouts to Apple Watch is on the way.</p></div>' +
+    (awch.supported ? awSheetHtml() : '<div class="swt"><div class="swh"><b>Apple Health</b><span class="swsoon">Coming soon</span></div><p class="sub">Sending workouts to Apple Watch is on the way.</p></div>') +
     '<button class="btn block" type="button" data-act="close">Close</button>';
+}
+/* Apple Watch (Dec 15): in the iPhone app on iOS 17+, the next 7 days of workouts go to the Workout app on the paired Apple Watch
+   (MilesetWatch plugin, Apple's WorkoutKit), built the same way as Garmin's (HP.garminWorkout: warm-up, reps, cool-down, pace or
+   heart rate targets). Once it's on (awch.on, kept on this phone), it stays in step by itself: any plan change, move, skip or
+   finished workout re-sends the week on the next render, and the plugin only touches workouts that changed. The website never
+   sees any of this (awch.supported stays false there). Same Mileset feature lock as Garmin (watch_workouts). */
+function awSet(on){ awch.on = on; try { on ? localStorage.setItem(AW_KEY, "1") : localStorage.removeItem(AW_KEY); } catch(e){} }
+function awStatus(){
+  const p = capPlugin("MilesetWatch"); if (!p || typeof p.status !== "function") return;
+  p.status().then(r => { awch.supported = !!(r && r.supported); awch.state = r && r.state || null; awch.scheduled = r && r.scheduled || 0; if (awch.state === "denied" || awch.state === "restricted") awSet(false); render(); swRender(); }).catch(() => {});
+}
+function awList(){
+  if (mode !== "account" || !plan) return [];
+  const F = fb(), P = {...plan, hrZones: zonesNow()}, u = units(), out = [], time = /^\d\d:\d\d$/.test(uset && uset.run_time || "") ? uset.run_time : "07:00";
+  for (let d = 0; d < 7; d++){
+    const date = addDays(TODAY, d), day = dayOf(date); if (!day) continue;
+    const m = dayMatches(date);
+    day.sessions.forEach((s, i) => { const key = date + "-" + i; if (m[i] || done[key] || s.skipped) return;
+      let w = null; try { w = HP.garminWorkout(P, s, F.offs, F.extra[key], date, u); } catch(e){}
+      if (w) out.push({key, date, time, venue: s.venue === "treadmill" ? "treadmill" : "outside", w}); });
+  }
+  return out;
+}
+function awSync(manual){
+  const p = capPlugin("MilesetWatch"); if (!p || !awch.supported || awch.busy) return;
+  if (!planLimits.watch_workouts){ if (manual) upgradeFeature("watch_workouts"); return; }
+  const list = awList(), sig = JSON.stringify(list);
+  if (!manual && sig === awch.sent) return;
+  awch.busy = true; if (manual){ render(); swRender(); }
+  p.sync({workouts: list}).then(r => { awch.busy = false;
+    if (r && r.ok){ awch.sent = sig; awch.state = "authorized"; awch.scheduled = r.scheduled || 0; awSet(true);
+      if (manual) toast(r.scheduled ? r.scheduled + " workout" + (r.scheduled === 1 ? " is" : "s are") + " on your Apple Watch. Open the Workout app and scroll to Scheduled." : "Nothing to send for the next 7 days.");
+    } else { awch.state = r && r.state || awch.state; if (r && r.why === "not_allowed"){ awSet(false); if (manual) toast("Apple Watch isn't allowed yet. In iPhone Settings, open Mileset and allow workouts."); } else if (manual) toast("Apple Watch didn't take the workouts. Try again in a minute."); }
+    render(); swRender(); }).catch(() => { awch.busy = false; if (manual){ toast("Apple Watch didn't take the workouts. Try again in a minute."); render(); swRender(); } });
+}
+function awSoon(){ if (!awch.on || !awch.supported || awch.busy || mode !== "account" || !plan) return; clearTimeout(awch.t); awch.t = setTimeout(() => awSync(false), 1500); }
+function awOff(){ const p = capPlugin("MilesetWatch"); awSet(false); awch.sent = ""; awch.scheduled = 0; if (p && typeof p.clear === "function") p.clear().catch(() => {}); }
+const awOnWatch = () => awch.supported && awch.on && awch.state === "authorized" && mode === "account" && planLimits.watch_workouts;
+function awSheetHtml(){
+  const acct = mode === "account", on = awOnWatch();
+  const body = !acct ? '<p class="sub">Sign in to send your plan to your Apple Watch.</p>'
+    : !planLimits.watch_workouts ? milesetLock("watch_workouts", "Send workouts to watch", "Send structured pace & HR workouts to your Apple Watch.")
+    : awch.state === "denied" || awch.state === "restricted" ? '<p class="sub">Mileset isn\'t allowed to add workouts. In iPhone Settings, open Mileset and turn on Workouts, then come back.</p>'
+    : '<p class="sub">' + (on && awch.scheduled ? awch.scheduled + ' upcoming workout' + (awch.scheduled === 1 ? ' is' : 's are') + ' in the Workout app on your watch, under Scheduled. They update by themselves when your plan changes. ' : 'Your next 7 days go to the Workout app with warm-up, reps and pace targets, and stay up to date when your plan changes. ') + 'Needs watchOS 10 or later.</p>' +
+      '<button class="btn primary block" type="button" data-act="awsync"' + (awch.busy ? ' disabled aria-busy="true"' : '') + '>' + (awch.busy ? 'Sending…' : on ? 'Send my plan again' : 'Send my plan to Apple Watch') + '</button>' +
+      (on ? '<button class="linkbtn" type="button" data-act="awoff" style="margin-top:8px">Stop sending to Apple Watch</button>' : '');
+  return '<div class="swt"><div class="swh"><b>Apple Watch</b>' + (on ? '<span class="swon">On</span>' : '') + '</div>' + body + '</div>';
 }
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
@@ -8762,6 +8817,7 @@ async function gsiDone(cred){
     render(); }
 }
 function render(){
+  awSoon();
   if (loading){ bar.hidden = true; askBarShow(false); app.innerHTML = header() + '<div class="view skl" role="status" aria-busy="true"><span class="sr">Loading your plan…</span><div class="sk sk-t"></div><div class="sk sk-h"></div><div class="sk sk-r"></div><div class="sk sk-r"></div><div class="sk sk-r"></div></div>'; return; }
   if (authv){ bar.hidden = true; askBarShow(false); app.innerHTML = renderAuth(); if (authv.view === "signup" && authv.save) gstep("form"); gsiCfg(); gsiMount(); return; }
   if (needsConsent()){ bar.hidden = true; askBarShow(false); app.innerHTML = renderConsent(); return; }
@@ -9676,7 +9732,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "275";
+const APP_VERSION = "277";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11356,6 +11412,8 @@ document.addEventListener("click", ev => {
       render(); swRender(); }).catch(e => { gwBusy = false; render(); swRender(); if (e && e.status === 402) upgradeFeature("watch_workouts"); else toast(e.message); });
     return;
   }
+  if (act === "awsync"){ awSync(true); return; }
+  if (act === "awoff"){ awOff(); toast("Stopped. Mileset workouts are off your Apple Watch."); render(); swRender(); return; }
   if (act === "swopen"){ openSendWatch(); return; }
   if (act === "swconnect"){ closeMenu(); go("set-watch"); return; }
   if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { openOAuth(j.url, id, () => { a.disabled = false; }); }).catch(e => { a.disabled = false; if (e && e.status === 402) upgradeFeature("devices"); else toast(e.message); }); return; }
