@@ -80,7 +80,18 @@ try {
       if (await page.locator("#a-preview li").count() !== 7) throw new Error("the new first run's week did not show seven days");
       await page.click('[data-act="frsave"]'); return;
     }
-    if (await page.locator('.welcome [data-act="d1"]').count()){ await page.click('.welcome [data-act="d1"]'); await page.waitForSelector('.d1 [data-act="d1full"]'); }
+    // Dec 15 (Matthew: "only two different paths, make an account or login"): signed out, the start page's "Create my plan" waits
+    // for a pick, the quick answers end on week 1 with the rest locked, and "Unlock my full plan" opens the account form
+    if (await page.locator('.welcome [data-act="d1"]').count()){
+      if (await page.locator('.welcome [data-act="d1"][disabled]').count()) await page.click('.welcome [data-act="intent"][data-v="run"]');
+      await page.click('.welcome [data-act="d1"]'); await page.waitForSelector('.d1 [data-act="d1full"], .d1 [data-act="d1show"]');
+    }
+    if (!await page.locator('.d1 [data-act="d1full"]').count() && await page.locator('.d1 [data-act="d1show"]').count()){
+      if (await page.locator('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]');
+      if (await page.locator('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]');
+      await page.click('.d1 [data-act="d1show"]'); await page.waitForSelector('[data-act="d1save"]', {timeout: 30000});
+      await page.click('[data-act="d1save"]'); return;
+    }
     if (await page.locator('.d1 [data-act="d1full"]').count()) await page.click('.d1 [data-act="d1full"]');
     else if (!await page.locator("#s-name").count()) await page.click('.welcome [data-act="next"]');
     await page.waitForSelector("#s-name"); await page.fill("#s-name", "Signuptest");
@@ -108,7 +119,9 @@ try {
       if (await page.inputValue("#a-email") === email && await page.inputValue("#a-pass") === pass && await page.isChecked("#a-agree")) break;
     }
     await page.click('#authform [type="submit"]');
-    try { await page.waitForSelector(".hub-hero", {timeout: 30000}); }
+    try { await page.waitForSelector(".hub-hero, .dask", {timeout: 30000});
+      // Dec 15: a new account picks its training days next ("Which days can you train?"), then Today opens
+      if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero", {timeout: 30000}); } }
     catch(e){
       const shown = await page.locator("#authform .err").first().innerText().catch(() => "");
       throw new Error(signupStatus && signupStatus !== 200 ? "the server refused it (HTTP " + signupStatus + (signupErr ? ": " + signupErr : "") + ")"
