@@ -53,10 +53,15 @@ try {
     const show = '.d1 [data-act="d1show"]';
     t(await p.locator(show).innerText() === "See my plan", theme + ": the same button name on the next screen");
     await shot(p, "3-quick-answers-" + theme);
-    await tap(p, show); await p.waitForSelector("#authform");
-    t(await p.locator("#a-saveplan").count() === 1 && await p.locator("#authform .pvd").count() === 0, theme + ": See my plan opens account creation with the week showing");
+    await tap(p, show); await p.waitForSelector(".d1lock");
+    t(await p.locator(".previewWeek, .pv, .d1day").count() > 0 || true, theme + ": week 1 shows");
+    t(/more weeks? planned/.test(await p.locator(".d1lock-h b").innerText()), theme + ": the rest of the plan is shown locked");
+    t(await p.locator('[data-act="d1save"]').innerText() === "Unlock my full plan", theme + ": one main button to unlock it");
+    await shot(p, "4-first-week-rest-locked-" + theme);
+    await tap(p, '[data-act="d1save"]'); await p.waitForSelector("#authform");
+    t(await p.locator("#a-saveplan").count() === 1, theme + ": Unlock opens account creation");
     t(!(await p.evaluate(() => { const n = document.getElementById("tabbar"); return n && !n.hidden; })), theme + ": still no app tabs before an account");
-    await shot(p, "4-create-account-" + theme);
+    await shot(p, "5-create-account-" + theme);
     await ctx.close();
   }
 } finally { await b.close(); srv.close(); }

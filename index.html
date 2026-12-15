@@ -1056,6 +1056,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .wi-hint{margin:12px 0 0;min-height:22px;font-size:0.9375rem;line-height:1.375rem;color:var(--muted)}.wi-hint b{color:var(--ink);font-weight:500}
 @media (max-width:370px){.wi-chips{gap:8px}.wi-chip{padding:0 14px}}
 .welcome .nav{gap:10px;margin-top:22px}.welcome .btn.go{background:#BE383E;min-height:52px;font-size:1rem}.welcome .btn.ghost{min-height:52px;color:var(--ink);background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}
+.d1lock{display:grid;gap:12px}.d1lock-h{display:flex;gap:12px;align-items:flex-start}.d1lock-h .ic{flex:none;width:22px;height:22px;color:var(--accent);margin-top:2px}.d1lock-h b{display:block}.d1lock-h span{display:block;color:var(--muted);font-size:0.9375rem}.d1lock-l{list-style:none;margin:0;padding:0;display:grid;gap:8px;filter:blur(2.5px);opacity:.75;user-select:none;pointer-events:none}.d1lock-l li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface-2,rgba(127,127,127,.12))}.d1lock-l span{font-weight:600}.d1lock-l i{font-style:normal;color:var(--muted)}.d1lock-l em{width:56px;height:10px;border-radius:5px;background:currentColor;opacity:.25}.d1lock-more{margin:0;color:var(--muted);font-size:0.875rem;text-align:center}
 .welcome .wel-login{margin-top:10px}.welcome .wi-need{margin:8px 0 0;text-align:center;font-size:0.875rem;color:var(--muted)}.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}.welcome .linkbtn{min-height:44px;display:inline-flex;align-items:center;font-size:0.9375rem;font-weight:500;color:var(--muted)}
 .welcome .wel-sample{align-self:center;color:var(--muted);font-weight:600;font-size:1rem;min-height:44px;padding-inline:12px;margin-top:-8px}
 .wi-foot{margin-top:18px}.wi-foot .fbanner{margin:0 0 14px}
@@ -7969,9 +7970,16 @@ function renderD1Show(st){
     }
   } catch(e){}
   const live = fspots != null && fspots > 0 && TODAY < "2027-01-01";   // the real count, from /api/founding; never claimed before it's known
-  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Your first week</h2><p>' + esc(weekLine(prof)) + '</p></div>' + weekStats(prof) + day1 + previewWeek(prof, {title: "The whole week", sub: false}) +
+  /* Dec 15 (Matthew, "Yes let's do that"): signed out, week 1 is open and every later week is locked until they make an account.
+     One main button; changing the answers is a quiet link, not a second button. */
+  let locked = "";
+  if (API && mode === "none"){ try { const ws = buildPlan(prof).weeks || [], rest = ws.slice(1), shown = rest.slice(0, 4);
+    if (rest.length) locked = '<section class="card d1lock" aria-label="The rest of your plan, locked"><div class="d1lock-h">' + ic("lock") + '<div><b>' + rest.length + ' more week' + (rest.length === 1 ? '' : 's') + ' planned</b><span>Make a free account to unlock the rest of your plan.</span></div></div>' +
+      '<ul class="d1lock-l" aria-hidden="true">' + shown.map(w => '<li><span>Week ' + w.n + '</span><i>' + esc(w.phase || "") + '</i><em></em></li>').join("") + '</ul>' + (rest.length > shown.length ? '<p class="d1lock-more">and ' + (rest.length - shown.length) + ' more</p>' : '') + '</section>';
+  } catch(e){} }
+  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Your first week</h2><p>' + esc(weekLine(prof)) + '</p></div>' + weekStats(prof) + day1 + previewWeek(prof, {title: "The whole week", sub: false}) + locked +
     '<p class="obnote">You can change anything after you save it.</p>' +
-    '<div class="obsave">' + foundLine() + '<button class="btn primary block" type="button" data-act="d1save">' + (live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
+    '<div class="obsave">' + foundLine() + '<button class="btn primary block" type="button" data-act="d1save">' + (locked ? 'Unlock my full plan' : live ? 'Save my plan, free for life' : 'Save my plan') + '</button>' +
     '<button class="linkbtn" type="button" data-act="d1back">Change my answers</button></div></section>';
 }
 /* Preview your hybrid week (Nov 28 leak audit: 409 visits, the account form was the first thing after the plan steps
@@ -8115,7 +8123,7 @@ function renderAuth(){
     '<div class="q"><label for="a-pass2">Type it again</label><div class="pwrap"><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" enterkeyhint="done" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass2" aria-pressed="false">Show</button></div></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button></form>';
   // Dec 7 (#391): name + autocomplete="username"/"current-password"/"new-password" let the phone's password manager save and fill it
-  const seen = pendingSetup && !pendingSetup.fresh && (pendingSetup.d1 || pendingSetup.fr);   // they already saw the week on the screen before: fold it away
+  const seen = pendingSetup && (pendingSetup.d1 || pendingSetup.fr);   // they already saw the week on the screen before: fold it away
   const hasSoc = (isNativeIOS && (true)) || GSI.cid;
   const showNativeG = isNativeIOS && !!GSI.iosCid;
   const showWebG = !isNativeIOS && !!GSI.cid;
@@ -10973,9 +10981,6 @@ document.addEventListener("click", ev => {
     if ((!d.goal && d.sport !== "other") || d.lifts == null || d.longDay == null) return;
     if (!d1NoRace(d) && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
     setup.err = "";
-    if (API && mode === "none"){ const prof = d1Profile(d); pendingProf = prof; pendingSetup = {step: -2, p: setup.p, d1: d, picks: setup.picks, intent: setup.intent, fresh: true};   // one button: straight to sign-up, which shows the week
-      try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
-      setup = null; authv = {view: "signup", save: true, name: ""}; render(); window.scrollTo(0, 0); return; }
     setup.step = -3; render(); window.scrollTo(0, 0); return; }
   if (act === "frday" && setup && setup.fr){ const f = setup.fr, v = +a.dataset.v; frRead(f);
     if (f.days.includes(v)) f.days = f.days.filter(x => x !== v); else if (f.days.length >= 6){ setup.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else f.days = f.days.concat(v).sort((x, y) => x - y);
