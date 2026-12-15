@@ -9040,7 +9040,8 @@ function beep(long){ if (!beepOn() || !actx) return; try { const o = actx.create
   o.type = "sine"; o.frequency.value = long ? 880 : 660; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02); } catch(e){} }
 function buzz(p){ try { navigator.vibrate && navigator.vibrate(p); } catch(e){} }
-function plFmt(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
+// an hour or more reads h:mm:ss (Dec 15, build 9 audit: a long run's clock read "75:23" and a 70-minute step "70:00")
+function plFmt(sec){ sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return (h ? h + ":" + pad(m) : m) + ":" + pad(sec % 60); }
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
   const steps = playerSteps(s, key && key.slice(0, 10) === TODAY ? heatOffs(s, TODAY, fb().offs) : fb().offs); if (!steps.length) return toast("This session has no steps to play.");
