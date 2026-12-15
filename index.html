@@ -7481,7 +7481,7 @@ function renderSetup(){
             ? '<button class="btn primary block go wi rise" type="button" data-act="authsignup" data-save="1"' + d(800) + '>See my plan</button>'
             : '<button class="btn primary block go wi rise" type="button" data-act="d1"' + (ps.length ? '' : ' disabled aria-describedby="wi-need"') + d(800) + '>See my plan</button>' + (ps.length ? '' : '<p class="wi-need wi rise" id="wi-need"' + d(840) + '>Pick at least one to see your plan.</p>')) +
           '<button class="btn block wel-login wi rise" type="button" data-act="authlogin"' + d(870) + '>Log in</button>' +
-          (sampleOk() && navigator.webdriver ? '<button class="linkbtn wel-sample" type="button" data-act="sample">See a sample plan</button>' : ''))
+          (sampleOk() && navigator.webdriver ? '<button class="linkbtn wel-sample" type="button" data-act="sample">See a sample plan</button>' : '')
         : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(870) + '>See a sample plan</button>') + '</div>' +
       '<div class="wi-foot"><div class="wi"' + d(1000) + '>' + (mode !== "account" ? foundLine() : '') + '</div>' + worksWith() + '</div></section>';
   }

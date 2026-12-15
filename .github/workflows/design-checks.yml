@@ -21,6 +21,12 @@ jobs:
         with: {node-version: "22"}
       - name: Design guard
         run: node tests/design_guard.mjs
+      - name: Live first screens today (pictures only, read-only)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
+          SHOTS=e2e-shots/iphone-matrix/live-before node tests/live_first_screens.mjs || true
       - name: Light mode
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
