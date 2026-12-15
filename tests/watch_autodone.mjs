@@ -69,7 +69,9 @@ ok(eveningCopy(paused, [], T, new Set(), "imperial") === null, "evening copy: no
 const later = HP.applyAuto(HP.buildPlan({...profile, startOn: day(3)}, T), [], T);
 ok(eveningCopy(later, [], T, new Set(), "imperial") === null, "evening copy: nothing before the member's Day 1");
 ok(comebackLine(plan, [], T, new Set()) === "Yesterday got away.", "comeback: yesterday's planned run missed");
-ok(comebackLine(plan, [{...run, date: day(-1)}], T, new Set()) === "", "comeback: nothing when yesterday's run synced");
+// yesterday's lift (on lift days) counts as checked off, so the line only hangs on the synced run (failed on days after a lift day)
+const ydLifts = new Set(HP.dayOf(plan, day(-1)).sessions.map((x, i) => x.type === "lift" ? day(-1) + "-" + i : "").filter(Boolean));
+ok(comebackLine(plan, [{...run, date: day(-1)}], T, ydLifts) === "", "comeback: nothing when yesterday's run synced");
 ok(comebackLine(plan, [], T, new Set(), T) === "", "comeback: nothing for a member who joined today");
 // Today's word follows today's planned session (a long-run day says "long run"), so the check holds on every weekday.
 const w0 = s0.type === "long" ? "long run" : "run";
