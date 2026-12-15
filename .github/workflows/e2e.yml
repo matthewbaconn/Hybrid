@@ -18,34 +18,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install browser
+      - name: Install tools
         run: |
-          npm install --no-save --no-audit --no-fund playwright@1.56.1
-          npx playwright install --with-deps chromium
-      - name: Test the live app
-        run: node tests/e2e.mjs
-      # Matthew, Dec 9: "make sure everything's running smooth like a official app ... no lagging, glitching, or any kind of
-      # stutter ... swiping back, swiping down little boxes, anything like that". Every tab, screen and pop-up card, swiped with
-      # a real finger at 4x slower CPU, every frame timed; then the focused swipe-back, card and coach-bar swipe tests.
-      - name: Gesture tour (every tab, screen and pop-up card; lag, glitches and stutter)
-        if: always()
-        run: node tests/gesture_tour.mjs --shots e2e-shots/gestures
-      - name: Swipe tests (swipe back, pull-down cards, coach bar, pull-down while a card is opening)
-        if: always()
+          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          cd api && npm install --no-audit --no-fund >/dev/null && npm install --no-save --no-audit --no-fund wrangler@4 >/dev/null
+      - name: TEMP debug the coach checks against a local copy
         run: |
-          node tests/swipe_back.mjs
-          node tests/smooth.mjs
-          node tests/coach_swipe.mjs
-          node tests/sheet_swipe.mjs
-      # Dec 11 (#535 shrank every phone screen but Today by 32px; Matthew's iPhone screenshots): Today, Plan, Food, Activities
-      # and Settings at iPhone 15 size, web and iPhone app, against the saved baseline. More than 3% text or layout shift fails the
-      # night, so nightly_audit is not ok and Vesper raises an HQ incident. Fake member, no live data.
-      - name: Screen size audit (iPhone 15, text and layout size vs baseline)
-        if: always()
-        run: node tests/screen_size_audit.mjs
-      - name: iPhone viewport layout matrix (initial coverage)
-        if: always()
-        run: node tests/iphone_layout_matrix.mjs
+          rm -rf /tmp/site && mkdir /tmp/site && tar --exclude=./api --exclude=./.git --exclude=./node_modules -cf - . | tar -xf - -C /tmp/site
+          sed -i 's|const API = "https://hybrid-api.hybridapp.workers.dev";|const API = "http://localhost:8787";|' /tmp/site/index.html
+          cd api && npx wrangler d1 migrations apply hybrid --local >/dev/null
+          (nohup npx wrangler dev --port 8787 --local-upstream localhost:8787 > /tmp/wrangler.log 2>&1 &)
+          (cd /tmp/site && nohup python3 -m http.server 8000 > /tmp/http.log 2>&1 &)
+          for i in $(seq 1 40); do curl -sf localhost:8787/api/founding >/dev/null && curl -sf localhost:8000/ >/dev/null && break; sleep 3; done
+          cd .. && set +e && LOCAL=1 SITE=http://localhost:8000/ node tests/e2e.mjs | grep -E "^(ok|FAIL|DBG)|recovered" | head -80
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4

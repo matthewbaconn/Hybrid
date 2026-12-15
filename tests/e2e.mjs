@@ -530,6 +530,9 @@ await check("AI coach consent: a Garmin member is asked once; yes turns the coac
   const put = async route => { if (route.request().method() !== "PUT") return route.continue(); const b = route.request().postDataJSON() || {};
     if (typeof b.ai !== "boolean") return route.continue(); puts.push(b.ai); st = {on: b.ai, asked: true, needs: false, available: true}; await route.fulfill({json: {settings: {tz: "America/New_York", morning: "07:00", bedtime: "21:30", run_time: "07:00", n_morning: true, n_run: true, n_weekly: true, n_bed: true, ai: b.ai}, ai: st}}); };
   await page.route("**/api/me", me); await page.route("**/api/settings", put);
+  const DBGL = []; const onReq = r => { if (/api\/settings|api\/me/.test(r.url())) DBGL.push(r.method() + " " + r.url().replace(/^.*\/api/, "/api") + " " + (r.postData() || "").slice(0, 80) + " sw=" + !!r.serviceWorker()); };
+  const onErr = e => DBGL.push("pageerror " + String(e).slice(0, 200)); const onCon = m => { if (m.type() === "error") DBGL.push("console " + m.text().slice(0, 200)); };
+  page.on("request", onReq); page.on("pageerror", onErr); page.on("console", onCon);
   try {
     await page.reload({waitUntil: "networkidle"}); await page.waitForSelector("#tabbar"); await tab("today"); await page.waitForSelector(".card.aiask");
     const t = (await page.textContent(".card.aiask")).replace(/\s+/g, " ");
@@ -544,6 +547,7 @@ await check("AI coach consent: a Garmin member is asked once; yes turns the coac
     if (!(await page.isChecked('input[data-ai]'))) throw new Error("the AI coach switch is not on after saying yes");
     await noOverflow();
     await page.click('label.tgl:has(input[data-ai])'); await page.waitForFunction(() => { const b = document.getElementById("askbar"); return b && b.hidden; }, null, {timeout: 5000});
+    await page.waitForTimeout(1500); console.log("DBG puts=" + puts.join() + " checked=" + (await page.isChecked('input[data-ai]')) + "\nDBG " + DBGL.join("\nDBG "));
     if (puts.join() !== "true,false") throw new Error("off was not saved: " + puts.join());
     if (await page.isChecked('input[data-ai]')) throw new Error("the AI coach switch still shows on");
     await back(); await back(); await tab("today"); await page.waitForSelector(".hub-hero");
