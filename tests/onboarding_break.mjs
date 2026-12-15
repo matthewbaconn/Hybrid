@@ -75,6 +75,18 @@ try {
       await done(tag + " full path", o); }
   }
 
+  // 1b. each step slides in (forward one way, Back the other); a tap on a choice redraws in place without sliding
+  { const o = await open(), p = o.p, cls = () => p.evaluate(() => (document.querySelector("#app .view") || {}).className || "");
+    await tap(p, '.welcome [data-act="intent"][data-v="run"]'); t(!/nav-/.test(await cls()), "a tap on a choice doesn't slide the page");
+    await tap(p, GO); await wait(p, ".d1 #d1-goals"); t(/nav-fwd/.test(await cls()), "Create my plan slides the next step in");
+    await tap(p, '.d1 [data-act="d1pick"][data-k="lifts"][data-v="1"]'); t(!/nav-/.test(await cls()), "a choice on quick answers doesn't slide");
+    await tap(p, '.d1 [data-act="prev"]'); await wait(p, START); t(/nav-back/.test(await cls()), "Back slides the other way");
+    await done("slides", o); }
+  { const o = await open(), p = o.p; await p.emulateMedia({reducedMotion: "reduce"}); await p.reload(); await wait(p, START);
+    await tap(p, '.welcome [data-act="intent"][data-v="run"]'); await tap(p, GO); await wait(p, ".d1 #d1-goals");
+    t(!/nav-/.test(await p.evaluate(() => document.querySelector("#app .view").className)), "reduced motion: no slide");
+    await done("reduced motion", o); }
+
   // 2. refresh on every step
   { const o = await open(), p = o.p; await pickAndGo(p); await p.reload(); t(await wait(p, START), "refresh on quick answers: back to the start page"); await done("refresh quick answers", o); }
   { const o = await open(), p = o.p; await pickAndGo(p); await toWeek(p); await p.reload(); t(await wait(p, START), "refresh on week 1: back to the start page");
