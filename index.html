@@ -10574,6 +10574,26 @@ function nav(dir, fn){
   if (reduceMotion || noVT){ fn(); return; }
   navDir = dir; try { fn(); } finally { navDir = null; }
 }
+/* Dec 15 (Matthew: "make sure everything runs smooth and is smoothly transitions throughout the signing up and onboarding"): each
+   start, sign-up and first-run screen slides in from the side it comes from (on to the next step from the right, Back from the left),
+   with the app's own screen curve (.view.nav-*). Re-drawing the same step (a chip tapped) never moves it; landing in the app fades in. */
+let obLast = null;
+function obKey(){
+  if (loading) return null;
+  if (authv) return {k: "auth:" + authv.view, r: authv.view === "signup" ? 30 : authv.view === "login" ? 31 : 32};
+  if (needsConsent()) return {k: "consent", r: 35};
+  if (daysAsk) return {k: "dask", r: 40};
+  if (setup){ const s = setup.step, rs = setup.rs || 0; return {k: "setup:" + s + ":" + rs, r: s === -1 ? 0 : s === -2 ? 10 : s === -3 ? 20 : 11 + s + rs / 100}; }
+  return {k: "app", r: 50};
+}
+function obMotion(){
+  const o = obKey(); if (!o) return;
+  const prev = obLast; obLast = o;
+  if (!prev || prev.k === o.k || reduceMotion || (prev.k === "app" && o.k === "app")) return;
+  const v = app.querySelector(".view"); if (!v || /\bnav-/.test(v.className)) return;
+  v.classList.add(o.k === "app" ? "nav-fade" : o.r > prev.r ? "nav-fwd" : "nav-back");
+}
+{ const draw = render; render = function(){ const r = draw.apply(this, arguments); try { obMotion(); } catch(e){} return r; }; }
 /* Going back lands where you were (Nov 17, Matthew: tapping Aerobic or Fitness on Recovery/Progress and swiping back
    jumped to the top). Forward saves the scroll position of the screen you leave; back restores it. */
 const scrollMem = {};

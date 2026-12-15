@@ -21,12 +21,6 @@ jobs:
         with: {node-version: "22"}
       - name: Design guard
         run: node tests/design_guard.mjs
-      - name: Live first screens today (pictures only, read-only)
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
-          npx playwright install --with-deps chromium >/dev/null || { sleep 30; npx playwright install --with-deps chromium >/dev/null; }
-          SHOTS=e2e-shots/iphone-matrix/live-before node tests/live_first_screens.mjs || true
       - name: Light mode
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1 >/dev/null
@@ -58,6 +52,9 @@ jobs:
       - name: One-button first screen (pictures)
         if: always()
         run: SHOTS=e2e-shots/iphone-matrix/onboarding node tests/onboarding_one_button.mjs
+      - name: Try to break sign-up and first run
+        if: always()
+        run: node tests/onboarding_break.mjs
       # TEMPORARY (remove before merge): print preview pictures into the log, because the artifact download is blocked for the builder
       - name: TEMP print preview pictures
         if: always() && github.event_name == 'workflow_dispatch'
