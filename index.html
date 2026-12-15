@@ -3694,7 +3694,7 @@ function maxHrNow(){ try { const c = hrCfg(); if (c.base) return c.method === "l
 function summaryHtml(a){
   if (!plan || !a) return '';
   const sm = HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow());
-  return '<div class="asum"><b>' + esc(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + esc(l) + '</p>').join("") +
+  return '<div class="asum"><b>' + escU(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? It makes the numbers yours.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
 }
 function workoutCard(){
@@ -4214,7 +4214,7 @@ function recapHtml(){
   else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gAttr(R.garmin) + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
-  else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + esc(l) + '</p>').join("") + '</section>';
+  else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") + '</section>';
   // what's next: the next session, recovery, and food for the rest of today
   h += '<section class="card rc-next"><div class="card-h"><span class="lbl">Up next</span></div>' +
     (R.next ? '<div class="rc-row t-' + R.next.s.type + '"><span class="rc-ic">' + ic(R.next.s.type === "lift" ? "dumbbell" : "run") + '</span><div><b>' + escU(R.next.s.title) + '</b><span>' + esc(recapWhen(R.next.date)) + (R.next.min ? ' · about ' + durTxt(R.next.min) : '') + '</span></div></div>'
@@ -4996,7 +4996,7 @@ function heatToday(){
   return {pct: heat + wind + cold, heat, wind, cold, mph: Math.round(windy), low: Math.round(chill), temp: Math.round(worst.temp_f), dew: Math.round(worst.dew_f), hour: +worst.t.slice(11, 13)};
 }
 /* why today's paces moved, in words: "heat (88°F, dew 74°), wind 15 mph" */
-function weatherWhy(h){ const r = []; if (h.heat >= .005) r.push("heat (" + uT(h.temp) + ", dew " + uTn(h.dew) + "°)"); if (h.wind >= .005) r.push("wind " + h.mph + " mph"); if (h.cold >= .005) r.push("cold (" + uT(h.low) + ")"); return r.join(", ") || "the weather"; }
+function weatherWhy(h){ const r = []; if (h.heat >= .005) r.push("heat (" + uT(h.temp) + ", dew " + uTn(h.dew) + "°)"); if (h.wind >= .005) r.push("wind " + uS(h.mph)); if (h.cold >= .005) r.push("cold (" + uT(h.low) + ")"); return r.join(", ") || "the weather"; }
 const hr12 = h => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
 function setWxLoc(lat, lon, place){
   const L = {lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, place};
@@ -5020,7 +5020,7 @@ function weatherCard(){
     '<div class="wx-bits"><span>Feels ' + uTn(n.feels_f) + '°</span><span>Dew ' + uTn(n.dew_f) + '°</span>' + (n.precip_pct != null ? '<span>Rain ' + n.precip_pct + '%</span>' : '') + '<span>H ' + uTn(wx.today.hi_f) + '° L ' + uTn(wx.today.lo_f) + '°</span></div>';
   if (b) h += '<div class="wx-best"><b>Best time to ' + runWord() + '</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? uTn(b.lo) + '°' : uTn(b.lo) + '–' + uTn(b.hi) + '°') + '</span></div>';
   h += '<label class="tm" style="margin:0">I usually ' + runWord() + ' at<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label>';
-  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point' + (ht.wind >= .005 ? ' and ' + ht.mph + ' mph wind' : '') + (ht.cold >= .005 ? ' (down to ' + uT(ht.low) + ')' : '') + ', so today\'s outdoor run paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
+  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point' + (ht.wind >= .005 ? ' and ' + uS(ht.mph) + ' wind' : '') + (ht.cold >= .005 ? ' (down to ' + uT(ht.low) + ')' : '') + ', so today\'s outdoor run paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
   return h + '</section>';
 }
 /* placeholder lines while something loads; the label is read out to screen readers */
@@ -10295,7 +10295,7 @@ const NEWS = [
   ["swap", "Changing a workout is easier", "Tap Change workout: similar options show first, and the search box on top finds anything else.", null, null, "2026-11-14.2"],
   ["run", "No watch? Run with your phone", "Open today's run and tap Start with my phone. A voice calls every step, keeps time and can track distance by GPS. Then rate how hard it felt.", null],
   ["heart", "Run by pace, heart rate or feel", "Pick how your runs are set. Heart rate shows your zone and bpm on every step, and your Garmin gets heart rate targets.", "set-run"],
-  ["swap", "Treadmill or outside", "Switch any run on its workout screen, or make treadmill your default. You get mph speeds, and your watch still gets one workout.", "set-run"],
+  ["swap", "Treadmill or outside", "Switch any run on its workout screen, or make treadmill your default. You get belt speeds in mph or km/h, and your watch still gets one workout.", "set-run"],
   ["watch", "Every sport counts", "Pickleball, soccer, yoga, a hike: tap Log a workout, type the sport and rate it 1 to 10. If it replaces an easy run, that run gets checked off.", "workouts"],
   ["bars", "Progress you can open", "Tap Training load, Your fitness or Training focus on the Progress tab for the full picture.", "progress"],
   ["flag", "Race coming up soon? Still yes", "Pick any race date from tomorrow on. You get a short taper from where you are now.", null],

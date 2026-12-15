@@ -21,6 +21,13 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(!/esc\(f\.why\)/.test(IDX), "fuel card's reason goes through the units");
 }
 
+// 2. Wind speed and workout summaries follow the member's units
+{
+  t(!/\.mph \+ " mph"|\.mph \+ ' mph/.test(IDX), "weather wind speed goes through uS (no hardcoded mph)");
+  t(!/\.lines\.map\(l => '<p>' \+ esc\(l\)/.test(IDX), "workout summary lines go through escU");
+  t(HU.text("Tomorrow's long run · 8 mi stays, but start it 10 s/mi slower", "metric") !== "Tomorrow's long run · 8 mi stays, but start it 10 s/mi slower", "a summary line in miles converts for metric");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
