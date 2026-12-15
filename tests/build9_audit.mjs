@@ -65,6 +65,12 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(posts === 2 && env.food["2026-12-15"].length === 2, "logging the same food again after it saved still works");
 }
 
+// 6. The sign-up day is read on the member's own calendar, not UTC
+{
+  t(!/String\(me\.created\)\.slice\(0, 10\)(?! < )/.test(IDX), "no sign-up day cut from the UTC timestamp");
+  t(HP.localDay("2026-12-16T01:30:00.000Z") === new Date("2026-12-16T01:30:00.000Z").toLocaleDateString("en-CA"), "localDay gives the local calendar day of a UTC time");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;

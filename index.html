@@ -6320,7 +6320,9 @@ const bigDone = (s, key) => '<button class="hbtn pri hcheck hbig" type="button" 
    the first-workout reminder all vanished the moment a member linked a watch (Nov 26, incident activation-none-trained).
    Same rule as the server's funnel count. Without a sign-up date (an older cached session) any workout counts, as before. */
 function trainedYet(){
-  const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
+  // the sign-up day on the member's own calendar (Dec 15, build 9 audit): created is a UTC time, so an evening sign-up in the US read as
+  // the next day and a run synced that same evening didn't count, leaving the first-workout tips up
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : "";
   return !!Object.keys(done).length || planActs().some(a => String(a.date || "") >= j0) || liftLog.some(x => String(x.date || "") >= j0);   // logged lift sets count (Dec 7)
 }
 function dayOne(){
@@ -10395,7 +10397,7 @@ function nudgeCard(){
    Not now hides it for 4 days on this device (hy-wask). tests/link_card.mjs. */
 function linkCardOn(){
   if (mode !== "account" || !plan || plan.profile.sample || !watchAsk() || hkState.connected || (healthLink && healthLink.on)) return false;
-  const j0 = me && me.created ? String(me.created).slice(0, 10) : ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0)) return false;
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0)) return false;
   const d = daysBetween(j0, TODAY); if (d < 1 || d > 14) return false;
   let a = ""; try { a = localStorage.getItem("hy-wask") || ""; } catch(e){}
   return !(/^\d{4}-\d\d-\d\d$/.test(a) && daysBetween(a, TODAY) < 4);
@@ -10711,7 +10713,7 @@ function onbAuto(){   // after the account loads: pick up a flow they left, or s
   if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL || plStored()) return;
   const o = uset.onb || {}, meta = onbIsMeta(); if (o.done) return;
   if (o.s){ onbOpen(Math.max(0, ONB_SCR.indexOf(o.s)), o.v || (meta ? "meta_day1" : "auto"), true); return; }
-  const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : "";
   if (!trainedYet() && j0 && daysBetween(j0, TODAY) <= 14) onbOpen(meta ? ONB_FIRST : 0, meta ? "meta_day1" : "auto");
 }
 function onbAct(act, a){
@@ -11064,7 +11066,7 @@ function q7Card(){
   const [a0, k0, u0] = (st || "").split(" "); if (st && u0 && me && me.id && u0 !== me.id.slice(0, 8)) st = null;   // another account answered on this phone
   if (st){ if (!uset.q7 && !q7Rep){ q7Rep = true; const a = a0, k = k0; api("PUT", "/api/settings", {q7: a, q7k: k}).then(j => { uset = j.settings || uset; }).catch(() => {}); } return ''; }   // answered on this phone before the server knew
   if (uset.q7 || !me || !me.created || q7Now) return '';
-  const j0 = String(me.created).slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(j0) || daysBetween(j0, TODAY) < 7) return '';
+  const j0 = HP.localDay(String(me.created)) || ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0) || daysBetween(j0, TODAY) < 7) return '';
   const k = trainedYet() ? "quit" : "start", [q, opts] = Q7[k];
   return '<div class="dh"><span>One quick question</span></div><section class="card srcq q7c"><p class="feelq">' + esc(q) + '</p><div class="chips">' +
     opts.map(([v, l]) => '<button type="button" data-act="q7pick" data-v="' + v + '" data-k="' + k + '">' + esc(l) + '</button>').join("") +
