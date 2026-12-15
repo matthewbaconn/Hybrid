@@ -110,6 +110,11 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(/haptic\("light"\); toast\(/.test(body), "a moved workout gives a light haptic tap");
 }
 
+// 11. Devices and sign-up wording: no shorthand (RHR, HR, HealthKit, active energy), one style for "Optional"
+{
+  for (const w of ["RHR, HRV", "routes and HR.", "with HealthKit", "in the iPhone app · workouts", "<small>(optional)</small>"]) t(!IDX.includes(w), "no \"" + w + "\" on screen");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
