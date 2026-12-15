@@ -1121,7 +1121,7 @@ html[data-theme="light"] .welcome .btn.primary:disabled,html[data-theme="light"]
 #authform > .ww img{height:10px} #authform > .ww .ww-g{height:30px;margin:-10px} #authform > .ww b{font-size:0.75rem}
 .oldicon{margin:0 0 4px;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:0.875rem;line-height:1.45;color:var(--muted)}
 .oldicon b{color:var(--ink)} .oldicon a{display:inline-block;margin-top:8px;font-weight:600;color:var(--accent-2,#E0565C)}
-.ww .ww-ah{font-size:0.875rem;font-weight:700;color:var(--ink);letter-spacing:-.01em;white-space:nowrap} .ww .ww-ot{display:none} html[data-theme="light"] .ww .ww-ot{display:inline} html[data-theme="light"] .ww img.ww-o{display:none}   /* Oura ships only a white wordmark: light mode names it in text */
+.ww img.ww-ahb,.welcome .ww img.ww-ahb,#authform > .ww img.ww-ahb{display:block;height:30px;width:auto;margin:8px;flex:none;opacity:1;filter:none;mix-blend-mode:normal}   /* Apple badge: 30px minimum, 8px (a quarter) clear space, Apple's artwork untouched */ .ww .ww-ot{display:none} html[data-theme="light"] .ww .ww-ot{display:inline} html[data-theme="light"] .ww img.ww-o{display:none}   /* Oura ships only a white wordmark: light mode names it in text */
 .ww .ww-g{height:42px;margin:-14px -14px;mix-blend-mode:screen}.ww b{font-weight:600;font-size:0.9375rem;line-height:1;color:#fff;letter-spacing:.02em}
 @media (min-width:720px){.ww img{height:16px}.ww .ww-s{height:17px}.ww .ww-w{height:16px}.ww .ww-o{height:17px}.ww .ww-g{height:46px;margin:-15px -15px}.ww b{font-size:1.0625rem}}
 
@@ -9663,7 +9663,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "273";
+const APP_VERSION = "274";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9757,7 +9757,7 @@ const APPS = [
    brand portal on Oura Black (#151619) with clear space round it; the white wordmark in the Connects-to row at 16px+ high, so it is
    never under Oura's 50px digital minimum. WHOOP's wordmark is 16px high everywhere (100px wide, WHOOP's minimum). Wahoo (Dec 7):
    the whole files from the Wahoo Fitness Media Kit, uncropped (its terms: "used in full"), white-on-black in dark, black in light;
-   card tile only, never in the Connects-to row or on the website (Wahoo API Agreement: no Wahoo Marks in advertising without OK). Apple Health: licensed to HealthKit apps only and Mileset uses a Shortcut, so no Apple logo.
+   card tile only, never in the Connects-to row or on the website (Wahoo API Agreement: no Wahoo Marks in advertising without OK). Apple Health: Apple's Works with Apple Health badge, under the license Matthew accepted (Dec 15), in the start-screen logo row only (worksWith).
    Polar/Suunto/Wahoo: not live yet, no logo, a muted "Coming soon". */
 const BRAND_LOGOS = {garmin: "brand/garmin-connect-tile.png", whoop: "brand/whoop-puck-white.svg", oura: "brand/oura-logomark-white.png", wahoo: "brand/wahoo-white-on-black.jpg"};
 const BRAND_LOGOS_LIGHT = {whoop: "brand/whoop-puck-black.svg", wahoo: "brand/wahoo-black.png"};   /* light theme: WHOOP's black Puck (WHOOP: white or black only); Wahoo's black-on-transparent file */
@@ -9774,12 +9774,15 @@ function worksWith(){
     '<img class="ww-w" src="brand/whoop-wordmark-white.svg" alt="WHOOP" width="200" height="32">' +
     '<img class="ww-o" src="brand/oura-white.svg" alt="Oura" width="2215" height="697">' +
     '<b class="ww-ot">Oura</b>' +
-    /* Dec 15 (Matthew: "add the apple health logo ... since we can fully integrate with it now"). Apple's own rules
-       (developer.apple.com/licensing-trademarks/works-with-apple-health): the official badge is Apple's artwork only, for the approved
-       app, never animated, and its download is an agreement that is Matthew's to accept. Until then Apple Health is named in plain text,
-       which Apple allows ("Refer to Apple Health app compatibility in text"); no home-made logo or heart. */
-    '<b class="ww-ah">Apple Health</b>' +
-    '</span></p>';
+    '</span>' +
+    /* Dec 15 (Matthew accepted Apple's Developer Artwork License for Works with Apple Health and sent the files: "I wanna use
+       apples logo, it's more profesional"). brand/works-with-apple-health.svg is Apple's own on-screen English file, byte for byte
+       (SVG_onscreen/ENGLISH/Apple_Health_badge_US-UK_blk_sRGB.svg): only resized, never recoloured, animated or redrawn. Apple's rules:
+       at least 30px high on screen, clear space of a quarter of its height on every side (8px at 30px), smaller than the headline,
+       one badge, legible on black (it is white with its own black outline rule, so the same file serves light and dark).
+       It sits on its own line under the other logos, which are only 10-16px high, so it never shares their row or shrinks. */
+    '<img class="ww-ahb" src="brand/works-with-apple-health.svg" alt="Works with Apple Health" width="123" height="34">' +
+    '</p>';
 }
 const APP_LOOK = {strava: ["#FC5200", "run"], garmin: ["#0A7BC1", "watch"], "apple-health": ["#2A1520", "heart", "#FF4F7B"], coros: ["#24262D", "watch", "#FF5A5A"], polar: ["#C8102E", "watch"], suunto: ["#1E1F24", "watch", "#E9EAEE"],
   wahoo: ["#14161B", "bike", "#5AB0FF"], zwift: ["#F0631E", "bike"], whoop: ["#0E0E10", "heart", "#E9EAEE"], oura: ["#1A1B20", "moon", "#C9CBD3"]};
