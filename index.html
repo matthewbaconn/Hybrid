@@ -2772,7 +2772,10 @@ html[data-theme="light"] .pzs .pzch button[aria-pressed="true"]{background:#1C1C
 /* Dec 11: no extra page edge here. Every screen already keeps its own 16px edges; build 5's 16px page edge on top (#535, with
    only Today exempted) made Settings, Activities, Plan and Food 32px narrower on a phone, so everything looked shrunk. Cards sit
    16px from the screen edge, as before Dec 10. tests/design_guard.mjs (8) fails if a page-wide edge or the root text size changes. */
-#authform > .btn.block,#authform .gsi,#authform .auth-sec,#authform .auth-top{margin-inline:0}
+#authform .auth-top{margin-inline:0}
+/* Dec 15 (build 9 audit): the log-in and sign-up buttons (Log in, Continue with Apple, Create an account) ran edge to edge while the
+   fields above them sit 16px in; they line up with the fields again. tests/signin_ui.mjs checks it. */
+#authform > .btn.block,#authform .gsi,#authform .auth-sec{margin-inline:16px}
 .card,.scards,.slist,.rs-item,.day,.icard{border-radius:16px;max-width:100%;overflow-x:clip}
 .slist.pro{box-shadow:inset 0 0 0 1px #BE383E}   /* Settings: thin Mileset red outline on the Upgrade to Mileset Pro box, dark and light, no glow */
 .form label,.q{min-width:0;grid-template-columns:minmax(0,1fr)}
