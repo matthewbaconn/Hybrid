@@ -149,6 +149,17 @@ try {
   await call(token, "PUT", "/api/settings", {ai: true});
   sql("DELETE FROM reviews WHERE activity_id IN (SELECT id FROM activities WHERE ext_id = 'ga3'); DELETE FROM activities WHERE ext_id = 'ga3'");
 
+  // 3e. Apple Health first, Garmin second (Dec 15, build 9 audit): Garmin Connect writes the run into Apple Health, the iPhone sends that copy
+  // before Garmin's push arrives. Only the Garmin copy is kept (it used to keep both: two workouts, two notifications).
+  const start4 = start - 30 * 3600, d4 = new Date(start4 * 1000).toISOString();
+  sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, start_local, created) VALUES ('applecopy1', '${uid}', 'apple', 'hk-1', '${d4.slice(0, 10)}', 'run', 'Outdoor Run', 3.0, 30, '${d4.slice(0, 16)}', '${new Date().toISOString()}')`);
+  await fetch(API + "/api/garmin/push?k=" + PUSH_KEY, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({activities: [{userId: "g-1", summaryId: "ga4", activityType: "RUNNING", activityName: "Morning Run",
+    startTimeInSeconds: start4, startTimeOffsetInSeconds: 0, durationInSeconds: 1800, distanceInMeters: 4828, averageHeartRateInBeatsPerMinute: 140}]})});
+  for (let i = 0; i < 12 && !n("SELECT COUNT(*) AS n FROM activities WHERE ext_id = 'ga4'"); i++) await sleep(1000);
+  await sleep(1500);
+  ok(n("SELECT COUNT(*) AS n FROM activities WHERE ext_id = 'ga4'") === 1 && n("SELECT COUNT(*) AS n FROM activities WHERE id = 'applecopy1'") === 0, "an Apple Health copy that came first is replaced by the Garmin copy: one workout, not two");
+  sql("DELETE FROM reviews WHERE activity_id IN (SELECT id FROM activities WHERE ext_id IN ('ga4', 'hk-1')); DELETE FROM activities WHERE ext_id IN ('ga4', 'hk-1')");
+
   // 4. renaming: the edges
   const sid = m3.id;   // the Garmin copy
   const junk = await rename(token, sid, "Tempo <script>alert(1)</script>\u0000\u202E day " + "x".repeat(80));
