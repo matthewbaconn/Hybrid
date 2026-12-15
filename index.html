@@ -1669,6 +1669,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 /* readiness */
 .tdy .rcard{overflow:hidden}
 .tdy .rtop{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.tdy .rtxt{flex:1 1 11rem;min-width:0}   /* Dec 15 (ship gate): with wrap on, the sentence must sit beside the ring and shrink, not drop under it; it wraps only below 176px (very large text) */
 .tdy .rscore{position:relative;width:64px;height:64px;flex:none}
 .tdy .rring{width:64px;height:64px;transform:rotate(-90deg)}
 .tdy .rring .rr-bg{fill:none;stroke:#2A2A2D;stroke-width:6}
