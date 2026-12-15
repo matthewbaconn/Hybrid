@@ -47,6 +47,7 @@ try {
   for (const theme of ["dark", "light"]){
     const s = await open({theme, acts: runsFit().concat(lifts)});
     await TAB(s.p, "training"); await s.p.waitForTimeout(700);
+    for (let k = 0; k < 3; k++){ const open_ = await s.p.evaluate(() => { const x = document.querySelector('.back [data-act="close"], .back .x, .back [aria-label="Close"]'); if (x){ x.click(); return true; } return !!document.querySelector(".back"); }); if (!open_) break; await s.p.keyboard.press("Escape"); await s.p.waitForTimeout(600); }
     const c = await card(s.p);
     t(c && /Pace vs heart rate/.test(c.text) && /Getting fitter\./.test(c.text) && /faster at \d+ bpm lower/.test(c.text) && c.svg, theme + ": runner sees the card, Getting fitter, a chart", c && c.text);
     t(c && /\/mi|per mi/.test(c.text) && !/NaN|undefined|null|Infinity/.test(c.text), theme + ": miles, no broken numbers", c && c.text);
