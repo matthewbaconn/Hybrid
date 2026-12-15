@@ -285,7 +285,8 @@ async function auth(req, env){
    Both the ?src= tag and the answer are kept. "Other" carries a short typed note in users.src_note (add-only migration 0039). The API still accepts a sign-up without an answer (an older app cached on
    a phone, scripts), and those members get the one-time optional card on Today below, as before.
    "club" was "A run club or gym" until Nov 29; it is "A run club" now and gyms are "gym". */
-const SRC_ANSWERS = ["instagram", "tiktok", "friend", "matthew", "search", "gym", "club", "creator", "other", "skip"];
+// "ad" (Dec 15): "An Instagram or Facebook ad", counted under Meta ads in HQ (said-ad) when the member has no ad tag.
+const SRC_ANSWERS = ["ad", "instagram", "tiktok", "friend", "matthew", "search", "gym", "club", "creator", "other", "skip"];
 // the "why are you leaving?" answer (Dec 15): plain text, no control characters or angle brackets, 300 characters at most
 const leavingNote = r => cleanText(typeof r === "string" ? r : "", 300) || null;
 const srcNote = (a, n) => a === "other" ? String(n || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || null : null;
@@ -2156,7 +2157,7 @@ async function cron(env, ctx){
    and no email alert. The server sent every push, but his only phone subscription was from the old address's home-screen
    app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
-const SIGNUP_HEARD = {instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
+const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
 function signupAlertText(name, src, heard, total, at){
   const first = String(name || "").trim().split(/\s+/)[0] || "Someone";
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
