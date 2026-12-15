@@ -33,9 +33,12 @@ for (const [w, h, ins] of [[393, 852, {top: 59, bottom: 34, left: 0, right: 0}],
   const p = await ctx.newPage();
   try { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: ins}); } catch {}
   await p.goto(ORIGIN + "/"); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000}); await p.waitForTimeout(500);
+  // the mock's fresh run opens its after-workout card; close any card first, so the page itself is measured
+  const shut = async () => { for (let i = 0; i < 4; i++){ const open = await p.evaluate(() => { const bk = document.querySelector(".back:not(.out):not([data-gone])"); if (!bk) return false;
+      const x = bk.querySelector('[data-act="close"],[aria-label="Close"],.x'); if (x) x.click(); else bk.click(); return true; }); if (!open) return; await p.waitForTimeout(450); } };
   const tabs = await p.locator("#tabbar [data-tab]").evaluateAll(xs => xs.map(x => x.dataset.tab));
   for (const tab of tabs){
-    await p.locator('#tabbar [data-tab="' + tab + '"]').first().evaluate(e => e.click()); await p.waitForTimeout(500);
+    await shut(); await p.locator('#tabbar [data-tab="' + tab + '"]').first().evaluate(e => e.click()); await p.waitForTimeout(500); await shut();
     await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(400);
     const r = await p.evaluate(() => {
       const bar = document.getElementById("askbar"); if (!bar || bar.hidden) return {nobar: true};
