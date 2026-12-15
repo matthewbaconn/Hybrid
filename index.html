@@ -3091,11 +3091,12 @@ const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
    put in the split: they get "current" and send nothing, so tests and the daily sign-up check don't skew the numbers.
    Each first-run step sends one count to /api/first-run (step, variant, the link group) under a random id kept only in this
    browser's localStorage; the Worker hashes it. No cookie, no script, nothing about the person. Strava and Garmin data never. */
-const FR_SPLIT = 0;   // Dec 15: one first screen for everyone (Matthew's brother: no log in up front, one goal only on the "week" path). ?fr=week still opens it for testing.
+const FR_SPLIT = 0;   // Dec 15: retired with the days-first screen (see frVariant)
 const FR_STEPS = {week: ["fr_days", "fr_goal", "fr_week_seen", "fr_save", "fr_signed_up"], current: ["door", "q1", "q2", "q3", "q4", "d1_ask", "d1_show", "form", "made"]};
 let frMem = null;
 function frGet(){ try { const v = localStorage.getItem("hp-fr"); return v === "week" || v === "current" ? v : frMem; } catch(e){ return frMem; } }
 function frVariant(){
+  return "current";   // Dec 15 (Matthew: "I don't want that screen anymore"): the days-first screen is retired; one builder for everyone
   let q = null; try { q = new URLSearchParams(location.search).get("fr"); } catch(e){}
   const set = v => { frMem = v; try { localStorage.setItem("hp-fr", v); } catch(e){} return v; };
   if (q === "week" || q === "current") return set(q);
@@ -7951,7 +7952,7 @@ function renderD1Ask(st){
     (!d1Long(sp) ? '' : '<div class="q"><span class="ql">' + ldl + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>') +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
     '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>' + (multi ? 'See my plan' : 'Show my week') + '</button></div>' +
-    '<button class="linkbtn oblink" type="button" data-act="d1full">Answer the full questions instead</button></section>';
+    (multi ? '' : '<button class="linkbtn oblink" type="button" data-act="d1full">Answer the full questions instead</button>') + '</section>';   // signed out: no side paths (his brother, Dec 15)
 }
 function renderD1Show(st){
   const prof = d1Profile(st.d1);
