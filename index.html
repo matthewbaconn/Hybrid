@@ -7143,7 +7143,7 @@ function doMove(A, B, msg){
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""), undoing ? null : () => undoPlan(prev, "Put back."));
+  haptic("light"); toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""), undoing ? null : () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* the move sheet: a small calendar. Tap a day, see what your days look like after, confirm. */

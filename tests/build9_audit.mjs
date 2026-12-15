@@ -104,6 +104,12 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(/Your purchase went through\. Tap Restore purchases/.test(IDX), "a purchase whose check can't be reached says it went through and how to finish");
 }
 
+// 10. Moving a workout gives the same light tap on iPhone as checking one off
+{
+  const i = IDX.indexOf("function doMove("), body = IDX.slice(i, IDX.indexOf("\n}\n", i));
+  t(/haptic\("light"\); toast\(/.test(body), "a moved workout gives a light haptic tap");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
