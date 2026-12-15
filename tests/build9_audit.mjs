@@ -71,6 +71,13 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(HP.localDay("2026-12-16T01:30:00.000Z") === new Date("2026-12-16T01:30:00.000Z").toLocaleDateString("en-CA"), "localDay gives the local calendar day of a UTC time");
 }
 
+// 7. The guided timer and phone coach clock show hours past 60 minutes
+{
+  const line = (IDX.match(/function plFmt\(sec\)\{[^\n]*\}/) || [""])[0];
+  const plFmt = new Function("pad", line + "; return plFmt;")(n => String(n).padStart(2, "0"));
+  t(plFmt(59) === "0:59" && plFmt(600) === "10:00" && plFmt(4523) === "1:15:23" && plFmt(4200) === "1:10:00" && plFmt(-3) === "0:00", "timer clock: 0:59, 10:00, 1:15:23 (not 75:23)");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
