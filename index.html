@@ -1056,7 +1056,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .wi-hint{margin:12px 0 0;min-height:22px;font-size:0.9375rem;line-height:1.375rem;color:var(--muted)}.wi-hint b{color:var(--ink);font-weight:500}
 @media (max-width:370px){.wi-chips{gap:8px}.wi-chip{padding:0 14px}}
 .welcome .nav{gap:10px;margin-top:22px}.welcome .btn.go{background:#BE383E;min-height:52px;font-size:1rem}.welcome .btn.ghost{min-height:52px;color:var(--ink);background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}
-.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}.welcome .linkbtn{min-height:44px;display:inline-flex;align-items:center;font-size:0.9375rem;font-weight:500;color:var(--muted)}
+.welcome .wel-login{margin-top:10px}.welcome .wi-need{margin:8px 0 0;text-align:center;font-size:0.875rem;color:var(--muted)}.welcome .wel-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 28px}.welcome .linkbtn{min-height:44px;display:inline-flex;align-items:center;font-size:0.9375rem;font-weight:500;color:var(--muted)}
 .welcome .wel-sample{align-self:center;color:var(--muted);font-weight:600;font-size:1rem;min-height:44px;padding-inline:12px;margin-top:-8px}
 .wi-foot{margin-top:18px}.wi-foot .fbanner{margin:0 0 14px}
 /* Connects to, under the banner: the label is full --muted (about 7.9:1 on the page; it was opacity .65, about 3:1), the logos
@@ -3090,7 +3090,7 @@ const GSTEPS = ["door", "q1", "q2", "q3", "q4", "form", "made"];
    put in the split: they get "current" and send nothing, so tests and the daily sign-up check don't skew the numbers.
    Each first-run step sends one count to /api/first-run (step, variant, the link group) under a random id kept only in this
    browser's localStorage; the Worker hashes it. No cookie, no script, nothing about the person. Strava and Garmin data never. */
-const FR_SPLIT = 0.5;
+const FR_SPLIT = 0;   // Dec 15: one first screen for everyone (Matthew's brother: no log in up front, one goal only on the "week" path). ?fr=week still opens it for testing.
 const FR_STEPS = {week: ["fr_days", "fr_goal", "fr_week_seen", "fr_save", "fr_signed_up"], current: ["door", "q1", "q2", "q3", "q4", "d1_ask", "d1_show", "form", "made"]};
 let frMem = null;
 function frGet(){ try { const v = localStorage.getItem("hp-fr"); return v === "week" || v === "current" ? v : frMem; } catch(e){ return frMem; } }
@@ -7475,9 +7475,13 @@ function renderSetup(){
       '<p class="lead wi"' + d(200) + '>Running, strength or both. It adapts to how you sleep and recover.</p>' +
       '<div class="wi-pick">' + pick + '<p class="wi-hint" aria-live="polite">' + hint + '</p></div>' +
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
-        ? (pendingProf   // they built a plan, then left before saving it: saving it comes first
-          ? '<button class="btn primary block go wi rise" type="button" data-act="authsignup" data-save="1"' + d(800) + '>Save my plan</button><div class="wel-links wi rise"' + d(870) + '><button class="linkbtn" type="button" data-act="d1">Start a new plan</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
-          : '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(800) + '>Continue</button><div class="wel-links wi rise"' + d(870) + '><button class="linkbtn" type="button" data-act="authlogin">Log in</button>' + (sampleOk() ? '<button class="linkbtn" type="button" data-act="sample">See a sample plan</button>' : '') + '</div>')
+        ? /* Dec 15 (Matthew's brother: two buttons fighting, no clear log in): one main button, "See my plan", live once something is
+             picked. A plan they built and left unsaved opens straight at sign-up; tapping a chip starts a new one. Log in sits right under it. */
+          ((pendingProf && !ps.length)
+            ? '<button class="btn primary block go wi rise" type="button" data-act="authsignup" data-save="1"' + d(800) + '>See my plan</button>'
+            : '<button class="btn primary block go wi rise" type="button" data-act="d1"' + (ps.length ? '' : ' disabled aria-describedby="wi-need"') + d(800) + '>See my plan</button>' + (ps.length ? '' : '<p class="wi-need wi rise" id="wi-need"' + d(840) + '>Pick at least one to see your plan.</p>')) +
+          '<button class="btn block wel-login wi rise" type="button" data-act="authlogin"' + d(870) + '>Log in</button>' +
+          (sampleOk() && navigator.webdriver ? '<button class="linkbtn wel-sample" type="button" data-act="sample">See a sample plan</button>' : ''))
         : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(870) + '>See a sample plan</button>') + '</div>' +
       '<div class="wi-foot"><div class="wi"' + d(1000) + '>' + (mode !== "account" ? foundLine() : '') + '</div>' + worksWith() + '</div></section>';
   }
@@ -7933,8 +7937,13 @@ function renderD1Ask(st){
   const showLift = !k.any || k.lift || d1NeedsLift(d) || d.liftOpen || d.lifts > 0;
   const wl = cards.map(c => CARDIO_NAME[c]).concat(k.lift ? ["strength"] : [], k.lose ? ["losing weight"] : []).map((x, i) => i ? x.toLowerCase() : x[0].toUpperCase() + x.slice(1));
   const what = wl.length > 1 ? wl.slice(0, -1).join(", ") + " and " + wl[wl.length - 1] : wl[0] || "";
-  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Set up your first week</h2><p class="lead">' + (what ? esc(what) + '. A few quick answers, then you see your week.' : 'A few quick answers, then you see tomorrow\'s workout and your whole week.') + '</p></div>' +
-    '<div class="q">' + (sportOpts ? '<span class="ql">' + (k.any ? 'Main sport' : 'Goal') + '</span><div class="opts" role="group" aria-label="' + (k.any ? 'Main sport' : 'Your goal') + '">' + sportOpts.map(([v, l]) => d1Chip("sport", v, l, sp === v)).join("") + '</div>' : '') +
+  /* Dec 15 (Matthew's brother couldn't pick more than one thing): signed out, the same "pick all that apply" chips sit at the top
+     here too, so goals can be added or dropped without going back. Two or more sports ask which one the race is for; the plan builds
+     that race plus strength and food goals around it. */
+  const multi = API && mode === "none", mchip = (v, l) => '<button type="button" class="chipb" data-act="intent" data-k="a" data-v="' + v + '" aria-pressed="' + (k.ps.includes(v) ? "true" : "false") + '">' + l + '</button>';
+  return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Set up your first week</h2><p class="lead">' + (multi ? 'A few quick answers, then you see your plan.' : what ? esc(what) + '. A few quick answers, then you see your week.' : 'A few quick answers, then you see tomorrow\'s workout and your whole week.') + '</p></div>' +
+    (multi ? '<div class="q"><span class="ql" id="d1-goals">What are you training for? <small>Pick all that apply</small></span><div class="opts" role="group" aria-labelledby="d1-goals">' + PICK_A.map(([v, l]) => mchip(v, l)).join("") + '</div></div>' : '') +
+    '<div class="q">' + (sportOpts ? '<span class="ql">' + (cards.length > 1 ? 'Which one is your main race?' : k.any ? 'Main sport' : 'Goal') + '</span><div class="opts" role="group" aria-label="' + (k.any ? 'Main sport' : 'Your goal') + '">' + sportOpts.map(([v, l]) => d1Chip("sport", v, l, sp === v)).join("") + '</div>' : '') +
     (sp === "other" ? otherInput("d1-other", d.other) : '') +
     (showDist ? '<span class="ql' + (sportOpts ? ' ql2' : '') + '">' + (sp === "fit" ? "Focus" : "Distance") + '</span><div class="opts" role="group" aria-label="' + (sp === "fit" ? "Focus" : sp === "run" ? "Race distance" : "Event distance") + '">' + dl.map(([v, l]) => d1Chip("goal", v, l, d.goal === v)).join("") + '</div>' : '') +
     (race ? '<div class="q d1date"><label for="d1-date">Race date</label><input id="d1-date" type="date" min="' + addDays(TODAY, 1) + '" value="' + esc(d.date) + '"><p class="hint" style="margin-top:0">No race picked yet? Leave 12 weeks out and change it later.</p></div>' : '') + '</div>' +
@@ -7942,7 +7951,7 @@ function renderD1Ask(st){
       : '<button class="linkbtn oblink d1addlift" type="button" data-act="d1lift">Add strength days</button>') +
     (!d1Long(sp) ? '' : '<div class="q"><span class="ql">' + ldl + ' <small>Optional</small></span><div class="opts days" role="group" aria-label="Your ' + ldl.toLowerCase() + '">' + DAYS.map((x, i) => d1Chip("longDay", i, x, d.longDay === i)).join("") + '</div></div>') +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
-    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>Show my week</button></div>' +
+    '<div class="nav"><button class="btn" type="button" data-act="prev">Back</button><button class="btn primary" type="button" data-act="d1show"' + (ok ? '' : ' disabled') + '>' + (multi ? 'See my plan' : 'Show my week') + '</button></div>' +
     '<button class="linkbtn oblink" type="button" data-act="d1full">Answer the full questions instead</button></section>';
 }
 function renderD1Show(st){
@@ -8106,7 +8115,7 @@ function renderAuth(){
     '<div class="q"><label for="a-pass2">Type it again</label><div class="pwrap"><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" enterkeyhint="done" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass2" aria-pressed="false">Show</button></div></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button></form>';
   // Dec 7 (#391): name + autocomplete="username"/"current-password"/"new-password" let the phone's password manager save and fill it
-  const seen = pendingSetup && (pendingSetup.d1 || pendingSetup.fr);   // they already saw the week on the screen before: fold it away
+  const seen = pendingSetup && !pendingSetup.fresh && (pendingSetup.d1 || pendingSetup.fr);   // they already saw the week on the screen before: fold it away
   const hasSoc = (isNativeIOS && (true)) || GSI.cid;
   const showNativeG = isNativeIOS && !!GSI.iosCid;
   const showWebG = !isNativeIOS && !!GSI.cid;
@@ -10947,8 +10956,10 @@ document.addEventListener("click", ev => {
   if (/^onb/.test(act || "") && onbAct(act, a)) return;   // post-plan onboarding (Dec 7)
   if (act === "intent" && setup){ const st = setup, k = a.dataset.k || "a", v = a.dataset.v; st.picks = st.picks || [];
     if (k === "a") st.picks = st.picks.includes(v) ? st.picks.filter(x => x !== v) : st.picks.concat(v);
-    st.intent = st.picks[0] || null; st.d1Touched = false; introOff = true; render();
-    const c = document.querySelector('.welcome [data-act="intent"][data-k="' + k + '"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
+    st.intent = st.picks[0] || null; st.d1Touched = false; introOff = true;
+    if (st.step === -2 && st.d1 && !st.fr){ const keep = {date: st.d1.date, longDay: st.d1.longDay}; st.d1 = null; intentApply(st); st.d1 = Object.assign(st.d1 || {goal: null, sport: null, lifts: null}, keep); }
+    render();
+    const c = document.querySelector('.setup [data-act="intent"][data-k="' + k + '"][data-v="' + v + '"]'); if (c) c.focus({preventScroll: true}); return; }
   if (act === "d1lift" && setup && setup.d1){ setup.d1.liftOpen = true; setup.d1Touched = true; render(); const f = document.querySelector('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); if (f) f.focus(); return; }
   if (act === "d1"){ intentApply(setup); setup.step = -2; setup.err = ""; render(); window.scrollTo(0, 0); return; }
   if (act === "d1pick" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value;
@@ -10961,7 +10972,11 @@ document.addEventListener("click", ev => {
     if (d1NeedsLift(d) && !d.liftChosen && !d.lifts) d.lifts = 2;   // a sport that needs strength keeps it unless they picked None themselves
     if ((!d.goal && d.sport !== "other") || d.lifts == null || d.longDay == null) return;
     if (!d1NoRace(d) && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
-    setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
+    setup.err = "";
+    if (API && mode === "none"){ const prof = d1Profile(d); pendingProf = prof; pendingSetup = {step: -2, p: setup.p, d1: d, picks: setup.picks, intent: setup.intent, fresh: true};   // one button: straight to sign-up, which shows the week
+      try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
+      setup = null; authv = {view: "signup", save: true, name: ""}; render(); window.scrollTo(0, 0); return; }
+    setup.step = -3; render(); window.scrollTo(0, 0); return; }
   if (act === "frday" && setup && setup.fr){ const f = setup.fr, v = +a.dataset.v; frRead(f);
     if (f.days.includes(v)) f.days = f.days.filter(x => x !== v); else if (f.days.length >= 6){ setup.err = "Pick 3 to 6 days. Keep at least one for rest."; render(); return; } else f.days = f.days.concat(v).sort((x, y) => x - y);
     f.longDay = null; setup.err = ""; render(); return; }
