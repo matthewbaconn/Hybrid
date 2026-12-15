@@ -23,7 +23,7 @@ const runsFit = (hr = true) => { const out = []; for (let w = 0; w < 12; w++) fo
 const lifts = [1, 3, 5, 8].map(n => ({id: "l" + n, source: "garmin", date: day(-n), type: "lift", name: "Strength", minutes: 45}));
 const b = await chromium.launch();
 async function open({theme = "", acts = [], metric = false, w = 375, h = 812, prof = profile} = {}){
-  const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2}), p = await ctx.newPage(), errs = [], dels = [];
+  const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2, reducedMotion: "reduce"}), p = await ctx.newPage(), errs = [], dels = [];
   let failFirst = false;
   p.on("pageerror", e => errs.push(e.message));
   await p.route(/fonts\.googleapis|fonts\.gstatic|tile\.openstreetmap|open-meteo/, r => r.abort());
@@ -52,7 +52,10 @@ try {
     t(c && /\/mi|per mi/.test(c.text) && !/NaN|undefined|null|Infinity/.test(c.text), theme + ": miles, no broken numbers", c && c.text);
     t(c && c.left >= 0 && c.right <= c.iw && c.sw <= c.iw && c.over === 0, theme + ": fits a 375-wide phone, nothing sticks out", JSON.stringify(c));
     await s.p.waitForTimeout(300);
-    const el = await s.p.$(".phr"); if (el) await el.screenshot({path: path.join(SHOTS, "pace-hr-card-" + theme + ".png")});
+    await s.p.waitForTimeout(1200);
+    const bx = await s.p.evaluate(() => { const c = document.querySelector(".phr"); c.scrollIntoView({block: "center"}); const r = c.getBoundingClientRect(); return {x: Math.max(0, r.left - 8), y: Math.max(0, r.top - 8), width: Math.min(innerWidth, r.width + 16), height: Math.min(innerHeight - Math.max(0, r.top - 8), r.height + 16)}; });
+    await s.p.waitForTimeout(800);
+    await s.p.screenshot({path: path.join(SHOTS, "pace-hr-card-" + theme + ".png"), clip: bx});
     await s.p.screenshot({path: path.join(SHOTS, "pace-hr-screen-" + theme + ".png")});
     // the delete sheet with the box
     await GO(s.p, "set-account"); await s.p.waitForTimeout(500);
