@@ -224,6 +224,7 @@ try {
   ok(cb.length === 2 && cb.some(x => /Yesterday got away\. Today: /.test(x)) && cb.some(x => /^Your workout's still open/.test(x)), "comeback line folded into the morning push, plus the evening reminder: " + JSON.stringify(cb));
   ok(to("Budget").length === 0, "a member who already had 2 pushes today gets no third");
   ok(sql(`SELECT COUNT(*) AS n FROM push_ios WHERE user_id = '${id.Dead}'`)[0].n === 0, "a token Apple says is gone (410) is removed");
+  ok(sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 0 AND detail LIKE 'expired token removed%'")[0].n === 0 && sql("SELECT COUNT(*) AS n FROM events WHERE kind = 'push_ios' AND ok = 1 AND detail LIKE 'expired token removed%'")[0].n >= 1, "a removed dead token is logged as housekeeping, not a failure (incident fail-other)");
   ok(sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Dead}' AND kind LIKE 'p:%'`)[0].n === 0, "a push that reached no phone isn't counted against the budget");
   ok(sql(`SELECT COUNT(*) AS n FROM notif_log WHERE user_id = '${id.Comeback}' AND kind LIKE 'p:%' AND day = '${LT}'`)[0].n === 2, "Comeback's two pushes are counted");
 

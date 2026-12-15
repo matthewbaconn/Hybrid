@@ -1830,7 +1830,7 @@ async function pushTo(env, userId, msg){
       if (rows.length){
         const r = await sendApns(env, rows, msg);
         for (const t of r.removed) await env.DB.prepare("DELETE FROM push_ios WHERE token = ?").bind(t).run();
-        if (r.removed.length) await logEvent(env, "push_ios", false, "expired token removed (" + r.removed.length + ")");
+        if (r.removed.length) await logEvent(env, "push_ios", true, "expired token removed (" + r.removed.length + ")");   // Dec 14: Apple retiring a deleted-app token is housekeeping, not a failure (it showed up as incident fail-other)
         if (r.sent) await logEvent(env, "push_ios", true, "sent " + r.sent);
         if (r.failed) await logEvent(env, "push_ios", false, r.keyError ? "secret bad shape" : "HTTP " + ((r.last && r.last.status) || 0));
         sent += r.sent;
