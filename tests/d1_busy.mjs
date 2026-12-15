@@ -31,6 +31,8 @@ ok(!foodWrite("GET", "/api/food") && !foodWrite("POST", "/api/food/analyze") && 
 ok(foodWrite("PUT", "/api/profile") && foodWrite("PUT", "/api/done") && answersBusy("PUT", "/api/profile") && answersBusy("PUT", "/api/done"), "a plan save and a workout check-off are tried again and answer busy, not 500 (Dec 11)");
 ok(!foodWrite("GET", "/api/profile") && !foodWrite("POST", "/api/profile") && !foodWrite("PUT", "/api/profile/x"), "only the plan save itself, not reads or other paths");
 ok(answersBusy("POST", "/api/food") && answersBusy("DELETE", "/api/food/" + FID) && answersBusy("GET", "/api/hq-state"), "food writes and HQ's reads answer busy with a 503");
+ok(foodWrite("POST", "/api/account/setup-step") && foodWrite("POST", "/api/account/terms") && answersBusy("POST", "/api/account/setup-step"), "the sign-up step marker and the terms box are tried again and answer busy, not 500 (Dec 15)");
+ok(!foodWrite("GET", "/api/account/setup-step") && !foodWrite("POST", "/api/account/password") && !foodWrite("POST", "/api/account/email") && !foodWrite("POST", "/api/account/delete"), "password, email and delete are never run twice");
 ok(!answersBusy("POST", "/api/food/analyze") && !answersBusy("GET", "/api/me") && !answersBusy("POST", "/api/activity"), "other routes keep the 500 and the Sentry report");
 ok(WRITE_WAITS.length >= 3 && WRITE_WAITS.reduce((a, b) => a + b, 0) >= 4000 && WRITE_WAITS.reduce((a, b) => a + b, 0) <= 6000, "a food write waits about 5 seconds in all, longer than a backup export (waits " + WRITE_WAITS.join(", ") + " ms)");
 { // the export is running when the member taps Add, and ends 2 tries later: the food is saved once and no body is read twice
