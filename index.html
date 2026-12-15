@@ -465,6 +465,8 @@ button{cursor:pointer}
 .wrng{margin-left:auto;display:flex;gap:2px;background:var(--sunk);border-radius:6px;padding:2px}.wrng button{border:0;background:none;color:var(--muted);font:600 0.75rem var(--f-body);padding:5px 9px;border-radius:5px}.wrng button.on{background:var(--card,#1a1d24);color:var(--ink)}
 .wsum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 8px;font-size:0.8125rem;color:var(--muted)}.wsum b{color:var(--ink);font:700 1rem var(--f-display)}
 .nask{text-align:center;padding-top:26px}.nask h2{font:700 1.3125rem/1.2 var(--f-display);margin:12px 0 8px}.nask p{color:var(--muted);font-size:0.90625rem;line-height:1.5;margin:0 0 18px}.nask .btn+.btn{margin-top:8px}
+.lgout{padding-top:22px}.lgout .lgo-go{color:var(--crit);border-color:var(--crit);font-weight:600}
+.agree.remember{align-items:center;margin:-2px 0 2px}.agree.remember input{margin:0}
 .nask-or{font-size:0.84375rem!important;margin:16px 0 8px!important}
 /* notifications sheet before Apple's prompt (Dec 11): one row per kind, its time, an iPhone-style switch */
 .nprime > p{margin-bottom:14px!important}.np-list{text-align:left;background:var(--sunk);border-radius:14px;padding:2px 14px;margin:0 0 16px}
@@ -2878,8 +2880,16 @@ const SAMPLE = {name:"Jordan", sample:true, goal:"half", raceDate: addDays(monda
    everything in this browser ("local" mode). With a backend: "account" mode saves to the server,
    "sample" mode shows the sample runner without saving anything. */
 const API = "https://hybrid-api.hybridapp.workers.dev";
-const tokenStore = { get(){ try { return localStorage.getItem("hp-token"); } catch(e){ return null; } },
-  set(t){ try { t ? localStorage.setItem("hp-token", t) : localStorage.removeItem("hp-token"); } catch(e){} } };
+/* Dec 15 (Matthew: "theres no remember me box when logging in"): the log-in screen has a Remember me box, ticked unless the member
+   unticks it. Ticked: stays logged in and Welcome back fills in the email next time. Unticked: the log-in lasts until the app or tab
+   is closed (kept in sessionStorage, which the iPhone app and the browser both clear on close) and the email isn't kept. */
+const REMEMBER = "hp-remember";
+const remembered = () => { try { return localStorage.getItem(REMEMBER) !== "0"; } catch(e){ return true; } };
+const tokenStore = { get(){ try { const t = localStorage.getItem("hp-token"); if (t) return t; } catch(e){} try { return sessionStorage.getItem("hp-token"); } catch(e){ return null; } },
+  set(t){ try { localStorage.removeItem("hp-token"); } catch(e){} try { sessionStorage.removeItem("hp-token"); } catch(e){}
+    if (t){ try { (remembered() ? localStorage : sessionStorage).setItem("hp-token", t); } catch(e){ try { localStorage.setItem("hp-token", t); } catch(e2){} } } } };
+function setRemember(on){ try { if (on) localStorage.removeItem(REMEMBER); else { localStorage.setItem(REMEMBER, "0"); localStorage.removeItem("hp-last-email"); } } catch(e){} }
+document.addEventListener("change", e => { if (e.target && e.target.id === "a-remember") setRemember(e.target.checked); });
 // Dec 14 (Matthew: "Save my info" at sign-in): the last email that logged in on this phone, filled in on "Welcome back".
 // Passwords stay with the phone's own password manager (autocomplete + webcredentials); Mileset never stores one.
 const LAST_EMAIL = "hp-last-email";
@@ -5983,6 +5993,20 @@ function ahWebSheet(){
     '<button class="btn block" type="button" data-act="close">Not now</button></div>';
   document.body.appendChild(b);
 }
+/* Dec 15 (Matthew: "how come when i log out theres no are you sure you want to log out pop up"): Log out opens this sheet first.
+   It slides up like the app's other sheets; Cancel, the backdrop or a swipe down closes it and nothing changes. */
+function logoutSheet(){
+  if ($(".back:not(.out) .lgout")) return;
+  if ($(".back:not(.out)")) closeMenu();
+  haptic("light");
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask lgout" role="dialog" aria-modal="true" aria-labelledby="lgo-h" aria-describedby="lgo-p"><h2 id="lgo-h">Log out of Mileset?</h2>' +
+    '<p id="lgo-p">Your plan, workouts and food log stay saved. Log back in any time to pick up where you left off.</p>' +
+    '<button class="btn block lgo-go" type="button" data-act="logoutgo">Log out</button>' +
+    '<button class="btn block" type="button" data-act="close">Cancel</button></div>';
+  document.body.appendChild(b);
+  try { b.querySelector('[data-act="close"]').focus({preventScroll: true}); } catch(e){}
+}
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
@@ -8305,6 +8329,7 @@ function renderAuth(){
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
     (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
     '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
+    (up ? '' : '<label class="agree remember"><input type="checkbox" id="a-remember"' + (remembered() ? ' checked' : '') + '><span>Remember me</span></label>') +
     (up ? '<div class="q"><label for="a-name">First name <small>Optional</small></label><input id="a-name" autocomplete="given-name" enterkeyhint="done" maxlength="30" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></div>' : '') +
     (up ? srcAsk(a) : '') +
     (up ? '<label class="agree"><input type="checkbox" id="a-agree"' + (a.agree ? ' checked' : '') + '><span>I\'m 18 or older, and I agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms</button> and the <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety notice</button>.</span></label>' : '') +
@@ -8328,7 +8353,7 @@ async function submitAuth(){
     a.busy = true; a.err = ""; render();
     try {
       const j = await api("POST", "/api/login/2fa", {challenge_id: a.challenge, code});
-      try { if (a.email) localStorage.setItem(LAST_EMAIL, a.email); } catch(e){}
+      try { if (a.email && remembered()) localStorage.setItem(LAST_EMAIL, a.email); } catch(e){}
       await authFinish(j, false);
     } catch(e){ loading = false; if (authv){ authv.busy = false; authv.err = e.message; } render(); }
     return;
@@ -8368,7 +8393,7 @@ async function submitAuth(){
       authv = {view: "2fa", challenge: j.challenge_id, email: a.email}; render(); window.scrollTo(0, 0); return;
     }
     if (up && j && j.token && j.user) px.signedUp(a.pxEid);   // Meta Pixel CompleteRegistration: only now, after the server confirmed the new member
-    try { localStorage.setItem(LAST_EMAIL, a.email); } catch(e){}   // "Welcome back" fills it in next time (this phone only; deleting the account clears it)
+    try { if (up || remembered()) localStorage.setItem(LAST_EMAIL, a.email); } catch(e){}   // "Welcome back" fills it in next time (this phone only; deleting the account clears it)
     // Chrome and Android: hand the password to Google Password Manager so it offers to save it (Safari saves from the form itself)
     try { if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: a.email, password: pw, name: a.name || undefined})).catch(() => {}); } catch(e){}
     await authFinish(j, up);
@@ -9690,7 +9715,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "277";
+const APP_VERSION = "278";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11683,7 +11708,8 @@ document.addEventListener("click", ev => {
   if (act === "authsignup" || act === "authlogin"){ closeMenu(); scr = null; authv = {view: act === "authsignup" ? "signup" : "login", email: authv ? authv.email : "", save: !!(authv && authv.save) || (a.dataset.save === "1" && !!pendingProf)}; render(); window.scrollTo(0, 0); return; }
   if (act === "authback"){ const back = authv && authv.save && pendingSetup; authv = null; if (back) setup = pendingSetup; render(); return; }
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
-  if (act === "logout"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
+  if (act === "logout"){ logoutSheet(); return; }
+  if (act === "logoutgo"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
   if (act === "appleauth"){ appleAuthStart(); return; }
   if (act === "googleauth"){ googleAuthStart(); return; }
   if (act === "tfasetup"){ tfaView = {busy: true, err: ""}; render(); api("POST", "/api/account/2fa/setup", {}).then(j => { tfaView = {secret: j.secret, uri: j.otpauth_uri, err: ""}; render(); }).catch(e => { tfaView = {err: e.message}; render(); }); return; }
