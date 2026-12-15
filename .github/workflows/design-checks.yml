@@ -48,6 +48,10 @@ jobs:
       # Dec 14: the beta button never flashes for a signed-in member; a change made on another phone shows without closing the app
       - name: iPhone beta button and changes from another phone
         run: node tests/iphone_beta.mjs && node tests/plan_sync_devices.mjs
+      # Dec 15 (Matthew): Apple Health connects only in the iPhone app; on the website Connect opens a box with the beta link
+      - name: Apple Health on the website opens the iPhone app box
+        if: always()
+        run: SHOTS=e2e-shots/iphone-matrix/apple-health-web node tests/apple_health_web.mjs
       # Dec 12 (Matthew: fix iPhone layouts before build 6): every screen at 10 iPhone sizes, 320 to 440 wide, plus larger text.
       # Nothing off the edge, cut off, under the notch or home bar, or smaller than a 44-point tap.
       - name: iPhone sizes (every screen at 10 widths and larger text)

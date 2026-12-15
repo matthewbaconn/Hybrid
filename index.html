@@ -5964,6 +5964,18 @@ function betaGo(a){
   setTimeout(go, 400);
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); betaGo(a); });
+/* Apple Health on the website (Dec 15): it connects only in the iPhone app, so Connect opens this box with the iPhone beta link.
+   AFTER JAN 1 (App Store release): point AH_APP_URL at the App Store page instead of TestFlight and change the button to "Get the iPhone app". */
+const AH_APP_URL = TESTFLIGHT, AH_APP_LABEL = "Get the iPhone beta";
+function ahWebSheet(){
+  if (isNativeIOS || $(".back:not(.out) .ahweb")) return;
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask ahweb" role="dialog" aria-modal="true" aria-labelledby="ahw-h"><div class="nask-i">' + ic("heart") + '</div><h2 id="ahw-h">Apple Health is in the iPhone app</h2>' +
+    '<p>Apple Health connects only in the Mileset iPhone app. Get the app, log in with this account, and connect it there in one tap.</p>' +
+    '<a class="btn primary block" href="' + AH_APP_URL + '" data-beta="1">' + ic("download") + '<span>' + AH_APP_LABEL + '</span></a>' +
+    '<button class="btn block" type="button" data-act="close">Not now</button></div>';
+  document.body.appendChild(b);
+}
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
@@ -9829,8 +9841,10 @@ function healthHtml(){
     if (on) linked.push(row(A("apple-health"), healthLink && healthLink.paused ? "Paused on Free (1 active device limit)." : ([ws ? "Workouts synced " + agoText(strava.apple_seen) : "", rl ? (appleRecStale() ? "Recovery: no sync in 2 days" : "Recovery synced " + agoText(rl)) : ""].filter(Boolean).join(" · ")),
       (healthLink && healthLink.paused ? stat("Paused", "soon") : appleRecStale() ? stat("Fix it", "soon") : stat("Linked", "on")) + CHEV, {act: "hlsetup", label: "Apple Health setup"}));
     /* Dec 15 (Matthew: "let's work on taking that off the web app"): Apple Health connects only inside the iPhone app, straight
-       through HealthKit. The website no longer offers the Shortcut set-up; members already linked that way keep their row above. */
-    else add.push(row(A("apple-health"), "Connects in the Mileset iPhone app · workouts, sleep, HRV and heart rate", stat("iPhone app", "soon")));
+       through HealthKit. The website no longer offers the Shortcut set-up; members already linked that way keep their row above.
+       On the website, Connect opens ahWebSheet() with the iPhone app link. */
+    // Dec 15 (Matthew: "put a little block on the connect button ... and it brings up the beta link"): Connect opens a small box, never a web set-up
+    else add.push(row(A("apple-health"), "Connects in the Mileset iPhone app · workouts, sleep, HRV and heart rate", btn("ahweb", "Connect", "Connect Apple Health")));
   }
   // devices with their own link (api/devices.mjs) show once they're set up, or once they're linked
   const D = id => devices.find(d => d.id === id), own = id => { const d = D(id); return !!(d && (d.connected || (d.available && mode === "account"))); };
@@ -11578,6 +11592,7 @@ document.addEventListener("click", ev => {
   if (act === "hkcopy"){ (async () => { let k = hkStore.get(); if (!k){ const j = await api("POST", "/api/import-key"); k = j.key; hkStore.set(k); healthLink = {on: true, last_used: null}; }
     try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
   if (act === "hlsetup"){ go("set-health"); return; }
+  if (act === "ahweb"){ ahWebSheet(); return; }
   if (act === "hloff"){ if (!confirm("Disconnect Apple Health? Your Shortcut stops sending data until you tap Connect again.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ wkSlide(+a.dataset.dir, 0); return; }
