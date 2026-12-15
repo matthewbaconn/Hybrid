@@ -33,6 +33,9 @@ jobs:
           node tests/change_workout_sheet.mjs
           node tests/sheets_rounded.mjs
           node tests/pace_hr_leaving.mjs
+      - name: "Pace vs heart rate and leaving box pictures in the log too (test data only), for the chat preview"
+        if: always()
+        run: for f in e2e-shots/iphone-matrix/pace-hr/pace-hr-card-*.png e2e-shots/iphone-matrix/pace-hr/leaving-box-*.png; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done; true
       # Dec 15 (Matthew: "Add all three"): the optional "why are you leaving?" answer never stops an account delete
       - name: Why are you leaving (own local API; a missing, odd or huge answer still deletes the account; no user id kept; owner-only list)
         run: |
