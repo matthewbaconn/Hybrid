@@ -847,7 +847,10 @@ async function stravaSync(env, user, ctx, only){
   // Dec 3: the same for a copy from a directly linked device (COROS, Polar, WHOOP...): the device's own copy stays.
   const sAct = a => ({date: String(a.start_date_local || "").slice(0, 10), type: TYPE_MAP(a.sport_type || a.type || ""), mi: Math.round((a.distance || 0) / 1609.34 * 100) / 100, minutes: Math.round((a.moving_time || 0) / 60), start_local: String(a.start_date_local || "").slice(0, 16) || null});
   const gRows = (await env.DB.prepare("SELECT source, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND source IN ('garmin', 'apple', " + DEV_SQL + ") AND date >= ?").bind(user.id, new Date((Math.min(since, ...list.map(a => Date.parse(a.start_date || "") / 1000 || since)) - 2 * 86400) * 1000).toISOString().slice(0, 10)).all()).results;
-  const fromGarmin = a => { const x = sAct(a); return gRows.some(g => g.source === "garmin" ? (g.date === x.date && g.type === x.type && Math.abs(g.minutes - x.minutes) <= 3 && Math.abs(g.mi - x.mi) <= 0.2) : sameWorkout(g, x)); };
+  // Dec 15: a Garmin copy also matches on start time (within 2 minutes) and distance: Strava's minutes are moving time and
+  // Garmin's are the whole run, so a run with a long stop was stored twice and announced twice
+  const near = (p, q) => { const d = Math.abs(Date.parse(String(p).slice(0, 16) + "Z") - Date.parse(String(q).slice(0, 16) + "Z")); return isFinite(d) && d <= 120e3; };
+  const fromGarmin = a => { const x = sAct(a); return gRows.some(g => g.source === "garmin" ? (g.date === x.date && g.type === x.type && Math.abs(g.mi - x.mi) <= 0.2 && (Math.abs(g.minutes - x.minutes) <= 3 || (g.start_local && x.start_local && near(g.start_local, x.start_local)))) : sameWorkout(g, x)); };
   const all = Array.isArray(list) ? list : [], keep = all.filter(a => !fromGarmin(a)), skipped = all.length - keep.length;
   const ops = keep.slice(0, 100 * STRAVA_PAGES).map(a => env.DB.prepare(
     "INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, poly, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'strava', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
@@ -861,7 +864,7 @@ async function stravaSync(env, user, ctx, only){
   if (!only) await env.DB.prepare("UPDATE strava_links SET last_sync = ? WHERE user_id = ?").bind(t, user.id).run();   // one notice isn't a full sync
   // a Strava copy stored before its Garmin twin was known (older data): what the member added to it moves to the
   // Garmin copy, then the Strava copy and its review go (garminPush does the same when the Garmin copy arrives second)
-  const SAME = "s.user_id = g.user_id AND s.date = g.date AND s.type = g.type AND ABS(s.minutes - g.minutes) <= 3 AND ABS(s.mi - g.mi) <= 0.2";
+  const SAME = "s.user_id = g.user_id AND s.date = g.date AND s.type = g.type AND ABS(s.mi - g.mi) <= 0.2 AND (ABS(s.minutes - g.minutes) <= 3 OR (s.start_local IS NOT NULL AND g.start_local IS NOT NULL AND ABS(strftime('%s', s.start_local) - strftime('%s', g.start_local)) <= 120))";
   const twins = (await env.DB.prepare("SELECT g.id AS gid, s.id AS sid, s.title AS title, s.rpe AS rpe, s.venue AS venue, s.descr AS descr, s.type_set AS type_set, s.tag AS tag, s.note AS note, s.gear_id AS gear_id FROM activities g JOIN activities s ON " + SAME + " AND s.source = 'strava' WHERE g.user_id = ? AND g.source = 'garmin'").bind(user.id).all()).results;
   for (const x of twins) await env.DB.batch([
     env.DB.prepare("UPDATE activities SET title = COALESCE(title, ?), rpe = COALESCE(rpe, ?), venue = COALESCE(venue, ?), descr = COALESCE(descr, ?), type_set = COALESCE(type_set, ?), tag = COALESCE(tag, ?), note = COALESCE(note, ?), gear_id = COALESCE(gear_id, ?) WHERE id = ?").bind(x.title, x.rpe, x.venue, x.descr, x.type_set, x.tag, x.note, x.gear_id, x.gid),
@@ -1120,8 +1123,10 @@ async function garminPush(env, data, ctx, trusted){
     // same workout already came in from Strava (the person has both linked): the Garmin copy replaces it (Nov 17), so
     // the coach can read the run. Strava data can never go to the AI; Garmin data may.
     // Dec 3: the same goes for a copy from a directly linked device (WHOOP, Oura, COROS...): Garmin's copy wins
+    // Dec 15: and for an Apple Health copy (Garmin Connect writes runs to Apple Health, the iPhone app sends them here); a Strava
+    // copy also matches on the same start time and distance, since Strava counts moving time and Garmin the whole run
     const twin = await env.DB.prepare("SELECT id, source, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date = ? AND type = ? AND " +
-      "((source = 'strava' AND ABS(minutes - ?) <= 3 AND ABS(mi - ?) <= 0.2) OR (source IN (" + DEV_SQL + ") AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, min, mi, min, mi, mi, local.slice(0, 16)).first();
+      "((source = 'strava' AND ABS(mi - ?) <= 0.2 AND (ABS(minutes - ?) <= 3 OR (start_local IS NOT NULL AND ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 120))) OR (source IN (" + DEV_SQL + ", 'apple') AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, mi, min, local.slice(0, 16), min, mi, mi, local.slice(0, 16)).first();
     const known = await env.DB.prepare("SELECT 1 FROM activities WHERE user_id = ? AND source = 'garmin' AND ext_id = ?").bind(u, ext).first();
     await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'garmin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       (a._fromDetail ? "ON CONFLICT (user_id, source, ext_id) DO NOTHING" : "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr"))
@@ -1706,15 +1711,40 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
     .bind(act.id, userId, act.date, JSON.stringify(review), now()).run();
   return review;
 }
+/* One run, one post-run notification (Dec 15, 2026: Matthew got two for one run, seconds apart, same numbers, different
+   words). A run can reach afterNewActivities more than once: Garmin posts it in `activities` and again in `activityDetails`,
+   a Strava notice can land while the app runs its own sync, and the same run can come from Garmin, Strava, Apple Health or a
+   device. "Is it new?" was read before the row was written, so two posts at once both said yes. Now the notification is
+   claimed with one INSERT on notif_log, keyed by the run's start minute (every copy of one run starts at the same time), so
+   only the first caller sends it, whichever source or path it came from. A copy with no start time is keyed by its id. */
+const runMark = a => a.start_local && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(a.start_local) ? "r:" + a.start_local.slice(0, 16) : "r:" + a.id;
+async function runAnnounced(env, userId, a){
+  const k = runMark(a), keys = [k];
+  if (k.length === 18){ const t = Date.parse(k.slice(2) + ":00Z"); for (const d of [-60e3, 60e3]) keys.push("r:" + new Date(t + d).toISOString().slice(0, 16)); }   // a copy whose clock is a minute off
+  return !!(await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind IN (" + keys.map(() => "?").join(",") + ")").bind(userId, ...keys).first());
+}
+async function startsOf(env, userId, ids){
+  if (!ids.length) return {};
+  const rows = (await env.DB.prepare("SELECT id, start_local FROM activities WHERE user_id = ? AND id IN (" + ids.map(() => "?").join(",") + ")").bind(userId, ...ids).all()).results || [];
+  return Object.fromEntries(rows.map(r => [r.id, r.start_local]));
+}
 async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: ext ids to review without a second notification
   const st = await settingsOf(env, userId), L = localNow(st.tz), U = await loadUser(env, userId, L.date);
   if (!U) return;
   const fresh = U.acts.filter(a => (source === "manual" ? ids.includes(a.id) : ids.includes(a.ext_id) && (!isDevice(source) || a.source === source)) && a.date >= HP.addDays(L.date, -2));
   const ai = (await aiState(env, userId, st)).on;
-  for (const a of fresh.slice(0, 3)){
-    if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId))) break;
-    const rv = await runReview(env, userId, U, a, L.date, undefined, !ai);
-    if (st.n_run && !(quiet || []).includes(a.ext_id)) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id});
+  const starts = await startsOf(env, userId, fresh.slice(0, 3).map(a => a.id));
+  for (const a0 of fresh.slice(0, 3)){
+    const a = {...a0, start_local: starts[a0.id] || null};   // the start time only names the run's mark; U.acts stays as it was
+    // one review per stored copy: a second caller for the same row at the same moment does not ask the coach again
+    if (!(await once(env, userId, "v:" + a.id, a.date))) continue;
+    if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId))){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ?").bind(userId, "v:" + a.id).run(); break; }
+    // claimed before the review is written, so a copy of this run arriving meanwhile from another path stays silent
+    const tell = st.n_run && !(quiet || []).includes(a.ext_id) && !(await runAnnounced(env, userId, a)) && await once(env, userId, runMark(a), a.date);
+    let rv;
+    try { rv = await runReview(env, userId, U, a0, L.date, undefined, !ai); }
+    catch(e){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind IN (?, ?)").bind(userId, "v:" + a.id, tell ? runMark(a) : "-").run(); throw e; }   // not reviewed: a later call may try again
+    if (tell) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id});
   }
 }
 async function morningNote(env, userId, today){
@@ -2042,6 +2072,7 @@ async function loggedPushes(env, marked){
     if (seen.has(x.user_id) || x.date < HP.addDays(x.today, -1)) continue;
     if (x.st.n_run === false) continue;
     if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(x.act.id).first()) continue;
+    if (await runAnnounced(env, x.user_id, {...x.act, start_local: (await startsOf(env, x.user_id, [x.act.id]))[x.act.id]})) continue;   // its post-run push already went (Dec 15)
     seen.add(x.user_id);
     await memberPush(env, x.user_id, "logged", {...loggedCopy(x.act, x.session, x.date, x.today, x.st.units_pref), url: "./#today"}, x.st).catch(e => console.log("logged push", e && e.message));
   }
