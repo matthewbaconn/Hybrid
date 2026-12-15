@@ -10603,6 +10603,9 @@ function obMotion(){
   v.classList.add(o.k === "app" ? "nav-fade" : o.r > prev.r ? "nav-fwd" : "nav-back");
 }
 { const draw = render; render = function(){ const r = draw.apply(this, arguments); try { obMotion(); } catch(e){} return r; }; }
+/* Once a slide or fade has finished, drop it from the page. An animation that holds its end frame keeps the screen in its own layer,
+   and that layer hid the page colour from the Garmin logo, so its black field showed as a box on the sign-up form (Dec 15). */
+app.addEventListener("animationend", e => { const v = e.target; if (v && v.classList && v.classList.contains("view") && /\bnav-/.test(v.className)) v.style.animation = "none"; });
 /* Going back lands where you were (Nov 17, Matthew: tapping Aerobic or Fitness on Recovery/Progress and swiping back
    jumped to the top). Forward saves the scroll position of the screen you leave; back restores it. */
 const scrollMem = {};
