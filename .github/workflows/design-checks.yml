@@ -72,6 +72,10 @@ jobs:
       - name: Paywall in Light and Dark
         if: always()
         run: node tests/paywall_look.mjs
+      - name: TEMP print preview pictures
+        if: always() && github.event_name == 'workflow_dispatch'
+        run: |
+          for f in e2e-shots/iphone-matrix/onboarding/*.png; do [ -f "$f" ] || continue; echo "IMGSTART $f"; base64 -w 0 "$f" | fold -w 20000; echo; echo "IMGEND $f"; done
       - name: Save iPhone size screenshots
         if: always()
         uses: actions/upload-artifact@v4
