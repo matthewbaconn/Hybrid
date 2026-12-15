@@ -2715,11 +2715,14 @@ function calIcs(plan, o){
       const steps = (s.steps || []).filter(st => Array.isArray(st) && st[0]).map(st => {
         const k2 = st[2], P = plan.P || {}, pc = k2 && P[k2] != null ? (k2 === "E" || k2 === "L" ? pace(P, k2) : fmtPace(P[k2] + (st[3] || 0))) + "/mi" : "";
         return "- " + st[0] + (pc ? " (" + pc + ")" : ""); });
-      const desc = (steps.length ? steps.join("\n") + "\n\n" : "") + (s.why ? s.why + "\n\n" : "") + "Open Mileset for the full workout: " + url;
+      // o.units (Dec 15, build 9 audit): a metric member's calendar read "Warm up 1.5 mi easy (9:46–10:36/mi)"; the plan's miles are
+      // turned into their units here, the same way the app shows them (units.js). Imperial text is untouched.
+      const tx = x => o.units && root.HU ? root.HU.text(x, o.units) : x;
+      const desc = tx((steps.length ? steps.join("\n") + "\n\n" : "") + (s.why ? s.why + "\n\n" : "")) + "Open Mileset for the full workout: " + url;
       lines.push("BEGIN:VEVENT", "UID:" + (o.uid || "") + d + "-" + i + "@milesetapp.com", "DTSTAMP:" + stamp);
       if (base == null){ const nx = addDays(d, 1); lines.push("DTSTART;VALUE=DATE:" + d.replace(/-/g, ""), "DTEND;VALUE=DATE:" + nx.replace(/-/g, ""), "TRANSP:TRANSPARENT"); }
       else { const st0 = base + i * (min + 15); lines.push("DTSTART:" + at(d, st0), "DTEND:" + at(d, st0 + min)); }
-      lines.push("SUMMARY:" + icsEsc(short + " (Mileset)"), "DESCRIPTION:" + icsEsc(desc), "URL:" + url);
+      lines.push("SUMMARY:" + icsEsc(tx(short) + " (Mileset)"), "DESCRIPTION:" + icsEsc(desc), "URL:" + url);
       if (o.alarm && base != null) lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(short), "TRIGGER:-PT" + o.alarm + "M", "END:VALARM");
       lines.push("END:VEVENT"); n++;
     });
