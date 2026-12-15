@@ -53,6 +53,10 @@ wahoo-black.png                    Wahoo wordmark, black on transparent (card ti
   https://wahoo.widencollective.com/portals/tzof9c0s/WahooFitnessMediaKit  ("WahooOnly_BlackOnWhite_TransBkgd_Logo.png", unchanged), same rules
 
 Not here on purpose:
-  Apple Health: "Works with Apple Health" and the Health icon are licensed to HealthKit apps only; Mileset uses an iPhone Shortcut, so no Apple logo.
+  Apple Health: works-with-apple-health.svg is Apple's "Works with Apple Health" badge, the on-screen English file
+    (SVG_onscreen/ENGLISH/Apple_Health_badge_US-UK_blk_sRGB.svg) from https://developer.apple.com/licensing-trademarks/works-with-apple-health/,
+    unchanged. Matthew accepted Apple's Developer Artwork License Agreement for it on Dec 15, 2026 (Mileset uses HealthKit in the
+    iPhone app). Rules: resize only; 30px minimum height on screen; clear space a quarter of its height; smaller than the headline;
+    one badge; never on social media.
   Polar, Suunto (built, waiting on keys): no logo until they are live. COROS and Zwift (only via Strava): no logo.
 

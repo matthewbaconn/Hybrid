@@ -57,16 +57,11 @@ class MilesetViewController: CAPBridgeViewController {
     @objc private func textSizeChanged() { applyTextSize() }
 
     private static func textScale(for category: UIContentSizeCategory) -> Double {
-        switch category {
-        case .extraSmall: return 0.94
-        case .small: return 0.97
-        case .extraLarge: return 1.06
-        case .extraExtraLarge: return 1.12
-        case .extraExtraExtraLarge: return 1.18
-        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
-             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge: return 1.24
-        default: return 1.0
-        }
+        let traits = UITraitCollection(preferredContentSizeCategory: category)
+        let bodyPt = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
+        let basePt = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
+        guard basePt > 0 else { return 1.0 }
+        return Double(bodyPt / basePt)
     }
 
     // iPhone Settings > Display & Brightness > Text Size (and Larger Text): scale root rem font size instead of

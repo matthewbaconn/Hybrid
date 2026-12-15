@@ -115,7 +115,8 @@ ok(/first-run step/i.test(P) && /random code/i.test(P) && /first workout/i.test(
 const D = readFileSync(join(ROOT, "docs", "growth-tools.md"), "utf8");
 ok(/first_run_step/.test(D) && /first_workout/.test(D) && /\$identify/.test(D), "docs/growth-tools.md lists the first-run events");
 const A = readFileSync(join(ROOT, "index.html"), "utf8");
-ok(/const FR_SPLIT = 0\.5;/.test(A) && /\/api\/first-run/.test(A) && /fr: frBody\(\)/.test(A), "the app has the one split constant, sends first-run steps and puts the variant in the sign-up");
+// Dec 15 (Matthew: "it should all be uniform"): the coin flip is retired, so the split is 0 and every visitor gets the one start page
+ok(/const FR_SPLIT = 0(?:\.\d+)?;/.test(A) && /\/api\/first-run/.test(A) && /fr: frBody\(\)/.test(A), "the app has the one split constant, sends first-run steps and puts the variant in the sign-up");
 ok(!/first-run[^\n]{0,200}(strava|garmin)/i.test(A.split("const FR_SPLIT")[1].split("function gstep")[0]), "the first-run code never touches Strava or Garmin data");
 // Second-worker review (Dec 1): shorter tokens, IPs, hex ids, JWTs and key=value secrets are scrubbed too; stacks keep code locations only
 for (const [raw, leak] of [["Bearer abc123def456 failed", "abc123def456"], ["from 203.0.113.9", "203.0.113.9"], ["from 2001:db8::1", "2001:db8::1"],
