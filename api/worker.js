@@ -720,7 +720,9 @@ async function appleSync(env, req, ctx){
       throw new HttpError(401, "This setup link has expired or was already used. Open Mileset, go to Apple Health and tap Connect again.");
     }
     userId = row.user_id; newKey = "hk_" + rand(24);
-    await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = excluded.key_hash, created = excluded.created, last_used = NULL, last_err = NULL").bind(userId, await sha256(newKey), now()).run();
+    /* Dec 15 (incident fail-health_import): the old Shortcut's link key (POST /api/import-key, never used by a v2 run) is
+       kept in link_hash, so connecting the new Shortcut no longer breaks the old one that still runs every morning. */
+    await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET link_hash = COALESCE(import_keys.link_hash, CASE WHEN import_keys.v2_last IS NULL THEN import_keys.key_hash END), key_hash = excluded.key_hash, created = excluded.created, last_used = NULL, last_err = NULL").bind(userId, await sha256(newKey), now()).run();
   } else {
     await limit(env, "apple-key:" + (req.headers.get("CF-Connecting-IP") || "x")); await logEvent(env, "health_apple_sync", false, "bad token");
     throw new HttpError(401, "Mileset doesn't recognise this Shortcut anymore. Open Mileset, go to Apple Health and tap Connect again.");
@@ -3026,7 +3028,7 @@ async function route(req, env, path, ctx){
     const key = String(q.get("key") || b.key || "");
     await limit(env, "import:" + (req.headers.get("CF-Connecting-IP") || "x"));
     const kh = key.length > 20 ? await sha256(key) : null;
-    let row = kh ? await env.DB.prepare("SELECT user_id, 'apple' AS kind FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
+    let row = kh ? await env.DB.prepare("SELECT user_id, 'apple' AS kind FROM import_keys WHERE key_hash = ? OR link_hash = ?").bind(kh, kh).first() : null;
     if (!row) throw new HttpError(401, "That link isn't valid anymore. Make a new one in Mileset settings.");
     if (paywallOn(env) && row.kind === "apple"){
       const u = await env.DB.prepare("SELECT id, email, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(row.user_id).first();
@@ -3842,7 +3844,10 @@ async function route(req, env, path, ctx){
     await requireDeviceSlot(env, user, "apple");
     await requireDeviceActive(env, user, "apple");
     const key = "hl_" + rand(24);
-    await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = excluded.key_hash, created = excluded.created, last_used = NULL").bind(user.id, await sha256(key), now()).run();
+    /* Dec 15 (incident fail-health_import): a new link no longer replaces the new Shortcut's own key once it has run
+       (v2_last): the link gets its own column, so making or copying a link can't stop the morning sync. */
+    const lh = await sha256(key);
+    await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, link_hash, created) VALUES (?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = CASE WHEN import_keys.v2_last IS NULL THEN excluded.key_hash ELSE import_keys.key_hash END, link_hash = excluded.link_hash, created = excluded.created, last_used = NULL").bind(user.id, lh, lh, now()).run();
     return {key};
   }
   if (M === "POST" && path === "/api/apple/setup"){
