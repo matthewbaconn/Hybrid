@@ -12,7 +12,7 @@ const ctx = await b.newContext({viewport: {width: 393, height: 852}, deviceScale
 await ctx.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, "webdriver", {get: () => false, configurable: true}); localStorage.setItem("hp-intro-seen", "1"); } catch(e){} });
 await ctx.route("**/*", r => { const q = r.request(); if (q.method() !== "GET" || /connect\.facebook|googletagmanager|google-analytics/.test(q.url())) return r.abort(); return r.continue(); });
 const p = await ctx.newPage();
-const shot = async name => { await p.waitForTimeout(600); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({path: path.join(SHOTS, name + ".png"), fullPage: true}); console.log("saved " + name); };
+const shot = async name => { await p.waitForFunction(() => !document.getElementById("splash"), null, {timeout: 30000}).catch(() => {}); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({path: path.join(SHOTS, name + ".png"), fullPage: true}); console.log("saved " + name); };
 const tap = async sel => { await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error("missing " + s); e.click(); }, sel); await p.waitForTimeout(400); };
 const step = async (name, fn) => { try { await fn(); } catch(e){ console.log("could not do " + name + ": " + e.message); console.log((await p.evaluate(() => document.body.innerText)).slice(0, 600)); } };
 const answerD1 = async () => { for (const k of ["sport", "goal", "lifts", "longDay"]){ const on = await p.locator('[data-act="d1pick"][data-k="' + k + '"][aria-pressed="true"]').count(), n = await p.locator('[data-act="d1pick"][data-k="' + k + '"]').count();
