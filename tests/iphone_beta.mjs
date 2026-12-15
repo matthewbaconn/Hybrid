@@ -1,5 +1,6 @@
 // iPhone beta button (Dec 14): a signed-out visitor on an iPhone browser who lands from an ad
-// (?src=<ad tag>&go=plan) sees "Get the iPhone beta" at the top of the page, above the plan picker, which keeps working.
+// (?src=<ad tag>&go=plan) sees "Get the iPhone beta" at the top of the page, above the start screen's plan button, which keeps working.
+// Dec 15: the start screens changed (one "See my plan" button and Log in), so the checks look for that button, not the old plan picker.
 // Android and computers see the page exactly as before; the iPhone app itself never shows it. The tap keeps the tag in
 // hp-src, sends one /api/beta-click with it, then opens TestFlight in the same tab. Mocks the API; no member data.
 //   node tests/iphone_beta.mjs            (SHOTS=<dir> also saves the screenshots; TF=1 lets the TestFlight page really load)
@@ -33,21 +34,22 @@ async function open(dev, query, {native = false} = {}){
   await p.goto("http://localhost:" + PORT + "/index.html" + query); await p.waitForTimeout(2600);
   return {ctx, p, errs, beta, live};
 }
+const START = '.welcome [data-act="d1"]';      // the start screen's "See my plan" button
 const box = async (p, sel) => { const e = await p.$(sel); return e ? e.boundingBox() : null; };
 try {
   for (const tag of ["x-scale-winner-1207-75e0-v3", "x-scale-winner-1207-75e0-v1"]){
     const q = "?src=" + tag + "&go=plan", v = tag.slice(-2);
-    // iPhone: the button is at the top, above the fold, big, brand style, and the go=plan picker is still right under it
+    // iPhone: the button is at the top, above the fold, big, brand style, and the start screen's plan button is still right under it
     {
       const {ctx, p, errs} = await open("iphone", q);
-      const btn = await box(p, "a[data-beta]"), pick = await box(p, '[data-act="d1pick"]'), hdr = await box(p, "header.top");
+      const btn = await box(p, "a[data-beta]"), pick = await box(p, START), hdr = await box(p, "header.top");
       const a = await p.$eval("a[data-beta]", a => ({href: a.href, target: a.target, cls: a.className, text: a.innerText.trim()})).catch(() => null);
       t(!!btn && !!a && a.text === "Get the iPhone beta", "iPhone " + v + ": shows Get the iPhone beta");
       t(!!btn && !!hdr && btn.y >= hdr.y + hdr.height - 1 && btn.y + btn.height < 844 / 2, "iPhone " + v + ": it sits right under the header, in the top half of the screen (y=" + (btn && Math.round(btn.y)) + ")");
       t(!!btn && btn.height >= 48 && btn.width >= 320, "iPhone " + v + ": big enough to tap (" + (btn && Math.round(btn.width) + "x" + Math.round(btn.height)) + ")");
       t(!!a && /\bbtn\b/.test(a.cls) && /\bprimary\b/.test(a.cls) && !a.target, "iPhone " + v + ": brand button style, same tab (no target)");
       t(!!a && a.href === TF, "iPhone " + v + ": points at the TestFlight link");
-      t(!!pick && !!btn && pick.y > btn.y, "iPhone " + v + ": the go=plan picker is still there, under the button");
+      t(!!pick && !!btn && pick.y > btn.y, "iPhone " + v + ": the start screen's plan button is still there, under the button");
       t(await p.evaluate(() => localStorage.getItem("hp-src")) === tag, "iPhone " + v + ": the ad tag is kept in hp-src");
       t(!errs.length, "iPhone " + v + ": no page errors" + (errs.length ? ": " + errs[0] : ""));
       if (SHOTS) await p.screenshot({path: path.join(SHOTS, "iphone-" + v + ".png")});
@@ -56,7 +58,7 @@ try {
     // computer: no button, same page as before
     {
       const {ctx, p, errs} = await open("desktop", q); await p.waitForTimeout(1200);
-      t(!(await p.$("a[data-beta]")) && !!(await p.$('[data-act="d1pick"]')), "desktop " + v + ": no beta button, the plan picker as before");
+      t(!(await p.$("a[data-beta]")) && !!(await p.$(START)), "desktop " + v + ": no beta button, the start screen as before");
       t(!errs.length, "desktop " + v + ": no page errors" + (errs.length ? ": " + errs[0] : ""));
       if (SHOTS) await p.screenshot({path: path.join(SHOTS, "desktop-" + v + ".png")});
       await ctx.close();
@@ -65,7 +67,7 @@ try {
   // Android, the iPhone app, the other first-run variant
   {
     const {ctx, p} = await open("android", "?src=x-scale-winner-1207-75e0-v3&go=plan");
-    t(!(await p.$("a[data-beta]")) && !!(await p.$('[data-act="d1pick"]')), "Android: no beta button, the plan picker as before"); await ctx.close();
+    t(!(await p.$("a[data-beta]")) && !!(await p.$(START)), "Android: no beta button, the start screen as before"); await ctx.close();
   }
   {
     const {ctx, p} = await open("iphone", "?src=x-scale-winner-1207-75e0-v3&go=plan", {native: true});
