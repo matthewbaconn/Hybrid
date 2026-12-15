@@ -36,6 +36,9 @@ jobs:
       - name: Coach bar never covers the end of a page
         if: always()
         run: node tests/coach_bar_clear.mjs
+      - name: TEMP print coach bar pictures
+        if: always()
+        run: for f in e2e-shots/coach-bar/*.png; do echo "IMGSTART $f"; base64 -w 0 "$f"; echo; echo IMGEND; done
       - name: iPhone app feels native (no zoom or text selection, status bar follows Light, links open in-app, no coming-soon items)
         run: node tests/ios_native_feel.mjs && node tests/ios_app.mjs && node tests/paywall_storekit_guard.mjs && node tests/referral_gift_paywall.mjs && node tests/sheet_reaches_bottom.mjs
       - name: Watch auto-complete in the app (big Done, lift Did it as planned, the watch lift card, the nudge question, iPhone push)
