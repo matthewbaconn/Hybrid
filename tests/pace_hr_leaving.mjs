@@ -41,7 +41,7 @@ async function open({theme = "", acts = [], metric = false, w = 375, h = 812, pr
 const TAB = (p, x) => p.evaluate(x => { const b = document.querySelector('#tabbar button[data-tab="' + x + '"]'); if (!b) throw new Error("no " + x + " tab"); b.click(); }, x);
 const GO = (p, x) => p.evaluate(x => { const b = document.createElement("button"); b.dataset.act = "go"; b.dataset.scr = x; document.querySelector(".view").appendChild(b); b.click(); }, x);
 const card = p => p.evaluate(() => { const c = document.querySelector(".phr"); if (!c) return null; c.scrollIntoView({block: "center"}); const r = c.getBoundingClientRect();
-  return {text: c.innerText.replace(/\s+/g, " "), left: r.left, right: r.right, sw: document.documentElement.scrollWidth, iw: innerWidth, svg: !!c.querySelector("svg"),
+  return {text: c.innerText.replace(/\s+/g, " "), left: r.left, right: r.right, sw: document.documentElement.scrollWidth, iw: innerWidth, svg: !!c.querySelector("svg.tc-s"),
     over: [...c.querySelectorAll("*")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); }).length}; });
 try {
   for (const theme of ["dark", "light"]){
