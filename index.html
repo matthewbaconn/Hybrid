@@ -3405,7 +3405,7 @@ async function apiCall(method, path, data){
   catch(e){ if (aiWait && e && (e.name === "TimeoutError" || e.name === "AbortError")){ const er = new Error("That took too long. Try again in a minute."); er.timeout = true; throw er; }
     if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "Session expired — sign in to keep your unsaved log." : (j.error || "Please log in again.")); }
+  if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "You were logged out. Log in to keep your unsaved log." : (j.error || "Please log in again.")); }
   if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
   if (method === "GET" && path === "/api/me"){ meCacheSet(j); lastMeAt = Date.now(); }
   return j;
@@ -5199,7 +5199,7 @@ async function nativeFoodPhoto(sourcePref){
   captureFood();
   const Camera = capPlugin("Camera");
   if (!Camera || typeof Camera.getPhoto !== "function"){
-    fs.errKind = "cam-err"; fs.err = "Native camera isn't available here. Enter the meal manually instead.";
+    fs.errKind = "cam-err"; fs.err = "The camera isn't available here. Enter the meal by hand instead.";
     render(); return;
   }
   const src = sourcePref === "camera" ? "CAMERA" : sourcePref === "photos" ? "PHOTOS" : "PROMPT";
@@ -5211,7 +5211,7 @@ async function nativeFoodPhoto(sourcePref){
       promptLabelHeader: "Meal photo", promptLabelPhoto: "Choose from library", promptLabelPicture: "Take photo", promptLabelCancel: "Cancel"
     });
     const raw = res && (res.dataUrl || (res.base64String ? "data:image/" + (res.format || "jpeg") + ";base64," + res.base64String : ""));
-    if (!raw) throw new Error("No photo was returned.");
+    if (!raw) throw new Error("That photo didn't come through.");
     fs.photo = await shrinkDataUrl(raw);
     fs.err = ""; fs.errKind = ""; fs.est = null;
     if (!fsh) openFoodAdd(false);
@@ -5232,7 +5232,7 @@ async function nativeFoodPhoto(sourcePref){
       fs.err = "The camera isn't available on this device. Choose a photo from your library or enter the meal manually.";
     } else {
       fs.errKind = "cam-err";
-      fs.err = msg || "Couldn't open the camera. Try again or enter the meal manually.";
+      fs.err = (/didn't come through/.test(msg) ? msg + " " : "Couldn't open the camera. ") + "Try again or enter the meal manually.";   // never the camera's own error text (Dec 15)
     }
     if (!fsh) openFoodAdd(false);
     render();
@@ -8508,9 +8508,10 @@ async function appleAuthStart(){
   if (!plug || typeof plug.authorize !== "function"){ a.err = "Sign in with Apple isn't available here. Use email and password."; render(); return; }
   a.busy = true; a.err = ""; render();
   try {
-    const res = await plug.authorize();
+    // Apple's own error text ("...AuthorizationError error 1000.") never reaches the member (Dec 15, build 9 audit): one plain line instead
+    const res = await plug.authorize().catch(() => { throw new Error("Couldn't sign in with Apple. Check that you're signed in to iCloud in iPhone Settings, then try again, or use email and password."); });
     if (!res || res.cancelled){ a.busy = false; render(); return; }
-    if (!res.identityToken) throw new Error("Apple did not return an identity token.");
+    if (!res.identityToken) throw new Error("Apple didn't finish signing you in. Try again, or use email and password.");
     const body = up
       ? {identityToken: res.identityToken, authorizationCode: res.authorizationCode || undefined, email: res.email || undefined, name: a.name || res.fullName || undefined, agree: true, ios: isNativeIOS || undefined,
          ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(),
@@ -8670,7 +8671,7 @@ async function buySubscription(){
   if (giftUntil()){ renderPaywall(); return; }   // no purchase during the creator gift month (see giftUntil)
   if (!skProd(skSel)){ renderPaywall(); return; }   // Dec 11: never buy a plan the App Store hasn't returned with its price
   const sk = capPlugin("MilesetStoreKit");
-  if (!sk || typeof sk.purchase !== "function"){ toast("In-app purchases require the iOS App Store build."); return; }
+  if (!sk || typeof sk.purchase !== "function"){ toast("Purchases aren't available in this version of Mileset. Update it from the App Store, then try again."); return; }
   const trialAtBuy = skTrialDays(skSel), priceAtBuy = skSel === "mileset_yearly" ? skProd(skSel).displayPrice + "/year" : skProd(skSel).displayPrice + "/month";
   skBusy = true; renderPaywall();
   try {
@@ -8827,9 +8828,9 @@ async function googleAuthStart(){
   if (!plug || typeof plug.authorize !== "function" || !GSI.iosCid){ a.err = "Google sign-in isn't available here. Use email and password."; render(); return; }
   a.busy = true; a.err = ""; render();
   try {
-    const res = await plug.authorize({clientId: GSI.iosCid});
+    const res = await plug.authorize({clientId: GSI.iosCid}).catch(() => { throw new Error("Couldn't sign in with Google. Try again, or use email and password."); });
     if (!res || res.cancelled){ a.busy = false; render(); return; }
-    if (!res.idToken) throw new Error("Google did not return an ID token.");
+    if (!res.idToken) throw new Error("Google didn't finish signing you in. Try again, or use email and password.");
     const body = up
       ? {credential: res.idToken, agree: true, name: a.name || undefined, ios: isNativeIOS || undefined,
          ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(),
