@@ -285,6 +285,8 @@ async function auth(req, env){
    a phone, scripts), and those members get the one-time optional card on Today below, as before.
    "club" was "A run club or gym" until Nov 29; it is "A run club" now and gyms are "gym". */
 const SRC_ANSWERS = ["instagram", "tiktok", "friend", "matthew", "search", "gym", "club", "creator", "other", "skip"];
+// the "why are you leaving?" answer (Dec 15): plain text, no control characters or angle brackets, 300 characters at most
+const leavingNote = r => cleanText(typeof r === "string" ? r : "", 300) || null;
 const srcNote = (a, n) => a === "other" ? String(n || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || null : null;
 async function askSource(env, user){
   if (!(await previewOk(env, user, "source"))) return false;
@@ -4301,6 +4303,10 @@ async function route(req, env, path, ctx){
     const me2 = await env.DB.prepare("SELECT id, email, name FROM users WHERE id = ?").bind(user.id).first();
     return await sendUpdate(env, me2, subject, message, !!b.test);
   }
+  if (M === "GET" && path === "/api/admin/leaving"){   // Dec 15: what members typed when they deleted their account, newest first
+    if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
+    return {leaving: (await env.DB.prepare("SELECT at, days, reason FROM leaving_reasons ORDER BY id DESC LIMIT 50").all().catch(() => ({results: []}))).results};
+  }
   if (M === "GET" && path === "/api/admin/applications"){   // ambassador applications, newest first
     if (user.id !== (await ownerId(env))) throw new HttpError(403, "Not allowed.");
     return {applications: (await env.DB.prepare("SELECT id, name, email, instagram, sport, about, src, created, status FROM ambassador_apps ORDER BY created DESC LIMIT 100").all()).results};
@@ -4421,6 +4427,13 @@ async function route(req, env, path, ctx){
         last_day: [r.last_food, r.last_act, r.last_lift].filter(Boolean).map(d => String(d).slice(0, 10)).sort().pop() || null}; })};
   }
   if (M === "DELETE" && path === "/api/account"){
+    /* Dec 15 (Matthew: "Add all three"): the optional "why are you leaving?" answer. Reading or saving it can never stop
+       or slow the delete: a missing, odd or unreadable body is just no answer, and it is saved only after the delete,
+       with no user id, email or name (api/migrations/0066_leaving_reasons.sql). */
+    let leaving = null;
+    if (+(req.headers.get("Content-Length") || 0) > 0 || req.headers.get("Transfer-Encoding")){
+      try { leaving = leavingNote((await body(req) || {}).reason); } catch(e){ leaving = null; } }
+    const memberDays = user.created ? Math.max(0, Math.floor((Date.now() - Date.parse(user.created)) / 864e5)) : null;
     const uDel = await env.DB.prepare("SELECT apple_refresh_token FROM users WHERE id = ?").bind(user.id).first().catch(() => null);
     if (uDel && uDel.apple_refresh_token){
       try { await revokeAppleToken(env, await unseal(env, uDel.apple_refresh_token)); } catch(e){}
@@ -4434,6 +4447,7 @@ async function route(req, env, path, ctx){
         env.DB.prepare("DELETE FROM crews WHERE id NOT IN (SELECT crew_id FROM crew_members)"),
         env.DB.prepare("UPDATE crews SET owner_id = (SELECT user_id FROM crew_members m WHERE m.crew_id = crews.id ORDER BY joined LIMIT 1) WHERE owner_id = ?").bind(user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)]));
+    if (leaving){ try { await env.DB.prepare("INSERT INTO leaving_reasons (at, days, reason) VALUES (?, ?, ?)").bind(new Date().toISOString(), Number.isFinite(memberDays) ? memberDays : null, leaving).run(); } catch(e){ console.log("leaving", e && e.message); } }
     return {ok: true};
   }
   throw new HttpError(404, "Not found.");
