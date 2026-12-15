@@ -22,7 +22,7 @@ ok(!sharedRoot("/privacy-extra") && !sharedRoot("/home/privacy") && !sharedRoot(
   const sm = readFileSync(new URL("../home/sitemap.xml", import.meta.url), "utf8");
   const pv = readFileSync(new URL("../privacy.html", import.meta.url), "utf8");
   ok(/const shared = sharedRoot\(u\.pathname\)/.test(w), "the site proxy uses sharedRoot (one rule, tested here)");
-  ok(sm.includes("<loc>https://milesetapp.com/privacy</loc>") && !sm.includes("privacy.html"), "the sitemap lists the privacy address that answers 200");
+  ok(!sm.includes("milesetapp.com/privacy") && !sm.includes("milesetapp.com/terms<"), "the sitemap leaves out privacy and terms, which say noindex (Search Console flagged them Dec 13)");
   ok(pv.includes('<link rel="canonical" href="https://milesetapp.com/privacy">'), "the privacy page's canonical is /privacy");
 }
 
