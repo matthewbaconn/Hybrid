@@ -22,12 +22,13 @@ const ME = {user: USER, profile: PROFILE, activities: ACTS, done: [], features: 
   push: {key: "x", devices: 0}, settings: {tz: "America/New_York", run_time: "07:00"}};
 let bad = 0, seen = 0; const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
 const b = await chromium.launch();
-for (const [w, h, ins] of [[393, 852, {top: 59, bottom: 34, left: 0, right: 0}], [320, 568, {top: 20, bottom: 0, left: 0, right: 0}]]) for (const theme of ["dark", "light"]) for (const native of [true, false]){
-  const tag = w + "x" + h + " " + theme + (native ? " app" : " web");
+for (const [w, h, ins] of [[393, 852, {top: 59, bottom: 34, left: 0, right: 0}], [320, 568, {top: 20, bottom: 0, left: 0, right: 0}]]) for (const theme of ["dark", "light"]) for (const [native, big] of [[true, false], [false, false], [true, true]]){
+  const tag = w + "x" + h + " " + theme + (native ? " app" : " web") + (big ? " biggest text" : "");
   const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: 2, colorScheme: theme, isMobile: true, hasTouch: true});
   await ctx.clock.setFixedTime(new Date(NOW));
-  await ctx.addInitScript(([th, nat]) => { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-theme", th);
-    if (nat) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}}; }, [theme, native]);
+  await ctx.addInitScript(([th, nat, bg]) => { if (bg) document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = "22px"; window.__milesetTextScale = 1.375; });   // iPhone Text Size at its biggest (not Larger Text), as the app sets it
+    localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-new", "9999"); localStorage.setItem("hy-nask", String(Date.now())); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-ftour", "1"); localStorage.setItem("hy-theme", th);
+    if (nat) window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {}}; }, [theme, native, big]);
   await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === ORIGIN) return r.continue(); if (u.pathname === "/api/me") return r.fulfill({json: ME});
     if (u.hostname.endsWith("workers.dev") || u.hostname.startsWith("api.")) return r.fulfill({json: {ok: true, items: [], list: []}}); return r.abort(); });
   const p = await ctx.newPage();
@@ -54,7 +55,7 @@ for (const [w, h, ins] of [[393, 852, {top: 59, bottom: 34, left: 0, right: 0}],
     if (r.nobar){ console.log("--   " + tag + " " + tab + ": no coach bar"); continue; }
     seen++;
     t(r.lowB <= r.top - 4, tag + " " + tab + ": the end of the page sits above the coach bar (last " + Math.round(r.lowB) + ", bar " + Math.round(r.top) + ", " + r.low + ", pad " + r.pad + ", scroll " + r.y + "/" + r.sh + "/" + r.ih + ")");
-    if (w === 393 && (tab === "today" || tab === "plan")){ fs.mkdirSync(SHOTS, {recursive: true}); await p.screenshot({path: path.join(SHOTS, tab + "-bottom-" + theme + (native ? "-app" : "-web") + ".png")}); }
+    if (w === 393 && (tab === "today" || tab === "plan")){ fs.mkdirSync(SHOTS, {recursive: true}); await p.screenshot({path: path.join(SHOTS, tab + "-bottom-" + theme + (native ? "-app" : "-web") + (big ? "-big" : "") + ".png")}); }
   }
   await ctx.close();
 }
