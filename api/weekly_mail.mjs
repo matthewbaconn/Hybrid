@@ -43,7 +43,7 @@ export function weekCard(U, today, units){
   const when = x => (x.date === today ? "Today" : H.DAYF ? H.DAYF[H.dow(x.date)] : H.DAYS[H.dow(x.date)]);
   const next = key ? when(key) + ": " + txt(key.s.title) : null;
   const noted = up.find(x => fbk.notes[x.date + "-" + x.i]);
-  const tip = noted ? txt(fbk.notes[noted.date + "-" + noted.i]) : key && key.s.why ? key.s.why : null;
+  const tip = noted ? txt(fbk.notes[noted.date + "-" + noted.i]) : key && key.s.why ? txt(key.s.why) : null;
   if (!lastLine && !next && !tip) return null;
   return {last: lastLine, next, tip};
 }
