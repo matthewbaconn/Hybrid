@@ -57,6 +57,15 @@ function srcName(k){ k = String(k == null ? "" : k).trim(); const lk = k.toLower
   let m = lk.match(/^member_invite_([a-z0-9]+)(?:_\d+)?$/); if (m) return "Invite from member " + cap1(m[1]);
   m = lk.match(/^(ig|fb|tt|insta|meta)[_-](.+)$/); if (m) return SRCN[m[1]] + ": " + words(m[2].replace(/-/g, " ")).toLowerCase();
   return words(k.replace(/-/g, " ")); }
+// Paid Meta ads (Dec 15): every ad tag (meta_<name>, any <channel>_ad, the older x-scale-<name>) adds up into one "Meta ads"
+// line, with each tag listed under it, so ad sign-ups aren't scattered across rows (same groups as api/worker.js guestSrc).
+const META_AD = /^(meta([_-]|$)|x-scale-)|_ad$/, SCOLS = ["signed_up", "trained", "w1_7d", "w2_7d"];
+const isMetaAd = k => META_AD.test(String(k == null ? "" : k).trim().toLowerCase());
+function srcGroups(src){ const out = [], meta = {k: "meta-ads", name: "Meta ads", tags: []}; for (const c of SCOLS) meta[c] = 0;
+  for (const [k, v] of Object.entries(src || {})){ const r = {k, name: srcName(k)}; for (const c of SCOLS) r[c] = +(v && v[c]) || 0;
+    if (isMetaAd(k)){ meta.tags.push(r); for (const c of SCOLS) meta[c] += r[c]; } else out.push(r); }
+  if (meta.tags.length){ meta.tags.sort((a, b) => b.signed_up - a.signed_up); out.push(meta); }
+  return out.sort((a, b) => b.signed_up - a.signed_up); }
 const VERD = {up: "trending up", down: "trending down", flat: "holding steady"};
 const DST0 = {queued: "With Vesper", sending: "Sending", awaiting_telegram_approval: "Waiting for your OK", running: "Vesper is on it", completed: "Done",
   rejected: "Vesper didn't run it", failed: "It failed", manual: "Copied for you to send", offline: "Sends when you're back online"};
@@ -343,7 +352,7 @@ function vPulse(){ const hs = M.hs;
       <p class="xs mut" style="margin:10px 0 0">${esc(pace)}</p></div>`; }
   // where people drop off, then where they come from
   if (a.signed_up){ const S0 = a.signed_up, row = (name, v) => ({name, a: v, v: v + " · " + Math.round(100 * v / S0) + "%", say: v + " of " + S0});
-    const src = Object.entries(hs.sources || {}).map(([k, v]) => ({name: srcName(k), s: +v.signed_up || 0, t: +v.trained || 0})).sort((x, y) => y.s - x.s);
+    const src = srcGroups(hs.sources).map(r => ({name: r.name, s: r.signed_up, t: r.trained}));
     const top = src.slice(0, 5), rest = src.slice(5).reduce((m, r) => ({name: "Everything else", s: m.s + r.s, t: m.t + r.t}), {name: "Everything else", s: 0, t: 0});
     if (rest.s) top.push(rest);
     h += `<div class="pc"><h3>Where members come from</h3>${top.length ? hrows(top.map(r => ({name: r.name, a: r.s, b: r.t, v: r.s + " · " + r.t + " trained", say: r.s + " joined, " + r.t + " trained"}))) +
@@ -422,7 +431,7 @@ function goingLive(){ const L = apList(), out = [], seen = new Set(), Q = M.m.qu
 const isHeldPr = p => !/^claude\//.test(p.ref || "") || /^\s*NEEDS MATTHEW/i.test(p.b || "");
 function homeCtx(){ const L = apList(), A = S.tel && S.tel.apv; return {inbox: vInbox(), M, desks: officeDesks(), waiting: L ? apWaiting() : null, apvLive: apvLive(), apvN: A ? +A.waiting || 0 : 0,
   apvW: A && Array.isArray(A.w) ? A.w.filter(i => i && i.st !== "approved") : null, going: goingLive(), gate: M.gate || [],
-  social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew, srcName, isOpen: k => UI.open.has(k)}; }
+  social: social(), usage: usage(), duetToday: duetToday(M.P), blockers: blockers(), dailyNew, srcName, srcGroups, isOpen: k => UI.open.has(k)}; }
 // Dec 6 (Matthew: "why is there another ship gate box in the home section on hq?"): once the Approvals tab is on, it is the one
 // list of what waits for him, so the older Ship Gate card (the list from before Approvals) leaves Home instead of repeating it.
 // Dec 9 (Matthew: "HQ is scattered and hard to read"): Home is six sections (hq/home.js); the day-by-day charts moved to the
@@ -553,8 +562,9 @@ function vAdsCard(){ const A = (M.h2 && M.h2.ads) || null, C = A && A.card;
       h += `<details class="adad" data-k="${esc(a.id)}"${ads.length > 1 && a.status === "active" ? " open" : ""}><summary class="sm">Ad: <b>${esc(cut(a.name || "Ad", 60))}</b> ${adPill(a.status)}${ads.length === 1 ? ' <span class="xs dim">same numbers as the campaign</span>' : ""}</summary>${ran(a) ? adTable(a) : `<p class="xs dim">Never delivered.</p>`}</details>`;
     h += `</div>`; }
   return h + `</section>`; }
-function vSources(){ const src = (M.hs && M.hs.sources) || {}, L = Object.entries(src).sort((a, b) => b[1].signed_up - a[1].signed_up);
-  return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(([k, v]) => `<tr><td title="${esc(k)}">${esc(srcName(k))}</td><td class="num">${esc(v.signed_up)}</td><td class="num">${esc(v.trained)}</td><td class="num">${esc(v.w2_7d)}</td></tr>`).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
+function vSources(){ const L = srcGroups((M.hs && M.hs.sources) || {});
+  const tr = (r, sub) => `<tr${sub ? ' class="srcsub"' : ""}><td title="${esc(r.k)}">${sub ? "&nbsp;&nbsp;└ " + esc(r.k) : esc(r.name)}</td><td class="num">${esc(r.signed_up)}</td><td class="num">${esc(r.trained)}</td><td class="num">${esc(r.w2_7d)}</td></tr>`;
+  return `<section class="card" id="sources"><h2>Where sign-ups come from</h2><p class="sub">All time, real members. "Trained" means they did at least one workout.</p>` + (L.length ? `<table><thead><tr><th>Came from</th><th>Signed up</th><th>Trained</th><th>2+ workouts in week 1</th></tr></thead><tbody>${L.slice(0, 20).map(r => tr(r) + (r.tags ? r.tags.map(x => tr(x, true)).join("") : "")).join("")}</tbody></table>` : empty("Waiting for the live numbers.")) + `</section>`; }
 function vHistory(){ const hs = M.hs, F = fin;
   let h = `<section class="card" id="history"><h2>Day by day</h2><p class="sub">AI spend, visits and new members, one day at a time.</p><h3>AI spend per day</h3>`;
   h += F && F.days && F.days.length > 1 ? bars(F.days, 1, "money", "AI spend per day") : empty("Waiting for Vesper's spend numbers.");
