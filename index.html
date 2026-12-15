@@ -6795,7 +6795,7 @@ const CHG_TYPES = [["easy", "Run"], ["long", "Long run"], ["workout", "Run worko
 function chgSess(){ if (!chg || !plan) return null; const d = dayOf(chg.key.slice(0, 10)); return d ? d.sessions[+chg.key.slice(11)] : null; }
 function openChange(key){
   closeMenu(); const s0 = (dayOf(key.slice(0, 10)) || {sessions: []}).sessions[+key.slice(11)]; if (!s0) return;
-  chg = {key, tab: "similar", q: "", ex: null, err: "", own: {type: s0.type === "race" ? "easy" : s0.type, title: uX(s0.title), mi: s0.mi ? uDn(s0.mi) : "", min: s0.min || "", steps: s0.steps.map(x => x[0]).join("\n")}};
+  chg = {key, tab: "similar", q: "", ex: null, err: "", own: {type: s0.type === "race" ? "easy" : s0.type, title: uX(s0.title), mi: s0.mi ? uDn(s0.mi) : "", min: s0.min || "", steps: uX(s0.steps.map(x => x[0]).join("\n"))}};
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet mvs chg" role="dialog" aria-modal="true" aria-labelledby="chg-h"></div>';
   document.body.appendChild(b); chgRender();
@@ -11985,7 +11985,7 @@ document.addEventListener("click", ev => {
     if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = uM() ? "Distance should be 0 to 95 km." : "Distance should be 0 to 60 miles."; chgRender(); return; }
     if (o.min !== "" && !(min > 0 && min <= 600)){ chg.err = "Time should be 1 to 600 minutes."; chgRender(); return; }
     if (o.type !== "lift" && !mi && !min){ chg.err = "Add a distance or a time so your week adds up."; chgRender(); return; }
-    const isRun = x => ["easy", "long", "workout", "race"].includes(x), s0 = chgSess(), pre = s0 ? s0.steps.map(x => x[0]).join("\n").trim() : null;
+    const isRun = x => ["easy", "long", "workout", "race"].includes(x), s0 = chgSess(), pre = s0 ? uX(s0.steps.map(x => x[0]).join("\n")).trim() : null;   // as the box showed it (uX, Dec 15)
     const run = isRun(o.type), kept = !(s0 && pre === o.steps && run !== isRun(s0.type));   // the planned run's steps don't carry over to a strength or ride (or back)
     const lines = kept ? o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12) : [];
     setCustom({type: o.type, title: o.title, mi: run ? mi : 0, min, k: o.type === "long" ? "L" : o.type === "workout" ? "T" : "E", own: 1, why: "Your own workout.",

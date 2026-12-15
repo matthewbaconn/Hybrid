@@ -41,6 +41,13 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
   t(/HP\.calIcs\(U\.plan, \{[^}]*units: st\.units_pref\}/.test(read("api/worker.js")), "the live calendar link passes the member's units");
 }
 
+// 4. The weekly email tip, the coach's answers and the "My own" steps box follow the member's units
+{
+  t(/txt\(key\.s\.why\)/.test(read("api/weekly_mail.mjs")), "weekly email tip goes through the units");
+  t(/const answer = clip\(HU\.text\(/.test(read("api/worker.js")), "coach answers get the units safety net");
+  t(/steps: uX\(s0\.steps/.test(IDX) && /pre = s0 \? uX\(s0\.steps/.test(IDX), "Change workout > My own fills and compares its steps in the member's units");
+}
+
 console.log(bad ? bad + " failed" : "ALL PASS");
 if (process.argv[1] && process.argv[1].endsWith("build9_audit.mjs")) process.exit(bad ? 1 : 0);
 export default bad;
