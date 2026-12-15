@@ -1011,8 +1011,14 @@ await check("Mobile sweep: every button on every tab does something", async () =
 });
 await check("Log out and back in (data kept)", async () => {
   await open("fuel"); const before = await page.locator(".card:has(.fdate) .fl li").count(); await back();
-  await settings(); await page.click('[data-act="logout"]'); await page.waitForSelector(".welcome h1", {timeout: 10000});
-  await page.click('[data-act="authlogin"]'); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('#authform [type="submit"]');
+  // Dec 15: Log out asks first; Cancel keeps you logged in, Log out in the sheet logs out
+  await settings(); await page.click('[data-act="logout"]'); await page.waitForSelector(".sheet.lgout", {timeout: 5000});
+  await page.click('.sheet.lgout [data-act="close"]'); await page.waitForSelector(".sheet.lgout", {state: "detached", timeout: 5000});
+  if (await page.$(".welcome h1")) throw new Error("Cancel on the log-out question logged out anyway");
+  await page.click('[data-act="logout"]'); await page.waitForSelector(".sheet.lgout", {timeout: 5000});
+  await page.click('.sheet.lgout [data-act="logoutgo"]'); await page.waitForSelector(".welcome h1", {timeout: 10000});
+  await page.click('[data-act="authlogin"]'); await page.waitForSelector("#a-remember", {timeout: 5000});
+  if (!(await page.isChecked("#a-remember"))) throw new Error("Remember me box isn't ticked to start"); await page.fill("#a-email", email); await page.fill("#a-pass", pass); await page.click('#authform [type="submit"]');
   await page.waitForSelector(".hub-hero", {timeout: 15000}); await page.waitForTimeout(800);
   await open("fuel"); const after = await page.locator(".card:has(.fdate) .fl li").count(); await back(); const w = SMOKE ? "not checked (smoke run skips Weigh-in)" : !results.some(r => r.startsWith("✅ Weigh-in")) ? "not checked (Weigh-in didn't pass)" : (await open("weight"), await page.innerText(".wrow b")); if (await page.$(".scrbar")) await back();
   if (after !== before) throw new Error("food items " + before + " → " + after); return after + " food items, weight " + w;

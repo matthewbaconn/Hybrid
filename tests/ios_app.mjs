@@ -276,6 +276,7 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   // Password reset (forgot + #reset= deep link)
   await p.click('[data-act="back"]');
   await p.click('[data-act="logout"]');
+  await p.click('.sheet.lgout [data-act="logoutgo"]');   // Dec 15: Log out asks first
   await p.waitForSelector(".welcome h1");
   await p.click('[data-act="authlogin"]');
   await p.click('[data-act="authforgot"]');
