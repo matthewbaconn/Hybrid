@@ -2821,6 +2821,10 @@ const store = { get(){ try { return JSON.parse(localStorage.getItem("hp-demo-v1"
 const buildPlan = p => HP.buildPlan(p, TODAY);
 
 /* ============ state ============ */
+/* No app without an account (Dec 15; Matthew's brother reached the tabs and menu from "See a sample plan" without logging in).
+   Signed out, the app is only the plan builder, sign-up and log-in. The sample runner stays for signed-in members without a
+   plan, and for automated test browsers (navigator.webdriver), which use it to reach the tabs; it saves nothing either way. */
+const sampleOk = () => !API || mode === "account" || !!navigator.webdriver;
 const SAMPLE = {name:"Jordan", sample:true, goal:"half", raceDate: addDays(mondayOf(TODAY), 11 * 7 + 6), goalSec: 1 * 3600 + 44 * 60,
   weekly: 20, longest: 8, prDist:"10k", prSec: 48 * 60 + 30, easyPace: null, weight: 178, goalWeight: 172, lifts: 3, liftExp:"Some", days:[1,2,3,5,6], longDay: 6};
 /* Backend. API = the deployed Hybrid API (Cloudflare Worker). Empty = no backend yet: the app keeps
@@ -7473,7 +7477,7 @@ function renderSetup(){
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
         ? (pendingProf   // they built a plan, then left before saving it: saving it comes first
           ? '<button class="btn primary block go wi rise" type="button" data-act="authsignup" data-save="1"' + d(800) + '>Save my plan</button><div class="wel-links wi rise"' + d(870) + '><button class="linkbtn" type="button" data-act="d1">Start a new plan</button><button class="linkbtn" type="button" data-act="authlogin">Log in</button></div>'
-          : '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(800) + '>Continue</button><div class="wel-links wi rise"' + d(870) + '><button class="linkbtn" type="button" data-act="authlogin">Log in</button><button class="linkbtn" type="button" data-act="sample">See a sample plan</button></div>')
+          : '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(800) + '>Continue</button><div class="wel-links wi rise"' + d(870) + '><button class="linkbtn" type="button" data-act="authlogin">Log in</button>' + (sampleOk() ? '<button class="linkbtn" type="button" data-act="sample">See a sample plan</button>' : '') + '</div>')
         : '<button class="btn primary block go wi rise" type="button" data-act="next"' + d(800) + '>Build my plan</button><button class="linkbtn wel-sample wi rise" type="button" data-act="sample"' + d(870) + '>See a sample plan</button>') + '</div>' +
       '<div class="wi-foot"><div class="wi"' + d(1000) + '>' + (mode !== "account" ? foundLine() : '') + '</div>' + worksWith() + '</div></section>';
   }
@@ -8560,6 +8564,7 @@ function render(){
     if (API && mode === "none" && (!(go && dg === undefined) || lift) && frVariant() === "week"){
       setup = {step: -2, p: setup.p, fr: frNew(lift ? {kind: "lift", body: cp.bodyGoal} : dg && dg !== "fitness" ? {kind: "race", sport: dSport, dist: dGoal} : null)}; }
     return render(); }
+  if (API && mode !== "account" && !(mode === "sample" && sampleOk())){ plan = null; mode = "none"; return render(); }   // signed out: never the tabs (see sampleOk)
   paceSync();
   const tabWasHidden = bar.hidden;
   bar.hidden = false; askBarShow(!scr);
@@ -9439,7 +9444,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "267";
+const APP_VERSION = "268";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -11035,7 +11040,7 @@ document.addEventListener("click", ev => {
   if (act === "rsupd"){ const e = readPreviewEdit(setup); setup.err = e; setup.rsEdit = !!e; render(); if (!e) toast("Plan updated."); return; }
   if (act === "prev" && runFlow(setup) && rsOf(setup) > 0){ setup.err = ""; setup.resumed = false; setup.rs = rsOf(setup) - 1; setup.step = RUN_STEP[RUN_FLOW[setup.rs]]; render(); window.scrollTo(0, 0); return; }
   if (act === "prev"){ setup.err = ""; setup.resumed = false; if (setup.step === 0 && plan){ setup = null; render(); return; } setup.step = Math.max(-1, setup.step - 1); render(); window.scrollTo(0, 0); return; }
-  if (act === "sample"){ if (API){ mode = "sample"; dev = sampleDev(); } plan = buildPlan({...SAMPLE}); setup = null; save(); setTab("today", true); toast("Showing a sample runner. Tap the gear to build your own plan."); return; }
+  if (act === "sample"){ if (!sampleOk()) return; if (API){ mode = "sample"; dev = sampleDev(); } plan = buildPlan({...SAMPLE}); setup = null; save(); setTab("today", true); toast("Showing a sample runner. Tap the gear to build your own plan."); return; }
   if (act === "done"){
     const k = a.dataset.key, on = !done[k], firstEver = on && !trainedYet();
     if (on) done[k] = 1; else delete done[k]; save(); render();   // in place: only the card changes, and the tick draws itself (below)
