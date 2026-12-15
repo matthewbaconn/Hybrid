@@ -972,6 +972,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .thm-system{background:linear-gradient(120deg,#F2F2F7 0 50%,#0A0B0F 50% 100%)} .thm-system s{background:linear-gradient(120deg,#fff 0 50%,#1C1C1E 50% 100%)}
 .slist:has(> .thm){padding:12px} .thm-n{margin:10px 4px 0;font-size:0.8125rem;line-height:1.4;color:var(--muted)}
 .chg .mvo small{display:block;font-size:0.78125rem;color:var(--muted);margin-top:4px} .chg .mvo .ty{display:inline-block;font-size:0.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tc,var(--muted));margin-bottom:2px}
+.del-why{display:grid;gap:6px;margin:0 0 14px;font-size:0.875rem;color:var(--ink)} .del-why small{color:var(--muted);font-weight:400;margin-left:4px} .del-why textarea{min-height:64px;box-sizing:border-box;resize:none;line-height:1.4}
 .chg label.f{display:grid;gap:5px;font-size:0.8125rem;color:var(--muted)} .chg textarea{min-height:110px;font:inherit} .chg .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mcard p{margin:4px 0 10px} .mcard .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .lrow b{display:block;font-size:0.90625rem}.lrow span{display:block;font-size:0.78125rem;color:var(--muted);line-height:1.4;margin-top:2px}
@@ -7321,6 +7322,51 @@ function focusDetail(){
       '<div class="mrows">' + HR_NAMES.map((nm, i) => mrow('Z' + (i + 1) + ' ' + nm, Z.range(i) + ' bpm', hmin(Z.zt[i]), Z.zs ? Math.round(Z.zt[i] / Z.zs * 100) + '%' : '', Z.zs ? Z.zt[i] / Z.zs : 0, ZC[i])).join("") + '</div>' +
       (Z.zs ? '' : '<p class="sub">No heart rate in your workouts from the last 30 days.</p>')) + '</section>';
 }
+/* Pace vs heart rate (Dec 15, Matthew: "Add all three"). Easy and long runs of 2 mi or more with a heart rate, over 12
+   weeks: is the same easy effort getting faster? Each week is one point (pace over the week's easy miles, heart rate
+   weighted by minutes). The headline compares the last 4 weeks with the first 4 weeks that have runs in them, by
+   speed per heartbeat, so a faster pace at a higher heart rate isn't called fitter. Runs only; no server, no AI. */
+const PHR_MIN_MI = 2;
+function paceHrRuns(acts){
+  return acts.filter(a => a.type === "run" && a.mi >= PHR_MIN_MI && a.minutes > 0 && a.avg_hr >= 80 && a.avg_hr <= 215 && runClass(a) === 0)
+    .filter(a => { const pc = a.minutes * 60 / a.mi; return pc >= 240 && pc <= 1200; });   // 4:00 to 20:00 a mile: anything else is a bad sync
+}
+function paceHrState(acts){
+  const wk0 = mondayOf(TODAY), N = 12, runs = paceHrRuns(acts);
+  const weeks = Array.from({length: N}, (_, i) => { const ws = addDays(wk0, -7 * (N - 1 - i)), we = addDays(ws, 6), xs = runs.filter(a => a.date >= ws && a.date <= we);
+    const mi = xs.reduce((t, a) => t + a.mi, 0), min = xs.reduce((t, a) => t + a.minutes, 0);
+    return {ws, n: xs.length, mi, min, pace: mi ? min * 60 / mi : null, hr: min ? xs.reduce((t, a) => t + a.avg_hr * a.minutes, 0) / min : null}; });
+  const pool = ws => { const mi = ws.reduce((t, w) => t + w.mi, 0), min = ws.reduce((t, w) => t + w.min, 0), n = ws.reduce((t, w) => t + w.n, 0);
+    return n ? {n, pace: min * 60 / mi, hr: ws.reduce((t, w) => t + (w.hr || 0) * w.min, 0) / min, ws: ws.find(w => w.n).ws} : {n: 0}; };
+  const first = weeks.findIndex(w => w.n), now = pool(weeks.slice(N - 4)), then = first >= 0 && first <= N - 8 ? pool(weeks.slice(first, first + 4)) : {n: 0};
+  const ready = now.n >= 2 && then.n >= 2, eff = x => 3600 / x.pace / x.hr;   // speed per heartbeat: higher is fitter
+  const ch = ready ? eff(now) / eff(then) - 1 : 0;
+  return {weeks, runs, now, then, ready, ch, k: !ready ? '' : ch >= .03 ? 'g' : ch <= -.03 ? 'w' : 'o'};
+}
+function paceHrCard(acts){
+  const S = paceHrState(acts), N = S.weeks.length, U = uPU();
+  const head = '<div class="ph">' + ic("heart") + '<span>Pace vs heart rate</span></div>';
+  if (!S.runs.length) return '<div class="pc wide phr">' + head + '<div class="pf"><span>Easy runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate show up here, so you can see the same effort get faster.</span></div></div>';
+  let say;
+  if (!S.ready) say = '<p class="pk">Keep going: ' + (S.then.n < 2 ? 'a few more weeks of easy runs with a heart rate' : 'two easy runs with a heart rate in the last 4 weeks') + ' and the comparison shows up here.</p>';
+  else {
+    const dp = Math.round(S.now.pace - S.then.pace), dh = Math.round(S.now.hr - S.then.hr), since = 'than the weeks of ' + shortD(S.then.ws);
+    const sec = Math.round(Math.abs(uPO(dp))), paceT = Math.abs(dp) < 3 ? 'about the same pace' : (sec < 60 ? sec + ' s' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')) + U + (dp < 0 ? ' faster' : ' slower');
+    const hrT = Math.abs(dh) < 2 ? 'about the same heart rate' : Math.abs(dh) + ' bpm ' + (dh < 0 ? 'lower' : 'higher');
+    const v = S.k === 'g' ? ['Getting fitter', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '.']
+      : S.k === 'w' ? ['Easy runs cost more', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '. Heat, short sleep or tired legs can do this; if it lasts, take an easier week.']
+      : ['Holding steady', 'Your easy runs are ' + paceT + ' at ' + hrT + ' ' + since + '.'];
+    say = '<p class="pk"><b class="sv-' + S.k + '">' + v[0] + '.</b> ' + v[1] + '</p>';
+  }
+  const figs = '<div class="figs"><div><span>Easy pace</span><b>' + (S.now.n ? uPn(S.now.pace) : '–') + '</b><small>' + U.replace(/^\//, 'per ') + ', last 4 weeks</small></div><div><span>Heart rate</span><b>' + (S.now.n ? Math.round(S.now.hr) : '–') + '</b><small>bpm, same runs</small></div><div><span>Runs</span><b>' + S.now.n + '</b><small>last 4 weeks</small></div></div>';
+  // the line is speed, so up is faster; the axis and the readout say pace
+  const sp = S.weeks.map(w => w.pace ? Math.round(36000 / w.pace) / 10 : null);
+  const chart = sp.filter(v => v != null).length >= 2 ? tChart({n: N, kind: "line", H: 150, series: [{vals: sp, color: "var(--long)", name: "Easy pace", w: 2.4}], yfmt: v => uPn(3600 / v),
+    xl: S.weeks.map((w, i) => (N - 1 - i) % 4 ? '' : shortD(w.ws)),
+    read: i => { const w = S.weeks[i]; return {v: w.pace ? uPn(w.pace) : '–', u: w.pace ? U : '', d: 'Week of ' + shortD(w.ws) + (i === N - 1 ? ' · this week' : ''), n: w.n ? Math.round(w.hr) + ' bpm · ' + w.n + (w.n === 1 ? ' easy run' : ' easy runs') : 'No easy runs with a heart rate'}; },
+    aria: "Easy run pace per week, 12 weeks, higher is faster"}) : '';
+  return '<div class="pc wide phr">' + head + figs + say + chart + (chart ? '<p class="fine">Higher on the chart is faster. Easy and long runs of ' + uD(PHR_MIN_MI, 0) + ' or more with a heart rate.</p>' : '') + '</div>';
+}
 /* Progress tab (Nov 21, Matthew: "more detailed and easier to read ... the graphs don't really show all the numbers"). The
    12-week chart is bars with the number on every week, in miles or in time; each card below it says its number in words
    and draws it against a labelled scale, full width so nothing wraps or gets cut off. */
@@ -7365,6 +7411,7 @@ function progressHtml(){
     pc("p-load", "dumbbell", "Training load", '<div class="pv">' + st.load7 + '<small>load in the last 7 days</small></div><p class="pk"><b' + (st.young || !st.load7 ? '' : ' class="sv-' + (st.ratio > 1.5 ? 'b' : st.ratio > 1.3 ? 'w' : st.ratio >= .8 ? 'g' : 'o') + '"') + '>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
       '<div class="pf"><span>' + st.n7 + (st.n7 === 1 ? ' workout' : ' workouts') + ' · this week vs your last 4</span><b>' + (st.ratio && !st.young ? st.ratio.toFixed(2) + '×' : '–') + '</b></div>') +
     pc("p-fit", "heart", "Fitness and form", F.figs + '<p class="pk"><b' + ({Fresh: ' class="sv-g"', Tired: ' class="sv-o"', "Very tired": ' class="sv-w"'}[F.say[0]] || '') + '>' + F.say[0] + '.</b> ' + F.say[1] + ' Fitness is ' + (F.trend >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(F.trend)) + ' in 4 weeks.</p>');
+  if (ranAny) h += paceHrCard(acts);
   // recovery
   const dk = Object.keys(dev).sort().slice(-1)[0], dv = dk ? dev[dk] : null, sig = dk ? sigOn(dk) : null;
   if (dv){ const nrm = (v, a) => a && v ? 'normal ' + Math.round(a) : '';
@@ -8464,6 +8511,8 @@ function openDeleteSheet(){
     '<ul class="tips" style="margin:8px 0 12px"><li>Training plan, history, and body profile</li><li>Logged workouts, strength sets, and check-ins</li><li>Food diary, photo logs, and meal prep plans</li><li>Garmin, Strava, Apple Health, and device tokens</li><li>Active sessions and push notifications</li></ul>' +
     (hasAppleSub ? '<section class="card" style="margin:10px 0;padding:12px"><b style="display:block;margin-bottom:4px">Cancel your Apple subscription</b><p class="sub" style="margin:0 0 8px">Deleting your Mileset account does not stop App Store billing automatically. Cancel in Apple Settings so you aren\'t billed again.</p><button class="btn block" type="button" data-act="skmanage">Manage Apple subscription</button></section>' : '') +
     '<p class="sub" style="margin-bottom:12px">This cannot be undone.</p>' +
+    // Dec 15 (Matthew: "Add all three"): an optional "why are you leaving?" box. Nothing is required: Delete works the same with it empty.
+    '<label class="del-why" for="del-why"><span>Why are you leaving? <small>Optional</small></span><textarea id="del-why" rows="2" maxlength="300" placeholder="Anything we could do better"></textarea></label>' +
     '<div style="display:grid;gap:8px"><button class="btn block" type="button" data-act="delacctgo" style="color:var(--crit);border-color:var(--crit)">Delete my account for good</button>' +
     '<button class="btn ghost block" type="button" data-act="close">Keep my account</button></div></div>';
   document.body.appendChild(b);
@@ -9517,7 +9566,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "268";
+const APP_VERSION = "269";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -9921,8 +9970,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-11.2";
+const NEW_ID = "2026-12-15";
 const NEWS = [
+  ["heart", "Pace vs heart rate", "Open Progress and find Pace vs heart rate: it compares your easy runs with a heart rate over 12 weeks, so you can see the same effort getting faster.", "progress", null, "2026-12-15"],
   ["check", "Check off a workout in one tap", "Tap the big Done on Today. On a lift day, Did it as planned saves the suggested weights and reps, and Change lets you fix any. Workouts from your watch check off on their own; for a lift, Today asks once so the weights get saved too. Want a nudge? Turn on reminders: at most 2 a day, never overnight.", null, null, "2026-12-11.2"],
   ["watch", "Send your plan to your watch", "On Plan, tap Send to watch under the week's totals. Garmin gets your next 7 days with warm-up, reps and pace targets. Apple Watch is coming soon.", "plan", null, "2026-12-11"],
   ["cal", "Your plan as a month calendar", "On Plan, tap the calendar button next to the week arrows. Each day shows its workouts, like Easy 3 or Lift. Swipe between months, tap the month name to jump to any month, and tap a day to open its workouts.", "cal", null, "2026-12-11"],
@@ -10912,7 +10962,7 @@ function memListHtml(L, ago, seen, joined){
 }
 function membersHtml(){
   if (!isOwner) return '<section class="card"><p class="sub">Not available.</p></section>';
-  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list, comp: mem && mem.comp}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null), api("GET", "/api/admin/comp").catch(() => null)]).then(([j, fj, cj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel, comp: cj || {comped: [], log: []}}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
+  if (!mem || mem.stale){ if (!mem || !mem.busy){ mem = {busy: true, list: mem && mem.list, comp: mem && mem.comp}; Promise.all([api("GET", "/api/admin/members"), api("GET", "/api/admin/funnel").catch(() => null), api("GET", "/api/admin/comp").catch(() => null), api("GET", "/api/admin/leaving").catch(() => null)]).then(([j, fj, cj, lj]) => { mem = {list: j.members, totals: j.totals, funnel: fj && fj.funnel, comp: cj || {comped: [], log: []}, leaving: (lj && lj.leaving) || []}; if (scr === "members") render(); }).catch(e => { mem = {err: e.message}; if (scr === "members") render(); }); } }
   if (mem.err) return '<section class="card"><p class="err">' + esc(mem.err) + '</p></section>';
   if (!mem.list) return '<section class="card">' + skBox("Loading members", 4) + '</section>';
   const L = mem.list, wk = addDays(TODAY, -7), n = k => L.filter(k).length;
@@ -10939,6 +10989,10 @@ function membersHtml(){
     '<label>Note (optional)<input id="cp-note" maxlength="200" placeholder="Creator / VIP / beta tester"></label>' +
     '<button class="btn primary block" type="button" data-act="compgrant">Give free access</button>' +
     ((cp.comped || []).length ? '<ul class="fl" style="margin-top:12px">' + cp.comped.map(c => '<li><div class="fi"><b>' + esc(c.email) + '</b><span>' + (c.expires_at ? 'Until ' + fmtD(c.expires_at.slice(0, 10)) : 'Free for life') + (c.comp_note ? ' · ' + esc(c.comp_note) : '') + (c.comp_by ? ' · by ' + esc(c.comp_by) + ' ' + fmtD(c.comp_at.slice(0, 10)) : '') + '</span></div><button class="abtn" type="button" data-act="comprm" data-id="' + esc(c.id) + '" style="color:var(--crit)">Remove</button></li>').join("") + '</ul>' : '<p class="sub">No comped members yet.</p>') + '</section>';
+  // Dec 15: what members typed in the optional "why are you leaving?" box when they deleted their account (no names kept)
+  const lv = mem.leaving || [];
+  if (lv.length) h += '<section class="card"><div class="card-h"><span class="lbl">Why people left</span><span class="r">' + lv.length + '</span></div><ul class="fl">' +
+    lv.slice(0, 20).map(x => '<li><div class="fi"><b>' + esc(x.reason) + '</b><span>' + fmtD(localDay(x.at)) + (x.days != null ? ' · member ' + x.days + (x.days === 1 ? ' day' : ' days') : '') + '</span></div></li>').join("") + '</ul></section>';
   h += memListHtml(L, ago, seen, joined);
   return h;
 }
@@ -11494,8 +11548,9 @@ document.addEventListener("click", ev => {
   if (act === "delacct"){ openDeleteSheet(); return; }
   if (act === "delacctgo"){
     a.disabled = true; a.textContent = "Deleting…";
-    const uid = me && me.id;
-    api("DELETE", "/api/account").then(() => {
+    const uid = me && me.id, why = ((document.getElementById("del-why") || {}).value || "").trim().slice(0, 300);
+    // if the phone can't send the answer with the delete for any reason, delete again without it: the answer never blocks it
+    api("DELETE", "/api/account", why ? {reason: why} : undefined).catch(e => why && e.status !== 401 && e.status !== 403 ? api("DELETE", "/api/account") : Promise.reject(e)).then(() => {
       try { if (uid){ localStorage.removeItem("hp-hk-" + uid); localStorage.removeItem("hp-iosn-" + uid); } localStorage.removeItem("hp-ref-code"); localStorage.removeItem(LAST_EMAIL); } catch(e){}
       closeMenu(); scr = null; setupDraft.clear(); signedOut(); toast("Your account and data are deleted.");
     }).catch(e => { a.disabled = false; a.textContent = "Delete my account for good"; toast(e.message); });
