@@ -6476,7 +6476,7 @@ function renderToday(){
   const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
   if (d1o) return col(head, S(aiCard()) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(liftAskCard()) + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
-  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(nudgeCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(linkCard()) + S(nudgeCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -10104,8 +10104,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-15";
+const NEW_ID = "2026-12-15.2";
 const NEWS = [
+  ["watch", "Link a watch from Today", "No watch linked yet? A card on Today opens Devices and apps: link Garmin, Strava, Oura or WHOOP and workouts check off on their own.", "set-watch", null, "2026-12-15.2"],
   ["heart", "Pace vs heart rate", "Open Progress and find Pace vs heart rate: it compares your easy runs with a heart rate over 12 weeks, so you can see the same effort getting faster.", "progress", null, "2026-12-15"],
   ["check", "Check off a workout in one tap", "Tap the big Done on Today. On a lift day, Did it as planned saves the suggested weights and reps, and Change lets you fix any. Workouts from your watch check off on their own; for a lift, Today asks once so the weights get saved too. Want a nudge? Turn on reminders: at most 2 a day, never overnight.", null, null, "2026-12-11.2"],
   ["watch", "Send your plan to your watch", "On Plan, tap Send to watch under the week's totals. Garmin gets your next 7 days with warm-up, reps and pace targets. Apple Watch is coming soon.", "plan", null, "2026-12-11"],
@@ -10349,6 +10350,24 @@ function nudgeCard(){
   return '<section class="card mcard nudge" style="--tone:var(--accent)"><div class="card-h">' + ic("bell") + '<span class="lbl">Notifications are off</span></div>' +
     '<h3 class="sec-t" style="font-size:1.1875rem;margin:2px 0 4px">Want a nudge to train?</h3><p>' + nudgeText() + '</p>' +
     '<div class="row"><button class="btn primary" type="button" data-act="nudgeon">Turn on</button><button class="linkbtn" type="button" data-act="nudgeno">Not now</button></div></section>';
+}
+/* Link a watch, days 1-14 (Dec 15, retention objective: day-7 retention 11 of 28). Of the members who joined 7+ days ago,
+   every one who had linked a watch, ring or app was still active, and none of the ones who went quiet had linked anything.
+   So from the day after sign-up to day 14, while nothing is linked, Today shows one small card that opens Devices and apps.
+   Not now hides it for 4 days on this device (hy-wask). tests/link_card.mjs. */
+function linkCardOn(){
+  if (mode !== "account" || !plan || plan.profile.sample || !watchAsk() || hkState.connected || (healthLink && healthLink.on)) return false;
+  const j0 = me && me.created ? String(me.created).slice(0, 10) : ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0)) return false;
+  const d = daysBetween(j0, TODAY); if (d < 1 || d > 14) return false;
+  let a = ""; try { a = localStorage.getItem("hy-wask") || ""; } catch(e){}
+  return !(/^\d{4}-\d\d-\d\d$/.test(a) && daysBetween(a, TODAY) < 4);
+}
+function linkCard(){
+  if (!linkCardOn()) return '';
+  return '<section class="card mcard wask" style="--tone:var(--accent)"><div class="card-h">' + ic("watch") + '<span class="lbl">No watch linked</span></div>' +
+    '<h3 class="sec-t" style="font-size:1.1875rem;margin:2px 0 4px">Let your watch log it for you</h3>' +
+    '<p>Link Garmin, Strava, Oura or WHOOP and your workouts check off on their own, and your plan adjusts to how you slept.</p>' +
+    '<div class="row"><button class="btn primary" type="button" data-act="go" data-scr="set-watch">' + ic("watch") + 'Link a watch</button><button class="linkbtn" type="button" data-act="waskno">Not now</button></div></section>';
 }
 function askNotif(first){
   if (mode !== "account" || !plan || plan.profile.sample || setup || authv || $(".back:not(.out)") || onb || pushAnyOn()) return;
@@ -11848,6 +11867,7 @@ document.addEventListener("click", ev => {
     if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied. In Outlook, add a calendar from the web and paste it."), () => toast(u)); else toast(u); return; }
   if (act === "nasknot"){ closeMenu(); nudgeLater(); return; }   // Not now: saved, so the sheet doesn't come back; the Today card asks again in 7 days
   if (act === "nudgeno"){ nudgeLater(); render(); return; }
+  if (act === "waskno"){ try { localStorage.setItem("hy-wask", TODAY); } catch(e){} render(); return; }
   if ((act === "nudgeon" || act === "naskyes") && isNativeIOS){ closeMenu(); iosNotifSheet(); return; }   // iPhone app: the notifications sheet first
   if (act === "npyes"){ a.disabled = true; a.textContent = "One moment…"; nprimeAllow().then(ok => { closeMenu(); if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { closeMenu(); nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "nudgeon"){ a.disabled = true; a.textContent = "One moment…"; nudgeOn().then(ok => { if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
