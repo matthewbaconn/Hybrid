@@ -114,7 +114,7 @@ first workout (below).
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
 - Grade-adjusted pace (Dec 5): hilly runs show what the pace is worth on flat ground, on the feed card ("8:43/mi on flat") and the run's page, estimated from total climb; hidden on flat, treadmill, indoor and glitchy runs.
 - Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava.
-- Cardiac drift (Dec 15): every run of 20 minutes or more with lap heart rate shows how much heart rate climbs for the same pace, first half against second half: Steady heart (under 5%), Some drift (5 to 10%) or Big drift (over 10%), with a note when the laps were intervals.
+- Cardiac drift (Dec 15): every run of 20 minutes or more with lap heart rate shows how much heart rate climbs for the same pace, first half against second half: Steady heart (under 5%), Some drift (5 to 10%) or Big drift (over 10%), with a note when the laps were intervals. The first 5 minutes are left out as a warm-up before the halves are cut (Dec 16), and the card says so.
 - Export workouts as CSV (Activities, bottom): every workout all time plus logged lifts, in miles; share sheet on phones, download elsewhere.
 - Progress chart: 12 weeks of run miles or training time.
 - Race prediction against your goal.
