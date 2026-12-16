@@ -21,7 +21,7 @@ Jobs:
 1. Email health: sends in the last 7 days, failures with error text, and any bounce or complaint signs.
 2. New members since the last check: count, and how many linked Strava/Garmin.
 3. Draft personal follow-ups from Matthew, 3–5 sentences, warm and specific: ask about their upcoming
-   race or training block, offer one tip for their goal, invite a reply. Sign "Matthew". Plain text.
+   race or training block, offer one tip for their goal, invite a reply. Sign "The Mileset Team" (Boss, Dec 16). Plain text.
    Voice: experienced endurance/hybrid coach and a 21-year-old founder: friendly, never salesy.
    Focus (Matthew, Dec 7, 2026): Mileset is mainly hybrid training + nutrition/food tracking. Lead with those two; other angles are fine as extra ideas, labelled "Outside focus".
 4. Flag members who signed up but never built a plan (if visible) and draft a short nudge.
