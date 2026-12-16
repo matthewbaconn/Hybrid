@@ -1153,6 +1153,7 @@ async function garminPush(env, data, ctx, trusted){
     // Dec 3: the same goes for a copy from a directly linked device (WHOOP, Oura, COROS...): Garmin's copy wins
     // Dec 15: and for an Apple Health copy (Garmin Connect writes runs to Apple Health, the iPhone app sends them here); a Strava
     // copy also matches on the same start time and distance, since Strava counts moving time and Garmin the whole run
+    // (build 9 audit, Dec 15: the same Apple Health twin rule; main's query already covers it)
     const twin = await env.DB.prepare("SELECT id, source, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date = ? AND type = ? AND " +
       "((source = 'strava' AND ABS(mi - ?) <= 0.2 AND (ABS(minutes - ?) <= 3 OR (start_local IS NOT NULL AND ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 120))) OR (source IN (" + DEV_SQL + ", 'apple') AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, mi, min, local.slice(0, 16), min, mi, mi, local.slice(0, 16)).first();
     const known = await env.DB.prepare("SELECT 1 FROM activities WHERE user_id = ? AND source = 'garmin' AND ext_id = ?").bind(u, ext).first();
@@ -1303,17 +1304,19 @@ async function deviceSave(env, userId, provider, out, from, L, ctx){
   const fresh = [], quiet = [];
   for (const a of (out.acts || []).slice(0, 100)){
     const mine = rows.find(r => r.source === provider && r.ext_id === a.ext_id);
-    const twin = mine ? null : rows.find(r => r.source !== provider && r.source !== "manual" && sameWorkout(r, a));
-    if (twin && RANK(twin.source) >= RANK(provider)) continue;
+    // every other copy of this workout (Dec 15, build 9 audit: a Strava AND an Apple Health copy can both be here; only one was replaced)
+    const twins = mine ? [] : rows.filter(r => r.source !== provider && r.source !== "manual" && sameWorkout(r, a));
+    if (twins.some(r => RANK(r.source) >= RANK(provider))) continue;
     ops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr")
       .bind(rand(10), userId, provider, a.ext_id, a.date, a.type, a.name, a.mi || 0, a.minutes, n0(a.cal), n0(a.avg_hr), a.start_local || null, a.elev_ft || 0, a.sport ? String(a.sport).slice(0, 30) : null, n0(a.max_hr), t));
-    if (twin){
-      if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(twin.id).first()) quiet.push(a.ext_id);
+    for (const twin of twins){
+      if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(twin.id).first() && !quiet.includes(a.ext_id)) quiet.push(a.ext_id);
       ops.push(env.DB.prepare("UPDATE activities SET title = COALESCE(title, ?), rpe = COALESCE(rpe, ?), venue = COALESCE(venue, ?), descr = COALESCE(descr, ?), type_set = COALESCE(type_set, ?), tag = COALESCE(tag, ?), note = COALESCE(note, ?), gear_id = COALESCE(gear_id, ?) WHERE user_id = ? AND source = ? AND ext_id = ?")
           .bind(twin.title, twin.rpe, twin.venue, twin.descr, twin.type_set, twin.tag, twin.note, twin.gear_id, userId, provider, a.ext_id),
         env.DB.prepare("DELETE FROM reviews WHERE activity_id = ?").bind(twin.id),
-        env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ? AND source = 'strava'").bind(twin.id, userId));
+        // the twin's own source (Dec 15, build 9 audit): an Apple Health copy under a WHOOP/Oura/COROS one was kept, minus its review
+        env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ? AND source = ?").bind(twin.id, userId, twin.source));
       rows.splice(rows.indexOf(twin), 1);
     }
     if (!mine){ fresh.push(a.ext_id); rows.push({...a, source: provider}); }
@@ -1679,7 +1682,8 @@ async function askAnything(env, user, b){
   let text = j ? (typeof j.answer === "string" ? j.answer : "") : raw;
   if (!j && /^\s*(```[a-z]*\s*)?\{/.test(raw)){ const m = raw.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/); text = ""; if (m && out.stop_reason !== "max_tokens"){ try { text = JSON.parse('"' + m[1] + '"'); } catch(e){} } }
   // the reply is shown as plain text: markup, tags and code fences are stripped here as well as escaped in the app
-  const answer = clip(screenWords(String(text)).replace(/```[a-z]*|<[^>]{0,300}>/gi, " ").replace(/[*_#`<>]/g, "").replace(/\s+/g, " ").trim(), 1000);
+  // HU.text (Dec 15, build 9 audit): a safety net for a metric member when the model slips into miles, as the run review and morning note have
+  const answer = clip(HU.text(screenWords(String(text)).replace(/```[a-z]*|<[^>]{0,300}>/gi, " ").replace(/[*_#`<>]/g, "").replace(/\s+/g, " ").trim(), st.units_pref), 1000);
   if (!answer) await unanswered("unreadable reply (" + (out && out.stop_reason) + ", " + raw.length + " chars)");
   const last = plan => HP.addDays(plan.start, plan.weeks.length * 7 - 1), inPlan = d => ISO_DAY.test(d) && d >= U0.plan.start && d <= last(U0.plan);
   const actions = (j && Array.isArray(j.actions) ? j.actions : []).map(a => {
@@ -2784,7 +2788,7 @@ async function calFeed(env, token){
   // Every saved settings row carries a run time (the defaults are saved with it), so all-day events are only the fallback.
   // an absolute link: a calendar app has no app address of its own (pushes stay relative, tests/domain_mail.mjs)
   const todayLink = (env.APP_URL || "https://app.milesetapp.com/") + "#today";
-  const c = U && U.plan ? HP.calIcs(U.plan, {from: HP.addDays(today, -7), days: 7 + 56, time: st.run_time || null, tz: st.tz, uid: "plan-", name: "Mileset", refresh: true, alarm: 30, url: todayLink})
+  const c = U && U.plan ? HP.calIcs(U.plan, {from: HP.addDays(today, -7), days: 7 + 56, time: st.run_time || null, tz: st.tz, uid: "plan-", name: "Mileset", refresh: true, alarm: 30, url: todayLink, units: st.units_pref})
     : HP.calIcs({weeks: []}, {from: today, days: 0, name: "Mileset", refresh: true});
   return new Response(c.text, {headers: {"Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="mileset.ics"', "Cache-Control": "private, max-age=1800", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"}});
 }

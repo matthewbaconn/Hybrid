@@ -90,6 +90,8 @@ try {
   // what's already there before the first sync
   sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, start_local, title, rpe, created) VALUES ('stv1', '${uid}', 'strava', 's-99', '${Y}', 'run', 'Morning Run', 5.02, 43, '${Y}T07:02', 'Tempo with Sam', 7, '${new Date().toISOString()}')`);
   sql(`INSERT INTO reviews (activity_id, user_id, date, data, created) VALUES ('stv1', '${uid}', '${Y}', '{"headline":"Done"}', '${new Date().toISOString()}')`);
+  // the same run from Apple Health as well (Dec 15, build 9 audit: only the Strava copy was replaced, the Apple one stayed as a second workout)
+  sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, start_local, created) VALUES ('ap1', '${uid}', 'apple', 'a-1', '${Y}', 'run', 'Outdoor Run', 5.0, 44, '${Y}T07:01', '${new Date().toISOString()}')`);
   sql(`INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, start_local, created) VALUES ('gm1', '${uid}', 'garmin', 'g-1', '${Y2}', 'run', 'Run', 4.01, 40, '${Y2}T07:01', '${new Date().toISOString()}')`);
   sql(`INSERT INTO health_daily (user_id, date, sleep_h, rhr, source, updated) VALUES ('${uid}', '${Y3}', 6, 52, 'garmin', '${new Date().toISOString()}')`);
   sql(`INSERT INTO health_daily (user_id, date, steps, source, updated) VALUES ('${uid}', '${Y4}', 9000, 'apple', '${new Date().toISOString()}')`);
@@ -107,6 +109,7 @@ try {
   ok(oa.length === 1 && oa[0].date === Y && oa[0].type === "run" && oa[0].minutes === 45 && oa[0].mi === 5 && oa[0].start_local === Y + "T07:00", "Oura workout saved as a 5 mi, 45 min run " + JSON.stringify(oa[0]));
   ok(oa[0] && oa[0].title === "Tempo with Sam" && oa[0].rpe === 7, "what the member added to the Strava copy moved to the Oura copy");
   ok(!sql("SELECT 1 FROM activities WHERE id = 'stv1'").length && !sql("SELECT 1 FROM reviews WHERE activity_id = 'stv1'").length, "the Strava copy and its review are gone");
+  ok(!sql("SELECT 1 FROM activities WHERE id = 'ap1'").length, "the Apple Health copy of the same run is gone too (one workout, not two)");
   ok(!hits.some(h => /no user-agent/.test(h)), "every call to Oura sends a User-Agent");
 
   // a Garmin day and workout beat WHOOP
