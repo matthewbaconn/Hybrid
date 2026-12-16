@@ -332,14 +332,28 @@ const REWARD_NEED = 2;   // referral reward: training partners who joined throug
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
 
 /* ---------- AI food reading ---------- */
+/* A billing webhook is handled once per event id (Dec 15, Matthew: "let retries through so a failed first attempt still
+   upgrades the member"). The id is claimed before the work; if the work then fails, the claim is let go and the error goes back
+   to Apple or Stripe, so their retry does the work instead of being turned away as a repeat. A real repeat of an event that went
+   through gets 200 {duplicate: true}, so they stop sending it (a 409 made them keep retrying). */
 async function recordWebhookOnce(env, source, eventId){
-  if (!eventId) return;
+  if (!eventId) return null;
+  const key = source + ":" + String(eventId).slice(0, 128);
   try {
-    await env.DB.prepare("INSERT INTO webhook_events (id, source, created) VALUES (?, ?, ?)")
-      .bind(source + ":" + String(eventId).slice(0, 128), source, now()).run();
+    await env.DB.prepare("INSERT INTO webhook_events (id, source, created) VALUES (?, ?, ?)").bind(key, source, now()).run();
+    return key;
   } catch (e){
-    if (/UNIQUE constraint/i.test(String(e && e.message))) throw new HttpError(409, "Duplicate webhook event.");
-    // Partial mock test DBs without migration 0058 fall through gracefully
+    if (/UNIQUE constraint/i.test(String(e && e.message))) return false;
+    return null;   // Partial mock test DBs without migration 0058 fall through gracefully
+  }
+}
+async function webhookOnce(env, source, eventId, work){
+  const key = await recordWebhookOnce(env, source, eventId);
+  if (key === false) return {ok: true, duplicate: true};
+  try { return await work(); }
+  catch (e){
+    if (key) await env.DB.prepare("DELETE FROM webhook_events WHERE id = ?").bind(key).run().catch(() => {});
+    throw e;
   }
 }
 
@@ -391,11 +405,12 @@ async function analyze(env, user, b){
     }
   }
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Photo reading isn't switched on yet. Enter the numbers for now.");
-  const day = now().slice(0, 10);
+  // the day's food reads reset at the member's own midnight (Dec 15, Matthew), not UTC midnight
+  const st = await settingsOf(env, user.id);
+  let day; try { day = localNow(st.tz || "America/New_York").date; } catch(e){ day = localNow("America/New_York").date; }
   const founding = paywallOn(env) ? await foundingNo(env, user.id) : null;
   const ent = entitlementOf(env, user, founding);
-  const st = paywallOn(env) && image && !ent.active ? await settingsOf(env, user.id) : null;
-  const localDay = st ? localNow(st.tz).date : day;
+  const localDay = day;
   let tookPhotoQuota = false;
   if (paywallOn(env) && image && !ent.active){
     const pr = await env.DB.prepare(
@@ -728,6 +743,19 @@ async function appleSync(env, req, ctx){
     await limit(env, "apple-key:" + (req.headers.get("CF-Connecting-IP") || "x")); await logEvent(env, "health_apple_sync", false, "bad token");
     throw new HttpError(401, "Mileset doesn't recognise this Shortcut anymore. Open Mileset, go to Apple Health and tap Connect again.");
   }
+  if (!newKey) return appleImport(env, b, userId, ctx);
+  /* First connect (Dec 15, Matthew: "if the import fails after the setup code is used, keep the connection so the member
+     doesn't have to tap Connect again"). The setup code is used up and the key is saved before the import runs; if the import
+     then fails, the reply still carries the key (200, ok false), so the Shortcut keeps it and its next run just tries again. */
+  try { return {...(await appleImport(env, b, userId, ctx)), key: newKey}; }
+  catch(e){
+    const why = e instanceof HttpError && e.status < 500 ? String(e.message || "") : "";
+    await logEvent(env, "health_apple_sync", false, "first failed keep " + (e instanceof HttpError ? "http " + e.status : errName(e)));
+    await env.DB.prepare("UPDATE import_keys SET last_err = ? WHERE user_id = ?").bind(why || "The first sync didn't go through.", userId).run().catch(() => {});
+    return {ok: false, key: newKey, message: "Connected to Mileset. " + (why ? why + " " : "This first sync didn't go through. ") + "Run the Shortcut again to sync; no need to tap Connect again."};
+  }
+}
+async function appleImport(env, b, userId, ctx){
   const st = await settingsOf(env, userId), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
   let tzOk = true; try { new Intl.DateTimeFormat("en-US", {timeZone: tz}); } catch(e){ tzOk = false; }
   const {samples, workouts, skipped} = await appleNormalize(b, tzOk ? tz : st.tz);
@@ -782,7 +810,7 @@ async function appleSync(env, req, ctx){
     : have ? "Synced " + have + " day" + (have === 1 ? "" : "s") + wTxt + " to Mileset (the last " + APPLE_DAYS + " days)."
     : wNew ? "Synced" + wTxt + " to Mileset. No sleep or heart data from the last " + APPLE_DAYS + " days yet."
     : "Synced, but Apple Health gave Mileset no sleep or heart data from the last " + APPLE_DAYS + " days. On your iPhone open Settings > Health > Data Access & Devices > Shortcuts, tap Turn On All, then tap Sync now.";
-  return {ok: !err, message, ...(newKey ? {key: newKey} : {}), days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
+  return {ok: !err, message, days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
 }
 // the Apple Watch via Strava path: Strava's own Apple Health import sets device_name to the watch on each workout
 const appleDevice = d => !!d && (/apple|iphone/i.test(String(d.device_name || "")) || /^(apple|healthkit)/i.test(String(d.external_id || "")));
@@ -1524,8 +1552,11 @@ function sessionsText(U, date, fbk){
 }
 
 /* ---------- AI coach ---------- */
-async function coachUsage(env, userId){
-  const day = now().slice(0, 10);
+/* Dec 15 (Matthew: "Reset the daily AI limits at each member's own midnight, not UTC midnight"): the day is the member's
+   own date in their time zone, like the coach bar's 40 questions. Before, a New York member's coach notes reset at 7 pm. */
+async function coachUsage(env, userId, tz){
+  if (tz === undefined) tz = (await settingsOf(env, userId)).tz;
+  let day; try { day = localNow(tz || "America/New_York").date; } catch(e){ day = localNow("America/New_York").date; }
   return AI.takeQuota(env, userId, "coach:" + day, 12);   // Dec 4: atomic, see api/ai_guard.mjs
 }
 let lastCoachError = "";
@@ -1721,6 +1752,10 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
    device. "Is it new?" was read before the row was written, so two posts at once both said yes. Now the notification is
    claimed with one INSERT on notif_log, keyed by the run's start minute (every copy of one run starts at the same time), so
    only the first caller sends it, whichever source or path it came from. A copy with no start time is keyed by its id. */
+/* the post-run push's own id (Dec 15, Matthew: "give each run's post-run push an ID so a repeat replaces the first one instead
+   of showing twice"): made from when the run started, so a copy of the same run from another watch or app (another row id)
+   carries the same id and replaces the first notification on the iPhone and the web instead of stacking. */
+const runCollapse = a => "run-" + runMark(a).slice(2);
 const runMark = a => a.start_local && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(a.start_local) ? "r:" + a.start_local.slice(0, 16) : "r:" + a.id;
 async function runAnnounced(env, userId, a){
   const k = runMark(a), keys = [k];
@@ -1742,13 +1777,13 @@ async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: 
     const a = {...a0, start_local: starts[a0.id] || null};   // the start time only names the run's mark; U.acts stays as it was
     // one review per stored copy: a second caller for the same row at the same moment does not ask the coach again
     if (!(await once(env, userId, "v:" + a.id, a.date))) continue;
-    if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId))){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ?").bind(userId, "v:" + a.id).run(); break; }
+    if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId, st.tz))){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ?").bind(userId, "v:" + a.id).run(); break; }
     // claimed before the review is written, so a copy of this run arriving meanwhile from another path stays silent
     const tell = st.n_run && !(quiet || []).includes(a.ext_id) && !(await runAnnounced(env, userId, a)) && await once(env, userId, runMark(a), a.date);
     let rv;
     try { rv = await runReview(env, userId, U, a0, L.date, undefined, !ai); }
     catch(e){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind IN (?, ?)").bind(userId, "v:" + a.id, tell ? runMark(a) : "-").run(); throw e; }   // not reviewed: a later call may try again
-    if (tell) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id});
+    if (tell) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id, collapse: runCollapse(a)});
   }
 }
 async function morningNote(env, userId, today){
@@ -1786,7 +1821,7 @@ async function wakeUp(env, userId, date){
   const r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date)); if (!r) return;
   if (!(await once(env, userId, "wake", L.date))) return;
   await logEvent(env, "wake_read", true, String(r.score));
-  if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
+  if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId, st.tz))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
   if (st.n_morning){
     const fbk = HP.feedback(U.plan, U.acts, L.date);
     const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
@@ -1828,7 +1863,7 @@ async function pushTo(env, userId, msg){
   // Apple rejects some topics ("BadWebPushTopic"): send a short letters-and-digits one made from the tag
   // Dec 11 (Matthew: sign-up notifications came, then stopped; Cody's arrived ~30 min late, right after a test): every push is a
   // notification the person sees, so it goes as "high" urgency. "normal" lets Apple hold it for battery and deliver it later.
-  const topic = (await sha256(msg.tag || "hybrid")).slice(0, 24);
+  const topic = (await sha256(msg.collapse || msg.tag || "hybrid")).slice(0, 24);   // msg.collapse: one id for every copy of a run (Dec 15)
   for (const s of subs){
     try {
       const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "high", topic}},
@@ -2863,43 +2898,44 @@ async function route(req, env, path, ctx){
     let outer;
     try { outer = (await verifyAppleJws(b.signedPayload, env)).payload; }
     catch { throw new HttpError(401, "Invalid Apple notification signature."); }
-    if (outer.notificationUUID) await recordWebhookOnce(env, "apple", outer.notificationUUID);
-    const data = outer.data || {};
-    if (!data.signedTransactionInfo) return {ok: true, ignored: true};
-    let tx;
-    try { tx = (await verifyAppleJws(data.signedTransactionInfo, env)).payload; }
-    catch { throw new HttpError(401, "Invalid Apple transaction signature."); }
-    if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Bundle mismatch.");
-    const origId = String(tx.originalTransactionId || tx.transactionId || "");
-    const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
-      : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
-    if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
-    const kind = String(outer.notificationType || "");
-    const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
-    const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
-    const isTrial = tx.offerType === 1;
-    if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
-      if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
-        await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
-          .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
-        if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)){
-          await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
-        }
-      } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
-        await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
-          .bind(["REFUND", "REVOKE"].includes(kind) ? null : expIso, u.id).run();
-        if (["REFUND", "REVOKE"].includes(kind)){
-          await recordSubscriptionRefund(env, {
-            id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
-            originalTxId: tx.transactionId ? String(tx.transactionId) : null,
-            source: "apple", productId: tx.productId, refundCents: txGrossCents(tx),
-            currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now()
-          });
+    return webhookOnce(env, "apple", outer.notificationUUID, async () => {
+      const data = outer.data || {};
+      if (!data.signedTransactionInfo) return {ok: true, ignored: true};
+      let tx;
+      try { tx = (await verifyAppleJws(data.signedTransactionInfo, env)).payload; }
+      catch { throw new HttpError(401, "Invalid Apple transaction signature."); }
+      if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Bundle mismatch.");
+      const origId = String(tx.originalTransactionId || tx.transactionId || "");
+      const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
+        : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
+      if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
+      const kind = String(outer.notificationType || "");
+      const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
+      const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
+      const isTrial = tx.offerType === 1;
+      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+        if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
+          await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
+            .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
+          if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)){
+            await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
+          }
+        } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
+          await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
+            .bind(["REFUND", "REVOKE"].includes(kind) ? null : expIso, u.id).run();
+          if (["REFUND", "REVOKE"].includes(kind)){
+            await recordSubscriptionRefund(env, {
+              id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
+              originalTxId: tx.transactionId ? String(tx.transactionId) : null,
+              source: "apple", productId: tx.productId, refundCents: txGrossCents(tx),
+              currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now()
+            });
+          }
         }
       }
-    }
-    await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
-    return {ok: true};
+      await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
+      return {ok: true};
+    });
   }
   /* Public Stripe webhook (authenticated via Stripe-Signature HMAC-SHA256) */
   if (M === "POST" && path === "/api/billing/stripe/webhook"){
@@ -2908,65 +2944,66 @@ async function route(req, env, path, ctx){
     const ok = await verifyStripeSignature(raw, req.headers.get("Stripe-Signature"), env.STRIPE_WEBHOOK_SECRET);
     if (!ok) throw new HttpError(401, "Invalid Stripe signature.");
     let ev; try { ev = JSON.parse(raw); } catch { throw new HttpError(400, "Bad webhook JSON."); }
-    if (ev && ev.id) await recordWebhookOnce(env, "stripe", ev.id);
-    const type = String(ev && ev.type || ""), obj = (ev && ev.data && ev.data.object) || {};
-    const metaUid = obj.client_reference_id || (obj.metadata && obj.metadata.user_id) || (obj.subscription_details && obj.subscription_details.metadata && obj.subscription_details.metadata.user_id) || null;
-    const custId = obj.customer ? String(obj.customer) : null;
-    let u = metaUid ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(metaUid)).first() : null;
-    if (!u && custId) u = await env.DB.prepare("SELECT * FROM users WHERE stripe_customer_id = ?").bind(custId).first();
-    if (!u && (obj.invoice || obj.payment_intent)){
-      const pRow = await env.DB.prepare("SELECT user_id FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(obj.invoice || obj.payment_intent)).first().catch(() => null);
-      if (pRow && pRow.user_id) u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(pRow.user_id).first();
-    }
-    if (!u){ await logEvent(env, "stripe_webhook", true, type + ": unmatched"); return {ok: true}; }
-    if (custId && u.stripe_customer_id !== custId){
-      await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
-    }
-    if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
-      if (type === "checkout.session.completed"){
-        await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
-          .bind(custId, u.id).run();
-      } else if (type === "customer.subscription.created" || type === "customer.subscription.updated"){
-        const st = String(obj.status || "");
-        const active = st === "active" || st === "trialing";
-        const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
-        await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
-          .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
-      } else if (type === "customer.subscription.deleted"){
-        await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
-      } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
-        const gross = Number(obj.amount_paid || 0);
-        const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
-        const pEnd = line0 && line0.period && line0.period.end ? new Date(line0.period.end * 1000).toISOString() : null;
-        const pId = line0 && line0.price ? String(line0.price.id || "") : "stripe";
-        if (pEnd){
-          await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
-            .bind(pEnd, u.id).run();
-        }
-        await recordSubscriptionPayment(env, {
-          id: rand(12), user: u, txId: String(obj.id || ev.id), source: "stripe", productId: pId,
-          grossCents: gross, currency: String(obj.currency || "usd").toUpperCase(),
-          paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0
-        });
-      } else if (type === "charge.refunded" || type === "charge.refund.updated" || type === "refund.created" || type === "refund.updated"){
-        const invId = obj.invoice ? String(obj.invoice) : (obj.payment_intent ? String(obj.payment_intent) : null);
-        const isRefundObj = type.startsWith("refund.") || type === "charge.refund.updated";
-        const refundAmt = isRefundObj ? Number(obj.amount || 0) : Number(obj.amount_refunded || obj.amount || 0);
-        const validRefund = refundAmt > 0 && (!isRefundObj || !obj.status || obj.status === "succeeded" || obj.status === "pending");
-        if (validRefund){
-          await recordSubscriptionRefund(env, {
-            id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
-            source: "stripe", productId: null, refundCents: refundAmt,
-            currency: String(obj.currency || "usd").toUpperCase(),
-            paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now()
-          });
-        }
-        const fullRefund = obj.refunded === true || (isRefundObj && validRefund && !(obj.metadata && obj.metadata.partial)) || (obj.amount > 0 && obj.amount_refunded >= obj.amount);
-        if (fullRefund) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = NULL WHERE id = ?").bind(u.id).run();
+    return webhookOnce(env, "stripe", ev && ev.id, async () => {
+      const type = String(ev && ev.type || ""), obj = (ev && ev.data && ev.data.object) || {};
+      const metaUid = obj.client_reference_id || (obj.metadata && obj.metadata.user_id) || (obj.subscription_details && obj.subscription_details.metadata && obj.subscription_details.metadata.user_id) || null;
+      const custId = obj.customer ? String(obj.customer) : null;
+      let u = metaUid ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(metaUid)).first() : null;
+      if (!u && custId) u = await env.DB.prepare("SELECT * FROM users WHERE stripe_customer_id = ?").bind(custId).first();
+      if (!u && (obj.invoice || obj.payment_intent)){
+        const pRow = await env.DB.prepare("SELECT user_id FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(obj.invoice || obj.payment_intent)).first().catch(() => null);
+        if (pRow && pRow.user_id) u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(pRow.user_id).first();
       }
-    }
-    await logEvent(env, "stripe_webhook", true, type || "unknown");
-    return {ok: true};
+      if (!u){ await logEvent(env, "stripe_webhook", true, type + ": unmatched"); return {ok: true}; }
+      if (custId && u.stripe_customer_id !== custId){
+        await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
+      }
+      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+        if (type === "checkout.session.completed"){
+          await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
+            .bind(custId, u.id).run();
+        } else if (type === "customer.subscription.created" || type === "customer.subscription.updated"){
+          const st = String(obj.status || "");
+          const active = st === "active" || st === "trialing";
+          const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
+          await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
+            .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
+        } else if (type === "customer.subscription.deleted"){
+          await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
+        } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
+          const gross = Number(obj.amount_paid || 0);
+          const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
+          const pEnd = line0 && line0.period && line0.period.end ? new Date(line0.period.end * 1000).toISOString() : null;
+          const pId = line0 && line0.price ? String(line0.price.id || "") : "stripe";
+          if (pEnd){
+            await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
+              .bind(pEnd, u.id).run();
+          }
+          await recordSubscriptionPayment(env, {
+            id: rand(12), user: u, txId: String(obj.id || ev.id), source: "stripe", productId: pId,
+            grossCents: gross, currency: String(obj.currency || "usd").toUpperCase(),
+            paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0
+          });
+        } else if (type === "charge.refunded" || type === "charge.refund.updated" || type === "refund.created" || type === "refund.updated"){
+          const invId = obj.invoice ? String(obj.invoice) : (obj.payment_intent ? String(obj.payment_intent) : null);
+          const isRefundObj = type.startsWith("refund.") || type === "charge.refund.updated";
+          const refundAmt = isRefundObj ? Number(obj.amount || 0) : Number(obj.amount_refunded || obj.amount || 0);
+          const validRefund = refundAmt > 0 && (!isRefundObj || !obj.status || obj.status === "succeeded" || obj.status === "pending");
+          if (validRefund){
+            await recordSubscriptionRefund(env, {
+              id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
+              source: "stripe", productId: null, refundCents: refundAmt,
+              currency: String(obj.currency || "usd").toUpperCase(),
+              paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now()
+            });
+          }
+          const fullRefund = obj.refunded === true || (isRefundObj && validRefund && !(obj.metadata && obj.metadata.partial)) || (obj.amount > 0 && obj.amount_refunded >= obj.amount);
+          if (fullRefund) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = NULL WHERE id = ?").bind(u.id).run();
+        }
+      }
+      await logEvent(env, "stripe_webhook", true, type || "unknown");
+      return {ok: true};
+    });
   }
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
   if (M === "GET" && devCb && isDevice(devCb[1])){
@@ -4123,7 +4160,7 @@ async function route(req, env, path, ctx){
     const st = await settingsOf(env, user.id), L = localNow(st.tz), U = await loadUser(env, user.id, L.date);
     const act = U && U.acts.find(a => a.id === String(b.activity_id || ""));
     if (!act) throw new HttpError(404, "Workout not found.");
-    if (!(await coachUsage(env, user.id))) throw new HttpError(429, "That's the most coach notes for today. Try again tomorrow.");
+    if (!(await coachUsage(env, user.id, st.tz))) throw new HttpError(429, "That's the most coach notes for today. Try again tomorrow.");
     return {review: await runReview(env, user.id, U, act, L.date, {feel: b.feel, note})};
   }
   if (M === "POST" && path === "/api/move/start"){
