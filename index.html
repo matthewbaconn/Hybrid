@@ -3899,6 +3899,7 @@ async function exportCsv(){
     if (!rows.length && !lifts.length){ toast("No workouts to export yet. Log one on the Today tab."); return; }
     const name = "mileset-workouts-" + TODAY + ".csv", csv = HP.activityCsv(rows, lifts, gr), n = rows.length;
     const done = () => toast("Exported " + n + " workout" + (n === 1 ? "" : "s") + ".");
+    if (isNativeIOS){ const r = await nativeShareFile(name, csv, "Mileset workouts"); if (r === "sent") done(); if (r) return; }
     let file = null; try { file = new File([csv], name, {type: "text/csv"}); } catch(e){}
     if (file && navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({files: [file]})){
       try { await navigator.share({files: [file], title: "Mileset workouts"}); done(); return; }
@@ -4124,6 +4125,17 @@ async function shareText(text, title){
   }
   if (navigator.share){ try { await navigator.share({title: title || "Mileset", text}); return "sent"; } catch(e){ return "cancel"; } }
   return null;
+}
+/* A text file (calendar .ics, workouts .csv) through the iPhone app's own share sheet (Dec 15, Matthew: "use the native iOS
+   share sheet, and only say 'on its way' once it has actually gone"). The app's web view ignores <a download>, so the file is
+   written to the app's cache and handed to Share. Resolves "sent" once the sheet finishes with a choice, "cancel" when it is
+   closed, or null when this isn't the iPhone app (or the plugins are missing), so the caller falls back to a download. */
+async function nativeShareFile(name, text, title){
+  const Share = capPlugin("Share"), Filesystem = capPlugin("Filesystem");
+  if (!Share || typeof Share.share !== "function" || !Filesystem || typeof Filesystem.writeFile !== "function") return null;
+  let wr; try { wr = await Filesystem.writeFile({path: name, data: text, directory: "CACHE", encoding: "utf8"}); } catch(e){ return null; }
+  try { const r = await Share.share({title, files: [wr.uri], dialogTitle: title}); return r && r.activityType === "" ? "cancel" : "sent"; }
+  catch(e){ if (/cancel/i.test(String((e && e.message) || e))) return "cancel"; throw e; }
 }
 async function shareRun(a, k){
   let blob; try { blob = await toBlob(await drawSticker(a, k || "card")); } catch(e){ return toast("Couldn't make the image. Try again."); }
@@ -9794,7 +9806,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "282";
+const APP_VERSION = "283";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10374,12 +10386,23 @@ function calCardHtml(){
     '<p class="sub calfine">At your usual ' + (planRuns() ? 'run' : 'workout') + ' time (' + when + '). Keep the link private.</p>' +
     '<div class="row calrow"><button class="linkbtn" type="button" data-act="calreset">Reset link</button><button class="linkbtn" type="button" data-act="caloff">Turn off</button><button class="linkbtn" type="button" data-act="calics">Download once</button></div></section>';
 }
+/* hands the calendar file over: the share sheet in the iPhone app (the toast waits until it has gone), a download elsewhere */
+let icsBusy = false;
+async function icsOut(text, msg){
+  if (isNativeIOS){
+    if (icsBusy) return; icsBusy = true;
+    try { const r = await nativeShareFile("mileset-workouts.ics", text, "Add to your calendar"); if (r === "sent") toast(msg); if (r) return; }
+    catch(e){ toast("Couldn't open the share sheet. Try again."); return; }
+    finally { icsBusy = false; }
+  }
+  const url = URL.createObjectURL(new Blob([text], {type: "text/calendar"})), a = document.createElement("a");
+  a.href = url; a.download = "mileset-workouts.ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast(msg);
+}
 function addToCal(){
   if (!plan) return;
   const c = calIcs(); if (!c.n){ toast("No workouts in the next 2 weeks to add."); return; }
-  const url = URL.createObjectURL(new Blob([c.text], {type: "text/calendar"})), a = document.createElement("a");
-  a.href = url; a.download = "mileset-workouts.ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast(c.n + " workouts for the next 2 weeks are on their way to your calendar, each with an alert 30 minutes before. Add them again after you change your plan.");
+  icsOut(c.text, c.n + " workouts for the next 2 weeks are on their way to your calendar, each with an alert 30 minutes before. Add them again after you change your plan.");
 }
 const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" data-act="calics">' + ic("cal") + 'Add workouts to my calendar</button>';
 /* A nudge to train (Dec 11, 2026, Matthew approved the watch auto-complete plan: only 8 of 35 members have notifications on).
@@ -10772,9 +10795,7 @@ function day1Done(){
 function onbCal(from){
   const c = HP.calIcs(plan, {from, days: CAL_DAYS, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
   if (!c.n){ toast("No workouts in your first 2 weeks to add."); return; }
-  const url = URL.createObjectURL(new Blob([c.text], {type: "text/calendar"})), a = document.createElement("a");
-  a.href = url; a.download = "mileset-workouts.ics"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast("Your first 2 weeks are on their way to your calendar, each with an alert 30 minutes before.");
+  icsOut(c.text, "Your first 2 weeks are on their way to your calendar, each with an alert 30 minutes before.");
 }
 function onbAuto(){   // after the account loads: pick up a flow they left, or show it once to a new member who hasn't trained
   if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL || plStored()) return;
