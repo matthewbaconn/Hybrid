@@ -219,6 +219,8 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.waitForSelector('#authform [data-act="authsignup"]');
   await p.click('#authform [data-act="authsignup"]');
   await p.waitForSelector("#authform #a-agree");
+  ok(await p.textContent("#authform .obh h2") === "Start anywhere. Train for anything." &&
+    await p.textContent("#authform .obh p") === "Strength, endurance, fuel and recovery, beautifully in sync.", "iOS signup: headline and supporting line");
   ok(!(await p.locator("#gbtn").count()), "iOS signup: web Google Sign-In popup skipped");
   ok(await p.isVisible('[data-act="appleauth"]'), "iOS signup: Sign in with Apple shown");
   await p.fill("#a-email", "ios-test@example.com");

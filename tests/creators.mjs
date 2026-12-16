@@ -143,11 +143,11 @@ try {
   {
     const {ctx, page} = await open("?src=creator_gift-demo"); await page.waitForSelector("#cr h1", {timeout: 8000}); await page.waitForTimeout(900);
     ok(await text(page, "#cr .cr-pill") === "A GIFT FROM DEMO RUNNER", "pill: A GIFT FROM DEMO RUNNER");
-    ok(await text(page, "#cr h1") === "DEMO RUNNER WANTS TO GIVE YOU A MONTH OF MILESET FREE", "headline: " + await text(page, "#cr h1"));
-    ok(await text(page, "#cr .cr-sub") === "One plan for running and lifting, with food targets that change with your training.", "subline");
+    ok(await text(page, "#cr h1") === "Start anywhere. Train for anything.", "headline: " + await text(page, "#cr h1"));
+    ok(await text(page, "#cr .cr-sub") === "Strength, endurance, fuel and recovery, beautifully in sync.", "subline");
     const li = await page.$$eval("#cr li", a => a.map(x => x.textContent.trim()));
     ok(JSON.stringify(li) === JSON.stringify(["Running and lifting in one plan", "Food targets that change with your training, with photo meal logging", "Syncs with Garmin, Strava, Apple Health, Oura, WHOOP and more"]), "the three checks");
-    ok(await text(page, "#cr .btn") === "Get started" && await text(page, "#cr .cr-fine") === "Free to sign up. Cancel anytime.", "Get started, with 'Free to sign up. Cancel anytime.' under it");
+    ok(await text(page, "#cr .btn") === "Get started" && await text(page, "#cr .cr-fine") === "Your first month of Mileset is free. Cancel anytime.", "Get started, with the free month explained underneath");
     const look = await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#cr .cr-pill")), p = document.querySelector("#cr .cr-ph"), bg = getComputedStyle(document.querySelector("#cr .cr-bg"));
       const css = [...document.querySelectorAll("style")].map(s => s.textContent).filter(t => t.includes("#cr")).join("");
       return {pill: c.backgroundColor, round: getComputedStyle(p).borderRadius, photo: p.tagName === "IMG" && p.getAttribute("src"), filter: bg.filter, hexes: css.match(/#[0-9a-fA-F]{3,8}\b/g) || [], rgbs: css.match(/rgba?\([^)]*\)/g) || []}; });

@@ -49,7 +49,7 @@ async function fillSignup(p){
 }
 
 try {
-  // 1. Tagged visitor taps "Get the iPhone beta" -> sees "Save your plan" sign-up first -> signs up with src -> continues to TestFlight
+  // 1. Tagged visitor taps "Get the iPhone beta" -> sees sign-up first -> signs up with src -> continues to TestFlight
   {
     const tag = "meta_intro_reel_ad", {ctx, p, errs, signups, betaClicks, tfHits} = await open("?src=" + tag + "&go=plan");
     await p.click("a[data-beta]");
@@ -57,8 +57,8 @@ try {
     const h = await p.textContent("#authform .obh h2");
     const lead = await p.textContent("#a-saveplan");
     const skip = await p.$('[data-act="getappskip"]');
-    t(h.trim() === "Save your plan", "tagged beta tap: shows Save your plan sign-up screen first");
-    t(lead && lead.trim() === "Save your free account first, then log in on the iPhone app.", "tagged beta tap: shows the iPhone app instruction line");
+    t(h.trim() === "Start anywhere. Train for anything.", "tagged beta tap: shows the sign-up headline first");
+    t(lead && lead.trim() === "Strength, endurance, fuel and recovery, beautifully in sync.", "tagged beta tap: shows the sign-up supporting line");
     t(!!skip && /Skip, just get the app/.test(await skip.textContent()), "tagged beta tap: keeps Skip, just get the app link");
     t(tfHits.length === 0, "tagged beta tap: does not leave for TestFlight before sign-up");
     await Promise.all([p.waitForURL(/testflight\.apple\.com/, {timeout: 10000}), fillSignup(p)]);
@@ -69,13 +69,13 @@ try {
     await ctx.close();
   }
 
-  // 2. Tagged visitor taps header [data-act="getapp"] -> sees "Save your plan" sign-up first -> signs up with src -> TestFlight
+  // 2. Tagged visitor taps header [data-act="getapp"] -> sees sign-up first -> signs up with src -> TestFlight
   {
     const tag = "meta_intro_reel_ad", {ctx, p, errs, signups, tfHits} = await open("?src=" + tag);
     await p.click('[data-act="getapp"]');
     await p.waitForSelector("#authform", {timeout: 5000});
     const lead = await p.textContent("#a-saveplan");
-    t(lead && lead.trim() === "Save your free account first, then log in on the iPhone app.", "tagged header Get app: shows sign-up screen first");
+    t(lead && lead.trim() === "Strength, endurance, fuel and recovery, beautifully in sync.", "tagged header Get app: shows the sign-up supporting line");
     t(tfHits.length === 0, "tagged header Get app: does not open install/TestFlight before sign-up");
     await Promise.all([p.waitForURL(/testflight\.apple\.com/, {timeout: 10000}), fillSignup(p)]);
     t(signups.length === 1 && signups[0].src === tag, "tagged header Get app: /api/signup body includes src=" + tag);
