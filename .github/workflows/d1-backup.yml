@@ -103,8 +103,11 @@ jobs:
             let bad = 0;
             for (const t of Object.keys(R)) {
               const b = t in B ? B[t] : R[t], lo = Math.min(b, R[t]), hi = Math.max(b, R[t]);
-              // exact match, or the table changed while the export ran and the dump sits inside that window
-              const ok = L[t] === R[t] || (b !== R[t] && L[t] >= lo && L[t] <= hi);
+              // exact match, or the table changed while the export ran and the dump sits inside that window.
+              // A table that gains and loses rows at once (events: new rows + pruning) can land a few rows
+              // outside before/after, so a changed table gets a small slack; an unchanged table stays exact.
+              const slack = b !== R[t] ? Math.max(10, Math.ceil(hi * 0.002)) : 0;
+              const ok = L[t] === R[t] || (b !== R[t] && L[t] >= lo - slack && L[t] <= hi + slack);
               if (!ok) bad++;
               const tag = !ok ? "DIFF" : L[t] === R[t] ? "ok  " : "ok* ";
               console.log(tag + " " + t + ": live " + b + " before / " + R[t] + " after, restored " + L[t]);
