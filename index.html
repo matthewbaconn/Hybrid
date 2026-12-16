@@ -6001,6 +6001,11 @@ function openInstall(){
   document.body.appendChild(b); b.querySelector("button").focus();
   if (isIOS && !inApp){ b.style.paddingBottom = "56px"; const ar = document.createElement("div"); ar.className = "inst-arrow"; ar.setAttribute("aria-hidden", "true"); ar.textContent = "Share is down here ↓"; document.body.appendChild(ar); setTimeout(() => ar.remove(), 9000); }
 }
+function openGetAppNow(){
+  if (isNativeIOS) return;
+  if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); e.userChoice.then(c => { if (c.outcome !== "accepted") toast("No problem. Tap Get app any time."); render(); }).catch(() => render()); }
+  else openInstall();
+}
 /* iPhone beta (Dec 14, 2026): ad visitors on an iPhone (?src=<ad tag>&go=plan) get a "Get the iPhone beta" button at the top
    of the page, above the plan picker, which still works as before. Only an iPhone browser (user agent says iPhone), signed out,
    and never inside the iPhone app; Android and computers see the page exactly as before. The tap keeps the visitor's tag in
@@ -6008,7 +6013,14 @@ function openInstall(){
    TestFlight in the same tab. */
 const TESTFLIGHT = "https://testflight.apple.com/join/yDUYpv7V";
 const isIPhone = /iPhone/.test(ua);
-const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none" && !token;   // Dec 14 fix: a saved sign-in means a member is loading (mode is "none" until /api/me answers), so the button flashed for members
+const getAppSrc = () => { try { const s = String(localStorage.getItem("hp-src") || "").trim().toLowerCase(); return s && s !== "direct" ? s : ""; } catch(e){ return ""; } };
+const shouldGateGetApp = () => !isNativeIOS && !!API && mode !== "account" && !token && !!getAppSrc();
+function openGetAppSignup(href, fromBeta){
+  authv = {view: "signup", save: true, getapp: {href: href || TESTFLIGHT, beta: !!fromBeta}};
+  render();
+  window.scrollTo(0, 0);
+}
+const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none" && !token && !(authv && authv.getapp);   // Dec 14 fix: a saved sign-in means a member is loading (mode is "none" until /api/me answers), so the button flashed for members
 const betaBtn = () => showBeta() ? '<a class="btn primary block betabtn" href="' + TESTFLIGHT + '" data-beta="1">' + ic("download") + '<span>Get the iPhone beta</span></a>' : '';
 function betaGo(a){
   let src = ""; try { src = String(new URLSearchParams(location.search).get("src") || localStorage.getItem("hp-src") || "").trim().toLowerCase(); } catch(e){}
@@ -6018,7 +6030,7 @@ function betaGo(a){
   try { fetch(API + "/api/beta-click", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({src})}).then(go, go); } catch(e){}
   setTimeout(go, 400);
 }
-document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); betaGo(a); });
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); if (shouldGateGetApp()){ openGetAppSignup(a.href, true); return; } betaGo(a); });
 /* Apple Health on the website (Dec 15): it connects only in the iPhone app, so Connect opens this box with the iPhone beta link.
    AFTER JAN 1 (App Store release): point AH_APP_URL at the App Store page instead of TestFlight and change the button to "Get the iPhone app". */
 const AH_APP_URL = TESTFLIGHT, AH_APP_LABEL = "Get the iPhone beta";
@@ -8362,8 +8374,9 @@ function renderAuth(){
   const hasSoc = (isNativeIOS && (true)) || GSI.cid;
   const showNativeG = isNativeIOS && !!GSI.iosCid;
   const showWebG = !isNativeIOS && !!GSI.cid;
-  return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (a.save && pendingProf && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
-    (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
+  const ga = !!a.getapp;
+  return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
+    (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
     (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
     '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
@@ -8379,6 +8392,7 @@ function renderAuth(){
       (showWebG ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '</div>' : '') +
     (up ? '' : '<button class="auth-subbtn" type="button" data-act="authforgot">Forgot your password?</button>') +
     '<button class="auth-sec" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
+    (ga && up ? '<button class="linkbtn" type="button" data-act="getappskip" style="justify-self:center">Skip, just get the app</button>' : '') +
     // Dec 7 (Matthew: "I want the 'already have an account' above the integrations"): the logos sit under the log-in link
     (up ? worksWith() : '') +
     (up ? '<p class="ob-foot">Your plan and food log follow you to any phone. Delete them any time in Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') + '</form>';
@@ -8446,8 +8460,14 @@ function oldIconNote(){
 }
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
 async function authFinish(j, up){
+  const ga = authv && authv.getapp;
   if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
   token = j.token; tokenStore.set(token); authv = null; loading = true; if (up) CR.clear(); render();
+  if (up && ga){
+    const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {});
+    try { const m = await api("GET", "/api/me"); if (m && m.user) loadAccount(m); else { me = j.user; mode = "account"; } } catch(e){ me = j.user; mode = "account"; }
+    loading = false; betaGo({href: ga.href || TESTFLIGHT}); return;
+  }
   // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
   if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
   loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
@@ -11744,7 +11764,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { L.splice(i, 0, gone); render(); toast(e.message); });
     return;
   }
-  if (act === "authsignup" || act === "authlogin"){ closeMenu(); scr = null; authv = {view: act === "authsignup" ? "signup" : "login", email: authv ? authv.email : "", save: !!(authv && authv.save) || (a.dataset.save === "1" && !!pendingProf)}; render(); window.scrollTo(0, 0); return; }
+  if (act === "authsignup" || act === "authlogin"){ const inForm = !!(a.closest && a.closest("#authform")); closeMenu(); scr = null; authv = {view: act === "authsignup" ? "signup" : "login", email: authv ? authv.email : "", save: !!(authv && authv.save) || (a.dataset.save === "1" && !!pendingProf), getapp: inForm && authv ? authv.getapp : undefined}; render(); window.scrollTo(0, 0); return; }
   if (act === "authback"){ const back = authv && authv.save && pendingSetup; authv = null; if (back) setup = pendingSetup; render(); return; }
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ logoutSheet(); return; }
@@ -11806,8 +11826,14 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "getapp"){
-    if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); e.userChoice.then(c => { if (c.outcome !== "accepted") toast("No problem. Tap Get app any time."); render(); }).catch(() => render()); }
-    else openInstall();
+    if (shouldGateGetApp()){ openGetAppSignup(TESTFLIGHT, false); return; }
+    openGetAppNow();
+    return;
+  }
+  if (act === "getappskip"){
+    const ga = authv && authv.getapp; authv = null;
+    if (ga && ga.beta){ betaGo({href: ga.href || TESTFLIGHT}); return; }
+    render(); openGetAppNow();
     return;
   }
   if (act === "ciset"){ ci = ci || {}; ci[a.dataset.k] = +a.dataset.v; if (a.dataset.k === "sleep_h") ci.fromWatch = false; ci.err = ""; render(); return; }
