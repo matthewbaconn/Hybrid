@@ -1944,6 +1944,7 @@ body{font-variant-numeric:tabular-nums}
 .sheet,.sheet.asks,.sheet.asks-out,.sheet.myws{background:var(--d-surf);border:0;border-radius:20px 20px 0 0;box-shadow:inset 0 .5px 0 rgba(255,255,255,.1)}
 .sheet::before,.sheet.asks:before,.sheet.asks-out:before,.sheet.myws:before{background:rgba(255,255,255,.25)}
 .toast{background:#2C2C2E;border:0;border-radius:12px;box-shadow:none;color:#fff;width:max-content;line-height:1.35}
+body .toast.up,body.has-ask .toast.up{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;animation:none}
 .toast.has-undo{display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;width:max-content} .toast-undo{flex:none;border:0;border-radius:8px;background:rgba(255,255,255,.1);color:#fff;font:600 0.875rem var(--f-body);padding:9px 14px;min-height:38px;cursor:pointer} .toast-undo:active{background:rgba(255,255,255,.18)}
 .mvd{background:var(--d-surf2);border-radius:10px}.mvd i{background:#5A5A5F}.mvd.src{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);background:var(--d-surf2)}
 .mvd.now:not(.src) small{color:var(--ink)}.mvd[aria-pressed="true"]{background:var(--d-red)}
@@ -9461,6 +9462,29 @@ function toast(msg, undo, ms){
   t.textContent = ""; const m = document.createElement("span"); m.textContent = msg; t.appendChild(m); t.classList.toggle("has-undo", !!undo);
   if (undo){ const b = document.createElement("button"); b.type = "button"; b.className = "toast-undo"; b.textContent = "Undo"; b.addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(toastT); t.remove(); undo(); }); t.appendChild(b); }
   clearTimeout(toastT); toastT = setTimeout(() => t.remove(), undo ? 6000 : ms || 3200);
+  toastPlace(); requestAnimationFrame(() => requestAnimationFrame(toastPlace)); setTimeout(toastPlace, 250);   // again once the screen under it has settled
+}
+/* Dec 15 (Matthew: "Move the 'Your plan is saved' message so it never covers the Done button"): right after a plan is saved, Today's
+   Done button sits exactly where messages show (above the tab bar). A message that would land on a button moves up to sit just
+   above it (and above the next one, if that is in the way); if that would take it past the top quarter, it goes to the top. */
+function toastHit(t){
+  const r = t.getBoundingClientRect(), pts = [[r.left + 6, r.top + 6], [r.right - 6, r.top + 6], [r.left + r.width / 2, r.top + r.height / 2], [r.left + 6, r.bottom - 6], [r.right - 6, r.bottom - 6]];
+  t.style.visibility = "hidden";   // see what is under it
+  let top = null;
+  for (const [x, y] of pts){ const e = document.elementFromPoint(x, y), b = e && e.closest("button, a, [role=button]");
+    if (b && !b.closest(".tabbar")){ const q = b.getBoundingClientRect().top; if (top == null || q < top) top = q; } }
+  t.style.visibility = ""; return top;
+}
+function toastPlace(){
+  const t = $(".toast"); if (!t) return;
+  t.classList.remove("up"); t.style.bottom = "";
+  for (let i = 0; i < 6; i++){
+    const top = toastHit(t); if (top == null) return;
+    const nb = innerHeight - top + 8;
+    if (nb + t.offsetHeight > innerHeight * 0.75) break;
+    t.style.bottom = nb + "px";
+  }
+  t.style.bottom = ""; t.classList.add("up");
 }
 /* put the plan back as it was before a change, here and on the server (and so on a linked watch's calendar) */
 function undoPlan(prev, msg){
