@@ -2773,7 +2773,10 @@ html[data-theme="light"] .pzs .pzch button[aria-pressed="true"]{background:#1C1C
 /* Dec 11: no extra page edge here. Every screen already keeps its own 16px edges; build 5's 16px page edge on top (#535, with
    only Today exempted) made Settings, Activities, Plan and Food 32px narrower on a phone, so everything looked shrunk. Cards sit
    16px from the screen edge, as before Dec 10. tests/design_guard.mjs (8) fails if a page-wide edge or the root text size changes. */
-#authform > .btn.block,#authform .gsi,#authform .auth-sec,#authform .auth-top{margin-inline:0}
+#authform .auth-top{margin-inline:0}
+/* Dec 15 (build 9 audit): the log-in and sign-up buttons (Log in, Continue with Apple, Create an account) ran edge to edge while the
+   fields above them sit 16px in; they line up with the fields again. tests/signin_ui.mjs checks it. */
+#authform > .btn.block,#authform .gsi,#authform .auth-sec{margin-inline:16px}
 .card,.scards,.slist,.rs-item,.day,.icard{border-radius:16px;max-width:100%;overflow-x:clip}
 .slist.pro{box-shadow:inset 0 0 0 1px #BE383E}   /* Settings: thin Mileset red outline on the Upgrade to Mileset Pro box, dark and light, no glow */
 .form label,.q{min-width:0;grid-template-columns:minmax(0,1fr)}
@@ -3406,7 +3409,7 @@ async function apiCall(method, path, data){
   catch(e){ if (aiWait && e && (e.name === "TimeoutError" || e.name === "AbortError")){ const er = new Error("That took too long. Try again in a minute."); er.timeout = true; throw er; }
     if (wait){ obAdd(method, path, data); return {queued: true}; } const er = new Error("Couldn't reach the server. Check your signal and try again."); er.net = true; throw er; }
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "Session expired — sign in to keep your unsaved log." : (j.error || "Please log in again.")); }
+  if (r.status === 401 && token){ const kept = saveUnsavedDraft(); signedOut(true); toast(kept ? "You were logged out. Log in to keep your unsaved log." : (j.error || "Please log in again.")); }
   if (!r.ok){ const er = new Error(j.error || "Something went wrong. Try again."); er.status = r.status; throw er; }
   if (method === "GET" && path === "/api/me"){ meCacheSet(j); lastMeAt = Date.now(); }
   return j;
@@ -3695,7 +3698,7 @@ function maxHrNow(){ try { const c = hrCfg(); if (c.base) return c.method === "l
 function summaryHtml(a){
   if (!plan || !a) return '';
   const sm = HP.actSummary(plan, feedActs(), a, TODAY, maxHrNow());
-  return '<div class="asum"><b>' + esc(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + esc(l) + '</p>').join("") +
+  return '<div class="asum"><b>' + escU(sm.headline) + '</b>' + sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") +
     (mode !== "sample" && !(a.rpe > 0) ? '<p class="feelq">How hard did it feel? It makes the numbers yours.</p>' + effortPicker("ar-" + a.id, 0) : '') + '</div>';
 }
 function workoutCard(){
@@ -4252,7 +4255,7 @@ function recapHtml(){
   else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gAttr(R.garmin) + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
-  else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + esc(l) + '</p>').join("") + '</section>';
+  else h += '<section class="card rc-coach"><div class="card-h"><span class="lbl">What it did</span></div>' + R.sm.lines.map(l => '<p>' + escU(l) + '</p>').join("") + '</section>';
   // what's next: the next session, recovery, and food for the rest of today
   h += '<section class="card rc-next"><div class="card-h"><span class="lbl">Up next</span></div>' +
     (R.next ? '<div class="rc-row t-' + R.next.s.type + '"><span class="rc-ic">' + ic(R.next.s.type === "lift" ? "dumbbell" : "run") + '</span><div><b>' + escU(R.next.s.title) + '</b><span>' + esc(recapWhen(R.next.date)) + (R.next.min ? ' · about ' + durTxt(R.next.min) : '') + '</span></div></div>'
@@ -4975,7 +4978,7 @@ function bodyCards(){
     h += '</div>' + tChart({n: N, kind: "line", H: 190, series: [{vals: av.map(v => v == null ? null : uWn(v, 2)), color: "var(--lift)", name: "7-day average", w: 2.6}, {vals: wv.map(v => v == null ? null : uWn(v, 2)), color: "#8D94A6", name: "Weigh-ins", line: false, r: N > 60 ? 2.2 : 2.8}],
         refs: goalNear ? [{v: uWn(g, 2), name: 'Goal ' + uW(g)}] : [], xl: days.map((d, i) => (N - 1 - i) % every ? '' : i === N - 1 ? 'Today' : shortD(d)),
         read: i => ({v: av[i] != null ? uWn(av[i]).toFixed(1) : wv[i] != null ? uWn(wv[i]).toFixed(1) : '–', u: av[i] != null || wv[i] != null ? uWU() : '', d: dn(days[i]),
-          n: av[i] != null ? '7-day average · ' + (wv[i] != null ? 'weighed in at ' + wv[i].toFixed(1) : 'no weigh-in') : wv[i] != null ? 'Weigh-in' : 'No weigh-in'}),
+          n: av[i] != null ? '7-day average · ' + (wv[i] != null ? 'weighed in at ' + uWn(wv[i]).toFixed(1) : 'no weigh-in') : wv[i] != null ? 'Weigh-in' : 'No weigh-in'}),
         aria: "Daily weigh-ins and 7-day average, last " + N + " days"}) +
       '<div class="figs"><div><span>This week</span><b>' + (wk != null ? sg(uWn(wk, 2)) + ' ' + uWU() : '–') + '</b><small>7-day average</small></div>' +
       '<div><span>' + (nA > 7 ? 'Since ' + fmtD(days[i0]) : 'Weigh-ins') + '</span><b>' + (nA > 7 ? sg(uWn(tot, 2)) + ' ' + uWU() : nW) + '</b><small>' + (nA > 7 ? nW + ' weigh-ins' : 'so far') + '</small></div>' +
@@ -5034,7 +5037,7 @@ function heatToday(){
   return {pct: heat + wind + cold, heat, wind, cold, mph: Math.round(windy), low: Math.round(chill), temp: Math.round(worst.temp_f), dew: Math.round(worst.dew_f), hour: +worst.t.slice(11, 13)};
 }
 /* why today's paces moved, in words: "heat (88°F, dew 74°), wind 15 mph" */
-function weatherWhy(h){ const r = []; if (h.heat >= .005) r.push("heat (" + uT(h.temp) + ", dew " + uTn(h.dew) + "°)"); if (h.wind >= .005) r.push("wind " + h.mph + " mph"); if (h.cold >= .005) r.push("cold (" + uT(h.low) + ")"); return r.join(", ") || "the weather"; }
+function weatherWhy(h){ const r = []; if (h.heat >= .005) r.push("heat (" + uT(h.temp) + ", dew " + uTn(h.dew) + "°)"); if (h.wind >= .005) r.push("wind " + uS(h.mph)); if (h.cold >= .005) r.push("cold (" + uT(h.low) + ")"); return r.join(", ") || "the weather"; }
 const hr12 = h => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
 function setWxLoc(lat, lon, place){
   const L = {lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, place};
@@ -5058,7 +5061,7 @@ function weatherCard(){
     '<div class="wx-bits"><span>Feels ' + uTn(n.feels_f) + '°</span><span>Dew ' + uTn(n.dew_f) + '°</span>' + (n.precip_pct != null ? '<span>Rain ' + n.precip_pct + '%</span>' : '') + '<span>H ' + uTn(wx.today.hi_f) + '° L ' + uTn(wx.today.lo_f) + '°</span></div>';
   if (b) h += '<div class="wx-best"><b>Best time to ' + runWord() + '</b><span>' + (b.day === TODAY ? "Today" : "Tomorrow") + ' ' + hr12(b.h0) + '–' + hr12(b.h0 + 3) + ' · ' + (b.lo === b.hi ? uTn(b.lo) + '°' : uTn(b.lo) + '–' + uTn(b.hi) + '°') + '</span></div>';
   h += '<label class="tm" style="margin:0">I usually ' + runWord() + ' at<input type="time" data-set="run_time" value="' + esc(uset.run_time || "07:00") + '"></label>';
-  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point' + (ht.wind >= .005 ? ' and ' + ht.mph + ' mph wind' : '') + (ht.cold >= .005 ? ' (down to ' + uT(ht.low) + ')' : '') + ', so today\'s outdoor run paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
+  if (ht && ht.pct >= .01) h += '<p class="fbnote">' + ic("sun") + '<span>Around ' + hr12(ht.hour) + ' it\'ll be ' + uT(ht.temp) + ' with a ' + uTn(ht.dew) + '° dew point' + (ht.wind >= .005 ? ' and ' + uS(ht.mph) + ' wind' : '') + (ht.cold >= .005 ? ' (down to ' + uT(ht.low) + ')' : '') + ', so today\'s outdoor run paces are ' + Math.round(ht.pct * 100 * 10) / 10 + '% slower. On a treadmill, run the normal paces.</span></p>';
   return h + '</section>';
 }
 /* placeholder lines while something loads; the label is read out to screen readers */
@@ -5237,7 +5240,7 @@ async function nativeFoodPhoto(sourcePref){
   captureFood();
   const Camera = capPlugin("Camera");
   if (!Camera || typeof Camera.getPhoto !== "function"){
-    fs.errKind = "cam-err"; fs.err = "Native camera isn't available here. Enter the meal manually instead.";
+    fs.errKind = "cam-err"; fs.err = "The camera isn't available here. Enter the meal by hand instead.";
     render(); return;
   }
   const src = sourcePref === "camera" ? "CAMERA" : sourcePref === "photos" ? "PHOTOS" : "PROMPT";
@@ -5249,7 +5252,7 @@ async function nativeFoodPhoto(sourcePref){
       promptLabelHeader: "Meal photo", promptLabelPhoto: "Choose from library", promptLabelPicture: "Take photo", promptLabelCancel: "Cancel"
     });
     const raw = res && (res.dataUrl || (res.base64String ? "data:image/" + (res.format || "jpeg") + ";base64," + res.base64String : ""));
-    if (!raw) throw new Error("No photo was returned.");
+    if (!raw) throw new Error("That photo didn't come through.");
     fs.photo = await shrinkDataUrl(raw);
     fs.err = ""; fs.errKind = ""; fs.est = null;
     if (!fsh) openFoodAdd(false);
@@ -5270,7 +5273,7 @@ async function nativeFoodPhoto(sourcePref){
       fs.err = "The camera isn't available on this device. Choose a photo from your library or enter the meal manually.";
     } else {
       fs.errKind = "cam-err";
-      fs.err = msg || "Couldn't open the camera. Try again or enter the meal manually.";
+      fs.err = (/didn't come through/.test(msg) ? msg + " " : "Couldn't open the camera. ") + "Try again or enter the meal manually.";   // never the camera's own error text (Dec 15)
     }
     if (!fsh) openFoodAdd(false);
     render();
@@ -5285,7 +5288,17 @@ function foodAddNow(){
     return addFood(meal, r.items).then(() => { fs = {busy:false, photo:null, text:"", meal, err:"", errKind:"", manual:false, note: r.note, est:null, saving:false}; render(); });
   }).catch(e => { fs.busy = false; if (e && e.status === 402){ fs.err = ""; render(); upgradeFeature("food_photo"); return; } fs.err = e.message || "Couldn't read that. Try again, or enter the numbers yourself."; render(); });
 }
-async function addFood(meal, items){
+/* Dec 15 (build 9 audit): a double tap on Save, Add (barcode) or a recent food logged the food twice (double calories), since none of
+   them blocks a second tap while the first save is on its way. The same food for the same meal and day, while it is still saving,
+   shares the first save instead of starting another. A different food, or the same one once saved, goes through as usual. */
+const addFoodBusy = new Map();
+function addFood(meal, items){
+  const k = fdate + "|" + meal + "|" + JSON.stringify(items);
+  if (addFoodBusy.has(k)) return addFoodBusy.get(k);
+  const p = addFood0(meal, items).finally(() => addFoodBusy.delete(k));
+  addFoodBusy.set(k, p); return p;
+}
+async function addFood0(meal, items){
   const list = food[fdate] = food[fdate] || [];
   if (mode === "account"){ const j = await api("POST", "/api/food", {date: fdate, meal, items}); j.items.forEach(x => list.push(x)); }
   else { items.forEach((x, i) => list.push({id: Date.now().toString(36) + i, meal, name: String(x.name).slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})); save(); }
@@ -5306,7 +5319,7 @@ function fuelCard(f, extra){
     '<span class="sub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + ' (estimate)</span><div class="bar"><i' + (fuelSt(e.cal, f.cal).k ? ' class="sb-' + fuelSt(e.cal, f.cal).k + '"' : '') + ' style="width:' + pc(e.cal, f.cal) + '%"></i></div></div>' +
     '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
-      (f.brk ? ' ' + esc(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + esc(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + esc(f.why) : '') : f.why ? ' ' + esc(f.why) : '') + '</p>' +
+      (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
       (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. With your day ' + esc(f.daily) + ', maintenance is about ' + comma(f.maint) + '.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
       (f.dynamicLocked ? milesetLock("fuel", "Dynamic food targets", "Targets scale up on long runs & lift days and ease on rest days.") : '') + (extra || '') +
       '<p class="fine">Estimates for healthy adults, not medical or nutrition advice. Check with your doctor before changing how you eat. <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety</button></p></section>';
@@ -6054,6 +6067,11 @@ function openInstall(){
   document.body.appendChild(b); b.querySelector("button").focus();
   if (isIOS && !inApp){ b.style.paddingBottom = "56px"; const ar = document.createElement("div"); ar.className = "inst-arrow"; ar.setAttribute("aria-hidden", "true"); ar.textContent = "Share is down here ↓"; document.body.appendChild(ar); setTimeout(() => ar.remove(), 9000); }
 }
+function openGetAppNow(){
+  if (isNativeIOS) return;
+  if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); e.userChoice.then(c => { if (c.outcome !== "accepted") toast("No problem. Tap Get app any time."); render(); }).catch(() => render()); }
+  else openInstall();
+}
 /* iPhone beta (Dec 14, 2026): ad visitors on an iPhone (?src=<ad tag>&go=plan) get a "Get the iPhone beta" button at the top
    of the page, above the plan picker, which still works as before. Only an iPhone browser (user agent says iPhone), signed out,
    and never inside the iPhone app; Android and computers see the page exactly as before. The tap keeps the visitor's tag in
@@ -6061,7 +6079,14 @@ function openInstall(){
    TestFlight in the same tab. */
 const TESTFLIGHT = "https://testflight.apple.com/join/yDUYpv7V";
 const isIPhone = /iPhone/.test(ua);
-const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none" && !token;   // Dec 14 fix: a saved sign-in means a member is loading (mode is "none" until /api/me answers), so the button flashed for members
+const getAppSrc = () => { try { const s = String(localStorage.getItem("hp-src") || "").trim().toLowerCase(); return s && s !== "direct" ? s : ""; } catch(e){ return ""; } };
+const shouldGateGetApp = () => !isNativeIOS && !!API && mode !== "account" && !token && !!getAppSrc();
+function openGetAppSignup(href, fromBeta){
+  authv = {view: "signup", save: true, getapp: {href: href || TESTFLIGHT, beta: !!fromBeta}};
+  render();
+  window.scrollTo(0, 0);
+}
+const showBeta = () => isIPhone && !isNativeIOS && !!API && mode === "none" && !token && !(authv && authv.getapp);   // Dec 14 fix: a saved sign-in means a member is loading (mode is "none" until /api/me answers), so the button flashed for members
 const betaBtn = () => showBeta() ? '<a class="btn primary block betabtn" href="' + TESTFLIGHT + '" data-beta="1">' + ic("download") + '<span>Get the iPhone beta</span></a>' : '';
 function betaGo(a){
   let src = ""; try { src = String(new URLSearchParams(location.search).get("src") || localStorage.getItem("hp-src") || "").trim().toLowerCase(); } catch(e){}
@@ -6071,7 +6096,7 @@ function betaGo(a){
   try { fetch(API + "/api/beta-click", {method: "POST", keepalive: true, headers: {"Content-Type": "application/json"}, body: JSON.stringify({src})}).then(go, go); } catch(e){}
   setTimeout(go, 400);
 }
-document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); betaGo(a); });
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-beta]"); if (!a) return; e.preventDefault(); if (shouldGateGetApp()){ openGetAppSignup(a.href, true); return; } betaGo(a); });
 /* Apple Health on the website (Dec 15): it connects only in the iPhone app, so Connect opens this box with the iPhone beta link.
    AFTER JAN 1 (App Store release): point AH_APP_URL at the App Store page instead of TestFlight and change the button to "Get the iPhone app". */
 const AH_APP_URL = TESTFLIGHT, AH_APP_LABEL = "Get the iPhone beta";
@@ -6416,7 +6441,9 @@ const bigDone = (s, key) => '<button class="hbtn pri hcheck hbig" type="button" 
    the first-workout reminder all vanished the moment a member linked a watch (Nov 26, incident activation-none-trained).
    Same rule as the server's funnel count. Without a sign-up date (an older cached session) any workout counts, as before. */
 function trainedYet(){
-  const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
+  // the sign-up day on the member's own calendar (Dec 15, build 9 audit): created is a UTC time, so an evening sign-up in the US read as
+  // the next day and a run synced that same evening didn't count, leaving the first-workout tips up
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : "";
   return !!Object.keys(done).length || planActs().some(a => String(a.date || "") >= j0) || liftLog.some(x => String(x.date || "") >= j0);   // logged lift sets count (Dec 7)
 }
 function dayOne(){
@@ -6461,7 +6488,7 @@ function firstCard(day){
    installs the iPhone app (an App Store or TestFlight install can't carry the ad tag) still counts under Meta ads in HQ. */
 const SRC_Q = [["ad", "An Instagram or Facebook ad"], ["instagram", "Instagram post or Reel"], ["tiktok", "TikTok"], ["friend", "A friend"], ["matthew", "Matthew told me"], ["search", "Google search"], ["gym", "A coach or gym"], ["club", "A run club"], ["creator", "A creator or ambassador"], ["other", "Other"]];
 function srcAsk(a){
-  return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset? <small>(optional)</small></span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
+  return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset? <small>Optional</small></span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
     SRC_Q.map(([k, l]) => '<button type="button" data-act="heardpick" data-v="' + k + '" aria-pressed="' + (a.heard === k) + '">' + l + '</button>').join("") + '</div>' +
     '<input id="a-heard-note" maxlength="60" placeholder="Where? (optional)" aria-label="Where did you hear about Mileset?" value="' + esc(a.heardNote || "") + '"' + (a.heard === "other" ? '' : ' hidden') + '></div>';
 }
@@ -6901,7 +6928,7 @@ const CHG_TYPES = [["easy", "Run"], ["long", "Long run"], ["workout", "Run worko
 function chgSess(){ if (!chg || !plan) return null; const d = dayOf(chg.key.slice(0, 10)); return d ? d.sessions[+chg.key.slice(11)] : null; }
 function openChange(key){
   closeMenu(); const s0 = (dayOf(key.slice(0, 10)) || {sessions: []}).sessions[+key.slice(11)]; if (!s0) return;
-  chg = {key, tab: "similar", q: "", ex: null, err: "", own: {type: s0.type === "race" ? "easy" : s0.type, title: uX(s0.title), mi: s0.mi ? uDn(s0.mi) : "", min: s0.min || "", steps: s0.steps.map(x => x[0]).join("\n")}};
+  chg = {key, tab: "similar", q: "", ex: null, err: "", own: {type: s0.type === "race" ? "easy" : s0.type, title: uX(s0.title), mi: s0.mi ? uDn(s0.mi) : "", min: s0.min || "", steps: uX(s0.steps.map(x => x[0]).join("\n"))}};
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet mvs chg" role="dialog" aria-modal="true" aria-labelledby="chg-h"></div>';
   document.body.appendChild(b); chgRender();
@@ -7170,7 +7197,7 @@ function doMove(A, B, msg){
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
-  toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""), undoing ? null : () => undoPlan(prev, "Put back."));
+  haptic("light"); toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""), undoing ? null : () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* the move sheet: a small calendar. Tap a day, see what your days look like after, confirm. */
@@ -7615,9 +7642,10 @@ function progressHtml(){
   if (p.goal === "everyday" && (p.bodyGoal === "lose" || p.bodyGoal === "gain")){
     const aw = avgWeight(TODAY), a4 = avgWeight(addDays(TODAY, -28)), gw = +p.goalWeight || 0, ch = aw && a4 ? r1(aw - a4) : null, lose = p.bodyGoal === "lose";
     const left = aw && gw ? r1(lose ? aw - gw : gw - aw) : null;
-    h += pc("t-body", "scale", "Body weight", aw ? '<div class="pv">' + aw.toFixed(1) + '<small>lb, 7-day average</small></div>' + (ch != null ? '<p class="pk">' + (ch === 0 ? 'Steady' : (ch < 0 ? 'Down ' : 'Up ') + Math.abs(ch) + ' lb') + ' in 4 weeks.</p>' : '') +
-        (gw ? '<div class="pf"><span>Goal ' + gw + ' lb</span><b' + (left <= 0 ? ' class="up sv-g"' : '') + '>' + (left <= 0 ? 'Reached' : left + ' lb to go') + '</b></div>' : '')
-      : '<div class="pf"><span>Weigh in on a few mornings and your trend' + (gw ? ' toward ' + gw + ' lb' : '') + ' shows here.</span></div>');
+    // Dec 15 (build 9 audit): in the member's units; a metric member read "182.4 lb, 7-day average · Goal 172 lb"
+    h += pc("t-body", "scale", "Body weight", aw ? '<div class="pv">' + uWn(aw).toFixed(1) + '<small>' + uWU() + ', 7-day average</small></div>' + (ch != null ? '<p class="pk">' + (ch === 0 ? 'Steady' : (ch < 0 ? 'Down ' : 'Up ') + uW(Math.abs(ch))) + ' in 4 weeks.</p>' : '') +
+        (gw ? '<div class="pf"><span>Goal ' + uW(gw) + '</span><b' + (left <= 0 ? ' class="up sv-g"' : '') + '>' + (left <= 0 ? 'Reached' : uW(left) + ' to go') + '</b></div>' : '')
+      : '<div class="pf"><span>Weigh in on a few mornings and your trend' + (gw ? ' toward ' + uW(gw) : '') + ' shows here.</span></div>');
   }
   h += '<h3 class="pgh">Load and fitness</h3>' +
     pc("p-load", "dumbbell", "Training load", '<div class="pv">' + st.load7 + '<small>load in the last 7 days</small></div><p class="pk"><b' + (st.young || !st.load7 ? '' : ' class="sv-' + (st.ratio > 1.5 ? 'b' : st.ratio > 1.3 ? 'w' : st.ratio >= .8 ? 'g' : 'o') + '"') + '>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
@@ -8430,8 +8458,9 @@ function renderAuth(){
   const hasSoc = (isNativeIOS && (true)) || GSI.cid;
   const showNativeG = isNativeIOS && !!GSI.iosCid;
   const showWebG = !isNativeIOS && !!GSI.cid;
-  return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (a.save && pendingProf && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
-    (a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
+  const ga = !!a.getapp;
+  return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
+    (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
     (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
     '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
@@ -8447,6 +8476,7 @@ function renderAuth(){
       (showWebG ? '<div id="gbtn" aria-label="' + (up ? 'Sign up with Google' : 'Continue with Google') + '"></div>' : '') + '</div>' : '') +
     (up ? '' : '<button class="auth-subbtn" type="button" data-act="authforgot">Forgot your password?</button>') +
     '<button class="auth-sec" type="button" data-act="' + (up ? 'authlogin' : 'authsignup') + '">' + (up ? 'Already have an account? Log in' : 'New here? Create an account') + '</button>' +
+    (ga && up ? '<button class="linkbtn" type="button" data-act="getappskip" style="justify-self:center">Skip, just get the app</button>' : '') +
     // Dec 7 (Matthew: "I want the 'already have an account' above the integrations"): the logos sit under the log-in link
     (up ? worksWith() : '') +
     (up ? '<p class="ob-foot">Your plan and food log follow you to any phone. Delete them any time in Settings. <a class="linkbtn inl" href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>' : '') + '</form>';
@@ -8514,8 +8544,14 @@ function oldIconNote(){
 }
 /* Signed in (email and password, or Google): keep the token, load the account, save a plan made before signing up. up: a new account. */
 async function authFinish(j, up){
+  const ga = authv && authv.getapp;
   if (up && pendingProf){ gstep("made"); if (pendingProf.fr === "week") frSend("fr_signed_up"); }
   token = j.token; tokenStore.set(token); authv = null; loading = true; if (up) CR.clear(); render();
+  if (up && ga){
+    const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {});
+    try { const m = await api("GET", "/api/me"); if (m && m.user) loadAccount(m); else { me = j.user; mode = "account"; } } catch(e){ me = j.user; mode = "account"; }
+    loading = false; betaGo({href: ga.href || TESTFLIGHT}); return;
+  }
   // units (Dec 7): a new account keeps what this device picked (setup's Miles or kilometers, else the device locale)
   if (up){ const u = unitsLocal(); await api("PUT", "/api/settings", {units_pref: u}).catch(() => {}); }
   loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true);
@@ -8534,9 +8570,10 @@ async function appleAuthStart(){
   if (!plug || typeof plug.authorize !== "function"){ a.err = "Sign in with Apple isn't available here. Use email and password."; render(); return; }
   a.busy = true; a.err = ""; render();
   try {
-    const res = await plug.authorize();
+    // Apple's own error text ("...AuthorizationError error 1000.") never reaches the member (Dec 15, build 9 audit): one plain line instead
+    const res = await plug.authorize().catch(() => { throw new Error("Couldn't sign in with Apple. Check that you're signed in to iCloud in iPhone Settings, then try again, or use email and password."); });
     if (!res || res.cancelled){ a.busy = false; render(); return; }
-    if (!res.identityToken) throw new Error("Apple did not return an identity token.");
+    if (!res.identityToken) throw new Error("Apple didn't finish signing you in. Try again, or use email and password.");
     const body = up
       ? {identityToken: res.identityToken, authorizationCode: res.authorizationCode || undefined, email: res.email || undefined, name: a.name || res.fullName || undefined, agree: true, ios: isNativeIOS || undefined,
          ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(),
@@ -8696,7 +8733,7 @@ async function buySubscription(){
   if (giftUntil()){ renderPaywall(); return; }   // no purchase during the creator gift month (see giftUntil)
   if (!skProd(skSel)){ renderPaywall(); return; }   // Dec 11: never buy a plan the App Store hasn't returned with its price
   const sk = capPlugin("MilesetStoreKit");
-  if (!sk || typeof sk.purchase !== "function"){ toast("In-app purchases require the iOS App Store build."); return; }
+  if (!sk || typeof sk.purchase !== "function"){ toast("Purchases aren't available in this version of Mileset. Update it from the App Store, then try again."); return; }
   const trialAtBuy = skTrialDays(skSel), priceAtBuy = skSel === "mileset_yearly" ? skProd(skSel).displayPrice + "/year" : skProd(skSel).displayPrice + "/month";
   skBusy = true; renderPaywall();
   try {
@@ -8704,7 +8741,10 @@ async function buySubscription(){
     if (res && res.cancelled){ skBusy = false; renderPaywall(); return; }
     if (res && res.pending){ skBusy = false; closeMenu(); toast("Purchase pending approval."); return; }
     if (res && res.signedTransaction){
-      const j = await api("POST", "/api/billing/apple/verify", {signedTransaction: res.signedTransaction});
+      // Apple has charged by now: if our check can't be reached, say the purchase went through and how to finish (Dec 15, build 9 audit;
+      // it used to read only "Couldn't reach the server", as if nothing was bought)
+      const j = await api("POST", "/api/billing/apple/verify", {signedTransaction: res.signedTransaction})
+        .catch(() => { throw new Error("Your purchase went through. Tap Restore purchases to finish setting up Mileset Pro."); });
       if (j && j.entitlement) ent = j.entitlement;
       photoQuota.unlimited = !!ent.active;
       await refreshMe();
@@ -8720,8 +8760,10 @@ async function buySubscription(){
 async function restoreSubscriptions(){
   const sk = capPlugin("MilesetStoreKit");
   if (!sk || typeof sk.restorePurchases !== "function"){ toast("Restore purchases is available on iPhone."); return; }
+  // one restore at a time, with word that it started: Apple's check can take a few seconds and a second tap ran it twice (Dec 15)
+  if (skBusy) return; skBusy = true; toast("Checking your Apple ID for purchases…");
   try {
-    const res = await sk.restorePurchases();
+    const res = await sk.restorePurchases().catch(e => { throw new Error(/cancel/i.test(String(e && e.message)) ? "" : "Couldn't reach the App Store. Check your connection and try again."); });
     const list = (res && res.transactions) || [];
     for (const t of list){
       const st = t.signedTransaction || t.signedTransactionInfo;
@@ -8733,7 +8775,8 @@ async function restoreSubscriptions(){
     await refreshMe();
     closeMenu(); render();
     toast(ent.active ? "Purchases restored." : "No active Mileset subscription found on this Apple ID.");
-  } catch(e){ toast(e.message || "Could not restore purchases."); }
+  } catch(e){ if (e.message !== "") toast(e.message || "Couldn't restore purchases. Try again."); }
+  skBusy = false;
 }
 async function manageAppleSubscriptions(){
   const sk = capPlugin("MilesetStoreKit");
@@ -8759,9 +8802,11 @@ function openDeleteSheet(){
   document.body.appendChild(b);
   const firstBtn = b.querySelector("button"); if (firstBtn) firstBtn.focus();
 }
+let hkConnecting = false;
 async function hkConnect(){
   const hk = capPlugin("MilesetHealthKit");
   if (!hk || typeof hk.requestAuthorization !== "function"){ toast("Apple Health is only available on iPhone."); return; }
+  if (hkConnecting) return; hkConnecting = true;   // a second tap asked iPhone twice and ran two syncs (Dec 15, build 9 audit)
   try {
     const auth = await hk.requestAuthorization();
     if (!auth || !auth.granted){ toast("Apple Health permission wasn't granted. Check Settings → Privacy & Security → Health → Mileset."); return; }
@@ -8769,7 +8814,8 @@ async function hkConnect(){
     await hk.enableBackgroundDelivery().catch(() => {});
     await hkSyncNow(true);
     toast("Apple Health connected.");
-  } catch(e){ toast(e.message || "Could not connect Apple Health."); }
+  } catch(e){ toast("Couldn't connect Apple Health. Try again, or check Settings → Privacy & Security → Health → Mileset."); }   // never iOS's own error text
+  hkConnecting = false;
 }
 async function hkSyncNow(quiet){
   const hk = capPlugin("MilesetHealthKit");
@@ -8853,9 +8899,9 @@ async function googleAuthStart(){
   if (!plug || typeof plug.authorize !== "function" || !GSI.iosCid){ a.err = "Google sign-in isn't available here. Use email and password."; render(); return; }
   a.busy = true; a.err = ""; render();
   try {
-    const res = await plug.authorize({clientId: GSI.iosCid});
+    const res = await plug.authorize({clientId: GSI.iosCid}).catch(() => { throw new Error("Couldn't sign in with Google. Try again, or use email and password."); });
     if (!res || res.cancelled){ a.busy = false; render(); return; }
-    if (!res.idToken) throw new Error("Google did not return an ID token.");
+    if (!res.idToken) throw new Error("Google didn't finish signing you in. Try again, or use email and password.");
     const body = up
       ? {credential: res.idToken, agree: true, name: a.name || undefined, ios: isNativeIOS || undefined,
          ref: (() => { try { return localStorage.getItem("hp-ref") || undefined; } catch(e){ return undefined; } })(),
@@ -9066,7 +9112,8 @@ function beep(long){ if (!beepOn() || !actx) return; try { const o = actx.create
   o.type = "sine"; o.frequency.value = long ? 880 : 660; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02); } catch(e){} }
 function buzz(p){ try { navigator.vibrate && navigator.vibrate(p); } catch(e){} }
-function plFmt(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
+// an hour or more reads h:mm:ss (Dec 15, build 9 audit: a long run's clock read "75:23" and a 70-minute step "70:00")
+function plFmt(sec){ sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return (h ? h + ":" + pad(m) : m) + ":" + pad(sec % 60); }
 function plDist(a, b){ const R = 3958.8, r = x => x * Math.PI / 180, dLa = r(b.latitude - a.latitude), dLo = r(b.longitude - a.longitude); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function playerOpen(s, key){
   const steps = playerSteps(s, key && key.slice(0, 10) === TODAY ? heatOffs(s, TODAY, fb().offs) : fb().offs); if (!steps.length) return toast("This session has no steps to play.");
@@ -10005,7 +10052,7 @@ function healthHtml(){
         (hkState.paused ? stat("Paused", "soon") : '<span style="display:flex;align-items:center;gap:6px;flex:none">' + btn("hksyncnow", hkState.syncing ? "Syncing…" : "Sync now", "Sync Apple Health now", hkState.syncing ? ' disabled' : '') +
         '<button class="iconbtn" type="button" data-act="hlsetup" aria-label="Apple Health settings">' + CHEV + '</button></span>')));
     } else {
-      add.push(row(A("apple-health"), "Connects right away in the iPhone app · workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep",
+      add.push(row(A("apple-health"), "Connects right away · workouts, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep",
         lockDevBtn("Apple Health", btn("hkconnect", "Connect", "Connect Apple Health"))));
     }
   } else {
@@ -10034,7 +10081,7 @@ function healthHtml(){
     {extra: '<i class="cws"><img src="brand/compatible-strava-white.svg" alt="Compatible with Strava" width="437" height="37"></i>'}));
   else if (!strava.available) add.push(row(A("strava"), "Workouts, routes and heart rate from any watch", stat("Unavailable")));
   else if (stvWaiting()) add.push(row(A("strava"), stvWaitLine(), stat("#" + stravaWait.position, "wait")));
-  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and HR.", stvBtn()));
+  else add.push(row(A("strava"), stvFull() ? stvOpenLine() : stvOpenLine() + "Spots are limited right now (Garmin, Apple Health, WHOOP &amp; Oura connect right away). Syncs workouts, routes and heart rate.", stvBtn()));
   const via = (grp, note) => APPS.filter(x => x.group === grp && !own(x.id) && !(isNativeIOS && SOON.includes(x.id))).map(x => row(x, SOON.includes(x.id) ? note + ' · coming soon' : note, '', {cls: "amini"})).join("");
   const anyOwn = devices.some(d => d.connected);
   return '<div class="apps">' +
@@ -10122,7 +10169,7 @@ function healthSteps(){
   if (isNativeIOS){
     return '<div class="hstat ' + (hkState.connected ? 'on' : '') + '" role="status"><i class="hdot"><svg viewBox="0 0 24 24" aria-hidden="true">' + (hkState.connected ? HDOT.live : HDOT.off) + '</svg></i>' +
       '<div><b>' + (hkState.connected ? 'Apple Health connected' : 'Not connected yet') + '</b>' +
-      '<span>' + (hkState.connected ? (hkState.last_sync ? 'Last synced ' + agoText(hkState.last_sync) + '. Duplicate Garmin or Strava workouts are merged automatically.' : 'Reading workouts, distance, heart rate, active energy, steps, RHR, HRV and sleep.') : 'Connect directly with HealthKit — no Shortcut needed.') + '</span></div></div>' +
+      '<span>' + (hkState.connected ? (hkState.last_sync ? 'Last synced ' + agoText(hkState.last_sync) + '. Duplicate Garmin or Strava workouts are merged automatically.' : 'Reading workouts, distance, heart rate, calories burned, steps, resting heart rate, HRV and sleep.') : 'Connect in one tap. No Shortcut needed.') + '</span></div></div>' +
       (hkState.connected
         ? '<div class="fbtns" style="margin:12px 0"><button class="btn primary" type="button" data-act="hksyncnow"' + (hkState.syncing ? ' disabled' : '') + '>' + (hkState.syncing ? 'Syncing…' : 'Sync now') + '</button>' +
           '<button class="btn" type="button" data-act="hkdisc" style="color:var(--crit)">Disconnect</button></div>' +
@@ -10357,7 +10404,7 @@ const NEWS = [
   ["swap", "Changing a workout is easier", "Tap Change workout: similar options show first, and the search box on top finds anything else.", null, null, "2026-11-14.2"],
   ["run", "No watch? Run with your phone", "Open today's run and tap Start with my phone. A voice calls every step, keeps time and can track distance by GPS. Then rate how hard it felt.", null],
   ["heart", "Run by pace, heart rate or feel", "Pick how your runs are set. Heart rate shows your zone and bpm on every step, and your Garmin gets heart rate targets.", "set-run"],
-  ["swap", "Treadmill or outside", "Switch any run on its workout screen, or make treadmill your default. You get mph speeds, and your watch still gets one workout.", "set-run"],
+  ["swap", "Treadmill or outside", "Switch any run on its workout screen, or make treadmill your default. You get belt speeds in mph or km/h, and your watch still gets one workout.", "set-run"],
   ["watch", "Every sport counts", "Pickleball, soccer, yoga, a hike: tap Log a workout, type the sport and rate it 1 to 10. If it replaces an easy run, that run gets checked off.", "workouts"],
   ["bars", "Progress you can open", "Tap Training load, Your fitness or Training focus on the Progress tab for the full picture.", "progress"],
   ["flag", "Race coming up soon? Still yes", "Pick any race date from tomorrow on. You get a short taper from where you are now.", null],
@@ -10397,7 +10444,7 @@ function wnPill(on){
    plan, add it again (same event ids, so calendars that support it update instead of duplicating). */
 const CAL_DAYS = 14;
 function calIcs(now){   // the builder lives in plan.js (HP.calIcs), shared with the live calendar link the API serves
-  return HP.calIcs(plan, {from: TODAY, days: CAL_DAYS, stamp: now, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
+  return HP.calIcs(plan, {from: TODAY, days: CAL_DAYS, stamp: now, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30, units: units()});
 }
 /* Live calendar link (Dec 6, 2026, Matthew: "every member's planned workouts show in Apple Calendar, Google Calendar and
    Outlook and keep updating when the plan changes"). Link it once: the calendar app checks the member's private link
@@ -10526,7 +10573,7 @@ function nudgeCard(){
    Not now hides it for 4 days on this device (hy-wask). tests/link_card.mjs. */
 function linkCardOn(){
   if (mode !== "account" || !plan || plan.profile.sample || !watchAsk() || hkState.connected || (healthLink && healthLink.on)) return false;
-  const j0 = me && me.created ? String(me.created).slice(0, 10) : ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0)) return false;
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0)) return false;
   const d = daysBetween(j0, TODAY); if (d < 1 || d > 14) return false;
   let a = ""; try { a = localStorage.getItem("hy-wask") || ""; } catch(e){}
   return !(/^\d{4}-\d\d-\d\d$/.test(a) && daysBetween(a, TODAY) < 4);
@@ -10832,7 +10879,7 @@ function day1Done(){
   onbOpen(ONB_D1, "auto"); return !!onb;
 }
 function onbCal(from){
-  const c = HP.calIcs(plan, {from, days: CAL_DAYS, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30});
+  const c = HP.calIcs(plan, {from, days: CAL_DAYS, time: String(uset.run_time || "07:00"), skip: k => !!done[k], alarm: 30, units: units()});
   if (!c.n){ toast("No workouts in your first 2 weeks to add."); return; }
   icsOut(c.text, "Your first 2 weeks are on their way to your calendar, each with an alert 30 minutes before.");
 }
@@ -10840,7 +10887,7 @@ function onbAuto(){   // after the account loads: pick up a flow they left, or s
   if (onb || !onbWant() || !plan || plan.profile.sample || setup || authv || PL || plStored()) return;
   const o = uset.onb || {}, meta = onbIsMeta(); if (o.done) return;
   if (o.s){ onbOpen(Math.max(0, ONB_SCR.indexOf(o.s)), o.v || (meta ? "meta_day1" : "auto"), true); return; }
-  const j0 = me && me.created ? String(me.created).slice(0, 10) : "";
+  const j0 = me && me.created ? HP.localDay(String(me.created)) || "" : "";
   if (!trainedYet() && j0 && daysBetween(j0, TODAY) <= 14) onbOpen(meta ? ONB_FIRST : 0, meta ? "meta_day1" : "auto");
 }
 function onbAct(act, a){
@@ -11193,7 +11240,7 @@ function q7Card(){
   const [a0, k0, u0] = (st || "").split(" "); if (st && u0 && me && me.id && u0 !== me.id.slice(0, 8)) st = null;   // another account answered on this phone
   if (st){ if (!uset.q7 && !q7Rep){ q7Rep = true; const a = a0, k = k0; api("PUT", "/api/settings", {q7: a, q7k: k}).then(j => { uset = j.settings || uset; }).catch(() => {}); } return ''; }   // answered on this phone before the server knew
   if (uset.q7 || !me || !me.created || q7Now) return '';
-  const j0 = String(me.created).slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(j0) || daysBetween(j0, TODAY) < 7) return '';
+  const j0 = HP.localDay(String(me.created)) || ""; if (!/^\d{4}-\d\d-\d\d$/.test(j0) || daysBetween(j0, TODAY) < 7) return '';
   const k = trainedYet() ? "quit" : "start", [q, opts] = Q7[k];
   return '<div class="dh"><span>One quick question</span></div><section class="card srcq q7c"><p class="feelq">' + esc(q) + '</p><div class="chips">' +
     opts.map(([v, l]) => '<button type="button" data-act="q7pick" data-v="' + v + '" data-k="' + k + '">' + esc(l) + '</button>').join("") +
@@ -11848,7 +11895,7 @@ document.addEventListener("click", ev => {
     if (mode === "account") api("DELETE", "/api/food/" + gone.id).catch(e => { L.splice(i, 0, gone); render(); toast(e.message); });
     return;
   }
-  if (act === "authsignup" || act === "authlogin"){ closeMenu(); scr = null; authv = {view: act === "authsignup" ? "signup" : "login", email: authv ? authv.email : "", save: !!(authv && authv.save) || (a.dataset.save === "1" && !!pendingProf)}; render(); window.scrollTo(0, 0); return; }
+  if (act === "authsignup" || act === "authlogin"){ const inForm = !!(a.closest && a.closest("#authform")); closeMenu(); scr = null; authv = {view: act === "authsignup" ? "signup" : "login", email: authv ? authv.email : "", save: !!(authv && authv.save) || (a.dataset.save === "1" && !!pendingProf), getapp: inForm && authv ? authv.getapp : undefined}; render(); window.scrollTo(0, 0); return; }
   if (act === "authback"){ const back = authv && authv.save && pendingSetup; authv = null; if (back) setup = pendingSetup; render(); return; }
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ logoutSheet(); return; }
@@ -11911,8 +11958,14 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "getapp"){
-    if (installEvt){ const e = installEvt; installEvt = null; e.prompt(); e.userChoice.then(c => { if (c.outcome !== "accepted") toast("No problem. Tap Get app any time."); render(); }).catch(() => render()); }
-    else openInstall();
+    if (shouldGateGetApp()){ openGetAppSignup(TESTFLIGHT, false); return; }
+    openGetAppNow();
+    return;
+  }
+  if (act === "getappskip"){
+    const ga = authv && authv.getapp; authv = null;
+    if (ga && ga.beta){ betaGo({href: ga.href || TESTFLIGHT}); return; }
+    render(); openGetAppNow();
     return;
   }
   if (act === "ciset"){ ci = ci || {}; ci[a.dataset.k] = +a.dataset.v; if (a.dataset.k === "sleep_h") ci.fromWatch = false; ci.err = ""; render(); return; }
@@ -12129,7 +12182,7 @@ document.addEventListener("click", ev => {
     if (o.mi !== "" && !(mi > 0 && mi <= 60)){ chg.err = uM() ? "Distance should be 0 to 95 km." : "Distance should be 0 to 60 miles."; chgRender(); return; }
     if (o.min !== "" && !(min > 0 && min <= 600)){ chg.err = "Time should be 1 to 600 minutes."; chgRender(); return; }
     if (o.type !== "lift" && !mi && !min){ chg.err = "Add a distance or a time so your week adds up."; chgRender(); return; }
-    const isRun = x => ["easy", "long", "workout", "race"].includes(x), s0 = chgSess(), pre = s0 ? s0.steps.map(x => x[0]).join("\n").trim() : null;
+    const isRun = x => ["easy", "long", "workout", "race"].includes(x), s0 = chgSess(), pre = s0 ? uX(s0.steps.map(x => x[0]).join("\n")).trim() : null;   // as the box showed it (uX, Dec 15)
     const run = isRun(o.type), kept = !(s0 && pre === o.steps && run !== isRun(s0.type));   // the planned run's steps don't carry over to a strength or ride (or back)
     const lines = kept ? o.steps.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 12) : [];
     setCustom({type: o.type, title: o.title, mi: run ? mi : 0, min, k: o.type === "long" ? "L" : o.type === "workout" ? "T" : "E", own: 1, why: "Your own workout.",
@@ -12249,7 +12302,7 @@ document.addEventListener("change", ev => {
 /* height, weight, age, sex and daily activity: used for the resting burn (BMR) and daily calories */
 function bodyFields(p, pre){
   const ft = p.heightIn ? Math.floor(p.heightIn / 12) : "", inch = p.heightIn ? Math.round((p.heightIn - ft * 12) * 10) / 10 : "", ev = p.goal === "everyday", bg = p.bodyGoal;
-  const showGoal = !ev || bg !== "maintain", opt = ev ? '' : ' <small>(optional)</small>';
+  const showGoal = !ev || bg !== "maintain", opt = ev ? '' : ' <small>Optional</small>';
   const hgt = uM() ? '<label for="' + pre + '-cm">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-cm" inputmode="numeric" placeholder="178" value="' + (p.heightIn ? HU.height(p.heightIn, "metric") : '') + '"> cm</span></div>'   // metric (Dec 7): one box in cm, kept in inches
     : '<label for="' + pre + '-ft">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-ft" inputmode="numeric" placeholder="5" value="' + ft + '"> ft</span><span class="unit"><input id="' + pre + '-in" inputmode="decimal" placeholder="10" value="' + inch + '"> in</span></div>';
   return '<h3 class="sub-t">Your body</h3><div class="two"><div class="q">' + hgt + '</div>' +
