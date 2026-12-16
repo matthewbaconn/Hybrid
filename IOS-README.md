@@ -133,7 +133,8 @@ node tests/syntax_all.mjs
 node tests/meta_pixel.mjs
 node tests/ios_app.mjs
 node tests/ios_readiness.mjs
-node tests/apple_health.mjs
+node tests/apple_health_web.mjs
+node tests/apple_shortcut_retirement.mjs
 node tests/launch_risks.mjs
 
 # Live remote smoke check (requires bash, GNU date or macOS coreutils gdate, & Cloudflare auth):

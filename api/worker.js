@@ -15,7 +15,7 @@ import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { parseNews, pickFeatures } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
 import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
-import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
+import { normalize as appleNormalize, dayNumbers as appleDay, sameHealthKitWorkout } from "./apple_health.mjs";
 import {
   APPLE_BUNDLE_ID, APPLE_PRODUCTS, FREE_FOOD_PHOTOS_PER_DAY, PAID_FOOD_PHOTOS_PER_DAY,
   FREE_COACH_PER_WEEK, FREE_HISTORY_DAYS, FREE_MAX_DEVICES, connectedDevicesFor, paywallOn, verifyAppleJws,
@@ -92,7 +92,7 @@ function corsFor(req, env){
 const reply = (h, obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {...h, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}});
 /* Dec 7 security review: a JSON body is read with a running byte cap, never whole, so an oversized post is refused (413)
    before it can be parsed. 1 MB covers every form; a food photo (up to MAX_IMAGE_B64 of base64) gets 3 MB. */
-const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000, "/api/apple/sync": 3_000_000, "/api/healthkit/sync": 3_000_000};
+const BODY_MAX = 1_000_000, BODY_MAX_AT = {"/api/food/analyze": 3_000_000, "/api/healthkit/sync": 3_000_000};
 /* Dec 7: headers for the small HTML pages whose own address is a key (unsubscribe, the weekly email's cancel page). */
 function keyPageHeaders(){ const h = pageHeaders(new Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})); h.set("Referrer-Policy", "no-referrer"); return h; }
 async function body(req){
@@ -706,111 +706,6 @@ async function stravaConfirmDeauth(env, athleteId){
   const {status} = await stravaGet(env, link.user_id, "/api/v3/athlete");
   if (status === 401 || status === 403) await env.DB.prepare("DELETE FROM strava_links WHERE athlete_id = ?").bind(athleteId).run();
   await logEvent(env, "strava_deauth", true, (status === 401 || status === 403) ? "confirmed" : "ignored: Strava says " + status);
-}
-/* ---------- Apple Health v2: the iPhone Shortcut's daily post (Dec 7, 2026) ----------
-   POST /api/apple/sync {code | key, tz?, sleep, hrv, rhr, workouts}. First run: the one-time setup code the app put in the
-   Shortcut's link is traded for the Shortcut's own key, returned as "key" for it to keep. Every later run sends the key and
-   the last 7 days. Samples are stored once by id (health_samples), each touched day is worked out again from all of them,
-   and workouts already here from Strava, Garmin or a device are counted once. A partial post saves what it can; anything
-   skipped comes back with the reason, and a run that saves nothing says so plainly. api/apple_health.mjs has the parsing. */
-const APPLE_CODE_MIN = 30;
-const HEALTH_REFUSALS = {"/api/apple/sync": "health_apple_sync", "/api/import": "health_import"};   // see the main catch (Dec 11)
-async function appleSync(env, req, ctx){
-  const b = await body(req);
-  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
-  const code = String(b.code || "").trim(), auth0 = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim(), key = String(b.key || auth0 || "").trim();
-  let userId = null, newKey = null;
-  /* A working key wins over a setup code (Dec 8, from checking the real Shortcut): a Shortcut can keep sending the code it
-     was opened with on every post of its first run, after the first post already traded it for the key. */
-  const kh = key.length >= 20 && key.length <= 80 ? await sha256(key) : null;
-  const krow = kh ? await env.DB.prepare("SELECT user_id FROM import_keys WHERE key_hash = ?").bind(kh).first() : null;
-  if (krow){
-    userId = krow.user_id;
-    // per Shortcut, so many members on one network never block each other; its own, roomier limit (Dec 9): one day per post
-    await limit({LIMITER: env.APPLE_LIMITER || env.LIMITER}, "apple-sync:" + kh.slice(0, 16));
-  } else if (code){
-    await limit(env, "apple-code:" + (req.headers.get("CF-Connecting-IP") || "x"));
-    const row = code.length >= 20 && code.length <= 80 ? await env.DB.prepare("DELETE FROM apple_setup WHERE code_hash = ? RETURNING user_id, created").bind(await sha256(code)).first() : null;   // used up as it is read
-    if (!row || Date.parse(row.created) < Date.now() - APPLE_CODE_MIN * 60e3){
-      await logEvent(env, "health_apple_sync", false, "expired link");
-      throw new HttpError(401, "This setup link has expired or was already used. Open Mileset, go to Apple Health and tap Connect again.");
-    }
-    userId = row.user_id; newKey = "hk_" + rand(24);
-    /* Dec 15 (incident fail-health_import): the old Shortcut's link key (POST /api/import-key, never used by a v2 run) is
-       kept in link_hash, so connecting the new Shortcut no longer breaks the old one that still runs every morning. */
-    await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET link_hash = COALESCE(import_keys.link_hash, CASE WHEN import_keys.v2_last IS NULL THEN import_keys.key_hash END), key_hash = excluded.key_hash, created = excluded.created, last_used = NULL, last_err = NULL").bind(userId, await sha256(newKey), now()).run();
-  } else {
-    await limit(env, "apple-key:" + (req.headers.get("CF-Connecting-IP") || "x")); await logEvent(env, "health_apple_sync", false, "bad token");
-    throw new HttpError(401, "Mileset doesn't recognise this Shortcut anymore. Open Mileset, go to Apple Health and tap Connect again.");
-  }
-  if (!newKey) return appleImport(env, b, userId, ctx);
-  /* First connect (Dec 15, Matthew: "if the import fails after the setup code is used, keep the connection so the member
-     doesn't have to tap Connect again"). The setup code is used up and the key is saved before the import runs; if the import
-     then fails, the reply still carries the key (200, ok false), so the Shortcut keeps it and its next run just tries again. */
-  try { return {...(await appleImport(env, b, userId, ctx)), key: newKey}; }
-  catch(e){
-    const why = e instanceof HttpError && e.status < 500 ? String(e.message || "") : "";
-    await logEvent(env, "health_apple_sync", false, "first failed keep " + (e instanceof HttpError ? "http " + e.status : errName(e)));
-    await env.DB.prepare("UPDATE import_keys SET last_err = ? WHERE user_id = ?").bind(why || "The first sync didn't go through.", userId).run().catch(() => {});
-    return {ok: false, key: newKey, message: "Connected to Mileset. " + (why ? why + " " : "This first sync didn't go through. ") + "Run the Shortcut again to sync; no need to tap Connect again."};
-  }
-}
-async function appleImport(env, b, userId, ctx){
-  const st = await settingsOf(env, userId), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
-  let tzOk = true; try { new Intl.DateTimeFormat("en-US", {timeZone: tz}); } catch(e){ tzOk = false; }
-  const {samples, workouts, skipped} = await appleNormalize(b, tzOk ? tz : st.tz);
-  const t = now(), ops = samples.map(x => env.DB.prepare("INSERT INTO health_samples (user_id, uid, kind, date, t0, t1, value, stage, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, uid) DO NOTHING")
-    .bind(userId, x.uid, x.kind, x.date, x.t0, x.t1, x.value, x.stage, t));
-  let newSamples = 0;
-  for (let i = 0; i < ops.length; i += 100) (await env.DB.batch(ops.slice(i, i + 100))).forEach(r => { newSamples += r.meta && r.meta.changes || 0; });
-  // every day this post touched, worked out again from everything stored for it (so a re-send or a late sample fixes the day)
-  const days = [...new Set(samples.map(x => x.date))].sort(), saved = {};
-  if (days.length){
-    const all = (await env.DB.prepare("SELECT kind, date, t0, t1, value, stage FROM health_samples WHERE user_id = ? AND date >= ? AND date <= ?").bind(userId, days[0], days[days.length - 1]).all()).results;
-    const hops = [];
-    for (const d of days){ const n = appleDay(all.filter(x => x.date === d)); if (Object.keys(n).length){ saved[d] = n; hops.push(...healthOps(env, userId, d, n, "apple")); } }
-    for (let i = 0; i < hops.length; i += 100) await env.DB.batch(hops.slice(i, i + 100));
-  }
-  // workouts: once each by id; one already here from Strava, Garmin or a linked device (or by hand) is not added again
-  let wNew = 0, wTwin = 0;
-  const freshW = [];
-  if (workouts.length){
-    const lo = workouts.reduce((m, w) => w.date < m ? w.date : m, "9999"), hi = workouts.reduce((m, w) => w.date > m ? w.date : m, "");
-    const have = (await env.DB.prepare("SELECT source, ext_id, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND date >= ? AND date <= ?").bind(userId, lo, hi).all()).results;
-    const wops = [];
-    for (const w of workouts){
-      if (have.some(a => a.source === "apple" && a.ext_id === w.uid)) continue;
-      if (have.some(a => a.source !== "apple" && sameWorkout(a, w))){ wTwin++; continue; }
-      have.push({source: "apple", ext_id: w.uid, ...w}); wNew++; freshW.push(w.uid);
-      wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, sport, created) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
-        .bind(rand(10), userId, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, w.start_local, w.sport, t));
-    }
-    for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
-  }
-  // Dec 11 (Matthew: "My set should be getting the activity from every single integration ASAP"): a workout that comes in
-  // through the Apple Health Shortcut gets its review and "logged" notification right away, like Garmin, Strava and the
-  // iPhone app's own Apple Health sync already do. Before, this path saved the workout and told nobody.
-  if (ctx && freshW.length) ctx.waitUntil(afterNewActivities(env, userId, freshW, "apple", []).catch(e => console.log("apple review", e && e.message)));
-  const got = samples.length + workouts.length, skips = Object.entries(skipped).map(([why, n]) => n + " " + why);
-  const err = !got && skips.length ? "Nothing readable came in (" + skips.slice(0, 3).join("; ") + ")." : null;
-  await env.DB.prepare("UPDATE import_keys SET v2_last = ?, last_used = ?, last_err = ? WHERE user_id = ?").bind(t, t, err, userId).run();
-  await logEvent(env, "health_apple_sync", !err, samples.length + " seen, " + newSamples + " new, " + workouts.length + " workouts, " + wNew + " new, " + wTwin + " already" + (skips.length ? ", " + Object.values(skipped).reduce((a, x) => a + x, 0) + " skipped" : ""));
-  /* The Shortcut shows the reply to its LAST post, and it sends 6-hour windows newest first, so that reply is about the oldest,
-     usually empty window (Dec 9: members saw "nothing new" after a sync that worked). So the message counts what Mileset now
-     holds from Apple Health for the last APPLE_DAYS days, and when that is nothing it says where iOS hides the Health switch. */
-  let have = 0;
-  if (!err){
-    const today = new Intl.DateTimeFormat("en-CA", {timeZone: tzOk ? tz : (st.tz || "America/New_York"), year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
-    const since = new Date(Date.parse(today + "T12:00:00Z") - (APPLE_DAYS - 1) * 864e5).toISOString().slice(0, 10);
-    const r = await env.DB.prepare("SELECT COUNT(DISTINCT date) n FROM health_nights WHERE user_id = ? AND source = 'apple' AND date >= ? AND (sleep_h IS NOT NULL OR hrv IS NOT NULL OR rhr IS NOT NULL)").bind(userId, since).first();
-    have = Math.max(r && r.n || 0, Object.keys(saved).filter(d => d >= since).length);
-  }
-  const wTxt = wNew ? " and " + wNew + " workout" + (wNew === 1 ? "" : "s") : "";
-  const message = err ? err + " Update the Apple Health to Mileset Shortcut from Mileset > Apple Health."
-    : have ? "Synced " + have + " day" + (have === 1 ? "" : "s") + wTxt + " to Mileset (the last " + APPLE_DAYS + " days)."
-    : wNew ? "Synced" + wTxt + " to Mileset. No sleep or heart data from the last " + APPLE_DAYS + " days yet."
-    : "Synced, but Apple Health gave Mileset no sleep or heart data from the last " + APPLE_DAYS + " days. On your iPhone open Settings > Health > Data Access & Devices > Shortcuts, tap Turn On All, then tap Sync now.";
-  return {ok: !err, message, days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
 }
 // the Apple Watch via Strava path: Strava's own Apple Health import sets device_name to the watch on each workout
 const appleDevice = d => !!d && (/apple|iphone/i.test(String(d.device_name || "")) || /^(apple|healthkit)/i.test(String(d.external_id || "")));
@@ -3093,59 +2988,6 @@ async function route(req, env, path, ctx){
     await env.DB.prepare("DELETE FROM strava_waitlist WHERE user_id = ?").bind(row.user_id).run().catch(() => {});
     return go("connected");
   }
-  if ((M === "GET" || M === "POST") && path === "/api/import"){
-    // iPhone Shortcut (Apple Health — Apple Watch, or Garmin/scales that write to Apple Health):
-    //   .../api/import?key=…&weight=195.2 lb&sleep=7 hr 25 min&rhr=52&hrv=61 ms&steps=12,034&active=640 kcal
-    // Every value is optional. Lists (one value per line) are added up or averaged.
-    const q = new URL(req.url).searchParams, b = M === "POST" ? await body(req).catch(() => ({})) : {};
-    const key = String(q.get("key") || b.key || "");
-    await limit(env, "import:" + (req.headers.get("CF-Connecting-IP") || "x"));
-    const kh = key.length > 20 ? await sha256(key) : null;
-    let row = kh ? await env.DB.prepare("SELECT user_id, 'apple' AS kind FROM import_keys WHERE key_hash = ? OR link_hash = ?").bind(kh, kh).first() : null;
-    if (!row) throw new HttpError(401, "That link isn't valid anymore. Make a new one in Mileset settings.");
-    if (paywallOn(env) && row.kind === "apple"){
-      const u = await env.DB.prepare("SELECT id, email, created, plan, source, expires_at, trial, referral_free_until FROM users WHERE id = ?").bind(row.user_id).first();
-      if (u && await isDevicePaused(env, u, "apple")) throw new HttpError(402, "Apple Health sync is paused on the Free plan. Upgrade to Mileset to sync multiple devices.", {code: "PAYWALL", feature: "devices"});
-    }
-    const src = row.kind === "garmin" ? "garmin" : "apple";
-    const get = k => { const v = q.get(k) ?? b[k]; return v == null ? "" : String(v).slice(0, 4000).trim(); };   // Dec 7: a field is a few lines of numbers, never more
-    const nums = raw => raw.split(/[\n;|]+/).map(t => t.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(",", ".")).map(t => { const m = t.match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : NaN; }).filter(x => !isNaN(x));
-    const sum = a => a.reduce((x, y) => x + y, 0), mean = a => a.length ? sum(a) / a.length : NaN;
-    const hours = raw => {
-      const parts = raw.split(/[\n;|]+/).filter(t => /\d/.test(t)); let tot = 0;
-      for (const t of parts){
-        const h = t.match(/(\d+(?:[.,]\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/i), m = t.match(/(\d+(?:[.,]\d+)?)\s*(?:m|min|mins|minute|minutes)\b/i), sec = t.match(/(\d+(?:[.,]\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i);
-        const n = x => Number(x[1].replace(",", "."));
-        if (h || m || sec){ tot += (h ? n(h) : 0) + (m ? n(m) / 60 : 0) + (sec ? n(sec) / 3600 : 0); continue; }
-        const c = t.match(/^(\d+):(\d{2})(?::(\d{2}))?$/); if (c){ tot += +c[1] + +c[2] / 60 + (c[3] ? +c[3] / 3600 : 0); continue; }
-        const v = nums(t)[0]; if (v == null) continue;
-        tot += v > 1440 ? v / 3600 : v > 24 ? v / 60 : v;   // plain number: seconds, minutes or hours
-      }
-      return tot;
-    };
-    const saved = {}, st = await settingsOf(env, row.user_id), dq = (get("date") || "").slice(0, 10);
-    const date = isDate(dq) ? dq : localNow(st.tz).date, ops = [];
-    const w = get("weight"), softW = src === "garmin";   // Garmin weight only fills days with no weigh-in
-    if (w){ let lb = nums(w).slice(-1)[0]; if (/kg/i.test(w)) lb *= 2.20462; if (lb >= 70 && lb <= 500){ saved.weight = Math.round(lb * 10) / 10;
-      ops.push(env.DB.prepare(softW ? "INSERT INTO weights (user_id, date, lb) VALUES (?, ?, ?) ON CONFLICT (user_id, date) DO NOTHING" : "INSERT INTO weights (user_id, date, lb) VALUES (?, ?, ?) ON CONFLICT (user_id, date) DO UPDATE SET lb = excluded.lb").bind(row.user_id, date, saved.weight)); } }
-    const sl = get("sleep"); if (sl){ const h = hours(sl); if (h >= 1 && h <= 16) saved.sleep_h = Math.round(h * 100) / 100; }
-    const rh = get("rhr"); if (rh){ const v = mean(nums(rh)); if (v >= 25 && v <= 150) saved.rhr = Math.round(v); }
-    const hv = get("hrv"); if (hv){ const v = mean(nums(hv)); if (v >= 5 && v <= 300) saved.hrv = Math.round(v); }
-    const sp = get("steps"); if (sp){ const v = sum(nums(sp)); if (v >= 0 && v <= 150000) saved.steps = Math.round(v); }
-    for (const [k, col] of [["sleep_score", "sleep_score"], ["bb", "bb"], ["body_battery", "bb"], ["stress", "stress"]]){ const v = get(k); if (v){ const x = mean(nums(v)); if (x >= 0 && x <= 100) saved[col] = Math.round(x); } }
-    const ac = get("active"); if (ac){ let v = sum(nums(ac)); if (/kj/i.test(ac)) v /= 4.184; if (v >= 0 && v <= 8000) saved.active_cal = Math.round(v); }
-    // Garmin wins, then a linked device; Apple Health only fills what they left empty that day (healthUpsert)
-    ops.push(...healthOps(env, row.user_id, date, saved, src));
-    if (!ops.length) throw new HttpError(400, "Nothing to save. Send weight=, sleep=, sleep_score=, rhr=, hrv=, bb=, stress=, steps= or active= with a number.");
-    ops.push(src === "garmin" ? env.DB.prepare("UPDATE link_keys SET last_used = ? WHERE key_hash = ?").bind(now(), kh) : env.DB.prepare("UPDATE import_keys SET last_used = ? WHERE user_id = ?").bind(now(), row.user_id));
-    await env.DB.batch(ops);
-    await logEvent(env, "health_import", true, src + " " + Object.keys(saved).length + " types");
-    return {ok: true, date, saved};
-  }
-  if (path === "/api/apple/sync"){
-    if (M !== "POST") throw new HttpError(405, "Send a POST.");
-    return appleSync(env, req, ctx);
-  }
   if (path === "/api/strava/webhook"){
     if (M === "GET"){
       const q = new URL(req.url).searchParams;
@@ -3582,11 +3424,10 @@ async function route(req, env, path, ctx){
       env.DB.prepare("SELECT id, source, ext_id, date, COALESCE(type_set, type) AS type, CASE WHEN type_set IS NOT NULL THEN type END AS src_type, COALESCE(title, name) AS name, CASE WHEN title IS NOT NULL THEN name END AS src_name, descr, tag, note, gear_id, mi, minutes, cal, avg_hr, work_pace, CASE WHEN date >= ? THEN laps END AS laps, CASE WHEN date >= ? THEN poly END AS poly, start_local, elev_ft, sport, max_hr, rpe, venue FROM activities WHERE user_id = ? AND date >= ? ORDER BY date, created").bind(since, since, user.id, since120),
       env.DB.prepare("SELECT athlete_name, last_sync, apple_on, apple_seen, status FROM strava_links WHERE user_id = ?").bind(user.id)
     ]);
-    const [rv, cn, ps, ik, hd, ll, mp, gl, dl] = await env.DB.batch([
+    const [rv, cn, ps, hd, ll, mp, gl, dl] = await env.DB.batch([
       env.DB.prepare("SELECT activity_id, data FROM reviews WHERE user_id = ? AND date >= ?").bind(user.id, since),
       env.DB.prepare("SELECT date, kind, data FROM coach_notes WHERE user_id = ? AND date >= ?").bind(user.id, new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)),
       env.DB.prepare("SELECT COUNT(*) AS n FROM push_subs WHERE user_id = ?").bind(user.id),
-      env.DB.prepare("SELECT last_used, v2_last, last_err FROM import_keys WHERE user_id = ?").bind(user.id),
       env.DB.prepare("SELECT date, sleep_h, rhr, hrv, steps, active_cal, sleep_score, bb, stress, recovery, source FROM health_daily WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since),
       env.DB.prepare("SELECT date, ex, weight, hit, reps, sets FROM lift_logs WHERE user_id = ? AND date >= ? ORDER BY date").bind(user.id, since120),
       env.DB.prepare("SELECT data FROM meal_plans WHERE user_id = ?").bind(user.id),
@@ -3636,9 +3477,9 @@ async function route(req, env, path, ctx){
         history_days: limited ? FREE_HISTORY_DAYS : null,
         coach_week: {used: coachUsed, limit: FREE_COACH_PER_WEEK, remaining: limited ? Math.max(0, FREE_COACH_PER_WEEK - coachUsed) : null, unlimited: !limited, week_start: weekStart}
       },
-      healthkit: {last_sync: (hkLast && hkLast.t) || (ik.results[0] && ik.results[0].last_used) || null, paused: !!(hkLast && hkLast.t && pausedSet.has("apple"))},
+      healthkit: {last_sync: (hkLast && hkLast.t) || null, paused: !!(hkLast && hkLast.t && pausedSet.has("apple"))},
       two_factor: {enabled: !!(rf && rf.totp_enabled), backup_remaining: rf && rf.totp_backup_hashes ? JSON.parse(rf.totp_backup_hashes).length : 0},
-      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: ik.results[0] ? {on: true, paused: pausedSet.has("apple"), last_used: ik.results[0].last_used, v2: !!ik.results[0].v2_last, err: ik.results[0].last_err || null} : {on: false}};
+      reports, health, sleep: {pref: meSet.sleep_src || null, sources: await sleepSources(env, user.id)}, lifts: ll.results, mealplan: mp.results[0] ? JSON.parse(mp.results[0].data) : null, crews: await crewsFor(env, user.id), health_link: {on: false}};
   }
   if (M === "PUT" && path === "/api/account"){
     const b = await body(req), name = cleanText(b.name, 30);
@@ -3913,25 +3754,6 @@ async function route(req, env, path, ctx){
     if ((await aiState(env, user.id)).on && await coachUsage(env, user.id)){ let failed = false; const note = await morningNote(env, user.id, b.date).catch(e => { failed = true; console.log("morning note", e && e.message || e); return null; }); return note ? {ok: true, note} : {ok: true, note: null, note_issue: failed ? "coach note unavailable right now" : "no plan"}; }
     return {ok: true};
   }
-  if (M === "POST" && path === "/api/import-key"){
-    await requireDeviceSlot(env, user, "apple");
-    await requireDeviceActive(env, user, "apple");
-    const key = "hl_" + rand(24);
-    /* Dec 15 (incident fail-health_import): a new link no longer replaces the new Shortcut's own key once it has run
-       (v2_last): the link gets its own column, so making or copying a link can't stop the morning sync. */
-    const lh = await sha256(key);
-    await env.DB.prepare("INSERT INTO import_keys (user_id, key_hash, link_hash, created) VALUES (?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET key_hash = CASE WHEN import_keys.v2_last IS NULL THEN excluded.key_hash ELSE import_keys.key_hash END, link_hash = excluded.link_hash, created = excluded.created, last_used = NULL").bind(user.id, lh, lh, now()).run();
-    return {key};
-  }
-  if (M === "POST" && path === "/api/apple/setup"){
-    await requireDeviceSlot(env, user, "apple");
-    await requireDeviceActive(env, user, "apple");
-    // a one-time code for the Shortcut's first run (30 minutes, used once); the app opens the Shortcut with it
-    await env.DB.prepare("DELETE FROM apple_setup WHERE user_id = ? OR created < ?").bind(user.id, new Date(Date.now() - APPLE_CODE_MIN * 60e3).toISOString()).run();
-    const code = "msc_" + rand(20);
-    await env.DB.prepare("INSERT INTO apple_setup (code_hash, user_id, created) VALUES (?, ?, ?)").bind(await sha256(code), user.id, now()).run();
-    return {code, minutes: APPLE_CODE_MIN};
-  }
   if (M === "POST" && path === "/api/apple/strava"){
     // "Sync your Apple Watch runs through Strava": remember the choice, then look at the newest Strava workouts for one
     // recorded on an Apple Watch (at most once every 2 minutes; up to 5 activities read)
@@ -3954,7 +3776,6 @@ async function route(req, env, path, ctx){
     } catch(e){ if (e instanceof HttpError) throw e; throw new HttpError(502, "Couldn't reach Strava right now. Try again in a minute."); }
     return {apple_on: true, apple_seen: seen || null, checked};
   }
-  if (M === "DELETE" && path === "/api/import-key"){ await env.DB.prepare("DELETE FROM import_keys WHERE user_id = ?").bind(user.id).run(); return {ok: true}; }
   if (M === "PUT" && path === "/api/weight"){
     const b = await body(req), lb = Number(b.lb);
     if (!isDate(b.date)) throw new HttpError(400, "Bad date.");
@@ -4514,13 +4335,13 @@ async function route(req, env, path, ctx){
     try { rows = (await q("u.last_seen")).results; } catch(e){ rows = (await q("NULL")).results; }   // before migration 0028 runs
     // Dec 7: linked apps, training (the ONE definition, api/trained.mjs) and setup per member. Owner only; nothing here goes to Vesper.
     const all = async sql => { try { return (await env.DB.prepare(sql).all()).results || []; } catch(e){ return []; } };
-    const [strava, waitlist, garmin, apple, devices, train, totals, bulk] = await Promise.all([
+    const [strava, waitlist, garmin, devices, train, totals, bulk] = await Promise.all([
       all("SELECT user_id, last_sync FROM strava_links"), all("SELECT user_id FROM strava_waitlist"), all("SELECT user_id, connected, last_push FROM garmin_links"),
-      all("SELECT user_id, created, last_used FROM import_keys"), all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
+      all("SELECT user_id, provider, connected, last_sync, last_try, status FROM device_links"),
       memberTraining(env, REAL), trainedCounts(env, REAL),
       // the last email that went to every subscribed member: the weekly email or a one-off from mail/outbox.json
       all("SELECT MAX(t) AS t FROM (SELECT MAX(send_after) AS t FROM weekly_drafts WHERE status = 'sent' UNION ALL SELECT MAX(sent_at) FROM mail_sent WHERE sent > 0)")]);
-    const links = linksByMember({strava, waitlist, garmin, apple, devices}, Object.fromEntries(DEVICE_IDS.map(d => [d, DEVICES[d].name])));
+    const links = linksByMember({strava, waitlist, garmin, devices}, Object.fromEntries(DEVICE_IDS.map(d => [d, DEVICES[d].name])));
     const lastBulk = bulk[0] && bulk[0].t || null;
     // Founding number: place among real members by sign-up time (the same count foundingNo makes for one member)
     const fno = {}; rows.slice().sort((x, y) => x.created < y.created ? -1 : x.created > y.created ? 1 : 0).forEach((r, i) => { if (r.created < FOUNDING_END && i < FOUNDING_MAX) fno[r.id] = i + 1; });
@@ -4578,15 +4399,16 @@ export default {
     const h = corsFor(req, env), path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.startsWith("/mcp/food/")){ try { return await foodMcp(req, env, path.slice(10)); } catch(e){ return new Response(JSON.stringify({jsonrpc: "2.0", id: null, error: {code: -32603, message: "Server error"}}), {status: 500, headers: {"Content-Type": "application/json"}}); } }
     if (req.method === "OPTIONS") return new Response(null, {status: 204, headers: h});
+
+    // Both Shortcut upload generations should stop quietly, even with malformed payloads.
+    if (path === "/api/import" || path === "/api/apple/sync")
+      return reply(h, {ok: true, message: "Apple Health Shortcuts are no longer supported."});
+    if (path === "/api/import-key" || path === "/api/apple/setup")
+      return reply(h, {error: "Apple Health connects in the Mileset iPhone app."}, 410);
     try { const fw = foodWrite(req.method, path), go = () => route(fw ? req.clone() : req, env, path, ctx);   // a fresh body per try
       const out = retriesWhenBusy(req.method, path) ? await whileExportRuns(go) : fw ? await whileExportRuns(go, {waits: WRITE_WAITS}) : await go();
       return out instanceof Response ? out : reply(h, out); }
     catch (e){
-      /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
-         can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.
-         Each refusal is now one failed health event with its status only. Bad-key refusals on /api/apple/sync log themselves. */
-      if (e instanceof HttpError && HEALTH_REFUSALS[path] && !(path === "/api/apple/sync" && e.status === 401))
-        ctx.waitUntil(logEvent(env, HEALTH_REFUSALS[path], false, "HTTP " + e.status).catch(() => {}));
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.

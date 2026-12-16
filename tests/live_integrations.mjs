@@ -6,7 +6,7 @@
 // One throwaway @example.com account (the nightly robot's kind, left out of every member count), deleted at the end.
 // Checks, plain HTTP, no secrets:
 //   - a workout logged by hand comes in
-//   - the Apple Health Shortcut path: a key, a run and a night's sleep and HRV sent the way the Shortcut sends them come in
+//   - the authenticated HealthKit upload stores a run and last night's HRV
 //   - every Connect button that is live (Strava, Garmin, and each device the server offers) hands out a sign-in link on the
 //     right site with the app's id and our own callback, so a member can really connect
 //   - Garmin's and Strava's delivery addresses answer (a dead route would mean no workout from that service arrives)
@@ -36,14 +36,12 @@ try {
   ok(man.s === 200, "a workout logged by hand is saved", man);
   ok(((await me()).activities || []).some(a => a.source === "manual" && a.date === today && a.type === "run"), "…and shows in the app");
 
-  // 2. Apple Health Shortcut (what Apple Watch members without Strava use)
-  const k = await call("POST", "/api/import-key", {token});
-  ok(k.s === 200 && /^hl_/.test(k.j.key || ""), "an Apple Health key is handed out", k);
+  // 2. Native HealthKit upload
   const at = h => today + "T" + h + ":00" + "-05:00";
-  const ap = await call("POST", "/api/apple/sync", {body: {key: k.j.key, tz: "America/New_York",
+  const ap = await call("POST", "/api/healthkit/sync", {token, body: {tz: "America/New_York",
     workouts: [{start: at("06:10"), duration: "32 min", type: "Running", distance: "3.4 mi", energy: "350 kcal"}],
     sleep: [{start: at("00:15"), end: at("06:00"), value: "Asleep"}], hrv: [{date: at("05:30"), value: "61 ms"}]}});
-  ok(ap.s === 200 && ap.j.ok && (ap.j.workouts || {}).new === 1, "the Shortcut's Apple Watch run is taken in", ap.j);
+  ok(ap.s === 200 && ap.j.ok && (ap.j.workouts || {}).new === 1, "the HealthKit upload stores the Apple Watch run", ap.j);
   const j2 = await me();
   ok((j2.activities || []).some(a => a.source === "apple" && a.type === "run" && a.date === today), "…and shows in the app as an Apple Watch run", (j2.activities || []).map(a => a.source + ":" + a.type));
   ok((j2.health || []).some(h => h.date === today && h.hrv === 61), "…with last night's HRV", (j2.health || []).filter(h => h.date === today));

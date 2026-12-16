@@ -1,17 +1,12 @@
-/* Apple Health v2 (Dec 7, 2026; Matthew: "the fastest, most reliable free path"). Pure helpers for the iPhone Shortcut's
-   daily post to /api/apple/sync. The Shortcut sends the last 7 days of sleep, HRV, resting heart rate and workouts on every
-   run, so a missed day fills itself in. Every sample gets a stable id (Apple's own UUID when the Shortcut has one, otherwise
-   a hash of its kind, times, value and source), the worker stores each id once, and each touched day is worked out again
-   from everything stored for it. Re-sending the same post any number of times changes nothing.
+/* Apple Health payload parsing shared by the HealthKit worker.
 
-   Two shapes are accepted for each kind, so the Shortcut can use whatever is easiest to build:
+   Samples can be sent in either shape:
      list of objects:   "sleep": [{"start": "...", "end": "...", "value": "Core", "source": "Apple Watch", "uuid": "..."}]
      parallel lists:    "sleep": {"start": "<one per line>", "end": "...", "value": "...", "source": "..."}
    Dates: ISO 8601 with an offset (what Format Date > ISO 8601 gives) is read exactly, so time zones and DST come from
    the phone itself. Without an offset the member's time zone is used. "Dec 5, 2026 at 11:41 PM" (the iPhone's default
    US format) is read too. Anything unreadable is skipped and counted, never guessed. Nothing here touches the database. */
 
-export const SYNC_DAYS = 7;
 export const MAX_AGE_DAYS = 400;     // history (Matthew, Dec 7: "as much data history as we can get"): the first run sends 90 days in
                                      // 30-day posts; anything up to about a year back is taken, older is skipped
 const MAX_ITEMS = 8000;                 // per kind; 30 days of sleep stages from a watch and a phone is ~2,000
