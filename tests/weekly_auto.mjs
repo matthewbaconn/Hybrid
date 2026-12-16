@@ -20,7 +20,7 @@ let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const IG = "https://www.instagram.com/hybrdrunning/";
-const good = {subject: "Your lifts, tracked", message: "Hey {name},\n\nThank you for being part of Mileset and for all the support. Big things are coming soon.\n\nAs a founding member, Mileset is free for you for life. Share it with a friend before the Founding 100 spots run out.\n\nWe're on Instagram at " + IG + " for training tips.\n\nGot an idea? Just reply. I read every one.\n\nThe Mileset Team"};
+const good = {subject: "Your lifts, tracked", message: "Hey {name},\n\nThank you for being part of Mileset and for all the support. Big things are coming soon.\n\nAs a founding member, Mileset is free for you for life. Share it with a friend before the Founding 100 spots run out.\n\nWe're on Instagram at " + IG + " for training tips.\n\nGot an idea? Just reply. We read every one.\n\nThe Mileset Team"};
 let reply = good, rejectEffort = false;
 const seenAI = [], mails = [];
 const NEWS_PAGE = `<script>
