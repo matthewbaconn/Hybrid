@@ -256,6 +256,17 @@ async function makePage({ ios = true, token = "ios-tok" } = {}) {
   await p.click('[data-act="hkconnect"]');
   await p.waitForTimeout(400);
   ok((await p.evaluate(() => window.__cap.hkAuthCount)) === 1 && state.hkSyncs >= 1 && await p.isVisible('[data-act="hksyncnow"]'), "iOS Apple Health Connect requests permission on tap & syncs HealthKit data");
+  await p.getByRole("button", {name: "Apple Health settings"}).click();
+  await p.getByRole("heading", {name: "Apple Health", exact: true}).waitFor();
+  ok(await p.locator(".hstat[role=status]").filter({hasText: "Apple Health connected"}).isVisible() &&
+    await p.getByRole("checkbox", {name: "Save logged meals to Apple Health"}).isVisible() &&
+    await p.locator('[data-act="hkdisc"]').isVisible() && !await p.getByRole("dialog", {name: "Apple Health"}).count(),
+    "iOS Apple Health settings still show HealthKit status, nutrition and disconnect");
+  const beforeSync = state.hkSyncs;
+  await p.getByRole("button", {name: "Sync now"}).click();
+  await p.waitForFunction(() => !document.querySelector('[data-act="hksyncnow"]').disabled);
+  ok(state.hkSyncs > beforeSync, "iOS Apple Health settings sync through HealthKit");
+  await p.getByRole("button", {name: "Back", exact: true}).click();
   await p.waitForSelector('[data-act="gmconnect"]');
   state.garmin = true;
   await p.click('[data-act="gmconnect"]');

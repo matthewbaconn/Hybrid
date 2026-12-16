@@ -86,10 +86,8 @@ const SUBTESTS = [
   ["security_hardening.mjs", "security hardening test failed", true, [8821], 65],
   // Dec 7: Garmin/Strava/device tokens encrypted at rest when TOKEN_KEY is set (connect, refresh, push check, disconnect).
   ["token_crypt.mjs", "token encryption test failed", true, [8823, 9923], 60],
-  // Dec 7 Apple Health rebuild: the Shortcut v2 sync and the Apple Watch via Strava path (own local API, fake Strava; the
-  // 100-member load test runs in the proof runs, not here, to keep this job short), and the Apple Health screen.
-  ["apple_v2.mjs", "Apple Health v2 server test failed", true, [8851, 9951], 90, {SKIP_LOAD: "1"}],
-  ["apple_health.mjs", "Apple Health screen test failed", false, [8199], 45],
+  ["apple_v2.mjs", "HealthKit and Strava tests failed", true, [8851, 9951], 90, {SKIP_LOAD: "1"}],
+  ["apple_shortcut_retirement.mjs", "Apple Health Shortcut retirement test failed", false, [], 5],
   // Dec 7: changing screens while the window resizes must not put an aborted-animation error in the console.
   ["nav_transition.mjs", "screen-change animation test failed", false, [8197], 10],
   // Dec 8: Add food on Today: three choices (barcode, photo, type it in), each ending on the food diary with the new food lit up.

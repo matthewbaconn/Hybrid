@@ -1,5 +1,5 @@
 // The Apple Health Shortcut sends each kind as columns (one Dictionary of lists, a list becoming one item per line) instead
-// of one Dictionary per sample built in a Repeat loop, which stalled first runs (Dec 8; docs/apple-health-shortcut.md).
+// of one Dictionary per sample built in a Repeat loop, which stalled first runs (Dec 8).
 // Checks api/apple_health.mjs reads that shape exactly like the per-sample one. Run: node tests/apple_columns.mjs
 import {normalize} from "../api/apple_health.mjs";
 let failed = 0; const ok = (c, m) => { console.log((c ? "ok " : "FAIL ") + m); if (!c) failed++; };
