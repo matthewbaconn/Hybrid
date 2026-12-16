@@ -6059,6 +6059,21 @@ function logoutSheet(){
   document.body.appendChild(b);
   try { b.querySelector('[data-act="close"]').focus({preventScroll: true}); } catch(e){}
 }
+/* The same red bottom sheet for every "are you sure" that turns something off (Dec 15, Matthew: "Disconnect, Leave crew and
+   Calendar off: replace the OK/Cancel pop-ups with the red bottom sheet that Log out uses"). The red button runs go();
+   Cancel, the backdrop or a swipe down closes it and nothing changes. */
+let askFn = null;
+function askSheet(title, text, label, go){
+  if ($(".back:not(.out)")) closeMenu();
+  haptic("light"); askFn = go;
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask lgout asks" role="dialog" aria-modal="true" aria-labelledby="ask-h" aria-describedby="ask-p"><h2 id="ask-h">' + esc(title) + '</h2>' +
+    '<p id="ask-p">' + esc(text) + '</p>' +
+    '<button class="btn block lgo-go" type="button" data-act="askgo">' + esc(label) + '</button>' +
+    '<button class="btn block" type="button" data-act="close">Cancel</button></div>';
+  document.body.appendChild(b);
+  try { b.querySelector('[data-act="close"]').focus({preventScroll: true}); } catch(e){}
+}
 function header(){
   return '<header class="top"><div class="brand" aria-label="Mileset"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
     (offlineBoot ? '<span class="off-pill">Offline · saved plan</span>' : mode === "sample" ? '<span class="pill demo">Sample</span>' : mode === "account" || API ? '' : '<span class="pill demo">Demo</span>') +
@@ -11476,13 +11491,13 @@ document.addEventListener("click", ev => {
   if (act === "devconnect"){ const id = a.dataset.dev; a.disabled = true; api("POST", "/api/device/" + encodeURIComponent(id) + "/start").then(j => { openOAuth(j.url, id, () => { a.disabled = false; }); }).catch(e => { a.disabled = false; if (e && e.status === 402) upgradeFeature("devices"); else toast(e.message); }); return; }
   if (act === "devdisc"){
     const id = a.dataset.dev, n = DEV_NAME[id] || "this device";
-    if (!confirm("Disconnect " + n + "? Mileset stops getting your " + n + " data and deletes the " + n + " workouts and sleep it saved.")) return;
-    api("POST", "/api/device/" + encodeURIComponent(id) + "/disconnect").then(() => { acts = acts.filter(x => x.source !== id); devices = devices.map(d => d.id === id ? {...d, connected: false} : d); refreshMe(); render(); toast(n + " disconnected."); }).catch(e => toast(e.message)); return;
+    askSheet("Disconnect " + n + "?", "Mileset stops getting your " + n + " data and deletes the " + n + " workouts and sleep it saved.", "Disconnect", () =>
+      api("POST", "/api/device/" + encodeURIComponent(id) + "/disconnect").then(() => { acts = acts.filter(x => x.source !== id); devices = devices.map(d => d.id === id ? {...d, connected: false} : d); refreshMe(); render(); toast(n + " disconnected."); }).catch(e => toast(e.message))); return;
   }
   if (act === "gmconnect"){ a.disabled = true; api("POST", "/api/garmin/start").then(j => { openOAuth(j.url, "garmin", () => { a.disabled = false; }); }).catch(e => { a.disabled = false; if (e && e.status === 402) upgradeFeature("devices"); else toast(e.message); }); return; }
   if (act === "gmdisc"){
-    if (!confirm("Disconnect Garmin? Mileset stops getting your Garmin data and deletes the Garmin workouts and sleep it saved.")) return;
-    api("POST", "/api/garmin/disconnect").then(() => { garmin.connected = false; acts = acts.filter(x => x.source !== "garmin"); refreshMe(); render(); toast("Garmin disconnected."); }).catch(e => toast(e.message)); return;
+    askSheet("Disconnect Garmin?", "Mileset stops getting your Garmin data and deletes the Garmin workouts and sleep it saved.", "Disconnect", () =>
+      api("POST", "/api/garmin/disconnect").then(() => { garmin.connected = false; acts = acts.filter(x => x.source !== "garmin"); refreshMe(); render(); toast("Garmin disconnected."); }).catch(e => toast(e.message))); return;
   }
   if (act === "feel"){
     const id = a.dataset.id, note = (($("#fn-" + id) || {}).value || "").trim(); feelBusy = id; render();
@@ -11605,9 +11620,11 @@ document.addEventListener("click", ev => {
     else toast("Code: " + c.code);
     return;
   }
-  if (act === "crewnick" || act === "crewmetric" || act === "crewleave"){
+  if (act === "crewleave"){ const id = a.dataset.id;
+    askSheet("Leave this crew?", "You can rejoin with the code.", "Leave crew", () =>
+      api("POST", "/api/crews/" + id + "/leave", {}).then(j => { crews = j.crews || crews; toast("You left the crew."); go("crews"); }).catch(e => toast(e.message))); return; }
+  if (act === "crewnick" || act === "crewmetric"){
     const id = a.dataset.id;
-    if (act === "crewleave" && !confirm("Leave this crew? You can rejoin with the code.")) return;
     const req = act === "crewnick" ? api("PUT", "/api/crews/" + id + "/nickname", {nickname: ($("#cn-nick") || {}).value || ""})
       : act === "crewmetric" ? api("PUT", "/api/crews/" + id + "/metric", {metric: ($("#cn-metric") || {}).value}) : api("POST", "/api/crews/" + id + "/leave", {});
     req.then(j => { crews = j.crews || crews; if (act === "crewleave"){ toast("You left the crew."); go("crews"); } else { toast("Saved."); render(); } }).catch(e => toast(e.message));
@@ -11708,7 +11725,7 @@ document.addEventListener("click", ev => {
     try { await navigator.clipboard.writeText(k); toast("Key copied. Paste it into the Text action."); } catch(e){ toast("Couldn't copy here. Tap Run it now first, then try again."); } })().catch(e => toast(e.message)); return; }
   if (act === "hlsetup"){ go("set-health"); return; }
   if (act === "ahweb"){ ahWebSheet(); return; }
-  if (act === "hloff"){ if (!confirm("Disconnect Apple Health? Your Shortcut stops sending data until you tap Connect again.")) return; api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message)); return; }
+  if (act === "hloff"){ askSheet("Disconnect Apple Health?", "Your Shortcut stops sending data until you tap Connect again.", "Disconnect", () => api("DELETE", "/api/import-key").then(() => { healthKey = null; healthLink = {on: false}; hkStore.del(); go("set-watch"); }).catch(e => toast(e.message))); return; }
   if (act === "hlcopy"){ const v = ($("#hl-url") || {}).value || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied."), () => { const el = $("#hl-url"); if (el){ el.focus(); el.select(); } toast("Press and hold the link to copy it."); }); return; }
   if (act === "wk"){ wkSlide(+a.dataset.dir, 0); return; }
   if (act === "fwnow"){ const d = a.dataset.date; if (fwNow(d)){ doMove(d, TODAY, "Your first workout is on today. Start it whenever you're ready."); window.scrollTo(0, 0); } else render(); return; }
@@ -11762,6 +11779,7 @@ document.addEventListener("click", ev => {
   if (act === "authback"){ const back = authv && authv.save && pendingSetup; authv = null; if (back) setup = pendingSetup; render(); return; }
   if (act === "authforgot"){ const em = ((document.getElementById("a-email") || {}).value || (authv && authv.email) || "").trim(); authv = {view: "forgot", email: em}; render(); window.scrollTo(0, 0); return; }
   if (act === "logout"){ logoutSheet(); return; }
+  if (act === "askgo"){ const f = askFn; askFn = null; closeMenu(); if (f) f(); return; }
   if (act === "logoutgo"){ closeMenu(); scr = null; setupDraft.clear(); const t = token; api("POST", "/api/logout").catch(() => {}).finally(() => { if (token === t) signedOut(); }); return; }
   if (act === "appleauth"){ appleAuthStart(); return; }
   if (act === "googleauth"){ googleAuthStart(); return; }
@@ -11940,10 +11958,11 @@ document.addEventListener("click", ev => {
   if (act === "fday"){ captureFood(); fdate = addDays(fdate, +a.dataset.dir); if (fdate > TODAY) fdate = TODAY; fs.err = ""; fs.note = ""; render(); return; }
   if (act === "calics"){ addToCal(); return; }
   if (act === "calon" || act === "calreset"){
-    if (act === "calreset" && !confirm("Make a new calendar link? The old one stops working, so remove Mileset from your calendar app and link it again.")) return;
-    api("POST", act === "calon" ? "/api/cal/token" : "/api/cal/reset").then(j => { calSt = {on: true, url: j.url}; if (scr === "set-notif") render(); toast(act === "calon" ? "Your calendar link is ready. Pick your calendar app." : "New link made. Link your calendar again with it."); }).catch(e => toast(e.message)); return; }
-  if (act === "caloff"){ if (!confirm("Turn off your calendar link? Your workouts stop updating in your calendar app. You can remove the Mileset calendar there.")) return;
-    api("DELETE", "/api/cal/token").then(() => { calSt = {on: false, url: null}; if (scr === "set-notif") render(); toast("Calendar link turned off."); }).catch(e => toast(e.message)); return; }
+    const run = () => api("POST", act === "calon" ? "/api/cal/token" : "/api/cal/reset").then(j => { calSt = {on: true, url: j.url}; if (scr === "set-notif") render(); toast(act === "calon" ? "Your calendar link is ready. Pick your calendar app." : "New link made. Link your calendar again with it."); }).catch(e => toast(e.message));
+    if (act === "calreset") askSheet("Make a new calendar link?", "The old one stops working, so remove Mileset from your calendar app and link it again.", "Make a new link", run); else run();
+    return; }
+  if (act === "caloff"){ askSheet("Turn off your calendar link?", "Your workouts stop updating in your calendar app. You can remove the Mileset calendar there.", "Turn off", () =>
+    api("DELETE", "/api/cal/token").then(() => { calSt = {on: false, url: null}; if (scr === "set-notif") render(); toast("Calendar link turned off."); }).catch(e => toast(e.message))); return; }
   if (act === "calcopy"){ const u = calSt && calSt.url; if (!u) return;
     if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied. In Outlook, add a calendar from the web and paste it."), () => toast(u)); else toast(u); return; }
   if (act === "nasknot"){ closeMenu(); nudgeLater(); return; }   // Not now: saved, so the sheet doesn't come back; the Today card asks again in 7 days
