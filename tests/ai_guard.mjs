@@ -54,7 +54,9 @@ async function server(port, vars){
   return {call, member, sql: sqlIn(dir)};
 }
 const stopAll = () => { for (const d of devs){ try { process.kill(-d.pid); } catch(e){} } mock.close(); for (const d of dirs) rmSync(d, {recursive: true, force: true}); };
-const day = iso(new Date());
+// Dec 15: the day's food reads are keyed by the member's local date (default America/New_York), not the UTC date
+const localDate = tz => new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date());
+const day = iso(new Date()), fday = localDate("America/New_York");   // day: the spend caps' UTC day; fday: the member's own day
 const tried = async (fn) => { const c0 = calls; const r = await fn(); return {status: r.status, body: await r.json().catch(() => ({})), calls: calls - c0}; };
 
 try {
@@ -97,7 +99,7 @@ try {
 
   // over the daily counts
   const q = await A.member("quota");
-  A.sql("INSERT INTO ai_usage (user_id, day, count) VALUES ('" + q.id + "', '" + day + "', 30)");
+  A.sql("INSERT INTO ai_usage (user_id, day, count) VALUES ('" + q.id + "', '" + fday + "', 30)");
   r = await tried(() => food(q.token));
   ok(r.status === 429 && r.calls === 0, "the 31st food read of the day is refused with no AI call (" + r.status + ", " + r.calls + ")");
   // the coach's daily count is keyed by the member's local date (default America/New_York), not the UTC date
@@ -105,9 +107,23 @@ try {
   r = await tried(() => ask(q.token));
   ok(r.status === 429 && r.calls === 0, "the 41st coach question is refused with no AI call (" + r.status + ", " + r.calls + ")");
 
+  // Dec 15 (Matthew: "Reset the daily AI limits at each member's own midnight, not UTC midnight"): a member whose own date
+  // differs from the UTC date gets a fresh day at their midnight. Pick a zone that is on another date than UTC right now.
+  {
+    const utc = new Date().toISOString().slice(0, 10), tz = localDate("Pacific/Kiritimati") !== utc ? "Pacific/Kiritimati" : "Pacific/Pago_Pago";
+    const m = await A.member("mid");
+    await A.call(m.token, "PUT", "/api/settings", {tz});
+    A.sql("INSERT INTO ai_usage (user_id, day, count) VALUES ('" + m.id + "', '" + utc + "', 30)");
+    r = await tried(() => food(m.token));
+    ok(r.status === 200 && r.calls === 1, "reads used up on the UTC date don't count against the member's own day (" + tz + ", " + r.status + ")");
+    A.sql("INSERT INTO ai_usage (user_id, day, count) VALUES ('" + m.id + "', '" + localDate(tz) + "', 30) ON CONFLICT (user_id, day) DO UPDATE SET count = 30");
+    r = await tried(() => food(m.token));
+    ok(r.status === 429 && r.calls === 0, "a full day on the member's own date is refused (" + r.status + ")");
+  }
+
   // duplicate: the last free read sent twice at once reaches the AI once
   const d = await A.member("dup");
-  A.sql("INSERT INTO ai_usage (user_id, day, count) VALUES ('" + d.id + "', '" + day + "', 29)");
+  A.sql("INSERT INTO ai_usage (user_id, day, count) VALUES ('" + d.id + "', '" + fday + "', 29)");
   let c0 = calls; delay = 400;
   const both = await Promise.all([food(d.token), food(d.token)]); delay = 0;
   ok(both.map(x => x.status).sort().join() === "200,429" && calls - c0 === 1, "the last free read, sent twice at once, is answered once and refused once (" + both.map(x => x.status) + ", " + (calls - c0) + " AI call)");
@@ -118,7 +134,7 @@ try {
   const burst = await Promise.all(Array.from({length: 6}, (_, i) => food(b.token, "rice " + i))); delay = 0;
   const okN = burst.filter(x => x.status === 200).length, busy = burst.filter(x => x.status === 429).length;
   ok(okN === 2 && busy === 4 && calls - c0 === 2, "6 reads at once from one account: 2 reach the AI, 4 are told to wait (" + burst.map(x => x.status) + ")");
-  const bq = A.sql("SELECT count FROM ai_usage WHERE user_id = '" + b.id + "' AND day = '" + day + "'")[0].count;
+  const bq = A.sql("SELECT count FROM ai_usage WHERE user_id = '" + b.id + "' AND day = '" + fday + "'")[0].count;
   ok(bq === 2, "the refused ones don't use up the member's daily reads (" + bq + ")");
 
   // per-account dollar cap: an account at its cap is refused before the call
