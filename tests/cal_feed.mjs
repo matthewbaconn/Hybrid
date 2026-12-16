@@ -145,8 +145,17 @@ try {
   ok(await p.evaluate(() => navigator.clipboard.readText()) === LINK, "Copy link puts the https link on the clipboard (Outlook and others)");
   const sizes = await p.$$eval(".calsub .btn, .calsub .linkbtn", els => els.map(e => e.getBoundingClientRect().height));
   ok(sizes.every(h => h >= 44), "every calendar button is at least 44 px tall (" + sizes.map(Math.round).join(", ") + ")");
-  p.once("dialog", d => d.accept()); await p.click("[data-act=calreset]"); await p.waitForTimeout(300);
-  p.once("dialog", d => d.accept()); await p.click("[data-act=caloff]"); await p.waitForSelector("[data-act=calon]", {timeout: 5000});
+  // Dec 15 (Matthew: "replace the OK/Cancel pop-ups with the red bottom sheet that Log out uses"): no browser pop-up, the red sheet
+  let dialogs = 0; p.on("dialog", d => { dialogs++; d.dismiss(); });
+  await p.click("[data-act=caloff]"); await p.waitForSelector(".back:not(.out) .asks [data-act=askgo]", {timeout: 3000});
+  const sh = await p.evaluate(() => { const s = document.querySelector(".back:not(.out) .asks"), g = s.querySelector("[data-act=askgo]");
+    return {h: s.querySelector("h2").textContent, go: g.textContent, red: getComputedStyle(g).color === getComputedStyle(document.querySelector(".asks .lgo-go")).color && g.classList.contains("lgo-go")}; });
+  ok(/Turn off your calendar link\?/.test(sh.h) && sh.go === "Turn off" && sh.red, "Turn off opens the red bottom sheet, like Log out (" + sh.h + " / " + sh.go + ")");
+  await p.click(".back:not(.out) .asks [data-act=close]"); await p.waitForTimeout(500);
+  ok(!calls.includes("DELETE /api/cal/token") && !!(await p.$("[data-act=caloff]")), "Cancel closes it and nothing changes");
+  await p.click("[data-act=calreset]"); await p.waitForSelector(".back:not(.out) .asks [data-act=askgo]", {timeout: 3000}); await p.click(".back:not(.out) .asks [data-act=askgo]"); await p.waitForTimeout(400);
+  await p.click("[data-act=caloff]"); await p.waitForSelector(".back:not(.out) .asks [data-act=askgo]", {timeout: 3000}); await p.click(".back:not(.out) .asks [data-act=askgo]"); await p.waitForSelector("[data-act=calon]", {timeout: 5000});
+  ok(dialogs === 0, "no browser OK/Cancel pop-up (" + dialogs + ")");
   ok(calls.includes("POST /api/cal/reset") && calls.includes("DELETE /api/cal/token"), "Reset link and Turn off call the API (" + calls.join(", ") + ")");
   await br.close();
 } catch(e){ ok(false, "error: " + (e && e.stack || e)); }
