@@ -36,19 +36,23 @@ async function todayCard(tf, df, venue, wind){
 }
 const mild = await todayCard(58, 44), hot = await todayCard(88, 74), treadmill = await todayCard(88, 74, "treadmill"), windy = await todayCard(58, 44, null, 20), cold = await todayCard(20, 10), calm = await todayCard(58, 44, null, 5);
 console.log("mild:", JSON.stringify(mild)); console.log("hot:", JSON.stringify(hot));
-const secs = txt => { const m = /(\d+):(\d\d)[–-](\d+):(\d\d)/.exec(txt || ""); return m ? [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]] : null; };
+// a pace range "9:46–10:36" or, on a quality day (Dec 16: a Wednesday threshold run shows "8:14 /mi"), a single pace "8:14"
+const secs = txt => { const m = /(\d+):(\d\d)(?:\s*[–-]\s*(\d+):(\d\d))?\s*\/(?:mi|km)/.exec(txt || ""); return m ? [+m[1] * 60 + +m[2], m[3] ? +m[3] * 60 + +m[4] : +m[1] * 60 + +m[2]] : null; };
+const allPaces = txt => [...String(txt || "").matchAll(/(\d+):(\d\d)(?:\s*[–-]\s*(\d+):(\d\d))?\s*\/(?:mi|km)/g)].map(m => [+m[1] * 60 + +m[2], m[3] ? +m[3] * 60 + +m[4] : +m[1] * 60 + +m[2]]);
 const pm = secs(mild && mild.stats), ph = secs(hot && hot.stats);
 // The Plan tab can draw more than one workout card (other days sit first on some weekdays), and another day's easy run can share
 // today's mild pace, so matching on the mild pace alone can pick the wrong card (Dec 10: CI picked Monday's card on a Thursday).
 // Today's card is the one whose mild pace equals the Today card's mild pace AND whose hot pace equals the Today card's hot pace;
 // if the heat never reached the workout card, no card matches and the check below fails as it should.
 const blocks = x => ((x && x.steps) || "").split(" || "), same = (a, c) => a && c && a[0] === c[0] && a[1] === c[1];
-const bi = pm && ph ? blocks(mild).findIndex((x, i) => same(secs(x), pm) && same(secs(blocks(hot)[i]), ph)) : -1;
-const sm = bi >= 0 ? secs(blocks(mild)[bi]) : null, sh = bi >= 0 ? secs(blocks(hot)[bi]) : null;
+// a card's steps hold several paces (warm-up, the work, cool-down): look for today's pace anywhere in the card, at the same spot hot and mild
+const hit = (x, i) => { const a = allPaces(x), c = allPaces(blocks(hot)[i]); const j = a.findIndex((q, k) => same(q, pm) && same(c[k], ph)); return j >= 0 ? [a[j], c[j]] : null; };
+const bi = pm && ph ? blocks(mild).findIndex((x, i) => !!hit(x, i)) : -1;
+const sm = bi >= 0 ? hit(blocks(mild)[bi], bi)[0] : null, sh = bi >= 0 ? hit(blocks(mild)[bi], bi)[1] : null;
 t(!!mild && !!hot && !!mild.stats, "today has an outdoor run card");
 t(mild && !/for the heat/.test(mild.note), "a mild morning shows no heat note");
 t(hot && /paces include [0-9.]+% for heat/.test(hot.note), "a hot, humid morning says paces are slower for the heat");
-t(pm && ph && ph[0] > pm[0] + 10 && ph[1] > pm[1] + 10, "easy pace range is slower when hot (" + pm + " -> " + ph + ")");
+t(pm && ph && ph[0] > pm[0] + 10 && ph[1] > pm[1] + 10, "today's pace is slower when hot (" + pm + " -> " + ph + ")");
 t(sm && sh && sh[0] > sm[0] + 10, "the workout card's step pace is slower when hot too (" + sm + " -> " + sh + ")");
 const pw = secs(windy && windy.stats), pc = secs(cold && cold.stats);
 t(windy && /paces include [0-9.]+% for wind 20 mph/.test(windy.note) && pw && pw[0] > pm[0] + 20, "a 20 mph wind slows paces and says so (" + pm + " -> " + pw + ")");
