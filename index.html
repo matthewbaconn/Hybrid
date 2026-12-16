@@ -3915,15 +3915,27 @@ async function exportCsv(){
 /* Cardiac drift (Dec 15, Matthew: "Yes build it"). How much the heart rate climbs for the same pace across one run. The run's
    laps are cut at the halfway point in time (a lap that straddles it is split by its seconds); each half gets its pace and its
    heart rate weighted by seconds. Drift is the drop in speed per heartbeat from the first half to the second, so a faster
-   second half at a higher heart rate isn't called drift. Runs of 20 minutes or more with a heart rate on most of their laps. */
+   second half at a higher heart rate isn't called drift. Runs of 20 minutes or more with a heart rate on most of their laps.
+   Warm-up (Dec 16): on a run of 20 minutes or more, the first DRIFT_WARM seconds (5 min) are left out before the halves are cut
+   (a lap across that mark is trimmed by its seconds), so a low cold-start heart rate doesn't read as drift. */
 function lapsOf(a){
   let l = null; try { l = a.laps ? (typeof a.laps === "string" ? JSON.parse(a.laps) : a.laps) : null; } catch(e){}
   return (Array.isArray(l) ? l : []).filter(x => Array.isArray(x) && x[0] > 50 && x[1] > 0);
 }
+const DRIFT_WARM = 300;
 function driftOf(a){
   if (!a || a.type !== "run" || !(a.minutes >= 20)) return null;
-  const all = lapsOf(a), laps = all.filter(l => l[2] >= 60 && l[2] <= 220), T = laps.reduce((t, l) => t + l[1], 0);
-  if (laps.length < 2 || T < 1200 || T < .8 * all.reduce((t, l) => t + l[1], 0)) return null;
+  const hrOk = l => l[2] >= 60 && l[2] <= 220, sum = L => L.reduce((t, l) => t + l[1], 0);
+  const all = lapsOf(a), T0 = sum(all.filter(hrOk));
+  if (all.filter(hrOk).length < 2 || T0 < 1200 || T0 < .8 * sum(all)) return null;
+  const warm = a.minutes >= 20 && sum(all) >= 1200 ? DRIFT_WARM : 0;   // shorter runs keep the whole run
+  let w = warm; const kept = [];
+  for (const l of all){
+    if (w >= l[1]){ w -= l[1]; continue; }
+    kept.push(w > 0 ? [l[0] * (l[1] - w) / l[1], l[1] - w, l[2]] : l); w = 0;
+  }
+  const laps = kept.filter(hrOk), T = sum(laps);
+  if (laps.length < 2) return null;
   const H = [{m: 0, s: 0, b: 0}, {m: 0, s: 0, b: 0}]; let t0 = 0;
   for (const l of laps){
     const first = Math.max(0, Math.min(l[1], T / 2 - t0)); t0 += l[1];
@@ -3935,7 +3947,7 @@ function driftOf(a){
   const eff = h => 1 / h.pace / h.hr, d = (eff(half[0]) - eff(half[1])) / eff(half[0]) * 100;
   const paces = laps.map(l => l[1] / (l[0] / 1609.34)), avg = paces.reduce((x, y) => x + y, 0) / paces.length;
   const cv = Math.sqrt(paces.reduce((x, p) => x + (p - avg) * (p - avg), 0) / paces.length) / avg;
-  return {d, a: half[0], b: half[1], mixed: cv > .12, k: d < 5 ? 'g' : d < 10 ? 'o' : 'w'};
+  return {d, a: half[0], b: half[1], mixed: cv > .12, warm: warm > 0, k: d < 5 ? 'g' : d < 10 ? 'o' : 'w'};
 }
 function driftCard(a){
   const D = driftOf(a); if (!D) return '';
@@ -3947,8 +3959,9 @@ function driftCard(a){
   return '<div class="pc wide phr adrift"><div class="ph">' + ic("heart") + '<span>Cardiac drift</span></div>' +
     '<div class="figs"><div><span>Drift</span><b class="sv-' + D.k + '">' + pct + '</b><small>for the same pace</small></div>' + half('First half', D.a) + half('Second half', D.b) + '</div>' +
     '<p class="pk"><b class="sv-' + D.k + '">' + v[0] + '.</b> ' + v[1] + '</p>' +
+    (D.warm ? '<p class="fine">First 5 min left out as warm-up</p>' : '') +
     '<p class="fine">' + (D.mixed ? 'This run changed pace on purpose, so heart rate swings and drift is a rough read here. It is clearest on a steady easy or long run. ' : '') +
-    'Drift compares your heart rate with your pace in the first and second half of the run. Under 5% is steady.</p></div>';
+    'Drift compares your heart rate with your pace in the first and second half of the run' + (D.warm ? ' after the warm-up' : '') + '. Under 5% is steady.</p></div>';
 }
 function actDetail(a){
   const pts = ptsOf(a), tone = ACT_TONE[a.type] || "long", rv = reviewFor(a);
@@ -9831,7 +9844,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "283";
+const APP_VERSION = "284";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10247,8 +10260,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-15.3";
+const NEW_ID = "2026-12-16";
 const NEWS = [
+  ["heart", "Cardiac drift skips your warm-up", "On a run of 20 minutes or more, the Cardiac drift card now leaves out the first 5 minutes, so a low heart rate while you warm up doesn't look like drift. Open a run from Activities to see it.", "activities", null, "2026-12-16"],
   ["heart", "Cardiac drift on every run", "Open any run of 20 minutes or more from Activities. Cardiac drift compares your heart rate in the first and second half at the same pace: under 5% means a steady heart, and a big climb can mean heat, too little fuel or a pace above your easy effort.", "activities", null, "2026-12-15.3"],
   ["watch", "Link a watch from Today", "No watch linked yet? A card on Today opens Devices and apps: link Garmin, Strava, Oura or WHOOP and workouts check off on their own.", "set-watch", null, "2026-12-15.2"],
   ["heart", "Pace vs heart rate", "Open Progress and find Pace vs heart rate: it compares your easy runs with a heart rate over 12 weeks, so you can see the same effort getting faster.", "progress", null, "2026-12-15"],
