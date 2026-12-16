@@ -107,5 +107,12 @@ ok(/location\.hostname === "app\.hybrdrunning\.com" && !isStandalone && API/.tes
 ok(!/tokenStore\.set\(mv\[\d\]\)/.test(app) && /pendingMove = \{code: mv\[1\]/.test(app) && /\/api\/move\/peek/.test(app) && /\/api\/move\/finish/.test(app), "app: a carried code never signs anyone in by itself, the member is asked first");
 ok(/\^#\(move=\|moved\|reset=\)/.test(app) && /\^#\?move=\|\^#\?moved/.test(app), "app: the carried #part can't smuggle another login or loop");
 
+// Dec 16 security review: the website deploy leaves out internal files (notes, tools, iPhone project)
+{
+  const y = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
+  for (const x of ["/docs", "/tools", "/ios", "/store-assets", "/HQ_CONTEXT.md", "/README.md", "/IOS-README.md", "/package.json", "/capacitor.config.json", "api", "tests", ".github"])
+    ok(y.includes("--exclude " + x + " ") || y.includes("--exclude " + x + "\n"), "deploy leaves out " + x);
+}
+
 console.log(failed ? failed + " failed" : "all domain checks pass");
 process.exit(failed ? 1 : 0);
