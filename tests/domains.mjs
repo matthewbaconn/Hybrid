@@ -120,5 +120,12 @@ ok(/\^#\(move=\|moved\|reset=\)/.test(app) && /\^#\?move=\|\^#\?moved/.test(app)
   ok(/if \(repoInternal\(u\.pathname\)\) return new Response\("Not found", \{status: 404\}\)/.test(w), "the site proxy 404s internal files");
 }
 
+// Dec 16 security review: the website deploy leaves out internal files (notes, tools, iPhone project)
+{
+  const y = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
+  for (const x of ["/docs", "/tools", "/ios", "/store-assets", "/HQ_CONTEXT.md", "/README.md", "/IOS-README.md", "/package.json", "/capacitor.config.json", "api", "tests", ".github"])
+    ok(y.includes("--exclude " + x + " ") || y.includes("--exclude " + x + "\n"), "deploy leaves out " + x);
+}
+
 console.log(failed ? failed + " failed" : "all domain checks pass");
 process.exit(failed ? 1 : 0);
