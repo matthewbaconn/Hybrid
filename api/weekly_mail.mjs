@@ -18,7 +18,7 @@ import { weeklySummary } from "./weekly_push.mjs";
 const HP = () => globalThis.HP;
 const HU = () => globalThis.HU;
 const RED = "#BE383E";
-export const WEEKLY_FROM = "Matthew at Mileset <hello@milesetapp.com>";
+export const WEEKLY_FROM = "The Mileset Team <hello@milesetapp.com>";
 const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const KEY = new Set(["workout", "long", "race"]);
 
@@ -102,7 +102,7 @@ export function weeklyMail({body, card, features, unsub, addr, app, assets}){
   const paras = String(body).trim().split(/\n{2,}/);
   const hey = paras.findIndex(x => /^Hey\b/.test(x)), at = hey < 0 ? -1 : hey;
   const pre = at > 0 ? paras.slice(0, at) : [], rest = paras.slice(at + 1);
-  const sign = rest.length && /^Matthew\nMileset$/.test(rest[rest.length - 1].trim()) ? rest.pop() : null;
+  const sign = rest.length && /^(?:The Mileset Team|Matthew\nMileset)$/.test(rest[rest.length - 1].trim()) ? rest.pop() : null;
   const line = weekLine(card), name = at >= 0 ? paras[at].replace(/,\s*$/, "") : null;
   const greet = name ? name + ", " + (line || (feats.length ? "here's what's worth opening in Mileset this week." : "")) : "";
   const linkify = t => t.replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" style="color:' + RED + '">' + u + '</a>');
@@ -132,7 +132,7 @@ export function weeklyMail({body, card, features, unsub, addr, app, assets}){
     (greet ? p(greet, "font-size:15px;line-height:1.55;color:#444;margin-bottom:20px") : "") +
     (feats.length ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + hero(feats[0]) + feats.slice(1).map(small).join("") + '</table>' : "") +
     button + rest.map(t => p(t)).join("") +
-    (sign ? '<p style="' + F + 'font-size:15px;line-height:1.55;color:#333;margin:6px 0 0"><b>Matthew</b><br>Mileset</p>' : "") +
+    (sign ? '<p style="' + F + 'font-size:15px;line-height:1.55;color:#333;margin:6px 0 0"><b>The Mileset Team</b></p>' : "") +
     '<p style="' + F + 'font-size:12px;line-height:1.5;color:#999;margin:28px 0 0;text-align:center">You\'re getting this because you have a Mileset account.' + (addr ? '<br>' + esc(addr) + '.' : '') + '<br><a href="' + unsub + '" style="color:#999">Unsubscribe</a></p></div>';
   const fText = feats.map(f => (f.fresh ? "New: " : "Worth a try: ") + f.title + "\n" + f.line + "\nOpen: " + (f.link || link));
   const text = pre.concat(greet ? [greet] : [], fText, ["Open Mileset: " + link], rest, sign ? [sign] : []).join("\n\n") + "\n\n" + (addr ? addr + "\n" : "") + "Unsubscribe: " + unsub;

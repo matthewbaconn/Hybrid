@@ -1,7 +1,7 @@
 // The Friday member email (Dec 11, 2026). Pure checks on api/weekly_mail.mjs with made-up members (no live data): each
 // member's week line comes only from their own plan and workouts, a member with no plan gets the email without it, the
 // biggest feature leads in a big box with a drawn screen, two smaller boxes follow, one red Open Mileset button, icons
-// are pictures (Gmail shows no SVG), it keeps the unsubscribe link, and it goes from "Matthew at Mileset" at
+// are pictures (Gmail shows no SVG), it keeps the unsubscribe link, and it goes from "The Mileset Team" at
 // hello@milesetapp.com.
 //   node tests/weekly_mail.mjs            (PREVIEW=dir also writes the two sample emails as .html files)
 import "../plan.js";
@@ -49,7 +49,7 @@ t(weekLine(cs) === "you got in all 24 miles and all 8 sessions this week. Next u
 t(weekLine(cj) === "you got in 5 of 6 sessions this week. Next up is your strength today (lower body, light).", "week line for a sessions plan (" + weekLine(cj) + ")");
 t(weekLine({last: "0 of 3 sessions", next: null}) === null && weekLine(null) === null, "nothing done and nothing next: no line");
 
-const body = "Hey Sam,\n\nThanks for training with Mileset.\n\nTraining tips on Instagram: https://www.instagram.com/hybrdrunning/\n\nMatthew\nMileset";
+const body = "Hey Sam,\n\nThanks for training with Mileset.\n\nTraining tips on Instagram: https://www.instagram.com/hybrdrunning/\n\nThe Mileset Team";
 const APP = "https://app.milesetapp.com/?m=1";
 const feats = [
   {icon: "run", title: "Plans that build up to your peak", line: "Running plans now climb to a peak you choose.", link: APP + "#plan", kind: "plan", fresh: true},
@@ -70,15 +70,15 @@ t((m.html.match(/>Open &rarr;</g) || []).length === 3 && m.html.includes('href="
 t(!/<svg|display:flex|<button/.test(m.html), "no drawn icons, flex or form buttons (Gmail drops them)");
 t(/src="https:\/\/app\.milesetapp\.com\/brand\/email\/ic-run\.png"/.test(m.html) && /ic-fork\.png/.test(m.html) && /ic-swap\.png/.test(m.html), "each box's icon is a picture from the app's own icons");
 t(m.html.includes(U) && m.text.includes("Unsubscribe: " + U), "keeps the unsubscribe link (html and text)");
-t(at("Thanks for training") > at("Open Mileset") && /<b>Matthew<\/b><br>Mileset/.test(m.html), "the week's closing words and Matthew's sign-off come last");
+t(at("Thanks for training") > at("Open Mileset") && /<b>The Mileset Team<\/b>/.test(m.html), "the week's closing words and the team's sign-off come last");
 t(m.text.startsWith("Hey Sam, you got in") && m.text.includes("New: Plans that build up to your peak") && m.text.includes("Worth a try: Skip or move any workout") && m.text.includes("Open Mileset: " + APP), "plain-text version carries the boxes too");
 const n = weeklyMail({body, card: null, features: feats, unsub: U});
 t(n.html.includes("Hey Sam, here's what's worth opening") && n.html.includes("Plans that build up"), "no plan: the email still goes, without the week line");
-const z = weeklyMail({body: "Hey Sam,\n\nNew in Mileset this week:\n\nA thing.\n\nMatthew\nMileset", card: cs, features: [], unsub: U});
+const z = weeklyMail({body: "Hey Sam,\n\nNew in Mileset this week:\n\nA thing.\n\nThe Mileset Team", card: cs, features: [], unsub: U});
 t(!z.html.includes("THIS WEEK IN MILESET") && z.html.includes("A thing.") && z.html.includes(">Open Mileset<"), "no features (list couldn't be read): the words carry it, no boxes");
 const x = weeklyMail({body: "Hey <b>Sam</b>,\n\nHi", card: {last: "<script>", next: null, tip: null}, features: [{icon: "../x", title: "<i>t</i>", line: "<img>", link: APP, kind: "x", fresh: true}], unsub: U});
 t(!/<script>|<b>|<i>t|<img>/.test(x.html) && /ic-spark\.png/.test(x.html), "member text and box text are escaped, unknown icons fall back");
-t(WEEKLY_FROM === "Matthew at Mileset <hello@milesetapp.com>", "sent from Matthew at Mileset, still hello@milesetapp.com");
+t(WEEKLY_FROM === "The Mileset Team <hello@milesetapp.com>", "sent from The Mileset Team, still hello@milesetapp.com");
 
 if (process.env.PREVIEW){
   mkdirSync(process.env.PREVIEW, {recursive: true});
