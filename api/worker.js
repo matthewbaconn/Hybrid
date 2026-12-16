@@ -391,11 +391,12 @@ async function analyze(env, user, b){
     }
   }
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Photo reading isn't switched on yet. Enter the numbers for now.");
-  const day = now().slice(0, 10);
+  // the day's food reads reset at the member's own midnight (Dec 15, Matthew), not UTC midnight
+  const st = await settingsOf(env, user.id);
+  let day; try { day = localNow(st.tz || "America/New_York").date; } catch(e){ day = localNow("America/New_York").date; }
   const founding = paywallOn(env) ? await foundingNo(env, user.id) : null;
   const ent = entitlementOf(env, user, founding);
-  const st = paywallOn(env) && image && !ent.active ? await settingsOf(env, user.id) : null;
-  const localDay = st ? localNow(st.tz).date : day;
+  const localDay = day;
   let tookPhotoQuota = false;
   if (paywallOn(env) && image && !ent.active){
     const pr = await env.DB.prepare(
@@ -1521,8 +1522,11 @@ function sessionsText(U, date, fbk){
 }
 
 /* ---------- AI coach ---------- */
-async function coachUsage(env, userId){
-  const day = now().slice(0, 10);
+/* Dec 15 (Matthew: "Reset the daily AI limits at each member's own midnight, not UTC midnight"): the day is the member's
+   own date in their time zone, like the coach bar's 40 questions. Before, a New York member's coach notes reset at 7 pm. */
+async function coachUsage(env, userId, tz){
+  if (tz === undefined) tz = (await settingsOf(env, userId)).tz;
+  let day; try { day = localNow(tz || "America/New_York").date; } catch(e){ day = localNow("America/New_York").date; }
   return AI.takeQuota(env, userId, "coach:" + day, 12);   // Dec 4: atomic, see api/ai_guard.mjs
 }
 let lastCoachError = "";
@@ -1738,7 +1742,7 @@ async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: 
     const a = {...a0, start_local: starts[a0.id] || null};   // the start time only names the run's mark; U.acts stays as it was
     // one review per stored copy: a second caller for the same row at the same moment does not ask the coach again
     if (!(await once(env, userId, "v:" + a.id, a.date))) continue;
-    if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId))){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ?").bind(userId, "v:" + a.id).run(); break; }
+    if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId, st.tz))){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ?").bind(userId, "v:" + a.id).run(); break; }
     // claimed before the review is written, so a copy of this run arriving meanwhile from another path stays silent
     const tell = st.n_run && !(quiet || []).includes(a.ext_id) && !(await runAnnounced(env, userId, a)) && await once(env, userId, runMark(a), a.date);
     let rv;
@@ -1782,7 +1786,7 @@ async function wakeUp(env, userId, date){
   const r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date)); if (!r) return;
   if (!(await once(env, userId, "wake", L.date))) return;
   await logEvent(env, "wake_read", true, String(r.score));
-  if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
+  if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId, st.tz))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
   if (st.n_morning){
     const fbk = HP.feedback(U.plan, U.acts, L.date);
     const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
@@ -4119,7 +4123,7 @@ async function route(req, env, path, ctx){
     const st = await settingsOf(env, user.id), L = localNow(st.tz), U = await loadUser(env, user.id, L.date);
     const act = U && U.acts.find(a => a.id === String(b.activity_id || ""));
     if (!act) throw new HttpError(404, "Workout not found.");
-    if (!(await coachUsage(env, user.id))) throw new HttpError(429, "That's the most coach notes for today. Try again tomorrow.");
+    if (!(await coachUsage(env, user.id, st.tz))) throw new HttpError(429, "That's the most coach notes for today. Try again tomorrow.");
     return {review: await runReview(env, user.id, U, act, L.date, {feel: b.feel, note})};
   }
   if (M === "POST" && path === "/api/move/start"){
