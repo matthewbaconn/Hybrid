@@ -735,7 +735,7 @@ async function appleSync(env, req, ctx){
   try { return {...(await appleImport(env, b, userId, ctx)), key: newKey}; }
   catch(e){
     const why = e instanceof HttpError && e.status < 500 ? String(e.message || "") : "";
-    await logEvent(env, "health_apple_sync", false, "first import failed, key kept: " + String((e && e.message) || e).slice(0, 120));
+    await logEvent(env, "health_apple_sync", false, "first failed keep " + (e instanceof HttpError ? "http " + e.status : errName(e)));
     await env.DB.prepare("UPDATE import_keys SET last_err = ? WHERE user_id = ?").bind(why || "The first sync didn't go through.", userId).run().catch(() => {});
     return {ok: false, key: newKey, message: "Connected to Mileset. " + (why ? why + " " : "This first sync didn't go through. ") + "Run the Shortcut again to sync; no need to tap Connect again."};
   }
