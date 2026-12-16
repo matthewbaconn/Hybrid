@@ -2342,22 +2342,22 @@ async function sendCopies(env, items){
    Nov 30: it still showed the old solid-bolt picture from before the rename; tests/brand.mjs now fails on any retired logo. */
 const MAIL_HEAD = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:22px"><tr><td style="padding-right:12px"><img src="https://app.milesetapp.com/brand/mileset-mark-192.png" width="52" height="52" alt="Mileset" style="display:block;border-radius:12px;border:0"></td>' +
   '<td style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-weight:900;font-size:20px;letter-spacing:.08em;color:#111">MILESET</td></tr></table>';
-/* welcome email to each new member, signed by Matthew */
+/* welcome email to each new member, signed The Mileset Team */
 async function welcomeMail(env, id, name, email){
   if (!env.RESEND_API_KEY) return;
   const first = String(name || "").trim().split(/\s+/)[0] || "there", esc2 = x => String(x).replace(/[<>&"]/g, "");
   const unsub = API_BASE(env) + "/api/unsubscribe?u=" + id + "&s=" + (await mailSig(env, id));
   const fno = await foundingNo(env, id);
-  const paras = ["Hey " + first + ",", "Welcome to Mileset. I'm really glad you're here."].concat(fno ? ["You're Founding Member #" + fno + " of 100. That means Mileset is free for you for life, including anything paid we add later. Thank you for being here early."] : []).concat(["A few things to get the most out of it:"]);
+  const paras = ["Hey " + first + ",", "Welcome to Mileset. We're really glad you're here."].concat(fno ? ["You're Founding Member #" + fno + " of 100. That means Mileset is free for you for life, including anything paid we add later. Thank you for being here early."] : []).concat(["A few things to get the most out of it:"]);
   const steps = ["Build your plan: pick a race, or everyday fitness if you just want to get fitter.", "Connect Strava or Garmin in Settings so your workouts come in on their own.", "Do the 20-second morning check-in. Your day adjusts to how you slept and feel.", "On iPhone, add Mileset to your home screen so it opens like an app."];
-  const end = ["Follow along on Instagram @hybrdrunning for tips and early looks at what's coming.", "If you have a question or an idea, just reply to this email. I read every one."];
+  const end = ["Follow along on Instagram @hybrdrunning for tips and early looks at what's coming.", "If you have a question or an idea, just reply to this email. We read every one."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") + '<ul style="margin:0 0 16px;padding-left:20px">' + steps.map(t => '<li style="margin:0 0 6px">' + esc2(t) + '</li>').join("") + '</ul>' +
     '<p style="margin:0 0 14px">Follow along on Instagram <a href="https://www.instagram.com/hybrdrunning/" style="color:#B02A30">@hybrdrunning</a> for tips and early looks at what\'s coming.</p><p style="margin:0 0 14px">' + esc2(end[1]) + '</p>' +
     '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open Mileset</a></p>' +
-    '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
+    '<p style="margin:0">The Mileset Team</p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this because you just made a Mileset account.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
-  const text = paras.join("\n\n") + "\n\n" + steps.map(t => "- " + t).join("\n") + "\n\n" + end.join("\n\n") + "\n\nOpen Mileset: https://app.milesetapp.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
+  const text = paras.join("\n\n") + "\n\n" + steps.map(t => "- " + t).join("\n") + "\n\n" + end.join("\n\n") + "\n\nOpen Mileset: https://app.milesetapp.com/?m=1\n\nThe Mileset Team\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Welcome to Mileset, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   await logEvent(env, "welcome_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net");
 }
@@ -2434,13 +2434,13 @@ async function firstWorkoutMail(env, id, name, email, when, title){
     "Your Mileset plan is ready, and no workout is checked off yet. That's normal. The first one is the hardest to start.",
     when + ": " + title + ". Open it for the steps and paces. Can't do it that day? Tap Move it and pick a day that works.",
     "When it's done, tap Done on Today. If your runs sync from Strava or Garmin, they check off on their own.",
-    "Is something getting in the way? Reply and tell me. I read every reply."];
+    "Is something getting in the way? Reply and tell us. We read every reply."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") +
     '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?src=x-nudge-auto&amp;m=1#today" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Open today\'s workout</a></p>' +
-    '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
+    '<p style="margin:0">The Mileset Team</p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this once, because you built a Mileset plan.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
-  const text = paras.join("\n\n") + "\n\nOpen today's workout: https://app.milesetapp.com/?src=x-nudge-auto&m=1#today\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
+  const text = paras.join("\n\n") + "\n\nOpen today's workout: https://app.milesetapp.com/?src=x-nudge-auto&m=1#today\n\nThe Mileset Team\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Your first workout, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   return !!(r && r.ok);
 }
@@ -2476,15 +2476,15 @@ async function nudgeMail(env, id, name, email){
   const first = String(name || "").trim().split(/\s+/)[0] || "there", esc2 = x => String(x).replace(/[<>&"]/g, "");
   const unsub = API_BASE(env) + "/api/unsubscribe?u=" + id + "&s=" + (await mailSig(env, id));
   const paras = ["Hey " + first + ",",
-    "You made a Mileset account last week but haven't built a plan yet. No pressure. I just want to make sure nothing got in the way.",
+    "You made a Mileset account last week but haven't built a plan yet. No pressure. We just want to make sure nothing got in the way.",
     "It takes about two minutes: pick a race (or everyday fitness), tell it about your training week, and Mileset builds the plan.",
-    "What are you training for right now? If something was confusing or didn't work, reply and tell me. I read every reply."];
+    "What are you training for right now? If something was confusing or didn't work, reply and tell us. We read every reply."];
   const html = '<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">' + MAIL_HEAD +
     paras.map(t => '<p style="margin:0 0 14px">' + esc2(t) + '</p>').join("") +
     '<p style="margin:22px 0"><a href="https://app.milesetapp.com/?m=1" style="display:inline-block;background:#BE383E;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:6px">Build my plan</a></p>' +
-    '<p style="margin:0">Matthew<br><span style="color:#666">Mileset</span></p>' +
+    '<p style="margin:0">The Mileset Team</p>' +
     '<p style="font-size:12px;color:#888;margin-top:28px">You\'re getting this once, because you made a Mileset account a week ago.' + (env.MAIL_ADDRESS ? ' ' + esc2(env.MAIL_ADDRESS) + '.' : '') + ' <a href="' + unsub + '" style="color:#888">Unsubscribe from updates</a></p></div>';
-  const text = paras.join("\n\n") + "\n\nBuild my plan: https://app.milesetapp.com/?m=1\n\nMatthew\nMileset\n\nUnsubscribe from updates: " + unsub;
+  const text = paras.join("\n\n") + "\n\nBuild my plan: https://app.milesetapp.com/?m=1\n\nThe Mileset Team\n\nUnsubscribe from updates: " + unsub;
   const r = await sendMail(env, {to: [email], reply_to: "milesetapp@gmail.com", subject: "Quick question, " + first, html, text, headers: {"List-Unsubscribe": "<" + unsub + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}}).catch(() => null);
   await logEvent(env, "nudge_mail", !!(r && r.ok), r ? "HTTP " + r.status : "net");
   return !!(r && r.ok);
@@ -2620,7 +2620,7 @@ function weeklyTemplate(news, founding, cards){
   if (cards && cards.length){
     const parts = ["Hey {name},", "Thanks for training with Mileset and for your support. Big things are coming soon."];
     if (founding) parts.push("Founding members get Mileset free for life. Know someone who trains? Share it before the Founding 100 fills up.");
-    parts.push("Training tips on Instagram: " + IG_URL + "\nGot an idea? Just reply. I read every one.", "Matthew\nMileset");
+    parts.push("Training tips on Instagram: " + IG_URL + "\nGot an idea? Just reply. We read every one.", "The Mileset Team");
     return {subject: (cards[0].fresh ? "New in Mileset: " : "Try this in Mileset: ") + cards[0].title, message: parts.join("\n\n")};
   }
   for (let n = Math.min(3, news.length); n >= 0; n--){
@@ -2628,7 +2628,7 @@ function weeklyTemplate(news, founding, cards){
     if (pick.length) parts.push("New in Mileset this week:\n\n" + pick.map(x => x.title + ": " + x.how).join("\n\n"));
     parts.push("Thanks for training with Mileset and for your support. Big things are coming soon.");
     if (founding) parts.push("Founding members get Mileset free for life. Know someone who trains? Share it before the Founding 100 fills up.");
-    parts.push("Training tips on Instagram: " + IG_URL + "\nGot an idea? Just reply. I read every one.", "Matthew\nMileset");
+    parts.push("Training tips on Instagram: " + IG_URL + "\nGot an idea? Just reply. We read every one.", "The Mileset Team");
     const message = parts.join("\n\n");
     if (wordCount(message) <= WEEKLY_WORDS || n === 0) return {subject: pick.length ? "New in Mileset: " + pick[0].title : "A quick hello from Mileset", message};
   }
@@ -2638,13 +2638,13 @@ function weeklyCheck(d, news, founding, cards){
   if (!d || typeof d.subject !== "string" || typeof d.message !== "string") return "shape";
   const s = d.subject.trim(), m = d.message.trim().replace(/\r/g, "");
   if (s.length < 3 || s.length > 90 || /[\n*#]/.test(s)) return "subject";
-  if (!m.startsWith("Hey {name},") || !m.endsWith("\nMatthew\nMileset")) return "frame";
+  if (!m.startsWith("Hey {name},") || !m.endsWith("\nThe Mileset Team")) return "frame";
   if (wordCount(m) > WEEKLY_WORDS || wordCount(m) < (cards && cards.length ? 25 : 40)) return "length";
   if (news.length && !/^New in Mileset this week:/m.test(m)) return "new";
   if (cards && cards.length && /New in Mileset this week/i.test(m)) return "boxes";   // the boxes show the features
   if (!m.includes(IG_URL)) return "instagram";
   const bare = (s + "\n" + m).split(IG_URL).join(" ");
-  if (/\bMatt\b|hybrd|\*\*|^\s*#|```|\{(?!name\})|https?:\/\//im.test(bare)) return "words";
+  if (/\bMatt\b|\bI\b|\bI'(?:m|ll|d|ve)\b|\b(?:me|my)\b|hybrd|\*\*|^\s*#|```|\{(?!name\})|https?:\/\//im.test(bare)) return "words";
   if ((m.match(/\{name\}/g) || []).length !== 1) return "name";
   if (founding ? !/Founding 100/.test(m) : /founding|free/i.test(bare)) return "founding";
   const known = news.map(x => x.title + " " + x.how).concat((cards || []).map(c => c.title + " " + c.line)).join(" ") + (founding ? " 100" : "");
@@ -2653,7 +2653,7 @@ function weeklyCheck(d, news, founding, cards){
 }
 async function weeklyWrite(env, news, last, founding, cards){
   if (!env.ANTHROPIC_API_KEY || env.WEEKLY_AI === "0") return null;
-  const system = "You write Mileset's weekly email to its members, from Matthew, the founder. Mileset is a training app for runners, triathletes, HYROX and hybrid athletes. " +
+  const system = "You write Mileset's weekly email to its members, from The Mileset Team, written as \"we\" and \"our team\", never \"I\". Mileset is a training app for runners, triathletes, HYROX and hybrid athletes. " +
     "Voice: an experienced endurance coach, warm, practical, direct. Short sentences. No hype words, no fake urgency, no health or medical claims. Plain text only, no markdown, no bullet symbols, no emojis. " +
     "Rules: start exactly with \"Hey {name},\" (keep {name} as written, once). " +
     (cards && cards.length ? "The email shows this week's features in boxes right under your greeting, so never describe or list any feature in your text and never write \"New in Mileset this week\". Make the subject about the first box (" + JSON.stringify(cards[0].title) + "), in plain words, using only what its box says. "
@@ -2662,7 +2662,7 @@ async function weeklyWrite(env, news, last, founding, cards){
     (founding ? "Mention briefly that founding members get Mileset free for life (the Founding 100) and ask them to share Mileset with a friend before spots run out; never say how many spots are left. "
               : "Do not mention the Founding 100, founding members or anything being free. ") +
     "Include this Instagram link exactly once, as is: " + IG_URL + " . Ask them to reply with any recommendations or ideas. Never write any other link. Never write HYBRD or Matt. " +
-    "End with exactly \"Matthew\" then a line \"Mileset\". " + (cards && cards.length ? "30 to 80" : "60 to " + WEEKLY_WORDS) + " words in all, so it reads in under a minute. Use a different subject and angle from last week's email. " +
+    "End with exactly the line \"The Mileset Team\". " + (cards && cards.length ? "30 to 80" : "60 to " + WEEKLY_WORDS) + " words in all, so it reads in under a minute. Use a different subject and angle from last week's email. " +
     "Reply with only a JSON object: {\"subject\": \"...\", \"message\": \"...\"} using \\n for line breaks and a blank line between paragraphs.";
   const user = JSON.stringify(cards && cards.length ? {feature_boxes: cards.map(c => ({title: c.title, says: c.line})), last_week: last || null} : {new_features: news, last_week: last || null});
   // Dec 11: the model thinks before it writes, and thinking counts toward max_tokens. With 1200 both tries that morning ran
