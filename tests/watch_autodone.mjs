@@ -107,6 +107,7 @@ ok(apnsRequest(aenv, {token: tok, env: "dev"}, msg, "J").url === "https://api.sa
 ok(rq.init.method === "POST" && rq.init.headers.authorization === "bearer J" && rq.init.headers["apns-topic"] === "com.milesetapp.app" && rq.init.headers["apns-push-type"] === "alert" && rq.init.headers["apns-priority"] === "10", "headers: bearer token, topic, alert, priority 10");
 const bd = JSON.parse(rq.init.body);
 ok(bd.aps.alert.title === msg.title && bd.aps.alert.body === msg.body && bd.aps.sound === "default" && bd.aps["thread-id"] === "logged-x" && bd.url === "./#today", "body: {aps: {alert, sound, thread-id}, url}");
+ok(rq.init.headers["apns-collapse-id"] === "logged-x" && apnsRequest(aenv, {token: tok, env: "prod"}, {...msg, tag: "run-a1", collapse: "run-2026-12-15T07:03"}, "J").init.headers["apns-collapse-id"] === "run-2026-12-15T07:03", "apns-collapse-id: the message's collapse id when it has one, else its tag (Dec 15)");
 ok(apnsRequest({...aenv, APNS_TOPIC: "x.y"}, {token: tok, env: "prod"}, msg, "J").init.headers["apns-topic"] === "x.y", "APNS_TOPIC overrides the topic");
 ok(deadToken(410, "") && deadToken(400, "BadDeviceToken") && deadToken(400, "Unregistered") && deadToken(400, "DeviceTokenNotForTopic") && !deadToken(400, "BadTopic") && !deadToken(500, ""), "which answers remove a token");
 const calls = [], stub = async (url, init) => { calls.push({url, init}); const t = url.split("/").pop();

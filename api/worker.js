@@ -1748,6 +1748,10 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
    device. "Is it new?" was read before the row was written, so two posts at once both said yes. Now the notification is
    claimed with one INSERT on notif_log, keyed by the run's start minute (every copy of one run starts at the same time), so
    only the first caller sends it, whichever source or path it came from. A copy with no start time is keyed by its id. */
+/* the post-run push's own id (Dec 15, Matthew: "give each run's post-run push an ID so a repeat replaces the first one instead
+   of showing twice"): made from when the run started, so a copy of the same run from another watch or app (another row id)
+   carries the same id and replaces the first notification on the iPhone and the web instead of stacking. */
+const runCollapse = a => "run-" + runMark(a).slice(2);
 const runMark = a => a.start_local && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(a.start_local) ? "r:" + a.start_local.slice(0, 16) : "r:" + a.id;
 async function runAnnounced(env, userId, a){
   const k = runMark(a), keys = [k];
@@ -1775,7 +1779,7 @@ async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: 
     let rv;
     try { rv = await runReview(env, userId, U, a0, L.date, undefined, !ai); }
     catch(e){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind IN (?, ?)").bind(userId, "v:" + a.id, tell ? runMark(a) : "-").run(); throw e; }   // not reviewed: a later call may try again
-    if (tell) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id});
+    if (tell) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id, collapse: runCollapse(a)});
   }
 }
 async function morningNote(env, userId, today){
@@ -1855,7 +1859,7 @@ async function pushTo(env, userId, msg){
   // Apple rejects some topics ("BadWebPushTopic"): send a short letters-and-digits one made from the tag
   // Dec 11 (Matthew: sign-up notifications came, then stopped; Cody's arrived ~30 min late, right after a test): every push is a
   // notification the person sees, so it goes as "high" urgency. "normal" lets Apple hold it for battery and deliver it later.
-  const topic = (await sha256(msg.tag || "hybrid")).slice(0, 24);
+  const topic = (await sha256(msg.collapse || msg.tag || "hybrid")).slice(0, 24);   // msg.collapse: one id for every copy of a run (Dec 15)
   for (const s of subs){
     try {
       const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "high", topic}},

@@ -81,6 +81,9 @@ try {
   ok(aiCalls === 1, "Garmin twice at once: the coach reviewed it once (AI calls: " + aiCalls + ")");
   ok(pushes.length === 1, "Garmin twice at once: ONE notification (" + pushes.length + ": " + pushes.map(p => p.title).join(" | ") + ")");
   ok(pushes.length && /^run-/.test(pushes[0].collapse), "the iPhone push carries a collapse id, so a repeat would replace it, not stack (" + (pushes[0] || {}).collapse + ")");
+  // Dec 15 (Matthew: "give each run's post-run push an ID so a repeat replaces the first one"): the id is the run's start
+  // minute, not one copy's row id, so a copy of the same run from another app carries the same id
+  ok(pushes.length && pushes[0].collapse === "run-" + new Date(start * 1000).toISOString().slice(0, 16), "the collapse id is the run's start minute (" + (pushes[0] || {}).collapse + ")");
 
   // 2. the same run on Strava (moving time 4 minutes under Garmin's 64 min elapsed: a stop at a light) arrives later
   const local1 = new Date(start * 1000).toISOString().slice(0, 19);

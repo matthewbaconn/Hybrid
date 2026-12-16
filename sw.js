@@ -27,7 +27,7 @@ self.addEventListener("push", e => {
   // A finished workout's notification (tag "run-<activity id>") opens that workout's recap (Nov 29). A link the server
   // sets itself still wins; older app versions without the recap screen just land on Today, as before.
   const tag = String(d.tag || ""), url = /^run-./.test(tag) && (!d.url || d.url === "./#today") ? "./#recap=" + encodeURIComponent(tag.slice(4)) : d.url || "./#today";
-  e.waitUntil(self.registration.showNotification(d.title || "Mileset", {body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: d.tag || undefined, data: {url}}));
+  e.waitUntil(self.registration.showNotification(d.title || "Mileset", {body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: d.collapse || d.tag || undefined, data: {url}}));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
