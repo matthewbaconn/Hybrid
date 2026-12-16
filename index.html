@@ -5430,12 +5430,12 @@ function foodSheetRender(){
   const manual = '<div class="manual"><label class="nm">Food<input id="m-name" placeholder="Chicken burrito bowl"></label>' + ['cal:Calories', 'protein:Protein g', 'carbs:Carbs g', 'fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div><button class="btn primary block" type="button" data-act="fsave">Save food</button>';
   let body = '';
   // from Today's Add food (Dec 8, Matthew: "three options ... scan a bar code ... put the food in manually or just scan the food")
-  if (v === "menu" && fsh.quick) body = '<div class="slist">' + file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) +
+  if (v === "menu" && fsh.quick) body = '<div class="slist">' + file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) +
     (ai ? photoRow("Take a photo of your food", isNativeIOS ? "Camera or photo library, then review the estimate" : "Snap your plate and Mileset reads it") : "") + row("scale", "Enter it yourself", "Type the food, calories and macros", "fsv", "manual") + '</div>' +
     foodFailHtml() +
     '<button class="linkbtn fa-more" type="button" data-act="fsmore">Describe it or pick a recent food</button>' + (ai ? '<p class="fine">Photo reads are estimates and can be off. Check the label when you can.</p>' : '');
   else if (v === "menu") body = '<div class="slist">' + (ai ? photoRow("Photo", isNativeIOS ? "Take a photo or choose from your library" : "Snap your plate and Mileset reads it") + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
-    file("bars", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
+    file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
     foodFailHtml() +
     (ai ? '<p class="fine">Photo and text reads are estimates and can be off. Check the label when you can.</p>' : mode === "account" ? '<p class="fine">The AI coach is off in Settings, so photo and text reads are hidden.</p>' : mode === "sample" ? '<p class="fine">Create an account to log food with a photo. Sample entries aren\'t saved.</p>' : '');
   else if (v === "aiconsent") body = '<div class="fform">' +
@@ -5873,7 +5873,7 @@ async function lookupBarcode(code){
   render();
 }
 function barcodeHtml(){
-  let h = '<label class="cam">' + ic("bars") + '<span>Scan barcode</span><input type="file" id="food-barcode" accept="image/*" capture="environment" aria-label="Take a photo of a barcode"></label>';
+  let h = '<label class="cam">' + ic("barcode") + '<span>Scan barcode</span><input type="file" id="food-barcode" accept="image/*" capture="environment" aria-label="Take a photo of a barcode"></label>';
   if (!bc) return h;
   if (bc.busy) return h + '<p class="sub">Reading the barcode…</p>';
   if (bc.name){
@@ -5968,6 +5968,7 @@ const IC = {
   flag:'<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.33 2q2 0 3.67-.8a1 1 0 0 1 1.6.8v11a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
   gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
   bars:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+  barcode:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10.5 8v8M14 8v8M17 8v8"/>',   // Scan a barcode (Dec 15, Matthew: "Use a proper barcode icon"); bars is a chart
   link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   check:'<path d="M20 6 9 17l-5-5"/>',
