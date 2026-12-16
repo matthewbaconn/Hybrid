@@ -80,6 +80,11 @@ export function robotsTag(host, env){ return host === OLD.app && isLive(env) ? "
 // Files every host serves from the repo root, not from home/: brand images, icons and the privacy policy.
 // Dec 6, 2026 audit: milesetapp.com/privacy.html 404'd. Pages answers /privacy.html with a 308 to /privacy, and /privacy
 // wasn't on this list, so the website looked for /home/privacy, which doesn't exist. Both spellings now come from the root.
+/** Repo files that are not part of the app or website (notes, reports, build tools, store art, the iPhone project, the
+ * outbox). Dec 14 security review: these were being published; the live domains answer 404 and the deploy leaves them out. */
+export const INTERNAL_PATHS = /^\/(\.claude|\.github|\.wrangler|CLAUDE(\.local)?\.md|HQ_CONTEXT\.md|(IOS-)?README\.md|package(-lock)?\.json|capacitor\.config\.json|api\/|tests\/|mail\/|docs\/|tools\/|ios\/|store-assets\/)/i;
+export function repoInternal(pathname){ return INTERNAL_PATHS.test(String(pathname || "")); }
+
 export function sharedRoot(pathname){ return /^\/(brand\/|privacy(\.html)?$|icon-|apple-touch-icon)/.test(String(pathname || "")); }
 
 /** Visit counter path for a host ("app:/" for the app's front door, the page path for the website), or null. */
