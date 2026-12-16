@@ -1,6 +1,6 @@
 // milesetapp.com move (Matthew, Nov 21, 2026): which address serves what, before and after the MILESET_DOMAIN switch.
 // Pure, no network:  node tests/domains.mjs
-import {siteRoute, hqHop, allowOrigin, returnFor, appHome, siteHome, isLive, SITE_HOSTS, ORIGINS, siteKind, robotsTag, sharedRoot} from "../api/domains.mjs";
+import {siteRoute, hqHop, allowOrigin, returnFor, appHome, siteHome, isLive, SITE_HOSTS, ORIGINS, siteKind, robotsTag, sharedRoot, repoInternal} from "../api/domains.mjs";
 import {readFileSync} from "node:fs";
 
 let failed = 0;
@@ -106,6 +106,19 @@ ok(/location\.hostname === "app\.hybrdrunning\.com" && !isStandalone && API/.tes
 // through moveFlow, which asks first unless this tab made the hop (tests/mail_link_login.mjs, tests/move_link.mjs)
 ok(!/tokenStore\.set\(mv\[\d\]\)/.test(app) && /pendingMove = \{code: mv\[1\]/.test(app) && /\/api\/move\/peek/.test(app) && /\/api\/move\/finish/.test(app), "app: a carried code never signs anyone in by itself, the member is asked first");
 ok(/\^#\(move=\|moved\|reset=\)/.test(app) && /\^#\?move=\|\^#\?moved/.test(app), "app: the carried #part can't smuggle another login or loop");
+
+// Dec 14 security review: internal files (notes, reports, tools, store art, iPhone project, outbox) stay off the live domains and out of the deploy
+{
+  for (const p of ["/docs/security-report.md", "/DOCS/x", "/tools/a.mjs", "/ios/App/App/Info.plist", "/store-assets/a.png", "/HQ_CONTEXT.md", "/README.md",
+    "/IOS-README.md", "/package.json", "/package-lock.json", "/capacitor.config.json", "/mail/outbox.json", "/api/worker.js", "/tests/x.mjs", "/CLAUDE.md",
+    "/CLAUDE.local.md", "/.github/workflows/pages.yml", "/.claude/x", "/.wrangler/x"])
+    ok(repoInternal(p), "internal: " + p + " is not served");
+  for (const p of ["/", "/index.html", "/home/", "/brand/README.txt", "/brand/ig/a.png", "/privacy", "/vesper-hud/", "/hq/", "/sw.js", "/manifest.webmanifest",
+    "/docs-guide", "/readme", "/tools", "/home/docs/", "/c/abc", "/icon-192.png", "/robots.txt"])
+    ok(!repoInternal(p), "public: " + p + " still served");
+  const w = readFileSync(new URL("../api/worker.js", import.meta.url), "utf8");
+  ok(/if \(repoInternal\(u\.pathname\)\) return new Response\("Not found", \{status: 404\}\)/.test(w), "the site proxy 404s internal files");
+}
 
 // Dec 16 security review: the website deploy leaves out internal files (notes, tools, iPhone project)
 {
