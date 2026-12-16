@@ -12,7 +12,7 @@ scan read this file and the scout-have block at the bottom, and never pitch what
 makes one of those better, simpler or easier to start; everything listed outside them stays, but isn't grown or put up front.
 Good ideas outside the two can still go to him, labelled "Outside focus" and listed after the rest; never built without his yes.
 
-**In short: 116 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
+**In short: 117 member-facing features in 11 groups (one line each below).** The biggest gap is between building a plan and doing the
 first workout (below).
 
 ## 1. Sign-up and setup
@@ -114,6 +114,7 @@ first workout (below).
 - Activities feed grouped by week with filters, maps, heart rate, climb, effort and how it compared with the plan.
 - Grade-adjusted pace (Dec 5): hilly runs show what the pace is worth on flat ground, on the feed card ("8:43/mi on flat") and the run's page, estimated from total climb; hidden on flat, treadmill, indoor and glitchy runs.
 - Workout detail: big map, rename, splits with the fastest lap, AI review, share image, delete, View on Strava.
+- Cardiac drift (Dec 15): every run of 20 minutes or more with lap heart rate shows how much heart rate climbs for the same pace, first half against second half: Steady heart (under 5%), Some drift (5 to 10%) or Big drift (over 10%), with a note when the laps were intervals.
 - Export workouts as CSV (Activities, bottom): every workout all time plus logged lifts, in miles; share sheet on phones, download elsewhere.
 - Progress chart: 12 weeks of run miles or training time.
 - Race prediction against your goal.
@@ -226,5 +227,5 @@ the `claude/preview-shots` branch with your branch in `PREVIEW_BRANCHES`; the pi
 
 <!-- scout-have:start -->
 run_and_lift, reschedule, pause_injury, own_workouts, nutrition, audio_cues, beginner, price, social, hr_zones,
-readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces, peak_build, short_days, plan_preview, watch_autocomplete, push_budget, ios_push
+readiness, progress_stats, treadmill, race_plan, adaptive_paces, day1_preview, first_run_week, calendar_sync, metric_units, sport_drills, guided_timer, custom_paces, peak_build, short_days, plan_preview, watch_autocomplete, push_budget, ios_push, cardiac_drift
 <!-- scout-have:end -->
