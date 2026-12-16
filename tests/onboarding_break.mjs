@@ -55,7 +55,9 @@ async function answer(p){
   if (await has(p, '.d1 [data-act="d1pick"][data-k="lifts"]') && !(await has(p, '.d1 [data-act="d1pick"][data-k="lifts"][aria-pressed="true"]'))) await tap(p, '.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]');
   if (await has(p, '.d1 [data-act="d1show"][disabled]') && await has(p, '.d1 [data-act="d1lift"]')){ await tap(p, '.d1 [data-act="d1lift"]'); await tap(p, '.d1 [data-act="d1pick"][data-k="lifts"][data-v="0"]'); }
 }
-async function toWeek(p){ await answer(p); await tap(p, '.d1 [data-act="d1show"]'); return wait(p, ".d1lock"); }
+async function toWeek(p){ await answer(p); await tap(p, '.d1 [data-act="d1show"]'); await wait(p, '.d1lock, [data-act="d1bodyskip"]');
+  if (await has(p, '[data-act="d1bodyskip"]')) await tap(p, '[data-act="d1bodyskip"]');   // a lose-weight pick asks weight and goal first (optional)
+  return wait(p, ".d1lock"); }
 async function toSignup(p){ await toWeek(p); await tap(p, '[data-act="d1save"]'); return wait(p, "#authform"); }
 async function signUp(p){ await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "a-long-test-password-1"); if (await has(p, "#a-agree")) await p.check("#a-agree"); await p.click('#authform [type="submit"]'); }
 
@@ -131,6 +133,8 @@ try {
     await tap(p, '[data-act="authback"]'); t(await wait(p, START), "Back from log in: the start page");
     t(await p.locator('.welcome [data-act="intent"][aria-pressed="true"]').count() === 2, "the picks are still there");
     await tap(p, GO); await wait(p, ".d1 #d1-goals"); await toWeek(p); await tap(p, '[data-act="d1back"]');
+    t(await wait(p, '[data-act="d1bodyback"]'), "Change my answers with Lose weight: back to weight and goal first");
+    await tap(p, '[data-act="d1bodyback"]');
     t(await wait(p, ".d1 #d1-goals"), "Change my answers: back to the quick answers");
     t(await p.locator('.d1 [data-act="d1pick"][data-k="lifts"][aria-pressed="true"]').count() === 1, "the answers are kept"); await done("back and log in", o); }
 

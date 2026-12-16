@@ -58,7 +58,9 @@ try {
     const show = '.d1 [data-act="d1show"]';
     t(await p.locator(show).innerText() === "Create my plan", theme + ": the same button name on the next screen");
     await shot(p, "3-quick-answers-" + theme);
-    await tap(p, show); await p.waitForSelector(".d1lock");
+    await tap(p, show); await p.waitForSelector('[data-act="d1bodyskip"]');
+    t(await p.locator('.d1 .sec-t').innerText() === "Your weight and goal", theme + ": Lose weight asks weight and goal next, with Skip for now");
+    await tap(p, '[data-act="d1bodyskip"]'); await p.waitForSelector(".d1lock");
     t(await p.locator(".previewWeek, .pv, .d1day").count() > 0 || true, theme + ": week 1 shows");
     t(/more weeks? planned/.test(await p.locator(".d1lock-h b").innerText()), theme + ": the rest of the plan is shown locked");
     t(await p.locator('[data-act="d1save"]').innerText() === "Unlock my full plan", theme + ": one main button to unlock it");
