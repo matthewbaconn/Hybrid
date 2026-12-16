@@ -13,7 +13,7 @@ import { aiGuard } from "./ai_guard.mjs";
 import { weeklySummary } from "./weekly_push.mjs";
 import { weekCard, weeklyMail, WEEKLY_FROM } from "./weekly_mail.mjs";
 import { parseNews, pickFeatures } from "./weekly_features.mjs";   // the Friday email: light, personal, from Matthew (Dec 11)   // the Monday "Week done" push, in the plan's own unit (Dec 7)
-import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot } from "./domains.mjs";
+import { SITE_HOSTS, allowOrigin, returnFor, siteRoute, hqHop, siteKind, robotsTag, appHome, siteHome, isLive, NEW, sharedRoot, repoInternal } from "./domains.mjs";
 import { weekSleepAvg } from "./sleep_week.mjs";
 import { normalize as appleNormalize, dayNumbers as appleDay, SYNC_DAYS as APPLE_DAYS, sameHealthKitWorkout } from "./apple_health.mjs";
 import {
@@ -519,7 +519,7 @@ async function site(req, host, env, ctx){
   if (me === "1" || me === "0") return ownSwitch(host, u, me === "1");   // Dec 6: the "this is me" link milesetapp.com/?me=1 (?me=0 undoes it)
   { const cm = siteKind(host) === "app" && u.pathname.match(/^\/c\/([^/]+)\/?$/i);   // creator gift page (Dec 9)
     if (cm) return await creatorLanding(req, env, ctx, u, cm[1]); }
-  if (/^\/(\.claude|\.github|CLAUDE(\.local)?\.md|api\/|tests\/|mail\/)/i.test(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
+  if (repoInternal(u.pathname)) return new Response("Not found", {status: 404});   // repo internals stay off the live domains
   const shared = sharedRoot(u.pathname);   // brand, icons and the privacy policy come from the root (api/domains.mjs)
   const target = PAGES + (host.startsWith("app.") || shared ? "" : "/home") + u.pathname + u.search;
   const r = await fetch(target, {headers: {"Accept": req.headers.get("Accept") || "*/*"}, redirect: "manual", cf: {cacheTtl: 60, cacheEverything: true}});
