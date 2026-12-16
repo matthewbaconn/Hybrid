@@ -546,6 +546,7 @@ async function runConfig(browser, size, theme) {
         localStorage.setItem("hy-nask", String(Date.now()));
         localStorage.setItem("hy-nonew", "1");
         localStorage.setItem("hy-ftour", "1");
+        localStorage.setItem("hy-actpop", '["a1","a2","a4","a6"]');
         window.__plcKb = kb;
         window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {} };
       },
