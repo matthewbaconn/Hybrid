@@ -52,7 +52,8 @@ try {
   await steps(p);
   await p.click('[data-act="next"]');   // the plan preview -> build
   await p.waitForSelector("#authform", {timeout: 5000});
-  t(await p.locator("#a-saveplan").count() === 1 && /Your plan is ready/.test(await p.innerText("#a-saveplan")), "after the 4 steps: the account form says the plan is ready to save");
+  t(await p.textContent("#authform .obh h2") === "Start anywhere. Train for anything." &&
+    await p.textContent("#a-saveplan") === "Strength, endurance, fuel and recovery, beautifully in sync.", "after the 4 steps: the account form shows the sign-up headline and supporting line");
   t(await p.inputValue("#a-name") === "Vis", "the first name typed in the plan is already in the account form");
   // Preview your hybrid week (Nov 28): their own first week, before the email field
   t(await p.locator("#a-preview").count() === 1 && await p.locator("#a-preview li").count() === 7, "the account form shows a 7-day 'Preview your hybrid week' built from their answers");

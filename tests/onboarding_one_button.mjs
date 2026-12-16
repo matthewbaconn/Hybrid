@@ -64,7 +64,8 @@ try {
     t(await p.locator('[data-act="d1save"]').innerText() === "Unlock my full plan", theme + ": one main button to unlock it");
     await shot(p, "4-first-week-rest-locked-" + theme);
     await tap(p, '[data-act="d1save"]'); await p.waitForSelector("#authform");
-    t(await p.locator("#a-saveplan").count() === 1, theme + ": Unlock opens account creation");
+    t(await p.textContent("#authform .obh h2") === "Start anywhere. Train for anything." &&
+      await p.textContent("#a-saveplan") === "Strength, endurance, fuel and recovery, beautifully in sync.", theme + ": Unlock opens account creation with the new copy");
     t(!(await p.evaluate(() => { const n = document.getElementById("tabbar"); return n && !n.hidden; })), theme + ": still no app tabs before an account");
     await shot(p, "5-create-account-" + theme);
     // make the account (mocked): the days screen comes next, and the plan is saved with those days

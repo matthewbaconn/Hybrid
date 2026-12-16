@@ -20,7 +20,8 @@ if(l){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="
 /* light: the iPhone status bar (time, battery) draws dark text on a light bar, not white text over the page */
 var sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(sb)sb.content="default";
 document.querySelectorAll('meta[name="theme-color"]').forEach(function(x){x.content="#F2F2F7"})}})();</script>
-<meta name="description" content="Run and lift plans built around your goals.">
+<meta name="description" content="Start anywhere. Train for anything. Strength, endurance, fuel and recovery, beautifully in sync.">
+<meta property="og:description" content="Start anywhere. Train for anything. Strength, endurance, fuel and recovery, beautifully in sync.">
 <link rel="canonical" href="https://app.milesetapp.com/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
@@ -3074,6 +3075,8 @@ let resetCode = null;
 if (/^#reset=[a-f0-9]{64}$/.test(location.hash)){ resetCode = location.hash.slice(7); try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} }
 let token = API ? tokenStore.get() : null, me = null, mode = API ? "none" : "local", loading = !!token, authv = null;
 if (API && !token) px.view();   // Meta Pixel: one PageView for signed-out visitors (px above)
+const SIGNUP_HEADLINE = "Start anywhere. Train for anything.";
+const SIGNUP_SUBLINE = "Strength, endurance, fuel and recovery, beautifully in sync.";
 /* Creator gift page (Dec 9): "A gift from <creator>" for a signed-out visitor who opened /c/<code> (CR above). A cover goes up at
    once so the welcome screen never flashes; the creator's name, photo and optional clip come from GET /api/creator/<code>
    (active creators only). Unknown or switched-off code: the cover comes down and the normal sign-up page is there. The clip
@@ -3114,8 +3117,8 @@ function creatorPage(){
     const ul = add("ul", "cr-in"), CK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.4l3 3 6-6.4"/></svg>';
     for (const t of ["Running and lifting in one plan", "Food targets that change with your training, with photo meal logging", "Syncs with Garmin, Strava, Apple Health, Oura, WHOOP and more"]){ const li = add("li"); li.innerHTML = CK; li.appendChild(add("span", null, t)); ul.appendChild(li); }
     const btn = add("button", "btn primary block cr-in", "Get started"); btn.type = "button";
-    main.append(ph, add("span", "cr-pill cr-in", "A GIFT FROM " + up), add("h1", "cr-in", up + " WANTS TO GIVE YOU A MONTH OF MILESET FREE"),
-      add("p", "cr-sub cr-in", "One plan for running and lifting, with food targets that change with your training."), ul, btn, add("p", "cr-fine cr-in", "Free to sign up. Cancel anytime."));
+    main.append(ph, add("span", "cr-pill cr-in", "A GIFT FROM " + up), add("h1", "cr-in", SIGNUP_HEADLINE),
+      add("p", "cr-sub cr-in", SIGNUP_SUBLINE), ul, btn, add("p", "cr-fine cr-in", "Your first month of Mileset is free. Cancel anytime."));
     main.querySelectorAll(".cr-in").forEach((x, i) => x.style.transitionDelay = (i * 60) + "ms");
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
     btn.addEventListener("click", () => { gone(); window.scrollTo(0, 0); const go = document.querySelector('[data-act="d1"]'); if (go) go.click(); });
@@ -8459,8 +8462,10 @@ function renderAuth(){
   const showNativeG = isNativeIOS && !!GSI.iosCid;
   const showWebG = !isNativeIOS && !!GSI.cid;
   const ga = !!a.getapp;
-  return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (((a.save && pendingProf) || ga) && up ? 'Save your plan' : up ? 'Create your account' : 'Welcome back') + '</h2>' +
-    (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
+  const savingPlan = a.save && pendingProf;
+  const signupLead = (ga || savingPlan ? '<p class="lead" id="a-saveplan">' : '<p>') + SIGNUP_SUBLINE + '</p>';
+  return header() + '<form class="setup view ob obf" id="authform" novalidate>' + authTopHtml("authback") + '<div class="obh"><h2 class="sec-t">' + (up ? SIGNUP_HEADLINE : 'Welcome back') + '</h2>' +
+    (up ? signupLead : savingPlan ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
     (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
     '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
@@ -9891,7 +9896,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "285";
+const APP_VERSION = "286";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
