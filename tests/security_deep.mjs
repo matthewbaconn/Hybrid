@@ -201,13 +201,33 @@ try {
   const evBody = JSON.stringify({ id: "evt_replay_1", type: "checkout.session.completed", data: { object: { client_reference_id: a.j.user.id, customer: "cus_1" } } });
   assert.equal((await call("POST", "/api/billing/stripe/webhook", null, evBody, { "Stripe-Signature": "t=9999999999,v1=deadbeef" })).s, 401, "forged Stripe webhook rejected");
   assert.equal((await call("POST", "/api/billing/stripe/webhook", null, evBody, { "Stripe-Signature": stripeSig(evBody) })).s, 200, "valid Stripe event accepted");
-  assert.equal((await call("POST", "/api/billing/stripe/webhook", null, evBody, { "Stripe-Signature": stripeSig(evBody) })).s, 409, "replayed Stripe event rejected with 409");
+  const stRep = await call("POST", "/api/billing/stripe/webhook", null, evBody, { "Stripe-Signature": stripeSig(evBody) });
+  assert.ok(stRep.s === 200 && stRep.j.duplicate === true, "replayed Stripe event is answered 200 duplicate and not processed again");
+  // Dec 15 (Matthew: "let retries through so a failed first attempt still upgrades the member"): a first attempt that fails
+  // after the event id is recorded must not block Stripe's retry
+  const cRetry = await call("POST", "/api/signup", null, { email: "retry@sec.test", password: "Password123!", name: "Retry", agree: true });
+  const evRetry = JSON.stringify({ id: "evt_retry_1", type: "checkout.session.completed", data: { object: { client_reference_id: cRetry.j.user.id, customer: "cus_retry" } } });
+  db.raw.exec("CREATE TRIGGER wh_fail BEFORE UPDATE OF plan ON users BEGIN SELECT RAISE(ABORT, 'database busy'); END;");
+  assert.ok((await call("POST", "/api/billing/stripe/webhook", null, evRetry, { "Stripe-Signature": stripeSig(evRetry) })).s >= 500, "a Stripe event whose work fails is answered with an error, so Stripe retries");
+  db.raw.exec("DROP TRIGGER wh_fail");
+  const stRetry = await call("POST", "/api/billing/stripe/webhook", null, evRetry, { "Stripe-Signature": stripeSig(evRetry) });
+  assert.ok(stRetry.s === 200 && !stRetry.j.duplicate && (await db.prepare("SELECT plan FROM users WHERE id = ?").bind(cRetry.j.user.id).first("plan")) === "paid", "Stripe's retry of that event goes through and upgrades the member");
 
   const appleTx = signJws({ bundleId: "com.milesetapp.app", originalTransactionId: "orig-rep-1", transactionId: "tx-rep-1", purchaseDate: Date.now(), expiresDate: Date.now() + 864e5 });
   const appleNotif = { signedPayload: signJws({ notificationUUID: "uuid-replay-1", notificationType: "DID_RENEW", data: { signedTransactionInfo: appleTx } }) };
   assert.equal((await call("POST", "/api/billing/apple/notifications", null, { signedPayload: "forged.jws.sig" })).s, 401, "forged Apple notification rejected");
   assert.equal((await call("POST", "/api/billing/apple/notifications", null, appleNotif)).s, 200, "valid Apple notification accepted");
-  assert.equal((await call("POST", "/api/billing/apple/notifications", null, appleNotif)).s, 409, "replayed Apple notification rejected with 409");
+  const apRep = await call("POST", "/api/billing/apple/notifications", null, appleNotif);
+  assert.ok(apRep.s === 200 && apRep.j.duplicate === true, "replayed Apple notification is answered 200 duplicate and not processed again");
+  await db.prepare("UPDATE users SET apple_orig_tx_id = 'orig-retry-1' WHERE id = ?").bind(cRetry.j.user.id).run();
+  await db.prepare("UPDATE users SET plan = 'free' WHERE id = ?").bind(cRetry.j.user.id).run();
+  const apTx2 = signJws({ bundleId: "com.milesetapp.app", originalTransactionId: "orig-retry-1", transactionId: "tx-retry-1", purchaseDate: Date.now(), expiresDate: Date.now() + 864e5 });
+  const apRetry = { signedPayload: signJws({ notificationUUID: "uuid-retry-1", notificationType: "DID_RENEW", data: { signedTransactionInfo: apTx2 } }) };
+  db.raw.exec("CREATE TRIGGER wh_fail BEFORE UPDATE OF plan ON users BEGIN SELECT RAISE(ABORT, 'database busy'); END;");
+  assert.ok((await call("POST", "/api/billing/apple/notifications", null, apRetry)).s >= 500, "an Apple notification whose work fails is answered with an error, so Apple retries");
+  db.raw.exec("DROP TRIGGER wh_fail");
+  const apOk = await call("POST", "/api/billing/apple/notifications", null, apRetry);
+  assert.ok(apOk.s === 200 && !apOk.j.duplicate && (await db.prepare("SELECT plan FROM users WHERE id = ?").bind(cRetry.j.user.id).first("plan")) === "paid", "Apple's retry of that notification goes through and upgrades the member");
 
   // 5. Strict photo upload validation
   assert.equal((await call("POST", "/api/food/analyze", a.j.token, { image: "aGVsbG8=", mediaType: "image/svg+xml" })).s, 400, "SVG MIME refused on photo upload");
