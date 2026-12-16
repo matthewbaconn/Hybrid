@@ -71,6 +71,20 @@ async function fastMember(){
   return {...me(best.prof), user: {...USER, created: best.prof.built}, activities: best.acts, garmin: {available: true, connected: true}};
 }
 const SCENES = {
+  // Coach week change (Dec 14, 2026): a half-marathon member lifting Tue and Thu asks to lift Mon, Wed and Fri. The coach (mocked
+  // answer, the same shape /api/ask sends) offers the change, the member taps it, sees the new week with Confirm, then confirms.
+  async coachweek(view){
+    const prof = {...REST, goal: "half", raceDate: add(today, 84), days: [1, 3, 5, 6], longDay: 6, weekly: 20, longest: 8, lifts: 2, liftDays: [1, 3], ownWeek: 1, start: monday, built: today};
+    const {p, ctx} = await page(view, {...me(prof), coach: true, features: {ask: true}, ai: {on: true, asked: true, needs: false, available: true}}, {"hy-nask": String(Date.now()), "hy-nonew": "1", "hy-ftour": "1"});
+    await p.route(/hybrid-api\.hybridapp\.workers\.dev\/api\/ask/, r => r.fulfill({json: {answer: "Sure. Lifting Monday, Wednesday and Friday keeps a day between each session, and your Sunday long run stays put.", actions: [{type: "plan", lift_days: [0, 2, 4]}]}}));
+    await p.waitForSelector("#askbar:not([hidden])", {timeout: 15000}).catch(() => {}); await p.evaluate(() => document.getElementById("askbar").click()); await p.waitForTimeout(900);
+    await p.fill("#ask-q", "Can I lift Monday, Wednesday and Friday instead?"); await p.click("#askform button[type=submit]");
+    await p.waitForSelector('[data-act="askdo"]', {timeout: 8000}).catch(() => {}); await p.waitForTimeout(600); await shot(p, "coachweek-1-offer-" + view);
+    if (await p.$('[data-act="askdo"]')){ await p.click('[data-act="askdo"]'); await p.waitForTimeout(700);
+      await p.evaluate(() => { const e = document.querySelector(".ask-wk"); if (e) e.scrollIntoView({block: "end"}); }); await p.waitForTimeout(300); await shot(p, "coachweek-2-new-week-" + view);
+      if (await p.$('[data-act="askwk"]')){ await p.click('[data-act="askwk"]'); await p.waitForTimeout(1500); await shot(p, "coachweek-3-confirmed-" + view); } }
+    await ctx.close();
+  },
   // Today for a brand-new member whose first day is a rest day; then what "Do it today" leads to, where the button exists
   async today(view){
     const {p, ctx} = await page(view, me(REST), {"hy-nask": String(Date.now())});
