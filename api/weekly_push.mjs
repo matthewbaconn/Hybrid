@@ -63,7 +63,7 @@ export function weeklySummary(U, today, units){
     const bikeMin = ss.filter(s => s.type === "bike").reduce((t, s) => t + (s.min || 0), 0), yd = ss.filter(s => s.type === "swim").reduce((t, s) => t + (s.yd || 0), 0);
     next = unit === "run" ? (key.length ? (isM(units) ? HU().text(key.join(", "), units) : key.join(", ")) : isM(units) ? HU().distStr(w.miles, units) : w.miles + " mi")
       : unit === "bike" && bikeMin ? hm(bikeMin) + " of riding, " + n + (n === 1 ? " session" : " sessions")
-      : unit === "swim" && yd ? comma(yd50(yd)) + " yd, " + n + (n === 1 ? " session" : " sessions")
+      : unit === "swim" && yd ? (isM(units) ? HU().swimStr(yd, units) : comma(yd50(yd)) + " yd") + ", " + n + (n === 1 ? " session" : " sessions")
       : n ? n + (n === 1 ? " session" : " sessions") + (mins ? ", about " + hm(mins) : "") : null;
   }
 
@@ -80,7 +80,8 @@ export function weeklySummary(U, today, units){
 
   const title = unit === "run" ? "Week done: " + (isM(units) ? HU().dist(runMi, units) + " of " + HU().dist(planned.mi, units) + " km" : r1(runMi) + " of " + r1(planned.mi) + " mi")
     : unit === "bike" ? "Week done: " + hm(rideMin) + " of " + hm(planned.bikeMin) + " riding"
-    : unit === "swim" ? "Week done: " + comma(yd50(swimYd)) + " of " + comma(yd50(planned.yd)) + " yd"
+    // Dec 15 (Matthew: "Swims in the weekly push follow the member's units"): metric members get meters
+    : unit === "swim" ? "Week done: " + (isM(units) ? comma(HU().swim(swimYd, units) || 0) + " of " + HU().swimStr(planned.yd, units) : comma(yd50(swimYd)) + " of " + comma(yd50(planned.yd)) + " yd")
     : total ? "Week done: " + done + " of " + total + " sessions" + (allMin > 0 ? ", " + hm(allMin) : "")
     : "Week done" + (allMin > 0 ? ": " + hm(allMin) + " of training" : "");
   return {title, body: lines.join("\n"), tag: "weekly-" + today};
