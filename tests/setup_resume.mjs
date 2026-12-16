@@ -74,7 +74,7 @@ try {
   saved = null; await p.evaluate(() => localStorage.setItem("hp-setup", JSON.stringify({uid: "u1", step: 2, p: {goal: "5k"}, ts: Date.now()})));
   await p.reload(); await p.waitForSelector("h2.sec-t", {timeout: 15000});
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  t(/act === "logout"\)\{ closeMenu\(\); scr = null; setupDraft\.clear\(\);/.test(html), "log out clears the saved answers");
+  t(/act === "logoutgo"\)\{ closeMenu\(\); scr = null; setupDraft\.clear\(\);/.test(html), "log out clears the saved answers");
   t(/30 \* 864e5/.test(html), "saved answers expire after 30 days");
 } catch(e){ t(false, "test crashed: " + (e && e.message || e)); }
 await b.close(); srv.close();

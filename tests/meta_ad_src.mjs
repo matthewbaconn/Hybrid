@@ -33,6 +33,14 @@ t(meta && meta.signed_up === 5 && meta.trained === 2 && meta.w2_7d === 1 && meta
   "HQ adds the ad tags into one Meta ads line (5 joined, 2 trained) with each tag under it (" + JSON.stringify(meta && meta.tags.map(x => [x.k, x.signed_up])) + ")");
 t(G.length === 3 && G[0].name === "Meta ads" && G.some(r => r.k === "ig_bio" && r.signed_up === 4) && !G.some(r => r.k === TAG), "other sources stay their own lines, sorted by sign-ups; no ad tag is left on a line of its own");
 t(hq.srcGroups({ig_bio: {signed_up: 1}}).every(r => r.name !== "Meta ads"), "no Meta ads line when no one came from an ad");
+// Dec 15: an iPhone app install from the App Store or TestFlight can't carry the ad tag, so the sign-up question has
+// "An Instagram or Facebook ad"; an untagged member who picks it is counted as said-ad, under Meta ads.
+const G2 = hq.srcGroups({"said-ad": {signed_up: 2, trained: 1}, meta_jan_v1_ad: {signed_up: 1}, "said-instagram": {signed_up: 3}});
+const m2 = G2.find(r => r.name === "Meta ads");
+t(!!m2 && m2.signed_up === 3 && m2.tags.some(x => x.k === "said-ad" && x.name === "They told us: an Instagram or Facebook ad") && G2.some(r => r.k === "said-instagram"),
+  "HQ: \"An Instagram or Facebook ad\" answers add into Meta ads; a plain Instagram answer stays its own line");
+const SQ = H.slice(H.indexOf("const SRC_Q = "), H.indexOf("function srcAsk"));
+t(/\["ad", "An Instagram or Facebook ad"\]/.test(SQ) && /"ad", "instagram"/.test(fs.readFileSync(path.join(root, "api", "worker.js"), "utf8")), "the sign-up question offers the ad answer and the server accepts it");
 t(/srcGroups\(\(M\.hs && M\.hs\.sources\) \|\| \{\}\)/.test(V2) && /srcGroups\(hs\.sources\)/.test(V2) && /C\.srcGroups/.test(fs.readFileSync(path.join(root, "hq", "home.js"), "utf8")),
   "HQ's sources table, the members card and the home page bars all use the grouping");
 
@@ -92,6 +100,11 @@ if (!process.env.NO_API){
     }
     const u = sql(`SELECT src FROM users WHERE email = '${email}'`)[0] || {};
     t(u.src === TAG, "users.src = " + TAG + " for the @example.com sign-up (" + JSON.stringify(u) + ")");
+    // iPhone app installed from TestFlight after tapping an ad: no tag on the device, the member picks the ad answer
+    const app = "meta-ad-app-" + Date.now() + "@example.com";
+    const r2 = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: app, password: "metaadtest123", name: "App Ad Test", agree: true, heard: "ad"})});
+    const u2 = sql(`SELECT COALESCE(src, '') AS src, src_answer FROM users WHERE email = '${app}'`)[0] || {};
+    t(r2.status === 200 && u2.src_answer === "ad" && !/meta/.test(u2.src), "an untagged app sign-up that picks the ad answer is saved as src_answer = ad (" + JSON.stringify(u2) + ")");
     const g = sql("SELECT src, step, n FROM guest_steps ORDER BY step");
     t(g.length > 0 && g.every(r => r.src === "meta"), "guest_steps files the visit under meta (" + JSON.stringify(g) + ")");
   } catch(e){ t(false, "test crashed: " + (e && e.stack || e)); }

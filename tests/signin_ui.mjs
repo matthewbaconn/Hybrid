@@ -94,6 +94,9 @@ for (const theme of ["dark", "light"]){
       t(await p.evaluate(() => { const l = document.querySelector('#authform [data-act="authlogin"]'), ww = document.querySelector("#authform .ww"); return !!(l && ww && l.getBoundingClientRect().bottom <= ww.getBoundingClientRect().top); }), theme + ", sign-up: 'Already have an account? Log in' sits above the logos");
       const gw = await p.evaluate(() => { const g = document.querySelector("#gbtn").getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(g.width - s.width) <= 2 || g.width >= 399; });
       t(gw, theme + ", sign-up: the box for Google's button is as wide as Create account");
+      // Dec 15 (build 9 audit): the buttons ran edge to edge while the fields sat 16px in
+      const edge = await p.evaluate(() => { const f = document.querySelector("#authform input[type=email], #a-email").getBoundingClientRect(), s = document.querySelector("#authform button[type=submit]").getBoundingClientRect(); return Math.abs(f.left - s.left) <= 1 && Math.abs(f.right - s.right) <= 1; });
+      t(edge, theme + ", sign-up: Create account lines up with the fields, not edge to edge");
       t(w && /rgba\(0, 0, 0, 0\)|transparent/.test(w.bg) && w.strava.length === 1 && w.strava[0].includes(theme === "light" ? "orange" : "white"), theme + ", sign-up: no box behind the logos, Strava's " + (theme === "light" ? "orange" : "white") + " badge (" + JSON.stringify(w) + ")");
     }
     if (SHOTS) await p.screenshot({path: SHOTS + "/" + theme + "-" + view + ".png", fullPage: true});
@@ -142,6 +145,15 @@ for (const theme of ["dark", "light"]){
   await toAuth(p, "login"); const pre = await p.inputValue("#a-email");
   await toAuth(p, "signup"); const preUp = await p.inputValue("#a-email");
   t(pre === "casey@t.test" && preUp === "", "after logging out, Welcome back fills in the email and Create account doesn't (" + JSON.stringify([pre, preUp]) + ")");
+  // 8. Dec 15 (Matthew: "theres no remember me box when logging in"): Welcome back has a ticked Remember me box; sign-up doesn't.
+  //    Unticked: the log-in isn't kept past closing the app and the email isn't kept
+  await toAuth(p, "login"); const rm = await p.evaluate(() => { const e = document.querySelector("#a-remember"); return e ? e.checked && !!e.closest("form#authform") : null; });
+  await toAuth(p, "signup"); const rmUp = await p.locator("#a-remember").count();
+  t(rm === true && rmUp === 0, "Welcome back shows a ticked Remember me box, Create account doesn't");
+  await toAuth(p, "login"); await p.uncheck("#a-remember"); await p.fill("#a-email", "casey@t.test"); await p.fill("#a-pass", "secret-pass-123"); await p.click("#authform button[type=submit]");
+  await p.waitForFunction(() => !document.querySelector("#authform"), null, {timeout: 8000}).catch(() => {});
+  const kept = await p.evaluate(() => ({ls: localStorage.getItem("hp-token"), ss: sessionStorage.getItem("hp-token"), em: localStorage.getItem("hp-last-email")}));
+  t(!kept.ls && kept.ss === "f".repeat(64) && !kept.em && await p.locator("#authform").count() === 0, "Remember me unticked: logged in for now, but nothing kept for next time (" + JSON.stringify({ls: !!kept.ls, ss: !!kept.ss, em: !!kept.em}) + ")");
   await ctx.close(); }
 
 await b.close(); srv.close();

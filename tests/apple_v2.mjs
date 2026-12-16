@@ -203,6 +203,18 @@ try {
     ok(get.status === 405, "a GET is refused with a reason");
   }
 
+  // ---------- 6a. first connect: an import that fails after the code is used keeps the connection (Dec 15) ----------
+  // Matthew: "if the import fails after the setup code is used, keep the connection so the member doesn't have to tap Connect again"
+  {
+    const [m] = members(1);
+    const c = await call("/api/apple/setup", {token: m.token});
+    sql("CREATE TRIGGER ah_fail BEFORE INSERT ON health_samples BEGIN SELECT RAISE(ABORT, 'database busy'); END;");
+    let r; try { r = await call("/api/apple/sync", {body: {code: c.j.code, ...night(D(0))}}); } finally { sql("DROP TRIGGER IF EXISTS ah_fail"); }
+    ok(r.status === 200 && r.j.ok === false && /^hk_/.test(r.j.key || "") && /no need to tap Connect again/.test(r.j.message || ""), "a first import that fails still hands the Shortcut its key, with a plain message", r.j);
+    const again = await call("/api/apple/sync", {body: {key: r.j.key, ...night(D(0))}});
+    ok(again.status === 200 && again.j.ok && count(`SELECT COUNT(*) AS n FROM health_samples WHERE user_id = '${m.id}'`) > 0, "the Shortcut's next run with that key syncs, without a new setup code", again.j);
+  }
+
   // ---------- 6b. a Shortcut workout gets its review (and "logged" notification) right away (Dec 11) ----------
   // Matthew: "My set should be getting the activity from every single integration ASAP". Garmin, Strava and the iPhone app's
   // own Apple Health sync already reviewed a new workout the moment it landed; the Shortcut path saved it and told nobody.

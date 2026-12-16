@@ -26,8 +26,13 @@ export const WRITE_WAITS = [500, 1500, 3000];
 // plan change ran during a backup export and got a 500, which any member saving their plan at that moment would see.
 // Both are safe to run again the same way: one D1 batch (an upsert, plus an optional "clear check-offs from this date")
 // or one INSERT OR IGNORE / DELETE, all the same on a second run, and D1 refuses a busy query before running any of it.
+// Dec 15: the sign-up steps hit it too. Two live nightly checks on main ecf7683 built a plan at 10:30 AM ET while a
+// PR-triggered backup exported the database, and "POST /api/account/setup-step" came back as a 500 (the check failed on
+// "No JavaScript errors"; the app ignores that answer, so members saw nothing). setup-step only ever moves a number
+// forward and the terms box only stamps a time: both are the same on a second run, so they are tried again the same way.
 export const foodWrite = (method, path) => (method === "POST" && path === "/api/food") || (method === "DELETE" && /^\/api\/food\/[a-f0-9]{20}$/.test(path))
-  || (method === "PUT" && (path === "/api/profile" || path === "/api/done"));
+  || (method === "PUT" && (path === "/api/profile" || path === "/api/done"))
+  || (method === "POST" && (path === "/api/account/setup-step" || path === "/api/account/terms"));
 /** routes that answer 503 "busy, try again shortly" instead of a 500 when the export outlasts the waits */
 export const answersBusy = (method, path) => retriesWhenBusy(method, path) || foodWrite(method, path);
 /** Run fn; while D1 is busy exporting, wait and run it again. Any other error, or the last busy one, is thrown. */

@@ -285,7 +285,8 @@ async function auth(req, env){
    Both the ?src= tag and the answer are kept. "Other" carries a short typed note in users.src_note (add-only migration 0039). The API still accepts a sign-up without an answer (an older app cached on
    a phone, scripts), and those members get the one-time optional card on Today below, as before.
    "club" was "A run club or gym" until Nov 29; it is "A run club" now and gyms are "gym". */
-const SRC_ANSWERS = ["instagram", "tiktok", "friend", "matthew", "search", "gym", "club", "creator", "other", "skip"];
+// "ad" (Dec 15): "An Instagram or Facebook ad", counted under Meta ads in HQ (said-ad) when the member has no ad tag.
+const SRC_ANSWERS = ["ad", "instagram", "tiktok", "friend", "matthew", "search", "gym", "club", "creator", "other", "skip"];
 // the "why are you leaving?" answer (Dec 15): plain text, no control characters or angle brackets, 300 characters at most
 const leavingNote = r => cleanText(typeof r === "string" ? r : "", 300) || null;
 const srcNote = (a, n) => a === "other" ? String(n || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || null : null;
@@ -331,14 +332,28 @@ const REWARD_NEED = 2;   // referral reward: training partners who joined throug
 const previewOk = async (env, user, k) => !(PREVIEW.has(k) || String(env.PREVIEW_ADD || "").split(",").includes(k)) || user.id === await ownerId(env);
 
 /* ---------- AI food reading ---------- */
+/* A billing webhook is handled once per event id (Dec 15, Matthew: "let retries through so a failed first attempt still
+   upgrades the member"). The id is claimed before the work; if the work then fails, the claim is let go and the error goes back
+   to Apple or Stripe, so their retry does the work instead of being turned away as a repeat. A real repeat of an event that went
+   through gets 200 {duplicate: true}, so they stop sending it (a 409 made them keep retrying). */
 async function recordWebhookOnce(env, source, eventId){
-  if (!eventId) return;
+  if (!eventId) return null;
+  const key = source + ":" + String(eventId).slice(0, 128);
   try {
-    await env.DB.prepare("INSERT INTO webhook_events (id, source, created) VALUES (?, ?, ?)")
-      .bind(source + ":" + String(eventId).slice(0, 128), source, now()).run();
+    await env.DB.prepare("INSERT INTO webhook_events (id, source, created) VALUES (?, ?, ?)").bind(key, source, now()).run();
+    return key;
   } catch (e){
-    if (/UNIQUE constraint/i.test(String(e && e.message))) throw new HttpError(409, "Duplicate webhook event.");
-    // Partial mock test DBs without migration 0058 fall through gracefully
+    if (/UNIQUE constraint/i.test(String(e && e.message))) return false;
+    return null;   // Partial mock test DBs without migration 0058 fall through gracefully
+  }
+}
+async function webhookOnce(env, source, eventId, work){
+  const key = await recordWebhookOnce(env, source, eventId);
+  if (key === false) return {ok: true, duplicate: true};
+  try { return await work(); }
+  catch (e){
+    if (key) await env.DB.prepare("DELETE FROM webhook_events WHERE id = ?").bind(key).run().catch(() => {});
+    throw e;
   }
 }
 
@@ -390,11 +405,12 @@ async function analyze(env, user, b){
     }
   }
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Photo reading isn't switched on yet. Enter the numbers for now.");
-  const day = now().slice(0, 10);
+  // the day's food reads reset at the member's own midnight (Dec 15, Matthew), not UTC midnight
+  const st = await settingsOf(env, user.id);
+  let day; try { day = localNow(st.tz || "America/New_York").date; } catch(e){ day = localNow("America/New_York").date; }
   const founding = paywallOn(env) ? await foundingNo(env, user.id) : null;
   const ent = entitlementOf(env, user, founding);
-  const st = paywallOn(env) && image && !ent.active ? await settingsOf(env, user.id) : null;
-  const localDay = st ? localNow(st.tz).date : day;
+  const localDay = day;
   let tookPhotoQuota = false;
   if (paywallOn(env) && image && !ent.active){
     const pr = await env.DB.prepare(
@@ -727,6 +743,19 @@ async function appleSync(env, req, ctx){
     await limit(env, "apple-key:" + (req.headers.get("CF-Connecting-IP") || "x")); await logEvent(env, "health_apple_sync", false, "bad token");
     throw new HttpError(401, "Mileset doesn't recognise this Shortcut anymore. Open Mileset, go to Apple Health and tap Connect again.");
   }
+  if (!newKey) return appleImport(env, b, userId, ctx);
+  /* First connect (Dec 15, Matthew: "if the import fails after the setup code is used, keep the connection so the member
+     doesn't have to tap Connect again"). The setup code is used up and the key is saved before the import runs; if the import
+     then fails, the reply still carries the key (200, ok false), so the Shortcut keeps it and its next run just tries again. */
+  try { return {...(await appleImport(env, b, userId, ctx)), key: newKey}; }
+  catch(e){
+    const why = e instanceof HttpError && e.status < 500 ? String(e.message || "") : "";
+    await logEvent(env, "health_apple_sync", false, "first failed keep " + (e instanceof HttpError ? "http " + e.status : errName(e)));
+    await env.DB.prepare("UPDATE import_keys SET last_err = ? WHERE user_id = ?").bind(why || "The first sync didn't go through.", userId).run().catch(() => {});
+    return {ok: false, key: newKey, message: "Connected to Mileset. " + (why ? why + " " : "This first sync didn't go through. ") + "Run the Shortcut again to sync; no need to tap Connect again."};
+  }
+}
+async function appleImport(env, b, userId, ctx){
   const st = await settingsOf(env, userId), tz = String(b.tz || st.tz || "America/New_York").slice(0, 60);
   let tzOk = true; try { new Intl.DateTimeFormat("en-US", {timeZone: tz}); } catch(e){ tzOk = false; }
   const {samples, workouts, skipped} = await appleNormalize(b, tzOk ? tz : st.tz);
@@ -781,7 +810,7 @@ async function appleSync(env, req, ctx){
     : have ? "Synced " + have + " day" + (have === 1 ? "" : "s") + wTxt + " to Mileset (the last " + APPLE_DAYS + " days)."
     : wNew ? "Synced" + wTxt + " to Mileset. No sleep or heart data from the last " + APPLE_DAYS + " days yet."
     : "Synced, but Apple Health gave Mileset no sleep or heart data from the last " + APPLE_DAYS + " days. On your iPhone open Settings > Health > Data Access & Devices > Shortcuts, tap Turn On All, then tap Sync now.";
-  return {ok: !err, message, ...(newKey ? {key: newKey} : {}), days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
+  return {ok: !err, message, days: saved, samples: {sent: samples.length, new: newSamples}, workouts: {sent: workouts.length, new: wNew, already_here: wTwin}, skipped};
 }
 // the Apple Watch via Strava path: Strava's own Apple Health import sets device_name to the watch on each workout
 const appleDevice = d => !!d && (/apple|iphone/i.test(String(d.device_name || "")) || /^(apple|healthkit)/i.test(String(d.external_id || "")));
@@ -846,7 +875,10 @@ async function stravaSync(env, user, ctx, only){
   // Dec 3: the same for a copy from a directly linked device (COROS, Polar, WHOOP...): the device's own copy stays.
   const sAct = a => ({date: String(a.start_date_local || "").slice(0, 10), type: TYPE_MAP(a.sport_type || a.type || ""), mi: Math.round((a.distance || 0) / 1609.34 * 100) / 100, minutes: Math.round((a.moving_time || 0) / 60), start_local: String(a.start_date_local || "").slice(0, 16) || null});
   const gRows = (await env.DB.prepare("SELECT source, date, type, mi, minutes, start_local FROM activities WHERE user_id = ? AND source IN ('garmin', 'apple', " + DEV_SQL + ") AND date >= ?").bind(user.id, new Date((Math.min(since, ...list.map(a => Date.parse(a.start_date || "") / 1000 || since)) - 2 * 86400) * 1000).toISOString().slice(0, 10)).all()).results;
-  const fromGarmin = a => { const x = sAct(a); return gRows.some(g => g.source === "garmin" ? (g.date === x.date && g.type === x.type && Math.abs(g.minutes - x.minutes) <= 3 && Math.abs(g.mi - x.mi) <= 0.2) : sameWorkout(g, x)); };
+  // Dec 15: a Garmin copy also matches on start time (within 2 minutes) and distance: Strava's minutes are moving time and
+  // Garmin's are the whole run, so a run with a long stop was stored twice and announced twice
+  const near = (p, q) => { const d = Math.abs(Date.parse(String(p).slice(0, 16) + "Z") - Date.parse(String(q).slice(0, 16) + "Z")); return isFinite(d) && d <= 120e3; };
+  const fromGarmin = a => { const x = sAct(a); return gRows.some(g => g.source === "garmin" ? (g.date === x.date && g.type === x.type && Math.abs(g.mi - x.mi) <= 0.2 && (Math.abs(g.minutes - x.minutes) <= 3 || (g.start_local && x.start_local && near(g.start_local, x.start_local)))) : sameWorkout(g, x)); };
   const all = Array.isArray(list) ? list : [], keep = all.filter(a => !fromGarmin(a)), skipped = all.length - keep.length;
   const ops = keep.slice(0, 100 * STRAVA_PAGES).map(a => env.DB.prepare(
     "INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, poly, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'strava', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
@@ -860,7 +892,7 @@ async function stravaSync(env, user, ctx, only){
   if (!only) await env.DB.prepare("UPDATE strava_links SET last_sync = ? WHERE user_id = ?").bind(t, user.id).run();   // one notice isn't a full sync
   // a Strava copy stored before its Garmin twin was known (older data): what the member added to it moves to the
   // Garmin copy, then the Strava copy and its review go (garminPush does the same when the Garmin copy arrives second)
-  const SAME = "s.user_id = g.user_id AND s.date = g.date AND s.type = g.type AND ABS(s.minutes - g.minutes) <= 3 AND ABS(s.mi - g.mi) <= 0.2";
+  const SAME = "s.user_id = g.user_id AND s.date = g.date AND s.type = g.type AND ABS(s.mi - g.mi) <= 0.2 AND (ABS(s.minutes - g.minutes) <= 3 OR (s.start_local IS NOT NULL AND g.start_local IS NOT NULL AND ABS(strftime('%s', s.start_local) - strftime('%s', g.start_local)) <= 120))";
   const twins = (await env.DB.prepare("SELECT g.id AS gid, s.id AS sid, s.title AS title, s.rpe AS rpe, s.venue AS venue, s.descr AS descr, s.type_set AS type_set, s.tag AS tag, s.note AS note, s.gear_id AS gear_id FROM activities g JOIN activities s ON " + SAME + " AND s.source = 'strava' WHERE g.user_id = ? AND g.source = 'garmin'").bind(user.id).all()).results;
   for (const x of twins) await env.DB.batch([
     env.DB.prepare("UPDATE activities SET title = COALESCE(title, ?), rpe = COALESCE(rpe, ?), venue = COALESCE(venue, ?), descr = COALESCE(descr, ?), type_set = COALESCE(type_set, ?), tag = COALESCE(tag, ?), note = COALESCE(note, ?), gear_id = COALESCE(gear_id, ?) WHERE id = ?").bind(x.title, x.rpe, x.venue, x.descr, x.type_set, x.tag, x.note, x.gear_id, x.gid),
@@ -1119,8 +1151,11 @@ async function garminPush(env, data, ctx, trusted){
     // same workout already came in from Strava (the person has both linked): the Garmin copy replaces it (Nov 17), so
     // the coach can read the run. Strava data can never go to the AI; Garmin data may.
     // Dec 3: the same goes for a copy from a directly linked device (WHOOP, Oura, COROS...): Garmin's copy wins
+    // Dec 15: and for an Apple Health copy (Garmin Connect writes runs to Apple Health, the iPhone app sends them here); a Strava
+    // copy also matches on the same start time and distance, since Strava counts moving time and Garmin the whole run
+    // (build 9 audit, Dec 15: the same Apple Health twin rule; main's query already covers it)
     const twin = await env.DB.prepare("SELECT id, source, title, rpe, venue, descr, type_set, tag, note, gear_id FROM activities WHERE user_id = ? AND date = ? AND type = ? AND " +
-      "((source = 'strava' AND ABS(minutes - ?) <= 3 AND ABS(mi - ?) <= 0.2) OR (source IN (" + DEV_SQL + ") AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, min, mi, min, mi, mi, local.slice(0, 16)).first();
+      "((source = 'strava' AND ABS(mi - ?) <= 0.2 AND (ABS(minutes - ?) <= 3 OR (start_local IS NOT NULL AND ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 120))) OR (source IN (" + DEV_SQL + ", 'apple') AND ABS(minutes - ?) <= 5 AND (mi = 0 OR ? = 0 OR ABS(mi - ?) <= 0.2) AND (start_local IS NULL OR ABS(strftime('%s', start_local) - strftime('%s', ?)) <= 900))) ORDER BY source = 'strava' DESC LIMIT 1").bind(u, date, type, mi, min, local.slice(0, 16), min, mi, mi, local.slice(0, 16)).first();
     const known = await env.DB.prepare("SELECT 1 FROM activities WHERE user_id = ? AND source = 'garmin' AND ext_id = ?").bind(u, ext).first();
     await env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, 'garmin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       (a._fromDetail ? "ON CONFLICT (user_id, source, ext_id) DO NOTHING" : "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr"))
@@ -1269,17 +1304,19 @@ async function deviceSave(env, userId, provider, out, from, L, ctx){
   const fresh = [], quiet = [];
   for (const a of (out.acts || []).slice(0, 100)){
     const mine = rows.find(r => r.source === provider && r.ext_id === a.ext_id);
-    const twin = mine ? null : rows.find(r => r.source !== provider && r.source !== "manual" && sameWorkout(r, a));
-    if (twin && RANK(twin.source) >= RANK(provider)) continue;
+    // every other copy of this workout (Dec 15, build 9 audit: a Strava AND an Apple Health copy can both be here; only one was replaced)
+    const twins = mine ? [] : rows.filter(r => r.source !== provider && r.source !== "manual" && sameWorkout(r, a));
+    if (twins.some(r => RANK(r.source) >= RANK(provider))) continue;
     ops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, start_local, elev_ft, sport, max_hr, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT (user_id, source, ext_id) DO UPDATE SET date = excluded.date, type = excluded.type, name = excluded.name, mi = excluded.mi, minutes = excluded.minutes, cal = excluded.cal, avg_hr = excluded.avg_hr, start_local = excluded.start_local, elev_ft = excluded.elev_ft, sport = excluded.sport, max_hr = excluded.max_hr")
       .bind(rand(10), userId, provider, a.ext_id, a.date, a.type, a.name, a.mi || 0, a.minutes, n0(a.cal), n0(a.avg_hr), a.start_local || null, a.elev_ft || 0, a.sport ? String(a.sport).slice(0, 30) : null, n0(a.max_hr), t));
-    if (twin){
-      if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(twin.id).first()) quiet.push(a.ext_id);
+    for (const twin of twins){
+      if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(twin.id).first() && !quiet.includes(a.ext_id)) quiet.push(a.ext_id);
       ops.push(env.DB.prepare("UPDATE activities SET title = COALESCE(title, ?), rpe = COALESCE(rpe, ?), venue = COALESCE(venue, ?), descr = COALESCE(descr, ?), type_set = COALESCE(type_set, ?), tag = COALESCE(tag, ?), note = COALESCE(note, ?), gear_id = COALESCE(gear_id, ?) WHERE user_id = ? AND source = ? AND ext_id = ?")
           .bind(twin.title, twin.rpe, twin.venue, twin.descr, twin.type_set, twin.tag, twin.note, twin.gear_id, userId, provider, a.ext_id),
         env.DB.prepare("DELETE FROM reviews WHERE activity_id = ?").bind(twin.id),
-        env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ? AND source = 'strava'").bind(twin.id, userId));
+        // the twin's own source (Dec 15, build 9 audit): an Apple Health copy under a WHOOP/Oura/COROS one was kept, minus its review
+        env.DB.prepare("DELETE FROM activities WHERE id = ? AND user_id = ? AND source = ?").bind(twin.id, userId, twin.source));
       rows.splice(rows.indexOf(twin), 1);
     }
     if (!mine){ fresh.push(a.ext_id); rows.push({...a, source: provider}); }
@@ -1515,8 +1552,11 @@ function sessionsText(U, date, fbk){
 }
 
 /* ---------- AI coach ---------- */
-async function coachUsage(env, userId){
-  const day = now().slice(0, 10);
+/* Dec 15 (Matthew: "Reset the daily AI limits at each member's own midnight, not UTC midnight"): the day is the member's
+   own date in their time zone, like the coach bar's 40 questions. Before, a New York member's coach notes reset at 7 pm. */
+async function coachUsage(env, userId, tz){
+  if (tz === undefined) tz = (await settingsOf(env, userId)).tz;
+  let day; try { day = localNow(tz || "America/New_York").date; } catch(e){ day = localNow("America/New_York").date; }
   return AI.takeQuota(env, userId, "coach:" + day, 12);   // Dec 4: atomic, see api/ai_guard.mjs
 }
 let lastCoachError = "";
@@ -1668,7 +1708,8 @@ async function askAnything(env, user, b){
   let text = j ? (typeof j.answer === "string" ? j.answer : "") : raw;
   if (!j && /^\s*(```[a-z]*\s*)?\{/.test(raw)){ const m = raw.match(/"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/); text = ""; if (m && out.stop_reason !== "max_tokens"){ try { text = JSON.parse('"' + m[1] + '"'); } catch(e){} } }
   // the reply is shown as plain text: markup, tags and code fences are stripped here as well as escaped in the app
-  const answer = clip(screenWords(String(text)).replace(/```[a-z]*|<[^>]{0,300}>/gi, " ").replace(/[*_#`<>]/g, "").replace(/\s+/g, " ").trim(), 1000);
+  // HU.text (Dec 15, build 9 audit): a safety net for a metric member when the model slips into miles, as the run review and morning note have
+  const answer = clip(HU.text(screenWords(String(text)).replace(/```[a-z]*|<[^>]{0,300}>/gi, " ").replace(/[*_#`<>]/g, "").replace(/\s+/g, " ").trim(), st.units_pref), 1000);
   if (!answer) await unanswered("unreadable reply (" + (out && out.stop_reason) + ", " + raw.length + " chars)");
   const last = plan => HP.addDays(plan.start, plan.weeks.length * 7 - 1), inPlan = d => ISO_DAY.test(d) && d >= U0.plan.start && d <= last(U0.plan);
   const actions = (j && Array.isArray(j.actions) ? j.actions : []).map(a => {
@@ -1732,15 +1773,44 @@ async function runReview(env, userId, U, act, today, feel, noAI){   // noAI: the
     .bind(act.id, userId, act.date, JSON.stringify(review), now()).run();
   return review;
 }
+/* One run, one post-run notification (Dec 15, 2026: Matthew got two for one run, seconds apart, same numbers, different
+   words). A run can reach afterNewActivities more than once: Garmin posts it in `activities` and again in `activityDetails`,
+   a Strava notice can land while the app runs its own sync, and the same run can come from Garmin, Strava, Apple Health or a
+   device. "Is it new?" was read before the row was written, so two posts at once both said yes. Now the notification is
+   claimed with one INSERT on notif_log, keyed by the run's start minute (every copy of one run starts at the same time), so
+   only the first caller sends it, whichever source or path it came from. A copy with no start time is keyed by its id. */
+/* the post-run push's own id (Dec 15, Matthew: "give each run's post-run push an ID so a repeat replaces the first one instead
+   of showing twice"): made from when the run started, so a copy of the same run from another watch or app (another row id)
+   carries the same id and replaces the first notification on the iPhone and the web instead of stacking. */
+const runCollapse = a => "run-" + runMark(a).slice(2);
+const runMark = a => a.start_local && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(a.start_local) ? "r:" + a.start_local.slice(0, 16) : "r:" + a.id;
+async function runAnnounced(env, userId, a){
+  const k = runMark(a), keys = [k];
+  if (k.length === 18){ const t = Date.parse(k.slice(2) + ":00Z"); for (const d of [-60e3, 60e3]) keys.push("r:" + new Date(t + d).toISOString().slice(0, 16)); }   // a copy whose clock is a minute off
+  return !!(await env.DB.prepare("SELECT 1 FROM notif_log WHERE user_id = ? AND kind IN (" + keys.map(() => "?").join(",") + ")").bind(userId, ...keys).first());
+}
+async function startsOf(env, userId, ids){
+  if (!ids.length) return {};
+  const rows = (await env.DB.prepare("SELECT id, start_local FROM activities WHERE user_id = ? AND id IN (" + ids.map(() => "?").join(",") + ")").bind(userId, ...ids).all()).results || [];
+  return Object.fromEntries(rows.map(r => [r.id, r.start_local]));
+}
 async function afterNewActivities(env, userId, ids, source, quiet){   // quiet: ext ids to review without a second notification
   const st = await settingsOf(env, userId), L = localNow(st.tz), U = await loadUser(env, userId, L.date);
   if (!U) return;
   const fresh = U.acts.filter(a => (source === "manual" ? ids.includes(a.id) : ids.includes(a.ext_id) && (!isDevice(source) || a.source === source)) && a.date >= HP.addDays(L.date, -2));
   const ai = (await aiState(env, userId, st)).on;
-  for (const a of fresh.slice(0, 3)){
-    if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId))) break;
-    const rv = await runReview(env, userId, U, a, L.date, undefined, !ai);
-    if (st.n_run && !(quiet || []).includes(a.ext_id)) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id});
+  const starts = await startsOf(env, userId, fresh.slice(0, 3).map(a => a.id));
+  for (const a0 of fresh.slice(0, 3)){
+    const a = {...a0, start_local: starts[a0.id] || null};   // the start time only names the run's mark; U.acts stays as it was
+    // one review per stored copy: a second caller for the same row at the same moment does not ask the coach again
+    if (!(await once(env, userId, "v:" + a.id, a.date))) continue;
+    if (ai && !NO_AI.has(a.source) && !(await coachUsage(env, userId, st.tz))){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind = ?").bind(userId, "v:" + a.id).run(); break; }
+    // claimed before the review is written, so a copy of this run arriving meanwhile from another path stays silent
+    const tell = st.n_run && !(quiet || []).includes(a.ext_id) && !(await runAnnounced(env, userId, a)) && await once(env, userId, runMark(a), a.date);
+    let rv;
+    try { rv = await runReview(env, userId, U, a0, L.date, undefined, !ai); }
+    catch(e){ await env.DB.prepare("DELETE FROM notif_log WHERE user_id = ? AND kind IN (?, ?)").bind(userId, "v:" + a.id, tell ? runMark(a) : "-").run(); throw e; }   // not reviewed: a later call may try again
+    if (tell) await pushTo(env, userId, {title: rv.title + ": " + rv.headline, body: rv.askFeel ? [rv.numbers, "How did it feel? Tap to tell your coach."].filter(Boolean).join("\n") : [rv.numbers, rv.next].filter(Boolean).join("\n"), tag: "run-" + a.id, collapse: runCollapse(a)});
   }
 }
 async function morningNote(env, userId, today){
@@ -1778,7 +1848,7 @@ async function wakeUp(env, userId, date){
   const r = HP.readiness(U.checkins[L.date], HP.devSignals(U.dev, L.date)); if (!r) return;
   if (!(await once(env, userId, "wake", L.date))) return;
   await logEvent(env, "wake_read", true, String(r.score));
-  if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
+  if (!U.checkins[L.date] && (await aiState(env, userId, st)).on && (await coachUsage(env, userId, st.tz))) await morningNote(env, userId, L.date).catch(e => console.log("wake note", e && e.message));
   if (st.n_morning){
     const fbk = HP.feedback(U.plan, U.acts, L.date);
     const odd = HP.sleepOutlier(U.dev, L.date);   // Nov 18: a night far outside their normal is named
@@ -1820,7 +1890,7 @@ async function pushTo(env, userId, msg){
   // Apple rejects some topics ("BadWebPushTopic"): send a short letters-and-digits one made from the tag
   // Dec 11 (Matthew: sign-up notifications came, then stopped; Cody's arrived ~30 min late, right after a test): every push is a
   // notification the person sees, so it goes as "high" urgency. "normal" lets Apple hold it for battery and deliver it later.
-  const topic = (await sha256(msg.tag || "hybrid")).slice(0, 24);
+  const topic = (await sha256(msg.collapse || msg.tag || "hybrid")).slice(0, 24);   // msg.collapse: one id for every copy of a run (Dec 15)
   for (const s of subs){
     try {
       const payload = await buildPushPayload({data: JSON.stringify({url: "./#today", ...msg}), options: {ttl: 6 * 3600, urgency: "high", topic}},
@@ -2068,6 +2138,7 @@ async function loggedPushes(env, marked){
     if (seen.has(x.user_id) || x.date < HP.addDays(x.today, -1)) continue;
     if (x.st.n_run === false) continue;
     if (await env.DB.prepare("SELECT 1 FROM reviews WHERE activity_id = ?").bind(x.act.id).first()) continue;
+    if (await runAnnounced(env, x.user_id, {...x.act, start_local: (await startsOf(env, x.user_id, [x.act.id]))[x.act.id]})) continue;   // its post-run push already went (Dec 15)
     seen.add(x.user_id);
     await memberPush(env, x.user_id, "logged", {...loggedCopy(x.act, x.session, x.date, x.today, x.st.units_pref), url: "./#today"}, x.st).catch(e => console.log("logged push", e && e.message));
   }
@@ -2183,7 +2254,7 @@ async function cron(env, ctx){
    and no email alert. The server sent every push, but his only phone subscription was from the old address's home-screen
    app (Nov 14), so the app.milesetapp.com app he uses never got them; he turns notifications on there once. The event log
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
-const SIGNUP_HEARD = {instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
+const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
 function signupAlertText(name, src, heard, total, at){
   const first = String(name || "").trim().split(/\s+/)[0] || "Someone";
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
@@ -2744,7 +2815,7 @@ async function calFeed(env, token){
   // Every saved settings row carries a run time (the defaults are saved with it), so all-day events are only the fallback.
   // an absolute link: a calendar app has no app address of its own (pushes stay relative, tests/domain_mail.mjs)
   const todayLink = (env.APP_URL || "https://app.milesetapp.com/") + "#today";
-  const c = U && U.plan ? HP.calIcs(U.plan, {from: HP.addDays(today, -7), days: 7 + 56, time: st.run_time || null, tz: st.tz, uid: "plan-", name: "Mileset", refresh: true, alarm: 30, url: todayLink})
+  const c = U && U.plan ? HP.calIcs(U.plan, {from: HP.addDays(today, -7), days: 7 + 56, time: st.run_time || null, tz: st.tz, uid: "plan-", name: "Mileset", refresh: true, alarm: 30, url: todayLink, units: st.units_pref})
     : HP.calIcs({weeks: []}, {from: today, days: 0, name: "Mileset", refresh: true});
   return new Response(c.text, {headers: {"Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="mileset.ics"', "Cache-Control": "private, max-age=1800", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"}});
 }
@@ -2854,43 +2925,44 @@ async function route(req, env, path, ctx){
     let outer;
     try { outer = (await verifyAppleJws(b.signedPayload, env)).payload; }
     catch { throw new HttpError(401, "Invalid Apple notification signature."); }
-    if (outer.notificationUUID) await recordWebhookOnce(env, "apple", outer.notificationUUID);
-    const data = outer.data || {};
-    if (!data.signedTransactionInfo) return {ok: true, ignored: true};
-    let tx;
-    try { tx = (await verifyAppleJws(data.signedTransactionInfo, env)).payload; }
-    catch { throw new HttpError(401, "Invalid Apple transaction signature."); }
-    if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Bundle mismatch.");
-    const origId = String(tx.originalTransactionId || tx.transactionId || "");
-    const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
-      : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
-    if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
-    const kind = String(outer.notificationType || "");
-    const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
-    const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
-    const isTrial = tx.offerType === 1;
-    if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
-      if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
-        await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
-          .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
-        if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)){
-          await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
-        }
-      } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
-        await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
-          .bind(["REFUND", "REVOKE"].includes(kind) ? null : expIso, u.id).run();
-        if (["REFUND", "REVOKE"].includes(kind)){
-          await recordSubscriptionRefund(env, {
-            id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
-            originalTxId: tx.transactionId ? String(tx.transactionId) : null,
-            source: "apple", productId: tx.productId, refundCents: txGrossCents(tx),
-            currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now()
-          });
+    return webhookOnce(env, "apple", outer.notificationUUID, async () => {
+      const data = outer.data || {};
+      if (!data.signedTransactionInfo) return {ok: true, ignored: true};
+      let tx;
+      try { tx = (await verifyAppleJws(data.signedTransactionInfo, env)).payload; }
+      catch { throw new HttpError(401, "Invalid Apple transaction signature."); }
+      if (tx.bundleId && tx.bundleId !== (env.APPLE_BUNDLE_ID || APPLE_BUNDLE_ID)) throw new HttpError(400, "Bundle mismatch.");
+      const origId = String(tx.originalTransactionId || tx.transactionId || "");
+      const u = origId ? await env.DB.prepare("SELECT * FROM users WHERE apple_orig_tx_id = ?").bind(origId).first()
+        : (tx.appAccountToken ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(tx.appAccountToken)).first() : null);
+      if (!u){ await logEvent(env, "apple_webhook", true, String(outer.notificationType || "unknown") + ": unmatched"); return {ok: true}; }
+      const kind = String(outer.notificationType || "");
+      const expIso = tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null;
+      const paidIso = tx.purchaseDate ? new Date(tx.purchaseDate).toISOString() : now();
+      const isTrial = tx.offerType === 1;
+      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+        if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(kind) || (kind === "DID_FAIL_TO_RENEW" && outer.subtype === "GRACE_PERIOD")){
+          await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'apple', expires_at = ?, trial = ?, apple_orig_tx_id = COALESCE(apple_orig_tx_id, ?) WHERE id = ?")
+            .bind(expIso, isTrial ? 1 : 0, origId || null, u.id).run();
+          if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED"].includes(kind)){
+            await recordSubscriptionPayment(env, {id: rand(12), user: u, txId: tx.transactionId, source: "apple", productId: tx.productId, grossCents: txGrossCents(tx), currency: tx.currency || "USD", paidAt: paidIso, periodEnd: expIso, isTrial});
+          }
+        } else if (["EXPIRED", "GRACE_PERIOD_EXPIRED", "REVOKE", "REFUND"].includes(kind)){
+          await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = ? WHERE id = ?")
+            .bind(["REFUND", "REVOKE"].includes(kind) ? null : expIso, u.id).run();
+          if (["REFUND", "REVOKE"].includes(kind)){
+            await recordSubscriptionRefund(env, {
+              id: rand(12), user: u, txId: String(tx.transactionId || outer.notificationUUID || rand(8)),
+              originalTxId: tx.transactionId ? String(tx.transactionId) : null,
+              source: "apple", productId: tx.productId, refundCents: txGrossCents(tx),
+              currency: tx.currency || "USD", paidAt: tx.revocationDate ? new Date(tx.revocationDate).toISOString() : now()
+            });
+          }
         }
       }
-    }
-    await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
-    return {ok: true};
+      await logEvent(env, "apple_webhook", true, kind + (outer.subtype ? "/" + outer.subtype : ""));
+      return {ok: true};
+    });
   }
   /* Public Stripe webhook (authenticated via Stripe-Signature HMAC-SHA256) */
   if (M === "POST" && path === "/api/billing/stripe/webhook"){
@@ -2899,65 +2971,66 @@ async function route(req, env, path, ctx){
     const ok = await verifyStripeSignature(raw, req.headers.get("Stripe-Signature"), env.STRIPE_WEBHOOK_SECRET);
     if (!ok) throw new HttpError(401, "Invalid Stripe signature.");
     let ev; try { ev = JSON.parse(raw); } catch { throw new HttpError(400, "Bad webhook JSON."); }
-    if (ev && ev.id) await recordWebhookOnce(env, "stripe", ev.id);
-    const type = String(ev && ev.type || ""), obj = (ev && ev.data && ev.data.object) || {};
-    const metaUid = obj.client_reference_id || (obj.metadata && obj.metadata.user_id) || (obj.subscription_details && obj.subscription_details.metadata && obj.subscription_details.metadata.user_id) || null;
-    const custId = obj.customer ? String(obj.customer) : null;
-    let u = metaUid ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(metaUid)).first() : null;
-    if (!u && custId) u = await env.DB.prepare("SELECT * FROM users WHERE stripe_customer_id = ?").bind(custId).first();
-    if (!u && (obj.invoice || obj.payment_intent)){
-      const pRow = await env.DB.prepare("SELECT user_id FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(obj.invoice || obj.payment_intent)).first().catch(() => null);
-      if (pRow && pRow.user_id) u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(pRow.user_id).first();
-    }
-    if (!u){ await logEvent(env, "stripe_webhook", true, type + ": unmatched"); return {ok: true}; }
-    if (custId && u.stripe_customer_id !== custId){
-      await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
-    }
-    if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
-      if (type === "checkout.session.completed"){
-        await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
-          .bind(custId, u.id).run();
-      } else if (type === "customer.subscription.created" || type === "customer.subscription.updated"){
-        const st = String(obj.status || "");
-        const active = st === "active" || st === "trialing";
-        const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
-        await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
-          .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
-      } else if (type === "customer.subscription.deleted"){
-        await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
-      } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
-        const gross = Number(obj.amount_paid || 0);
-        const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
-        const pEnd = line0 && line0.period && line0.period.end ? new Date(line0.period.end * 1000).toISOString() : null;
-        const pId = line0 && line0.price ? String(line0.price.id || "") : "stripe";
-        if (pEnd){
-          await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
-            .bind(pEnd, u.id).run();
-        }
-        await recordSubscriptionPayment(env, {
-          id: rand(12), user: u, txId: String(obj.id || ev.id), source: "stripe", productId: pId,
-          grossCents: gross, currency: String(obj.currency || "usd").toUpperCase(),
-          paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0
-        });
-      } else if (type === "charge.refunded" || type === "charge.refund.updated" || type === "refund.created" || type === "refund.updated"){
-        const invId = obj.invoice ? String(obj.invoice) : (obj.payment_intent ? String(obj.payment_intent) : null);
-        const isRefundObj = type.startsWith("refund.") || type === "charge.refund.updated";
-        const refundAmt = isRefundObj ? Number(obj.amount || 0) : Number(obj.amount_refunded || obj.amount || 0);
-        const validRefund = refundAmt > 0 && (!isRefundObj || !obj.status || obj.status === "succeeded" || obj.status === "pending");
-        if (validRefund){
-          await recordSubscriptionRefund(env, {
-            id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
-            source: "stripe", productId: null, refundCents: refundAmt,
-            currency: String(obj.currency || "usd").toUpperCase(),
-            paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now()
-          });
-        }
-        const fullRefund = obj.refunded === true || (isRefundObj && validRefund && !(obj.metadata && obj.metadata.partial)) || (obj.amount > 0 && obj.amount_refunded >= obj.amount);
-        if (fullRefund) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = NULL WHERE id = ?").bind(u.id).run();
+    return webhookOnce(env, "stripe", ev && ev.id, async () => {
+      const type = String(ev && ev.type || ""), obj = (ev && ev.data && ev.data.object) || {};
+      const metaUid = obj.client_reference_id || (obj.metadata && obj.metadata.user_id) || (obj.subscription_details && obj.subscription_details.metadata && obj.subscription_details.metadata.user_id) || null;
+      const custId = obj.customer ? String(obj.customer) : null;
+      let u = metaUid ? await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(String(metaUid)).first() : null;
+      if (!u && custId) u = await env.DB.prepare("SELECT * FROM users WHERE stripe_customer_id = ?").bind(custId).first();
+      if (!u && (obj.invoice || obj.payment_intent)){
+        const pRow = await env.DB.prepare("SELECT user_id FROM subscription_payments WHERE tx_id = ? LIMIT 1").bind(String(obj.invoice || obj.payment_intent)).first().catch(() => null);
+        if (pRow && pRow.user_id) u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(pRow.user_id).first();
       }
-    }
-    await logEvent(env, "stripe_webhook", true, type || "unknown");
-    return {ok: true};
+      if (!u){ await logEvent(env, "stripe_webhook", true, type + ": unmatched"); return {ok: true}; }
+      if (custId && u.stripe_customer_id !== custId){
+        await env.DB.prepare("UPDATE users SET stripe_customer_id = ? WHERE id = ?").bind(custId, u.id).run();
+      }
+      if (u.plan !== "founding" && u.plan !== "comp" && u.source !== "comp"){
+        if (type === "checkout.session.completed"){
+          await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
+            .bind(custId, u.id).run();
+        } else if (type === "customer.subscription.created" || type === "customer.subscription.updated"){
+          const st = String(obj.status || "");
+          const active = st === "active" || st === "trialing";
+          const expIso = obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null;
+          await env.DB.prepare("UPDATE users SET plan = ?, source = 'stripe', expires_at = ?, trial = ?, stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?")
+            .bind(active ? "paid" : "free", expIso, st === "trialing" ? 1 : 0, custId, u.id).run();
+        } else if (type === "customer.subscription.deleted"){
+          await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0 WHERE id = ?").bind(u.id).run();
+        } else if (type === "invoice.paid" || type === "invoice.payment_succeeded"){
+          const gross = Number(obj.amount_paid || 0);
+          const line0 = obj.lines && Array.isArray(obj.lines.data) ? obj.lines.data[0] : null;
+          const pEnd = line0 && line0.period && line0.period.end ? new Date(line0.period.end * 1000).toISOString() : null;
+          const pId = line0 && line0.price ? String(line0.price.id || "") : "stripe";
+          if (pEnd){
+            await env.DB.prepare("UPDATE users SET plan = 'paid', source = 'stripe', expires_at = ?, trial = 0 WHERE id = ?")
+              .bind(pEnd, u.id).run();
+          }
+          await recordSubscriptionPayment(env, {
+            id: rand(12), user: u, txId: String(obj.id || ev.id), source: "stripe", productId: pId,
+            grossCents: gross, currency: String(obj.currency || "usd").toUpperCase(),
+            paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now(), periodEnd: pEnd, isTrial: gross <= 0
+          });
+        } else if (type === "charge.refunded" || type === "charge.refund.updated" || type === "refund.created" || type === "refund.updated"){
+          const invId = obj.invoice ? String(obj.invoice) : (obj.payment_intent ? String(obj.payment_intent) : null);
+          const isRefundObj = type.startsWith("refund.") || type === "charge.refund.updated";
+          const refundAmt = isRefundObj ? Number(obj.amount || 0) : Number(obj.amount_refunded || obj.amount || 0);
+          const validRefund = refundAmt > 0 && (!isRefundObj || !obj.status || obj.status === "succeeded" || obj.status === "pending");
+          if (validRefund){
+            await recordSubscriptionRefund(env, {
+              id: rand(12), user: u, txId: String(obj.id || ev.id), originalTxId: invId,
+              source: "stripe", productId: null, refundCents: refundAmt,
+              currency: String(obj.currency || "usd").toUpperCase(),
+              paidAt: obj.created ? new Date(obj.created * 1000).toISOString() : now()
+            });
+          }
+          const fullRefund = obj.refunded === true || (isRefundObj && validRefund && !(obj.metadata && obj.metadata.partial)) || (obj.amount > 0 && obj.amount_refunded >= obj.amount);
+          if (fullRefund) await env.DB.prepare("UPDATE users SET plan = 'free', trial = 0, expires_at = NULL WHERE id = ?").bind(u.id).run();
+        }
+      }
+      await logEvent(env, "stripe_webhook", true, type || "unknown");
+      return {ok: true};
+    });
   }
   const devCb = path.match(/^\/api\/device\/([a-z]+)\/callback$/);
   if (M === "GET" && devCb && isDevice(devCb[1])){
@@ -3849,7 +3922,7 @@ async function route(req, env, path, ctx){
         if (have.some(a => a.source !== "apple" && a.source !== "manual" && sameHealthKitWorkout(a, w))){ wTwin++; continue; }
         have.push({source: "apple", ext_id: w.uid, ...w}); wNew++; freshIds.push(w.uid);
         wops.push(env.DB.prepare("INSERT INTO activities (id, user_id, source, ext_id, date, type, name, mi, minutes, cal, avg_hr, max_hr, start_local, sport, created) VALUES (?, ?, 'apple', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, source, ext_id) DO NOTHING")
-          .bind(rand(10), user.id, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, w.max_hr || null, w.start_local, w.sport, t));
+          .bind(rand(10), user.id, w.uid, w.date, w.type, w.name, w.mi, w.minutes, w.cal, w.avg_hr, n0(w.max_hr), w.start_local, w.sport, t));
       }
       for (let i = 0; i < wops.length; i += 100){ const r = await env.DB.batch(wops.slice(i, i + 100)); wNew -= r.filter(x => !(x.meta && x.meta.changes)).length; }
     }
@@ -4114,7 +4187,7 @@ async function route(req, env, path, ctx){
     const st = await settingsOf(env, user.id), L = localNow(st.tz), U = await loadUser(env, user.id, L.date);
     const act = U && U.acts.find(a => a.id === String(b.activity_id || ""));
     if (!act) throw new HttpError(404, "Workout not found.");
-    if (!(await coachUsage(env, user.id))) throw new HttpError(429, "That's the most coach notes for today. Try again tomorrow.");
+    if (!(await coachUsage(env, user.id, st.tz))) throw new HttpError(429, "That's the most coach notes for today. Try again tomorrow.");
     return {review: await runReview(env, user.id, U, act, L.date, {feel: b.feel, note})};
   }
   if (M === "POST" && path === "/api/move/start"){

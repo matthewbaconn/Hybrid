@@ -112,7 +112,7 @@ t((await outbox()).every(x => x.u === "u1"), "each waiting change belongs to the
 busy = false; offline = true;
 await GO("myw"); await p.waitForTimeout(300); await p.click('[data-act="mywnew"]'); await p.waitForSelector(".sheet.myws"); await p.fill("#myw-name", "Private draft"); await pull(".sheet.myws"); await p.waitForTimeout(500);
 await GO("settings"); await p.waitForTimeout(400);
-const lo = await p.$('[data-act="logout"]'); if (lo){ await lo.click(); await p.waitForTimeout(800); }
+const lo = await p.$('[data-act="logout"]'); if (lo){ await lo.click(); await p.click('.sheet.lgout [data-act="logoutgo"]'); await p.waitForTimeout(800); }   // Dec 15: Log out asks first
 t(!!lo && await p.evaluate(() => !localStorage.getItem("hy-me")), "logging out clears the saved copy");
 t((await outbox()).length === 1 && !(await p.$("#obpill")), "logging out with no signal keeps your waiting change, out of sight");
 t(await p.evaluate(() => !localStorage.getItem("hy-mywdraft")), "logging out clears the workout draft");
@@ -127,7 +127,7 @@ t(!(await outbox()).length, "and nothing is left waiting");
 await TAB("today"); await p.waitForTimeout(400);
 offline = true; await p.click('[data-act="mvopen"]'); await p.waitForSelector(".sheet.mvs");
 await p.click(".sheet.mvs [data-act=\"mvsel\"]:not([disabled])"); await p.waitForTimeout(200); await p.click('.sheet.mvs [data-act="mvpick"]'); await p.waitForTimeout(600);
-await GO("settings"); await p.waitForTimeout(400); await p.click('[data-act="logout"]'); await p.waitForTimeout(800);
+await GO("settings"); await p.waitForTimeout(400); await p.click('[data-act="logout"]'); await p.click('.sheet.lgout [data-act="logoutgo"]'); await p.waitForTimeout(800);
 const ob9 = await outbox();
 t(ob9.length === 1, "a second change is waiting after sign-out");
 offline = false; who = "u2"; puts.length = 0;

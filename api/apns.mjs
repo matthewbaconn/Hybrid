@@ -43,12 +43,15 @@ export async function providerToken(env, nowMs = Date.now()){
   return cache.jwt;
 }
 
-/** One APNs request, as data: {url, init}. row = {token, env}; msg = {title, body, tag, url}. Pure apart from the JWT. */
+/** One APNs request, as data: {url, init}. A tag also goes as apns-collapse-id (Dec 15): a second push with the same tag
+    replaces the first on the iPhone, as the tag already does for web push. msg.collapse, when set, is used instead (a run's
+    start minute, so every copy of one run shares it). row = {token, env}; msg = {title, body, tag, collapse, url}.
+    Pure apart from the JWT. */
 export function apnsRequest(env, row, msg, jwt){
   const {topic} = apnsCfg(env);
   const host = env.APNS_HOST || (row.env === "dev" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com");
   const payload = {aps: {alert: {title: String(msg.title || ""), body: String(msg.body || "")}, sound: "default", "thread-id": String(msg.tag || "mileset")}, url: msg.url || "./#today"};
-  return {url: host + "/3/device/" + row.token, init: {method: "POST", headers: {authorization: "bearer " + jwt, "apns-topic": topic, "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json"}, body: JSON.stringify(payload)}};
+  return {url: host + "/3/device/" + row.token, init: {method: "POST", headers: {authorization: "bearer " + jwt, "apns-topic": topic, "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json", ...(msg.collapse || msg.tag ? {"apns-collapse-id": String(msg.collapse || msg.tag).slice(0, 64)} : {})}, body: JSON.stringify(payload)}};
 }
 
 /** true when Apple says this token will never work again, so the row should go. */
