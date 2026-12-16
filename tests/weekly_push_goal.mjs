@@ -4,6 +4,7 @@
 //   - no plan ever says "0 of 0 mi"
 //   node tests/weekly_push_goal.mjs
 import "../plan.js";
+import "../units.js";
 import { weeklySummary, weekUnit, hm } from "../api/weekly_push.mjs";
 const HP = globalThis.HP; let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
@@ -85,6 +86,13 @@ t(/^Week done: 0 of \d+ sessions$/.test(out.idle.title), "everyday plan with not
 // nobody gets 0 of 0 mi, and no plan except running ones says miles in the headline
 for (const k in out){ t(!/0 of 0/.test(out[k].title) && !/\b0 mi\b/.test(out[k].title + out[k].body), k + ": no '0 of 0' and no '0 mi'"); t(out[k].tag === "weekly-" + today, k + ": same tag as before"); }
 t(["rider", "swimmer", "lifter", "own", "idle"].every(k => !/ mi$/.test(out[k].title)), "plans without running never get miles in the headline");
+// Dec 15 (Matthew: "Swims in the weekly push follow the member's units"): a metric swimmer gets meters, an imperial one yards as before
+const swimKm = weeklySummary(swimmer, today, "metric"), swimMi = weeklySummary(swimmer, today, "imperial");
+t(JSON.stringify(swimMi) === JSON.stringify(out.swimmer), "swim plan, imperial: exactly as before");
+t(/^Week done: [\d,]+ of [\d,]+ m$/.test(swimKm.title) && !/yd/.test(swimKm.title + swimKm.body), "swim plan, metric: meters, never yards (" + swimKm.title + " | " + swimKm.body.replace(/\n/g, " / ") + ")");
+const [dm, pm] = swimKm.title.match(/[\d,]+/g).map(x => +x.replace(/,/g, ""));
+t(Math.abs(pm - py * 0.9144) <= 60 && Math.abs(dm - dy * 0.9144) <= 60, "the meters match the yards (" + dm + " of " + pm + " m vs " + dy + " of " + py + " yd)");
+t(/This week: [\d,]+ m, \d+ session/.test(swimKm.body), "next week's swim line is in meters too");
 // units
 t(weekUnit({multi: "fit"}, {mi: 6, bikeMin: 0, yd: 0}) === "sessions", "everyday plan that keeps some running miles still counts sessions");
 t(weekUnit({multi: false}, {mi: 0, bikeMin: 0, yd: 0}) === "sessions", "a running plan week with no planned miles falls back to sessions");
