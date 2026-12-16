@@ -31,7 +31,7 @@ and recovery, not a separate direction. Runners and triathletes can still use it
 features stay as they are (never remove something members use without his yes); just don't grow them or put them up front.
 - App: https://app.milesetapp.com · Site: https://milesetapp.com · IG: @hybrdrunning
   (moved from hybrdrunning.com on Nov 21, 2026: the old website 301s; the old app address keeps serving Home Screen installs. api/domains.mjs)
-- Contact/replies: milesetapp@gmail.com · Emails are signed "Matthew" (never "Matt")
+- Contact/replies: milesetapp@gmail.com · Every outside email (outreach, replies, member emails, creator and review-site emails) is signed "The Mileset Team", not "Matthew" (Boss, Dec 16, 2026), and we write as a team ("our team appreciates that"), never as one person; if someone writes to Matthew by name, still sign as the team but don't pretend he isn't part of it
 - Email deliverability (Dec 5, 2026, Matthew: "Fix it, so we don't end up in people's spam folders"): an email to
   members goes out through the Worker (Resend, `mail/outbox.json` or the weekly email), never through the Gmail
   connector from milesetapp@gmail.com. The Dec 4 Oura/WHOOP email went to ~20 members from Gmail in one minute with
