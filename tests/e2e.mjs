@@ -779,6 +779,37 @@ await check("Your invite link (link + joined count, no names)", async () => {
   await tab("more"); await open("invites"); await page.waitForSelector(".invbig", {timeout: 10000}); const t = await page.innerText("#app");
   if (!/\?ref=[a-f0-9]{8}/.test(t) || !/Joined through your link/.test(t)) throw new Error(t.slice(0, 160)); const n = await page.innerText(".invbig"); await back(); await tab("today"); return n + " joined";
 });
+await check("Invite totals without weekly history", async () => {
+  const route = "**/api/invites";
+  const reply = r => r.fulfill({json: {joined: 3, week: 2, plan: 1}});
+  await page.route(route, reply);
+  try {
+    await tab("more"); await open("invites");
+    await page.waitForSelector('.invbig[data-n="3"]', {timeout: 5000});
+    const counts = await page.locator(".invbig + .wkstats b").allTextContents();
+    if (counts.join() !== "2,1" || /No one yet|Couldn't load/.test(await page.innerText("#app"))) throw new Error("Incorrect invite stats");
+    await back(); await tab("today");
+  } finally { await page.unroute(route, reply); }
+});
+await check("Phone last rows clear the bottom bar", async () => {
+  const size = page.viewportSize();
+  try {
+    await page.setViewportSize({width: 393, height: 852});
+    for (const name of ["today", "plan", "food", "activities", "more"]){
+      await tab(name);
+      const problem = await page.evaluate(async () => {
+        window.scrollTo({top: document.documentElement.scrollHeight, behavior: "instant"});
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const app = document.querySelector("#app"), nav = document.querySelector("#tabbar");
+        const bottom = Math.max(...Array.from(app.children, e => e.getBoundingClientRect().bottom));
+        if (!nav.offsetHeight || bottom > nav.getBoundingClientRect().top) return "last row overlaps navigation";
+        if (parseFloat(getComputedStyle(app).paddingBottom) < 124) return "missing bottom clearance";
+      });
+      if (problem) throw new Error(name + ": " + problem);
+    }
+    await tab("today");
+  } finally { if (size) await page.setViewportSize(size); }
+});
 await check("Edit profile", async () => {
   await settings(); await open("set-acct"); await open("set-profile"); await page.fill("#pf-name", "Nightly Two"); await page.fill("#pf-gw", "174"); await page.click('[data-act="pfsave"]');
   await page.waitForSelector(".scrbar >> text=Account and profile", {timeout: 10000}); await back(); await page.waitForSelector(".me-card >> text=Nightly Two", {timeout: 10000}); await back(); await tab("today"); const h = await page.innerText(".hello h1"); if (!/Nightly Two/.test(h)) throw new Error(h); return h;
