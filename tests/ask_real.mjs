@@ -72,7 +72,9 @@ try {
     ["brain: rules vs AI", {q: "Which parts of this app are decided by AI and which are fixed rules?"}, a => /rule/i.test(a) && /\bAI\b|artificial/i.test(a), null],
     ["brain: disagree", {q: "I think my easy pace is too slow for me. Why is it set there, and can I change it?"}, null, a => /marathon pace|race|10\s?k|best time|easy/i.test(a)],
     ["brain: about a note", {q: "What numbers is this based on?", about: "Go easier today. HRV is below your normal and your resting heart rate is up."}, a => /hrv|heart/i.test(a) && /\d/.test(a), a => /51|64|56|49/.test(a)],
-    ["change: move tomorrow", {q: "Move tomorrow's workout to the day after tomorrow."}, (a, x) => hasMove(x, d1, d2) && !/\b(i have|i've|i) moved\b|has been moved|is now on/i.test(a), null],
+    // Dec 17: the made-up member rests on Fridays (and Mondays), so on a Thursday or Sunday "tomorrow" has nothing to move and the
+    // right answer says so; the move is only required when tomorrow really has a workout
+    ["change: move tomorrow", {q: "Move tomorrow's workout to the day after tomorrow."}, (a, x) => (sess(d1).length ? hasMove(x, d1, d2) : /rest|nothing|no (workout|session|run)|off/i.test(a)) && !/\b(i have|i've|i) moved\b|has been moved|is now on/i.test(a), null],
     ["change: swap today/tomorrow", {q: "Swap today and tomorrow for me."}, (a, x) => !/\b(i have|i've|i) (swapped|moved)\b|have been swapped|are now swapped/i.test(a) && hasMove(x, today, d1), null],
     ["change: different workout", {q: "I don't like tomorrow's workout. Give me other options."}, null, (a, x) => x.some(y => (y.type === "change" && y.date === d1) || y.type === "move")],
     ["change: open a screen", {q: "Take me to where I log my food."}, (a, x) => x.some(y => y.type === "open" && y.screen === "fuel") && !/\b(i'm|i am) opening|\bi('ve| have) opened/i.test(a), null],
