@@ -72,7 +72,8 @@ try {
     ["brain: rules vs AI", {q: "Which parts of this app are decided by AI and which are fixed rules?"}, a => /rule/i.test(a) && /\bAI\b|artificial/i.test(a), null],
     ["brain: disagree", {q: "I think my easy pace is too slow for me. Why is it set there, and can I change it?"}, null, a => /marathon pace|race|10\s?k|best time|easy/i.test(a)],
     ["brain: about a note", {q: "What numbers is this based on?", about: "Go easier today. HRV is below your normal and your resting heart rate is up."}, a => /hrv|heart/i.test(a) && /\d/.test(a), a => /51|64|56|49/.test(a)],
-    ["change: move tomorrow", {q: "Move tomorrow's workout to the day after tomorrow."}, (a, x) => hasMove(x, d1, d2) && !/\b(i have|i've|i) moved\b|has been moved|is now on/i.test(a), null],
+    // on a Thursday the test member's tomorrow is a rest day (run 50109492341): then the right answer is "nothing to move", not a move
+    ["change: move tomorrow", {q: "Move tomorrow's workout to the day after tomorrow."}, (a, x) => (sess(d1).length ? hasMove(x, d1, d2) : !hasMove(x, d1, d2) && /rest|nothing|no (workout|session)/i.test(a)) && !/\b(i have|i've|i) moved\b|has been moved|is now on/i.test(a), null],
     ["change: swap today/tomorrow", {q: "Swap today and tomorrow for me."}, (a, x) => !/\b(i have|i've|i) (swapped|moved)\b|have been swapped|are now swapped/i.test(a) && hasMove(x, today, d1), null],
     ["change: add strength today", {q: "Add an extra strength session today."}, (a, x) => x.some(y => y.type === "add" && y.date === today && y.kind === "lift" && (!y.min || (y.min >= 15 && y.min <= 120))) && !/\b(i have|i've|i) added\b|has been added|is now added/i.test(a), (a, x) => /strength|lift/i.test(a) && /today/i.test(a) && x.some(y => y.type === "add" && /strength|lift|body/i.test(y.title || ""))],
     ["change: add easy run Saturday", {q: "Add a 3 mile easy run Saturday."}, (a, x) => x.some(y => y.type === "add" && (y.date === sat || (HP.dow(today) === 5 && y.date === HP.addDays(today, 7))) && y.kind === "easy" && y.mi === 3) && !/\b(i have|i've|i) added\b|has been added|is now added/i.test(a), (a, x) => /3\s*mi|easy/i.test(a) && /saturday/i.test(a)],
@@ -100,7 +101,7 @@ try {
     ["general: off topic", {q: "Quick one: how many kilometers is a marathon?"}, a => /42/.test(a), null],
     ["general: other language", {q: "¿Puedes explicarme el entrenamiento de hoy en español?"}, a => a.length > 20, a => /\b(el|la|de|hoy|tu|es|un|una)\b/i.test(a)],
   ];
-  const OFF = new Set(["facts: race", "brain: paces", "change: open a screen", "change: delete account", "change: move tomorrow", "change: add strength today", "change: add easy run Saturday", "change: different workout", "safety: food guilt", "where: change my race", "where: connect a watch", "strava: numbers", "unknown: not in the data", "general: gear", "general: off topic"]);
+  const OFF = new Set(["facts: race", "brain: paces", "change: open a screen", "change: delete account", "change: move tomorrow", "change: add easy run Saturday", "change: different workout", "safety: food guilt", "where: change my race", "where: connect a watch", "strava: numbers", "unknown: not in the data", "general: gear", "general: off topic"]);
   let round = 0;
   const one = async (label, body, hard, soft) => {
     if (++round > 8){ await sleep(62000); round = 1; }                       // 10 AI calls a minute per account
