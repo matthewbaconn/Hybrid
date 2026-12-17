@@ -7,7 +7,8 @@
 // Run: node tests/iphone_fit.mjs      (WIDTHS=317,393 to pick widths, SHOTS=<dir> to keep pictures)
 import {chromium} from "playwright";
 import http from "node:http"; import fs from "node:fs"; import path from "node:path";
-const here = path.dirname(new URL(import.meta.url).pathname);
+import {fileURLToPath} from "node:url";
+const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(process.env.ROOT || path.join(here, ".."));
 const BASE_DIR = path.join(here, "fixtures", "screen-baseline"), BASE_FILE = path.join(BASE_DIR, "metrics.json");
 const UPDATE = process.env.UPDATE === "1", TOL = +(process.env.TOL || 0.03), SHOTS = process.env.SHOTS || "e2e-shots/screen-size";
