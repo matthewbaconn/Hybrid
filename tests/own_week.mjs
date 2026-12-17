@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Lay out your own week (Nov 30, Matthew: "I am trying to make my own plan right now where I strength train while also
 // maintaining 25 mile weeks but it won't let me pick the same day for either ... You should be able to set it up however you want").
 // Setup's last step for running and everyday plans is now one grid with a Run (or Cardio) and a Lift tick per day.
@@ -31,7 +32,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   return r.fulfill({json: {}});
 });
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
-const next = async () => { await p.click('[data-act="next"]'); await p.waitForTimeout(300); };
+const next = async () => { await p.click('[data-act="next"]'); await p.waitForTimeout(300); await answerTracking(p); };
 const pick = async (name, v) => { await p.click('label.opt:has(input[name="' + name + '"][value="' + v + '"])'); await p.waitForTimeout(200); };
 const ticked = n => p.evaluate(n => [...document.querySelectorAll('input[name="' + n + '"]:checked')].map(i => +i.value), n);
 const untickAll = async names => { for (let i = 0; i < 20; i++){ const x = await p.evaluate(ns => { const e = document.querySelector(ns.map(n => 'input[name="' + n + '"]:checked').join(",")); return e ? [e.name, e.value] : null; }, names); if (!x) return; await pick(x[0], x[1]); } };

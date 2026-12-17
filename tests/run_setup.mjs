@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Running sign-up, one question per screen (plan engine v3, Dec 10, 2026). Mocks the API in the browser. Walks a marathon
 // runner at 60 mi/week through goal, now, peak, race, days, short days, lifting, long-run day, about you and the plan
 // preview, and checks: each screen shows its one question, the peak is suggested from goal + current, the preview shows
@@ -58,7 +59,7 @@ try {
     for (const d of [0, 1, 2, 3, 4, 5, 6]) if ((await p.isChecked('input[name="liftDays"][value="' + d + '"]')) !== [1, 4].includes(d)) await p.click('label.opt:has(input[name="liftDays"][value="' + d + '"])');
     await snap("lift"); await next();
     t(/long run/i.test(await h2()), "screen 8 asks for the long-run day (" + await h2() + ")");
-    await snap("long"); await next();
+    await snap("long"); await next(); await answerTracking(p);
     t(/about you/i.test(await h2()), "screen 9 asks about you (" + await h2() + ")");
     await p.fill("#s-w", "165"); await snap("body"); await next();
     const pv = await p.evaluate(() => ({ph: document.querySelectorAll(".rpv-ph [role=listitem]").length, bars: document.querySelectorAll(".rpv-chart rect").length,

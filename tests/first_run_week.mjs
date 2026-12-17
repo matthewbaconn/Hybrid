@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // First run: your week (Dec 4, 2026). The new first run asks which days a visitor can train and whether the goal is a race or a
 // lift, shows that week built by plan.js (hard days spaced out, no heavy legs before the long run, one plain line under each hard
 // day), then Save my plan and the normal sign-up. A split gives each new visitor "week" or "current" once; every first-run step
@@ -118,7 +119,7 @@ try {
   t(startRow.some(x => /^Today$/.test(x)) && startRow.some(x => /^Tomorrow$/.test(x)) && startRow.some(x => /^Next Monday/.test(x)) && startRow.some(x => /^Jan 1/.test(x)), "the start day is one compact row: " + startRow.join(" | "));
   t(await p.locator('[data-act="frpick"][data-k="startPick"][data-v="today"]').getAttribute("aria-pressed") === "true", "Today is picked by default");
   await shot(p, "screen1-race-phone");
-  await p.click('[data-act="frshow"]'); await p.waitForSelector("#a-preview");
+  await p.click('[data-act="frshow"]'); await answerTracking(p, false); await p.waitForSelector("#a-preview");
   t(await p.locator("#a-preview li").count() === 7, "screen 2 shows seven days");
   const txt = await p.innerText(".setup");
   t(!FOOD.test(txt), "screen 2 never mentions food, meal prep, groceries, calories or HYROX");
@@ -137,9 +138,9 @@ try {
   t(/Save my plan, free for life/.test(await p.innerText('[data-act="frsave"]')) && /80 left/.test(await p.innerText(".d1")), "the live Founding count shows (80 left) and Save reads 'Save my plan, free for life'");
   t(!calls.some(c => /POST \/api\/(signup|login)|PUT \/api\/profile/.test(c)), "seeing the week sends nothing and makes no account");
   await shot(p, "screen2-race-phone");
-  await p.click('[data-act="frback"]'); await p.waitForSelector('[data-act="frshow"]');
+  await p.click('[data-act="frback"]'); await p.click('[data-act="wtback"]'); await p.waitForSelector('[data-act="frshow"]');
   t(await p.locator('[data-act="frday"][aria-pressed="true"]').count() === 5 && await p.locator('[data-act="frpick"][data-k="dist"][data-v="10k"][aria-pressed="true"]').count() === 1, "Change my answers keeps the days and the goal");
-  await p.click('[data-act="frshow"]'); await p.waitForSelector("#a-preview");
+  await p.click('[data-act="frshow"]'); await answerTracking(p, false); await p.waitForSelector("#a-preview");
   await p.click('[data-act="frsave"]'); await p.waitForSelector("#authform");
   const ids = await p.locator("#authform input").evaluateAll(els => els.map(e => e.id).sort());
   t(await p.locator("#a-saveplan").count() === 1 && await p.locator("#a-preview").count() === 1, "Save opens the normal sign-up with the plan ready to save");
@@ -162,7 +163,7 @@ try {
   t(await p.locator('[data-act="frpick"][data-k="startPick"][data-v="jan1"]').getAttribute("aria-pressed") === "true", "?start=jan1 pre-picks Jan 1 on screen 1");
   for (const d of [0, 1, 3, 4, 5]) await day(p, d);
   await shot(p, "screen1-lift-phone");
-  await p.click('[data-act="frshow"]'); await p.waitForSelector("#a-preview");
+  await p.click('[data-act="frshow"]'); await answerTracking(p, false); await p.waitForSelector("#a-preview");
   const sub = await p.innerText("#a-preview .pvw-sub");
   t(/Lifting: build muscle/.test(sub) && /\d lifting days/.test(sub), "screen 2 names the lift focus: " + sub);
   t(/^fri$/i.test(await p.locator("#a-preview li b").first().innerText()), "the week starts on the start day (Jan 1 2027 is a Friday)");
@@ -201,7 +202,7 @@ try {
   await p.waitForTimeout(300);
   t(steps.length === 1 && steps[0].step === "door" && steps[0].variant === "current", "current variant sends its own step name (door)");
   await p.click('[data-act="d1"]'); await p.waitForSelector(".d1"); await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="10k"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
-  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
+  await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day"); await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
   await p.fill("#a-email", "v@t.test"); await p.fill("#a-pass", "testpass123"); await p.check("#a-agree"); await p.click('#authform [type="submit"]'); await p.waitForSelector(".hub-hero", {timeout: 15000});
   t(JSON.stringify(steps.map(s => s.step)) === JSON.stringify(["door", "d1_ask", "d1_show", "form", "made"]) && steps.every(s => s.variant === "current"), "old Day 1 path counted: " + steps.map(s => s.step).join(", "));
   await ctx.close();

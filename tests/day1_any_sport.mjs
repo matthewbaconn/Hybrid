@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Day 1 works for every sport, no long run day needed (Dec 7, 2026; Matthew: "after hitting the build my day 1 on the website,
 // it wont let somebody continue without putting in their long run day ... running is optional like ive stated before").
 // Walks the Day 1 screen (milesetapp.com's "Build my plan") at phone size as a soccer player, a lifter, a cyclist, a swimmer
@@ -68,7 +69,7 @@ try {
     const w1 = await askWords(p);
     if (!pz.runs) t(!RUNWORDS.test(w1), pz.name + ": the Day 1 questions never mention running (" + (w1.match(RUNWORDS) || [""])[0] + ")");
     await shot(p, "ask-" + pz.name.split(" ")[0]);
-    await p.click('[data-act="d1show"]'); await p.waitForSelector("#a-preview", {timeout: 8000});
+    await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector("#a-preview", {timeout: 8000});
     const sh = await p.innerText(".d1");
     t(await p.locator("#a-preview li").count() === 7, pz.name + ": the first week builds and shows 7 days");
     const rw = pz.long ? RUNONLY : RUNWORDS;
@@ -93,7 +94,7 @@ try {
     await p.click('[data-act="frpick"][data-k="sport"][data-v="' + sport + '"]');
     if (extra) await p.click('[data-act="frpick"][data-k="' + extra[0] + '"][data-v="' + extra[1] + '"]');
     if (sport === "other") await p.fill("#fr-other", "Soccer");
-    await p.click('[data-act="frshow"]'); await p.waitForSelector("#a-preview");
+    await p.click('[data-act="frshow"]'); await answerTracking(p, false); await p.waitForSelector("#a-preview");
     t(await p.locator(".frlong").count() === want, "first-week screen, " + name + ": " + (want ? "the long run day is still offered" : "no longest session day to pick"));
     if (want) t(/Optional/.test(await p.innerText(".frlong .ql")), "first-week screen, runner: the long run day says Optional");
     else t(!RUNWORDS.test(await p.innerText(".setup")), "first-week screen, " + name + ": no running words");
@@ -106,7 +107,7 @@ try {
     await p.click('label.opt:has(input[value="fit-gain"])');
     await p.click('[data-act="next"]'); await p.waitForSelector("text=Favorite cardio");
     t(!/Running/.test(await p.locator(".setup p.hint").last().innerText()), "full questions, lifter who walks: the 'New to exercise?' hint doesn't promise running");
-    await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft");
+    await p.click('[data-act="next"]'); await answerTracking(p); await p.waitForSelector("#s-ft");
     await p.fill("#s-ft", "5"); await p.fill("#s-in", "10"); await p.fill("#s-age", "24"); await p.fill("#s-w", "170");
     await p.click('[data-act="next"]'); await p.waitForSelector("#s-week");
     for (let i = 0; i < 20; i++){ const on = await p.evaluate(() => { const e = document.querySelector('input[name="cardioDays"]:checked'); return e ? e.value : null; }); if (on == null) break; await p.click('label.opt:has(input[name="cardioDays"][value="' + on + '"])'); await p.waitForTimeout(150); }

@@ -12,8 +12,9 @@
 //   - lighter weeks drop the optional drills and use the Foundation numbers; practice days are never counted as hard sessions
 //   - swapped lifts still have alternatives in the swap sheet; the Garmin export and the calendar feed stay valid
 // Run: node tests/sport_drills.mjs   (or BASE=/path/to/main/plan.js node tests/sport_drills.mjs)
+import {fileURLToPath} from "node:url";
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm";
-const here = path.dirname(new URL(import.meta.url).pathname), src = fs.readFileSync(path.join(here, "..", "plan.js"), "utf8");
+const here = path.dirname(fileURLToPath(import.meta.url)), src = fs.readFileSync(path.join(here, "..", "plan.js"), "utf8");
 const load = code => { const ctx = {}; vm.runInNewContext(code, ctx); return ctx.HP; };
 const HP = load(src);
 const offSrc = src.replace('fam = cardio === "own" ? sportFamily(mine0) : null;', "fam = null;");

@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Try to break the signed-out start, sign-up and first-run screens (Dec 15, 2026; Matthew: "try every which way to break it and
 // confuse the app"). Real-visitor browser (navigator.webdriver false), API mocked, no real account. Each case checks: no page error,
 // no sideways scroll, and the screen it should land on.
@@ -55,7 +56,7 @@ async function answer(p){
   if (await has(p, '.d1 [data-act="d1pick"][data-k="lifts"]') && !(await has(p, '.d1 [data-act="d1pick"][data-k="lifts"][aria-pressed="true"]'))) await tap(p, '.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]');
   if (await has(p, '.d1 [data-act="d1show"][disabled]') && await has(p, '.d1 [data-act="d1lift"]')){ await tap(p, '.d1 [data-act="d1lift"]'); await tap(p, '.d1 [data-act="d1pick"][data-k="lifts"][data-v="0"]'); }
 }
-async function toWeek(p){ await answer(p); await tap(p, '.d1 [data-act="d1show"]'); return wait(p, ".d1lock"); }
+async function toWeek(p){ await answer(p); await tap(p, '.d1 [data-act="d1show"]'); await answerTracking(p, false); return wait(p, ".d1lock"); }
 async function toSignup(p){ await toWeek(p); await tap(p, '[data-act="d1save"]'); return wait(p, "#authform"); }
 async function signUp(p){ await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "a-long-test-password-1"); if (await has(p, "#a-agree")) await p.check("#a-agree"); await p.click('#authform [type="submit"]'); }
 
@@ -116,7 +117,7 @@ try {
     t(await p.locator('.d1 [data-act="intent"][aria-pressed="true"]').count() === 0, "unpicking every goal there doesn't break the screen");
     await tap(p, '.d1 [data-act="intent"][data-v="run"]'); await tap(p, '.d1 [data-act="intent"][data-v="swim"]');
     t(await has(p, "text=Which one is your main race?"), "two sports ask for the main race");
-    await answer(p); await p.locator('.d1 [data-act="d1show"]').dblclick(); t(await wait(p, ".d1lock"), "double tap on Create my plan there: week 1");
+    await answer(p); await p.locator('.d1 [data-act="d1show"]').dblclick(); await answerTracking(p, false); t(await wait(p, ".d1lock"), "double tap on Create my plan there: week 1");
     await tap(p, '[data-act="d1save"]'); await wait(p, "#authform");
     await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "a-long-test-password-1"); if (await has(p, "#a-agree")) await p.check("#a-agree");
     await p.locator('#authform [type="submit"]').dblclick(); await wait(p, ".dask");
@@ -130,7 +131,7 @@ try {
     await tap(p, '.welcome [data-act="authlogin"]'); t(await wait(p, "#authform"), "Log in opens the log-in form");
     await tap(p, '[data-act="authback"]'); t(await wait(p, START), "Back from log in: the start page");
     t(await p.locator('.welcome [data-act="intent"][aria-pressed="true"]').count() === 2, "the picks are still there");
-    await tap(p, GO); await wait(p, ".d1 #d1-goals"); await toWeek(p); await tap(p, '[data-act="d1back"]');
+    await tap(p, GO); await wait(p, ".d1 #d1-goals"); await toWeek(p); await tap(p, '[data-act="d1back"]'); await p.click('[data-act="wtback"]');
     t(await wait(p, ".d1 #d1-goals"), "Change my answers: back to the quick answers");
     t(await p.locator('.d1 [data-act="d1pick"][data-k="lifts"][aria-pressed="true"]').count() === 1, "the answers are kept"); await done("back and log in", o); }
 

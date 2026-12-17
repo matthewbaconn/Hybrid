@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Preview screenshots for a pre-built change (Matthew, Dec 1, 2026: "When I tell you to do something, I want you to do
 // it and then send me a preview of it, not just a bunch of words"). Serves one checkout of the app on this machine, mocks
 // the API in the browser (made-up member, no live data, nothing leaves the machine) and saves phone and desktop PNGs of
@@ -120,7 +121,7 @@ const SCENES = {
     if (await p.$('[data-act="d1"]')){
       await click(p, '[data-act="d1"]'); await click(p, '[data-act="d1pick"][data-k="sport"][data-v="run"]'); await click(p, '[data-act="d1pick"][data-k="goal"][data-v="half"]'); await click(p, '[data-act="d1pick"][data-k="lifts"][data-v="3"]'); await click(p, '[data-act="d1pick"][data-k="longDay"][data-v="5"]');
       await shot(p, "visitor-three-taps-" + view);
-      await click(p, '[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(700); await shot(p, "visitor-day1-" + view);
+      await click(p, '[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day"); await p.waitForTimeout(700); await shot(p, "visitor-day1-" + view);
     } else {
       await click(p, '[data-act="next"]'); await p.waitForSelector("#s-date", {timeout: 8000}); await shot(p, "visitor-first-question-" + view);
     }
@@ -253,7 +254,7 @@ const SCENES = {
       for (const d of ex.days) await click(p, '[data-act="frday"][data-v="' + d + '"]');
       for (const [k, v] of ex.pick) await click(p, '[data-act="frpick"][data-k="' + k + '"][data-v="' + v + '"]');
       await p.waitForTimeout(400); await shot(p, "first-run-week/screen1-" + ex.k + "-" + view, {fullPage: true});
-      await click(p, '[data-act="frshow"]'); await p.waitForSelector("#a-preview"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(400);
+      await click(p, '[data-act="frshow"]'); await answerTracking(p, false); await p.waitForSelector("#a-preview"); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(400);
       await shot(p, "first-run-week/screen2-" + ex.k + "-" + view, {fullPage: true});
       await ctx.close();
     }

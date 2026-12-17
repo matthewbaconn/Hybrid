@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Daily sign-up flow test (Matthew, Dec 1, 2026: "395 site visits, 0 sign-ups in 7 days. Add a daily synthetic sign-up
 // through milesetapp.com ... that alerts in HQ, never Telegram, if any step breaks").
 // A phone-sized browser does exactly what a new visitor does: opens milesetapp.com, taps the homepage's main plan button,
@@ -76,7 +77,7 @@ try {
     if (await page.locator('[data-act="frday"]').count()){   // the new first run: days, goal, your week, Save
       for (const d of [0, 2, 4, 6]) await page.click('[data-act="frday"][data-v="' + d + '"]');
       await page.click('[data-act="frpick"][data-k="kind"][data-v="race"]'); await page.click('[data-act="frpick"][data-k="dist"][data-v="10k"]');
-      await page.click('[data-act="frshow"]'); await page.waitForSelector("#a-preview");
+      await page.click('[data-act="frshow"]'); await answerTracking(page, false); await page.waitForSelector("#a-preview");
       if (await page.locator("#a-preview li").count() !== 7) throw new Error("the new first run's week did not show seven days");
       await page.click('[data-act="frsave"]'); return;
     }
@@ -89,7 +90,7 @@ try {
     if (!await page.locator('.d1 [data-act="d1full"]').count() && await page.locator('.d1 [data-act="d1show"]').count()){
       if (await page.locator('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]');
       if (await page.locator('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]');
-      await page.click('.d1 [data-act="d1show"]'); await page.waitForSelector('[data-act="d1save"]', {timeout: 30000});
+      await page.click('.d1 [data-act="d1show"]'); await answerTracking(page, false); await page.waitForSelector('[data-act="d1save"]', {timeout: 30000});
       await page.click('[data-act="d1save"]'); return;
     }
     if (await page.locator('.d1 [data-act="d1full"]').count()) await page.click('.d1 [data-act="d1full"]');
@@ -100,6 +101,7 @@ try {
     // Dec 10: running goals ask one question per screen, ending on a plan preview (the older 4-step setup works here too):
     // fill the body step when it shows and tap Next until the account form opens
     for (let i = 0; i < 14 && !await page.locator("#authform").count(); i++){
+      await answerTracking(page);
       if (await page.locator("#s-w").count() && !await page.inputValue("#s-w")){ await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "180"); }
       if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]'); await page.waitForTimeout(400);
     }   // the last Next is "Build my plan"
