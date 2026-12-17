@@ -15,7 +15,9 @@ ok(a.title === "New sign-up: Cody" && !/Smith/.test(a.title + a.body), "first na
 ok(/^7:12 PM · /.test(a.body), "time is shown in Eastern", a.body);
 ok(/said Instagram/.test(a.body) && /42 members now/.test(a.body), "where they heard about it and the member count", a.body);
 const b = f("", "ambassador-jo", "", 7, at);
-ok(b.title === "New sign-up: Someone" && /link: ambassador-jo/.test(b.body), "no name and a link tag still read plainly", b.body);
+ok(b.title === "New sign-up: New member #7" && /link: ambassador-jo/.test(b.body), "no name: 'New member #N' and a link tag still read plainly", b.body);
+ok(f("   ", "direct", "", 59, at).title === "New sign-up: New member #59", "a blank name reads 'New member #59', never 'Someone'");
+ok(f("jo@x.test", "direct", "", 12, at).title === "New sign-up: New member #12", "an email typed as the name is never shown");
 ok(/came straight to the site/.test(f("Ana", "direct", "skip", 3, at).body), "a skipped answer with no tag reads plainly");
 for (const x of [a, b]) ok(!/@/.test(x.title + x.body), "no email address anywhere in the alert");
 const fn = w.slice(w.indexOf("async function tellOwnerSignup"), w.indexOf("/* Founding members:"));

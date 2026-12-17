@@ -2256,7 +2256,9 @@ async function cron(env, ctx){
    says how many of his devices it reached, so "sent to 0" shows up in HQ. tests/signup_alert.mjs */
 const SIGNUP_HEARD = {ad: "a Meta ad", instagram: "Instagram", tiktok: "TikTok", friend: "a friend", matthew: "you", search: "a search", gym: "their gym", club: "a run club", creator: "a creator", other: "something else"};
 function signupAlertText(name, src, heard, total, at){
-  const first = String(name || "").trim().split(/\s+/)[0] || "Someone";
+  // Dec 17 (Matthew: "figure out why it says member on my scoreboard"): an email sign-up can leave the name blank, so the
+  // alert says "New member #N" (their member number, which is the count right after they join), never "Someone" or an email.
+  const first = String(name || "").replace(/[^\s@]*@\S*/g, "").trim().split(/\s+/)[0] || "New member #" + total;
   const time = new Date(at).toLocaleString("en-US", {timeZone: "America/New_York", hour: "numeric", minute: "2-digit"});
   const said = SIGNUP_HEARD[heard], tag = String(src || "direct");
   const from = said ? "said " + said + (tag !== "direct" ? " (link: " + tag + ")" : "") : (tag === "direct" ? "came straight to the site" : "link: " + tag);
