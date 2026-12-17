@@ -715,6 +715,32 @@ async function stravaConfirmDeauth(env, athleteId){
    skipped comes back with the reason, and a run that saves nothing says so plainly. api/apple_health.mjs has the parsing. */
 const APPLE_CODE_MIN = 30;
 const HEALTH_REFUSALS = {"/api/apple/sync": "health_apple_sync", "/api/import": "health_import"};   // see the main catch (Dec 11)
+// Only fixed words survive safeDetail. Never interpolate Apple's response or the request body.
+function healthRefusalDetail(status, message){
+  const reasons = {
+    400: message?.startsWith("Nothing to save.") ? "nothing" : "bad json",
+    401: "not found", 402: "stopped", 413: "request_too_large", 429: "rate limited", 503: "busy"
+  };
+  return "HTTP " + status + " " + (reasons[status] || "error");
+}
+function pushRefusalDetail({status, reason}){
+  let code = "error";
+  switch (reason){
+    case "InvalidProviderToken": code = "bad token"; break;
+    case "ExpiredProviderToken": code = "token expired"; break;
+    case "MissingProviderToken": code = "missing token"; break;
+    case "BadTopic": code = "bad subject"; break;
+    case "MissingTopic": code = "missing subject"; break;
+    case "TopicDisallowed": case "Forbidden": code = "permission_error"; break;
+    case "BadCertificate": case "BadCertificateEnvironment": code = "authentication_error"; break;
+    case "PayloadEmpty": code = "missing fields"; break;
+    case "PayloadTooLarge": code = "request_too_large"; break;
+    case "TooManyProviderTokenUpdates": case "TooManyRequests": code = "rate limited"; break;
+    case "InternalServerError": code = "api_error"; break;
+    case "ServiceUnavailable": case "Shutdown": code = "busy"; break;
+  }
+  return "HTTP " + (status || 0) + " " + code;
+}
 async function appleSync(env, req, ctx){
   const b = await body(req);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Mileset couldn't read that. Update the Apple Health to Mileset Shortcut from Mileset > Apple Health.");
@@ -1911,7 +1937,10 @@ async function pushTo(env, userId, msg){
         for (const t of r.removed) await env.DB.prepare("DELETE FROM push_ios WHERE token = ?").bind(t).run();
         if (r.removed.length) await logEvent(env, "push_ios", true, "expired token removed (" + r.removed.length + ")");   // Dec 14: Apple retiring a deleted-app token is housekeeping, not a failure (it showed up as incident fail-other)
         if (r.sent) await logEvent(env, "push_ios", true, "sent " + r.sent);
-        if (r.failed) await logEvent(env, "push_ios", false, r.keyError ? "secret bad shape" : "HTTP " + ((r.last && r.last.status) || 0));
+        if (r.failed){
+          if (r.last?.reason) console.log("apns", r.last.status, r.last.reason);
+          await logEvent(env, "push_ios", false, r.keyError ? "secret bad shape" : pushRefusalDetail(r.last || {}));
+        }
         sent += r.sent;
       }
     } catch(e){ console.log("apns", e && e.message); }   // before migration 0065 there is no push_ios table
@@ -4611,9 +4640,11 @@ export default {
     catch (e){
       /* Dec 11 (incident quiet-apple): an Apple Health post refused before its own log line (too many tries, a body Mileset
          can't read, too large, paused) left no trace, so a quiet week couldn't be told apart from Shortcuts that never ran.
-         Each refusal is now one failed health event with its status only. Bad-key refusals on /api/apple/sync log themselves. */
-      if (e instanceof HttpError && HEALTH_REFUSALS[path] && !(path === "/api/apple/sync" && e.status === 401))
-        ctx.waitUntil(logEvent(env, HEALTH_REFUSALS[path], false, "HTTP " + e.status).catch(() => {}));
+         Each refusal is one failed health event with status and reason. Bad-key refusals on /api/apple/sync log themselves. */
+      if (e instanceof HttpError && HEALTH_REFUSALS[path] && !(path === "/api/apple/sync" && e.status === 401)){
+        const detail = healthRefusalDetail(e.status, e.message);
+        ctx.waitUntil(logEvent(env, HEALTH_REFUSALS[path], false, detail).catch(() => {}));
+      }
       if (e instanceof HttpError) return reply(e.retry_after ? {...h, "Retry-After": String(e.retry_after)} : h, {error: e.message, ...(e.code ? {code: e.code} : {}), ...(e.feature ? {feature: e.feature} : {}), ...(e.retry_after ? {retry_after: e.retry_after} : {})}, e.status);
       // Dec 2: the nightly backup's export is running (api/d1_busy.mjs). Busy, not broken: 503 + Retry-After, no Sentry.
       // Only the routes tried again (HQ's reads, a member's food save/delete): any other route still reports as before.
