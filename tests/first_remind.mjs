@@ -69,7 +69,7 @@ try {
     const s = await sheet(p), txt = s === "nask" ? await p.textContent(".nask") : "";
     t(s === "nask" && /Want a nudge to train\?/.test(txt) && /At most 2 a day/.test(txt) && await p.$('.nask [data-act="naskyes"]') && await p.$('.nask [data-act="nasknot"]'),
       "right after the first plan: 'Want a nudge to train?' (at most 2 a day) with Turn on and Not now (got: " + (s || "nothing") + ")");
-    await p.click('.nask [data-act="nasknot"]');
+    await p.click('.nask [data-act="nasknot"]'); await p.waitForTimeout(450);   // closeMenu fades the sheet out for 260 ms before removing it
     t(!(await sheet(p)), "Not now closes it");
     t(await p.evaluate(() => /^2026-/.test(localStorage.getItem("hy-new") || "")), "a new member's What's new is marked as seen (no history pop-up later)");
     await ctx.close(); }
@@ -101,7 +101,7 @@ try {
   { const {p, ctx} = await open({profile: PROF, init: {"hy-new": "2026-11-14", "hy-nask": String(Date.now())}, done: ["2026-11-20-0"]});
     await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1500);
     t(await sheet(p) === "wnew", "an existing member still sees What's new for releases since their last look");
-    await p.evaluate(() => document.querySelector(".back").dispatchEvent(new MouseEvent("click", {bubbles: true}))); await p.waitForTimeout(200);   // a tap on the dimmed area
+    await p.evaluate(() => document.querySelector(".back").dispatchEvent(new MouseEvent("click", {bubbles: true}))); await p.waitForTimeout(450);   // a tap on the dimmed area (the sheet fades out for 260 ms first)
     t(!(await sheet(p)), "a tap outside closes it");
     await p.reload(); await p.waitForSelector("#tabbar", {timeout: 15000}); await p.waitForTimeout(1500);
     t(!(await sheet(p)), "closed by a tap outside, it does not come back on the next open");
