@@ -609,6 +609,7 @@ body.has-ask .wrap{padding-bottom:calc(max(176px,11rem) + env(safe-area-inset-bo
 .ask-acts .ask-wk .btn.primary{background:var(--accent,#BE383E);border-color:transparent;color:#fff}
 @keyframes ask-wk-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} @media (prefers-reduced-motion:reduce){.ask-wk{animation:none}}
 .ask-acts .btn:after{content:"";flex:none;width:7px;height:7px;margin-left:12px;border-top:2px solid #BE383E;border-right:2px solid #BE383E;transform:rotate(45deg)} .ask-acts small{color:var(--muted);font-size:0.8125rem}
+.ask-done{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:var(--d-surf2,#171A21);border:1px solid var(--d-sep,#262A35);color:var(--ink);font-size:0.84375rem;line-height:1.35}
 .ask-about{font-size:0.84375rem;line-height:1.4;color:var(--muted);border-left:3px solid var(--accent-2);padding:2px 0 2px 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden} .coach .askab{margin-top:8px}
 .ask-chips{display:grid;gap:0;border:1px solid #262A35;border-radius:14px;overflow:hidden;background:#171A21} .ask-chips button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 14px;border:0;border-top:1px solid #23262F;background:none;color:var(--ink);font:500 0.9375rem var(--f-body);text-align:left;cursor:pointer}
 .ask-chips button:first-child{border-top:0} .ask-chips button:active{background:#1E2129} .ask-chips button:after{content:"";flex:none;width:7px;height:7px;border-top:2px solid #5A6070;border-right:2px solid #5A6070;transform:rotate(45deg)}
@@ -6280,9 +6281,10 @@ function sessHtml(s, key, big){
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling and hydration plan</button>' : '') : '') +
-    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
+    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
     (s.type === "lift" && date <= TODAY ? liftLogHtml(s, key) : '') +
     (!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
+    (!match && !isDone && date >= TODAY && s.added ? '<button class="linkbtn" type="button" data-act="rmadd" data-key="' + key + '">Remove added workout</button>' : '') +
     (note ? '<p class="fbnote">' + ic("gauge") + '<span>' + escU(note) + '</span></p>' : '') +
     (adj ? '<p class="adj a' + r.level + '">' + esc(adj) + '</p>' : '') +
     (big ? '<p class="why">' + escU(s.why) + '</p>' : '') +
@@ -7056,6 +7058,7 @@ function tabLens(instant){
 addEventListener("resize", () => tabLens(true));
 function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = MARK; } document.body.classList.toggle("has-ask", show); }
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
+const canAddDay = date => { const d = plan && dayOf(date); return isDay(date) && date >= TODAY && !!d && !d.paused && !d.pre && !d.sessions.some(s => s.type === "race") && d.sessions.length < 4; };
 function askLabel(a){   // what a proposed change would do, in the app's own words; null = not possible on this plan right now
   if (!a || typeof a !== "object") return null;
   if (a.type === "move"){
@@ -7063,6 +7066,11 @@ function askLabel(a){   // what a proposed change would do, in the app's own wor
     if (isLastSwap(a.from, a.to) && untouched(a.from) && untouched(a.to)) return 'Put ' + lc1(dayName(a.from < a.to ? a.from : a.to)) + ' and ' + lc1(dayName(a.from < a.to ? a.to : a.from)) + ' back the way they were';   // undoing the last move works either way round, even onto a now-empty day (doMove treats it as Put back)
     const dA = dayOf(a.from), dB = dayOf(a.to); if (!dA || !dB || !dA.sessions.length || !canMoveFrom(a.from) || !moveTargets(a.from).some(d => d.date === a.to)) return null;
     return 'Move ' + lc1(dayName(a.from)) + "'s " + sessShort(dA.sessions) + ' to ' + lc1(dayName(a.to)) + (dB.sessions.length ? ' (' + sessShort(dB.sessions) + ' goes to ' + lc1(dayName(a.from)) + ')' : '');
+  }
+  if (a.type === "add"){
+    if (!canAddDay(a.date)) return null;
+    const s = HP.makeAddSession(a); if (!s) return null;
+    return 'Add ' + uX(s.title) + (s.type === "lift" && s.min ? ' (' + s.min + ' min)' : '') + ' to ' + lc1(dayName(a.date));
   }
   if (a.type === "change"){
     if (!isDay(a.date)) return null;
@@ -7157,6 +7165,7 @@ function askWeekOf(a){   // -> {p, say: [what changes]} or {err}; never touches 
 function askWeekProf(p){   // the same new-plan fields the setup flow sets, so a coach change and a Settings change build the same plan
   const o = plan.profile, so = p.startOn && p.startOn > TODAY ? p.startOn : null, prof = {...p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V};
   delete prof.startOn; if (so) prof.startOn = so; delete prof.swaps; prof.fitAt = o.fitAt || o.built || o.start || TODAY;
+  if (Array.isArray(prof.adds)){ prof.adds = prof.adds.filter(x => x && x.date < TODAY); if (!prof.adds.length) delete prof.adds; }
   return prof;
 }
 function askWeekRows(pl){   // the new week, Monday to Sunday, from the first full week the change applies to
@@ -7176,7 +7185,7 @@ async function askWeekSave(mi, i){
 function askMsgHtml(m, mi){
   if (m.role === "user") return '<p class="ask-m u">' + esc(m.text) + '</p>';
   let h = '<p class="ask-m a">' + esc(m.text) + '</p>' + gAttr(m.garmin);
-  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<small>✓ ' + esc(a.done) + '</small>';
+  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<div class="ask-done"><span>✓ ' + esc(a.done) + '</span>' + (a.undo ? '<button type="button" class="ask-rep" data-act="askundo" data-m="' + mi + '" data-i="' + i + '">Undo</button>' : '') + '</div>';
     if (a.type === "plan" && a.prev) return '<div class="ask-wk"><b>Your new week</b>' + (a.prev.rows ? '<ul>' + a.prev.rows.map(r => '<li><span>' + r[0] + '</span>' + esc(r[1]) + '</li>').join("") + '</ul>' : '') +
       '<p>Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
@@ -7293,9 +7302,44 @@ function askDo(mi, i){
   const m = ask.msgs[mi], a = m && m.actions && m.actions[i]; if (!a || a.done) return;
   const label = askLabel(a); if (!label){ askRender(); return; }
   if (a.type === "move"){ a.done = label; doMove(a.from, a.to); return; }            // closes the sheet and says what moved
+  if (a.type === "add"){ doAdd(a, mi, i); return; }
   if (a.type === "change"){ closeMenu(); openChange(a.date + "-0"); return; }
   if (a.type === "open"){ closeMenu(); go(a.screen); return; }
   if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err){ askRender(); return; } a.prev = {p: w.p, say: w.say, rows: askWeekRows(w.np)}; askRender(); }
+}
+/* add an extra workout to one day (the coach's "add" button), saved on profile.adds like swaps */
+function doAdd(a, mi, i){
+  const s = HP.makeAddSession(a);
+  if (!s || !canAddDay(a.date)){ askRender(); return; }
+  const prof = {...plan.profile};
+  const adds = (Array.isArray(prof.adds) ? prof.adds : []).filter(x => x && x.date >= addDays(TODAY, -45));
+  if (adds.length >= HP.ADDS_MAX){ ask.err = "Too many added workouts on this plan. Rebuild it in Settings to start fresh."; askRender(); return; }
+  const entry = {date: a.date, type: s.type, title: s.title, mi: s.mi || 0, ...(s.min ? {min: s.min} : {}), ...(s.k ? {k: s.k} : {}), ...(s.base ? {base: true} : {}), steps: s.steps, why: s.why};
+  prof.adds = adds.concat([entry]);
+  const prev = plan;
+  plan = buildPlan(prof); fbCache = null; save(); render();
+  haptic("light");
+  const msg = "Added " + uX(s.title) + (s.type === "lift" && s.min ? " (" + s.min + " min)" : "") + " to " + lc1(dayName(a.date)) + (garmin.connected ? " · Garmin updates too" : "");
+  a.done = msg; a.undo = () => {
+    const cur = plan; plan = prev; fbCache = null; delete a.done; delete a.undo; save(); render(); askRender();
+    if (mode === "account") api("PUT", "/api/profile", {profile: prev.profile}).catch(e => { plan = cur; fbCache = null; render(); toast(e.message); });
+  };
+  askRender();
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; delete a.done; delete a.undo; ask.err = e.message; save(); render(); askRender(); });
+}
+function removeAdd(key){
+  const date = key.slice(0, 10), idx = +key.slice(11), d = dayOf(date);
+  if (!d || !d.sessions[idx] || !d.sessions[idx].added) return;
+  const addIdx = d.sessions.slice(0, idx + 1).filter(x => x.added).length - 1;
+  const prof = {...plan.profile}, adds = Array.isArray(prof.adds) ? prof.adds.slice() : [];
+  let seen = 0, drop = -1;
+  for (let i = 0; i < adds.length; i++){ if (adds[i] && adds[i].date === date){ if (seen === addIdx){ drop = i; break; } seen++; } }
+  if (drop < 0) return;
+  adds.splice(drop, 1);
+  if (adds.length) prof.adds = adds; else delete prof.adds;
+  const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
+  toast("Added workout removed." + (garmin.connected ? " Your Garmin calendar updates too." : ""), () => undoPlan(prev, "Workout put back."));
+  if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
 }
 /* trade two days (the Move sheet's confirm button, and the coach's "move" button) */
 function doMove(A, B, msg){
@@ -7306,6 +7350,8 @@ function doMove(A, B, msg){
   if (last && ((last[0] === A && last[1] === B) || (last[0] === B && last[1] === A))) sw.pop(); else sw.push([A, B]);
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
+  if (Array.isArray(prof.adds) && prof.adds.some(x => x && (x.date === A || x.date === B)))
+    prof.adds = prof.adds.map(x => x && x.date === A ? {...x, date: B} : x && x.date === B ? {...x, date: A} : x);
   const prev = plan; plan = buildPlan(prof); fbCache = null; save(); render();
   haptic("light"); toast((msg && !undoing ? msg : A < TODAY && !undoing ? dayName(A) + "'s workout moved to " + dayName(B).replace(/^[A-Z]/, c => c.toLowerCase()) + "." : undoing ? "Put back." : dayName(A) + " and " + dayName(B) + " swapped.") + (garmin.connected ? " Your Garmin calendar updates too." : ""), undoing ? null : () => undoPlan(prev, "Put back."));
   if (mode === "account") api("PUT", "/api/profile", {profile: prof}).catch(e => { plan = prev; fbCache = null; render(); toast(e.message); });
@@ -10001,7 +10047,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "286";
+const APP_VERSION = "287";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10417,8 +10463,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-16.2";
+const NEW_ID = "2026-12-17";
 const NEWS = [
+  ["plus", "Add workouts by asking the coach", "Tell the coach something like add an extra strength session today or add a 3 mile easy run Saturday, then tap to add it to Today and your Plan.", null, null, "2026-12-17"],
   ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-16.2"],
   ["heart", "Cardiac drift skips your warm-up", "On a run of 20 minutes or more, the Cardiac drift card now leaves out the first 5 minutes, so a low heart rate while you warm up doesn't look like drift. Open a run from Activities to see it.", "activities", null, "2026-12-16"],
   ["heart", "Cardiac drift on every run", "Open any run of 20 minutes or more from Activities. Cardiac drift compares your heart rate in the first and second half at the same pace: under 5% means a steady heart, and a big climb can mean heat, too little fuel or a pace above your easy effort.", "activities", null, "2026-12-15.3"],
@@ -11644,7 +11691,7 @@ document.addEventListener("click", ev => {
       const so = startDateOf(setup), prof = {...setup.p, start: mondayOf(so || TODAY), built: TODAY, pv: HP.PLAN_V}; delete prof.sample; delete prof.startOn; if (so) prof.startOn = so;   // start day (Dec 3)
       { const o = plan && !plan.profile.sample ? plan.profile : null, same = o && ["prDist", "prSec", "easyPace", "paceUnknown", "weekly"].every(k => (o[k] == null ? null : o[k]) === (prof[k] == null ? null : prof[k]));
         prof.fitAt = same ? o.fitAt || o.built || o.start || TODAY : TODAY; }   // paces learned from runs survive a rebuild that kept the same race time
-      delete prof.swaps; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved days   // built: the day they made it, so earlier days that week never read as missed
+      delete prof.swaps; delete prof.adds; if (plan && plan.profile.myWorkouts && !prof.myWorkouts) prof.myWorkouts = plan.profile.myWorkouts;   // your own workouts survive a new plan   // a new plan starts with no moved or added days   // built: the day they made it, so earlier days that week never read as missed
       // training location: from "Use my location", or look up the typed city (doesn't hold up the plan)
       const cur = (wxLoc() || {}).place || "", city = setup.city || "";
       const geo = setup.geo;
@@ -12363,6 +12410,8 @@ document.addEventListener("click", ev => {
   if (act === "askclose"){ closeMenu(); return; }
   if (act === "askchip"){ if (a.textContent === ROUGH_Q) ask.kind = "rough"; askSend(a.textContent); return; }
   if (act === "askdo"){ askDo(+a.dataset.m, +a.dataset.i); return; }
+  if (act === "askundo"){ const m = ask.msgs[+a.dataset.m], x = m && m.actions && m.actions[+a.dataset.i]; if (x && x.undo) x.undo(); return; }
+  if (act === "rmadd"){ removeAdd(a.dataset.key); return; }
   if (act === "askwk"){ askWeekSave(+a.dataset.m, +a.dataset.i); return; }
   if (act === "askwkno"){ const x = ask.msgs[+a.dataset.m], y = x && x.actions && x.actions[+a.dataset.i]; if (y) delete y.prev; askRender(); return; }
   if (act === "askrep"){ const m = ask.msgs[+a.dataset.m]; if (!m || m.reported) return; m.reported = true; askRender(); if (mode === "account") api("POST", "/api/report", {text: "[AI Coach Flag] " + String(m.text || "").slice(0, 400), info: {kind: "ai_coach"}}).catch(() => {}); toast("Reported for review. Thanks for letting us know."); return; }

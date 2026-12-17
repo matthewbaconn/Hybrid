@@ -81,4 +81,17 @@ if (two){
   const p2 = mk({...base, skips: two.sessions.map((s, i) => two.date + "-" + i)}), d2 = HP.dayOf(p2, two.date);
   t(d2.sessions.every(s => s.skipped === 1) && d2.sessions.findIndex(s => s.skipped) === 0, "a two-session day skips both sessions; the first one carries the single Put it back");
 }
+// 6. Adding workouts (profile.adds): keeps existing sessions, updates week miles, fuel and Garmin push
+{
+  const sat = HP.addDays(fromDay, (5 - HP.dow(fromDay) + 7) % 7);
+  const addLift = {date: fromDay, ...HP.makeAddSession({kind: "lift", title: "Strength · full body", min: 45})};
+  const addRun = {date: sat, ...HP.makeAddSession({kind: "easy", title: "Easy run · 3 mi", mi: 3})};
+  const ap = mk({...base, adds: [addLift, addRun]});
+  const dA = HP.dayOf(ap, fromDay), dS = HP.dayOf(ap, sat), baseSat = HP.dayOf(pl, sat);
+  t(dA.sessions.length === HP.dayOf(pl, fromDay).sessions.length + 1 && dA.sessions.some(s => s.added === 1 && s.type === "lift" && s.min === 45 && s.steps.length >= 4), "added strength session appears on its day with exercises and 45 min");
+  t(dS.sessions.length === baseSat.sessions.length + 1 && dS.sessions.some(s => s.added === 1 && s.type === "easy" && s.mi === 3), "added 3 mile easy run appears on Saturday without removing planned sessions");
+  t(wkOf(ap, sat).miles === wkOf(pl, sat).miles + 3, "added run increases that week's miles by 3");
+  t(HP.fuel(ap, {}, [], sat).planned > HP.fuel(pl, {}, [], sat).planned, "food target reflects the added run's planned burn");
+  t(dS.sessions.some(s => s.added && HP.garminWorkout(ap, s, {}, false, sat)), "added run produces a Garmin workout");
+}
 export default bad;
