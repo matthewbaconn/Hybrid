@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Pick your cardio days (Nov 29: a member on an everyday strength plan couldn't change his cardio days).
 // Since Dec 1 (#198, Lay out your own week) the separate Cardio days picker is gone: the last setup step of an everyday
 // plan is one week grid with a Cardio (or Run) tick and a Lift tick per day. tests/own_week.mjs covers the grid itself;
@@ -35,6 +36,7 @@ const ticked = n => p.evaluate(n => [...document.querySelectorAll('input[name="'
 const untickAll = async () => { for (let i = 0; i < 20; i++){ const x = await p.evaluate(() => { const e = document.querySelector('input[name="cardioDays"]:checked, input[name="liftDays"]:checked'); return e ? [e.name, e.value] : null; }); if (!x) return; await tick(x[0], x[1]); } };
 const cardioOn = () => p.evaluate(pr => { const w = HP.buildPlan(pr).weeks[1]; return w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join(); }, saved);
 const toLastStep = async () => { for (let i = 0; i < 3; i++){
+  await answerTracking(p);
   if (await p.$("#s-w") && !(await p.inputValue("#s-w"))){ await p.fill("#s-ft", "5"); await p.fill("#s-in", "10"); await p.fill("#s-age", "24"); await p.fill("#s-w", "170"); }
   await p.click('[data-act="next"]'); await p.waitForTimeout(250); } await p.waitForSelector("#s-week"); };
 // The app's code runs inside one closure (no page globals), so these steps drive the screens like a member does and

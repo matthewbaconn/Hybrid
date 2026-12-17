@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Real-browser test of every screen of Hybrid. Runs against the live site and live API by default.
 //   SITE=https://app.milesetapp.com/ node tests/e2e.mjs
 // Uses a throwaway account (deleted at the end) and the real AI, weather and database.
@@ -150,6 +151,7 @@ await check("Build a plan (4 steps)", async () => {
   for (let i = 0; i < 14 && !(await page.locator(".hub-hero").count()); i++){
     if (await page.locator("#s-pr").count() === 0 && await page.locator('input[name="prDist"][value="10k"]:not(:checked)').count()){ await page.click('label.opt:has(input[name="prDist"][value="10k"])'); await page.waitForSelector("#s-pr"); }
     if (await page.locator("#s-pr").count() && !(await page.inputValue("#s-pr"))){ await page.click("#s-pr"); await page.keyboard.type("4830"); }
+    await answerTracking(page);
     if (await page.locator("#s-w").count() && !(await page.inputValue("#s-w"))){ await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "182"); if (await page.locator("#s-gw").count()) await page.fill("#s-gw", "175"); }
     if (await page.locator('section.rsetup[data-rs="preview"]').count()) await shot("01b-plan-preview");
     if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]'); await page.waitForTimeout(400);

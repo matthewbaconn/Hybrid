@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Quicker setup (Dec 1, 2026 feature audit: the body step was the only step with several required typed fields, before
 // the account wall, even for a 5K runner; 6 of 18 members have logged a first workout). Race and run goals now take
 // height and age as optional. Mocks the API in the browser. Checks:
@@ -57,7 +58,7 @@ try {
   ({p, ctx, state} = await open());
   await p.click('label.opt:has(input[value="fit-lose"])');
   await p.click('[data-act="next"]'); await p.waitForTimeout(400);
-  await p.click('[data-act="next"]'); await p.waitForSelector("#s-ft", {timeout: 5000});
+  await p.click('[data-act="next"]'); await answerTracking(p); await p.waitForSelector("#s-ft", {timeout: 5000});
   t(!/optional/.test(await p.evaluate(() => document.querySelector('label[for="s-ft"]').textContent)), "lose-weight plan: Height is not marked optional");
   await p.fill("#s-w", "200"); await p.fill("#s-gw", "185");
   await p.click('[data-act="next"]'); await p.waitForTimeout(300);

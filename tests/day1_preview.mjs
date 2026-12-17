@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Day 1 preview (Matthew approved Dec 3, 2026: "Add the Day 1 preview"). A signed-out visitor taps a goal, lifting days and
 // a long-run day on the welcome page's "See my Day 1 first" and sees tomorrow's workout and their first week, built by the
 // real plan.js, before any account. "Save my plan, free for life" (the label only when the live Founding count says spots are
@@ -44,7 +45,7 @@ try {
   await p.click('[data-act="d1pick"][data-k="longDay"][data-v="5"]');
   t(await p.locator('.d1 [data-act="d1show"]').isEnabled(), "after the three taps the Show button is live");
   await shot(p, "after-2-ask-phone");
-  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+  await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day");
   const day = await p.innerText(".d1day");
   t(/Tomorrow/.test(day) && day.includes(dayNames[tomorrow.getDay()]) || /Today/.test(day), "Day 1 card names the day (" + day.split("\n").slice(0, 2).join(" | ") + ")");
   t(await p.locator(".d1day h3").count() >= 1 && await p.locator(".d1day .d1steps li").count() >= 1, "Day 1 shows the workout and its steps (an easy run has just one step)");
@@ -54,9 +55,9 @@ try {
   t(/80 left/.test(await p.innerText(".d1")), "it shows the live Founding count from the server (80)");
   t(!calls.some(c => /POST \/api\/(signup|login)|PUT \/api\/profile/.test(c)), "seeing Day 1 sends nothing and makes no account");
   await shot(p, "after-3-day1-phone");
-  await p.click('[data-act="d1back"]'); await p.waitForSelector('[data-act="d1show"]');
+  await p.click('[data-act="d1back"]'); await p.click('[data-act="wtback"]'); await p.waitForSelector('[data-act="d1show"]');
   t(await p.locator('[data-act="d1pick"][data-k="lifts"][data-v="3"][aria-pressed="true"]').count() === 1, "Change my answers keeps the taps");
-  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+  await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day");
   await p.click('[data-act="d1save"]'); await p.waitForSelector("#authform");
   t(await p.locator("#a-saveplan").count() === 1 && await p.locator("#a-preview").count() === 1, "Save opens the normal sign-up with the plan ready to save");
   t(await p.evaluate(() => localStorage.getItem("hp-src")) === "ig_bio", "the ?src= tag is still stored (ig_bio)");
@@ -77,7 +78,7 @@ try {
   await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="fitness"]');
   t(await p.locator("#d1-date").count() === 0, "'Run fitter, no race' asks for no date");
   await p.click('[data-act="d1pick"][data-k="lifts"][data-v="0"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
-  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(600);
+  await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day"); await p.waitForTimeout(600);
   t((await p.innerText('[data-act="d1save"]')).trim() === "Save my plan", "with no Founding spots left the button never claims 'free for life'");
   await ctx.close();
 
@@ -97,7 +98,7 @@ try {
   t(!(await p.locator('.d1 [data-act="d1pick"][data-k="longDay"]').count()) && !/long run day/i.test(await p.innerText(".d1")), "Get fitter asks no long run or long session day");
   await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]');
   await shot(p, "after-4-fit-ask-phone");
-  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+  await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day");
   const fitTxt = await p.innerText(".d1");
   t(await p.locator(".d1day h3").count() >= 1 && await p.locator("#a-preview li").count() === 7, "Lose weight shows a Day 1 and a first week");
   t(!/15 miles|mile long run/.test(fitTxt) && !/Race day|race/i.test(await p.innerText("#a-preview")), "no race and no running-miles line for Lose weight");
@@ -117,7 +118,7 @@ try {
     // Dec 8 (Matthew: "keep out irrelevant boxes"): they already said Lose weight, so no goal or focus row is asked again
     t(await p.locator('[data-act="d1pick"][data-k="sport"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="goal"]').count() === 0 && await p.locator('[data-act="d1pick"][data-k="lifts"][data-v="2"][aria-pressed="true"]').count() === 1,
       "welcome '" + chip + "' chip: no goal or focus row; keeps strength, 2 lifting days picked");
-    await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+    await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day");
     t((await p.innerText(".d1 .obh")).includes(lbl), "welcome '" + chip + "' chip builds a " + lbl + " week");
     await ctx.close();
   }
@@ -131,8 +132,8 @@ try {
     const got = {sport: await p.locator('[data-act="d1pick"][data-k="sport"]').count(), goal: await p.locator('[data-act="d1pick"][data-k="goal"]').count(),
       lifts: await p.locator('[data-act="d1pick"][data-k="lifts"]').count(), add: await p.locator('[data-act="d1lift"]').count()};
     t(JSON.stringify(got) === JSON.stringify(want) && await p.locator('.d1 [data-act="d1show"]').isEnabled(), picks.join(" + ") + ": only its own questions, ready to show (" + JSON.stringify(got) + ")");
-    if (!picks.includes("strength") && !picks.includes("hyrox")){ await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); t(!/Strength|strength ·|Lift/.test(await p.innerText("#a-preview")) && !/Lifts?\b/.test(await p.innerText(".d1stats")), picks.join(" + ") + ": no Strength tap, no strength day in the week"); await p.click('[data-act="d1back"]'); await p.waitForSelector('[data-act="d1show"]'); }
-    if (picks.join() === "hyrox"){ t(await p.locator('[data-act="d1pick"][data-k="lifts"][data-v="2"][aria-pressed="true"]').count() === 1, "hyrox: keeps strength, 2 lifting days picked"); await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); t(/2\s*Lifts/.test(await p.innerText(".d1stats")), "hyrox: the week has 2 lifts"); }
+    if (!picks.includes("strength") && !picks.includes("hyrox")){ await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day"); t(!/Strength|strength ·|Lift/.test(await p.innerText("#a-preview")) && !/Lifts?\b/.test(await p.innerText(".d1stats")), picks.join(" + ") + ": no Strength tap, no strength day in the week"); await p.click('[data-act="d1back"]'); await p.click('[data-act="wtback"]'); await p.waitForSelector('[data-act="d1show"]'); }
+    if (picks.join() === "hyrox"){ t(await p.locator('[data-act="d1pick"][data-k="lifts"][data-v="2"][aria-pressed="true"]').count() === 1, "hyrox: keeps strength, 2 lifting days picked"); await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day"); t(/2\s*Lifts/.test(await p.innerText(".d1stats")), "hyrox: the week has 2 lifts"); }
     if (got.add){ await p.click('[data-act="d1lift"]'); t(await p.locator('[data-act="d1pick"][data-k="lifts"]').count() === 5, picks.join(" + ") + ": Add strength days opens the lifting row"); }
     await ctx.close();
   }
@@ -142,14 +143,14 @@ try {
   for (const [sport, want] of [["CrossFit", 2], ["Boxing", 2], ["Rowing", 0]]){
     ({ctx, p} = await open("/index.html?fr=current"));
     await p.click('.welcome [data-act="intent"][data-v="other"]'); await p.click('[data-act="d1"]'); await p.fill("#d1-other", sport);
-    await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+    await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day");
     const st = await p.innerText(".d1stats"), m = /(\d+)\s*Lifts?/.exec(st);
     t((m ? +m[1] : 0) === want, "Something else, " + sport + ": " + want + " lifting days (" + st.replace(/\s+/g, " ") + ")");
     await ctx.close();
   }
   ({ctx, p} = await open("/index.html?fr=current"));
   await p.click('.welcome [data-act="intent"][data-v="hyrox"]'); await p.click('[data-act="d1"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="0"]');
-  await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day");
+  await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day");
   t(!/Lifts?\b/.test(await p.innerText(".d1stats")) && !/HYROX strength/.test(await p.innerText("#a-preview")), "HYROX with None picked by hand: no strength day");
   await ctx.close();
 
@@ -168,7 +169,7 @@ try {
   // desktop picture
   ({ctx, p} = await open("/index.html", {width: 1280, height: 800}));
   await p.click('[data-act="d1"]'); await p.click('[data-act="d1pick"][data-k="sport"][data-v="run"]'); await p.click('[data-act="d1pick"][data-k="goal"][data-v="marathon"]'); await p.click('[data-act="d1pick"][data-k="lifts"][data-v="2"]'); await p.click('[data-act="d1pick"][data-k="longDay"][data-v="6"]');
-  await shot(p, "after-2-ask-desktop"); await p.click('[data-act="d1show"]'); await p.waitForSelector(".d1day"); await p.waitForTimeout(500); await shot(p, "after-3-day1-desktop");
+  await shot(p, "after-2-ask-desktop"); await p.click('[data-act="d1show"]'); await answerTracking(p, false); await p.waitForSelector(".d1day"); await p.waitForTimeout(500); await shot(p, "after-3-day1-desktop");
   await ctx.close();
 } catch(e){ t(false, "test crashed: " + (e && e.stack || e)); }
 finally { await b.close(); srv.close(); }

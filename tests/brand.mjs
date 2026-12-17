@@ -37,7 +37,7 @@ for (const f of SURFACES){
 }
 
 // 2. every picture in an email is a current Mileset mark: hosted (absolute https), sized, alt text, file exists, not an old picture
-const worker = read("api/worker.js");
+const worker = read("api/worker.js").replaceAll("\r\n", "\n");
 const imgs = [...worker.matchAll(/<img\b[^>]*>/g)].map(m => m[0]);
 t(imgs.length > 0, "the Worker's emails have a logo");
 for (const tag of imgs){
@@ -98,7 +98,7 @@ for (const m of bl.matchAll(/"(brand\/[^"]+)"/g)) t(existsSync(join(ROOT, m[1]))
 t(!/polar|suunto|coros|zwift|apple/i.test(logoFiles.filter(f => f !== "brand/works-with-apple-health.svg").join(" ")), "no logo file for apps that are not live or not licensed (Polar, Suunto, COROS, Zwift; Apple only its own badge)");
 // Dec 15: Apple's Works with Apple Health badge (Matthew accepted Apple's artwork license): Apple's file byte for byte, 30px+ high, a quarter clear space, its own line
 { const AHB = "brand/works-with-apple-health.svg";
-  t(existsSync(join(ROOT, AHB)) && createHash("sha256").update(readFileSync(join(ROOT, AHB))).digest("hex") === "31782111fb788796a204688ac9eaba0a0b5d33c9711c14f4f9f60fd03b81bb13", "the Apple Health badge is Apple's own file, unchanged");
+  t(existsSync(join(ROOT, AHB)) && createHash("sha256").update(read(AHB).replaceAll("\r\n", "\n")).digest("hex") === "31782111fb788796a204688ac9eaba0a0b5d33c9711c14f4f9f60fd03b81bb13", "the Apple Health badge is Apple's own file, unchanged");
   const ah = [...appJs.matchAll(/img\.ww-ahb\{[^}]*height:(\d+)px[^}]*margin:(\d+)px/g)].map(m => [+m[1], +m[2]]);
   t(ah.length === 1 && ah[0][0] >= 30 && ah[0][1] * 4 >= ah[0][0] && !/ww-ahb\{[^}]*height:([0-2]?\d)px/.test(appJs.replace(/img\.ww-ahb\{[^}]*\}/, "")), "the Apple Health badge is 30px+ high with a quarter of its height clear all round (" + JSON.stringify(ah) + ")");
   t(/<\/span>' \+[\s\S]{0,1200}<img class="ww-ahb" src="brand\/works-with-apple-health\.svg" alt="Works with Apple Health"/.test(wf0()), "the Apple Health badge sits on its own line under the logo row"); }

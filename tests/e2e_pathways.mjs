@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // End-to-end Playwright pathway suite across Web (1280x800, 390x844) & iOS WebView sizes (375x667, 440x956).
 // Runs purely locally against in-memory node:sqlite D1 + mocked AI/Apple/Stripe + fake email outbox. Never touches prod.
 import assert from "node:assert/strict";
@@ -248,6 +249,7 @@ try {
     await page.click('[data-act="next"]');
     await page.waitForSelector("#s-weekly", { timeout: 6000 });
     await page.click('[data-act="next"]');
+    await answerTracking(page);
     await page.waitForSelector("#s-w", { timeout: 6000 });
     await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "175");
     await page.click('[data-act="next"]');

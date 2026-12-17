@@ -1,5 +1,6 @@
 // Plan logic for the Nov 14 batch: short races, every sport counts, treadmill/outside, effort-based feedback, cycle.
 //   node tests/plan_features.mjs
+import {fileURLToPath} from "node:url";
 import "../plan.js";
 import unitsBad from "./units.mjs";   // Dec 7: the units utility tests run with the plan tests (PR checks)
 import syntaxBad from "./syntax_all.mjs";   // Dec 7: every test script must parse (a broken // line once stalled #388)
@@ -87,7 +88,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(pm.weeks.slice(0, 4).every(w => [1, 4].every(d => w.days[d].sessions.some(s => s.type === "lift"))), goal + ": lifts land on the pinned Tue + Fri");
 }
 { // Shorter base for seasoned runners (Dec 8): tests/short_base.mjs runs here too, so the pull-request checks cover it
-  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./short_base.mjs", import.meta.url).pathname], {encoding: "utf8"});
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./short_base.mjs", import.meta.url))], {encoding: "utf8"});
   t(r.status === 0, "short base: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
 // Picked cardio days on everyday strength plans (Nov 29: a member couldn't change his cardio days). One cardio session on
@@ -140,7 +141,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(cd.weeks.every(w => w.days.map((d, i) => d.sessions.some(s => s.type !== "lift") ? i : -1).filter(i => i >= 0).join() === "1,3,6"), "keep mileage + picked cardio days: runs only on those days");
 }
 { // Paces that follow runs with no heart rate (Dec 8): tests/pace_evidence.mjs runs here too, so the pull-request checks cover it
-  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./pace_evidence.mjs", import.meta.url).pathname], {encoding: "utf8"});
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./pace_evidence.mjs", import.meta.url))], {encoding: "utf8"});
   t(r.status === 0, "pace evidence: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
 // Nov 17: easy pace is optional in setup ("leave it blank"). Blank = paces from current miles, slower for fewer miles;
@@ -212,7 +213,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(eve && /upper/i.test(eve.title), "own week: the lift the day before the longer run is upper body when another lift can swap (" + (eve && eve.title) + ")");
 }
 { // Brand check (Matthew, Nov 30): run here because PR checks run this file on every pull request (pr-checks.yml is protected)
-  const {spawnSync} = await import("node:child_process"), {fileURLToPath} = await import("node:url");
+  const {spawnSync} = await import("node:child_process");
   const br = spawnSync(process.execPath, [fileURLToPath(new URL("./brand.mjs", import.meta.url))], {encoding: "utf8"});
   for (const l of (br.stdout || "").split("\n")) if (/^FAIL /.test(l)) console.log("FAIL brand: " + l.slice(5));
   t(br.status === 0, "brand check: no retired logo or old brand name in member emails, the app or the site (tests/brand.mjs)");
@@ -450,7 +451,7 @@ for (const goal of ["hyrox", "tri_olympic", "everyday"]){
   t(/mi \* plPace\(k, plus\)/.test(html) && /uPn\(st\.c != null/.test(html), "the phone voice coach shows and times each step at that step's own pace");
 }
 { // Drills for your sport (Dec 7): tests/sport_drills.mjs runs here too, so the pull-request checks cover it
-  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [new URL("./sport_drills.mjs", import.meta.url).pathname], {encoding: "utf8"});
+  const {spawnSync} = await import("node:child_process"), r = spawnSync(process.execPath, [fileURLToPath(new URL("./sport_drills.mjs", import.meta.url))], {encoding: "utf8"});
   t(r.status === 0, "sport drills: " + ((r.stdout || "").trim().split("\n").pop() || r.stderr)); if (r.status !== 0) console.log((r.stdout || "").split("\n").filter(l => /^FAIL/.test(l)).join("\n") + (r.stderr || ""));
 }
 // Dec 10: every kind of session reaches the watch (strength, walks and HYROX days were left off), except a multisport race day

@@ -2846,6 +2846,22 @@ html[data-theme="light"] .sheet{--sk-field:#F2F1F3;--sk-red:#BE383E}
 html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk-field)}
 .sheet .mvd{border-radius:12px}
 .sheet.inst .logo{border-radius:12px}
+
+.wt-choice,.wt-range button{background:#1A1A1C;color:var(--ink);border:1px solid rgba(255,255,255,.09);transition:background .22s,border-color .22s}
+.wt-choice{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:22px 16px;border-radius:18px;margin:12px 0;font:inherit}
+.wt-choice small,.wt-stats{display:block;color:#8E8E93;font-size:.8125rem;margin-top:6px}
+.wt-choice[aria-pressed=true],.wt-range button[aria-pressed=true]{background:#2A1213;border-color:#E8545A;color:#fff}
+.wt-range,.wt-stats,.wt-toggle{display:flex;gap:6px;justify-content:space-between;align-items:center}
+.wt-range button{flex:1;border-radius:12px;min-height:44px;font-weight:700}
+.wt-stats{margin:14px 0 4px;text-align:center;font-size:.75rem}
+.pc .pv.wt-average{font-family:var(--f-display);font-stretch:78%;margin-bottom:10px}
+.wt-stats b{display:block;font:700 1rem var(--f-display);color:var(--ink);margin-bottom:4px}
+.wt-toggle input[type=checkbox]{appearance:none;width:48px;height:28px;border-radius:20px;background:#48484a;padding:3px;border:0;transition:background .2s}
+.wt-toggle input:checked{background:#BE383E}
+.wt-toggle input:before{content:"";display:block;width:22px;height:22px;background:white;border-radius:50%;transition:transform .2s}
+.wt-toggle input:checked:before{transform:translateX(20px)}
+@keyframes wtEnter{from{opacity:0;transform:translateY(5px)}}
+@media(prefers-reduced-motion:no-preference){.wt-enter{animation:wtEnter .24s ease-out}}
 </style>
 </head>
 <body>
@@ -2959,7 +2975,7 @@ if (themeMq){ try { themeMq.addEventListener("change", themeApply); } catch(e){ 
 // (onboarding incident, Nov 18: members sign up but don't finish a plan). One account at a time, 30 days, cleared on log out.
 const setupDraft = {
   get(uid){ try { const d = JSON.parse(localStorage.getItem("hp-setup") || "null"); return d && d.uid === uid && d.p && Date.now() - (d.ts || 0) < 30 * 864e5 ? d : null; } catch(e){ return null; } },
-  set(uid, st){ try { localStorage.setItem("hp-setup", JSON.stringify({uid, step: st.step, rs: st.rs, p: st.p, ts: Date.now()})); } catch(e){} },
+  set(uid, st){ try { localStorage.setItem("hp-setup", JSON.stringify({uid, step: st.step, askWeight: st.askWeight, rs: st.rs, p: st.p, ts: Date.now()})); } catch(e){} },
   clear(){ try { localStorage.removeItem("hp-setup"); } catch(e){} } };
 // the app's home: app.hybrdrunning.com, then app.milesetapp.com once the server says so (Nov 21, /api/home). Older addresses
 // forward a browser tab there and carry the login along (#move=<token>) and the #part it was opened with (&then=...).
@@ -3446,7 +3462,7 @@ function loadAccount(j){
   { const L = obGet(), mine = L.filter(x => !x.u || x.u === me.id); if (mine.length !== L.length) obSet(mine); if (mine.length){ obApply(); obPill(mine.length); setTimeout(obFlush, 0); } }
   const dr = plan ? null : setupDraft.get(me.id);
   if (plan) setupDraft.clear();
-  setup = plan ? null : dr ? {step: Math.min(3, Math.max(0, Math.floor(+dr.step) || 0)), rs: dr.rs > 0 && dr.rs < RUN_FLOW.length ? Math.floor(+dr.rs) : undefined, p: {...blankProfile(), ...dr.p}, resumed: true} : {step: 0, p: {...blankProfile(), name: (me.name || "").split(" ")[0]}};
+  setup = plan ? null : dr ? {askWeight: dr.askWeight, step: Math.min(3, Math.max(0, Math.floor(+dr.step) || 0)), rs: dr.rs > 0 && dr.rs < RUN_FLOW.length ? Math.floor(+dr.rs) : undefined, p: {...blankProfile(), ...dr.p}, resumed: true} : {step: 0, p: {...blankProfile(), name: (me.name || "").split(" ")[0]}};
   // funnel question 4 (Nov 19): a signed-in member with no plan lands straight on the goal screen, so record step 0 here
   // (it was never sent before: the old trigger was Next on the welcome screen, which account members never see)
   if (!plan) api("POST", "/api/account/setup-step", {step: 0}).catch(() => {});
@@ -7724,13 +7740,49 @@ function paceHrCard(acts){
 /* Progress tab (Nov 21, Matthew: "more detailed and easier to read ... the graphs don't really show all the numbers"). The
    12-week chart is bars with the number on every week, in miles or in time; each card below it says its number in words
    and draws it against a labelled scale, full width so nothing wraps or gets cut off. */
+const tracksWeight = p => p.trackWeight ?? (Object.keys(weights).length > 0);
+let weightDays = 30;
+function weightPlot(p, days){
+  const points = [];
+  for (let i = days-1; i >= 0; i--){
+    const date = addDays(TODAY, -i);
+    if (weights[date]) points.push({x: 5 + 290*(1-i/(days-1)), lb: weights[date], mean: avgWeight(date)});
+  }
+  const goal = +p.goalWeight || null, current = avgWeight(TODAY), previous = avgWeight(addDays(TODAY,-7));
+  const pace = current && previous ? uWn(current-previous) : null;
+  const values = points.flatMap(q => [q.lb, q.mean]);
+  if (goal) values.push(goal);
+  const low = Math.min(...values), high = Math.max(...values);
+  const y = lb => 68 - 106*(lb-(high+low)/2)/Math.max(2,high-low);
+  const dots = points.map(q => '<circle cx="'+q.x+'" cy="'+y(q.lb)+'" r="2.6" fill="#8E8E93"/>').join("");
+  const line = points.map(q => q.x+','+y(q.mean)).join(" ");
+  const target = goal ? '<path d="M0 '+y(goal)+'h300" stroke="#E8545A" stroke-dasharray="5 5"/>' : '';
+  const stat = (label,value) => '<span><b>'+value+'</b>'+label+'</span>';
+  return '<div class="wt-enter">' + (points.length ?
+    '<svg viewBox="0 0 300 136" width="100%" role="img" aria-label="Daily weight and rolling seven-day average">'+target+dots+
+    '<polyline fill="none" stroke="#E8545A" stroke-width="2.5" stroke-linejoin="round" points="'+line+'"/></svg>' :
+    '<p class="pk">No weigh-ins in this range.</p>') +
+    '<div class="wt-stats">'+stat("To goal",current && goal ? uW(Math.abs(current-goal)) : "&mdash;") +
+    stat("Weekly pace",pace == null ? "&mdash;" : (pace > 0 ? "+" : "")+pace+" "+uWU())+stat("Weigh-ins",points.length)+'</div></div>';
+}
+function weightProgress(p, pc){
+  if (!tracksWeight(p)) return "";
+  const avg = avgWeight(TODAY), gw = p.goalWeight;
+  const chips = [[30,"1M"],[90,"3M"],[365,"1Y"]].map(([n,label]) =>
+    '<button type="button" data-act="wtperiod" data-n="'+n+'" aria-pressed="'+(weightDays === n)+'">'+label+'</button>').join("");
+  return pc("t-body","scale","Body weight",Object.keys(weights).length < 2 ?
+    '<p class="pk">Log your weight on Today to see your trend after two weigh-ins.</p>' :
+    '<div class="pv wt-average">'+(avg ? uWn(avg).toFixed(1) : "&mdash;")+'<small>'+uWU()+', 7-day average</small></div>' +
+    (gw ? '<p class="pk">Goal '+uW(gw)+'</p>' : '') +
+    '<div class="wt-range" role="group" aria-label="Weight history range">'+chips+'</div><div class="wt-plot" aria-live="polite">'+weightPlot(p,weightDays)+'</div>');
+}
 function progressHtml(){
   const acts = feedActs(), wk0 = mondayOf(TODAY), N = 12, p = plan.profile, r1 = v => Math.round(v * 10) / 10;
   const weeks = Array.from({length: N}, (_, i) => { const ws = addDays(wk0, -7 * (N - 1 - i)), we = addDays(ws, 6), xs = acts.filter(a => a.date >= ws && a.date <= we), runs = xs.filter(a => a.type === "run");
     return {ws, mi: uDn(runs.reduce((t, a) => t + (a.mi || 0), 0), 3), min: runs.reduce((t, a) => t + (a.minutes || 0), 0), all: xs.reduce((t, a) => t + (a.minutes || 0), 0), n: xs.length}; });
   /* Progress fits what they signed up for (Dec 7, Matthew: "everything should be working towards what they signed up for"): a member
      who doesn't run (lifting, walking, their own sport, a ride or a swim) gets no Run miles chart, no Running focus and no run records;
-     they see their own mix, their own bests and, when the goal is to lose or gain weight, their weight against the goal. */
+     they see their own mix, their own bests and their weight trend if they opted in. */
   const ranAny = acts.some(a => a.type === "run") || plan.weeks.some(w => w.days.some(d => d.sessions.some(x => ["easy", "long", "workout"].includes(x.type) || (x.mi > 0 && x.type !== "bike"))));
   const isMi = ranAny && (progM || (plan.multi || p.goal === "swim" || p.goal === "bike" ? "time" : "mi")) === "mi";
   const vals = weeks.map(x => isMi ? r1(x.mi) : r1(x.all / 60)), sel = progSel == null || progSel >= N ? N - 1 : progSel;
@@ -7753,15 +7805,7 @@ function progressHtml(){
   const pc = (to, icon, title, body, isTab) => '<div class="pc wide" data-act="' + (isTab ? 'tab" data-tab2="' : 'go" data-scr="') + to + '" role="button" tabindex="0"><div class="ph">' + ic(icon) + '<span>' + title + '</span><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></div>' + body + '</div>';
   // load and fitness
   const st = loadState(acts), fs_ = fitnessSeries(90, acts), F = fitState(fs_);
-  // the weight goal (lose or gain weight): the 7-day average against the goal, and the change over 4 weeks
-  if (p.goal === "everyday" && (p.bodyGoal === "lose" || p.bodyGoal === "gain")){
-    const aw = avgWeight(TODAY), a4 = avgWeight(addDays(TODAY, -28)), gw = +p.goalWeight || 0, ch = aw && a4 ? r1(aw - a4) : null, lose = p.bodyGoal === "lose";
-    const left = aw && gw ? r1(lose ? aw - gw : gw - aw) : null;
-    // Dec 15 (build 9 audit): in the member's units; a metric member read "182.4 lb, 7-day average · Goal 172 lb"
-    h += pc("t-body", "scale", "Body weight", aw ? '<div class="pv">' + uWn(aw).toFixed(1) + '<small>' + uWU() + ', 7-day average</small></div>' + (ch != null ? '<p class="pk">' + (ch === 0 ? 'Steady' : (ch < 0 ? 'Down ' : 'Up ') + uW(Math.abs(ch))) + ' in 4 weeks.</p>' : '') +
-        (gw ? '<div class="pf"><span>Goal ' + uW(gw) + '</span><b' + (left <= 0 ? ' class="up sv-g"' : '') + '>' + (left <= 0 ? 'Reached' : uW(left) + ' to go') + '</b></div>' : '')
-      : '<div class="pf"><span>Weigh in on a few mornings and your trend' + (gw ? ' toward ' + uW(gw) : '') + ' shows here.</span></div>');
-  }
+  h += weightProgress(p, pc);
   h += '<h3 class="pgh">Load and fitness</h3>' +
     pc("p-load", "dumbbell", "Training load", '<div class="pv">' + st.load7 + '<small>load in the last 7 days</small></div><p class="pk"><b' + (st.young || !st.load7 ? '' : ' class="sv-' + (st.ratio > 1.5 ? 'b' : st.ratio > 1.3 ? 'w' : st.ratio >= .8 ? 'g' : 'o') + '"') + '>' + st.verdict[0] + '.</b> ' + st.verdict[1] + '</p>' + loadGauge(st) +
       '<div class="pf"><span>' + st.n7 + (st.n7 === 1 ? ' workout' : ' workouts') + ' · this week vs your last 4</span><b>' + (st.ratio && !st.young ? st.ratio.toFixed(2) + '×' : '–') + '</b></div>') +
@@ -7909,7 +7953,15 @@ function introKick(){
 function introSkip(){ if (introT0 == null && !document.querySelector(".welcome.wi-wait")) return; introOff = true; document.querySelectorAll(".welcome.wi-run, .welcome.wi-wait").forEach(s => s.classList.remove("wi-run", "wi-wait")); }
 document.addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest(".welcome.wi-run")) introSkip(); }, true);
 document.addEventListener("keydown", () => { if (document.querySelector(".welcome.wi-run")) introSkip(); }, true);
+function weightQuestion(p){
+  const choice = (yes, title, note) => '<button type="button" class="wt-choice" data-act="wtpick" data-v="'+yes+'" aria-pressed="'+(p.trackWeight === yes)+'"><span><b>'+title+'</b><small>'+note+'</small></span>' +
+    (yes ? '<svg width="58" height="36" viewBox="0 0 58 36" aria-hidden="true"><path d="M2 7L13 17L22 12L34 25L43 20L56 31" fill="none" stroke="#E8545A" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></svg>' : '') + '</button>';
+  return header() + '<section class="setup view d1 ob wt-enter"><div class="obh"><h2 class="sec-t">Track your weight?</h2></div>' +
+    choice(true,"Yes, track my weight","See your trend in Progress") + choice(false,"No thanks","You can turn it on later in Settings") +
+    '<div class="nav"><button class="btn" data-act="wtback">Back</button><button class="btn primary" data-act="wtnext" '+(p.trackWeight == null ? 'disabled' : '')+'>Continue</button></div></section>';
+}
 function renderSetup(){
+  if (setup.step === -5 || setup.askWeight) return weightQuestion(setup.p);
   const st = setup, p = st.p;
   if (st.step === -1){
     /* Quick start intro (Dec 5, approved mockup "3 Quick start"). Every data-act and button label below is unchanged; the chips are
@@ -8360,7 +8412,7 @@ const D1_SPORTS = [["fit", "Get fitter"]].concat(FR_SPORTS.filter(x => x[0] !== 
 const d1Dists = sp => sp === "run" ? D1_GOALS : sp === "fit" ? D1_FIT : SPORT_DISTS[sp] || null;
 function d1Profile(d){
   const extra = {};
-  for (const k of ["heightIn", "weight", "goalWeight", "age", "sex", "bodyGoal"]) if (d[k] != null && d[k] !== "") extra[k] = d[k];
+  for (const k of ["trackWeight", "heightIn", "weight", "goalWeight", "age", "sex", "bodyGoal"]) if (d[k] != null && d[k] !== "") extra[k] = d[k];
   if (d.sport === "other"){ const p = Object.assign(blankProfile(), {goal: "everyday", bodyGoal: "maintain", fitLevel: "some", cardio: "own", otherSport: HP.ownSport({goal: "everyday", cardio: "own", otherSport: d.other}), lifts: d.lifts, longDay: d.longDay, raceDate: null, goalSec: null});
     if (d.longDay == null) p.longDay = 6; p.days = [...new Set(p.days.concat(p.longDay))].sort((a, b) => a - b); return Object.assign(p, extra, {start: mondayOf(TODAY), built: TODAY, pv: HP.PLAN_V}, d.lifts === 0 ? {noLift: true} : {}); }
   const p = Object.assign(blankProfile(), goalParts(d.goal), {lifts: d.lifts, longDay: d.longDay});
@@ -8522,7 +8574,8 @@ function frNew(pre){ const kind = pre && pre.kind || null, dist = pre && pre.dis
   return {days: [], kind, sport: pre && pre.sport || (kind === "lift" ? "lift" : sportOfGoal(dist)), dist, body: pre && pre.body || null, other: "", date: addDays(TODAY, 84), longDay: null, startPick: null}; }
 function frStartPick(f){ const cs = startChoices({}); return [f.startPick, startQ].find(k => k && cs.some(c => c[0] === k)) || "today"; }
 function frStartDate(f){ const c = startChoices({}).find(x => x[0] === frStartPick(f)); return c && c[2] > TODAY ? c[2] : null; }
-function frProf(f){
+function frProf(f){ return {...frBaseProfile(f), trackWeight: f.trackWeight}; }
+function frBaseProfile(f){
   if (f.kind === "other"){ const p = HP.frProfile({days: f.days, kind: "lift", body: "maintain", longDay: f.longDay, startOn: frStartDate(f)}, TODAY);
     return Object.assign(p, {cardio: "own", otherSport: HP.ownSport({goal: "everyday", cardio: "own", otherSport: f.other}), lifts: Math.min(2, Math.max(1, f.days.length - 2))}); }
   const g = goalParts(f.dist), p = HP.frProfile({days: f.days, kind: f.kind, goal: g.goal, date: f.date, body: f.body, longDay: f.longDay, startOn: frStartDate(f)}, TODAY);
@@ -9830,6 +9883,7 @@ function profileForm(){
   const pr = plan ? plan.profile : {}, v = pf || (pf = {name: (me && me.name) || pr.name || "", d: {...pr}}), d = v.d, ev = d.goal === "everyday";
   return '<section class="card form"><label>Name<input id="pf-name" autocomplete="given-name" value="' + esc(v.name) + '" maxlength="30"></label>' +
     (ev ? '<div class="q"><span class="ql">Goal</span>' + optList("pfbg", [["lose","Lose weight"],["maintain","Maintain"],["gain","Gain weight"]], d.bodyGoal || "maintain") + '</div>' : '') +
+    '<label class="wt-toggle">Track my weight<input id="pf-track" type="checkbox" role="switch" '+(tracksWeight(d) ? 'checked' : '')+'></label>' +
     bodyFields({...d, bodyGoal: ev ? "lose" : d.bodyGoal}, "pf") +
     (ev ? '' : '<p class="fine">Goal weight: leave it empty to eat for maintenance.</p>') +
     (v.err ? '<p class="err" role="alert">' + esc(v.err) + '</p>' : '') + '<button class="btn primary block" type="button" data-act="pfsave"' + (v.busy ? ' disabled' : '') + '>' + (v.busy ? 'Saving…' : 'Save') + '</button></section>' +
@@ -10050,7 +10104,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "287";
+const APP_VERSION = "288";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10466,8 +10520,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-16.2";
+const NEW_ID = "2026-12-17";
 const NEWS = [
+  ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
   ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-16.2"],
   ["heart", "Cardiac drift skips your warm-up", "On a run of 20 minutes or more, the Cardiac drift card now leaves out the first 5 minutes, so a low heart rate while you warm up doesn't look like drift. Open a run from Activities to see it.", "activities", null, "2026-12-16"],
   ["heart", "Cardiac drift on every run", "Open any run of 20 minutes or more from Activities. Cardiac drift compares your heart rate in the first and second half at the same pace: under 5% means a steady heart, and a big climb can mean heat, too little fuel or a pace above your easy effort.", "activities", null, "2026-12-15.3"],
@@ -11177,7 +11232,9 @@ function obKey(){
   if (authv) return {k: "auth:" + authv.view, r: authv.view === "signup" ? 30 : authv.view === "login" ? 31 : 32};
   if (needsConsent()) return {k: "consent", r: 35};
   if (daysAsk) return {k: "dask", r: 40};
-  if (setup){ const s = setup.step, rs = setup.rs || 0; return {k: "setup:" + s + ":" + rs, r: s === -1 ? 0 : s === -2 ? 10 : s === -4 ? 15 : s === -3 ? 20 : 11 + s + rs / 100}; }
+  if (setup){ const s = setup.step, rs = setup.rs || 0;
+    if (setup.askWeight || s === -5) return {k: "setup:weight", r: s === -5 ? 12 : 11 + s + rs / 100 - .005};
+    return {k: "setup:" + s + ":" + rs, r: s === -1 ? 0 : s === -2 ? 10 : s === -4 ? 15 : s === -3 ? 20 : 11 + s + rs / 100}; }
   return {k: "app", r: 50};
 }
 function obMotion(){
@@ -11638,14 +11695,41 @@ document.addEventListener("click", ev => {
     if (k === "sport"){ if (d.sport !== v){ d.sport = v; d.goal = v === "hyrox" ? "hyrox" : null; } } else d[k] = k === "goal" ? v : +v;
     if (k === "lifts") d.liftChosen = true;
     setup.d1Touched = true; setup.err = ""; render(); return; }
+  if (act === "wtpick" && setup){
+    setup.p.trackWeight = a.dataset.v === "true";
+    for (const card of document.querySelectorAll(".wt-choice")) card.setAttribute("aria-pressed", String(card === a));
+    document.querySelector('[data-act="wtnext"]').disabled = false;
+    return;
+  }
+  if (act === "wtback" && setup){
+    if (setup.askWeight){
+      setup.askWeight = false;
+      if (runFlow(setup)){ setup.rs = rsOf(setup)-1; setup.step = RUN_STEP[RUN_FLOW[setup.rs]]; }
+      else setup.step--;
+    } else setup.step = -2;
+    render(); window.scrollTo(0,0); return;
+  }
+  if (act === "wtnext" && setup && setup.p.trackWeight != null){
+    const on = setup.p.trackWeight;
+    if (setup.step === -5){
+      const draft = setup.fr || setup.d1;
+      draft.trackWeight = on;
+      if (!on) draft.goalWeight = null;
+      setup.step = on && d1NeedsBody(setup) ? -4 : -3;
+    }
+    setup.askWeight = false;
+    if (mode === "account" && !plan && me && setup.step >= 0) setupDraft.set(me.id, setup);
+    render(); window.scrollTo(0,0); return;
+  }
   if (act === "d1show" && setup && setup.d1){ const d = setup.d1, de = document.getElementById("d1-date"); if (de && de.value) d.date = de.value; const o = otherVal("d1-other"); if (o != null) d.other = o;
     if (d1NeedsLift(d) && !d.liftChosen && !d.lifts) d.lifts = 2;   // a sport that needs strength keeps it unless they picked None themselves
     if ((!d.goal && d.sport !== "other") || d.lifts == null || d.longDay == null) return;
     if (!d1NoRace(d) && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
     setup.err = "";
-    if (d1NeedsBody(setup)){ if (pickInfo(setup).lose) d.bodyGoal = "lose"; setup.step = -4; } else setup.step = -3;
+    if (pickInfo(setup).lose) d.bodyGoal = "lose";
+    setup.step = -5;
     render(); window.scrollTo(0, 0); return; }
-  if (act === "d1bodyback" && setup && setup.d1){ readD1Body(setup.d1, false); setup.err = ""; setup.step = -2; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1bodyback" && setup && setup.d1){ readD1Body(setup.d1, false); setup.err = ""; setup.step = -5; render(); window.scrollTo(0, 0); return; }
   if (act === "d1bodyskip" && setup && setup.d1){ setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
   if (act === "d1bodynext" && setup && setup.d1){
     const e = readD1Body(setup.d1, true);
@@ -11662,9 +11746,9 @@ document.addEventListener("click", ev => {
     if (k === "dist" || k === "body" || (k === "sport" && (v === "hyrox" || v === "other"))) frSend("fr_goal"); setup.err = ""; render(); return; }
   if (act === "frshow" && setup && setup.fr){ const f = setup.fr; frRead(f); if (!frReady(f)) return;
     const sd = frStartDate(f) || TODAY; if (f.kind === "race" && !(f.date > sd)){ setup.err = f.date > TODAY ? "Your race is before your start day. Pick a later race date or an earlier start." : "Pick a race date from tomorrow on."; render(); return; }
-    setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
+    setup.err = ""; setup.step = -5; render(); window.scrollTo(0, 0); return; }
   if (act === "frlong" && setup && setup.fr){ setup.fr.longDay = +a.dataset.v; render(); return; }
-  if (act === "frback" && setup){ setup.step = -2; render(); window.scrollTo(0, 0); return; }
+  if (act === "frback" && setup){ setup.step = -5; render(); window.scrollTo(0, 0); return; }
   if (act === "frfull" && setup && setup.fr){ const f = setup.fr; frRead(f);
     if (f.kind === "lift" && f.body){ setup.p.goal = "everyday"; setup.p.bodyGoal = f.body; } else if (f.kind === "other") Object.assign(setup.p, {goal: "everyday", bodyGoal: "maintain", cardio: "own", otherSport: f.other || ""}); else if (f.dist) Object.assign(setup.p, goalParts(f.dist));
     if (f.days.length >= 3){ setup.p.days = f.days.slice(); setup.p.longDay = HP.frProfile({days: f.days, kind: "race", goal: "half"}, TODAY).longDay; }
@@ -11673,7 +11757,7 @@ document.addEventListener("click", ev => {
     const prof = frProf(setup.fr); pendingProf = prof; pendingSetup = {step: -3, p: setup.p, fr: setup.fr}; frSend("fr_save");
     try { localStorage.setItem("hp-pending", JSON.stringify(prof)); } catch(e){}
     setup = null; authv = {view: "signup", save: true, name: ""}; render(); window.scrollTo(0, 0); return; }
-  if (act === "d1back" && setup){ setup.err = ""; setup.step = d1NeedsBody(setup) ? -4 : -2; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1back" && setup){ setup.err = ""; setup.step = setup.p.trackWeight && d1NeedsBody(setup) ? -4 : -5; render(); window.scrollTo(0, 0); return; }
   if (act === "d1full" && setup){ const d = setup.d1, o = otherVal("d1-other"); if (d && o != null) d.other = o;
     if (d && d.sport === "other") Object.assign(setup.p, {goal: "everyday", bodyGoal: "maintain", cardio: "own", otherSport: d.other || ""}); else if (d && d.goal) Object.assign(setup.p, goalParts(d.goal)); setup.step = 0; render(); window.scrollTo(0, 0); return; }
   if (act === "d1save" && setup && setup.d1 && API && mode === "none"){
@@ -11691,6 +11775,7 @@ document.addEventListener("click", ev => {
     setup.err = ""; setup.resumed = false;
     if (rf && HP.isRun3(setup.p)){ setup.rs = ri + 1; setup.step = setup.rs >= RUN_FLOW.length ? 4 : RUN_STEP[RUN_FLOW[setup.rs]]; }   // running: next screen
     else setup.step++;
+    if (rf ? RUN_FLOW[setup.rs] === "body" : setup.step === 2) setup.askWeight = true;
     // funnel question 4 (Nov 17): remember the furthest setup step a member reached, so we can see where people stop
     if (mode === "account" && !plan && setup.step >= 1) api("POST", "/api/account/setup-step", {step: setup.step}).catch(() => {});
     if (mode === "account" && !plan && me && setup.step >= 1 && setup.step <= 3) setupDraft.set(me.id, setup);
@@ -11728,6 +11813,9 @@ document.addEventListener("click", ev => {
     render(); window.scrollTo(0, 0); return;
   }
   if (act === "rsupd"){ const e = readPreviewEdit(setup); setup.err = e; setup.rsEdit = !!e; render(); if (!e) toast("Plan updated."); return; }
+  if (act === "prev" && setup && (runFlow(setup) ? RUN_FLOW[rsOf(setup)] === "body" : setup.step === 2)){
+    setup.askWeight = true; setup.err = ""; render(); window.scrollTo(0,0); return;
+  }
   if (act === "prev" && runFlow(setup) && rsOf(setup) > 0){ setup.err = ""; setup.resumed = false; setup.rs = rsOf(setup) - 1; setup.step = RUN_STEP[RUN_FLOW[setup.rs]]; render(); window.scrollTo(0, 0); return; }
   if (act === "prev"){ setup.err = ""; setup.resumed = false; if (setup.step === 0 && plan){ setup = null; render(); return; } setup.step = Math.max(-1, setup.step - 1); render(); window.scrollTo(0, 0); return; }
   if (act === "sample"){ if (!sampleOk()) return; if (API){ mode = "sample"; dev = sampleDev(); } plan = buildPlan({...SAMPLE}); setup = null; save(); setTab("today", true); toast("Showing a sample runner. Tap the gear to build your own plan."); return; }
@@ -11931,6 +12019,7 @@ document.addEventListener("click", ev => {
   if (act === "pfsave"){
     const name = ($("#pf-name") || {}).value.trim(), d = {...plan.profile}; delete d.sample;
     if (d.goal === "everyday"){ const b = document.querySelector('input[name="pfbg"]:checked'); d.bodyGoal = b ? b.value : d.bodyGoal || "maintain"; }
+    d.trackWeight = $("#pf-track").checked;
     pf = {name, d};
     if (!name){ pf.err = "Enter your name."; render(); return; }
     const e = readBody(d, "pf", d.goal !== "everyday"); if (e){ pf.err = e; render(); return; }
@@ -12150,6 +12239,12 @@ document.addEventListener("click", ev => {
     return;
   }
   if (act === "wedit"){ wf = {err: "", past: a.dataset.past === "1"}; render(); const el = document.getElementById("w-lb"); if (el) el.focus(); return; }
+  if (act === "wtperiod"){
+    weightDays = +a.dataset.n;
+    for (const b of a.parentElement.children) b.setAttribute("aria-pressed",String(b === a));
+    a.parentElement.nextElementSibling.innerHTML = weightPlot(plan.profile,weightDays);
+    return;
+  }
   if (act === "wrange"){ wRange = +a.dataset.n || 42; render(); return; }
   if (act === "autoseen"){ try { localStorage.setItem("hy-autoseen", a.dataset.v || ""); } catch(e){} render(); return; }
   if (act === "autopace"){
@@ -12472,7 +12567,7 @@ document.addEventListener("change", ev => {
 /* height, weight, age, sex and daily activity: used for the resting burn (BMR) and daily calories */
 function bodyFields(p, pre){
   const ft = p.heightIn ? Math.floor(p.heightIn / 12) : "", inch = p.heightIn ? Math.round((p.heightIn - ft * 12) * 10) / 10 : "", ev = p.goal === "everyday", bg = p.bodyGoal;
-  const showGoal = !ev || bg !== "maintain", opt = ev ? '' : ' <small>Optional</small>';
+  const showGoal = (pre === "pf" || p.trackWeight !== false) && (!ev || bg !== "maintain"), opt = ev ? '' : ' <small>Optional</small>';
   const hgt = uM() ? '<label for="' + pre + '-cm">Height' + opt + '</label><div class="hgt hgt-m"><span class="unit"><input id="' + pre + '-cm" inputmode="numeric" placeholder="178" value="' + (p.heightIn ? HU.height(p.heightIn, "metric") : '') + '"> cm</span></div>'   // metric (Dec 7): one box in cm, kept in inches
     : '<label for="' + pre + '-ft">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-ft" inputmode="numeric" placeholder="5" value="' + ft + '"> ft</span><span class="unit"><input id="' + pre + '-in" inputmode="decimal" placeholder="10" value="' + inch + '"> in</span></div>';
   return '<h3 class="sub-t">Your body</h3><div class="two"><div class="q">' + hgt + '</div>' +
@@ -12503,7 +12598,7 @@ function readBody(p, pre, optional){
   if (!(age >= 18 && age <= 100)) return optional && age == null ? "Enter your age, or leave height and age both empty." : "Mileset is for adults 18 and older. Enter your age.";
   p.heightIn = h; p.weight = Math.round(w * 10) / 10; p.age = Math.round(age); p.sex = radio(pre + "sex") || p.sex || "x"; p.daily = radio(pre + "daily") || p.daily || "some";
   p.goalWeight = gw;
-  if (ev && bg === "lose" && gw == null) return "Add a goal weight so Mileset can set your targets.";
+  if (ev && bg === "lose" && p.trackWeight !== false && gw == null) return "Add a goal weight so Mileset can set your targets.";
   if (ev && bg === "lose" && gw >= w) return "For losing weight, the goal should be below your current weight.";
   if (ev && bg === "gain" && gw != null && gw <= w) return "For gaining, the goal should be above your current weight, or leave it empty.";
   if (ev && bg === "maintain") p.goalWeight = null;

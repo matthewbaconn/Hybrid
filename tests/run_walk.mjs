@@ -2,10 +2,17 @@
 // need to get through the running questions call runTo(p, key) from any running screen: it fills what a screen needs
 // (current miles, weight) and taps Next until the screen `key` is showing ("now", "peak", "race", "days", "short",
 // "lift", "long", "body", "preview"), or until the running setup is left when key is "build" (Build my plan tapped).
+export async function answerTracking(p, on = true){
+  // Smoke tests can also run against an earlier release.
+  if (!await p.locator('[data-act="wtnext"]').count()) return;
+  await p.click('[data-act="wtpick"][data-v="' + on + '"]');
+  await p.click('[data-act="wtnext"]');
+}
 export const RS = p => p.evaluate(() => { const s = document.querySelector("section.rsetup"); return s ? s.dataset.rs : null; });
 export async function runTo(p, key, fill = {}){
   for (let i = 0; i < 14; i++){
     await p.waitForTimeout(150);
+    await answerTracking(p);
     const k = await RS(p);
     if (k === key) return true;
     if (!k){ if (key === "build") return true; throw new Error("runTo(" + key + "): not on a running screen"); }

@@ -1,7 +1,7 @@
 // Pre-flight: every script the checks and the ship gate run must at least parse (Dec 7: #388 sat for hours because
 // a "//" comment broke tests/garmin_mail.mjs, and nothing said so until the full run reached it).
 //   node tests/syntax_all.mjs        (also runs inside tests/plan_features.mjs, so PR checks catch it first)
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -17,7 +17,16 @@ for (const [cmd, args] of jobs) {
   const f = args[args.length - 1];
   if (cmd === "node" && /(^|\/)(vendor|node_modules)\//.test(f)) continue;
   n++;
-  const r = spawnSync(cmd, args, { cwd: root, encoding: "utf8" });
+  const opts = { cwd: root, encoding: "utf8" };
+  let r;
+  if (cmd === "bash" && process.platform === "win32") {
+    // Git for Windows may install Bash outside PATH and check out scripts with CRLF.
+    const gitBash = join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "bash.exe");
+    const input = readFileSync(join(root, f), "utf8").replaceAll("\r\n", "\n");
+    r = spawnSync(existsSync(gitBash) ? gitBash : cmd, ["-n"], {...opts, input});
+  } else {
+    r = spawnSync(cmd, args, opts);
+  }
   if (r.status !== 0) { bad++; console.log("FAIL syntax: " + f + " - " + ((r.stderr || "").split("\n").find(l => /Error/.test(l)) || (r.stderr || "").split("\n")[0] || "does not parse").slice(0, 160)); }
 }
 console.log((bad ? "FAIL " : "ok   ") + n + " scripts parse" + (bad ? " (" + bad + " do not)" : ""));

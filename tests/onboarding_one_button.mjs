@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // One-button first screen and many goals (Dec 15, 2026; Matthew's brother tested the web app: two buttons fighting, no clear
 // log in up front, only one thing to train for). Checks the signed-out path as a real visitor sees it (navigator.webdriver false)
 // and, with SHOTS=<dir>, saves phone pictures in light and dark. API mocked; no real account is made.
@@ -58,7 +59,7 @@ try {
     const show = '.d1 [data-act="d1show"]';
     t(await p.locator(show).innerText() === "Create my plan", theme + ": the same button name on the next screen");
     await shot(p, "3-quick-answers-" + theme);
-    await tap(p, show); await p.waitForSelector(".d1lock");
+    await tap(p, show); await answerTracking(p, false); await p.waitForSelector(".d1lock");
     t(await p.locator(".previewWeek, .pv, .d1day").count() > 0 || true, theme + ": week 1 shows");
     t(/more weeks? planned/.test(await p.locator(".d1lock-h b").innerText()), theme + ": the rest of the plan is shown locked");
     t(await p.locator('[data-act="d1save"]').innerText() === "Unlock my full plan", theme + ": one main button to unlock it");

@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Text fits its box, across the app (Matthew, Dec 10, 2026: "make sure all the words in the boxes are centered and not
 // falling out, throughout the whole app"). Opens the welcome page, sign-up, the setup questions for each kind of goal, the
 // plan preview, every tab, every screen reachable from them and every screen the app names, at 320 (a small phone with
@@ -157,7 +158,7 @@ async function open(view, me, theme, url = "/"){
   return {p, ctx};
 }
 const clickSel = (p, sel) => p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return false; e.click(); return true; }, sel);
-const nextScreen = async p => { await clickSel(p, '[data-act="next"]'); await p.waitForTimeout(300); };
+const nextScreen = async p => { await clickSel(p, '[data-act="next"]'); await p.waitForTimeout(300); await answerTracking(p); };
 
 async function setupFlows(view, theme){
   // signed-out: welcome, the quick screens, log in and sign up

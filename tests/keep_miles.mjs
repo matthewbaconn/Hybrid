@@ -1,3 +1,4 @@
+import {answerTracking} from "./run_walk.mjs";
 // Keep my running mileage (Nov 30, Matthew: "build an option with a slider that you can adjust your mileage per week").
 // Mocks the API in the browser (no live data). Checks:
 //   - an everyday strength plan with Running as the cardio gets an optional Keep my running mileage switch; other cardio doesn't
@@ -25,7 +26,7 @@ await p.route(/hybrid-api\.hybridapp\.workers\.dev/, async r => {
   return r.fulfill({json: {}});
 });
 await ctx.addInitScript(() => { try { localStorage.setItem("hp-token", "test"); localStorage.setItem("hy-nonew", "1"); localStorage.setItem("hy-nask", String(Date.now())); } catch(e){} });
-const next = async () => { await p.click('[data-act="next"]'); await p.waitForTimeout(300); };
+const next = async () => { await p.click('[data-act="next"]'); await p.waitForTimeout(300); await answerTracking(p); };
 const pick = async (name, v) => { await p.click('label.opt:has(input[name="' + name + '"][value="' + v + '"])'); await p.waitForTimeout(250); };
 const wkMiles = () => p.evaluate(pr => HP.buildPlan(pr).weeks[1].days.reduce((a, d) => a + d.sessions.reduce((x, s) => x + (s.mi || 0), 0), 0), saved);
 // The app's code runs inside one closure (no page globals), so these steps drive the screens like a member does and
