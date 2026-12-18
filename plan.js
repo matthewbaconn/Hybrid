@@ -1790,10 +1790,12 @@ function bestWindow(hours, fromKey, lastDay){
   const H = hours.filter(x => x && x.t >= fromKey && x.t.slice(0, 10) <= lastDay && x.temp_f != null).sort((a, b) => a.t.localeCompare(b.t));
   let best = null;
   for (let i = 0; i + 2 < H.length; i++){
+    // Hours are sorted. Compare weather only within the first day with a usable window.
+    if (best && H[i].t.slice(0, 10) !== best.day) break;
     const w = H.slice(i, i + 3), h0 = +w[0].t.slice(11, 13);
     if (h0 < 5 || h0 > 17 || w[2].t.slice(0, 10) !== w[0].t.slice(0, 10) || +w[2].t.slice(11, 13) !== h0 + 2) continue;
     const t = w.map(x => x.feels_f != null ? x.feels_f : x.temp_f), dw = w.map(x => x.dew_f || 0), pr = w.map(x => x.precip_pct || 0);
-    const score = t.reduce((a, b) => a + b, 0) / 3 + Math.max(0, Math.max(...dw) - 60) * .6 + Math.max(...pr) * .12 + (w[0].t.slice(0, 10) === fromKey.slice(0, 10) ? 0 : 2);
+    const score = t.reduce((a, b) => a + b, 0) / 3 + Math.max(0, Math.max(...dw) - 60) * .6 + Math.max(...pr) * .12;
     if (!best || score < best.score) best = {score, day: w[0].t.slice(0, 10), h0, lo: Math.round(Math.min(...w.map(x => x.temp_f))), hi: Math.round(Math.max(...w.map(x => x.temp_f)))};
   }
   return best;
