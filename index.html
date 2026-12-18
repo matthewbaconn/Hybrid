@@ -594,7 +594,9 @@ body.has-ask .wrap{padding-bottom:calc(max(176px,11rem) + env(safe-area-inset-bo
 .ask-h{display:flex;align-items:center;gap:11px;flex:none} .ask-h .who{display:grid;gap:3px;min-width:0} .ask-h b{font:700 1.0625rem/1.1 var(--f-display);color:var(--ink)} .ask-h .who span{font-size:0.78125rem;color:var(--muted)}
 .ask-x{margin:-5px -5px -5px auto;flex:none;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer} .ask-x svg{width:34px;height:34px;padding:9px;border-radius:50%;background:var(--d-surf2,#20232C);box-sizing:border-box}
 .ask-log{flex:0 1 auto;min-height:0;max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 0}
-.ask-messages{display:grid;gap:14px;align-content:start}
+.ask-acts,.ask-wk{min-width:0;overflow-wrap:anywhere}
+.ask-acts .ask-wk-b{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
+.ask-messages{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
 .ask-messages:not(:empty) + .ask-chips:not(:empty){margin-top:14px}
 .ask-chips:empty,.asks .err:empty{display:none}
 .ask-hello{margin:0;font:600 1.1875rem/1.3 var(--f-display);color:var(--ink)}
@@ -2908,7 +2910,17 @@ function preJoin(pl){
     if (ch) HP.weekTotals(w); });
   return pl;
 }
-const buildPlan = p => preJoin(HP.buildPlan(p, TODAY));
+function buildPlan(p){
+  const pl = preJoin(HP.buildPlan(p, TODAY));
+  if (!HP.applyAdds && Array.isArray(p.adds)) for (const entry of p.adds){
+    if (!entry || !isDay(entry.date)) continue;
+    const d = HP.dayOf(pl, entry.date), s = HP.cleanSession(entry);
+    if (!s || !canAppendWorkout(d)) continue;
+    d.sessions.push({...s, added: 1, addId: entry.id});
+    HP.weekTotals(pl.weeks[HP.weekIdx(pl, entry.date)]);
+  }
+  return pl;
+}
 
 /* ============ state ============ */
 /* No app without an account (Dec 15; Matthew's brother reached the tabs and menu from "See a sample plan" without logging in).
@@ -6298,7 +6310,7 @@ function sessHtml(s, key, big){
     (big && !isDone && date === TODAY && gtCan(s) ? '<button class="btn primary block" type="button" data-act="gtstart" data-key="' + key + '">' + ic("timer") + ' Start guided</button><p class="fine">' + (s.type === "lift" ? 'A timer walks you through every set and counts your rest' : 'A timer counts every round, work and rest, with a 3-2-1 before each change') + '. Voice or beeps, your choice. Then it logs itself.</p>' : '') +
     (play && !gtCan(s) ? startHtml(s, key) : '') +
     (s.type === "race" ? raceCard() + (plan.raceDate ? '<button class="linkbtn" type="button" data-act="go" data-scr="fuelplan">' + ic("bolt") + ' Race fueling and hydration plan</button>' : '') : '') +
-    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
+    (s.custom && s.was !== s.title ? '<p class="fbnote">' + ic("spark") + '<span>' + (s.added ? 'Added by you.' : s.own ? 'Your own workout.' : 'Your pick.') + (s.was ? ' Planned: ' + esc(s.was) + '.' : '') + '</span></p>' : '') +
     (s.type === "lift" && date <= TODAY ? liftLogHtml(s, key) : '') +
     (!match && !isDone && date >= TODAY && s.type !== "race" && s.o ? '<button class="linkbtn" type="button" data-act="chgopen" data-key="' + key + '">' + ic("swap") + (s.custom ? ' Change it again' : ' Change workout') + '</button>' : '') +
     (note ? '<p class="fbnote">' + ic("gauge") + '<span>' + escU(note) + '</span></p>' : '') +
@@ -7074,8 +7086,36 @@ function tabLens(instant){
 addEventListener("resize", () => tabLens(true));
 function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = MARK; } document.body.classList.toggle("has-ask", show); }
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
+function canAppendWorkout(d){
+  return d && !d.paused && !d.pre && d.sessions.length < 4 && !d.sessions.some(s => s.type === "race");
+}
+// Handle explicit single-day requests on clients with the pre-add plan engine.
+function askExtra(q){
+  const m = /^(?:please |can you )?add (?:me )?(?:(?:a|an|another) )?(?:extra )?(?:(?:(\d+)[ -]?min(?:ute)?s? )?(?:(upper|lower|full)[ -]body )?(?:strength|lift|lifting)(?: session| workout)?|(\d+(?:\.\d+)?)[ -]?(?:mi|miles?) easy run) (?:on |for )?(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)[.!?]?$/i.exec(q);
+  if (!m || HP.makeAddSession) return null;
+  const when = m[4].toLowerCase(), day = DAYF.findIndex(x => x.toLowerCase() === when);
+  const date = addDays(TODAY, day < 0 ? +(when === "tomorrow") : (day - dow(TODAY) + 7) % 7);
+  const a = m[3] ? {type:"add", kind:"easy", date, mi:+m[3]} : {type:"add", kind:"lift", date, group:(m[2] || "full").toLowerCase(), min:m[1] ? +m[1] : 45};
+  return askLabel(a) ? {answer:"Check the workout and day below. Your other sessions will stay in place.", actions:[a]} :
+    {answer:"I can't add that session as requested. Check the workout details and the day in your plan."};
+}
+function askSession(a){
+  if (HP.makeAddSession) return HP.makeAddSession(a);
+  if (a.kind === "lift" && a.min >= 15 && a.min <= 120){
+    const l = HP.LIFTS[a.group || "full"];
+    if (l && Array.isArray(l.steps)) return HP.cleanSession({type:"lift", title:l.title, min:a.min, steps:l.steps});
+  }
+  if (a.kind === "easy" && a.mi > 0 && a.mi <= 60 && HP.half(a.mi) === a.mi)
+    return HP.cleanSession({type:"easy", title:a.mi + " mi easy run", mi:a.mi, steps:[["Run easy", a.mi, "E"]]});
+  return null;
+}
 function askLabel(a){   // what a proposed change would do, in the app's own words; null = not possible on this plan right now
   if (!a || typeof a !== "object") return null;
+  if (a.type === "add"){
+    if (!plan || plan.profile.sample || !isDay(a.date) || a.date < TODAY || !canAppendWorkout(dayOf(a.date)) || dayOf(a.date).date !== a.date) return null;
+    const s = askSession(a);
+    return s && uX(s.title) + (s.min ? " (" + s.min + " min)" : "") + " on " + dayName(a.date);
+  }
   if (a.type === "move"){
     if (!isDay(a.from) || !isDay(a.to) || a.from === a.to) return null;
     if (isLastSwap(a.from, a.to) && untouched(a.from) && untouched(a.to)) return 'Put ' + lc1(dayName(a.from < a.to ? a.from : a.to)) + ' and ' + lc1(dayName(a.from < a.to ? a.to : a.from)) + ' back the way they were';   // undoing the last move works either way round, even onto a now-empty day (doMove treats it as Put back)
@@ -7100,12 +7140,12 @@ const askFam = p => HP.isRun3(p) ? "run" : p.goal === "everyday" ? "fit" : "mult
 const askDl = a => a.map(d => DAYS[d]).join(", ");
 function askLiftNow(p){   // the lifting days the plan has now: the saved picks, else the next two weeks as built
   if (Array.isArray(p.liftDays) && p.liftDays.length) return p.liftDays.slice().sort((a, b) => a - b);
-  const s = new Set(); for (let k = 0; k < 14; k++){ const d = dayOf(addDays(TODAY, k)); if (d && d.sessions.some(x => x.type === "lift")) s.add(HP.dow(addDays(TODAY, k))); }
+  const s = new Set(); for (let k = 0; k < 14; k++){ const d = dayOf(addDays(TODAY, k)); if (d && d.sessions.some(x => x.type === "lift" && !x.added)) s.add(HP.dow(addDays(TODAY, k))); }
   return [...s].sort((a, b) => a - b);
 }
 function askLiftWeek(pl){   // lifting days in the first full week after this one, as that plan builds it
   const mon = addDays(mondayOf(TODAY), 7), out = [];
-  for (let i = 0; i < 7; i++){ const d = HP.dayOf(pl, addDays(mon, i)); if (d && d.sessions.some(x => x.type === "lift")) out.push(i); }
+  for (let i = 0; i < 7; i++){ const d = HP.dayOf(pl, addDays(mon, i)); if (d && d.sessions.some(x => x.type === "lift" && !x.added)) out.push(i); }
   return out;
 }
 const askWeekMemo = a => { if (a._wp !== plan){ a._w = askWeekOf(a); a._wp = plan; } return a._w; };   // built once per plan, not on every render
@@ -7184,6 +7224,8 @@ function askWeekRows(pl){   // the new week, Monday to Sunday, from the first fu
 }
 async function askWeekSave(mi, i){
   const m = ask.msgs[mi], a = m && m.actions && m.actions[i]; if (!a || !a.prev || a.saving) return;
+  if (askAddSaving) return;
+  if (a._wp !== plan){ delete a.prev; askRender(); return; }
   const prof = askWeekProf(a.prev.p), prev = plan; a.saving = true; askRender();
   if (mode === "account"){ try { await api("PUT", "/api/profile", {profile: prof, resetFrom: TODAY}); } catch(e){ a.saving = false; askRender(); toast(e.message); return; }
     Object.keys(done).forEach(k => { if (k >= TODAY) delete done[k]; }); }
@@ -7194,7 +7236,15 @@ async function askWeekSave(mi, i){
 function askMsgHtml(m, mi){
   if (m.role === "user") return '<p class="ask-m u">' + esc(m.text) + '</p>';
   let h = '<p class="ask-m a">' + esc(m.text) + '</p>' + gAttr(m.garmin);
-  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.done) return '<small>✓ ' + esc(a.done) + '</small>';
+  if (m.actions && m.actions.length) h += '<div class="ask-acts">' + m.actions.map((a, i) => { if (a.type === "add"){
+      const label = a.done || askLabel(a);
+      if (!label || (a.done && !(plan && plan.profile.adds || []).some(x => x.id === a.addId))) return '<small>This change is no longer available.</small>';
+      const attrs = ' type="button" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '');
+      return '<div class="ask-wk"><b>' + (a.done ? 'Added ' : 'Add ') + esc(label) + '</b><div class="ask-wk-b">' +
+        (a.done ? '' : '<button class="btn" data-act="askaddno"' + attrs + '>Not now</button>') +
+        '<button class="btn primary" data-act="askadd"' + attrs + '>' + (a.saving ? 'Saving...' : a.done ? 'Undo' : 'Confirm') + '</button></div></div>';
+    }
+    if (a.done) return '<small>✓ ' + esc(a.done) + '</small>';
     if (a.type === "plan" && a.prev) return '<div class="ask-wk"><b>Your new week</b>' + (a.prev.rows ? '<ul>' + a.prev.rows.map(r => '<li><span>' + r[0] + '</span>' + esc(r[1]) + '</li>').join("") + '</ul>' : '') +
       '<p>Your plan rebuilds from today. Everything you have logged stays.</p><div class="ask-wk-b"><button class="btn" type="button" data-act="askwkno" data-m="' + mi + '" data-i="' + i + '">Not now</button><button class="btn primary" type="button" data-act="askwk" data-m="' + mi + '" data-i="' + i + '"' + (a.saving ? ' disabled' : '') + '>' + (a.saving ? 'Saving…' : 'Confirm') + '</button></div></div>';
     if (a.type === "plan"){ const w = askWeekMemo(a); if (w.err) return '<small>' + esc(w.err) + '</small>'; }
@@ -7304,11 +7354,44 @@ async function askSend(q, composer){
   if (composer){ composer.value = ""; sizeCoachInput(composer); }
   ask.msgs.push({role: "user", text: q}); ask.busy = true; ask.err = ""; ask.hint = ""; askRender();
   let keep = "";
-  try { const j = await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
+  try { const j = askExtra(q) || await api("POST", "/api/ask", {q, history, ...(kind ? {kind} : {}), ...(about ? {about} : {})}); ask.msgs.push({role: "assistant", text: String(j.answer || "").slice(0, 1200), garmin: j.garmin === true, actions: Array.isArray(j.actions) ? j.actions.filter(x => x && typeof x === "object").slice(0, 2) : []}); ask.kind = "";
     if (planLimits && planLimits.limited && planLimits.coach_week && !planLimits.coach_week.unlimited){ planLimits.coach_week.used = (planLimits.coach_week.used || 0) + 1; planLimits.coach_week.remaining = Math.max(0, (planLimits.coach_week.limit || 3) - planLimits.coach_week.used); } }   // ask.about stays for follow-ups until the sheet is opened for something else
   catch(e){ if (e && e.status === 402){ ask.busy = false; ask.msgs.pop(); upgradeFeature("coach"); return; } ask.err = e.message; ask.msgs.pop(); keep = q; }
   ask.busy = false; if (ask.msgs.length > 40) ask.msgs = ask.msgs.slice(-40);
   askRender(keep);
+}
+let askAddSaving = false;
+async function askAddSave(mi, i, cancel){
+  const m = ask.msgs[mi], a = m && m.actions && m.actions[i];
+  if (!a || a.type !== "add" || askAddSaving || !plan || ask.msgs.some(x => x.actions && x.actions.some(y => y.saving))) return;
+  if (cancel){ if (!a.done) m.actions.splice(i, 1); askRender(); return; }
+  const label = a.done || askLabel(a);
+  if (!label){ askRender(); return; }
+  const prof = {...plan.profile}, adds = Array.isArray(prof.adds) ? prof.adds.slice() : [];
+  const id = a.addId || Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+  if (a.done){
+    const idx = adds.findIndex(x => x.id === id);
+    if (idx < 0) return;
+    const date = adds[idx].date;
+    const d = dayOf(date), matches = d && dayMatches(date);
+    const pos = d ? d.sessions.findIndex(s => s.addId === id) : -1;
+    // Removing a session shifts later log keys. Earlier completed workouts can stay.
+    if (date < TODAY || !d || (pos < 0 ? !untouched(date) : d.sessions.some((s, j) =>
+      j >= pos && (sessDone(date, j, matches) || (s.type === "lift" && liftLogged(s, date)))))){ toast("This day has logged activity and can't be undone."); return; }
+    adds.splice(idx, 1);
+  } else {
+    if (adds.length >= (HP.ADDS_MAX || 100)){ toast("Your plan has reached its limit for added workouts."); return; }
+    adds.push({...askSession(a), date:a.date, id});
+  }
+  if (adds.length) prof.adds = adds; else delete prof.adds;
+  askAddSaving = a.saving = true; ask.err = ""; askRender();
+  try {
+    if (mode === "account") await api("PUT", "/api/profile", {profile:prof});
+    if (a.done){ delete a.done; delete a.addId; }
+    else { a.done = label; a.addId = id; }
+    plan = buildPlan(prof); fbCache = null; save(); render(); haptic("light");
+  } catch(e){ ask.err = e.message; }
+  finally { askAddSaving = a.saving = false; askRender(); }
 }
 function askDo(mi, i){
   const m = ask.msgs[mi], a = m && m.actions && m.actions[i]; if (!a || a.done) return;
@@ -7324,6 +7407,7 @@ function doMove(A, B, msg){
   const undoing = isLastSwap(A, B) && untouched(A) && untouched(B);
   if (!undoing && (!canMoveFrom(A) || !canMove(B) || Math.abs(daysBetween(A, B)) > 7)){ toast("That day can't move any more."); render(); return; }
   const prof = {...plan.profile}, sw = (prof.swaps || []).slice(), last = sw[sw.length - 1];
+  if (Array.isArray(prof.adds)) prof.adds = prof.adds.map(x => x.date === A ? {...x,date:B} : x.date === B ? {...x,date:A} : x);
   if (last && ((last[0] === A && last[1] === B) || (last[0] === B && last[1] === A))) sw.pop(); else sw.push([A, B]);
   if (sw.length > 200){ toast("Too many moves on this plan. Rebuild it in Settings to start fresh."); return; }
   if (sw.length) prof.swaps = sw; else delete prof.swaps;
@@ -10104,7 +10188,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "288";
+const APP_VERSION = "289";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10520,8 +10604,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-17";
+const NEW_ID = "2026-12-18";
 const NEWS = [
+  ["plus", "Add a workout with your coach", "Ask for an extra strength session today or a 3 mile easy run Saturday, check the day and tap Confirm.", null, null, "2026-12-18"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
   ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-16.2"],
   ["heart", "Cardiac drift skips your warm-up", "On a run of 20 minutes or more, the Cardiac drift card now leaves out the first 5 minutes, so a low heart rate while you warm up doesn't look like drift. Open a run from Activities to see it.", "activities", null, "2026-12-16"],
@@ -12514,6 +12599,7 @@ document.addEventListener("click", ev => {
   if (act === "askscreen"){ if (askOn()) askOpen("Ask about " + (a.dataset.t || "this screen").toLowerCase(), "screen", "The " + (a.dataset.t || "") + " screen of the app: explain what it shows for them and why, from their own plan and numbers, in depth"); return; }
   if (act === "askclose"){ closeMenu(); return; }
   if (act === "askchip"){ if (a.textContent === ROUGH_Q) ask.kind = "rough"; askSend(a.textContent); return; }
+  if (act === "askadd" || act === "askaddno"){ askAddSave(+a.dataset.m, +a.dataset.i, act === "askaddno"); return; }
   if (act === "askdo"){ askDo(+a.dataset.m, +a.dataset.i); return; }
   if (act === "askwk"){ askWeekSave(+a.dataset.m, +a.dataset.i); return; }
   if (act === "askwkno"){ const x = ask.msgs[+a.dataset.m], y = x && x.actions && x.actions[+a.dataset.i]; if (y) delete y.prev; askRender(); return; }
