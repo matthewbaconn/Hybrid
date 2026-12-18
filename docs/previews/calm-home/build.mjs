@@ -361,3 +361,155 @@ ${js}
 `);
 }
 console.log("wrote look-1..4.html");
+
+// ---- Look 1 variations (1a to 1d): same Stage direction, different type scale, spacing, motion, tab switching and apps row ----
+const V = {
+a: {name: "Quiet", what: false, css: `
+/* 1a Quiet: smaller, lighter type, lots of air, screens crossfade, apps as one quiet line */
+.hero h1{font-size:clamp(36px,5.2vw,86px);font-weight:500;letter-spacing:-.04em;line-height:1.02}
+.hero .lead{font-size:clamp(17px,1.25vw,19px);max-width:26em}
+.hero.c{padding-top:clamp(96px,20vh,230px);padding-bottom:clamp(40px,8vh,96px)}
+.blk{padding-top:clamp(56px,12vh,150px);padding-bottom:clamp(96px,18vh,220px)}
+.phead h1,.final h2,.sync h2{font-weight:500}
+.final h2{font-size:clamp(36px,5.2vw,84px)}
+.sync{padding-top:clamp(80px,16vh,200px);padding-bottom:clamp(80px,16vh,200px)}
+.track{display:grid}.track img{grid-area:1/1;opacity:0;transition:opacity .9s ease}.track img.cur{opacity:1}
+body .track{transform:none!important}
+.sc--stage .sc-phone{margin-bottom:44px}
+.apps{border:0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 0;max-width:720px}
+.apps li{flex:none;border:0!important;padding:6px 0}
+.apps li+li::before{content:"·";margin:0 14px;color:var(--muted)}
+.apps li{display:flex;align-items:center}
+.apps b{font-weight:500;font-size:clamp(17px,1.6vw,22px);color:var(--muted);transition:color .3s}
+.apps li:hover b{color:var(--ink)}
+.pane.on{animation-duration:.9s}
+`, js: ""},
+b: {name: "Tilt", what: false, css: `
+/* 1b Tilt: big type, tight spacing, a pill switch with a sliding marker, the phone follows the pointer, apps as chips */
+.hero h1{font-size:clamp(46px,9vw,148px);font-weight:600;letter-spacing:-.055em;line-height:.9}
+.hero.c{padding-top:clamp(56px,10vh,120px)}
+.blk{padding-top:clamp(24px,5vh,64px);padding-bottom:clamp(56px,9vh,110px)}
+.sc--stage .sc-list{isolation:isolate;max-width:420px}
+.sc--stage .sc-tab{z-index:2;transition:color .35s}
+.sc--stage .sc-tab::after{display:none}
+.sc--stage .sc-tab[aria-selected=true]{color:var(--bg)}
+.sc--stage li:nth-child(1) .sc-tab{grid-column:1}.sc--stage li:nth-child(2) .sc-tab{grid-column:2}.sc--stage li:nth-child(3) .sc-tab{grid-column:3}.sc--stage li:nth-child(4) .sc-tab{grid-column:4}
+.sc--stage .sc-list{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.sc--stage .sc-list::before{content:"";grid-area:1/1;z-index:1;border-radius:999px;background:var(--ink);transform:translateX(calc(var(--i,0) * 100%));transition:transform .55s cubic-bezier(.2,.9,.25,1.05)}
+.sc--stage .sc-list::after{content:"";grid-area:1/1/2/-1;z-index:0;border-radius:999px;background:var(--raise);box-shadow:var(--ring)}
+.sc--stage .pane{margin-top:22px}
+.sc--stage .sc-phone{perspective:1100px}
+.sc--stage .phone{transform:rotateY(calc(var(--ry,0) * 1deg)) rotateX(calc(var(--rx,0) * 1deg));transition:transform .25s ease-out;transform-style:preserve-3d}
+.apps{border:0;gap:10px;max-width:760px}
+.apps li{flex:none;border:0!important;padding:13px 22px;border-radius:999px;background:var(--raise);box-shadow:var(--ring);transition:background .3s,transform .3s}
+.apps li:hover{background:var(--raise2);transform:translateY(-2px)}
+.apps b{font-size:17px}
+`, js: `
+(function(){
+  var fine = matchMedia("(pointer:fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  [].forEach.call(document.querySelectorAll("[data-sc]"), function(sc){
+    var list = sc.querySelector(".sc-list"), tabs = [].slice.call(sc.querySelectorAll(".sc-tab"));
+    function mark(){ tabs.forEach(function(t, i){ if (t.getAttribute("aria-selected") === "true") list.style.setProperty("--i", i); }); }
+    var mo = new MutationObserver(mark); tabs.forEach(function(t){ mo.observe(t, {attributes: true, attributeFilter: ["aria-selected"]}); }); mark();
+    if (!fine) return; var ph = sc.querySelector(".phone");
+    sc.addEventListener("pointermove", function(e){ var r = sc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; ph.style.setProperty("--ry", (x * 12).toFixed(2)); ph.style.setProperty("--rx", (-y * 8).toFixed(2)); });
+    sc.addEventListener("pointerleave", function(){ ph.style.setProperty("--ry", 0); ph.style.setProperty("--rx", 0); });
+  });
+})();`},
+c: {name: "Deck", what: true, css: `
+/* 1c Deck: medium type, screens stacked like a deck (the next one waits behind), page dots, apps as a grid with what each brings */
+.hero h1{font-size:clamp(44px,6.6vw,108px);font-weight:700;letter-spacing:-.05em}
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+.track{display:block;position:relative}
+body .track{transform:none!important}
+.track img{position:absolute;inset:0;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s,filter .7s}
+.track img.before{transform:translateX(-112%) rotate(-4deg);opacity:0}
+.track img.after{transform:translateX(0) scale(.94) translateY(3%);opacity:.0;filter:blur(2px)}
+.track img.cur{transform:none;opacity:1;z-index:2}
+.vp{overflow:visible}.phone .vp{border-radius:calc(var(--w) * .125)}
+.track{border-radius:calc(var(--w) * .125);overflow:hidden}
+.sc--stage .sc-tab{font-size:0;padding:0;min-height:44px;min-width:44px;display:grid;place-items:center}
+.sc--stage .sc-tab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line2);transition:background .3s,transform .3s}
+.sc--stage .sc-tab[aria-selected=true]::before{background:var(--red);transform:scale(1.5)}
+.sc--stage .sc-tab::after{display:none}
+.sc--stage .sc-list{max-width:260px}
+.sc--stage .pane{margin-top:6px}.sc--stage .pane h3{font-size:22px}
+.apps{max-width:1100px}
+.apps li{padding:30px 14px}
+.apps span{font-size:13.5px}
+`, js: ""},
+d: {name: "Pulse", what: false, css: `
+/* 1d Pulse: screens change by themselves every few seconds (until you touch it), a thin progress line runs under the tab, slow zoom, apps with an underline sweep */
+.hero h1{font-size:clamp(42px,7vw,112px);font-weight:600;letter-spacing:-.05em}
+.track{display:grid;overflow:hidden}.track img{grid-area:1/1;opacity:0;transform:scale(1.04);transition:opacity 1.1s ease,transform 6s ease-out}.track img.cur{opacity:1;transform:none}
+body .track{transform:none!important}
+.sc--stage .sc-tab::after{left:14px;right:14px;height:2px;background:var(--line2);transform:none;opacity:1}
+.sc--stage .sc-tab[aria-selected=true]::after{background:var(--red);transform-origin:left;animation:fill 6s linear both}
+body.stopped .sc--stage .sc-tab[aria-selected=true]::after{animation:none}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.apps{border:0;gap:6px 0;max-width:900px}
+.apps li{flex:0 1 auto;border:0!important;padding:18px 22px;white-space:nowrap}
+.apps b{display:inline-block;font-size:clamp(20px,2vw,30px);letter-spacing:-.035em;background:linear-gradient(var(--red),var(--red)) 0 100%/0 2px no-repeat;padding-bottom:4px;transition:background-size .5s cubic-bezier(.2,.8,.2,1)}
+.apps li:hover b,.apps li:focus-within b{background-size:100% 2px}
+@media (prefers-reduced-motion:reduce){.sc--stage .sc-tab[aria-selected=true]::after{animation:none;transform:none}}
+`, js: `
+(function(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  [].forEach.call(document.querySelectorAll("[data-sc]"), function(sc){
+    var tabs = [].slice.call(sc.querySelectorAll(".sc-tab")), t = null;
+    function cur(){ for (var i = 0; i < tabs.length; i++) if (tabs[i].getAttribute("aria-selected") === "true") return i; return 0; }
+    function start(){ stop(); t = setTimeout(function(){ if (sc.closest(".page.on") && !document.hidden) tabs[(cur() + 1) % tabs.length].click(); start(); }, 6000); }
+    function stop(){ if (t) clearTimeout(t); t = null; }
+    sc.addEventListener("pointerdown", function(){ stop(); document.body.classList.add("stopped"); }, true);
+    sc.addEventListener("keydown", function(){ stop(); document.body.classList.add("stopped"); }, true);
+    start();
+  });
+})();`},
+};
+// crossfade and deck need a "cur / before / after" class on each screen; this keeps them in step with the tabs
+const syncJs = `
+(function(){
+  [].forEach.call(document.querySelectorAll("[data-sc]"), function(sc){
+    var tabs = [].slice.call(sc.querySelectorAll(".sc-tab")), imgs = [].slice.call(sc.querySelectorAll(".track img"));
+    function mark(){ var c = 0; tabs.forEach(function(t, i){ if (t.getAttribute("aria-selected") === "true") c = i; });
+      imgs.forEach(function(m, i){ m.className = i === c ? "cur" : i < c ? "before" : "after"; }); }
+    var mo = new MutationObserver(mark); tabs.forEach(function(t){ mo.observe(t, {attributes: true, attributeFilter: ["aria-selected"]}); }); mark();
+  });
+})();`;
+for (const [k, v] of Object.entries(V)) {
+  const pages = ["home", "how", "ambassadors", "app"].map(p => {
+    let h = L[1].pages[p];
+    if (v.what && p === "home") h = h.replace(/<section class="sync"[\s\S]*?<\/section>/, connects("1", true));
+    return `<div class="page" data-page="${p}">${h}</div>`;
+  }).join("\n");
+  fs.writeFileSync(path.join(here, `look-1${k}.html`), `<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>PREVIEW Look 1${k} ${v.name} | Mileset (not live)</title>
+<style>
+${base}
+${common}
+${skin[1]}
+${v.css}
+</style>
+</head>
+<body>
+${header("1" + k)}
+<main id="top">
+${pages}
+</main>
+${foot}
+<script>
+${js}
+${k === "a" || k === "c" || k === "d" ? syncJs : ""}
+${v.js}
+</script>
+</body>
+</html>
+`);
+}
+console.log("wrote look-1a..1d.html");
+

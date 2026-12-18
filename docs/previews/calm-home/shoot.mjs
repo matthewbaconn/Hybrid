@@ -10,7 +10,7 @@ const VIEWS = {iphone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 
 const b = await chromium.launch(); const problems = [];
 for (const [vn, opts] of Object.entries(VIEWS)) {
   const ctx = await b.newContext(opts);
-  for (const n of [1, 2, 3, 4]) for (const [pn, hash] of PAGES) {
+  for (const n of (process.env.LOOKS || "1,2,3,4").split(",")) for (const [pn, hash] of PAGES) {
     const p = await ctx.newPage(); const errs = [];
     p.on("pageerror", e => errs.push(String(e))); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
     await p.goto(pathToFileURL(path.join(here, `look-${n}.html`)).href + (hash ? "#/" + hash : ""));
