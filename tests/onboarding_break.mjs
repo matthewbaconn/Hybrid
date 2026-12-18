@@ -131,7 +131,7 @@ try {
     await tap(p, '.welcome [data-act="authlogin"]'); t(await wait(p, "#authform"), "Log in opens the log-in form");
     await tap(p, '[data-act="authback"]'); t(await wait(p, START), "Back from log in: the start page");
     t(await p.locator('.welcome [data-act="intent"][aria-pressed="true"]').count() === 2, "the picks are still there");
-    await tap(p, GO); await wait(p, ".d1 #d1-goals"); await toWeek(p); await tap(p, '[data-act="d1back"]'); await p.click('[data-act="wtback"]');
+    await tap(p, GO); await wait(p, ".d1 #d1-goals"); await toWeek(p); await tap(p, '[data-act="d1back"]'); await p.click(await p.locator('[data-act="d1bodyback"]').count() ? '[data-act="d1bodyback"]' : '[data-act="wtback"]');   // O-01: Lose weight comes back through its weight step
     t(await wait(p, ".d1 #d1-goals"), "Change my answers: back to the quick answers");
     t(await p.locator('.d1 [data-act="d1pick"][data-k="lifts"][aria-pressed="true"]').count() === 1, "the answers are kept"); await done("back and log in", o); }
 
