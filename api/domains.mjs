@@ -42,9 +42,12 @@ const VERIFY_FILE = /^\/google[0-9a-f]{8,}\.html$/;
  *   {hop: true}      HQ on the old app address after the switch: a tiny page that carries the HQ key across
  *   {serve: true}    serve the page from GitHub Pages as before
  */
-export function siteRoute(host, pathname, search, env){
+export function siteRoute(host, pathname, search, env, scheme){
   const live = isLive(env), path = pathname || "/", q = search || "";
   const home = "https://" + (live ? NEW.site : OLD.site);
+  // Dec 18 (Search Console listed http://milesetapp.com/ next to https://): the website answers plain http with a 301
+  // to https, so Google keeps one address per page. The app and the API are left as they are.
+  if (scheme === "http:" && host === NEW.site) return {redirect: "https://" + NEW.site + path + q};
   if (host === NEW.www) return {redirect: "https://" + NEW.site + path + q};
   if (host === OLD.www || host === OLDEST.site || host === OLDEST.www) return {redirect: home + path + q};
   if (host === OLD.site && live && !VERIFY_FILE.test(path)) return {redirect: home + path + q};
