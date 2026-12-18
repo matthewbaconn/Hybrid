@@ -30,3 +30,10 @@
 - [Runna alternative with food tracking](https://milesetapp.com/runna-alternative-with-food-tracking)
 - [Strava plus nutrition](https://milesetapp.com/strava-plus-nutrition)
 - [Training app with food tracking](https://milesetapp.com/training-app-with-food-tracking)
+
+## Training guides
+- [Hybrid training plan](https://milesetapp.com/hybrid-training-plan): a real week of 4 runs and 3 lifts, and the rules that keep them from clashing
+- [Strength training for runners](https://milesetapp.com/strength-training-for-runners): the lifts in a Mileset running plan and which days they go on
+- [Run or lift first?](https://milesetapp.com/run-or-lift-first): how to order a run and a lift on the same day
+- [How long to train for HYROX](https://milesetapp.com/how-long-to-train-for-hyrox): what 8, 12 and 16 week HYROX plans look like, phase by phase
+- [Losing weight while marathon training](https://milesetapp.com/lose-weight-marathon-training): how Mileset sets a small deficit that shrinks on hard days
