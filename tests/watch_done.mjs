@@ -230,13 +230,14 @@ try {
   //    a tap opens the screen; Settings has the switches without times; Don't Allow earlier: a small card opens iPhone Settings
   { const iosPush = {key: null, devices: 0, ios: 0, ios_push: false, ios_ready: true};
     const {p, ctx, calls} = await open(me(runner, {push: iosPush, done: [yday + "-0"]}), {ios: true, init: {"hp-iosn-u1": JSON.stringify({workoutOn: true, workoutTime: "07:00", mealOn: false, mealTime: "12:30"})}});
-    await p.waitForTimeout(2600);
+    await p.waitForFunction(() => window.__pn.registers >= 1, null, {timeout: 8000}).catch(() => {});
+    const toastTxt = await p.waitForSelector(".toast", {timeout: 3000}).then(e => e.innerText()).catch(() => "");
     const pn = await p.evaluate(() => window.__pn);
     t(pn.requests === 1 && pn.registers === 1 && !(await p.$(".sheet.nprime")), "first open, Apple not asked yet: Apple's prompt straight away, no Mileset sheet (" + JSON.stringify({requests: pn.requests, registers: pn.registers}) + ")");
     const reg = calls.filter(c => c.u === "/api/push/ios");
     t(reg.length === 1 && reg[0].body.token === "ab".repeat(32) && reg[0].body.env === "prod", "the token goes to POST /api/push/ios with env prod");
     t(pn.cancelled.includes(101), "the fixed 'Time to train' reminder (101) is cancelled");
-    t(/Notifications are on/.test(await p.$eval(".toast", e => e.innerText).catch(() => "")), "a toast says notifications are on");
+    t(/Notifications are on/.test(toastTxt), "a toast says notifications are on (" + toastTxt + ")");
     t((pn.listeners || []).includes("pushNotificationActionPerformed"), "a notification tap is listened for");
     await p.evaluate(() => window.__pnFire("pushNotificationActionPerformed", {actionId: "tap", notification: {data: {url: "./#training"}}})); await p.waitForTimeout(700);
     t(await p.evaluate(() => location.hash === "#training" && (document.querySelector("#tabbar [aria-current]") || {dataset: {}}).dataset.tab === "training"), "tapping a notification opens the screen in its url (#training)");
