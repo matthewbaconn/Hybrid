@@ -505,7 +505,7 @@ function retFor(req){ return returnFor(req.headers.get("Origin") || ""); }
 const PAGES = "https://mileset-site.pages.dev";   // Nov 28, 2026: site files on Cloudflare Pages (project mileset-site, deployed by .github/workflows/pages.yml)
 async function site(req, host, env, ctx){
   const u = new URL(req.url);
-  const go = siteRoute(host, u.pathname, u.search, env);
+  const go = siteRoute(host, u.pathname, u.search, env, u.protocol);
   if (go.redirect) return Response.redirect(go.redirect, 301);
   if (/^\/c\/[a-z0-9_-]{1,40}\/?$/i.test(u.pathname) && env && env.APPLE_LIMITER){
     try { await limitBurst(env, "creator-ip:" + (req.headers.get("CF-Connecting-IP") || "x")); }

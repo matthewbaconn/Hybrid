@@ -6,7 +6,13 @@ import {readFileSync} from "node:fs";
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + msg); if (!cond) failed++; };
 const OFF = {MILESET_DOMAIN: "off", APP_URL: "https://app.hybrdrunning.com/"}, ON = {MILESET_DOMAIN: "on", APP_URL: "https://app.hybrdrunning.com/"};
-const r = (host, path, q, env) => siteRoute(host, path, q, env);
+const r = (host, path, q, env, scheme) => siteRoute(host, path, q, env, scheme);
+
+// plain http on the website (Dec 18: Google had http://milesetapp.com/ and https:// as two pages)
+ok(r("milesetapp.com", "/hyrox-training-plan", "?src=x", OFF, "http:").redirect === "https://milesetapp.com/hyrox-training-plan?src=x", "http: the website moves plain http to https, path and query kept");
+ok(r("milesetapp.com", "/", "", ON, "https:").serve === true && r("milesetapp.com", "/", "", ON).serve === true, "https: the website still serves itself");
+ok(!r("app.milesetapp.com", "/", "", ON, "http:").redirect, "http: the app is left as it is");
+ok(/siteRoute\(host, u\.pathname, u\.search, env, u\.protocol\)/.test(readFileSync(new URL("../api/worker.js", import.meta.url), "utf8")), "http: the site proxy passes the scheme");
 
 // the switch
 ok(!isLive(OFF) && !isLive({}) && isLive(ON) && isLive({MILESET_DOMAIN: "ON"}), "switch: off by default, on only when set");
