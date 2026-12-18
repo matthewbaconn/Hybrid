@@ -248,12 +248,22 @@ try {
       await page.click('.welcome [data-act="d1"]');
       await page.waitForSelector('.d1 [data-act="d1full"], .d1 [data-act="d1show"], #s-name', { timeout: 8000 });
     }
-    if (await page.locator('.d1 [data-act="d1full"]').count()) await page.click('.d1 [data-act="d1full"]');
-    else if (!await page.locator("#s-name").count() && await page.locator('.welcome [data-act="next"]').count()) await page.click('.welcome [data-act="next"]');
-    await page.waitForSelector("#s-name", { timeout: 8000 });
-    await page.fill("#s-name", "Taylor");
-    await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-weekly", { timeout: 6000 });
+    if (!await page.locator('.d1 [data-act="d1full"]').count() && await page.locator('.d1 [data-act="d1show"]').count()){
+      // the short Day 1 setup (goal, lifts, then the plan preview and Save, which opens the account form)
+      if (await page.locator('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="goal"][data-v="10k"]');
+      if (await page.locator('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]').count()) await page.click('.d1 [data-act="d1pick"][data-k="lifts"][data-v="2"]');
+      await page.click('.d1 [data-act="d1show"]'); await answerTracking(page, false);
+      if (await page.locator('[data-act="d1bodyskip"]').count()) await page.click('[data-act="d1bodyskip"]');
+      await page.waitForSelector('[data-act="d1save"]', { timeout: 15000 });
+      await page.click('[data-act="d1save"]');
+    } else {
+      if (await page.locator('.d1 [data-act="d1full"]').count()) await page.click('.d1 [data-act="d1full"]');
+      else if (!await page.locator("#s-name").count() && await page.locator('.welcome [data-act="next"]').count()) await page.click('.welcome [data-act="next"]');
+      await page.waitForSelector("#s-name", { timeout: 8000 });
+      await page.fill("#s-name", "Taylor");
+      await page.click('[data-act="next"]');
+      await page.waitForSelector("#s-weekly", { timeout: 6000 });
+    }
     for (let i = 0; i < 14 && !await page.locator("#authform").count(); i++){
       await answerTracking(page);
       if (await page.locator("#s-w").count() && !await page.inputValue("#s-w")){ await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "175"); }
