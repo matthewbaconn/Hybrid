@@ -41,7 +41,7 @@ const HOW = [
   {tab: "Fuel", f: "fuel", alt: "The Mileset Food tab", t: "Food targets that move with your training.", p: "Calories start from your body and your day, then add what you burn. Snap a photo or scan a barcode to log a meal."},
 ];
 const APPS = [["Strava", "Workouts"], ["Garmin", "Workouts, sleep, HRV"], ["WHOOP", "Recovery, sleep"], ["Apple Health", "Sleep, HRV, steps"], ["Oura", "Sleep, readiness"]];
-const WEEK = [["easy", 31], ["lift", 45], ["work", 40], ["other", 60], [null, 10], ["long", 58], ["lift", 35]];
+const WEEK = [["easy", 31], ["lift", 45], ["other", 40], ["other", 60], [null, 10], ["long", 58], ["lift", 35]];
 
 const ctas = `<div class="ctas"><a class="btn go" href="#/app">Get the app</a></div>`;
 const header = `<header class="nav" id="nav"><div class="wrap">
@@ -77,7 +77,9 @@ const pages = {
  <p class="via">COROS, Wahoo, Zwift, Polar and Suunto come in through Strava.</p></div></section>
  <section class="final" aria-labelledby="final-h"><div class="in"><h2 id="final-h">Your next block starts Monday.</h2>
  <p>Half marathon, 5K, marathon, HYROX, triathlon or just getting fitter. Your plan starts from your goal.</p>${ctas}</div></section>`,
-  how: `<section class="inner c"><h1>Your plan moves when you do.</h1>${showcase("w", HOW)}</section>`,
+  how: `<section class="inner how"><h1>Your plan moves when you do.</h1>
+ <div class="steps" id="steps"><div class="spine" aria-hidden="true"><i></i></div>
+ ${HOW.map((x, i) => `<article class="step${i % 2 ? " flip" : ""}"><div class="txt"><div class="num" aria-hidden="true">${i + 1}</div><h2>${x.t}</h2><p>${x.p}</p></div><div class="shot"><div class="phone"><div class="vp">${pic(x.f, x.alt, i)}</div></div></div></article>`).join("")}</div></section>`,
   ambassadors: `<section class="inner"><div class="amb"><div class="l"><h1>Founding ambassadors</h1>
  <p class="lead">We're building Mileset with a small group of athletes. Ambassadors train on Mileset free for life and get a spot on this page.</p>
  <div class="terms"><div><h3>You get</h3><ul class="ticks"><li>Mileset free for life</li><li>Your name and story on this site</li><li>Early access to new features</li><li>Your own invite link</li></ul></div>
@@ -264,6 +266,37 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .tl .q blockquote{color:var(--ink);padding-left:0}
 .fclose{max-width:820px;margin:clamp(24px,5vh,64px) auto 0;padding-left:clamp(26px,4vw,64px)}
 .fclose blockquote{margin-bottom:clamp(24px,4vh,40px);color:var(--muted)}
+/* how it works: its own feel. A numbered path down the page, phones alternate sides, one slim red line fills as you scroll. */
+.page[data-page=how]{position:relative;isolation:isolate}
+.page[data-page=how]::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,var(--line2) 1px,transparent 1.4px);background-size:34px 34px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);opacity:.55}
+.how h1{text-align:center;margin-inline:auto;max-width:11em}
+.steps{position:relative;display:grid;gap:clamp(80px,16vh,190px);margin-top:clamp(56px,10vh,120px)}
+.spine{position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:var(--line2);border-radius:2px}
+.spine i{position:absolute;inset:0;background:var(--tint);border-radius:2px;transform:scaleY(var(--p,0));transform-origin:top}
+.step{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(56px,10vw,170px);align-items:center}
+.step.flip .txt{order:2}
+.step::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--line2);transform:translate(-50%,-50%);transition:background .5s,box-shadow .5s}
+.step.on::after{background:var(--tint);box-shadow:0 0 0 2px var(--tint),0 0 0 8px color-mix(in srgb,var(--tint) 18%,transparent)}
+.num{font:700 clamp(110px,15vw,230px)/.82 var(--num);font-stretch:118%;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px var(--line2);margin:0 0 -.04em -.04em;transition:-webkit-text-stroke-color .6s}
+.step.on .num{-webkit-text-stroke-color:var(--tint)}
+.how .txt h2{font-size:clamp(28px,3.4vw,52px);line-height:1;letter-spacing:-.045em;max-width:9em;margin-bottom:14px}
+.how .txt p{color:var(--muted);font-size:clamp(17px,1.4vw,20px);max-width:24em}
+.how .shot{justify-self:center;--pw:min(270px,70vw);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
+.how .vp{cursor:default}
+.how .vp picture{position:absolute;inset:0;display:block}
+.how .vp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.js .how .shot{opacity:0;transform:translateY(34px)}
+.js .how .step.on .shot{opacity:1;transform:none}
+@media (max-width:900px){
+.spine{left:12px;transform:none}
+.step{grid-template-columns:1fr;row-gap:30px;padding-left:44px}
+.step::after{left:12px;top:14px;transform:translate(-50%,0)}
+.step.flip .txt{order:0}
+.how h1{text-align:left;margin-inline:0}
+.num{font-size:clamp(96px,28vw,150px)}
+.how .shot{justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){.js .how .shot{opacity:1;transform:none;transition:none}}
 /* get the app */
 .paths{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .path{display:flex;flex-direction:column;gap:12px;padding:clamp(24px,3.2vw,44px);border-radius:26px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);text-decoration:none;overflow:hidden;position:relative;transition:box-shadow .35s,background .35s}
@@ -329,6 +362,10 @@ const js = `
   (function(){ var tl = document.querySelector(".tl"); if (!tl) return; var items = [].slice.call(tl.children);
     function upd(){ if (!tl.offsetParent) return; var r = tl.getBoundingClientRect(), vh = innerHeight, p = Math.max(0, Math.min(1, (vh * .72 - r.top) / r.height)); tl.style.setProperty("--grow", reduce ? 1 : p);
       items.forEach(function(li){ var t = li.getBoundingClientRect().top; li.classList.toggle("on", reduce || t < vh * .72); }); }
+    addEventListener("scroll", upd, {passive: true}); addEventListener("resize", upd); addEventListener("hashchange", function(){ setTimeout(upd, 60); }); upd(); })();
+  (function(){ var st = document.querySelector(".steps"); if (!st) return; var items = [].slice.call(st.querySelectorAll(".step"));
+    function upd(){ if (!st.offsetParent) return; var r = st.getBoundingClientRect(), vh = innerHeight, p = Math.max(0, Math.min(1, (vh * .62 - r.top) / r.height)); st.style.setProperty("--p", reduce ? 1 : p);
+      items.forEach(function(li){ var b = li.getBoundingClientRect(); li.classList.toggle("on", reduce || b.top < vh * .72); }); }
     addEventListener("scroll", upd, {passive: true}); addEventListener("resize", upd); addEventListener("hashchange", function(){ setTimeout(upd, 60); }); upd(); })();
   var TITLES = {home: "Mileset", how: "How it works", ambassadors: "Ambassadors", founder: "Meet the founder", app: "Get the app"}, played = false;
   function route(){ var r = (location.hash.replace(/^#\\/?/, "") || "home"); if (!TITLES[r]) r = "home";
