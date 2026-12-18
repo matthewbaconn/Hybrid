@@ -24,6 +24,9 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     secrets: inherit
 
+  phone_layout:
+    uses: ./.github/workflows/phone-layout-check.yml
+
   health:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -66,7 +69,7 @@ jobs:
   # The result goes into the live event log as nightly_audit (codes only): a failed run opens a Vesper incident that sends
   # a worker to read this run's errors and fix them; a clean run closes it. Runs even when a job above failed.
   report:
-    needs: [api, browser, health, integrations]
+    needs: [api, browser, phone_layout, health, integrations]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -75,6 +78,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       R_API: ${{ needs.api.result }}
       R_BROWSER: ${{ needs.browser.result }}
+      R_PHONE_LAYOUT: ${{ needs.phone_layout.result }}
       R_HEALTH: ${{ needs.health.result }}
       R_INTEGRATIONS: ${{ needs.integrations.result }}
     steps:
@@ -91,7 +95,7 @@ jobs:
           id=$(npx wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s).find(d=>d.name==="hybrid");process.stdout.write(x?x.uuid:"")})')
           sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/$id/" wrangler.toml
           bad=""
-          for j in api:$R_API browser:$R_BROWSER health:$R_HEALTH integrations:$R_INTEGRATIONS; do
+          for j in api:$R_API browser:$R_BROWSER phone_layout:$R_PHONE_LAYOUT health:$R_HEALTH integrations:$R_INTEGRATIONS; do
             case "${j#*:}" in success|skipped) ;; *) bad="$bad ${j%%:*} failed";; esac
           done
           ok=1; detail="nightly ok"; if [ -n "$bad" ]; then ok=0; detail="nightly$bad"; fi
