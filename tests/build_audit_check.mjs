@@ -30,9 +30,11 @@ const opt = [...S.filter(s => /\(optional\)/i.test(s)), ...live(IDX + "\n" + PLA
 t(!opt.length, "\"Optional\" is written one way, never \"(optional)\"", opt.slice(0, 3).join(" | "));
 
 // ---- browser ----
-if (!process.env.STATIC && process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("build_audit_check.mjs")){
+// browserCheck() is exported so another browser test can run it too (tests/iphone_layout_matrix.mjs runs it in Design checks)
+export async function browserCheck(){
+  const bad0 = bad;
   const pw = await import("playwright"), ENG = process.env.ENGINE === "webkit" ? pw.webkit : pw.chromium;
-  const H = await import("../tools/build11_audit_shots.mjs");
+  const H = await import("../tools/build11_audit_shots.mjs"); H.srv.unref();
   const b = await ENG.launch();
   const VIEWS = [[393, 852, ""], [375, 667, ""], [375, 667, "21.6px"]];
   const LONG_FORMS = ["set-profile", "set-paces", "set-hr", "fuelplan", "set-run", "meals", "crews", "set-report"];
@@ -105,6 +107,9 @@ if (!process.env.STATIC && process.argv[1] && process.argv[1].replace(/\\/g, "/"
     await ctx.close();
   }
   await b.close();
+  return bad - bad0;
 }
+const MAIN = process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("build_audit_check.mjs");
+if (MAIN && !process.env.STATIC) await browserCheck();
 if (process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("build_audit_check.mjs")){ console.log(bad ? bad + " failed" : "ALL PASS"); process.exit(bad ? 1 : 0); }
 export default bad;
