@@ -441,11 +441,15 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
     // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button stops it.
-    var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ ["pointerdown", "touchstart", "click", "keydown"].forEach(function(ev){ addEventListener(ev, function(){ if (!held) v.play(); }, {once: true, passive: true}); }); }); };
-    // Download the clip in one piece and play it from memory: iPhone Safari will not play a video from a server that does not answer partial (Range) requests.
-    var viaBlob = function(v, url, done){ if (!window.fetch || !window.URL || /^data:/.test(url)){ v.src = url; if (done) done(); return; } fetch(url).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(b){ v.src = URL.createObjectURL(b); if (done) done(); }).catch(function(){ v.src = url; if (done) done(); }); };
-    var begin = function(){ lo.muted = true; lo.defaultMuted = true; lo.setAttribute("muted", ""); var mp4 = lo.canPlayType('video/mp4; codecs="avc1.4D001F"'); var first = (mp4 && lo.dataset.alt) ? lo.dataset.src : (lo.dataset.alt || lo.dataset.src); lo.addEventListener("error", function(){ if (lo.dataset.alt && lo.dataset.tried !== "1"){ lo.dataset.tried = "1"; viaBlob(lo, lo.dataset.alt, function(){ play(lo); }); } }); viaBlob(lo, first, function(){ play(lo); });
-      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ viaBlob(v, v.dataset.src, function(){ if (v.parentNode.firstElementChild === v && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); }); };
+    var denied = false, idx = -1, timer = null, d = lo.dataset;
+    var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ denied = true; ["pointerdown", "touchstart", "click", "keydown"].forEach(function(ev){ addEventListener(ev, function(){ if (!held) v.play(); }, {once: true, passive: true}); }); }); };
+    // iPhone: start with the plain 360p file (every Safari takes it); other browsers start with the sharp 720p loop. Whatever stalls or errors, move to the next file.
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var list = (ios ? [d.safe, d.src, d.alt] : [d.src, d.alt, d.safe]).filter(function(x){ return x; });
+    var viaBlob = function(v, url){ if (!window.fetch || !window.URL) return; fetch(url).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(b){ v.src = URL.createObjectURL(new Blob([b], {type: /webm/.test(url) ? "video/webm" : "video/mp4"})); play(v); }).catch(function(){}); };
+    var tryNext = function(){ clearTimeout(timer); idx++; if (idx >= list.length){ if (idx === list.length) viaBlob(lo, list[0]); return; } lo.src = list[idx]; play(lo); timer = setTimeout(function(){ if (!denied && !held && lo.currentTime < .3) tryNext(); }, 4500); };
+    var begin = function(){ lo.muted = true; lo.defaultMuted = true; lo.setAttribute("muted", ""); lo.addEventListener("error", tryNext); lo.addEventListener("playing", function(){ clearTimeout(timer); }); tryNext();
+      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ v.src = v.dataset.src; if (v.parentNode.firstElementChild === v && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); };
     if (document.readyState === "complete") setTimeout(begin, 200); else addEventListener("load", function(){ setTimeout(begin, 200); });
     lo.addEventListener("loadeddata", function(){ if (!held) play(lo); });
     document.addEventListener("visibilitychange", function(){ if (!document.hidden && !held && lo.src) play(lo); });

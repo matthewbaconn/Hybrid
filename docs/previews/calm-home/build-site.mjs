@@ -96,7 +96,7 @@ const founderImg = hasPhoto
   : `<div class="ph" role="img" aria-label="Matthew, founder of Mileset"><span>founder.jpg</span></div>`;
 
 const pages = {
-  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="hero-poster.webp" data-src="hero-loop.mp4" data-alt="hero-loop.webm"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
+  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="hero-poster.webp" data-src="hero-loop.mp4" data-alt="hero-loop.webm" data-safe="hero-marathon.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
  <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p>${cdHero}${ctaClaim}
 </section>
@@ -464,11 +464,15 @@ const js = `
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
     // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button stops it.
-    var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ ["pointerdown", "touchstart", "click", "keydown"].forEach(function(ev){ addEventListener(ev, function(){ if (!held) v.play(); }, {once: true, passive: true}); }); }); };
-    // Download the clip in one piece and play it from memory: iPhone Safari will not play a video from a server that does not answer partial (Range) requests.
-    var viaBlob = function(v, url, done){ if (!window.fetch || !window.URL || /^data:/.test(url)){ v.src = url; if (done) done(); return; } fetch(url).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(b){ v.src = URL.createObjectURL(b); if (done) done(); }).catch(function(){ v.src = url; if (done) done(); }); };
-    var begin = function(){ lo.muted = true; lo.defaultMuted = true; lo.setAttribute("muted", ""); var mp4 = lo.canPlayType('video/mp4; codecs="avc1.4D001F"'); var first = (mp4 && lo.dataset.alt) ? lo.dataset.src : (lo.dataset.alt || lo.dataset.src); lo.addEventListener("error", function(){ if (lo.dataset.alt && lo.dataset.tried !== "1"){ lo.dataset.tried = "1"; viaBlob(lo, lo.dataset.alt, function(){ play(lo); }); } }); viaBlob(lo, first, function(){ play(lo); });
-      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ viaBlob(v, v.dataset.src, function(){ if (v.parentNode.firstElementChild === v && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); }); };
+    var denied = false, idx = -1, timer = null, d = lo.dataset;
+    var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ denied = true; ["pointerdown", "touchstart", "click", "keydown"].forEach(function(ev){ addEventListener(ev, function(){ if (!held) v.play(); }, {once: true, passive: true}); }); }); };
+    // iPhone: start with the plain 360p file (every Safari takes it); other browsers start with the sharp 720p loop. Whatever stalls or errors, move to the next file.
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var list = (ios ? [d.safe, d.src, d.alt] : [d.src, d.alt, d.safe]).filter(function(x){ return x; });
+    var viaBlob = function(v, url){ if (!window.fetch || !window.URL) return; fetch(url).then(function(r){ if (!r.ok) throw 0; return r.blob(); }).then(function(b){ v.src = URL.createObjectURL(new Blob([b], {type: /webm/.test(url) ? "video/webm" : "video/mp4"})); play(v); }).catch(function(){}); };
+    var tryNext = function(){ clearTimeout(timer); idx++; if (idx >= list.length){ if (idx === list.length) viaBlob(lo, list[0]); return; } lo.src = list[idx]; play(lo); timer = setTimeout(function(){ if (!denied && !held && lo.currentTime < .3) tryNext(); }, 4500); };
+    var begin = function(){ lo.muted = true; lo.defaultMuted = true; lo.setAttribute("muted", ""); lo.addEventListener("error", tryNext); lo.addEventListener("playing", function(){ clearTimeout(timer); }); tryNext();
+      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ v.src = v.dataset.src; if (v.parentNode.firstElementChild === v && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); };
     if (document.readyState === "complete") setTimeout(begin, 200); else addEventListener("load", function(){ setTimeout(begin, 200); });
     lo.addEventListener("loadeddata", function(){ if (!held) play(lo); });
     document.addEventListener("visibilitychange", function(){ if (!document.hidden && !held && lo.src) play(lo); });
@@ -566,6 +570,7 @@ fs.writeFileSync(path.join(here, "look-5.html"), repo);
 const mime = {".webp": "image/webp", ".webm": "video/webm", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".mp4": "video/mp4"};
 const inl = f => `data:${mime[path.extname(f)]};base64,${fs.readFileSync(f).toString("base64")}`;
 let sa = repo.replace(/src="(assets\/[^"]+)"/g, (m, r) => 'src="' + inl(path.resolve(here, r)) + '"').replace(/(src="|srcset="|url\()((?:\.\.\/)+home\/[^")]+)/g, (m, a, r) => a + inl(path.resolve(here, r)));
+sa = sa.replace(' data-safe="hero-marathon.mp4"', "");
 sa = sa.replace('data-src="hero-loop.mp4" data-alt="hero-loop.webm"', 'data-src="' + inl(path.join(here, "hero-loop.mp4")) + '" data-alt="' + inl(path.join(here, "hero-loop.webm")) + '"');
 sa = sa.replace(/<link rel="preload" href="[^"]*fonts\/[^"]*"[^>]*>/g, "");
 sa = sa.replace('data-src="app-loop.webm"', 'data-src="' + inl(path.join(here, "app-loop.webm")) + '"').replace(/poster="(app-loop-poster|hero-poster)\.webp"/g, (m, n) => 'poster="' + inl(path.join(here, n + ".webp")) + '"').replace('<link rel="preload" href="hero-poster.webp" as="image" fetchpriority="high">', "").replace('data-src="hero-loop.webm"', 'data-src="' + inl(path.join(here, "hero-loop.webm")) + '"');

@@ -17,7 +17,7 @@ for (const [name, ctxo] of [["desktop", {viewport: {width: 1440, height: 900}}],
     // pixels really change: compare two hero crops 1 s apart
     const a = await p.screenshot({clip: {x: 0, y: 120, width: ctxo.viewport?.width || 390, height: 300}}); await p.waitForTimeout(1000); const c = await p.screenshot({clip: {x: 0, y: 120, width: ctxo.viewport?.width || 390, height: 300}});
     const moved = Buffer.compare(a, c) !== 0;
-    say(!s.paused && s.t - t0 > 2 && s.w >= 1280 && s.over <= 0 && moved && s.dropped / Math.max(1, s.total) < .05, `${name}${reduced ? " reduced-motion" : ""}: video ${s.src} playing t+${(s.t - t0).toFixed(1)}s in 2.5s, ${s.w}px wide, dropped ${s.dropped}/${s.total}, pixels change=${moved}, overflow=${s.over}${errs.length ? " errors: " + errs.join("; ") : ""}`);
+    say(!s.paused && s.t - t0 > 2 && s.w >= 640 && s.over <= 0 && moved && s.dropped / Math.max(1, s.total) < .05, `${name}${reduced ? " reduced-motion" : ""}: video ${s.src} playing t+${(s.t - t0).toFixed(1)}s in 2.5s, ${s.w}px wide, dropped ${s.dropped}/${s.total}, pixels change=${moved}, overflow=${s.over}${errs.length ? " errors: " + errs.join("; ") : ""}`);
     if (shots && !reduced) await p.screenshot({path: `${shots}/${name}-home.png`}); await ctx.close();
   }
 }
