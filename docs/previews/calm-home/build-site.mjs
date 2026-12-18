@@ -48,18 +48,23 @@ const APPS = [["Strava", "Workouts"], ["Garmin", "Workouts, sleep, HRV"], ["WHOO
 const WEEK = [["easy", 31], ["lift", 45], ["other", 40], ["other", 60], [null, 10], ["long", 58], ["lift", 35]];
 
 const ctas = `<div class="ctas"><a class="btn go" href="#/app">Get the app</a></div>`;
+const ctaClaim = `<div class="ctas"><a class="btn go claim" href="#/app">Claim your free spot</a></div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p>`;
 const T = (id, a, b) => `<div class="tc"><b data-${id}>${a}</b><span>${b}</span></div>`;
 const cdHero = `<div class="cd1" role="timer" aria-label="Countdown to launch, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>Countdown to launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><div class="liveword">We're live</div></div>`;
-const gt = `<div class="hbtn"><span class="gtag"><span>Free spot until launch day</span><b><i class="pd" aria-hidden="true"></i>Claim 1 of <em data-left>${SNAP.left}</em></b></span><a class="btn go sm gt" href="#/app" data-r="app"><span class="gt1">Get the app</span><span class="gt2">Free spot, <em data-left>${SNAP.left}</em> left</span></a></div>`;
+const gt = `<a class="btn go sm" href="#/app" data-r="app">Get the app</a>`;
 const header = `<header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
  <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
  ${gt}
  ${menuBtn}
 </div></header>`;
-const foot = `<footer class="calmfoot"><span>© 2026 Mileset</span>
- <nav aria-label="Legal and contact"><a href="#/ambassadors">Ambassadors</a><a href="/privacy.html">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a><a href="mailto:milesetapp@gmail.com">Contact</a><a href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener">Instagram</a></nav>
- <details class="more"><summary>Guides and calculators</summary><nav aria-label="Guides and calculators"><a href="/fueling-calculator">Fueling calculator</a><a href="/calorie-calculator-for-runners">Calorie calculator for runners</a><a href="/carb-loading-calculator">Carb loading calculator</a><a href="/race-pace-calculator">Race pace calculator</a><a href="/hyrox-pace-calculator">HYROX pace calculator</a><a href="/hyrox-training-plan">HYROX training plan</a><a href="/marathon-plan-with-lifting">Marathon plan with lifting</a><a href="/running-and-strength-training-plan">Running and strength training plan</a><a href="/triathlon-training-plan">Triathlon training plan</a><a href="/5k-plan-for-beginners">5K plan for beginners</a><a href="/half-marathon-plan-for-lifters">Half marathon plan for lifters</a><a href="/training-load-check">Training load check</a><a href="/marathon-plan-that-adapts-to-sleep">Bad sleep? Should you run today</a><a href="/strava-plus-nutrition">Strava plus nutrition</a><a href="/training-app-with-food-tracking">Training app with food tracking</a></nav></details></footer>`;
+const SITE = "https://milesetapp.com";
+const TOOLS = [["Fueling calculator", "fueling-calculator"], ["Calorie calculator", "calorie-calculator-for-runners"], ["Carb loading calculator", "carb-loading-calculator"], ["Race pace calculator", "race-pace-calculator"], ["HYROX pace calculator", "hyrox-pace-calculator"], ["Training load check", "training-load-check"]];
+const GUIDES = [["HYROX training plan", "hyrox-training-plan"], ["Marathon plan with lifting", "marathon-plan-with-lifting"], ["Running and strength training plan", "running-and-strength-training-plan"], ["Triathlon training plan", "triathlon-training-plan"], ["5K plan for beginners", "5k-plan-for-beginners"], ["Half marathon plan for lifters", "half-marathon-plan-for-lifters"], ["Bad sleep? Should you run today", "marathon-plan-that-adapts-to-sleep"], ["Strava plus nutrition", "strava-plus-nutrition"], ["Training app with food tracking", "training-app-with-food-tracking"]];
+const lk = ([t, p]) => `<a href="${SITE}/${p}">${t}</a>`;
+const foot = `<footer class="calmfoot"><nav class="tools" aria-label="Free tools"><span>Free tools</span>${TOOLS.map(lk).join("")}</nav>
+ <div class="frow"><span>© 2026 Mileset</span><nav aria-label="Legal and contact"><a href="#/ambassadors">Ambassadors</a><a href="${SITE}/privacy.html">Privacy</a><a href="${SITE}/terms">Terms</a><a href="${SITE}/support">Support</a><a href="mailto:milesetapp@gmail.com">Contact</a><a href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener">Instagram</a></nav></div>
+ <details class="more"><summary>Training plans and guides</summary><nav aria-label="Training plans and guides">${GUIDES.map(lk).join("")}</nav></details></footer>`;
 
 function showcase(id, items, behind = "", bare = false) {
   const phone = `<div class="sc-phone">${behind}<div class="phone"><div class="vp" tabindex="0" aria-label="Mileset app screens. Swipe or use the arrow keys."><div class="track">${items.map((s, i) => pic(s.f, s.alt, i)).join("")}</div></div></div></div>`;
@@ -73,9 +78,9 @@ const founderImg = hasPhoto
   : `<div class="ph" role="img" aria-label="Photo of the founder goes here"><span>founder.jpg</span></div>`;
 
 const pages = {
-  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video muted loop playsinline autoplay preload="auto" src="hero-marathon.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
+  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline autoplay preload="auto" src="hero-marathon.mp4"></video><video class="hi" muted loop playsinline preload="none" data-src="hero-marathon-720.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
- <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p>${cdHero}${ctas}
+ <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p>${cdHero}${ctaClaim}
 </section>
  <section class="stage" aria-label="The Mileset app">${showcase("h", HOME, week, true)}</section>
  <section class="sync" aria-labelledby="sync-h"><div class="in"><h2 id="sync-h">Your workouts come in on their own.</h2>
@@ -143,8 +148,10 @@ h1,h2,h3{font-weight:600}
 .hero{position:relative;isolation:isolate}
 .bgv{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .bgv{--py:0}
-.bgv video{position:absolute;left:0;top:-6%;width:100%;height:112%;object-fit:cover;filter:grayscale(1) contrast(1.05) brightness(.9);opacity:.3;transform:translate3d(0,calc(var(--py,0) * 1px),0) scale(1.08);will-change:transform}
-[data-theme=light] .bgv video{filter:grayscale(1) contrast(.85) brightness(1.5);opacity:.2}
+.bgv{--vo:.4}[data-theme=light] .bgv{--vo:.26}
+.bgv .hi{opacity:0;transition:opacity 1.4s ease}.bgv.hiready .hi{opacity:var(--vo)}.bgv.hiready .lo{opacity:0;transition:opacity 1.4s ease}
+.bgv video{position:absolute;left:0;top:-6%;width:100%;height:112%;object-fit:cover;filter:grayscale(1) contrast(1.08) brightness(.95);opacity:var(--vo);transform:translate3d(0,calc(var(--py,0) * 1px),0) scale(1.04);will-change:transform}
+[data-theme=light] .bgv video{filter:grayscale(1) contrast(.9) brightness(1.45)}
 .bgv::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 50% at 50% 46%,color-mix(in srgb,var(--bg) 62%,transparent),transparent 78%),linear-gradient(to bottom,var(--bg) 0%,transparent 22%,transparent 58%,var(--bg) 100%)}
 .bgpause{position:absolute;left:var(--g);bottom:clamp(16px,3vh,32px);z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line2);display:grid;place-items:center;cursor:pointer;transition:color .25s,box-shadow .25s}
 .bgpause:hover{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--muted)}
@@ -181,6 +188,7 @@ h1,h2,h3{font-weight:600}
 .wk{position:absolute;bottom:0;left:50%;width:min(1180px,calc(100vw - 2 * var(--g)));transform:translateX(-50%);height:80%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center;align-items:end;pointer-events:none}
 .wk span{width:clamp(22px,3.6vw,54px);height:calc(var(--m) / 60 * 100%);display:flex}
 .wk i{display:block;width:100%;height:100%;border-radius:999px 999px 10px 10px;background:var(--c);opacity:.34;transform:scaleY(0);transform-origin:bottom}
+.wk span:nth-child(n+3):nth-child(-n+5){visibility:hidden}
 .wk .rest i{display:none}
 [data-theme=light] .wk i{opacity:.5}
 .wk.go i{animation:rise 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 80ms + 1300ms)}
@@ -277,6 +285,7 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .fclose blockquote{margin-bottom:clamp(24px,4vh,40px);color:var(--muted)}
 /* countdown to launch: one big timer in the hero, one small prompt beside Get the app */
 .hbtn{display:flex;align-items:center;gap:14px}
+.spotline{display:flex;align-items:center;justify-content:center;gap:9px;margin:16px 0 0;font-size:14px;color:var(--muted)}.spotline b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;margin-right:-4px}.spotline span{opacity:.6}
 .gtag{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;line-height:1.3;color:var(--muted);white-space:nowrap}
 .gtag b{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;font-size:13.5px;letter-spacing:-.01em}
 .gtag em,.gt2 em{font-style:normal;font-variant-numeric:tabular-nums}
@@ -369,7 +378,9 @@ html[data-live] .cd1 .cells,html[data-live] .cd1 .lbl{display:none}html[data-liv
 /* footer */
 footer{padding:44px var(--g) calc(44px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 footer a{text-decoration:none}footer a:hover{color:var(--ink)}
-.calmfoot{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center}
+.calmfoot{display:flex;flex-direction:column;gap:12px}
+.calmfoot .tools{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:center}.calmfoot .tools>span{color:var(--ink);font-weight:600;margin-right:4px}
+.calmfoot .frow{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center}
 .calmfoot nav{display:flex;flex-wrap:wrap;gap:4px 22px}
 .calmfoot a{display:inline-block;padding:6px 0}
 .more{flex-basis:100%;font-size:14px}.more summary{cursor:pointer;color:var(--muted);padding:10px 0;width:fit-content}.more nav{margin-top:8px}
@@ -403,15 +414,18 @@ const js = `
     go(0);
   }
   [].forEach.call(document.querySelectorAll("[data-sc]"), SC);
-  var vid = document.querySelector(".bgv video"), tick = false, btn = document.querySelector(".bgpause");
-  if (vid){
+  var lo = document.querySelector(".bgv .lo"), hi = document.querySelector(".bgv .hi"), bgv = document.querySelector(".bgv"), vids = [lo, hi].filter(Boolean), tick = false, btn = document.querySelector(".bgpause"), held = false;
+  if (lo){
     // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button is the way to stop it.
-    vid.muted = true;
-    var play = function(){ var p = vid.play(); if (p && p.catch) p.catch(function(){ addEventListener("pointerdown", function(){ if (!vid.dataset.held) vid.play(); }, {once: true}); }); };
-    play(); vid.addEventListener("loadeddata", function(){ if (!vid.dataset.held) play(); });
-    document.addEventListener("visibilitychange", function(){ if (!document.hidden && !vid.dataset.held) play(); });
-    if (btn) btn.addEventListener("click", function(){ var held = vid.dataset.held === "1"; if (held){ delete vid.dataset.held; vid.play(); } else { vid.dataset.held = "1"; vid.pause(); } btn.setAttribute("aria-pressed", held ? "false" : "true"); btn.setAttribute("aria-label", held ? "Pause background video" : "Play background video"); });
-    if (!reduce) addEventListener("scroll", function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ vid.parentNode.style.setProperty("--py", Math.min(scrollY, 900) * .2); tick = false; }); }, {passive: true});
+    var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ addEventListener("pointerdown", function(){ if (!held) v.play(); }, {once: true}); }); };
+    lo.muted = true; play(lo); lo.addEventListener("loadeddata", function(){ if (!held) play(lo); });
+    // a sharper copy loads quietly behind it and fades in once it can play without stopping
+    if (hi && hi.dataset.src && !(navigator.connection && navigator.connection.saveData)){ hi.muted = true; hi.src = hi.dataset.src; hi.preload = "auto";
+      hi.addEventListener("canplaythrough", function(){ if (bgv.classList.contains("hiready")) return; try { hi.currentTime = lo.currentTime % (hi.duration || 1e9); } catch(e){}
+        var p = held ? Promise.resolve() : hi.play(); (p || Promise.resolve()).then(function(){ bgv.classList.add("hiready"); setTimeout(function(){ if (!held) lo.pause(); }, 1600); }).catch(function(){}); }); }
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden && !held) vids.forEach(function(v){ if (v === lo && bgv.classList.contains("hiready")) return; play(v); }); });
+    if (btn) btn.addEventListener("click", function(){ held = !held; vids.forEach(function(v){ if (held) v.pause(); else if (v !== lo || !bgv.classList.contains("hiready")) play(v); }); btn.setAttribute("aria-pressed", held ? "true" : "false"); btn.setAttribute("aria-label", held ? "Play background video" : "Pause background video"); });
+    if (!reduce) addEventListener("scroll", function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ bgv.style.setProperty("--py", Math.min(scrollY, 900) * .2); tick = false; }); }, {passive: true});
   }
   (function(){ var tl = document.querySelector(".tl"); if (!tl) return; var items = [].slice.call(tl.children);
     function upd(){ if (!tl.offsetParent) return; var r = tl.getBoundingClientRect(), vh = innerHeight, p = Math.max(0, Math.min(1, (vh * .72 - r.top) / r.height)); tl.style.setProperty("--grow", reduce ? 1 : p);
@@ -485,6 +499,7 @@ const mime = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", 
 const inl = f => `data:${mime[path.extname(f)]};base64,${fs.readFileSync(f).toString("base64")}`;
 let sa = repo.replace(/src="(assets\/[^"]+)"/g, (m, r) => 'src="' + inl(path.resolve(here, r)) + '"').replace(/(src="|srcset="|url\()((?:\.\.\/)+home\/[^")]+)/g, (m, a, r) => a + inl(path.resolve(here, r)));
 sa = sa.replace('src="hero-marathon.mp4"', 'src="' + inl(path.join(here, "hero-marathon.mp4")) + '"');
+sa = sa.replace('data-src="hero-marathon-720.mp4"', 'data-src="https://assets.mixkit.co/videos/15687/15687-720.mp4"');
 if (hasPhoto) sa = sa.replace('src="founder.jpg"', 'src="' + inl(path.join(here, "founder.jpg")) + '"');
 if (/(?:\.\.\/)+home\//.test(sa)) throw new Error("a relative asset is left in the standalone copy");
 fs.writeFileSync(path.join(here, "look-5-standalone.html"), sa);
