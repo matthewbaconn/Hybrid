@@ -48,6 +48,8 @@ const IPHONE = "https://testflight.apple.com/join/yDUYpv7V";
 const pic = (f, alt, lazy) => `<picture><source media="(prefers-color-scheme: light)" srcset="${f}-light.webp" type="image/webp"><img src="${f}.webp" alt="${alt}" width="640" height="1385"${lazy ? ' loading="lazy"' : ""} draggable="false"></picture>`;
 const HOME = [
   {tab: "In motion", video: true, alt: "A short loop of the Mileset app: Today, Food, then Recovery"},
+];
+const HOME_UNUSED = [
   {tab: "Today's plan", f: "today", alt: "The Mileset Today tab: today's easy run with distance, time and pace", p: "Your workout with its pace and time, ready when you wake up."},
   {tab: "Food", f: "fuel", alt: "The Mileset Food tab: calories left today, protein, carbs and fat against your targets", p: "Calorie and macro targets that move with every run and lift."},
   {tab: "Recovery", f: "recovery", alt: "The Mileset Recovery screen with readiness, sleep, HRV and resting heart rate", p: "Sleep, HRV and readiness from your watch shape the day."},
@@ -67,7 +69,7 @@ const ctaClaim = `<div class="ctas two"><a class="btn go" href="${IPHONE}" targe
 const T = (id, a, b) => `<div class="tc"><b data-${id}>${a}</b><span>${b}</span></div>`;
 const cdHero = `<div class="cd1" role="timer" aria-label="App Store launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>App Store launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div>`;
 const vsw = `<div class="vsw" id="vsw" role="group" aria-label="Background video, preview only"><span>Video</span><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button><button type="button" data-v="C">C</button></div>`;
-const gt = `<a class="btn go sm" href="#/app" data-r="app" data-src="top">${LBLH}</a>`;
+const gt = `<a class="btn go sm gt" href="#/app" data-r="app" data-src="top"><span class="gt1">${LBLH}</span><span class="gt2 l-free">Free for life before launch</span></a>`;
 const header = `<header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
  <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
@@ -86,7 +88,7 @@ function showcase(id, items, behind = "", bare = false) {
   const phone = `<div class="sc-phone">${behind}<div class="phone"><div class="vp" tabindex="0" aria-label="Mileset app screens. Swipe or use the arrow keys."><div class="track">${items.map((s, i) => s.video ? `<video class="apploop" muted loop playsinline preload="none" poster="app-loop-poster.webp" data-src="app-loop.webm" aria-label="${s.alt}"></video>` : pic(s.f, s.alt, i + 1)).join("")}</div></div></div></div>`;
   const list = `<ul class="sc-list" role="tablist" aria-label="App screens">${items.map((s, i) => `<li><button type="button" role="tab" class="sc-tab" id="${id}-t${i}" aria-selected="${i == 0}" aria-controls="${id}-p${i}" data-i="${i}">${s.tab}</button>` +
     (bare ? "" : `<div class="pane${i ? "" : " on"}" role="tabpanel" id="${id}-p${i}" aria-labelledby="${id}-t${i}">${s.t ? `<h3>${s.t}</h3>` : ""}<p>${s.p}</p></div>`) + `</li>`).join("")}</ul>`;
-  return `<div class="sc" data-sc style="--n:${items.length}">${phone}${list}</div>`;
+  return `<div class="sc" data-sc style="--n:${items.length}">${phone}${items.length > 1 ? list : ""}</div>`;
 }
 const week = `<div class="wk" aria-hidden="true">${WEEK.map(([c, m], i) => `<span style="--i:${i};--m:${m}${c ? `;--c:var(--${c})` : ""}"${c ? "" : ' class="rest"'}><i></i></span>`).join("")}</div>`;
 const founderImg = hasPhoto
@@ -310,7 +312,9 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .pd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tint);animation:livedot 2.4s ease-out infinite;flex:none}
 @keyframes livedot{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tint) 55%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
 .gt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1}
-.gt2{display:none;font-size:10.5px;font-weight:500;opacity:.85;margin-top:2px}
+.gt2{display:block;font-size:10.5px;font-weight:500;opacity:.88;margin-top:2px;white-space:nowrap}
+.gt{min-height:44px;padding:5px 18px}
+html[data-live] .gt2{display:none}
 @media (max-width:1000px){.gtag{display:none}}
 @media (max-width:860px){.gt{min-height:44px;padding:5px 16px}.gt2{display:block}}
 .cd1{display:flex;flex-direction:column;align-items:center;margin:clamp(26px,5vh,46px) auto clamp(18px,3vh,30px)}
@@ -335,6 +339,8 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .wncta{display:flex;justify-content:center;margin-top:clamp(36px,6vh,64px)}
 .ctas.two{flex-wrap:nowrap;width:min(420px,100%);gap:10px}.ctas.two .btn{flex:1 1 0;padding:0 14px;white-space:nowrap}
 .tryopts{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0 0;font-size:14px}.tryopts a{color:var(--muted);text-decoration:none;padding:8px 4px;transition:color .25s}.tryopts a:hover,.tryopts a:focus-visible{color:var(--ink)}.tryopts span{color:var(--line2)}
+.stk{display:none}
+@media (max-width:760px){.stk{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:999px;background:linear-gradient(180deg,#d8444a,#a8282e);color:#fff;font-weight:650;font-size:16px;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(140%);transition:transform .3s ease;pointer-events:none}.stk small{font-size:11px;font-weight:500;opacity:.9}.stk.show{transform:none;pointer-events:auto}}
 .l-get{display:none}html[data-live] .l-free{display:none}html[data-live] .l-get{display:inline}
 html[data-live] .spotline{display:none}
 .cd1 .spotline{margin:clamp(14px,2.4vh,22px) 0 0}
@@ -435,7 +441,7 @@ const js = `
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function SC(el){
     var tabs = [].slice.call(el.querySelectorAll(".sc-tab")), panes = [].slice.call(el.querySelectorAll(".pane")), list = el.querySelector(".sc-list"), track = el.querySelector(".track"), vp = el.querySelector(".vp"), n = tabs.length, cur = 0;
-    function go(i){ i = Math.max(0, Math.min(n - 1, i)); cur = i; track.style.transform = "translateX(" + (-i * 100) + "%)"; list.style.setProperty("--i", i);
+    function go(i){ i = Math.max(0, Math.min(n - 1, i)); cur = i; track.style.transform = "translateX(" + (-i * 100) + "%)"; if (list) list.style.setProperty("--i", i);
       tabs.forEach(function(t, j){ t.setAttribute("aria-selected", j === i ? "true" : "false"); t.tabIndex = j === i ? 0 : -1; }); panes.forEach(function(p, j){ p.classList.toggle("on", j === i); });
       [].forEach.call(track.children, function(c, j){ if (c.tagName === "VIDEO" && c.src){ if (j === i && !window.mvHeld) { var q = c.play(); if (q && q.catch) q.catch(function(){}); } else c.pause(); } }); }
     tabs.forEach(function(t, j){ t.addEventListener("click", function(){ go(j); });
@@ -451,6 +457,8 @@ const js = `
     go(0);
   }
   [].forEach.call(document.querySelectorAll("[data-sc]"), SC);
+  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .ctas.two"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 0 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
+  addEventListener("scroll", stkUpd, {passive: true}); addEventListener("hashchange", function(){ setTimeout(stkUpd, 50); }); addEventListener("load", stkUpd);
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
     // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button stops it.
@@ -543,6 +551,7 @@ ${themeJs}
 ${js}
 ${navJs}
 </script>
+<a class="stk" id="stk" href="#/app" data-src="sticky" aria-hidden="true" tabindex="-1"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span><small class="l-free">Free for life before launch</small></a>
 </body>
 </html>
 `; };

@@ -259,7 +259,9 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .pd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tint);animation:livedot 2.4s ease-out infinite;flex:none}
 @keyframes livedot{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tint) 55%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
 .gt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1}
-.gt2{display:none;font-size:10.5px;font-weight:500;opacity:.85;margin-top:2px}
+.gt2{display:block;font-size:10.5px;font-weight:500;opacity:.88;margin-top:2px;white-space:nowrap}
+.gt{min-height:44px;padding:5px 18px}
+html[data-live] .gt2{display:none}
 @media (max-width:1000px){.gtag{display:none}}
 @media (max-width:860px){.gt{min-height:44px;padding:5px 16px}.gt2{display:block}}
 .cd1{display:flex;flex-direction:column;align-items:center;margin:clamp(26px,5vh,46px) auto clamp(18px,3vh,30px)}
@@ -284,6 +286,8 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .wncta{display:flex;justify-content:center;margin-top:clamp(36px,6vh,64px)}
 .ctas.two{flex-wrap:nowrap;width:min(420px,100%);gap:10px}.ctas.two .btn{flex:1 1 0;padding:0 14px;white-space:nowrap}
 .tryopts{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0 0;font-size:14px}.tryopts a{color:var(--muted);text-decoration:none;padding:8px 4px;transition:color .25s}.tryopts a:hover,.tryopts a:focus-visible{color:var(--ink)}.tryopts span{color:var(--line2)}
+.stk{display:none}
+@media (max-width:760px){.stk{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:999px;background:linear-gradient(180deg,#d8444a,#a8282e);color:#fff;font-weight:650;font-size:16px;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(140%);transition:transform .3s ease;pointer-events:none}.stk small{font-size:11px;font-weight:500;opacity:.9}.stk.show{transform:none;pointer-events:auto}}
 .l-get{display:none}html[data-live] .l-free{display:none}html[data-live] .l-get{display:inline}
 html[data-live] .spotline{display:none}
 .cd1 .spotline{margin:clamp(14px,2.4vh,22px) 0 0}
@@ -384,7 +388,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="../../../home/mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
  <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
- <a class="btn go sm" href="#/app" data-r="app" data-src="top"><span class="l-free">Try the beta</span><span class="l-get">Get the app</span></a>
+ <a class="btn go sm gt" href="#/app" data-r="app" data-src="top"><span class="gt1"><span class="l-free">Try the beta</span><span class="l-get">Get the app</span></span><span class="gt2 l-free">Free for life before launch</span></a>
  <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div></header>
 <main id="top">
@@ -392,7 +396,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
  <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p><div class="cd1" role="timer" aria-label="App Store launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>App Store launch</p><div class="cells"><div class="tc"><b data-d>13</b><span>days</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-h>00</b><span>hrs</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-m>00</b><span>min</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-s>00</b><span>sec</span></div></div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>36</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div><div class="ctas two"><a class="btn go" href="https://testflight.apple.com/join/yDUYpv7V" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><a class="btn quiet" href="https://app.milesetapp.com/?src=home-calm&amp;go=plan" data-src="hero-web" data-web="1">Web app</a></div><p class="proof"><b data-members>64</b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->
 </section>
- <section class="stage" aria-label="The Mileset app"><div class="sc" data-sc style="--n:4"><div class="sc-phone"><div class="wk" aria-hidden="true"><span style="--i:0;--m:31;--c:var(--easy)"><i></i></span><span style="--i:1;--m:45;--c:var(--lift)"><i></i></span><span style="--i:2;--m:40;--c:var(--other)"><i></i></span><span style="--i:3;--m:60;--c:var(--other)"><i></i></span><span style="--i:4;--m:10" class="rest"><i></i></span><span style="--i:5;--m:58;--c:var(--long)"><i></i></span><span style="--i:6;--m:35;--c:var(--lift)"><i></i></span></div><div class="phone"><div class="vp" tabindex="0" aria-label="Mileset app screens. Swipe or use the arrow keys."><div class="track"><video class="apploop" muted loop playsinline preload="none" poster="app-loop-poster.webp" data-src="app-loop.webm" aria-label="A short loop of the Mileset app: Today, Food, then Recovery"></video><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/today-light.webp" type="image/webp"><img src="../../../home/today.webp" alt="The Mileset Today tab: today's easy run with distance, time and pace" width="640" height="1385" loading="lazy" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/fuel-light.webp" type="image/webp"><img src="../../../home/fuel.webp" alt="The Mileset Food tab: calories left today, protein, carbs and fat against your targets" width="640" height="1385" loading="lazy" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/recovery-light.webp" type="image/webp"><img src="../../../home/recovery.webp" alt="The Mileset Recovery screen with readiness, sleep, HRV and resting heart rate" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></div><ul class="sc-list" role="tablist" aria-label="App screens"><li><button type="button" role="tab" class="sc-tab" id="h-t0" aria-selected="true" aria-controls="h-p0" data-i="0">In motion</button></li><li><button type="button" role="tab" class="sc-tab" id="h-t1" aria-selected="false" aria-controls="h-p1" data-i="1">Today's plan</button></li><li><button type="button" role="tab" class="sc-tab" id="h-t2" aria-selected="false" aria-controls="h-p2" data-i="2">Food</button></li><li><button type="button" role="tab" class="sc-tab" id="h-t3" aria-selected="false" aria-controls="h-p3" data-i="3">Recovery</button></li></ul></div></section>
+ <section class="stage" aria-label="The Mileset app"><div class="sc" data-sc style="--n:1"><div class="sc-phone"><div class="wk" aria-hidden="true"><span style="--i:0;--m:31;--c:var(--easy)"><i></i></span><span style="--i:1;--m:45;--c:var(--lift)"><i></i></span><span style="--i:2;--m:40;--c:var(--other)"><i></i></span><span style="--i:3;--m:60;--c:var(--other)"><i></i></span><span style="--i:4;--m:10" class="rest"><i></i></span><span style="--i:5;--m:58;--c:var(--long)"><i></i></span><span style="--i:6;--m:35;--c:var(--lift)"><i></i></span></div><div class="phone"><div class="vp" tabindex="0" aria-label="Mileset app screens. Swipe or use the arrow keys."><div class="track"><video class="apploop" muted loop playsinline preload="none" poster="app-loop-poster.webp" data-src="app-loop.webm" aria-label="A short loop of the Mileset app: Today, Food, then Recovery"></video></div></div></div></div></div></section>
  <section class="sync" aria-labelledby="sync-h"><div class="in"><h2 id="sync-h">Your workouts come in on their own.</h2>
  <p class="sub">Link once and your plan adapts to your workouts, sleep and HRV. No watch? Your phone is enough.</p>
  <ul class="apps" aria-label="Apps and devices Mileset connects to"><li><b>Strava</b><span>Workouts</span></li><li><b>Garmin</b><span>Workouts, sleep, HRV</span></li><li><b>WHOOP</b><span>Recovery, sleep</span></li><li><b>Apple Health</b><span>Sleep, HRV, steps</span></li><li><b>Oura</b><span>Sleep, readiness</span></li></ul>
@@ -450,7 +454,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function SC(el){
     var tabs = [].slice.call(el.querySelectorAll(".sc-tab")), panes = [].slice.call(el.querySelectorAll(".pane")), list = el.querySelector(".sc-list"), track = el.querySelector(".track"), vp = el.querySelector(".vp"), n = tabs.length, cur = 0;
-    function go(i){ i = Math.max(0, Math.min(n - 1, i)); cur = i; track.style.transform = "translateX(" + (-i * 100) + "%)"; list.style.setProperty("--i", i);
+    function go(i){ i = Math.max(0, Math.min(n - 1, i)); cur = i; track.style.transform = "translateX(" + (-i * 100) + "%)"; if (list) list.style.setProperty("--i", i);
       tabs.forEach(function(t, j){ t.setAttribute("aria-selected", j === i ? "true" : "false"); t.tabIndex = j === i ? 0 : -1; }); panes.forEach(function(p, j){ p.classList.toggle("on", j === i); });
       [].forEach.call(track.children, function(c, j){ if (c.tagName === "VIDEO" && c.src){ if (j === i && !window.mvHeld) { var q = c.play(); if (q && q.catch) q.catch(function(){}); } else c.pause(); } }); }
     tabs.forEach(function(t, j){ t.addEventListener("click", function(){ go(j); });
@@ -466,6 +470,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     go(0);
   }
   [].forEach.call(document.querySelectorAll("[data-sc]"), SC);
+  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .ctas.two"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 0 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
+  addEventListener("scroll", stkUpd, {passive: true}); addEventListener("hashchange", function(){ setTimeout(stkUpd, 50); }); addEventListener("load", stkUpd);
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
     // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button stops it.
@@ -530,5 +536,6 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   document.addEventListener("click", function(e){ if (nav.classList.contains("open") && !nav.contains(e.target)) setOpen(false); });
 })();
 </script>
+<a class="stk" id="stk" href="#/app" data-src="sticky" aria-hidden="true" tabindex="-1"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span><small class="l-free">Free for life before launch</small></a>
 </body>
 </html>
