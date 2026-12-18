@@ -164,12 +164,14 @@ try {
     {type: "add", date: profile.raceDate, kind: "easy", mi: 3},
     {type: "add", date: sat, kind: "easy", mi: 200},
     {type: "add", date: sat, kind: "delete_account"},
-    {type: "add", date: today, kind: "strength", title: "Upper body strength", min: 30}
+    {type: "add", date: today, kind: "strength", title: "Upper body strength", min: 30},
+    {type: "add", date: sat, kind: "run", km: 5},
   ]};
   const jAddBad = await (await call(owner, "POST", "/api/ask", {q: "Add a 30 min upper body strength session today."})).json();
   ok(JSON.stringify(jAddBad.actions) === JSON.stringify([
-    {type: "add", date: today, kind: "lift", title: "Upper body strength", min: 30}
-  ]), "add: past date, race day, impossible distance and bad kind are dropped; synonym and length kept: " + JSON.stringify(jAddBad.actions));
+    {type: "add", date: today, kind: "lift", title: "Upper body strength", min: 30},
+    {type: "add", date: sat, kind: "easy", title: "Easy run · 3 mi", mi: 3}
+  ]), "add: past date, race day, impossible distance and bad kind are dropped; synonyms, length and km (5 km = 3 mi) kept: " + JSON.stringify(jAddBad.actions));
 
   const basePlan = HP.buildPlan(stored, today);
   const todayBefore = HP.dayOf(basePlan, today).sessions.length;
