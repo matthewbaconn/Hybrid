@@ -228,6 +228,11 @@ nav#tabs b.tn{display:none}
 @keyframes bob{50%{transform:translateY(-3px)}} @keyframes type{0%{width:20%}100%{width:100%}}
 @media (prefers-reduced-motion:reduce){ .desk .hd,.desk .mon em{animation:none!important} .vcol .grp i{transition:none} }
 .desk .dt{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0} .desk .dt b{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){
+  .card,.hsec,.desk{overflow-wrap:anywhere}
+  .hbars .hbn,.hr .hn,.desk .dt b{min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  #home .hgo,.card .pill,.card .beat span{white-space:normal;max-width:100%}
+}
 .desk .dt .pill{font-size:11.5px;padding:2px 8px}
 .desk p{margin:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere} .desk .dj{color:var(--mut)} .desk .dl{color:var(--ink2)} .desk .dn{color:var(--dim);font-size:12.5px}
 @media (max-width:520px){ .desk > summary{padding:10px} .desk .dt{flex-direction:column;align-items:flex-start;gap:4px} .desk .dj{display:none} }
