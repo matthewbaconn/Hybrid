@@ -1009,7 +1009,7 @@ await check("Mobile sweep: every button on every tab does something", async () =
       const links = await page.$$eval("#app a[href]", es => es.map(e => e.getAttribute("href")));
       for (const h of links) if (!/^(https?:|mailto:|tel:|sms:|\/|#[a-z])/i.test(h)) dead.add(t + ": link " + h); }
     return [...dead]; });
-  await tab("today"); if (r.length) throw new Error("buttons with no handler: " + r.join(", ")); return "6 tabs: every button has a handler, every link a real target";
+  await tab("today"); await settleNav(); if (r.length) throw new Error("buttons with no handler: " + r.join(", ")); return "6 tabs: every button has a handler, every link a real target";
 });
 await check("Log out and back in (data kept)", async () => {
   await open("fuel"); const before = await page.locator(".card:has(.fdate) .fl li").count(); await back();
