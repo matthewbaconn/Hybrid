@@ -47,11 +47,12 @@ const HOW = [
 const APPS = [["Strava", "Workouts"], ["Garmin", "Workouts, sleep, HRV"], ["WHOOP", "Recovery, sleep"], ["Apple Health", "Sleep, HRV, steps"], ["Oura", "Sleep, readiness"]];
 const WEEK = [["easy", 31], ["lift", 45], ["other", 40], ["other", 60], [null, 10], ["long", 58], ["lift", 35]];
 
-const ctas = `<div class="ctas"><a class="btn go" href="#/app">Get the app</a></div>`;
-const ctaClaim = `<div class="ctas"><a class="btn go claim" href="#/app">Claim your free spot</a></div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p>`;
+const LBL = `<span class="l-free">Start free</span><span class="l-get">Get the app</span>`;
+const ctas = `<div class="ctas"><a class="btn go" href="#/app">${LBL}</a></div>`;
+const ctaClaim = ctas;
 const T = (id, a, b) => `<div class="tc"><b data-${id}>${a}</b><span>${b}</span></div>`;
-const cdHero = `<div class="cd1" role="timer" aria-label="Countdown to launch, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>Countdown to launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><div class="liveword">We're live</div></div>`;
-const gt = `<a class="btn go sm" href="#/app" data-r="app">Get the app</a>`;
+const cdHero = `<div class="cd1" role="timer" aria-label="iOS launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>iOS launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div>`;
+const gt = `<a class="btn go sm" href="#/app" data-r="app">${LBL}</a>`;
 const header = `<header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
  <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
@@ -153,9 +154,10 @@ h1,h2,h3{font-weight:600}
 .bgv video{position:absolute;left:0;top:-6%;width:100%;height:112%;object-fit:cover;filter:grayscale(1) contrast(1.08) brightness(.95);opacity:var(--vo);transform:translate3d(0,calc(var(--py,0) * 1px),0) scale(1.04);will-change:transform}
 [data-theme=light] .bgv video{filter:grayscale(1) contrast(.9) brightness(1.45)}
 .bgv::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 50% at 50% 46%,color-mix(in srgb,var(--bg) 62%,transparent),transparent 78%),linear-gradient(to bottom,var(--bg) 0%,transparent 22%,transparent 58%,var(--bg) 100%)}
-.bgpause{position:absolute;left:var(--g);bottom:clamp(16px,3vh,32px);z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line2);display:grid;place-items:center;cursor:pointer;transition:color .25s,box-shadow .25s}
-.bgpause:hover{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--muted)}
-.bgpause svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bgpause{position:absolute;left:var(--g);bottom:clamp(14px,2.6vh,26px);z-index:2;width:30px;height:30px;border-radius:50%;border:0;background:none;color:var(--muted);opacity:.5;display:grid;place-items:center;cursor:pointer;transition:opacity .25s,color .25s}
+.bgpause::before{content:"";position:absolute;inset:-7px}
+.bgpause:hover,.bgpause:focus-visible{opacity:1;color:var(--ink)}
+.bgpause svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .bgpause .ic-play{display:none;fill:currentColor}
 .bgpause[aria-pressed=true] .ic-pause{display:none}.bgpause[aria-pressed=true] .ic-play{display:inline}
 .hero h1{font-size:clamp(44px,9.2vw,170px);line-height:.94;letter-spacing:-.055em;font-weight:600}
@@ -302,6 +304,9 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .tc b{font:600 clamp(46px,14.4vw,120px)/.92 var(--num);font-stretch:108%;letter-spacing:-.055em;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
 .tc span{margin-top:8px;font-size:12px;color:var(--muted)}
 .cl{font:300 clamp(40px,12vw,100px)/.92 var(--num);color:var(--line2);align-self:flex-start;letter-spacing:-.05em}
+.l-get{display:none}html[data-live] .l-free{display:none}html[data-live] .l-get{display:inline}
+html[data-live] .spotline{display:none}
+.cd1 .spotline{margin:clamp(14px,2.4vh,22px) 0 0}
 .liveword{display:none;font:600 clamp(48px,14vw,120px)/.94 var(--sans);letter-spacing:-.055em;color:var(--tint)}
 html[data-live] .cd1 .cells,html[data-live] .cd1 .lbl{display:none}html[data-live] .liveword{display:block}
 /* what's new: a calm feed, newest first */
