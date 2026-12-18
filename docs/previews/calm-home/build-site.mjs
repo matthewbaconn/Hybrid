@@ -69,7 +69,7 @@ const ctaClaim = `<div class="ctas two"><a class="btn go" href="${IPHONE}" targe
 const T = (id, a, b) => `<div class="tc"><b data-${id}>${a}</b><span>${b}</span></div>`;
 const cdHero = `<div class="cd1" role="timer" aria-label="App Store launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>App Store launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div>`;
 const vsw = `<div class="vsw" id="vsw" role="group" aria-label="Background video, preview only"><span>Video</span><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button><button type="button" data-v="C">C</button></div>`;
-const gt = `<a class="btn go sm gt" href="#/app" data-r="app" data-src="top"><span class="gt1">${LBLH}</span><span class="gt2 l-free">Join now, never pay</span></a>`;
+const gt = `<span class="gwrap"><small class="gnote l-free">Join now, never pay</small><a class="btn go sm gt" href="#/app" data-r="app" data-src="top">${LBLH}</a></span>`;
 const header = `<header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
  <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
@@ -96,7 +96,7 @@ const founderImg = hasPhoto
   : `<div class="ph" role="img" aria-label="Photo of the founder goes here"><span>founder.jpg</span></div>`;
 
 const pages = {
-  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline preload="none" poster="hero-poster.webp" data-src="hero-loop.webm"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
+  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="hero-poster.webp" data-src="hero-loop.mp4" data-alt="hero-loop.webm"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
  <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p>${cdHero}${ctaClaim}
 </section>
@@ -312,11 +312,13 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .pd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tint);animation:livedot 2.4s ease-out infinite;flex:none}
 @keyframes livedot{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tint) 55%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
 .gt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1}
-.gt2{display:block;font-size:10.5px;font-weight:500;opacity:.88;margin-top:2px;white-space:nowrap}
-.gt{min-height:44px;padding:5px 18px}
-html[data-live] .gt2{display:none}
+.gwrap{display:inline-flex;align-items:center;gap:10px;margin-left:auto}
+.gnote{font-size:11.5px;line-height:1.2;font-weight:450;color:var(--muted);opacity:.9;text-align:right;white-space:nowrap}
+.gt{min-height:44px;padding:5px 18px;white-space:nowrap}
+html[data-live] .gnote{display:none}
+@media (max-width:520px){.gnote{font-size:9.5px;white-space:normal;max-width:60px}.gwrap{gap:6px}.nav .wrap{gap:8px}}
 @media (max-width:1000px){.gtag{display:none}}
-@media (max-width:860px){.gt{min-height:44px;padding:5px 16px}.gt2{display:block}}
+@media (max-width:860px){.gt{min-height:40px;padding:5px 14px;font-size:15px}}
 .cd1{display:flex;flex-direction:column;align-items:center;margin:clamp(26px,5vh,46px) auto clamp(18px,3vh,30px)}
 .cd1 .lbl{display:inline-flex;align-items:center;gap:10px;margin:0 0 clamp(10px,2vh,18px);font-size:13px;color:var(--muted)}
 .cd1 .cells{display:flex;align-items:flex-start;justify-content:center;gap:clamp(6px,2vw,22px)}
@@ -462,8 +464,8 @@ const js = `
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
     // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button stops it.
-    var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ addEventListener("pointerdown", function(){ if (!held) v.play(); }, {once: true}); }); };
-    var begin = function(){ lo.muted = true; lo.src = lo.dataset.src; play(lo);
+    var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ ["pointerdown", "touchstart", "click", "keydown"].forEach(function(ev){ addEventListener(ev, function(){ if (!held) v.play(); }, {once: true, passive: true}); }); }); };
+    var begin = function(){ lo.muted = true; lo.defaultMuted = true; lo.setAttribute("muted", ""); var mp4 = lo.canPlayType('video/mp4; codecs="avc1.4D001F"'); lo.src = (mp4 && lo.dataset.alt) ? lo.dataset.src : (lo.dataset.alt || lo.dataset.src); lo.addEventListener("error", function(){ if (lo.dataset.alt && lo.src !== lo.dataset.alt && lo.dataset.tried !== "1"){ lo.dataset.tried = "1"; lo.src = lo.dataset.alt; play(lo); } }, {once: true}); play(lo);
       [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ v.src = v.dataset.src; if (v.parentNode.firstElementChild === v && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); };
     if (document.readyState === "complete") setTimeout(begin, 200); else addEventListener("load", function(){ setTimeout(begin, 200); });
     lo.addEventListener("loadeddata", function(){ if (!held) play(lo); });
@@ -562,7 +564,7 @@ fs.writeFileSync(path.join(here, "look-5.html"), repo);
 const mime = {".webp": "image/webp", ".webm": "video/webm", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".mp4": "video/mp4"};
 const inl = f => `data:${mime[path.extname(f)]};base64,${fs.readFileSync(f).toString("base64")}`;
 let sa = repo.replace(/src="(assets\/[^"]+)"/g, (m, r) => 'src="' + inl(path.resolve(here, r)) + '"').replace(/(src="|srcset="|url\()((?:\.\.\/)+home\/[^")]+)/g, (m, a, r) => a + inl(path.resolve(here, r)));
-sa = sa.replace('src="hero-marathon.mp4"', 'src="' + inl(path.join(here, "hero-marathon.mp4")) + '"');
+sa = sa.replace('data-src="hero-loop.mp4" data-alt="hero-loop.webm"', 'data-src="' + inl(path.join(here, "hero-loop.mp4")) + '" data-alt="' + inl(path.join(here, "hero-loop.webm")) + '"');
 sa = sa.replace(/<link rel="preload" href="[^"]*fonts\/[^"]*"[^>]*>/g, "");
 sa = sa.replace('data-src="app-loop.webm"', 'data-src="' + inl(path.join(here, "app-loop.webm")) + '"').replace(/poster="(app-loop-poster|hero-poster)\.webp"/g, (m, n) => 'poster="' + inl(path.join(here, n + ".webp")) + '"').replace('<link rel="preload" href="hero-poster.webp" as="image" fetchpriority="high">', "").replace('data-src="hero-loop.webm"', 'data-src="' + inl(path.join(here, "hero-loop.webm")) + '"');
 if (hasPhoto) sa = sa.replace('src="founder.jpg"', 'src="' + inl(path.join(here, "founder.jpg")) + '"');
