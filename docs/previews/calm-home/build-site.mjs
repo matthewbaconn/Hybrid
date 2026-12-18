@@ -69,7 +69,7 @@ const ctaClaim = `<div class="ctas two"><a class="btn go" href="${IPHONE}" targe
 const T = (id, a, b) => `<div class="tc"><b data-${id}>${a}</b><span>${b}</span></div>`;
 const cdHero = `<div class="cd1" role="timer" aria-label="App Store launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>App Store launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div>`;
 const vsw = `<div class="vsw" id="vsw" role="group" aria-label="Background video, preview only"><span>Video</span><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button><button type="button" data-v="C">C</button></div>`;
-const gt = `<a class="btn go sm gt" href="#/app" data-r="app" data-src="top"><span class="gt1">${LBLH}</span><span class="gt2 l-free">Free for life before launch</span></a>`;
+const gt = `<a class="btn go sm gt" href="#/app" data-r="app" data-src="top"><span class="gt1">${LBLH}</span><span class="gt2 l-free">Join now, never pay</span></a>`;
 const header = `<header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
  <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
@@ -551,7 +551,7 @@ ${themeJs}
 ${js}
 ${navJs}
 </script>
-<a class="stk" id="stk" href="#/app" data-src="sticky" aria-hidden="true" tabindex="-1"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span><small class="l-free">Free for life before launch</small></a>
+<a class="stk" id="stk" href="#/app" data-src="sticky" aria-hidden="true" tabindex="-1"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span><small class="l-free">Join now, never pay</small></a>
 </body>
 </html>
 `; };
