@@ -1,0 +1,46 @@
+﻿name: Member sweep
+on:
+  schedule:
+    - cron: "47 6 * * *"
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Test inbox routing without sending tasks
+        run: node --test tests/member_inbox.test.mjs
+      - name: Check clocks, pace, weekly mileage and Today wording
+        id: logic
+        run: node tests/member_logic.mjs 2>&1 | tee logic.txt >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: Install test browser
+        if: always() && !cancelled()
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Visit member screens
+        if: always() && !cancelled()
+        id: visit
+        run: |
+          python3 -m http.server 8172 --bind 127.0.0.1 > /dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          node tests/member_sweep.mjs 2>&1 | tee screens.txt
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: sweep-${{ steps.visit.outputs.screens || 'Setup' }}-${{ steps.logic.outcome }}
+          path: |
+            logic.txt
+            screens.txt
+          retention-days: 7
