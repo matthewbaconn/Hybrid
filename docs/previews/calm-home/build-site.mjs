@@ -27,14 +27,27 @@ const themeJs = `(function(){
 if (!base || !navJs || !menuBtn || !themeJs || !themeInit) throw new Error("could not read the live styles, header or theme script");
 const hasPhoto = fs.existsSync(path.join(here, "founder.jpg"));
 
-let SNAP = {left: 36, max: 100, asOf: "snapshot"};
-try { const r = await fetch("https://hybrid-api.hybridapp.workers.dev/api/founding"); const j = await r.json(); if (Number.isFinite(j.left) && Number.isFinite(j.max)) SNAP = {left: j.left, max: j.max, asOf: new Date().toLocaleString("en-US", {timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + " ET"}; } catch (e) { console.log("could not read the live spots number, using the last known one", SNAP.left); }
+let SNAP = {left: 36, max: 100, members: 64, asOf: "snapshot"};
+try { const r = await fetch("https://hybrid-api.hybridapp.workers.dev/api/founding"); const j = await r.json(); if (Number.isFinite(j.left) && Number.isFinite(j.max)) SNAP = {left: j.left, max: j.max, members: j.members, asOf: new Date().toLocaleString("en-US", {timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + " ET"}; } catch (e) { console.log("could not read the live spots number, using the last known one", SNAP.left); }
 const QRSVG = fs.readFileSync(path.join(here, "qr-testflight.svg"), "utf8").replace(/<svg [^>]*>/, m => m.replace(/ width="\d+" height="\d+"/, ' viewBox="0 0 31 31" shape-rendering="crispEdges"'));
 const WN = JSON.parse(fs.readFileSync(path.join(here, "whats-new.json"), "utf8"));
-const SIGNUP = "https://app.milesetapp.com/?src=home-calm-5&amp;go=plan";
+const LIVE_LD = [...liveSrc.matchAll(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g)].map(m => m[0]).join("\n");
+const liveMeta = n => (liveSrc.match(new RegExp('<meta (?:name|property)="' + n + '" content="([^"]*)"')) || [])[1] || "";
+const LIVE_FAQ = [...liveSrc.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(m => [m[1], m[2]]);
+const SITE_ORIGIN = "https://milesetapp.com";
+const SEO = {
+  home: {path: "/", title: "Mileset: AI Food Tracking + Running & Lifting Plan", desc: liveMeta("description")},
+  how: {path: "/how-it-works", title: "How Mileset works: one plan for running, lifting and food", desc: "See your whole week laid out, get a readiness score each morning, and food targets that move with every run and lift. Mileset adapts to your sleep, HRV and workouts."},
+  "new": {path: "/whats-new", title: "What's new in Mileset: new features every Friday", desc: "The newest Mileset features, updated every Friday: one-tap lift logging, changing your training days by asking the coach, weight trends and cardiac drift."},
+  founder: {path: "/founder", title: "Meet the founder: built by someone who lifts and runs | Mileset", desc: "Matthew played D1 football, ran the Marine Corps Marathon and is a full-time nursing student. He built Mileset because no app could plan lifting, running and food together."},
+  ambassadors: {path: "/ambassadors", title: "Founding ambassadors | Mileset", desc: "Train on Mileset free for life and get a spot on the site. Apply to be one of the first Founding ambassadors."},
+  app: {path: "/get-the-app", title: "Get Mileset: iPhone beta and web app, free for the first 100 members", desc: "Try the Mileset iPhone beta or the web app. The first 100 members who join before Jan 1, 2027 are free for life."},
+};
+const SIGNUP = "https://app.milesetapp.com/?src=home-calm&amp;go=plan";
 const IPHONE = "https://testflight.apple.com/join/yDUYpv7V";
 const pic = (f, alt, lazy) => `<picture><source media="(prefers-color-scheme: light)" srcset="${f}-light.webp" type="image/webp"><img src="${f}.webp" alt="${alt}" width="640" height="1385"${lazy ? ' loading="lazy"' : ""} draggable="false"></picture>`;
 const HOME = [
+  {tab: "In motion", video: true, alt: "A short loop of the Mileset app: Today, Food, then Recovery"},
   {tab: "Today's plan", f: "today", alt: "The Mileset Today tab: today's easy run with distance, time and pace", p: "Your workout with its pace and time, ready when you wake up."},
   {tab: "Food", f: "fuel", alt: "The Mileset Food tab: calories left today, protein, carbs and fat against your targets", p: "Calorie and macro targets that move with every run and lift."},
   {tab: "Recovery", f: "recovery", alt: "The Mileset Recovery screen with readiness, sleep, HRV and resting heart rate", p: "Sleep, HRV and readiness from your watch shape the day."},
@@ -47,12 +60,14 @@ const HOW = [
 const APPS = [["Strava", "Workouts"], ["Garmin", "Workouts, sleep, HRV"], ["WHOOP", "Recovery, sleep"], ["Apple Health", "Sleep, HRV, steps"], ["Oura", "Sleep, readiness"]];
 const WEEK = [["easy", 31], ["lift", 45], ["other", 40], ["other", 60], [null, 10], ["long", 58], ["lift", 35]];
 
-const LBL = `<span class="l-free">Start free</span><span class="l-get">Get the app</span>`;
-const ctas = `<div class="ctas"><a class="btn go" href="#/app">${LBL}</a></div>`;
-const ctaClaim = ctas;
+const LBL = `<span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span>`;
+const LBLH = `<span class="l-free">Try the beta</span><span class="l-get">Get the app</span>`;
+const mkCta = tag => `<div class="ctas"><a class="btn go" href="#/app" data-src="${tag}">${LBL}</a></div>`;
+const ctaClaim = mkCta("hero") + `<p class="tryopts"><a href="${IPHONE}" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><span aria-hidden="true">·</span><a href="${SIGNUP}" data-src="hero-web" data-web="1">Web app</a></p><p class="proof"><b data-members>${SNAP.members}</b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->`;
 const T = (id, a, b) => `<div class="tc"><b data-${id}>${a}</b><span>${b}</span></div>`;
-const cdHero = `<div class="cd1" role="timer" aria-label="iOS launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>iOS launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div>`;
-const gt = `<a class="btn go sm" href="#/app" data-r="app">${LBL}</a>`;
+const cdHero = `<div class="cd1" role="timer" aria-label="App Store launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>App Store launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div>`;
+const vsw = `<div class="vsw" id="vsw" role="group" aria-label="Background video, preview only"><span>Video</span><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button><button type="button" data-v="C">C</button></div>`;
+const gt = `<a class="btn go sm" href="#/app" data-r="app" data-src="top">${LBLH}</a>`;
 const header = `<header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
  <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
@@ -64,11 +79,11 @@ const TOOLS = [["Fueling calculator", "fueling-calculator"], ["Calorie calculato
 const GUIDES = [["HYROX training plan", "hyrox-training-plan"], ["Marathon plan with lifting", "marathon-plan-with-lifting"], ["Running and strength training plan", "running-and-strength-training-plan"], ["Triathlon training plan", "triathlon-training-plan"], ["5K plan for beginners", "5k-plan-for-beginners"], ["Half marathon plan for lifters", "half-marathon-plan-for-lifters"], ["Bad sleep? Should you run today", "marathon-plan-that-adapts-to-sleep"], ["Strava plus nutrition", "strava-plus-nutrition"], ["Training app with food tracking", "training-app-with-food-tracking"]];
 const lk = ([t, p]) => `<a href="${SITE}/${p}">${t}</a>`;
 const foot = `<footer class="calmfoot"><nav class="tools" aria-label="Free tools"><span>Free tools</span>${TOOLS.map(lk).join("")}</nav>
- <div class="frow"><span>© 2026 Mileset</span><nav aria-label="Legal and contact"><a href="#/ambassadors">Ambassadors</a><a href="${SITE}/privacy.html">Privacy</a><a href="${SITE}/terms">Terms</a><a href="${SITE}/support">Support</a><a href="mailto:milesetapp@gmail.com">Contact</a><a href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener">Instagram</a></nav></div>
+ <div class="frow"><span>© 2026 Mileset</span><a class="ftry" href="#/app" data-src="footer">Try Mileset free</a><nav aria-label="Legal and contact"><a href="#/ambassadors">Ambassadors</a><a href="${SITE}/privacy.html">Privacy</a><a href="${SITE}/terms">Terms</a><a href="${SITE}/support">Support</a><a href="mailto:milesetapp@gmail.com">Contact</a><a href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener">Instagram</a></nav></div>
  <details class="more"><summary>Training plans and guides</summary><nav aria-label="Training plans and guides">${GUIDES.map(lk).join("")}</nav></details></footer>`;
 
 function showcase(id, items, behind = "", bare = false) {
-  const phone = `<div class="sc-phone">${behind}<div class="phone"><div class="vp" tabindex="0" aria-label="Mileset app screens. Swipe or use the arrow keys."><div class="track">${items.map((s, i) => pic(s.f, s.alt, i)).join("")}</div></div></div></div>`;
+  const phone = `<div class="sc-phone">${behind}<div class="phone"><div class="vp" tabindex="0" aria-label="Mileset app screens. Swipe or use the arrow keys."><div class="track">${items.map((s, i) => s.video ? `<video class="apploop" muted loop playsinline preload="none" poster="app-loop-poster.webp" data-src="app-loop.webm" aria-label="${s.alt}"></video>` : pic(s.f, s.alt, i + 1)).join("")}</div></div></div></div>`;
   const list = `<ul class="sc-list" role="tablist" aria-label="App screens">${items.map((s, i) => `<li><button type="button" role="tab" class="sc-tab" id="${id}-t${i}" aria-selected="${i == 0}" aria-controls="${id}-p${i}" data-i="${i}">${s.tab}</button>` +
     (bare ? "" : `<div class="pane${i ? "" : " on"}" role="tabpanel" id="${id}-p${i}" aria-labelledby="${id}-t${i}">${s.t ? `<h3>${s.t}</h3>` : ""}<p>${s.p}</p></div>`) + `</li>`).join("")}</ul>`;
   return `<div class="sc" data-sc style="--n:${items.length}">${phone}${list}</div>`;
@@ -79,7 +94,7 @@ const founderImg = hasPhoto
   : `<div class="ph" role="img" aria-label="Photo of the founder goes here"><span>founder.jpg</span></div>`;
 
 const pages = {
-  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline autoplay preload="auto" src="hero-marathon.mp4"></video><video class="hi" muted loop playsinline preload="none" data-src="hero-marathon-720.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
+  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline preload="none" poster="hero-poster.webp" data-src="hero-marathon.mp4"></video><video class="hi" muted loop playsinline preload="none" data-src="hero-marathon-720.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
  <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p>${cdHero}${ctaClaim}
 </section>
@@ -89,34 +104,34 @@ const pages = {
  <ul class="apps" aria-label="Apps and devices Mileset connects to">${APPS.map(([n, w]) => `<li><b>${n}</b><span>${w}</span></li>`).join("")}</ul>
  <p class="via">COROS, Wahoo, Zwift, Polar and Suunto come in through Strava.</p></div></section>
  <section class="final" aria-labelledby="final-h"><div class="in"><h2 id="final-h">Your next block starts Monday.</h2>
- <p>Half marathon, 5K, marathon, HYROX, triathlon or just getting fitter. Your plan starts from your goal.</p>${ctas}</div></section>`,
+ <p>Half marathon, 5K, marathon, HYROX, triathlon or just getting fitter. Your plan starts from your goal.</p>${mkCta("final")}</div></section>`,
   how: `<section class="inner how"><h1>Your plan moves when you do.</h1>
  <div class="steps" id="steps"><div class="spine" aria-hidden="true"><i></i></div>
  ${HOW.map((x, i) => `<article class="step${i % 2 ? " flip" : ""}"><div class="txt"><div class="num" aria-hidden="true">${i + 1}</div><h2>${x.t}</h2><p>${x.p}</p></div><div class="shot"><div class="phone"><div class="vp">${pic(x.f, x.alt, i)}</div></div></div></article>`).join("")}</div></section>`,
   new: `<section class="inner wn"><div class="wnh"><h1>New in Mileset.</h1><p class="wnsub"><i class="pd" aria-hidden="true"></i>New features, every Friday. This week: ${WN.week}</p></div>
- <ul class="wnl">${WN.items.map((x, i) => `<li class="wnc${i === 0 ? " big" : ""}"><div class="wni"><img src="assets/${x.img}" alt="${x.alt}" width="800" height="640"${i ? ' loading="lazy"' : ""}></div><div class="wnt"><h2>${x.title}</h2><p>${x.line}</p></div></li>`).join("")}</ul></section>`,
+ <ul class="wnl">${WN.items.map((x, i) => `<li class="wnc${i === 0 ? " big" : ""}"><div class="wni"><img src="assets/${x.img}" alt="${x.alt}" width="800" height="640"${i ? ' loading="lazy"' : ""}></div><div class="wnt"><h2>${x.title}</h2><p>${x.line}</p></div></li>`).join("")}</ul><div class="wncta"><a class="btn go" href="#/app" data-src="new">${LBL}</a></div></section>`,
   ambassadors: `<section class="inner"><div class="amb"><div class="l"><h1>Founding ambassadors</h1>
  <p class="lead">We're building Mileset with a small group of athletes. Ambassadors train on Mileset free for life and get a spot on this page.</p>
- <div class="terms"><div><h3>You get</h3><ul class="ticks"><li>Mileset free for life</li><li>Your name and story on this site</li><li>Early access to new features</li><li>Your own invite link</li></ul></div>
- <div><h3>We ask</h3><ul class="ticks"><li>Use your plan for at least 4 weeks</li><li>Post 2-3 times a week, or share one story a week, to keep your spot</li></ul></div></div>
+ <div class="terms"><div><h2>You get</h2><ul class="ticks"><li>Mileset free for life</li><li>Your name and story on this site</li><li>Early access to new features</li><li>Your own invite link</li></ul></div>
+ <div><h2>We ask</h2><ul class="ticks"><li>Use your plan for at least 4 weeks</li><li>Post 2-3 times a week, or share one story a week, to keep your spot</li></ul></div></div>
  <a class="btn go" href="/ambassadors#apply">Apply to be an ambassador</a></div>
  <div class="r" aria-label="Six open ambassador spots"><div class="spots6">${Array(6).fill('<a href="/ambassadors#apply" aria-label="Open spot, apply"><span>+</span></a>').join("")}</div><p>Six spots are open. Founding ambassadors are coming soon.</p></div></div></section>`,
   founder: `<section class="inner fnd"><div class="fhero"><figure class="ph-wrap">${founderImg}</figure>
  <div class="ftext"><h1>Built by someone who lifts and runs.</h1><p class="intro">I'm Matthew, and I'm building Mileset.</p>
  <dl class="facts"><div><dt>D1</dt><dd>Football</dd></div><div><dt>26.2</dt><dd>Marine Corps Marathon</dd></div></dl></div></div>
  <ol class="tl">
- <li><h3>Football</h3><p>I played D1 football.</p></li>
- <li><h3>Lifting and running</h3><p>Then I moved into lifting and running, and ran the Marine Corps Marathon.</p></li>
- <li><h3>Nursing school</h3><p>I'm a full-time nursing student at Indian River State College in Vero Beach, Florida, and I work an early-morning shift.</p></li>
- <li><h3>Strong at 180</h3><p>No app could plan lifting, running and food together, so I built my own hybrid plan.</p></li>
+ <li><h2>Football</h2><p>I played D1 football.</p></li>
+ <li><h2>Lifting and running</h2><p>Then I moved into lifting and running, and ran the Marine Corps Marathon.</p></li>
+ <li><h2>Nursing school</h2><p>I'm a full-time nursing student at Indian River State College in Vero Beach, Florida, and I work an early-morning shift.</p></li>
+ <li><h2>Strong at 180</h2><p>No app could plan lifting, running and food together, so I built my own hybrid plan.</p></li>
  <li class="q"><blockquote>No app could plan lifting, running and food together. So I built one.</blockquote></li>
- <li><h3>Mileset</h3><p>That plan became Mileset. It covers training, fuel and recovery, and it adapts to any goal, from HYROX to a first 5K. It's built for beginners too.</p></li>
+ <li><h2>Mileset</h2><p>That plan became Mileset. It covers training, fuel and recovery, and it adapts to any goal, from HYROX to a first 5K. It's built for beginners too.</p></li>
  </ol>
- <div class="fclose"><blockquote>Training, fuel and recovery in one plan, for any goal.</blockquote>${ctas}</div></section>`,
+ <div class="fclose"><blockquote>Training, fuel and recovery in one plan, for any goal.</blockquote>${mkCta("founder")}</div></section>`,
   app: `<section class="inner"><h1>Two ways to start.</h1>
- <div class="paths"><a class="path main" href="${IPHONE}" target="_blank" rel="noopener"><div class="t"><h2>On your iPhone</h2><p>Join the beta on TestFlight. Apple Health connects natively in the app.</p><span class="go-l">Open TestFlight</span></div><div class="shot" aria-hidden="true">${pic("today", "")}</div></a>
- <a class="path web" href="${SIGNUP}"><h2>In your browser</h2><p>Answer a few questions and your plan is ready in about two minutes. Works on any phone or computer.</p><span class="go-l">Start on the web</span></a></div>
- <p class="spots">Free for life for our first 100 members. Ends Jan 1, 2027.</p></section>`,
+ <div class="paths"><a class="path main" href="${IPHONE}" target="_blank" rel="noopener" data-src="app-iphone"><div class="t"><h2>On your iPhone</h2><p>Join the beta on TestFlight. Apple Health connects natively in the app.</p><span class="go-l">Open TestFlight</span></div><div class="shot" aria-hidden="true">${pic("today", "")}</div></a>
+ <a class="path web" href="${SIGNUP}" data-src="app-web" data-web="1"><h2>In your browser</h2><p>Answer a few questions and your plan is ready in about two minutes. Works on any phone or computer.</p><span class="go-l">Start on the web</span></a></div>
+ <section class="faq" aria-labelledby="faq-h"><h2 id="faq-h">Questions, answered.</h2>${LIVE_FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section></section>`,
 };
 
 const css = `
@@ -203,6 +218,7 @@ h1,h2,h3{font-weight:600}
 .vp:focus-visible{outline-offset:6px}
 .track{display:flex;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);will-change:transform}
 .track.drag{transition:none}
+.track>video{flex:none;width:100%;height:100%;object-fit:cover;display:block;background:var(--raise)}
 .track picture{flex:none;width:100%;height:100%;display:block}
 .track img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
 /* tabs as a pill with a marker that slides */
@@ -251,7 +267,7 @@ h1,h2,h3{font-weight:600}
 .amb{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(36px,7vw,120px);align-items:start}
 .amb h1{margin-bottom:22px}
 .amb .terms{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:34px 0}
-.amb h3{font-size:20px;letter-spacing:-.02em;margin-bottom:4px}
+.amb h2{font-size:20px;letter-spacing:-.02em;margin-bottom:4px}
 .spots6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px);max-width:380px}
 .spots6 a{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line2);display:grid;place-items:center;color:var(--muted);font-size:28px;font-weight:300;text-decoration:none;transition:background .3s,color .3s,box-shadow .3s,transform .4s cubic-bezier(.2,.8,.2,1)}
 .spots6 a:hover,.spots6 a:focus-visible{background:var(--tint);color:var(--bg);box-shadow:none;transform:scale(1.06)}
@@ -278,7 +294,7 @@ h1,h2,h3{font-weight:600}
 .tl li{position:relative;padding:0 0 clamp(36px,6vh,64px)}
 .tl li::before{content:"";position:absolute;left:calc(-1 * clamp(26px,4vw,64px) - 4px);top:.55em;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--line2);transition:box-shadow .4s,background .4s}
 .tl li.on::before{background:var(--tint);box-shadow:0 0 0 2px var(--tint)}
-.tl h3{font-size:clamp(26px,3vw,42px);letter-spacing:-.04em;margin-bottom:8px}
+.tl h2{font-size:clamp(26px,3vw,42px);letter-spacing:-.04em;margin-bottom:8px}
 .tl p{color:var(--muted);font-size:clamp(17px,1.4vw,20px);max-width:30em}
 .tl li.q::before{display:none}
 blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spacing:-.045em;font-weight:600;max-width:15em}
@@ -304,6 +320,20 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .tc b{font:600 clamp(46px,14.4vw,120px)/.92 var(--num);font-stretch:108%;letter-spacing:-.055em;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
 .tc span{margin-top:8px;font-size:12px;color:var(--muted)}
 .cl{font:300 clamp(40px,12vw,100px)/.92 var(--num);color:var(--line2);align-self:flex-start;letter-spacing:-.05em}
+.vsw{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 14px;border-radius:999px;background:var(--raise);box-shadow:var(--ring),0 8px 24px -8px rgba(0,0,0,.5);font-size:12px;color:var(--muted)}
+.vsw span{margin-right:4px}.vsw button{width:32px;height:32px;border:0;border-radius:50%;background:var(--raise2);color:var(--ink);font:600 13px/1 var(--sans);cursor:pointer}.vsw button[aria-pressed=true]{background:var(--tint);color:#fff}
+.proof{margin:18px 0 0;font-size:13px;color:var(--muted);text-align:center}.proof b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.mquote[hidden]{display:none}
+.faq{margin-top:clamp(56px,10vh,110px);max-width:760px}
+.faq h2{font-size:clamp(28px,3.4vw,48px);letter-spacing:-.045em;margin-bottom:18px}
+.faq details{border-top:1px solid var(--line)}.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;padding:18px 0;font-weight:600;font-size:17px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";color:var(--tint);font-weight:400;font-size:24px;transition:transform .3s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{color:var(--muted);padding:0 0 20px;max-width:34em}.faq details a{color:var(--ink)}
+.calmfoot .ftry{color:var(--ink);font-weight:600}
+.wncta{display:flex;justify-content:center;margin-top:clamp(36px,6vh,64px)}
+.tryopts{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0 0;font-size:14px}.tryopts a{color:var(--muted);text-decoration:none;padding:8px 4px;transition:color .25s}.tryopts a:hover,.tryopts a:focus-visible{color:var(--ink)}.tryopts span{color:var(--line2)}
 .l-get{display:none}html[data-live] .l-free{display:none}html[data-live] .l-get{display:inline}
 html[data-live] .spotline{display:none}
 .cd1 .spotline{margin:clamp(14px,2.4vh,22px) 0 0}
@@ -405,7 +435,8 @@ const js = `
   function SC(el){
     var tabs = [].slice.call(el.querySelectorAll(".sc-tab")), panes = [].slice.call(el.querySelectorAll(".pane")), list = el.querySelector(".sc-list"), track = el.querySelector(".track"), vp = el.querySelector(".vp"), n = tabs.length, cur = 0;
     function go(i){ i = Math.max(0, Math.min(n - 1, i)); cur = i; track.style.transform = "translateX(" + (-i * 100) + "%)"; list.style.setProperty("--i", i);
-      tabs.forEach(function(t, j){ t.setAttribute("aria-selected", j === i ? "true" : "false"); t.tabIndex = j === i ? 0 : -1; }); panes.forEach(function(p, j){ p.classList.toggle("on", j === i); }); }
+      tabs.forEach(function(t, j){ t.setAttribute("aria-selected", j === i ? "true" : "false"); t.tabIndex = j === i ? 0 : -1; }); panes.forEach(function(p, j){ p.classList.toggle("on", j === i); });
+      [].forEach.call(track.children, function(c, j){ if (c.tagName === "VIDEO" && c.src){ if (j === i && !window.mvHeld) { var q = c.play(); if (q && q.catch) q.catch(function(){}); } else c.pause(); } }); }
     tabs.forEach(function(t, j){ t.addEventListener("click", function(){ go(j); });
       t.addEventListener("keydown", function(e){ var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d){ e.preventDefault(); go(cur + d); tabs[cur].focus(); } }); });
     var sx = null, dx = 0, w = 1, moved = false;
@@ -423,13 +454,25 @@ const js = `
   if (lo){
     // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button is the way to stop it.
     var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ addEventListener("pointerdown", function(){ if (!held) v.play(); }, {once: true}); }); };
-    lo.muted = true; play(lo); lo.addEventListener("loadeddata", function(){ if (!held) play(lo); });
-    // a sharper copy loads quietly behind it and fades in once it can play without stopping
-    if (hi && hi.dataset.src && !(navigator.connection && navigator.connection.saveData)){ hi.muted = true; hi.src = hi.dataset.src; hi.preload = "auto";
-      hi.addEventListener("canplaythrough", function(){ if (bgv.classList.contains("hiready")) return; try { hi.currentTime = lo.currentTime % (hi.duration || 1e9); } catch(e){}
-        var p = held ? Promise.resolve() : hi.play(); (p || Promise.resolve()).then(function(){ bgv.classList.add("hiready"); setTimeout(function(){ if (!held) lo.pause(); }, 1600); }).catch(function(){}); }); }
+    var PX = function(id, r){ return "https://videos.pexels.com/video-files/" + id + "/" + id + "-" + r + "_30fps.mp4"; };
+    var conn = navigator.connection || {}, wide = innerWidth >= 900, lean = conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || "") || conn.type === "cellular";
+    var CLIPS = { A: {lo: null, hi: hi && hi.dataset.src}, B: {lo: PX(12510397, "sd_960_540"), hi: wide && !lean ? PX(12510397, "hd_1920_1080") : null}, C: {lo: PX(12510395, "sd_960_540"), hi: wide && !lean ? PX(12510395, "hd_1920_1080") : null} };
+    var loOrig = lo.dataset.src, gen = 0;
+    var useClip = function(k){ var c = CLIPS[k] || CLIPS.A, my = ++gen; bgv.classList.remove("hiready"); bgv.dataset.clip = k;
+      hi.pause(); hi.removeAttribute("src"); hi.load(); lo.src = c.lo || loOrig; lo.muted = true; lo.load(); if (!held) play(lo);
+      if (c.hi && !conn.saveData){ hi.muted = true; hi.preload = "auto"; hi.src = c.hi;
+        var ready = function(){ hi.removeEventListener("canplaythrough", ready); if (my !== gen) return; try { hi.currentTime = lo.currentTime % (hi.duration || 1e9); } catch(e){}
+          var p = held ? Promise.resolve() : hi.play(); (p || Promise.resolve()).then(function(){ if (my !== gen) return; bgv.classList.add("hiready"); setTimeout(function(){ if (!held && my === gen) lo.pause(); }, 1600); }).catch(function(){}); };
+        hi.addEventListener("canplaythrough", ready); } };
+    lo.addEventListener("loadeddata", function(){ if (!held) play(lo); });
+    var vs = document.getElementById("vsw"), want = (new URLSearchParams(location.search).get("v")) || (function(){ try { return localStorage.getItem("opt-v"); } catch(e){ return null; } })() || "A";
+    if (!CLIPS[want]) want = "A";
+    if (vs){ [].forEach.call(vs.querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", b.dataset.v === want ? "true" : "false"); b.addEventListener("click", function(){ [].forEach.call(vs.querySelectorAll("button"), function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); try { localStorage.setItem("opt-v", b.dataset.v); } catch(e){} useClip(b.dataset.v); }); }); }
+    var start = function(){ useClip(want);
+      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ v.src = v.dataset.src; var first = v.parentNode.firstElementChild === v; if (first && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); };
+    if (document.readyState === "complete") setTimeout(start, 200); else addEventListener("load", function(){ setTimeout(start, 200); });
     document.addEventListener("visibilitychange", function(){ if (!document.hidden && !held) vids.forEach(function(v){ if (v === lo && bgv.classList.contains("hiready")) return; play(v); }); });
-    if (btn) btn.addEventListener("click", function(){ held = !held; vids.forEach(function(v){ if (held) v.pause(); else if (v !== lo || !bgv.classList.contains("hiready")) play(v); }); btn.setAttribute("aria-pressed", held ? "true" : "false"); btn.setAttribute("aria-label", held ? "Play background video" : "Pause background video"); });
+    if (btn) btn.addEventListener("click", function(){ held = !held; window.mvHeld = held; [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ if (held) v.pause(); else if (v.parentNode.firstElementChild === v && v.src) v.play().catch(function(){}); }); vids.forEach(function(v){ if (held) v.pause(); else if (v !== lo || !bgv.classList.contains("hiready")) play(v); }); btn.setAttribute("aria-pressed", held ? "true" : "false"); btn.setAttribute("aria-label", held ? "Play background video" : "Pause background video"); });
     if (!reduce) addEventListener("scroll", function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ bgv.style.setProperty("--py", Math.min(scrollY, 900) * .2); tick = false; }); }, {passive: true});
   }
   (function(){ var tl = document.querySelector(".tl"); if (!tl) return; var items = [].slice.call(tl.children);
@@ -451,30 +494,48 @@ const js = `
     [].forEach.call(document.querySelectorAll("[data-m]"), function(e){ e.textContent = pad(m); }); [].forEach.call(document.querySelectorAll("[data-s]"), function(e){ e.textContent = pad(s); });
     [].forEach.call(document.querySelectorAll("[data-compact]"), function(e){ e.textContent = (window.innerWidth <= 620 ? d + "d " + pad(h) + "h " + pad(m) + "m" : d + "d " + pad(h) + ":" + pad(m) + ":" + pad(s)); }); }
   cdTick(); setInterval(cdTick, 1000);
-  function setLeft(n){ [].forEach.call(document.querySelectorAll("[data-left]"), function(e){ e.textContent = n; }); }
+  function setLeft(n, m){ [].forEach.call(document.querySelectorAll("[data-left]"), function(e){ e.textContent = n; }); if (m) [].forEach.call(document.querySelectorAll("[data-members]"), function(e){ e.textContent = m; }); }
   setLeft(${SNAP.left});
-  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ if (j && typeof j.left === "number") setLeft(j.left); }).catch(function(){}); } catch(e){}
+  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ if (j && typeof j.left === "number") setLeft(j.left, j.members); }).catch(function(){}); } catch(e){}
   (function(){ var cards = [].slice.call(document.querySelectorAll(".wnc")); if (!cards.length) return;
     if (!("IntersectionObserver" in window) || reduce){ cards.forEach(function(c){ c.classList.add("in"); }); return; }
     var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -12% 0px"}); cards.forEach(function(c){ io.observe(c); }); })();
+  var lastIn = ""; try { lastIn = sessionStorage.getItem("cta_in") || ""; } catch(e){}
+  document.addEventListener("click", function(e){ var a = e.target.closest && e.target.closest("a[data-src]"); if (!a) return; var t = a.dataset.src;
+    if (/^[#\/]/.test(a.getAttribute("href"))){ lastIn = t; try { sessionStorage.setItem("cta_in", t); } catch(x){} return; }
+    if (a.dataset.web){ try { var u = new URL(a.href); u.searchParams.set("src", "home-calm-" + (t === "app-web" ? "app-web-after-" + (lastIn || "direct") : t)); a.href = u.toString(); } catch(x){} } });
+  var SEO = ${JSON.stringify(SEO)}, ORIGIN = "${SITE_ORIGIN}";
+  function setSeo(r){ var d = SEO[r] || SEO.home, url = ORIGIN + d.path;
+    var set = function(sel, attr, val){ var el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
+    set('meta[name="description"]', "content", d.desc); set('link[rel="canonical"]', "href", url); set('meta[property="og:title"]', "content", d.title); set('meta[property="og:description"]', "content", d.desc);
+    set('meta[property="og:url"]', "content", url); set('meta[name="twitter:title"]', "content", d.title); set('meta[name="twitter:description"]', "content", d.desc); }
   var TITLES = {home: "Mileset", how: "How it works", "new": "What\u2019s new", ambassadors: "Ambassadors", founder: "Meet the founder", app: "Get the app"}, played = false;
-  function route(){ var r = (location.hash.replace(/^#\\/?/, "") || "home"); if (!TITLES[r]) r = "home";
+  function route(){ var r = document.documentElement.dataset.route || (location.hash.replace(/^#\\/?/, "") || "home"); if (!TITLES[r]) r = "home";
     [].forEach.call(document.querySelectorAll(".page"), function(p){ p.classList.toggle("on", p.dataset.page === r); });
     [].forEach.call(document.querySelectorAll("#links a"), function(a){ if (a.dataset.r === r) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (r === "home" && !played){ played = true; var wk = document.querySelector(".wk"), hero = document.querySelector(".hero"); if (reduce){ wk.classList.add("done"); hero.classList.add("still"); } else { hero.classList.add("go"); wk.classList.add("go"); setTimeout(function(){ wk.classList.add("done"); }, 3600); } }
-    document.title = "PREVIEW " + TITLES[r] + " | Mileset (not live)"; scrollTo(0, 0); }
+    setSeo(r); document.title = (document.documentElement.dataset.route ? "" : "PREVIEW ") + SEO[r].title; scrollTo(0, 0); }
   addEventListener("hashchange", route); route();
 })();`;
 
-const html = (assetPrefix) => `<!DOCTYPE html>
-<html lang="en">
+const html = (assetPrefix, only = null, route = null) => { const SE = SEO[route || "home"]; return `<!DOCTYPE html>
+<html lang="en"${route ? ` data-route="${route}"` : ""}>
 <head>
 <meta charset="utf-8">
 <script>document.documentElement.classList.add("js")</script>
 ${themeInit}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<title>PREVIEW Look 1 finished | Mileset (not live)</title>
+${route ? '<meta name="robots" content="index, follow, max-image-preview:large">' : '<meta name="robots" content="noindex, nofollow">'}
+<title>${route ? "" : "PREVIEW "}${SE.title}</title>
+<meta name="description" content="${SE.desc}">
+<link rel="canonical" href="${SITE_ORIGIN}${SE.path}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Mileset">
+<meta property="og:title" content="${SE.title}"><meta property="og:description" content="${SE.desc}"><meta property="og:url" content="${SITE_ORIGIN}${SE.path}">
+<meta property="og:image" content="${SITE_ORIGIN}/og-home.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${SE.title}"><meta name="twitter:description" content="${SE.desc}"><meta name="twitter:image" content="${SITE_ORIGIN}/og-home.jpg">
+${LIVE_LD}
+<link rel="preload" href="${assetPrefix}fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="hero-poster.webp" as="image" fetchpriority="high">
 <style>
 ${base.replaceAll("url(/fonts/", "url(" + assetPrefix + "fonts/")}
 ${css}
@@ -483,8 +544,10 @@ ${css}
 <body>
 ${header.replace('src="mark-96.png"', 'src="' + assetPrefix + 'mark-96.png"')}
 <main id="top">
-${Object.entries(pages).map(([k, v]) => `<div class="page" data-page="${k}">${v}</div>`).join("\n")}
+${Object.entries(pages).filter(([k]) => !only || only.includes(k)).map(([k, v]) => `<div class="page" data-page="${k}">${v}</div>`).join("\n")}
+<script>(function(){ var h = location.hash.replace(/^#\\/?/, ""); if (!h || h === "home"){ var pg = document.querySelector(".page[data-page=home]"); if (pg){ pg.classList.add("on"); var hero = pg.querySelector(".hero"); if (hero) hero.classList.add("go"); } } })();</script>
 </main>
+${vsw}
 ${foot}
 <script>
 ${themeJs}
@@ -495,17 +558,32 @@ ${navJs}
 </script>
 </body>
 </html>
-`;
+`; };
 // repo copy: assets by relative path. standalone copy: every asset inlined.
 const rel = "../../../home/";
 let repo = html(rel).replace(/(src=")((?!https?:|data:)[^"]+\.(?:webp|png))"/g, (m, a, f) => a + (f.startsWith("..") || f.startsWith("assets/") ? f : rel + f) + '"').replace(/srcset="([^"]+\.webp)"/g, (m, f) => `srcset="${rel}${f}"`);
 fs.writeFileSync(path.join(here, "look-5.html"), repo);
-const mime = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".mp4": "video/mp4"};
+const mime = {".webp": "image/webp", ".webm": "video/webm", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".mp4": "video/mp4"};
 const inl = f => `data:${mime[path.extname(f)]};base64,${fs.readFileSync(f).toString("base64")}`;
 let sa = repo.replace(/src="(assets\/[^"]+)"/g, (m, r) => 'src="' + inl(path.resolve(here, r)) + '"').replace(/(src="|srcset="|url\()((?:\.\.\/)+home\/[^")]+)/g, (m, a, r) => a + inl(path.resolve(here, r)));
 sa = sa.replace('src="hero-marathon.mp4"', 'src="' + inl(path.join(here, "hero-marathon.mp4")) + '"');
 sa = sa.replace('data-src="hero-marathon-720.mp4"', 'data-src="https://assets.mixkit.co/videos/15687/15687-720.mp4"');
+sa = sa.replace(/<link rel="preload" href="[^"]*fonts\/[^"]*"[^>]*>/g, "");
+sa = sa.replace('data-src="app-loop.webm"', 'data-src="' + inl(path.join(here, "app-loop.webm")) + '"').replace(/poster="(app-loop-poster|hero-poster)\.webp"/g, (m, n) => 'poster="' + inl(path.join(here, n + ".webp")) + '"').replace('<link rel="preload" href="hero-poster.webp" as="image" fetchpriority="high">', "").replace('data-src="hero-marathon.mp4"', 'data-src="' + inl(path.join(here, "hero-marathon.mp4")) + '"');
 if (hasPhoto) sa = sa.replace('src="founder.jpg"', 'src="' + inl(path.join(here, "founder.jpg")) + '"');
 if (/(?:\.\.\/)+home\//.test(sa)) throw new Error("a relative asset is left in the standalone copy");
 fs.writeFileSync(path.join(here, "look-5-standalone.html"), sa);
 console.log("wrote look-5.html and look-5-standalone.html", (sa.length / 1e6).toFixed(2) + " MB", hasPhoto ? "(with founder photo)" : "(founder.jpg missing: placeholder)");
+
+// ---- real, indexable pages: one HTML file per address, only that page's content, real links, indexable head
+const PATHS = {home: "/", how: "/how-it-works", "new": "/whats-new", founder: "/founder", ambassadors: "/ambassadors", app: "/get-the-app"};
+const fixAssets = (h, p) => h.replace(/(src=")((?!https?:|data:|\/)[^"]+\.(?:webp|png))"/g, (m, a, f) => a + p + (f.startsWith("assets/") ? f.slice(7) : f) + '"').replace(/srcset="([^"]+\.webp)"/g, (m, f) => `srcset="${p}${f}"`)
+  .replace(/(data-src|poster|href)="(hero-[a-z0-9-]+\.(?:mp4|webp)|app-loop[a-z-]*\.(?:webm|webp))"/g, '$1="/$2"').replace(/src="founder\.jpg"/, 'src="/founder.jpg"');
+const outDir = path.join(here, "static"); fs.rmSync(outDir, {recursive: true, force: true});
+for (const r of Object.keys(PATHS)) {
+  let h = fixAssets(html("/", [r], r), "/").replace(/href="#\/([a-z]*)"/g, (m, k) => `href="${PATHS[k || "home"] || "/"}"`);
+  const file = path.join(outDir, PATHS[r] === "/" ? "index.html" : PATHS[r].slice(1) + "/index.html"); fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, h);
+}
+fs.writeFileSync(path.join(outDir, "sitemap-additions.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.entries(PATHS).filter(([k]) => k !== "home").map(([k, p]) => `  <url><loc>${SITE_ORIGIN}${p}</loc><changefreq>${k === "new" ? "weekly" : "monthly"}</changefreq></url>`).join("\n")}\n</urlset>\n`);
+fs.writeFileSync(path.join(outDir, "seo.json"), JSON.stringify(Object.fromEntries(Object.entries(SEO).map(([k, v]) => [k, {url: SITE_ORIGIN + v.path, title: v.title, description: v.desc}])), null, 2));
+console.log("wrote static/ (one real page per address):", Object.values(PATHS).join(" "));
