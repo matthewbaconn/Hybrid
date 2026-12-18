@@ -12,8 +12,18 @@ const live = liveSrc.split("\n");
 const base = live.slice(live.indexOf("<style>") + 1, live.findIndex(l => l.startsWith("@media (max-width:350px)")) + 1).join("\n");
 const navJs = (liveSrc.match(/\(function\(\)\{\n  var nav = document[\s\S]*?\n\}\)\(\);/) || [""])[0];
 const menuBtn = (liveSrc.match(/<button class="menubtn"[\s\S]*?<\/button>/) || [""])[0];
-const themeJs = fs.readFileSync(path.join(home, "theme.js"), "utf8");
-const themeInit = (liveSrc.match(/<script>!function\(d,t\)\{try\{t=localStorage[\s\S]*?<\/script>/) || [""])[0];
+const themeInit = '<script>!function(d){var t;try{t=localStorage.getItem("hy-theme")}catch(e){}d.dataset.theme=t==="light"?"light":"dark"}(document.documentElement)</script>';
+const themeJs = `(function(){
+  var d = document.documentElement, box = document.querySelector("[data-tsw]"); if (!box) return;
+  var SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>', MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  box.innerHTML = '<div class="seg2" role="radiogroup" aria-label="Theme"><button type="button" role="radio" data-t="light" aria-label="Light">' + SUN + '</button><button type="button" role="radio" data-t="dark" aria-label="Dark">' + MOON + '</button></div>';
+  var btns = [].slice.call(box.querySelectorAll("button"));
+  function apply(t, save){ d.dataset.theme = t; if (save){ try { localStorage.setItem("hy-theme", t); } catch(e){} }
+    btns.forEach(function(b){ b.setAttribute("aria-checked", b.dataset.t === t ? "true" : "false"); });
+    [].forEach.call(document.querySelectorAll("picture source"), function(s){ s.media = t === "light" ? "all" : "not all"; }); }
+  btns.forEach(function(b){ b.addEventListener("click", function(){ apply(b.dataset.t, true); }); });
+  apply(d.dataset.theme === "light" ? "light" : "dark", false);
+})();`;
 if (!base || !navJs || !menuBtn || !themeJs || !themeInit) throw new Error("could not read the live styles, header or theme script");
 const hasPhoto = fs.existsSync(path.join(here, "founder.jpg"));
 
@@ -102,6 +112,14 @@ section{border:0}
 .btn.go{box-shadow:none}
 .btn.quiet{box-shadow:inset 0 0 0 1.5px var(--line2)}
 .links a[aria-current=page]{color:var(--ink)}
+.tsw{display:flex;align-items:center;margin-left:14px}
+.seg2{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
+.seg2 button{width:34px;height:30px;margin:0;padding:0;border:0;border-radius:999px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s,color .2s}
+.seg2 button:hover{color:var(--ink)}
+.seg2 button[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.seg2 svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:860px){.tsw{margin:12px 0 0}}
+@media (pointer:coarse){.seg2 button{width:44px;height:40px}}
 .page{display:none}
 .page.on{display:block;animation:pg .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes pg{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
