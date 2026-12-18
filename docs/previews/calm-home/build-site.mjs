@@ -63,7 +63,7 @@ const WEEK = [["easy", 31], ["lift", 45], ["other", 40], ["other", 60], [null, 1
 const LBL = `<span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span>`;
 const LBLH = `<span class="l-free">Try the beta</span><span class="l-get">Get the app</span>`;
 const mkCta = tag => `<div class="ctas"><a class="btn go" href="#/app" data-src="${tag}">${LBL}</a></div>`;
-const ctaClaim = mkCta("hero") + `<p class="tryopts"><a href="${IPHONE}" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><span aria-hidden="true">·</span><a href="${SIGNUP}" data-src="hero-web" data-web="1">Web app</a></p><p class="proof"><b data-members>${SNAP.members}</b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->`;
+const ctaClaim = `<div class="ctas two"><a class="btn go" href="${IPHONE}" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><a class="btn quiet" href="${SIGNUP}" data-src="hero-web" data-web="1">Web app</a></div><p class="proof"><b data-members>${SNAP.members}</b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->`;
 const T = (id, a, b) => `<div class="tc"><b data-${id}>${a}</b><span>${b}</span></div>`;
 const cdHero = `<div class="cd1" role="timer" aria-label="App Store launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>App Store launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>${SNAP.left}</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div>`;
 const vsw = `<div class="vsw" id="vsw" role="group" aria-label="Background video, preview only"><span>Video</span><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button><button type="button" data-v="C">C</button></div>`;
@@ -94,7 +94,7 @@ const founderImg = hasPhoto
   : `<div class="ph" role="img" aria-label="Photo of the founder goes here"><span>founder.jpg</span></div>`;
 
 const pages = {
-  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline preload="none" poster="hero-poster.webp" data-src="hero-marathon.mp4"></video><video class="hi" muted loop playsinline preload="none" data-src="hero-marathon-720.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
+  home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline preload="none" poster="hero-poster.webp" data-src="hero-loop.webm"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
  <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p>${cdHero}${ctaClaim}
 </section>
@@ -333,6 +333,7 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .faq details p{color:var(--muted);padding:0 0 20px;max-width:34em}.faq details a{color:var(--ink)}
 .calmfoot .ftry{color:var(--ink);font-weight:600}
 .wncta{display:flex;justify-content:center;margin-top:clamp(36px,6vh,64px)}
+.ctas.two{flex-wrap:nowrap;width:min(420px,100%);gap:10px}.ctas.two .btn{flex:1 1 0;padding:0 14px;white-space:nowrap}
 .tryopts{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0 0;font-size:14px}.tryopts a{color:var(--muted);text-decoration:none;padding:8px 4px;transition:color .25s}.tryopts a:hover,.tryopts a:focus-visible{color:var(--ink)}.tryopts span{color:var(--line2)}
 .l-get{display:none}html[data-live] .l-free{display:none}html[data-live] .l-get{display:inline}
 html[data-live] .spotline{display:none}
@@ -450,29 +451,16 @@ const js = `
     go(0);
   }
   [].forEach.call(document.querySelectorAll("[data-sc]"), SC);
-  var lo = document.querySelector(".bgv .lo"), hi = document.querySelector(".bgv .hi"), bgv = document.querySelector(".bgv"), vids = [lo, hi].filter(Boolean), tick = false, btn = document.querySelector(".bgpause"), held = false;
+  var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
-    // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button is the way to stop it.
+    // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button stops it.
     var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ addEventListener("pointerdown", function(){ if (!held) v.play(); }, {once: true}); }); };
-    var PX = function(id, r){ return "https://videos.pexels.com/video-files/" + id + "/" + id + "-" + r + "_30fps.mp4"; };
-    var conn = navigator.connection || {}, wide = innerWidth >= 900, lean = conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || "") || conn.type === "cellular";
-    var CLIPS = { A: {lo: null, hi: hi && hi.dataset.src}, B: {lo: PX(12510397, "sd_960_540"), hi: wide && !lean ? PX(12510397, "hd_1920_1080") : null}, C: {lo: PX(12510395, "sd_960_540"), hi: wide && !lean ? PX(12510395, "hd_1920_1080") : null} };
-    var loOrig = lo.dataset.src, gen = 0;
-    var useClip = function(k){ var c = CLIPS[k] || CLIPS.A, my = ++gen; bgv.classList.remove("hiready"); bgv.dataset.clip = k;
-      hi.pause(); hi.removeAttribute("src"); hi.load(); lo.src = c.lo || loOrig; lo.muted = true; lo.load(); if (!held) play(lo);
-      if (c.hi && !conn.saveData){ hi.muted = true; hi.preload = "auto"; hi.src = c.hi;
-        var ready = function(){ hi.removeEventListener("canplaythrough", ready); if (my !== gen) return; try { hi.currentTime = lo.currentTime % (hi.duration || 1e9); } catch(e){}
-          var p = held ? Promise.resolve() : hi.play(); (p || Promise.resolve()).then(function(){ if (my !== gen) return; bgv.classList.add("hiready"); setTimeout(function(){ if (!held && my === gen) lo.pause(); }, 1600); }).catch(function(){}); };
-        hi.addEventListener("canplaythrough", ready); } };
+    var begin = function(){ lo.muted = true; lo.src = lo.dataset.src; play(lo);
+      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ v.src = v.dataset.src; if (v.parentNode.firstElementChild === v && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); };
+    if (document.readyState === "complete") setTimeout(begin, 200); else addEventListener("load", function(){ setTimeout(begin, 200); });
     lo.addEventListener("loadeddata", function(){ if (!held) play(lo); });
-    var vs = document.getElementById("vsw"), want = (new URLSearchParams(location.search).get("v")) || (function(){ try { return localStorage.getItem("opt-v"); } catch(e){ return null; } })() || "A";
-    if (!CLIPS[want]) want = "A";
-    if (vs){ [].forEach.call(vs.querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", b.dataset.v === want ? "true" : "false"); b.addEventListener("click", function(){ [].forEach.call(vs.querySelectorAll("button"), function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); try { localStorage.setItem("opt-v", b.dataset.v); } catch(e){} useClip(b.dataset.v); }); }); }
-    var start = function(){ useClip(want);
-      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ v.src = v.dataset.src; var first = v.parentNode.firstElementChild === v; if (first && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); };
-    if (document.readyState === "complete") setTimeout(start, 200); else addEventListener("load", function(){ setTimeout(start, 200); });
-    document.addEventListener("visibilitychange", function(){ if (!document.hidden && !held) vids.forEach(function(v){ if (v === lo && bgv.classList.contains("hiready")) return; play(v); }); });
-    if (btn) btn.addEventListener("click", function(){ held = !held; window.mvHeld = held; [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ if (held) v.pause(); else if (v.parentNode.firstElementChild === v && v.src) v.play().catch(function(){}); }); vids.forEach(function(v){ if (held) v.pause(); else if (v !== lo || !bgv.classList.contains("hiready")) play(v); }); btn.setAttribute("aria-pressed", held ? "true" : "false"); btn.setAttribute("aria-label", held ? "Play background video" : "Pause background video"); });
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden && !held && lo.src) play(lo); });
+    if (btn) btn.addEventListener("click", function(){ held = !held; window.mvHeld = held; [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ if (held) v.pause(); else if (v.parentNode.firstElementChild === v && v.src) v.play().catch(function(){}); }); if (held) lo.pause(); else if (lo.src) play(lo); btn.setAttribute("aria-pressed", held ? "true" : "false"); btn.setAttribute("aria-label", held ? "Play background video" : "Pause background video"); });
     if (!reduce) addEventListener("scroll", function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ bgv.style.setProperty("--py", Math.min(scrollY, 900) * .2); tick = false; }); }, {passive: true});
   }
   (function(){ var tl = document.querySelector(".tl"); if (!tl) return; var items = [].slice.call(tl.children);
@@ -547,7 +535,6 @@ ${header.replace('src="mark-96.png"', 'src="' + assetPrefix + 'mark-96.png"')}
 ${Object.entries(pages).filter(([k]) => !only || only.includes(k)).map(([k, v]) => `<div class="page" data-page="${k}">${v}</div>`).join("\n")}
 <script>(function(){ var h = location.hash.replace(/^#\\/?/, ""); if (!h || h === "home"){ var pg = document.querySelector(".page[data-page=home]"); if (pg){ pg.classList.add("on"); var hero = pg.querySelector(".hero"); if (hero) hero.classList.add("go"); } } })();</script>
 </main>
-${vsw}
 ${foot}
 <script>
 ${themeJs}
@@ -567,9 +554,8 @@ const mime = {".webp": "image/webp", ".webm": "video/webm", ".png": "image/png",
 const inl = f => `data:${mime[path.extname(f)]};base64,${fs.readFileSync(f).toString("base64")}`;
 let sa = repo.replace(/src="(assets\/[^"]+)"/g, (m, r) => 'src="' + inl(path.resolve(here, r)) + '"').replace(/(src="|srcset="|url\()((?:\.\.\/)+home\/[^")]+)/g, (m, a, r) => a + inl(path.resolve(here, r)));
 sa = sa.replace('src="hero-marathon.mp4"', 'src="' + inl(path.join(here, "hero-marathon.mp4")) + '"');
-sa = sa.replace('data-src="hero-marathon-720.mp4"', 'data-src="https://assets.mixkit.co/videos/15687/15687-720.mp4"');
 sa = sa.replace(/<link rel="preload" href="[^"]*fonts\/[^"]*"[^>]*>/g, "");
-sa = sa.replace('data-src="app-loop.webm"', 'data-src="' + inl(path.join(here, "app-loop.webm")) + '"').replace(/poster="(app-loop-poster|hero-poster)\.webp"/g, (m, n) => 'poster="' + inl(path.join(here, n + ".webp")) + '"').replace('<link rel="preload" href="hero-poster.webp" as="image" fetchpriority="high">', "").replace('data-src="hero-marathon.mp4"', 'data-src="' + inl(path.join(here, "hero-marathon.mp4")) + '"');
+sa = sa.replace('data-src="app-loop.webm"', 'data-src="' + inl(path.join(here, "app-loop.webm")) + '"').replace(/poster="(app-loop-poster|hero-poster)\.webp"/g, (m, n) => 'poster="' + inl(path.join(here, n + ".webp")) + '"').replace('<link rel="preload" href="hero-poster.webp" as="image" fetchpriority="high">', "").replace('data-src="hero-loop.webm"', 'data-src="' + inl(path.join(here, "hero-loop.webm")) + '"');
 if (hasPhoto) sa = sa.replace('src="founder.jpg"', 'src="' + inl(path.join(here, "founder.jpg")) + '"');
 if (/(?:\.\.\/)+home\//.test(sa)) throw new Error("a relative asset is left in the standalone copy");
 fs.writeFileSync(path.join(here, "look-5-standalone.html"), sa);
@@ -578,7 +564,7 @@ console.log("wrote look-5.html and look-5-standalone.html", (sa.length / 1e6).to
 // ---- real, indexable pages: one HTML file per address, only that page's content, real links, indexable head
 const PATHS = {home: "/", how: "/how-it-works", "new": "/whats-new", founder: "/founder", ambassadors: "/ambassadors", app: "/get-the-app"};
 const fixAssets = (h, p) => h.replace(/(src=")((?!https?:|data:|\/)[^"]+\.(?:webp|png))"/g, (m, a, f) => a + p + (f.startsWith("assets/") ? f.slice(7) : f) + '"').replace(/srcset="([^"]+\.webp)"/g, (m, f) => `srcset="${p}${f}"`)
-  .replace(/(data-src|poster|href)="(hero-[a-z0-9-]+\.(?:mp4|webp)|app-loop[a-z-]*\.(?:webm|webp))"/g, '$1="/$2"').replace(/src="founder\.jpg"/, 'src="/founder.jpg"');
+  .replace(/(data-src|poster|href)="(hero-[a-z0-9-]+\.(?:mp4|webp|webm)|app-loop[a-z-]*\.(?:webm|webp))"/g, '$1="/$2"').replace(/src="founder\.jpg"/, 'src="/founder.jpg"');
 const outDir = path.join(here, "static"); fs.rmSync(outDir, {recursive: true, force: true});
 for (const r of Object.keys(PATHS)) {
   let h = fixAssets(html("/", [r], r), "/").replace(/href="#\/([a-z]*)"/g, (m, k) => `href="${PATHS[k || "home"] || "/"}"`);

@@ -282,6 +282,7 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .faq details p{color:var(--muted);padding:0 0 20px;max-width:34em}.faq details a{color:var(--ink)}
 .calmfoot .ftry{color:var(--ink);font-weight:600}
 .wncta{display:flex;justify-content:center;margin-top:clamp(36px,6vh,64px)}
+.ctas.two{flex-wrap:nowrap;width:min(420px,100%);gap:10px}.ctas.two .btn{flex:1 1 0;padding:0 14px;white-space:nowrap}
 .tryopts{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0 0;font-size:14px}.tryopts a{color:var(--muted);text-decoration:none;padding:8px 4px;transition:color .25s}.tryopts a:hover,.tryopts a:focus-visible{color:var(--ink)}.tryopts span{color:var(--line2)}
 .l-get{display:none}html[data-live] .l-free{display:none}html[data-live] .l-get{display:inline}
 html[data-live] .spotline{display:none}
@@ -401,7 +402,6 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
  <div class="fclose"><blockquote>Training, fuel and recovery in one plan, for any goal.</blockquote><div class="ctas"><a class="btn go" href="/get-the-app" data-src="founder"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span></a></div></div></section></div>
 <script>(function(){ var h = location.hash.replace(/^#\/?/, ""); if (!h || h === "home"){ var pg = document.querySelector(".page[data-page=home]"); if (pg){ pg.classList.add("on"); var hero = pg.querySelector(".hero"); if (hero) hero.classList.add("go"); } } })();</script>
 </main>
-<div class="vsw" id="vsw" role="group" aria-label="Background video, preview only"><span>Video</span><button type="button" data-v="A">A</button><button type="button" data-v="B">B</button><button type="button" data-v="C">C</button></div>
 <footer class="calmfoot"><nav class="tools" aria-label="Free tools"><span>Free tools</span><a href="https://milesetapp.com/fueling-calculator">Fueling calculator</a><a href="https://milesetapp.com/calorie-calculator-for-runners">Calorie calculator</a><a href="https://milesetapp.com/carb-loading-calculator">Carb loading calculator</a><a href="https://milesetapp.com/race-pace-calculator">Race pace calculator</a><a href="https://milesetapp.com/hyrox-pace-calculator">HYROX pace calculator</a><a href="https://milesetapp.com/training-load-check">Training load check</a></nav>
  <div class="frow"><span>© 2026 Mileset</span><a class="ftry" href="/get-the-app" data-src="footer">Try Mileset free</a><nav aria-label="Legal and contact"><a href="/ambassadors">Ambassadors</a><a href="https://milesetapp.com/privacy.html">Privacy</a><a href="https://milesetapp.com/terms">Terms</a><a href="https://milesetapp.com/support">Support</a><a href="mailto:milesetapp@gmail.com">Contact</a><a href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener">Instagram</a></nav></div>
  <details class="more"><summary>Training plans and guides</summary><nav aria-label="Training plans and guides"><a href="https://milesetapp.com/hyrox-training-plan">HYROX training plan</a><a href="https://milesetapp.com/marathon-plan-with-lifting">Marathon plan with lifting</a><a href="https://milesetapp.com/running-and-strength-training-plan">Running and strength training plan</a><a href="https://milesetapp.com/triathlon-training-plan">Triathlon training plan</a><a href="https://milesetapp.com/5k-plan-for-beginners">5K plan for beginners</a><a href="https://milesetapp.com/half-marathon-plan-for-lifters">Half marathon plan for lifters</a><a href="https://milesetapp.com/marathon-plan-that-adapts-to-sleep">Bad sleep? Should you run today</a><a href="https://milesetapp.com/strava-plus-nutrition">Strava plus nutrition</a><a href="https://milesetapp.com/training-app-with-food-tracking">Training app with food tracking</a></nav></details></footer>
@@ -440,29 +440,16 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     go(0);
   }
   [].forEach.call(document.querySelectorAll("[data-sc]"), SC);
-  var lo = document.querySelector(".bgv .lo"), hi = document.querySelector(".bgv .hi"), bgv = document.querySelector(".bgv"), vids = [lo, hi].filter(Boolean), tick = false, btn = document.querySelector(".bgpause"), held = false;
+  var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
-    // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button is the way to stop it.
+    // The clip always plays (muted, looping). Reduced motion only turns off the scroll drift; the pause button stops it.
     var play = function(v){ var p = v.play(); if (p && p.catch) p.catch(function(){ addEventListener("pointerdown", function(){ if (!held) v.play(); }, {once: true}); }); };
-    var PX = function(id, r){ return "https://videos.pexels.com/video-files/" + id + "/" + id + "-" + r + "_30fps.mp4"; };
-    var conn = navigator.connection || {}, wide = innerWidth >= 900, lean = conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || "") || conn.type === "cellular";
-    var CLIPS = { A: {lo: null, hi: hi && hi.dataset.src}, B: {lo: PX(12510397, "sd_960_540"), hi: wide && !lean ? PX(12510397, "hd_1920_1080") : null}, C: {lo: PX(12510395, "sd_960_540"), hi: wide && !lean ? PX(12510395, "hd_1920_1080") : null} };
-    var loOrig = lo.dataset.src, gen = 0;
-    var useClip = function(k){ var c = CLIPS[k] || CLIPS.A, my = ++gen; bgv.classList.remove("hiready"); bgv.dataset.clip = k;
-      hi.pause(); hi.removeAttribute("src"); hi.load(); lo.src = c.lo || loOrig; lo.muted = true; lo.load(); if (!held) play(lo);
-      if (c.hi && !conn.saveData){ hi.muted = true; hi.preload = "auto"; hi.src = c.hi;
-        var ready = function(){ hi.removeEventListener("canplaythrough", ready); if (my !== gen) return; try { hi.currentTime = lo.currentTime % (hi.duration || 1e9); } catch(e){}
-          var p = held ? Promise.resolve() : hi.play(); (p || Promise.resolve()).then(function(){ if (my !== gen) return; bgv.classList.add("hiready"); setTimeout(function(){ if (!held && my === gen) lo.pause(); }, 1600); }).catch(function(){}); };
-        hi.addEventListener("canplaythrough", ready); } };
+    var begin = function(){ lo.muted = true; lo.src = lo.dataset.src; play(lo);
+      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ v.src = v.dataset.src; if (v.parentNode.firstElementChild === v && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); };
+    if (document.readyState === "complete") setTimeout(begin, 200); else addEventListener("load", function(){ setTimeout(begin, 200); });
     lo.addEventListener("loadeddata", function(){ if (!held) play(lo); });
-    var vs = document.getElementById("vsw"), want = (new URLSearchParams(location.search).get("v")) || (function(){ try { return localStorage.getItem("opt-v"); } catch(e){ return null; } })() || "A";
-    if (!CLIPS[want]) want = "A";
-    if (vs){ [].forEach.call(vs.querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", b.dataset.v === want ? "true" : "false"); b.addEventListener("click", function(){ [].forEach.call(vs.querySelectorAll("button"), function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); try { localStorage.setItem("opt-v", b.dataset.v); } catch(e){} useClip(b.dataset.v); }); }); }
-    var start = function(){ useClip(want);
-      [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ v.src = v.dataset.src; var first = v.parentNode.firstElementChild === v; if (first && !window.mvHeld){ var q = v.play(); if (q && q.catch) q.catch(function(){}); } }); };
-    if (document.readyState === "complete") setTimeout(start, 200); else addEventListener("load", function(){ setTimeout(start, 200); });
-    document.addEventListener("visibilitychange", function(){ if (!document.hidden && !held) vids.forEach(function(v){ if (v === lo && bgv.classList.contains("hiready")) return; play(v); }); });
-    if (btn) btn.addEventListener("click", function(){ held = !held; window.mvHeld = held; [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ if (held) v.pause(); else if (v.parentNode.firstElementChild === v && v.src) v.play().catch(function(){}); }); vids.forEach(function(v){ if (held) v.pause(); else if (v !== lo || !bgv.classList.contains("hiready")) play(v); }); btn.setAttribute("aria-pressed", held ? "true" : "false"); btn.setAttribute("aria-label", held ? "Play background video" : "Pause background video"); });
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden && !held && lo.src) play(lo); });
+    if (btn) btn.addEventListener("click", function(){ held = !held; window.mvHeld = held; [].forEach.call(document.querySelectorAll("video.apploop"), function(v){ if (held) v.pause(); else if (v.parentNode.firstElementChild === v && v.src) v.play().catch(function(){}); }); if (held) lo.pause(); else if (lo.src) play(lo); btn.setAttribute("aria-pressed", held ? "true" : "false"); btn.setAttribute("aria-label", held ? "Play background video" : "Pause background video"); });
     if (!reduce) addEventListener("scroll", function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ bgv.style.setProperty("--py", Math.min(scrollY, 900) * .2); tick = false; }); }, {passive: true});
   }
   (function(){ var tl = document.querySelector(".tl"); if (!tl) return; var items = [].slice.call(tl.children);
