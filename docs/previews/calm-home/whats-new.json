@@ -1,0 +1,10 @@
+{
+  "note": "The weekly Friday job edits ONLY this file: set week, replace the items. Each item: title, line, img (file in assets/), alt. Nothing else on the page changes.",
+  "week": "Dec 18, 2026",
+  "items": [
+    {"title": "Log a lift in one tap", "line": "Tap Done on a lift day and Did it as planned saves the suggested weights and reps. Change lets you fix any that were different.", "img": "new-liftdone.webp", "alt": "Did it as planned sheet for a lift day"},
+    {"title": "Change your days by asking the coach", "line": "Ask for lifting on Monday, Wednesday and Friday, or your long run on Sunday. You see the new week first, and nothing changes until you tap Confirm.", "img": "new-askweek.webp", "alt": "Coach showing a new training week"},
+    {"title": "See your weight trend", "line": "Turn on weight tracking and log your weight on Today. Progress shows your 7-day average, weekly pace and how far you are from your goal.", "img": "new-weight.webp", "alt": "Body weight trend in Progress"},
+    {"title": "Cardiac drift on every run", "line": "Open a run of 20 minutes or more to see how much your heart rate climbed for the same pace, with the warm-up left out.", "img": "new-drift.webp", "alt": "Cardiac drift card on a run"}
+  ]
+}

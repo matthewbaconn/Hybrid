@@ -1,0 +1,32 @@
+{
+  "home": {
+    "url": "https://milesetapp.com/",
+    "title": "Mileset: AI Food Tracking + Running & Lifting Plan",
+    "description": "Snap a meal photo for macros, get calorie and macro targets that shift with your workouts, and follow one running and lifting plan built around your week."
+  },
+  "how": {
+    "url": "https://milesetapp.com/how-it-works",
+    "title": "How Mileset works: one plan for running, lifting and food",
+    "description": "See your whole week laid out, get a readiness score each morning, and food targets that move with every run and lift. Mileset adapts to your sleep, HRV and workouts."
+  },
+  "new": {
+    "url": "https://milesetapp.com/whats-new",
+    "title": "What's new in Mileset: new features every Friday",
+    "description": "The newest Mileset features, updated every Friday: one-tap lift logging, changing your training days by asking the coach, weight trends and cardiac drift."
+  },
+  "founder": {
+    "url": "https://milesetapp.com/founder",
+    "title": "Meet the founder: built by someone who lifts and runs | Mileset",
+    "description": "Matthew played D1 football, ran the Marine Corps Marathon and is a full-time nursing student. He built Mileset because no app could plan lifting, running and food together."
+  },
+  "ambassadors": {
+    "url": "https://milesetapp.com/ambassadors",
+    "title": "Founding ambassadors | Mileset",
+    "description": "Train on Mileset free for life and get a spot on the site. Apply to be one of the first Founding ambassadors."
+  },
+  "app": {
+    "url": "https://milesetapp.com/get-the-app",
+    "title": "Get Mileset: iPhone beta and web app, free for the first 100 members",
+    "description": "Try the Mileset iPhone beta or the web app. The first 100 members who join before Jan 1, 2027 are free for life."
+  }
+}

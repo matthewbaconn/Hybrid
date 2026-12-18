@@ -1,0 +1,39 @@
+name: Preview the new website (not live)
+
+# Publishes the redesigned website as a Cloudflare Pages PREVIEW (a branch address, never the milesetapp.com production
+# site) so it can be opened on a phone like a visitor would. Only runs for the preview/site-launch branch. It deploys with
+# --branch preview-site-launch, which Cloudflare treats as a preview, not production. This file is never merged to main.
+on:
+  push:
+    branches: [preview/site-launch]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-site
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the preview folder (home/ plus the new pages)
+        run: |
+          node docs/previews/calm-home/make-live.mjs --base home --out ../site-preview
+          cp privacy.html ../site-preview/privacy.html
+          echo "files: $(find ../site-preview -type f | wc -l)"
+      - name: Deploy the preview
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4 pages deploy ../site-preview --project-name mileset-site --branch preview-site-launch --commit-dirty=true 2>&1 | tee deploy.log
+          echo "PREVIEW: $(grep -o 'https://[a-z0-9.-]*pages.dev' deploy.log | tail -1)"
