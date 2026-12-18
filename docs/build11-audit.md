@@ -1,16 +1,22 @@
 # Build 11 audit (Dec 18, 2026)
 
+> **Step 3 status (same day):** every item below is fixed on `claude/build11-final` except C-01 and C-03 (the coach adding workouts), which are being built on `claude/build11-coach` and will be merged in. Item F-07 was added after the audit, at Matthew's request.
+> - Before and after pictures: `docs/build11-fixes/<id>/`.
+> - The 7 layout changes members see have option A built in, with 2 to 3 options each in `docs/build11-options/` (README there).
+> - Matthew's call on F-06: keep the cut every day.
+> - The new automatic check is `tests/build_audit_check.mjs`.
+
 Step 1 and 2 of "make build 11 the final build for a while". Audit only: no app code changed. Branch `claude/build11-final`, cut from `origin/main` at `3d052f9` (APP_VERSION 288, sw.js CACHE `hybrid-v288`).
 
 ## Summary
 
 | | Count |
 |---|---|
-| Issues found | **24** |
+| Issues found | **24** (+ F-07 added in step 3: 25) |
 | Blocks build 11 | 3 |
 | Annoying | 8 |
 | Polish | 13 |
-| Members see it | 23 (only N-01, the build number, is internal) |
+| Members see it | 23 (24 with F-07; only N-01, the build number, is internal) |
 | Plain wording / bug fix (before and after pictures in step 3) | 15 |
 | Layout change members see (2 or 3 picture options first) | 9 |
 
@@ -158,6 +164,12 @@ Fields: **Severity** (blocks / annoying / polish) · **Members see** · **Native
 - Polish · Members see: yes · Native iOS: same · Both
 - Picture: [food/F-05-light.png](build11-audit/food/F-05-light.png) / [dark](build11-audit/food/F-05-dark.png)
 - Fix: leave today out of the average, or hide the card until 2 full days are logged. Bug fix.
+
+**F-07 · With the AI coach off, the food photo disappears** (added Dec 18 at Matthew's request: a new member saw "The AI coach is off in Settings, so photo and text reads are hidden."). A meal photo or typed meal is its own read: only that photo or text goes to AI, never the member's training or health data, and the server's `/api/food/analyze` doesn't check the coach switch. Settings already says "Food photo estimates and race search only send what you type or snap."
+- Annoying · Members see: yes · Native iOS: same · Both
+- Pictures: [build11-fixes/F-07/before-light.png](build11-fixes/F-07/before-light.png) / [after](build11-fixes/F-07/after-light.png)
+- Code: index.html, the food add sheet (`const ai = aiOn() && aiSt.on`) and the first-meal setup step.
+- Fix (done): Photo and Describe it show whatever the coach setting. With the coach off, a photo always goes through the "Send meal photo to AI?" OK screen first, on the web too. A line says the coach stays off and only that photo or those words are read. Bug fix.
 
 ### Plan
 
