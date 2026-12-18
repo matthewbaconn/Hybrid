@@ -111,7 +111,7 @@ const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", ful
 // Mobile 4). A member taps Back first, so the test does too, instead of waiting 30 s for a button that isn't there.
 const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('.hdr-act [data-tab="more"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
 const tab = async t => { if (t === "more") await toMore(); await page.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
-const open = async sc => { if (sc === "fuel" && !(await page.$('[data-scr="fuel"]'))) await tab("more");   // build 11 (F-01): Today's Food card opens the Food tab; Food targets is reached from More
+const open = async sc => { if (!(await page.$('[data-scr="' + sc + '"]'))) await tab(sc === "fuel" ? "more" : "today");   // build 11 (F-01): Today's Food card opens the Food tab; Food targets is reached from More
   await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
 const settings = async () => { if (!(await page.$('[data-act="menu"]:visible'))) await tab("today");   // build 11: Food targets is opened from More, whose header has no gear
