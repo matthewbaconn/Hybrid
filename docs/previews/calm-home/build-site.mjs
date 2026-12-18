@@ -93,7 +93,7 @@ function showcase(id, items, behind = "", bare = false) {
 const week = `<div class="wk" aria-hidden="true">${WEEK.map(([c, m], i) => `<span style="--i:${i};--m:${m}${c ? `;--c:var(--${c})` : ""}"${c ? "" : ' class="rest"'}><i></i></span>`).join("")}</div>`;
 const founderImg = hasPhoto
   ? `<img src="founder.jpg" alt="Matthew, the founder of Mileset, in a black quarter-zip with a half-marathon medal, against a brick wall" width="1200" height="1500">`
-  : `<div class="ph" role="img" aria-label="Photo of the founder goes here"><span>founder.jpg</span></div>`;
+  : `<div class="ph" role="img" aria-label="Matthew, founder of Mileset"><span>founder.jpg</span></div>`;
 
 const pages = {
   home: `<section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="hero-poster.webp" data-src="hero-loop.mp4" data-alt="hero-loop.webm"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
@@ -125,8 +125,8 @@ const pages = {
  <li><h2>Football</h2><p>I played D1 football.</p></li>
  <li><h2>Lifting and running</h2><p>Then I moved into lifting and running, and ran the Marine Corps Marathon.</p></li>
  <li><h2>Nursing school</h2><p>I'm a full-time nursing student at Indian River State College in Vero Beach, Florida, and I work an early-morning shift.</p></li>
- <li><h2>Strong at 180</h2><p>No app could plan lifting, running and food together, so I built my own hybrid plan.</p></li>
- <li class="q"><blockquote>No app could plan lifting, running and food together. So I built one.</blockquote></li>
+ <li><h2>Strong at 180</h2><p>I couldn't find one app that planned my lifting, running and food together, so I built my own hybrid plan.</p></li>
+ <li class="q"><blockquote>I wanted lifting, running and food in one plan. So I built it.</blockquote></li>
  <li><h2>Mileset</h2><p>That plan became Mileset. It covers training, fuel and recovery, and it adapts to any goal, from HYROX to a first 5K. It's built for beginners too.</p></li>
  </ol>
  <div class="fclose"><blockquote>Training, fuel and recovery in one plan, for any goal.</blockquote>${mkCta("founder")}</div></section>`,
@@ -283,7 +283,7 @@ h1,h2,h3{font-weight:600}
 .ph-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 0%,transparent 34%),linear-gradient(135deg,rgba(190,56,62,.22),transparent 55%);mix-blend-mode:normal;pointer-events:none}
 [data-theme=light] .ph-wrap::after{background:linear-gradient(to top,var(--bg) 0%,transparent 30%),linear-gradient(135deg,rgba(190,56,62,.16),transparent 55%)}
 .ph{width:100%;height:100%;display:grid;place-items:center;background:repeating-linear-gradient(135deg,transparent 0 14px,var(--line) 14px 15px)}
-.ph span{font:500 14px/1 var(--num);color:var(--muted);padding:8px 12px;border-radius:8px;background:var(--bg)}
+.ph span{display:none}
 .ftext{padding-bottom:clamp(8px,3vw,48px)}
 .ftext h1{font-size:clamp(40px,6.4vw,112px);line-height:.94;letter-spacing:-.055em;max-width:8.5em;margin-bottom:clamp(20px,3vw,36px)}
 .intro{font-size:clamp(20px,2vw,28px);letter-spacing:-.02em;color:var(--muted);margin:0 0 clamp(24px,4vw,48px)}
