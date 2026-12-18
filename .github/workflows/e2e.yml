@@ -49,6 +49,13 @@ jobs:
       - name: iPhone viewport layout matrix (initial coverage)
         if: always()
         run: node tests/iphone_layout_matrix.mjs
+      # Dec 18: the launch paths (sign-up, log-in incl. Google/Apple, plan, log a workout, Stripe and App Store paywalls,
+      # refunds) on a throwaway in-memory database with AI, Apple and Stripe mocked. Never touches live data. Nothing ran it before.
+      - name: Launch paths (local, mocked)
+        if: always()
+        run: |
+          (cd api && npm ci --no-audit --no-fund)
+          node tests/e2e_pathways.mjs
       - name: Save screenshots
         if: always()
         uses: actions/upload-artifact@v4

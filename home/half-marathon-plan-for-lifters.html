@@ -198,12 +198,14 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}th{col
   var r = String(q.get("ref") || "").toLowerCase();
   if (/^[a-z0-9_-]{1,48}$/.test(s) && !L.getItem("ms-src")) L.setItem("ms-src", s);
   if (/^[a-f0-9]{8}$/.test(r) && !L.getItem("ms-ref")) L.setItem("ms-ref", r);
-  s = L.getItem("ms-src"); r = L.getItem("ms-ref"); if (!s && !r) return;
+  var f = String(q.get("fbclid") || ""); if (/^[A-Za-z0-9_-]{8,500}$/.test(f)) L.setItem("ms-fbclid", f);   // Dec 18: the latest Meta ad click ID rides along to the app (it keeps it only where its pixel may run)
+  s = L.getItem("ms-src"); r = L.getItem("ms-ref"); f = L.getItem("ms-fbclid"); if (!s && !r && !f) return;
   var a = document.querySelectorAll('a[href^="https://app.milesetapp.com/"]');
   for (var i = 0; i < a.length; i++){
     var u = new URL(a[i].href); if (!/^\/(index\.html)?$/.test(u.pathname)) continue;
     if (s) u.searchParams.set("src", s); else if (r) u.searchParams.delete("src");   // invite with no channel tag: the app labels it "invite"
-    if (r) u.searchParams.set("ref", r); a[i].href = u.toString();
+    if (r) u.searchParams.set("ref", r);
+    if (f) u.searchParams.set("fbclid", f); a[i].href = u.toString();
   }
 } catch(e){} })();</script>
 </body>
