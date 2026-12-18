@@ -19,7 +19,7 @@ export const SCENES = {
   "S-01": {fn: async p => { await scr(p, "set-profile"); await p.waitForTimeout(400); await p.evaluate(() => document.getElementById("pf-w").focus({preventScroll: true}));
     await p.setViewportSize({width: 393, height: 516}); await p.waitForTimeout(300);
     await p.evaluate(() => { const r = document.getElementById("pf-w").getBoundingClientRect(); if (r.bottom > innerHeight - 10) scrollBy(0, r.bottom - (innerHeight - 10)); }); }, view: true},
-  "S-02": {w: 375, h: 667, me: () => m.member({profile: {heightIn: 71.5}}), fn: async p => { await p.evaluate(() => { document.documentElement.style.fontSize = "21.6px"; }); await scr(p, "set-profile"); await p.waitForTimeout(400); return mark(p, () => document.querySelector("#pf-ft, #pf-cm").closest(".two, .q")); }},
+  "S-02": {w: 375, h: 667, me: () => m.member({profile: {heightIn: 71.5}}), fn: async p => { await p.evaluate(() => { document.documentElement.style.fontSize = "21.6px"; }); await scr(p, "set-profile"); await p.waitForTimeout(400); return mark(p, () => document.querySelector("#pf-ft, #pf-cm").closest(".two")); }},
   "S-03": {fn: async p => { await scr(p, "set-profile"); return mark(p, () => document.querySelector("#pf-track").closest("label")); }, pad: 60},
   "S-06": {fn: async p => { await scr(p, "settings"); return mark(p, () => document.querySelector("#app .me-card").parentElement); }},
   "S-07": {fn: async p => { await scr(p, "set-health"); return mark(p, () => document.querySelector("#app .card, #app section")); }},

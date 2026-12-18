@@ -971,7 +971,7 @@ function buildMulti(p, today){
       const n = Math.min(4, Math.max(3, days.length - 1)), each = mins * .85 / n;
       for (let k = 0; k < n; k++){
         const cap = Math.max(1500, swimEventYd * (k === 0 ? 1.3 : .9)), m = each * (k === 0 ? 1.3 : 1), y = Math.min(yd(m), Math.round(cap / 50) * 50), longSet = k === 0 && ph !== "Base", thr = k === 1 && ph !== "Base";
-        const set = longSet ? ["Warm up 300 easy", "Continuous " + Math.max(800, Math.round(Math.min(swimEventYd * (ph === "Peak" ? .9 : .6), y - 500) / 50) * 50) + " yd steady, practise sighting", "Cool down 200"]
+        const set = longSet ? ["Warm up 300 easy", "Continuous " + Math.max(800, Math.round(Math.min(swimEventYd * (ph === "Peak" ? .9 : .6), y - 500) / 50) * 50) + " yd steady, practice sighting", "Cool down 200"]
           : thr ? ["Warm up 400", Math.max(5, Math.round((y - 800) / 100)) + " × 100 at threshold (fast but repeatable), 10–15 s rest", "Cool down 300"]
           : ["Warm up 300", "8 × 50 drill/swim by 25", Math.max(3, Math.round((y - 900) / 200)) + " × 200 steady, 20 s rest", "Cool down 200"];
         list.push({s: S("swim", (longSet ? "Long swim" : thr ? "Threshold swim" : "Technique swim") + " · " + y + " yd", y / 100 * swimPace / 60, set, longSet ? "Builds the endurance to swim the whole distance steady." : "Short repeats with rest build speed and good form.", {yd: y}), long: k === 0, hard: thr});

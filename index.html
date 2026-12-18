@@ -1029,7 +1029,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .pill2.on{border-color:color-mix(in srgb,var(--long) 70%,transparent);color:var(--long);background:color-mix(in srgb,var(--long) 12%,transparent)}
 .pill2.soon{border-color:color-mix(in srgb,var(--work) 55%,transparent);color:var(--work)}
 .pill2.act{border-color:rgba(255,255,255,.3);color:var(--ink)}
-.sub-t{font:700 1.0625rem var(--f-display);margin:8px 0 -2px}.hgt{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hgt.hgt-m,.hgt:has(> :only-child){grid-template-columns:minmax(0,1fr)}.hgt .unit{display:flex;align-items:center;gap:4px;color:var(--muted);min-width:0}.hgt input{min-width:0;width:100%;padding:0 10px}.two:has(.hgt:not(.hgt-m):not(:has(> :only-child))){grid-template-columns:minmax(0,1fr)}.hgt:not(.hgt-m) .unit input{min-width:4.5ch}
+.sub-t{font:700 1.0625rem var(--f-display);margin:8px 0 -2px}.hgt{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hgt.hgt-m,.hgt:has(> :only-child){grid-template-columns:minmax(0,1fr)}.hgt .unit{display:flex;align-items:center;gap:4px;color:var(--muted);min-width:0}.hgt input{min-width:0;width:100%;padding:0 10px}.two.hgt-row{grid-template-columns:minmax(0,1fr)}.two.hgt-row .hgt{max-width:22rem}
 :root{--walk:#5EEAD4;--cardio:#F472B6}.t-walk{--tc:var(--walk)} .t-cardio{--tc:var(--cardio)}
 /* Sleep source (Dec 5): one choice list, quiet rows; the pick gets a check, not a colour */
 .sleeppick{display:grid;margin-top:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden}
@@ -3546,7 +3546,7 @@ function reviewHtml(rv, a, garminIn){
     return '<div class="coach"><span class="cav sm" aria-hidden="true">' + MARK + '</span><div><small class="ai">Coach\'s note</small><b>' + esc(rv.headline) + '</b>' + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') +
       (id && mode === "account" && coachOn ? '<p class="feelq">How did it feel? Your coach will take it from there.</p><div class="feel" role="group" aria-label="How did it feel">' +
         [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(id) + '" data-f="' + k + '"' + (feelBusy === id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
-        '<input class="feelnote" id="fn-' + esc(id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept (optional)">' : '') + '</div></div>';
+        '<input class="feelnote" id="fn-' + esc(id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept. Optional">' : '') + '</div></div>';
   }
   return '<div class="coach"><span class="cav sm" aria-hidden="true">' + MARK + '</span><div><small class="ai">Coach\'s note <i>· AI</i></small><b>' + esc(rv.headline) + '</b>' + gm + (rv.numbers ? '<span class="num">' + esc(rv.numbers) + '</span>' : '') + (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') +
     (askOn() && (!a || a.source !== "strava") ? '<button class="linkbtn askab" type="button" data-act="askabout" data-t="' + esc([rv.headline, rv.meaning, rv.next ? "Next: " + rv.next : ""].filter(Boolean).join(" ").slice(0, 480)) + '">Ask about this</button>' : '') + '</div></div>';
@@ -4282,7 +4282,7 @@ function recapHtml(){
   if (rv && rv.askFeel) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div>' +
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (mode === "account" && coachOn ? '<p class="feelq">How did it feel? Your coach takes it from there.</p><div class="feel" role="group" aria-label="How did it feel">' +
       [["easy", "Easy"], ["just right", "Just right"], ["hard", "Hard"], ["very hard", "Very hard"]].map(([k, l]) => '<button type="button" data-act="feel" data-id="' + esc(a.id) + '" data-f="' + k + '"' + (feelBusy === a.id ? ' disabled' : '') + '>' + l + '</button>').join("") + '</div>' +
-      '<input class="feelnote" id="fn-' + esc(a.id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept (optional)">' : '') + '</section>';
+      '<input class="feelnote" id="fn-' + esc(a.id) + '" maxlength="300" placeholder="Anything else? Legs, pace, how you slept. Optional">' : '') + '</section>';
   else if (rv) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span>' + (coachOn ? '<span class="r">AI, can be wrong</span>' : '') + '</div>' +
     (rv.meaning ? '<p>' + esc(rv.meaning) + '</p>' : '') + (rv.next ? '<p><strong>Next:</strong> ' + esc(rv.next) + '</p>' : '') + (rv.feel ? '<p class="fine">From how you said it felt: ' + esc(rv.feel) + '.</p>' : '') + gAttr(R.garmin) + '</section>';
   else if (mode === "account" && coachOn) h += '<section class="card rc-coach"><div class="card-h"><span class="cav sm" aria-hidden="true">' + MARK + '</span><span class="lbl">Coach\'s note</span></div><p class="sub">Your coach is writing this one. It shows here in a moment.</p></section>';
@@ -6521,7 +6521,7 @@ const SRC_Q = [["ad", "An Instagram or Facebook ad"], ["instagram", "Instagram p
 function srcAsk(a){
   return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset? <small>Optional</small></span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
     SRC_Q.map(([k, l]) => '<button type="button" data-act="heardpick" data-v="' + k + '" aria-pressed="' + (a.heard === k) + '">' + l + '</button>').join("") + '</div>' +
-    '<input id="a-heard-note" maxlength="60" placeholder="Where? (optional)" aria-label="Where did you hear about Mileset?" value="' + esc(a.heardNote || "") + '"' + (a.heard === "other" ? '' : ' hidden') + '></div>';
+    '<input id="a-heard-note" maxlength="60" placeholder="Where? Optional" aria-label="Where did you hear about Mileset?" value="' + esc(a.heardNote || "") + '"' + (a.heard === "other" ? '' : ' hidden') + '></div>';
 }
 let srcSent = false;
 function sourceCard(){
@@ -8446,7 +8446,7 @@ function renderD1Body(st){
     '<div class="q" id="d1-units"><span class="ql">Units</span>' + optList("unitsPick", [["imperial", "lb / ft"], ["metric", "kg / cm"]], units()) + '</div>' +
     '<div class="two"><div class="q"><label for="d1-w">Weight (' + uWU() + ')</label><input id="d1-w" inputmode="decimal" placeholder="' + (M ? 82 : 180) + '" value="' + (d.weight != null ? uWn(d.weight) : '') + '"></div>' +
     '<div class="q"><label for="d1-gw">Goal weight (' + uWU() + ')</label><input id="d1-gw" inputmode="decimal" placeholder="' + (M ? 75 : 165) + '" value="' + (d.goalWeight != null ? uWn(d.goalWeight) : '') + '"></div></div>' +
-    '<div class="two"><div class="q">' + hgt + '</div>' +
+    '<div class="two' + (M ? '' : ' hgt-row') + '"><div class="q">' + hgt + '</div>' +
     '<div class="q"><label for="d1-age">Age <small>Optional</small></label><input id="d1-age" inputmode="numeric" placeholder="30" value="' + (d.age ?? '') + '"></div></div>' +
     '<div class="q"><span class="ql">Sex <small>Optional</small></span>' + optList("d1sex", [["m","Male"],["f","Female"],["x","Prefer not to say"]], d.sex || "") + '</div>' +
     '<p class="err" id="s-err" role="alert">' + esc(st.err || "") + '</p>' +
@@ -10401,7 +10401,7 @@ function healthSteps(){
         ? '<div class="fbtns" style="margin:12px 0"><button class="btn primary" type="button" data-act="hksyncnow"' + (hkState.syncing ? ' disabled' : '') + '>' + (hkState.syncing ? 'Syncing…' : 'Sync now') + '</button>' +
           '<button class="btn" type="button" data-act="hkdisc" style="color:var(--crit)">Disconnect</button></div>' +
           '<label class="tgl" style="margin-top:14px"><input type="checkbox" data-hknutr="1"' + (hkState.nutrition_write ? ' checked' : '') + '><span>Save logged meals to Apple Health</span></label>' +
-          '<p class="sub">Writes calories, protein, carbs and fat into Apple Health when you save a food item (optional).</p>'
+          '<p class="sub">Writes calories, protein, carbs and fat into Apple Health when you save a food item. Optional.</p>'
         : '<button class="btn primary block" type="button" data-act="hkconnect" style="margin-top:12px">Connect Apple Health</button>') +
       '<p class="hnote">A workout your Garmin or Strava already sent shows up once, not twice.</p>';
   }
@@ -11441,7 +11441,7 @@ function rewardHtml(r){
   if (!r.earned) return '<div class="rw">' + bar + '<p class="sub"><b>' + r.have + ' of ' + r.need + '</b> friends joined and built a plan. At ' + r.need + ', Matthew reviews your plan personally.</p></div>';
   if (!revOpen) return '<div class="rw">' + bar + '<p class="sub"><b>You earned a plan review.</b> ' + r.need + ' friends joined through your link and built a plan.</p>' +
     '<button class="btn block" type="button" data-act="revopen">Ask Matthew for your plan review</button></div>';
-  return '<div class="rw form">' + bar + '<label>Anything you want him to look at? (optional)<textarea id="rv-note" maxlength="300" rows="3" placeholder="Your race, a goal, a week that feels off"></textarea></label>' +
+  return '<div class="rw form">' + bar + '<label>Anything you want him to look at? <small>Optional</small><textarea id="rv-note" maxlength="300" rows="3" placeholder="Your race, a goal, a week that feels off"></textarea></label>' +
     '<button class="btn primary block" type="button" data-act="revsend">Send to Matthew</button></div>';
 }
 /* Every invite link carries ?src=invite-<where it was sent from> (Dec 5, task #29) beside ?ref=, so each sign-up through a
@@ -11548,7 +11548,7 @@ function membersHtml(){
     '<label>Member email<input id="cp-email" type="email" maxlength="120" placeholder="athlete@example.com"></label>' +
     '<label>Duration<select id="cp-mode"><option value="lifetime">Free for life</option><option value="until">Free until date</option></select></label>' +
     '<label>End date (if temporary)<input id="cp-until" type="date" value="' + addDays(TODAY, 30) + '"></label>' +
-    '<label>Note (optional)<input id="cp-note" maxlength="200" placeholder="Creator / VIP / beta tester"></label>' +
+    '<label>Note <small>Optional</small><input id="cp-note" maxlength="200" placeholder="Creator / VIP / beta tester"></label>' +
     '<button class="btn primary block" type="button" data-act="compgrant">Give free access</button>' +
     ((cp.comped || []).length ? '<ul class="fl" style="margin-top:12px">' + cp.comped.map(c => '<li><div class="fi"><b>' + esc(c.email) + '</b><span>' + (c.expires_at ? 'Until ' + fmtD(c.expires_at.slice(0, 10)) : 'Free for life') + (c.comp_note ? ' · ' + esc(c.comp_note) : '') + (c.comp_by ? ' · by ' + esc(c.comp_by) + ' ' + fmtD(c.comp_at.slice(0, 10)) : '') + '</span></div><button class="abtn" type="button" data-act="comprm" data-id="' + esc(c.id) + '" style="color:var(--crit)">Remove</button></li>').join("") + '</ul>' : '<p class="sub">No comped members yet.</p>') + '</section>';
   // Dec 15: what members typed in the optional "why are you leaving?" box when they deleted their account (no names kept)
@@ -12526,7 +12526,7 @@ function bodyFields(p, pre){
   const showGoal = (pre === "pf" || p.trackWeight !== false) && (!ev || bg !== "maintain"), opt = ev ? '' : ' <small>Optional</small>';
   const hgt = uM() ? '<label for="' + pre + '-cm">Height' + opt + '</label><div class="hgt hgt-m"><span class="unit"><input id="' + pre + '-cm" inputmode="numeric" placeholder="178" value="' + (p.heightIn ? HU.height(p.heightIn, "metric") : '') + '"> cm</span></div>'   // metric (Dec 7): one box in cm, kept in inches
     : '<label for="' + pre + '-ft">Height' + opt + '</label><div class="hgt"><span class="unit"><input id="' + pre + '-ft" inputmode="numeric" placeholder="5" value="' + ft + '"> ft</span><span class="unit"><input id="' + pre + '-in" inputmode="decimal" placeholder="10" value="' + inch + '"> in</span></div>';
-  return '<h3 class="sub-t">Your body</h3><div class="two"><div class="q">' + hgt + '</div>' +
+  return '<h3 class="sub-t">Your body</h3><div class="two' + (uM() ? '' : ' hgt-row') + '"><div class="q">' + hgt + '</div>' +
     '<div class="q"><label for="' + pre + '-age">Age' + opt + '</label><input id="' + pre + '-age" inputmode="numeric" placeholder="30" value="' + (p.age ?? '') + '"></div></div>' +
     '<div class="two"><div class="q"><label for="' + pre + '-w">Weight (' + uWU() + ')</label><input id="' + pre + '-w" inputmode="decimal" placeholder="' + (uM() ? 82 : 180) + '" value="' + (p.weight != null ? uWn(p.weight) : '') + '"></div>' +
     (showGoal ? '<div class="q"><label for="' + pre + '-gw">Goal weight (' + uWU() + ')</label><input id="' + pre + '-gw" inputmode="decimal" placeholder="' + (ev && bg === "lose" ? 'Needed' : 'Optional') + '" value="' + (p.goalWeight != null ? uWn(p.goalWeight) : '') + '"></div>' : '<div></div>') + '</div>' +
