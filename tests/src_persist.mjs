@@ -81,6 +81,24 @@ try {
   t(!(await p.evaluate(() => [...document.querySelectorAll('a[href*="app.milesetapp.com/privacy"]')].some(a => /src=/.test(a.href)))), "non-app links (privacy) are left alone");
   await ctx.close();
 
+  // a2) Dec 18: a Meta ad lands on the website with ?fbclid=: every app link carries it (and src=fb), the next page too,
+  //     and the app keeps it as the ad click ID (fbc) that the sign-up request sends for the server's copy of the event
+  ctx = await b.newContext(); p = await ctx.newPage(); await block(p);
+  await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 80}}));
+  const FBCLID = "IwAR0testClick_123-abc";
+  await p.goto(SITE + "/home/index.html?fbclid=" + FBCLID); await p.waitForTimeout(300);
+  await p.goto(SITE + "/home/5k-plan-for-beginners.html"); await p.waitForTimeout(300);
+  links = await ctas(p);
+  t(links.length > 0 && links.every(h => q(h).get("fbclid") === FBCLID && q(h).get("src") === "fb"), "Meta ad click: the next page's app links still carry fbclid and src=fb (" + links.length + " links)");
+  const fbq = new URL(links[0]).search;
+  await ctx.close();
+  ctx = await b.newContext(); await ctx.addInitScript(() => { try { localStorage.setItem("ms-px-test", "1"); } catch(e){} });
+  const viaAd = await appSignup(ctx, fbq);
+  const fbc = viaAd.body && viaAd.body.px && viaAd.body.px.fbc;
+  t(viaAd.body && viaAd.body.src === "fb" && /^fb\.1\.\d{10,14}\./.test(fbc || "") && fbc.endsWith("." + FBCLID) && /^[a-f0-9-]{32,36}$/.test(viaAd.body.px.eid || ""),
+    "the sign-up request sends src=fb and the ad click ID with one event ID (" + JSON.stringify(viaAd.body && {src: viaAd.body.src, px: viaAd.body.px}) + ")");
+  await ctx.close();
+
   // b) no tag at all: the page's own tag stays (that IS the source: this page)
   ctx = await b.newContext(); p = await ctx.newPage(); await block(p);
   await p.route(/hybrid-api\.hybridapp\.workers\.dev/, r => r.fulfill({json: {left: 80}}));
