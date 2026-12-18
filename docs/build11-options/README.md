@@ -1,6 +1,6 @@
 # Build 11: layout options to pick from
 
-Option A is built into branch `claude/build11-final` already. B and C are there only if you prefer them: say "S-02 B", for example, and it gets switched. All pictures are the iPhone app at iPhone size, light and dark, with a made-up member. Coach items C-01 and C-03 are on a separate branch, `claude/build11-coach`.
+Option A is built into branch `claude/build11-final` already. B and C are there only if you prefer them: say "S-02 B", for example, and it gets switched. All pictures are the iPhone app at iPhone size, light and dark, with a made-up member. The coach Add card (C-01) has its own page: [C-01/README.md](C-01/README.md). There **option B is the one built**.
 
 **O-01 · Lose weight sign-up**
 - A (built): picking Lose weight goes straight from Create my plan to "Your weight and goal". Weight tracking is switched on.
