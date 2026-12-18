@@ -9,8 +9,9 @@
 //   7. APP_VERSION out of step with sw.js's CACHE
 // Run: node tests/design_guard.mjs
 import fs from "node:fs"; import path from "node:path";
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+import {fileURLToPath} from "node:url";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8").replaceAll("\r\n", "\n"), sw = fs.readFileSync(path.join(root, "sw.js"), "utf8").replaceAll("\r\n", "\n");
 let bad = 0; const t = (ok, name, extra) => { console.log((ok ? "ok   " : "FAIL ") + name + (ok || !extra ? "" : "\n     " + extra)); if (!ok) bad++; };
 const lineOf = i => html.slice(0, i).split("\n").length;
 const hits = (re, txt = html) => [...txt.matchAll(re)].map(m => "line " + lineOf(m.index) + ": " + m[0].slice(0, 90));

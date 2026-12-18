@@ -5,7 +5,7 @@ import fs from "node:fs";
 import "../units.js";
 import "../plan.js";
 const HU = globalThis.HU, HP = globalThis.HP;
-const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const IDX = read("index.html");
 let bad = 0;
 const t = (ok, name) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) bad++; };
