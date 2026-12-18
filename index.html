@@ -5495,7 +5495,7 @@ function foodSheetRender(){
   if (v === "menu" && fsh.quick) body = '<div class="slist">' + file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) +
     (ai ? photoRow("Take a photo of your food", isNativeIOS ? "Camera or photo library, then review the estimate" : "Snap your plate and Mileset reads it") : "") + row("scale", "Enter it yourself", "Type the food, calories and macros", "fsv", "manual") + '</div>' +
     foodFailHtml() +
-    '<button class="linkbtn fa-more" type="button" data-act="fsmore">Describe it or pick a recent food</button>' + (ai ? '<p class="fine">Photo reads are estimates and can be off. Check the label when you can.</p>' : '');
+    '<button class="linkbtn fa-more" type="button" data-act="fsmore">Describe it or pick a recent food</button>' + (ai ? '<p class="fine">Photo reads are estimates and can be off. Check the label when you can.' + (aiSt.on ? '' : ' Your AI coach stays off: only the photo or words you send are read.') + '</p>' : '');
   else if (v === "menu") body = '<div class="slist">' + (ai ? photoRow("Photo", isNativeIOS ? "Take a photo or choose from your library" : "Snap your plate and Mileset reads it") + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
     file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
     foodFailHtml() +

@@ -89,9 +89,10 @@ for (const theme of ["dark", "light"]){
   ok(!s.sheet && s.tab === "food" && s.diary.length === 3, T + ": Close leaves the diary as it was", s);
   await ctx.close();
 }
-// AI coach off: no photo choice
+// AI coach off (build 11, F-07): the photo choice stays; only that photo goes to AI, and only after "Send meal photo to AI?"
 let {p, ctx} = await open("dark", false); await addFood(p); const s = await state(p);
-ok(s.sheet && s.rows.length === 2 && !s.rows.some(x => /photo/i.test(x)), "AI coach off: barcode and enter it yourself only", s.rows);
+ok(s.sheet && s.rows.length === 3 && s.rows.some(x => /photo/i.test(x)) && s.rows.some(x => /barcode/i.test(x)), "AI coach off: barcode, photo and enter it yourself", s.rows);
+ok(await p.evaluate(() => /Your AI coach stays off/.test((document.querySelector(".sheet.fadd") || {}).innerText || "")), "AI coach off: the sheet says the coach stays off and only that photo or text is read");
 await ctx.close();
 ok(!errs.length, "no page errors", errs);
 await b.close(); srv.close();
