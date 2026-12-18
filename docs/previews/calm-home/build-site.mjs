@@ -27,6 +27,10 @@ const themeJs = `(function(){
 if (!base || !navJs || !menuBtn || !themeJs || !themeInit) throw new Error("could not read the live styles, header or theme script");
 const hasPhoto = fs.existsSync(path.join(here, "founder.jpg"));
 
+let SNAP = {left: 36, max: 100, asOf: "snapshot"};
+try { const r = await fetch("https://hybrid-api.hybridapp.workers.dev/api/founding"); const j = await r.json(); if (Number.isFinite(j.left) && Number.isFinite(j.max)) SNAP = {left: j.left, max: j.max, asOf: new Date().toLocaleString("en-US", {timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) + " ET"}; } catch (e) { console.log("could not read the live spots number, using the last known one", SNAP.left); }
+const QRSVG = fs.readFileSync(path.join(here, "qr-testflight.svg"), "utf8").replace(/<svg [^>]*>/, m => m.replace(/ width="\d+" height="\d+"/, ' viewBox="0 0 31 31" shape-rendering="crispEdges"'));
+const WN = JSON.parse(fs.readFileSync(path.join(here, "whats-new.json"), "utf8"));
 const SIGNUP = "https://app.milesetapp.com/?src=home-calm-5&amp;go=plan";
 const IPHONE = "https://testflight.apple.com/join/yDUYpv7V";
 const pic = (f, alt, lazy) => `<picture><source media="(prefers-color-scheme: light)" srcset="${f}-light.webp" type="image/webp"><img src="${f}.webp" alt="${alt}" width="640" height="1385"${lazy ? ' loading="lazy"' : ""} draggable="false"></picture>`;
@@ -44,10 +48,13 @@ const APPS = [["Strava", "Workouts"], ["Garmin", "Workouts, sleep, HRV"], ["WHOO
 const WEEK = [["easy", 31], ["lift", 45], ["other", 40], ["other", 60], [null, 10], ["long", 58], ["lift", 35]];
 
 const ctas = `<div class="ctas"><a class="btn go" href="#/app">Get the app</a></div>`;
+const T = (id, a, b) => `<div class="tc"><b data-${id}>${a}</b><span>${b}</span></div>`;
+const cdHero = `<div class="cd1" role="timer" aria-label="Countdown to launch, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>Countdown to launch</p><div class="cells">${T("d", "13", "days")}<span class="cl" aria-hidden="true">:</span>${T("h", "00", "hrs")}<span class="cl" aria-hidden="true">:</span>${T("m", "00", "min")}<span class="cl" aria-hidden="true">:</span>${T("s", "00", "sec")}</div><div class="liveword">We're live</div></div>`;
+const gt = `<div class="hbtn"><span class="gtag"><span>Free spot until launch day</span><b><i class="pd" aria-hidden="true"></i>Claim 1 of <em data-left>${SNAP.left}</em></b></span><a class="btn go sm gt" href="#/app" data-r="app"><span class="gt1">Get the app</span><span class="gt2">Free spot, <em data-left>${SNAP.left}</em> left</span></a></div>`;
 const header = `<header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
- <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
- <a class="btn go sm" href="#/app" data-r="app">Get the app</a>
+ <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
+ ${gt}
  ${menuBtn}
 </div></header>`;
 const foot = `<footer class="calmfoot"><span>© 2026 Mileset</span>
@@ -68,8 +75,8 @@ const founderImg = hasPhoto
 const pages = {
   home: `<section class="hero"><div class="bgv" aria-hidden="true"><video muted loop playsinline autoplay preload="auto" src="hero-marathon.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
- <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p>${ctas}
- <p class="spots">Free for life for our first 100 members. Ends Jan 1, 2027.</p></section>
+ <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p>${cdHero}${ctas}
+</section>
  <section class="stage" aria-label="The Mileset app">${showcase("h", HOME, week, true)}</section>
  <section class="sync" aria-labelledby="sync-h"><div class="in"><h2 id="sync-h">Your workouts come in on their own.</h2>
  <p class="sub">Link once and your plan adapts to your workouts, sleep and HRV. No watch? Your phone is enough.</p>
@@ -80,6 +87,8 @@ const pages = {
   how: `<section class="inner how"><h1>Your plan moves when you do.</h1>
  <div class="steps" id="steps"><div class="spine" aria-hidden="true"><i></i></div>
  ${HOW.map((x, i) => `<article class="step${i % 2 ? " flip" : ""}"><div class="txt"><div class="num" aria-hidden="true">${i + 1}</div><h2>${x.t}</h2><p>${x.p}</p></div><div class="shot"><div class="phone"><div class="vp">${pic(x.f, x.alt, i)}</div></div></div></article>`).join("")}</div></section>`,
+  new: `<section class="inner wn"><div class="wnh"><h1>New in Mileset.</h1><p class="wnsub"><i class="pd" aria-hidden="true"></i>New features, every Friday. This week: ${WN.week}</p></div>
+ <ul class="wnl">${WN.items.map((x, i) => `<li class="wnc${i === 0 ? " big" : ""}"><div class="wni"><img src="assets/${x.img}" alt="${x.alt}" width="800" height="640"${i ? ' loading="lazy"' : ""}></div><div class="wnt"><h2>${x.title}</h2><p>${x.line}</p></div></li>`).join("")}</ul></section>`,
   ambassadors: `<section class="inner"><div class="amb"><div class="l"><h1>Founding ambassadors</h1>
  <p class="lead">We're building Mileset with a small group of athletes. Ambassadors train on Mileset free for life and get a spot on this page.</p>
  <div class="terms"><div><h3>You get</h3><ul class="ticks"><li>Mileset free for life</li><li>Your name and story on this site</li><li>Early access to new features</li><li>Your own invite link</li></ul></div>
@@ -266,6 +275,51 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .tl .q blockquote{color:var(--ink);padding-left:0}
 .fclose{max-width:820px;margin:clamp(24px,5vh,64px) auto 0;padding-left:clamp(26px,4vw,64px)}
 .fclose blockquote{margin-bottom:clamp(24px,4vh,40px);color:var(--muted)}
+/* countdown to launch: one big timer in the hero, one small prompt beside Get the app */
+.hbtn{display:flex;align-items:center;gap:14px}
+.gtag{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;line-height:1.3;color:var(--muted);white-space:nowrap}
+.gtag b{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;font-size:13.5px;letter-spacing:-.01em}
+.gtag em,.gt2 em{font-style:normal;font-variant-numeric:tabular-nums}
+.pd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tint);animation:livedot 2.4s ease-out infinite;flex:none}
+@keyframes livedot{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tint) 55%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
+.gt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1}
+.gt2{display:none;font-size:10.5px;font-weight:500;opacity:.85;margin-top:2px}
+@media (max-width:1000px){.gtag{display:none}}
+@media (max-width:860px){.gt{min-height:44px;padding:5px 16px}.gt2{display:block}}
+.cd1{display:flex;flex-direction:column;align-items:center;margin:clamp(26px,5vh,46px) auto clamp(18px,3vh,30px)}
+.cd1 .lbl{display:inline-flex;align-items:center;gap:10px;margin:0 0 clamp(10px,2vh,18px);font-size:13px;color:var(--muted)}
+.cd1 .cells{display:flex;align-items:flex-start;justify-content:center;gap:clamp(6px,2vw,22px)}
+.tc{display:flex;flex-direction:column;align-items:center}
+.tc b{font:600 clamp(46px,14.4vw,120px)/.92 var(--num);font-stretch:108%;letter-spacing:-.055em;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+.tc span{margin-top:8px;font-size:12px;color:var(--muted)}
+.cl{font:300 clamp(40px,12vw,100px)/.92 var(--num);color:var(--line2);align-self:flex-start;letter-spacing:-.05em}
+.liveword{display:none;font:600 clamp(48px,14vw,120px)/.94 var(--sans);letter-spacing:-.055em;color:var(--tint)}
+html[data-live] .cd1 .cells,html[data-live] .cd1 .lbl{display:none}html[data-live] .liveword{display:block}
+/* what's new: a calm feed, newest first */
+.wn{max-width:1180px}
+.wnh{margin-bottom:clamp(28px,6vh,64px)}
+.wnh h1{margin-bottom:14px}
+.wnsub{display:flex;align-items:center;gap:10px;margin:0;color:var(--muted);font-size:15px}
+.wnsub .pd{width:7px;height:7px;border-radius:50%;background:var(--tint);animation:livedot 2.4s ease-out infinite;flex:none}
+.wnl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.4vw,28px)}
+.wnc{display:flex;flex-direction:column;border-radius:26px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;transition:box-shadow .35s}
+[data-theme=light] .wnc{background:var(--raise)}
+.wnc:hover{box-shadow:inset 0 0 0 1.5px var(--tint)}
+.wnc.big{grid-column:1/-1}
+.wni{overflow:hidden;background:var(--raise2)}
+.wni img{width:100%;height:auto;aspect-ratio:5/4;object-fit:cover;display:block;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.wnc:hover .wni img{transform:scale(1.03)}
+.wnc.big{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.wnc.big .wni img{height:100%;aspect-ratio:auto;min-height:100%}
+.wnt{padding:clamp(20px,3vw,36px)}
+.wnt h2{font-size:clamp(24px,2.6vw,38px);line-height:1.02;letter-spacing:-.04em;margin-bottom:10px}
+.wnc.big .wnt{display:flex;flex-direction:column;justify-content:center}
+.wnc.big .wnt h2{font-size:clamp(28px,3.6vw,52px)}
+.wnt p{color:var(--muted);font-size:clamp(16px,1.3vw,18px);max-width:28em}
+.js .wnc{opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.js .wnc.in{opacity:1;transform:none}
+@media (max-width:760px){.wnl{grid-template-columns:1fr}.wnc.big{display:flex}.wnc.big .wni img{aspect-ratio:5/4;height:auto}}
+@media (prefers-reduced-motion:reduce){.js .wnc{opacity:1;transform:none}.wnsub .pd{animation:none}}
 /* how it works: its own feel. A numbered path down the page, phones alternate sides, one slim red line fills as you scroll. */
 .page[data-page=how]{position:relative;isolation:isolate}
 .page[data-page=how]::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,var(--line2) 1px,transparent 1.4px);background-size:34px 34px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);opacity:.55}
@@ -367,7 +421,24 @@ const js = `
     function upd(){ if (!st.offsetParent) return; var r = st.getBoundingClientRect(), vh = innerHeight, p = Math.max(0, Math.min(1, (vh * .62 - r.top) / r.height)); st.style.setProperty("--p", reduce ? 1 : p);
       items.forEach(function(li){ var b = li.getBoundingClientRect(); li.classList.toggle("on", reduce || b.top < vh * .72); }); }
     addEventListener("scroll", upd, {passive: true}); addEventListener("resize", upd); addEventListener("hashchange", function(){ setTimeout(upd, 60); }); upd(); })();
-  var TITLES = {home: "Mileset", how: "How it works", ambassadors: "Ambassadors", founder: "Meet the founder", app: "Get the app"}, played = false;
+  // founding countdown, spots number, option switcher
+  var TARGET = new Date("2027-01-01T00:00:00-05:00").getTime(), root = document.documentElement;
+  var qs = new URLSearchParams(location.search), sim = qs.get("sim");
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+  function cdTick(){ var now = sim === "live" ? TARGET + 1000 : Date.now(), diff = Math.max(0, TARGET - now);
+    if (diff <= 0) root.setAttribute("data-live", ""); else root.removeAttribute("data-live");
+    var d = Math.floor(diff / 864e5), h = Math.floor(diff % 864e5 / 36e5), m = Math.floor(diff % 36e5 / 6e4), s = Math.floor(diff % 6e4 / 1e3);
+    [].forEach.call(document.querySelectorAll("[data-d]"), function(e){ e.textContent = d; }); [].forEach.call(document.querySelectorAll("[data-h]"), function(e){ e.textContent = pad(h); });
+    [].forEach.call(document.querySelectorAll("[data-m]"), function(e){ e.textContent = pad(m); }); [].forEach.call(document.querySelectorAll("[data-s]"), function(e){ e.textContent = pad(s); });
+    [].forEach.call(document.querySelectorAll("[data-compact]"), function(e){ e.textContent = (window.innerWidth <= 620 ? d + "d " + pad(h) + "h " + pad(m) + "m" : d + "d " + pad(h) + ":" + pad(m) + ":" + pad(s)); }); }
+  cdTick(); setInterval(cdTick, 1000);
+  function setLeft(n){ [].forEach.call(document.querySelectorAll("[data-left]"), function(e){ e.textContent = n; }); }
+  setLeft(${SNAP.left});
+  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ if (j && typeof j.left === "number") setLeft(j.left); }).catch(function(){}); } catch(e){}
+  (function(){ var cards = [].slice.call(document.querySelectorAll(".wnc")); if (!cards.length) return;
+    if (!("IntersectionObserver" in window) || reduce){ cards.forEach(function(c){ c.classList.add("in"); }); return; }
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -12% 0px"}); cards.forEach(function(c){ io.observe(c); }); })();
+  var TITLES = {home: "Mileset", how: "How it works", "new": "What\u2019s new", ambassadors: "Ambassadors", founder: "Meet the founder", app: "Get the app"}, played = false;
   function route(){ var r = (location.hash.replace(/^#\\/?/, "") || "home"); if (!TITLES[r]) r = "home";
     [].forEach.call(document.querySelectorAll(".page"), function(p){ p.classList.toggle("on", p.dataset.page === r); });
     [].forEach.call(document.querySelectorAll("#links a"), function(a){ if (a.dataset.r === r) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -408,11 +479,11 @@ ${navJs}
 `;
 // repo copy: assets by relative path. standalone copy: every asset inlined.
 const rel = "../../../home/";
-let repo = html(rel).replace(/(src=")((?!https?:|data:)[^"]+\.(?:webp|png))"/g, (m, a, f) => a + (f.startsWith("..") ? f : rel + f) + '"').replace(/srcset="([^"]+\.webp)"/g, (m, f) => `srcset="${rel}${f}"`);
+let repo = html(rel).replace(/(src=")((?!https?:|data:)[^"]+\.(?:webp|png))"/g, (m, a, f) => a + (f.startsWith("..") || f.startsWith("assets/") ? f : rel + f) + '"').replace(/srcset="([^"]+\.webp)"/g, (m, f) => `srcset="${rel}${f}"`);
 fs.writeFileSync(path.join(here, "look-5.html"), repo);
 const mime = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".mp4": "video/mp4"};
 const inl = f => `data:${mime[path.extname(f)]};base64,${fs.readFileSync(f).toString("base64")}`;
-let sa = repo.replace(/(src="|srcset="|url\()((?:\.\.\/)+home\/[^")]+)/g, (m, a, r) => a + inl(path.resolve(here, r)));
+let sa = repo.replace(/src="(assets\/[^"]+)"/g, (m, r) => 'src="' + inl(path.resolve(here, r)) + '"').replace(/(src="|srcset="|url\()((?:\.\.\/)+home\/[^")]+)/g, (m, a, r) => a + inl(path.resolve(here, r)));
 sa = sa.replace('src="hero-marathon.mp4"', 'src="' + inl(path.join(here, "hero-marathon.mp4")) + '"');
 if (hasPhoto) sa = sa.replace('src="founder.jpg"', 'src="' + inl(path.join(here, "founder.jpg")) + '"');
 if (/(?:\.\.\/)+home\//.test(sa)) throw new Error("a relative asset is left in the standalone copy");

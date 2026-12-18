@@ -231,6 +231,51 @@ blockquote{margin:0;font-size:clamp(26px,3.4vw,52px);line-height:1.08;letter-spa
 .tl .q blockquote{color:var(--ink);padding-left:0}
 .fclose{max-width:820px;margin:clamp(24px,5vh,64px) auto 0;padding-left:clamp(26px,4vw,64px)}
 .fclose blockquote{margin-bottom:clamp(24px,4vh,40px);color:var(--muted)}
+/* countdown to launch: one big timer in the hero, one small prompt beside Get the app */
+.hbtn{display:flex;align-items:center;gap:14px}
+.gtag{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;line-height:1.3;color:var(--muted);white-space:nowrap}
+.gtag b{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;font-size:13.5px;letter-spacing:-.01em}
+.gtag em,.gt2 em{font-style:normal;font-variant-numeric:tabular-nums}
+.pd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tint);animation:livedot 2.4s ease-out infinite;flex:none}
+@keyframes livedot{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tint) 55%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
+.gt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1}
+.gt2{display:none;font-size:10.5px;font-weight:500;opacity:.85;margin-top:2px}
+@media (max-width:1000px){.gtag{display:none}}
+@media (max-width:860px){.gt{min-height:44px;padding:5px 16px}.gt2{display:block}}
+.cd1{display:flex;flex-direction:column;align-items:center;margin:clamp(26px,5vh,46px) auto clamp(18px,3vh,30px)}
+.cd1 .lbl{display:inline-flex;align-items:center;gap:10px;margin:0 0 clamp(10px,2vh,18px);font-size:13px;color:var(--muted)}
+.cd1 .cells{display:flex;align-items:flex-start;justify-content:center;gap:clamp(6px,2vw,22px)}
+.tc{display:flex;flex-direction:column;align-items:center}
+.tc b{font:600 clamp(46px,14.4vw,120px)/.92 var(--num);font-stretch:108%;letter-spacing:-.055em;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+.tc span{margin-top:8px;font-size:12px;color:var(--muted)}
+.cl{font:300 clamp(40px,12vw,100px)/.92 var(--num);color:var(--line2);align-self:flex-start;letter-spacing:-.05em}
+.liveword{display:none;font:600 clamp(48px,14vw,120px)/.94 var(--sans);letter-spacing:-.055em;color:var(--tint)}
+html[data-live] .cd1 .cells,html[data-live] .cd1 .lbl{display:none}html[data-live] .liveword{display:block}
+/* what's new: a calm feed, newest first */
+.wn{max-width:1180px}
+.wnh{margin-bottom:clamp(28px,6vh,64px)}
+.wnh h1{margin-bottom:14px}
+.wnsub{display:flex;align-items:center;gap:10px;margin:0;color:var(--muted);font-size:15px}
+.wnsub .pd{width:7px;height:7px;border-radius:50%;background:var(--tint);animation:livedot 2.4s ease-out infinite;flex:none}
+.wnl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.4vw,28px)}
+.wnc{display:flex;flex-direction:column;border-radius:26px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;transition:box-shadow .35s}
+[data-theme=light] .wnc{background:var(--raise)}
+.wnc:hover{box-shadow:inset 0 0 0 1.5px var(--tint)}
+.wnc.big{grid-column:1/-1}
+.wni{overflow:hidden;background:var(--raise2)}
+.wni img{width:100%;height:auto;aspect-ratio:5/4;object-fit:cover;display:block;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.wnc:hover .wni img{transform:scale(1.03)}
+.wnc.big{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.wnc.big .wni img{height:100%;aspect-ratio:auto;min-height:100%}
+.wnt{padding:clamp(20px,3vw,36px)}
+.wnt h2{font-size:clamp(24px,2.6vw,38px);line-height:1.02;letter-spacing:-.04em;margin-bottom:10px}
+.wnc.big .wnt{display:flex;flex-direction:column;justify-content:center}
+.wnc.big .wnt h2{font-size:clamp(28px,3.6vw,52px)}
+.wnt p{color:var(--muted);font-size:clamp(16px,1.3vw,18px);max-width:28em}
+.js .wnc{opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.js .wnc.in{opacity:1;transform:none}
+@media (max-width:760px){.wnl{grid-template-columns:1fr}.wnc.big{display:flex}.wnc.big .wni img{aspect-ratio:5/4;height:auto}}
+@media (prefers-reduced-motion:reduce){.js .wnc{opacity:1;transform:none}.wnsub .pd{animation:none}}
 /* how it works: its own feel. A numbered path down the page, phones alternate sides, one slim red line fills as you scroll. */
 .page[data-page=how]{position:relative;isolation:isolate}
 .page[data-page=how]::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle,var(--line2) 1px,transparent 1.4px);background-size:34px 34px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);opacity:.55}
@@ -298,15 +343,15 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <body>
 <header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="#/" aria-label="Mileset home"><img src="../../../home/mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
- <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
- <a class="btn go sm" href="#/app" data-r="app">Get the app</a>
+ <nav class="links" id="links" aria-label="Pages"><a href="#/how" data-r="how">How it works</a><a href="#/new" data-r="new">What's new</a><a href="#/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
+ <div class="hbtn"><span class="gtag"><span>Free spot until launch day</span><b><i class="pd" aria-hidden="true"></i>Claim 1 of <em data-left>36</em></b></span><a class="btn go sm gt" href="#/app" data-r="app"><span class="gt1">Get the app</span><span class="gt2">Free spot, <em data-left>36</em> left</span></a></div>
  <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div></header>
 <main id="top">
 <div class="page" data-page="home"><section class="hero"><div class="bgv" aria-hidden="true"><video muted loop playsinline autoplay preload="auto" src="hero-marathon.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
- <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p><div class="ctas"><a class="btn go" href="#/app">Get the app</a></div>
- <p class="spots">Free for life for our first 100 members. Ends Jan 1, 2027.</p></section>
+ <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p><div class="cd1" role="timer" aria-label="Countdown to launch, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>Countdown to launch</p><div class="cells"><div class="tc"><b data-d>13</b><span>days</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-h>00</b><span>hrs</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-m>00</b><span>min</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-s>00</b><span>sec</span></div></div><div class="liveword">We're live</div></div><div class="ctas"><a class="btn go" href="#/app">Get the app</a></div>
+</section>
  <section class="stage" aria-label="The Mileset app"><div class="sc" data-sc style="--n:3"><div class="sc-phone"><div class="wk" aria-hidden="true"><span style="--i:0;--m:31;--c:var(--easy)"><i></i></span><span style="--i:1;--m:45;--c:var(--lift)"><i></i></span><span style="--i:2;--m:40;--c:var(--other)"><i></i></span><span style="--i:3;--m:60;--c:var(--other)"><i></i></span><span style="--i:4;--m:10" class="rest"><i></i></span><span style="--i:5;--m:58;--c:var(--long)"><i></i></span><span style="--i:6;--m:35;--c:var(--lift)"><i></i></span></div><div class="phone"><div class="vp" tabindex="0" aria-label="Mileset app screens. Swipe or use the arrow keys."><div class="track"><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/today-light.webp" type="image/webp"><img src="../../../home/today.webp" alt="The Mileset Today tab: today's easy run with distance, time and pace" width="640" height="1385" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/fuel-light.webp" type="image/webp"><img src="../../../home/fuel.webp" alt="The Mileset Food tab: calories left today, protein, carbs and fat against your targets" width="640" height="1385" loading="lazy" draggable="false"></picture><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/recovery-light.webp" type="image/webp"><img src="../../../home/recovery.webp" alt="The Mileset Recovery screen with readiness, sleep, HRV and resting heart rate" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></div><ul class="sc-list" role="tablist" aria-label="App screens"><li><button type="button" role="tab" class="sc-tab" id="h-t0" aria-selected="true" aria-controls="h-p0" data-i="0">Today's plan</button></li><li><button type="button" role="tab" class="sc-tab" id="h-t1" aria-selected="false" aria-controls="h-p1" data-i="1">Food</button></li><li><button type="button" role="tab" class="sc-tab" id="h-t2" aria-selected="false" aria-controls="h-p2" data-i="2">Recovery</button></li></ul></div></section>
  <section class="sync" aria-labelledby="sync-h"><div class="in"><h2 id="sync-h">Your workouts come in on their own.</h2>
  <p class="sub">Link once and your plan adapts to your workouts, sleep and HRV. No watch? Your phone is enough.</p>
@@ -317,6 +362,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <div class="page" data-page="how"><section class="inner how"><h1>Your plan moves when you do.</h1>
  <div class="steps" id="steps"><div class="spine" aria-hidden="true"><i></i></div>
  <article class="step"><div class="txt"><div class="num" aria-hidden="true">1</div><h2>Your whole week, laid out to race day.</h2><p>Runs, lifts and rest with the miles and minutes for each. Move a workout and it trades places with another day.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/plan-light.webp" type="image/webp"><img src="../../../home/plan.webp" alt="The Mileset Plan tab: the week with runs, lifts and rest" width="640" height="1385" draggable="false"></picture></div></div></div></article><article class="step flip"><div class="txt"><div class="num" aria-hidden="true">2</div><h2>Tired? Your plan already knows.</h2><p>A 20-second check-in sets your readiness each morning. On low days the workout gets shorter or easier.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/recovery-light.webp" type="image/webp"><img src="../../../home/recovery.webp" alt="The Mileset Recovery screen" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article><article class="step"><div class="txt"><div class="num" aria-hidden="true">3</div><h2>Food targets that move with your training.</h2><p>Calories start from your body and your day, then add what you burn. Snap a photo or scan a barcode to log a meal.</p></div><div class="shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="../../../home/fuel-light.webp" type="image/webp"><img src="../../../home/fuel.webp" alt="The Mileset Food tab" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article></div></section></div>
+<div class="page" data-page="new"><section class="inner wn"><div class="wnh"><h1>New in Mileset.</h1><p class="wnsub"><i class="pd" aria-hidden="true"></i>New features, every Friday. This week: Dec 18, 2026</p></div>
+ <ul class="wnl"><li class="wnc big"><div class="wni"><img src="assets/new-liftdone.webp" alt="Did it as planned sheet for a lift day" width="800" height="640"></div><div class="wnt"><h2>Log a lift in one tap</h2><p>Tap Done on a lift day and Did it as planned saves the suggested weights and reps. Change lets you fix any that were different.</p></div></li><li class="wnc"><div class="wni"><img src="assets/new-askweek.webp" alt="Coach showing a new training week" width="800" height="640" loading="lazy"></div><div class="wnt"><h2>Change your days by asking the coach</h2><p>Ask for lifting on Monday, Wednesday and Friday, or your long run on Sunday. You see the new week first, and nothing changes until you tap Confirm.</p></div></li><li class="wnc"><div class="wni"><img src="assets/new-weight.webp" alt="Body weight trend in Progress" width="800" height="640" loading="lazy"></div><div class="wnt"><h2>See your weight trend</h2><p>Turn on weight tracking and log your weight on Today. Progress shows your 7-day average, weekly pace and how far you are from your goal.</p></div></li><li class="wnc"><div class="wni"><img src="assets/new-drift.webp" alt="Cardiac drift card on a run" width="800" height="640" loading="lazy"></div><div class="wnt"><h2>Cardiac drift on every run</h2><p>Open a run of 20 minutes or more to see how much your heart rate climbed for the same pace, with the warm-up left out.</p></div></li></ul></section></div>
 <div class="page" data-page="ambassadors"><section class="inner"><div class="amb"><div class="l"><h1>Founding ambassadors</h1>
  <p class="lead">We're building Mileset with a small group of athletes. Ambassadors train on Mileset free for life and get a spot on this page.</p>
  <div class="terms"><div><h3>You get</h3><ul class="ticks"><li>Mileset free for life</li><li>Your name and story on this site</li><li>Early access to new features</li><li>Your own invite link</li></ul></div>
@@ -395,7 +442,24 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     function upd(){ if (!st.offsetParent) return; var r = st.getBoundingClientRect(), vh = innerHeight, p = Math.max(0, Math.min(1, (vh * .62 - r.top) / r.height)); st.style.setProperty("--p", reduce ? 1 : p);
       items.forEach(function(li){ var b = li.getBoundingClientRect(); li.classList.toggle("on", reduce || b.top < vh * .72); }); }
     addEventListener("scroll", upd, {passive: true}); addEventListener("resize", upd); addEventListener("hashchange", function(){ setTimeout(upd, 60); }); upd(); })();
-  var TITLES = {home: "Mileset", how: "How it works", ambassadors: "Ambassadors", founder: "Meet the founder", app: "Get the app"}, played = false;
+  // founding countdown, spots number, option switcher
+  var TARGET = new Date("2027-01-01T00:00:00-05:00").getTime(), root = document.documentElement;
+  var qs = new URLSearchParams(location.search), sim = qs.get("sim");
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+  function cdTick(){ var now = sim === "live" ? TARGET + 1000 : Date.now(), diff = Math.max(0, TARGET - now);
+    if (diff <= 0) root.setAttribute("data-live", ""); else root.removeAttribute("data-live");
+    var d = Math.floor(diff / 864e5), h = Math.floor(diff % 864e5 / 36e5), m = Math.floor(diff % 36e5 / 6e4), s = Math.floor(diff % 6e4 / 1e3);
+    [].forEach.call(document.querySelectorAll("[data-d]"), function(e){ e.textContent = d; }); [].forEach.call(document.querySelectorAll("[data-h]"), function(e){ e.textContent = pad(h); });
+    [].forEach.call(document.querySelectorAll("[data-m]"), function(e){ e.textContent = pad(m); }); [].forEach.call(document.querySelectorAll("[data-s]"), function(e){ e.textContent = pad(s); });
+    [].forEach.call(document.querySelectorAll("[data-compact]"), function(e){ e.textContent = (window.innerWidth <= 620 ? d + "d " + pad(h) + "h " + pad(m) + "m" : d + "d " + pad(h) + ":" + pad(m) + ":" + pad(s)); }); }
+  cdTick(); setInterval(cdTick, 1000);
+  function setLeft(n){ [].forEach.call(document.querySelectorAll("[data-left]"), function(e){ e.textContent = n; }); }
+  setLeft(36);
+  try { fetch("https://hybrid-api.hybridapp.workers.dev/api/founding").then(function(r){ return r.json(); }).then(function(j){ if (j && typeof j.left === "number") setLeft(j.left); }).catch(function(){}); } catch(e){}
+  (function(){ var cards = [].slice.call(document.querySelectorAll(".wnc")); if (!cards.length) return;
+    if (!("IntersectionObserver" in window) || reduce){ cards.forEach(function(c){ c.classList.add("in"); }); return; }
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin: "0px 0px -12% 0px"}); cards.forEach(function(c){ io.observe(c); }); })();
+  var TITLES = {home: "Mileset", how: "How it works", "new": "What’s new", ambassadors: "Ambassadors", founder: "Meet the founder", app: "Get the app"}, played = false;
   function route(){ var r = (location.hash.replace(/^#\/?/, "") || "home"); if (!TITLES[r]) r = "home";
     [].forEach.call(document.querySelectorAll(".page"), function(p){ p.classList.toggle("on", p.dataset.page === r); });
     [].forEach.call(document.querySelectorAll("#links a"), function(a){ if (a.dataset.r === r) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import {fileURLToPath, pathToFileURL} from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url)), out = path.join(here, "shots");
 fs.mkdirSync(out, {recursive: true});
-const PAGES = (process.env.PAGES || "home,how,ambassadors,founder,app").split(",");
+const PAGES = (process.env.PAGES || "home,new,how,ambassadors,founder,app").split(",");
 const VIEWS = {iphone: {viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true}, desktop: {viewport: {width: 1440, height: 900}, deviceScaleFactor: 1}};
 const b = await chromium.launch({channel: "chrome"}); const problems = [];
 for (const theme of ["dark", "light"]) for (const [vn, opts] of Object.entries(VIEWS)) {
