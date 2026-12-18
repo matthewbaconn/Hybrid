@@ -239,28 +239,34 @@ try {
   let userTok = "";
   await runStep("P1-signup-onboarding", "Email signup & no-device onboarding in web UI", page, async () => {
     await page.goto(ORIGIN + "/");
-    if (await page.locator('[data-act="d1"]').count()){
-      await page.click('[data-act="d1"]');
-      await page.waitForSelector('[data-act="d1full"], #s-name', { timeout: 6000 });
+    // Dec 18: today's flow, as tests/signup_flow.mjs (the scheduled sign-up test) walks it: the welcome's "Create my plan"
+    // turns on once something is picked (Dec 15), then the full setup, one question per screen, ends on the account form;
+    // a new account then picks its training days (Dec 15) before Today opens.
+    await page.waitForSelector('#s-name, .welcome [data-act="d1"], .welcome [data-act="next"], .d1 [data-act="d1full"]', { timeout: 15000 });
+    if (await page.locator('.welcome [data-act="d1"]').count()){
+      if (await page.locator('.welcome [data-act="d1"][disabled]').count()) await page.click('.welcome [data-act="intent"][data-v="run"]');
+      await page.click('.welcome [data-act="d1"]');
+      await page.waitForSelector('.d1 [data-act="d1full"], .d1 [data-act="d1show"], #s-name', { timeout: 8000 });
     }
-    if (await page.locator('[data-act="d1full"]').count()) await page.click('[data-act="d1full"]');
+    if (await page.locator('.d1 [data-act="d1full"]').count()) await page.click('.d1 [data-act="d1full"]');
+    else if (!await page.locator("#s-name").count() && await page.locator('.welcome [data-act="next"]').count()) await page.click('.welcome [data-act="next"]');
     await page.waitForSelector("#s-name", { timeout: 8000 });
     await page.fill("#s-name", "Taylor");
     await page.click('[data-act="next"]');
     await page.waitForSelector("#s-weekly", { timeout: 6000 });
-    await page.click('[data-act="next"]');
-    await answerTracking(page);
-    await page.waitForSelector("#s-w", { timeout: 6000 });
-    await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "175");
-    await page.click('[data-act="next"]');
-    await page.waitForSelector("#s-week", { timeout: 6000 });
-    await page.click('[data-act="next"]');
+    for (let i = 0; i < 14 && !await page.locator("#authform").count(); i++){
+      await answerTracking(page);
+      if (await page.locator("#s-w").count() && !await page.inputValue("#s-w")){ await page.fill("#s-ft", "5"); await page.fill("#s-in", "10"); await page.fill("#s-age", "30"); await page.fill("#s-w", "175"); }
+      if (await page.locator('[data-act="next"]').count()) await page.click('[data-act="next"]');
+      await page.waitForTimeout(400);
+    }
     await page.waitForSelector("#authform", { timeout: 8000 });
     await page.fill("#a-email", "taylor@e2e.test");
     await page.fill("#a-pass", "StrongPass123!");
     await page.check("#a-agree");
     await page.click('#authform [type="submit"]');
-    await page.waitForSelector(".hub-hero", { timeout: 10000 });
+    await page.waitForSelector(".hub-hero, .dask", { timeout: 10000 });
+    if (await page.locator(".dask").count()){ await page.click('.dask [data-act="dasksave"]'); await page.waitForSelector(".hub-hero", { timeout: 10000 }); }
     userTok = await page.evaluate(() => localStorage.getItem("hp-token"));
     assert.ok(userTok);
     const me = await apiDirect("GET", "/api/me", userTok);
