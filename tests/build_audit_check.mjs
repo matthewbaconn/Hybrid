@@ -106,6 +106,18 @@ export async function browserCheck(){
     t(!errs.length, tag + ": no page errors", errs.slice(0, 5).join("; "));
     await ctx.close();
   }
+  // Build 11 (Matthew: "Trim and say so"): an added run that makes the plan trim other runs says which ones, in the member's units
+  for (const units of ["imperial", "metric"]){
+    const {ctx, p} = await H.openApp(b, {theme: "dark", native: true, me: H.member({settings: {units_pref: units}}), dsf: 1});
+    p.__ask = () => ({answer: "Tap below to add it.", actions: [{type: "add", date: "2026-12-19", kind: "easy", title: "Easy run · 3 mi", mi: 3}]});
+    await p.evaluate(() => __t.askOpen()); await p.waitForTimeout(400);
+    await p.evaluate(() => __t.ev('askSend("Add a 3 mile easy run Saturday")')); await p.waitForTimeout(900);
+    const card = await p.evaluate(() => { const c = document.querySelector(".ask-add"); return c ? c.innerText.replace(/\s+/g, " ") : ""; });
+    const unit = units === "metric" ? / km\b/ : / mi\b/, wrong = units === "metric" ? /\d mi\b/ : /\d km\b/;
+    t(/get shorter/.test(card) && /Sunday's long run, [\d.]+ to [\d.]+/.test(card) && unit.test(card) && !wrong.test(card) && !/Everything already planned/.test(card),
+      units + ": the Add card names the runs it shortens, day and distance, in " + (units === "metric" ? "km" : "mi"), card);
+    await ctx.close();
+  }
   await b.close();
   return bad - bad0;
 }

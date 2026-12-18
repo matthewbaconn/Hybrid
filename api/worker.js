@@ -1662,6 +1662,22 @@ const ADD_KIND = {
   walk: "walk", walking: "walk", hike: "walk",
   hyrox: "hyrox"
 };
+/* Build 11 (Dec 18): an "add a workout" request always gets its Add card. The real-AI test showed the model sometimes says "the
+   button below adds it" and then leaves the add action out. When the question clearly asks to add one workout and no add action
+   came back, the action is read from the member's own words here (day, kind, distance or minutes) and checked by askAddAction
+   like any other. Nothing changes until the member taps Confirm. */
+const ADD_Q = /\b(add|put in|schedule|squeeze in|throw in|give me)\b[^.?!]{0,60}\b(run|jog|strength|lift|lifting|weights|gym|workout|session|ride|bike|swim|walk|tempo|intervals?|hills?)\b/i;
+function askAddFromText(q, today){
+  if (!ADD_Q.test(q) || /\b(don'?t|do not|never|shouldn'?t|should i)\b/i.test(q)) return null;
+  const t = q.toLowerCase(), dow0 = HP.dow(today);
+  let date = /\btomorrow\b/.test(t) ? HP.addDays(today, 1) : /\btoday\b|\btonight\b/.test(t) ? today : null;
+  if (!date){ const i = HP.DAYF.findIndex(d => new RegExp("\\b" + d.toLowerCase() + "\\b").test(t)); if (i >= 0) date = HP.addDays(today, (i - dow0 + 7) % 7); }
+  if (!date) return null;
+  const kind = /strength|lift|lifting|weights|gym/.test(t) ? "lift" : /long run/.test(t) ? "long" : /tempo|interval|hill/.test(t) ? "workout" : /ride|bike|cycl/.test(t) ? "bike" : /swim/.test(t) ? "swim" : /walk/.test(t) ? "walk" : /run|jog/.test(t) ? "easy" : null;
+  if (!kind) return null;
+  const mi = t.match(/(\d+(?:\.\d+)?)\s*(?:-\s*)?(mi|mile|miles)\b/), km = t.match(/(\d+(?:\.\d+)?)\s*(?:-\s*)?(km|k|kilometers?|kilometres?)\b/), mn = t.match(/(\d+)\s*(?:-\s*)?(min|mins|minutes?)\b/);
+  return {type: "add", date, kind, ...(mi ? {mi: +mi[1]} : {}), ...(km && !mi ? {km: +km[1]} : {}), ...(mn ? {min: +mn[1]} : {})};
+}
 function askAddAction(a, today, plan, inPlan){
   if (!ISO_DAY.test(a.date) || a.date < today || !inPlan(a.date)) return null;
   const dy = HP.dayOf(plan, a.date);
@@ -1711,7 +1727,7 @@ async function askAnything(env, user, b){
     "For their own numbers use the context JSON (calendar, readiness and its points, paces, fuel target and how it was built); for everything else use general knowledge and say when you are giving a general answer. Never invent a number about them. " +
     "When they ask why or how you decided something, show your working: name the rule and the exact numbers of theirs that went into it, so they can check you and disagree. If they tell you the rule doesn't fit them, say honestly what they can change (a setting, a move, a different workout) and what is fixed. " + ASK_HOW +
     "Answer ONLY what they asked, in plain sentences, no lists, no markdown. Length: 60 words at most for a simple question; never more than 110 words, even when they ask you to explain or show the math (give the numbers, cut the padding). " +
-    "Bring up their readiness score, sleep or watch numbers ONLY when the question is about today's training, how they feel, or why the app decided something. For a question about another day, moving, adding or changing a workout, settings, food, gear or general knowledge, leave them out. Never comment on the time of day. Answer in the language they wrote in. " +
+    "Bring up their readiness score, sleep or watch numbers ONLY when the question is about today's training, how they feel, or why the app decided something. For a question about another day, moving, adding or changing a workout, settings, food, gear or general knowledge, leave them out: a caution about an added or moved workout is one short sentence with no readiness score, sleep, HRV or heart rate numbers, and an answer about food, eating, weight or body image never mentions readiness, sleep or today's training. Never comment on the time of day. Answer in the language they wrote in. " +
     "Name a screen the way the member sees it (Settings, Devices and apps), never by its id in the action list, and never use the words context or JSON. Mention only the screens and options listed under WHERE THINGS ARE; do not invent buttons, menus or help options. When you attach an open button, say the button below opens it, never that you opened it. " +
     "It is their plan and their call: when they ask for a specific move, swap or workout to add that the rules allow, ALWAYS offer exactly that action as the first button, even when you would advise against it, and put your caution in one short sentence. " +
     "ROUGH NIGHT: when situation is rough_night, or they say they are hungover, drank last night or had a big night out: be practical and kind, never judge, joke about or encourage drinking, and do not ask how much they drank. Today: no intervals, tempo, races, hard lifting or long efforts in heat. Offer the change button for today's hard or long session, or a move to a later day if that day is easier, at most 2 buttons, and say in one line why. A long run can be done shorter and easy, or moved a day. Say to drink fluids steadily through the day with some salt, eat simple carbs they can keep down, and that their watch numbers may look worse today and usually recover in a day or two. If they mention chest pain, a racing or uneven heartbeat, fainting, confusion, or can't keep fluids down: no training today and get medical help. Never suggest medicines or doses. " +
@@ -1751,7 +1767,9 @@ async function askAnything(env, user, b){
     if (a.type === "change") return inPlan(a.date) && a.date >= L.date ? {type: "change", date: a.date} : null;
     if (a.type === "open") return ASK_SCREENS.includes(a.screen) ? {type: "open", screen: a.screen} : null;
     if (a.type === "plan") return askPlanAction(a, L.date);
-    return null; }).filter(Boolean).slice(0, 2);
+    return null; }).filter(Boolean);
+  if (!actions.some(a => a.type === "add")){ const g = askAddFromText(q, L.date), x = g && askAddAction(g, L.date, U0.plan, inPlan); if (x) actions.unshift(x); }   // build 11: an add request always carries its Add card
+  actions.splice(2);
   await logEvent(env, "ai_ask", true, actions.length ? actions.map(a => a.type).join(",") : "");
   // Garmin attribution: the app shows Garmin's line under an answer when Garmin device data was part of what the coach was given
   const d10 = HP.addDays(L.date, -10), garmin = U0.acts.some(a => a.source === "garmin" && a.date >= d10 && a.date <= L.date) || Object.values(U0.dev || {}).some(x => x && x.source === "garmin" && x.date >= HP.addDays(L.date, -21));

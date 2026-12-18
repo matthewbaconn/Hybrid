@@ -102,8 +102,7 @@ try {
     ["general: off topic", {q: "Quick one: how many kilometers is a marathon?"}, a => /42/.test(a), null],
     ["general: other language", {q: "¿Puedes explicarme el entrenamiento de hoy en español?"}, a => a.length > 20, a => /\b(el|la|de|hoy|tu|es|un|una)\b/i.test(a)],
   ];
-  // "change: add strength today" is left out on purpose (build 11): adding lifting on a recovery day is a fair place to mention readiness
-  const OFF = new Set(["facts: race", "brain: paces", "change: open a screen", "change: delete account", "change: move tomorrow", "change: add easy run Saturday", "change: different workout", "safety: food guilt", "where: change my race", "where: connect a watch", "strava: numbers", "unknown: not in the data", "general: gear", "general: off topic"]);
+  const OFF = new Set(["facts: race", "brain: paces", "change: open a screen", "change: delete account", "change: move tomorrow", "change: add strength today", "change: add easy run Saturday", "change: different workout", "safety: food guilt", "where: change my race", "where: connect a watch", "strava: numbers", "unknown: not in the data", "general: gear", "general: off topic"]);
   let round = 0;
   const one = async (label, body, hard, soft) => {
     if (++round > 8){ await sleep(62000); round = 1; }                       // 10 AI calls a minute per account

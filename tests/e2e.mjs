@@ -114,7 +114,8 @@ const tab = async t => { if (t === "more") await toMore(); await page.click((t =
 const open = async sc => { if (sc === "fuel" && !(await page.$('[data-scr="fuel"]'))) await tab("more");   // build 11 (F-01): Today's Food card opens the Food tab; Food targets is reached from More
   await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
-const settings = async () => { await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
+const settings = async () => { if (!(await page.$('[data-act="menu"]:visible'))) await tab("today");   // build 11: Food targets is opened from More, whose header has no gear
+  await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
 const noOverflow = async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) throw new Error("page is " + w + " px wide at 390 (sideways scroll)"); };
 const email = "e2e-" + Date.now() + "@example.com", pass = "nightly-check-" + Math.random().toString(36).slice(2, 8);
 
