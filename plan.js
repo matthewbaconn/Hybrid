@@ -1698,7 +1698,7 @@ function deficitFor(plan, weights, date){
     const loss = b - a;
     if (loss > Math.min(1.75, W * .01)){ d -= 150; last = "You lost " + loss.toFixed(1) + " lb last week, faster than is safe for muscle, so the deficit is smaller."; }
     else if (loss < .4){ d += 150; last = "Weight held steady last week, so the deficit is a little bigger."; }
-    else last = "Losing at a muscle-safe pace. Same deficit.";
+    else last = "Losing at a muscle-safe pace, so the deficit stays the same.";
     d = Math.max(250, Math.min(750, d));
   }
   return {d, why: last};
@@ -1763,11 +1763,16 @@ function fuel(plan, weights, acts, date){
   const dayActs = acts.filter(a => a.date === date);
   const train = dayActs.reduce((t, a) => t + burnOf(a, W), 0) * (cutting ? .75 : 1);
   let cal = Math.round((base + train) / 10) * 10;
-  const pb = proteinBase(p, W, gaining), pro = r5(pb.lb * pb.per), fat = r5(Math.max(55, W * .3));
+  const pb = proteinBase(p, W, gaining), pro = r5(pb.lb * pb.per); let fat = r5(Math.max(55, W * .3));
   let carb = r5(Math.max(100, (cal - pro * 4 - fat * 9) / 4));
   // plan engine v3 weeks (Dec 10): carbs follow the day's planned load, so a long or hard day is fuelled before the run is logged
   const wk = plan.weeks && plan.weeks[weekIdx(plan, date)], load = wk && wk.v3 ? dayLoad(day) : null;
-  if (load){ const fl = r5(W * CARB_LOAD[load]); if (carb < fl){ carb = fl; cal = Math.round((pro * 4 + fat * 9 + carb * 4) / 10) * 10; } }
+  // Build 11 (Dec 18, Matthew: "keep the cut every day"): a cutting target stays a cut on easy and long days too. The day's carb
+  // minimum then comes out of fat (down to 0.25 g per lb, at least 45 g) and stops where the calories run out, instead of
+  // adding the deficit back. Not cutting, carbs still rise to the minimum and the calories with them.
+  if (load){ const fl = r5(W * CARB_LOAD[load]); if (carb < fl){
+    if (cutting){ fat = r5(Math.max(45, W * .25, Math.min(fat, (cal - pro * 4 - fl * 4) / 9))); carb = r5(Math.max(100, Math.min(fl, (cal - pro * 4 - fat * 9) / 4))); }
+    else { carb = fl; cal = Math.round((pro * 4 + fat * 9 + carb * 4) / 10) * 10; } } }
   return {load, loadWhy: load ? LOAD_WHY[load] : "", cal, pro, proGoal: pb.goal, proWhy: pb.goal ? PRO_GOAL_WHY : "", carb, fat, cut: cutting, deficit: def, gain: gaining, surplus: sur, brk: !!df.brk, why: gaining || p.bodyGoal === "gain" ? sf.why : df.why, base: Math.round(base / 10) * 10, train: Math.round(train / 10) * 10,
     bmr: bmr ? Math.round(bmr / 10) * 10 : null, maint: Math.round(maint / 10) * 10, daily: bmr ? (DAILY[p.daily] || DAILY.some)[1] : null,
     planned: Math.round(plannedBurn(day, W) * (cutting ? .75 : 1) / 10) * 10, logged: dayActs.length > 0};

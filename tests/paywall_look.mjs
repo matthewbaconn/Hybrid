@@ -138,7 +138,7 @@ try {
     await p.evaluate(() => { const e = document.createElement("button"); e.dataset.act = "go"; e.dataset.scr = "fuel"; e.hidden = true; document.body.append(e); e.click(); e.remove(); });
     if (founding){
       await p.waitForTimeout(1500);
-      const st = await p.evaluate(() => ({locks: document.querySelectorAll(".rec.pro-lock, .abtn.pro-btn").length, title: /Fuel and food/.test(document.body.innerText) ? "Fuel and food" : ""}));
+      const st = await p.evaluate(() => ({locks: document.querySelectorAll(".rec.pro-lock, .abtn.pro-btn").length, title: /Food targets/.test(document.body.innerText) ? "Food targets" : ""}));
       ok(st.locks === 0 && /Fuel/i.test(st.title), tag + ": a Founding 100 member sees no locks " + JSON.stringify(st));
       ok(!errs.length, tag + ": no page errors " + errs.join("; "));
       await ctx.close(); continue;

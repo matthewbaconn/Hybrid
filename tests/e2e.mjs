@@ -460,7 +460,7 @@ await check("Ask bar: shows only when the server says so; ask, confirm a move, p
     // Garmin attribution: an answer the server marks as built with Garmin data shows Garmin's line right under it
     if ((await page.locator(".sheet.asks .gattr").count()) !== 1 || (await page.innerText(".sheet.asks .gattr")).trim() !== "Insights derived in part from Garmin device-sourced data.") throw new Error("the Garmin attribution line is missing or worded differently under a Garmin-based answer");
     const labels = await page.locator(".ask-acts .btn").allInnerTexts();
-    if (labels.length !== 2 || !/^Move /.test(labels[0]) || !/^Open Fuel and food$/.test(labels[1])) throw new Error("action buttons: " + labels.join(" | "));
+    if (labels.length !== 2 || !/^Move /.test(labels[0]) || !/^Open Food targets$/.test(labels[1])) throw new Error("action buttons: " + labels.join(" | "));
     // the Coach sheet itself never fades: only its backdrop dims, so the page behind can't show through the messages
     { const op = await page.evaluate(() => { const b = document.querySelector(".back.askback"), sh = b && b.querySelector(".sheet.asks"); return b && sh ? [getComputedStyle(b).opacity, getComputedStyle(sh).opacity, getComputedStyle(sh).backgroundColor] : null; });
       if (!op || op[0] !== "1" || op[1] !== "1" || /rgba\(.*,\s*0(\.\d+)?\)$/.test(op[2])) throw new Error("the Coach sheet is see-through: " + JSON.stringify(op)); }
@@ -482,7 +482,7 @@ await check("Ask bar: shows only when the server says so; ask, confirm a move, p
     if (!asked[1].history || asked[1].history.length < 2) throw new Error("the follow-up went without the earlier messages");
     await page.click(".ask-acts >> nth=1 >> .btn >> nth=0"); await page.waitForFunction(() => /Put back/.test((document.querySelector(".toast") || {}).textContent || ""));
     // a screen button opens that screen
-    await page.click("#askbar"); await page.waitForSelector(".sheet.asks"); await page.click('.ask-acts >> nth=1 >> .btn >> text=Open Fuel and food'); await page.waitForSelector(".scrbar");
+    await page.click("#askbar"); await page.waitForSelector(".sheet.asks"); await page.click('.ask-acts >> nth=1 >> .btn >> text=Open Food targets'); await page.waitForSelector(".scrbar");
     if (await page.locator("#askbar").isVisible()) throw new Error("the ask bar shows on top of a detail screen");
     await back();
     return labels[0];

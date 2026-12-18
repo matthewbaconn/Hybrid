@@ -845,11 +845,11 @@ textarea::placeholder{color:var(--muted);opacity:.8}
 .assess.v-good{--vc:var(--good)} .assess.v-easy{--vc:var(--easy)} .assess.v-warn{--vc:var(--warn)} .assess.v-muted{--vc:var(--muted)}
 .fbnote{display:flex;gap:8px;align-items:flex-start;font-size:0.84375rem;color:var(--ink);background:color-mix(in srgb,var(--easy) 12%,transparent);border-radius:5px;padding:10px 12px}
 .fbnote .ic{color:var(--easy);margin-top:1px;flex:none}
-.nset{display:grid;gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
+.nset{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;min-width:0}.card > .nset:first-child{border:0;padding:0}.nset > *{min-width:0}
 .tgl{display:flex;align-items:center;gap:10px;font-size:0.9375rem;min-height:36px}
 .tgl input{width:22px;height:22px;min-height:0;accent-color:var(--accent)}
 .tm{display:flex;align-items:center;gap:10px;font-size:0.8125rem;color:var(--muted);margin:-4px 0 4px 32px}
-.tm input{width:auto;min-height:38px}
+.tm input{width:auto;min-width:0;max-width:100%;flex:0 1 auto;min-height:38px}
 .syncline{margin-top:10px;font-size:0.78125rem;color:var(--muted)} .syncline .ok{color:var(--good)}
 .wx-top{display:flex;align-items:center;gap:14px} .wx-t{font:800 2.875rem/1 var(--f-display);letter-spacing:-.04em}
 .wx-c{display:grid} .wx-c b{font-size:1.0625rem} .wx-c span{font-size:0.8125rem;color:var(--muted)}
@@ -901,7 +901,12 @@ html[data-nav="back"]::view-transition-old(root){animation-name:vt-out-r}
 html[data-nav="back"]::view-transition-new(root){animation-name:vt-in-l}
 html[data-nav="fade"]::view-transition-old(root){animation:vt-fade-out .16s ease-out both}
 html[data-nav="fade"]::view-transition-new(root){animation:vt-fade-in .22s cubic-bezier(.22,1,.36,1) both}
-.tabbar{view-transition-name:tabbar} ::view-transition-group(tabbar){animation:none}
+.pw-web-ben{margin:4px 0 14px;padding-left:18px;display:grid;gap:6px;font-size:0.9375rem;color:var(--ink)}
+.tabbar{view-transition-name:tabbar}
+/* Build 11 (S-01): with the keyboard up the floating tab bar rode on top of it and covered the box being typed in. On a phone
+   (the iPhone app, or a touch screen) the tab bar and coach bar step aside while a text box is focused. */
+html.native-ios body.kb-open .tabbar,html.native-ios body.kb-open .askbar{display:none!important}
+@media (hover:none) and (pointer:coarse){body.kb-open .tabbar,body.kb-open .askbar{display:none!important}} ::view-transition-group(tabbar){animation:none}
 @keyframes vt-in-r{from{transform:translateX(28%);opacity:0}to{transform:none;opacity:1}}
 @keyframes vt-out-l{to{transform:translateX(-12%);opacity:0}}
 @keyframes vt-in-l{from{transform:translateX(-12%);opacity:0}to{transform:none;opacity:1}}
@@ -1024,7 +1029,7 @@ button:active,.opt input:active + span{transform:scale(.96)}
 .pill2.on{border-color:color-mix(in srgb,var(--long) 70%,transparent);color:var(--long);background:color-mix(in srgb,var(--long) 12%,transparent)}
 .pill2.soon{border-color:color-mix(in srgb,var(--work) 55%,transparent);color:var(--work)}
 .pill2.act{border-color:rgba(255,255,255,.3);color:var(--ink)}
-.sub-t{font:700 1.0625rem var(--f-display);margin:8px 0 -2px}.hgt{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hgt.hgt-m,.hgt:has(> :only-child){grid-template-columns:minmax(0,1fr)}.hgt .unit{display:flex;align-items:center;gap:4px;color:var(--muted);min-width:0}.hgt input{min-width:0;width:100%;padding:0 10px}.two:has(.hgt:not(.hgt-m):not(:has(> :only-child))){grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr)}
+.sub-t{font:700 1.0625rem var(--f-display);margin:8px 0 -2px}.hgt{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hgt.hgt-m,.hgt:has(> :only-child){grid-template-columns:minmax(0,1fr)}.hgt .unit{display:flex;align-items:center;gap:4px;color:var(--muted);min-width:0}.hgt input{min-width:0;width:100%;padding:0 10px}.two:has(.hgt:not(.hgt-m):not(:has(> :only-child))){grid-template-columns:minmax(0,1fr)}.hgt:not(.hgt-m) .unit input{min-width:4.5ch}
 :root{--walk:#5EEAD4;--cardio:#F472B6}.t-walk{--tc:var(--walk)} .t-cardio{--tc:var(--cardio)}
 /* Sleep source (Dec 5): one choice list, quiet rows; the pick gets a check, not a colour */
 .sleeppick{display:grid;margin-top:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden}
@@ -2640,7 +2645,7 @@ html[data-theme="light"] .scards{border-color:transparent}   /* More's list is a
 .cd .wbk{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:21px;min-width:0}
 .cd .cls{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:0 1px;box-sizing:border-box}
 /* day labels (Dec 10): one small chip per session in its kind's colour. done = solid fill, planned = tint + edge, missed = faded and struck, skipped = faded line, time off = grey hatch, busy = grey. --ct is the text on a solid fill (>= 4.5:1, checked) */
-.cl{display:block;box-sizing:border-box;min-height:0.875rem;height:auto;min-width:0;padding:0 3px 0 5px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font:600 0.625rem/1.4 var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
+.cl{display:block;box-sizing:border-box;min-height:0.875rem;height:auto;min-width:0;padding:0 3px 0 5px;border-radius:4px;overflow:hidden;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;text-align:left;font:600 0.625rem/1.4 var(--f-body);font-style:normal;letter-spacing:-.01em;color:var(--ink);background:color-mix(in srgb,var(--wc) 16%,transparent);box-shadow:inset 2px 0 0 var(--wc),inset 0 0 0 .5px color-mix(in srgb,var(--wc) 55%,transparent)}
 .cl.c-easy{--wc:var(--cat-easy);--ct:#0A0B0F}.cl.c-tempo{--wc:var(--cat-tempo);--ct:#0A0B0F}.cl.c-long{--wc:var(--cat-long);--ct:#fff}.cl.c-strength{--wc:var(--cat-strength);--ct:#0A0B0F}.cl.c-cross{--wc:var(--cat-cross);--ct:#0A0B0F}.cl.c-race{--wc:var(--cat-race);--ct:#0A0B0F}.cl.c-rest{--wc:var(--cat-rest)}
 html[data-theme="light"] .cl.c-easy,html[data-theme="light"] .cl.c-long,html[data-theme="light"] .cl.c-strength{--ct:#fff}
 .cl.s-done{background:var(--wc);color:var(--ct);box-shadow:none}
@@ -2858,6 +2863,8 @@ html[data-theme="light"] .sheet .apl-scale button:not(.fill){background:var(--sk
 .wt-stats b{display:block;font:700 1rem var(--f-display);color:var(--ink);margin-bottom:4px}
 .wt-toggle input[type=checkbox]{appearance:none;width:48px;height:28px;border-radius:20px;background:#48484a;padding:3px;border:0;transition:background .2s}
 .wt-toggle input:checked{background:var(--good)}
+.card.form label.wt-toggle{display:flex;grid-template-columns:none;align-items:center;justify-content:space-between;gap:12px}
+.card.form .wt-toggle input[type=checkbox]{flex:none;width:48px;height:28px;min-height:0;max-width:none;border-radius:20px;padding:3px;box-sizing:border-box}
 .wt-toggle input:before{content:"";display:block;width:22px;height:22px;background:white;border-radius:50%;transition:transform .2s}
 .wt-toggle input:checked:before{transform:translateX(20px)}
 @keyframes wtEnter{from{opacity:0;transform:translateY(5px)}}
@@ -3352,10 +3359,11 @@ function openWebUpgrade(feature){
     : feature === "watch_workouts" ? "Sending structured workouts to your Garmin watch is included with Mileset."
     : "Unlock adaptive training plans, workout-dynamic calorie targets, up to 30 food photo reads/day, all connected devices, and unlimited coaching.";
   b.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Upgrade to Mileset">' +
-    '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset</span><h2>Train smarter every day</h2><p class="sub">' + esc(lbl) + '</p></div>' +
+    '<div class="pw-hero"><span class="lbl" style="color:#BE383E">Mileset Pro</span><h2>Your training, fuel and recovery in one plan</h2><p class="sub">' + esc(lbl) + '</p></div>' +
+    '<ul class="pw-web-ben"><li>Paces that follow your real runs</li><li>Fuel targets, meal prep, grocery lists</li><li>Unlimited coach, 30 food photos a day</li><li>Workouts to your Garmin, full history</li></ul>' +
     '<div class="pw-plans">' +
-      '<button class="btn primary block" type="button" data-act="stripecheckout-yr">Start 7-day free trial · $79.99/year (~$6.67/mo)</button>' +
-      '<button class="btn block" type="button" data-act="stripecheckout" style="margin-top:8px">Start 7-day free trial · $12.99/month</button>' +
+      '<button class="btn primary block" type="button" data-act="stripecheckout-yr">Yearly · $79.99<small style="display:block;font-weight:500;opacity:.85">7-day free trial · about $6.67 a month</small></button>' +
+      '<button class="btn block" type="button" data-act="stripecheckout" style="margin-top:8px">Monthly · $12.99<small style="display:block;font-weight:500;opacity:.85">7-day free trial</small></button>' +
     '</div>' +
     '<button class="linkbtn" type="button" data-act="close" style="display:block;margin:12px auto 0;color:var(--muted)">Not now</button>' +
     '<p class="pw-foot">Cancel anytime in Settings → Account and profile. By starting a trial you agree to the <button class="linkbtn inl" type="button" data-act="doc" data-k="terms">Terms of Use</button> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>';
@@ -4262,7 +4270,7 @@ function recapHtml(){
   let h = '<section class="card rc-hero" style="--tone:var(--' + (ACT_TONE[a.type] || "long") + ')"><p class="rc-kick">' + esc(whenTxt(a)) + ' · ' + escU(R.title) + '</p>' +
     '<h2 class="rc-h" id="rc-h">' + esc(R.headline) + '</h2><p class="rc-you">' + esc(R.you) + '</p>' +
     '<div class="rc-chips">' + (R.streak >= 3 ? '<span class="hot">' + R.streak + ' planned sessions in a row</span>' : '') +
-      (R.w ? '<span>Week ' + R.w.n + ' of ' + R.weeks + ' · ' + esc(R.w.phase) + '</span>' : '') +
+      (R.w ? '<span>Week ' + R.w.n + ' of ' + R.weeks + ' · ' + esc(phT(R.w.phase)) + '</span>' : '') +
       (R.race ? '<span>' + (R.race.days === 0 ? 'Race day' : R.race.days + ' day' + (R.race.days === 1 ? '' : 's') + ' to ' + esc(R.race.name)) + '</span>' : '') + '</div>' +
     (stats.length ? '<div class="rc-nums" style="--n:' + stats.length + '">' + stats.map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>').join("") + '</div>' : '') + '</section>';
   // the week against the plan, said once: one segment per planned session, done ones filled red, this one ringed
@@ -4384,7 +4392,7 @@ function aplDraw(a){
       : '<button class="btn block apl-add" type="button" data-act="aplshoe">+ Add new shoes</button>') + '</div></details>' +
     (apl.err ? '<p class="err" role="alert">' + esc(apl.err) + '</p>' : '') + '</form>' +
     '<div class="apl-foot"><div class="apl-b"><button class="btn primary" type="button" data-act="aplsave"' + (apl.busy ? ' disabled aria-busy="true"' : '') + '>' + (apl.busy ? 'Saving…' : 'Save') + '</button>' +
-    '<button class="btn apl-sh" type="button" data-act="aplshare" aria-label="Share">' + ic("share") + '<span>Share</span></button></div>' +
+    '</div>' +   // P-01: Share sits once, at the top
     (fresh ? '<button class="btn block apl-full" type="button" data-act="aplopen">See the full workout</button>' : '') + '</div></div>';
   { const d = b.querySelector(".apl-more"); if (d) d.addEventListener("toggle", () => { if (apl) apl.more = d.open; }); }
   if (fresh && !apl.played){ apl.played = true; const bd = b.querySelector(".apl-badge"); if (bd && !reduceMotion) bd.classList.add("play"); }
@@ -5343,7 +5351,7 @@ function fuelCard(f, extra){
     '<div class="macs">' + mac("Protein", e.protein, f.pro, "lift") + mac("Carbs", e.carbs, f.carb, "work") + mac("Fat", e.fat, f.fat, "easy") + '</div>' + (f.proGoal ? '<p class="fine">' + esc(f.proWhy) + '</p>' : '') +
     '<p class="sub">' + (f.logged ? 'Base ' + comma(f.base) + ' + training ' + comma(f.train) + ' = ' + comma(f.cal) + '.' : f.planned ? 'Base ' + comma(f.base) + '. Today\'s training adds about +' + comma(f.planned) + ' once you log it.' : 'Base ' + comma(f.base) + ' on a rest day.') +
       (f.brk ? ' ' + escU(f.why) : f.cut ? ' Includes a ' + f.deficit + '-calorie deficit toward your goal weight.' + (f.why ? ' ' + escU(f.why) : '') : f.gain ? ' Includes ' + f.surplus + ' extra calories to build muscle.' + (f.why ? ' ' + escU(f.why) : '') : f.why ? ' ' + escU(f.why) : '') + '</p>' +
-      (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. With your day ' + esc(f.daily) + ', maintenance is about ' + comma(f.maint) + '.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
+      (f.bmr ? '<p class="fine">Resting burn (BMR) ' + comma(f.bmr) + ' from your height, weight, age and sex. With days ' + esc(f.daily) + ', maintenance is about ' + comma(f.maint) + '.</p>' : plan && !plan.profile.sample ? '<p class="fine">Add your height and age in Settings → Account and profile → Body and goals for a more accurate base.</p>' : '') +
       (f.dynamicLocked ? milesetLock("fuel", "Dynamic food targets", "Targets scale up on long runs & lift days and ease on rest days.") : '') + (extra || '') +
       '<p class="fine">Estimates for healthy adults, not medical or nutrition advice. Check with your doctor before changing how you eat. <button class="linkbtn inl" type="button" data-act="doc" data-k="health">Health and safety</button></p></section>';
 }
@@ -5354,7 +5362,7 @@ function foodCard(inner){
   const nav = '<div class="fdate"><button class="arrow" type="button" data-act="fday" data-dir="-1" aria-label="Previous day"' + (back >= 30 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><b>' + dayLbl + '</b><span>' + comma(e.cal) + ' of ' + comma(tgt) + ' cal</span></div><button class="arrow" type="button" data-act="fday" data-dir="1" aria-label="Next day"' + (back <= 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
   let rows = '';
   MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
-    rows += '<div class="mealh">' + m + '</div><ul class="fl">' + xs.map(x => '<li><div class="fi"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
+    rows += '<div class="mealh">' + (MEAL_H[m] || m) + '</div><ul class="fl">' + xs.map(x => '<li><div class="fi"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fc">' + comma(n0(x.cal)) + '</span><button class="x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">✕</button></li>').join("") + '</ul>'; });
   const manual = '<div class="manual"><label class="nm">Food<input id="m-name" maxlength="80" placeholder="Chicken burrito bowl"></label>' +
     ['cal:Calories','protein:Protein g','carbs:Carbs g','fat:Fat g'].map(x => { const [k, l] = x.split(":"); return '<label>' + l + '<input id="m-' + k + '" inputmode="numeric"></label>'; }).join("") + '</div>' +
     '<button class="btn" type="button" data-act="fsave">Save food</button>';
@@ -5423,14 +5431,14 @@ function renderFood(){
   else MEALS.forEach(m => { const xs = list.filter(x => x.meal === m); if (!xs.length) return;
     meals += '<section class="fd-s"><h3 class="gh"><span>' + MEAL_H[m] + '</span><span>' + comma(xs.reduce((t, x) => t + n0(x.cal), 0)) + ' cal</span></h3><div class="fd-box">' + xs.map(x => '<div class="fd-r' + (foodNew && foodNew.has(x.id) ? ' fd-new' : '') + '"><div class="fd-n"><b>' + esc(x.name) + '</b><span>P ' + n0(x.protein) + ' · C ' + n0(x.carbs) + ' · F ' + n0(x.fat) + '</span></div><span class="fd-c">' + comma(n0(x.cal)) + '</span><button class="fd-x" type="button" data-act="fdel" data-id="' + esc(x.id) + '" aria-label="Remove ' + esc(x.name) + '">' + D_X + '</button></div>').join("") + '</div></section>'; });
   // 7-day average of the days with food logged, against those days' targets
-  const lg = d7.filter(d => (food[d] || []).length), n = lg.length;
+  const lg = d7.filter(d => d < TODAY && (food[d] || []).length), n = lg.length;   // F-05: today is not over yet
   let avg;
-  if (!n) avg = '<div class="fd-box fd-empty">' + ic("bars") + '<b>No days logged yet</b><span>Log a few days and your 7-day average shows up here.</span></div>';
+  if (!n) avg = '<div class="fd-box fd-empty">' + ic("bars") + '<b>No full days logged yet</b><span>Your 7-day average starts once a day you logged is over.</span></div>';
   else {
     const ac = Math.round(lg.reduce((t, d) => t + eaten(d).cal, 0) / n), ap = Math.round(lg.reduce((t, d) => t + eaten(d).protein, 0) / n);
     const tc = Math.round(lg.reduce((t, d) => t + fuelFor(p, dayOf(d), d).cal, 0) / n / 10) * 10, tp = Math.round(lg.reduce((t, d) => t + fuelFor(p, dayOf(d), d).pro, 0) / n);
     const row = (k, a, b, u) => '<div class="fd-ar"><div class="h"><span>' + k + '</span><b>' + comma(a) + '<small> of ' + comma(b) + u + '</small></b></div><div class="bar" role="img" aria-label="' + k + ' average ' + a + ' of ' + b + '"><i style="width:' + pc(a, b) + '%"></i></div></div>';
-    avg = '<div class="fd-box">' + row("Calories", ac, tc, " cal") + row("Protein", ap, tp, " g") + '</div><p class="fd-fine">Average of the ' + n + (n === 1 ? ' day' : ' days') + ' you logged, out of the last 7. Estimates, not medical advice.</p>';
+    avg = '<div class="fd-box">' + row("Calories", ac, tc, " cal") + row("Protein", ap, tp, " g") + '</div><p class="fd-fine">Average of the ' + n + (n === 1 ? ' day' : ' days') + ' you logged in the last week, today not counted. Estimates, not medical advice.</p>';
   }
   const card = (scrTo, title, sub, icon) => '<button class="scard" type="button" data-act="gofood" data-scr="' + scrTo + '"><i class="mi">' + ic(icon) + '</i><div><b>' + title + '</b><span>' + sub + '</span></div>' + D_NEXT + '</button>';
   const ahead = card("meals", "Meal prep", mealplan ? "Your plan is ready" : "Two preps a week, sized to your targets", "fork") + card("meals", "Grocery list", "The shopping list for your meal prep", "check") +
@@ -5468,10 +5476,10 @@ function foodSheetRender(){
   const el = $(".sheet.fadd"); if (!el || !fsh) return;
   if ((food[fdate] || []).length > fsh.n){ foodNew = new Set((food[fdate] || []).slice(fsh.n).map(x => x.id)); if (onb && onb.meal) onb.meal = "saved"; closeMenu(); fsh = null; toast("Added to " + foodDayWord(fdate).toLowerCase() + ".");
     setTimeout(() => { if (tab !== "food" || scr) return; render(); const r = $(".fd-r.fd-new"); if (r) r.scrollIntoView({block: "center", behavior: reduceMotion ? "auto" : "smooth"}); setTimeout(() => { foodNew = null; }, 2400); }, 0); return; }
-  const ai = aiOn() && aiSt.on, meal = fs.meal || mealNow();
+  const ai = aiOn(), meal = fs.meal || mealNow();   // F-07: a food read sends only that photo or text, after the member's OK; the coach switch doesn't hide it
   if (bc && fsh.view !== "barcode") fsh.view = "barcode"; else if (!bc && fsh.view === "barcode") fsh.view = "menu";
   if (fsh.view === "menu" && fs.est && isNativeIOS) fsh.view = "estimate";
-  else if (fsh.view === "menu" && fs.photo) fsh.view = isNativeIOS && !hasFoodAiConsent() ? "aiconsent" : "describe";
+  else if (fsh.view === "menu" && fs.photo) fsh.view = (isNativeIOS || !aiSt.on) && !hasFoodAiConsent() ? "aiconsent" : "describe";
   const v = fsh.view, row = (icon, t, s, act, val) => '<button class="srow" type="button" data-act="' + act + '"' + (val ? ' data-v="' + val + '"' : '') + '>' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '</button>';
   const file = (icon, t, s, id, cap) => '<label class="srow fa-file">' + ic(icon) + '<div><b>' + t + '</b><span>' + s + '</span></div>' + D_NEXT + '<input type="file" id="' + id + '" accept="image/*"' + (cap ? ' capture="environment"' : '') + ' aria-label="' + t + '"></label>';
   const photoRow = (t, s) => isNativeIOS ? row("camera", t, s, "nativephoto", "") : file("camera", t, s, "food-photo", !!fsh.quick);
@@ -5486,13 +5494,13 @@ function foodSheetRender(){
   else if (v === "menu") body = '<div class="slist">' + (ai ? photoRow("Photo", isNativeIOS ? "Take a photo or choose from your library" : "Snap your plate and Mileset reads it") + row("pencil", "Describe it", "Type what you ate, like 3 eggs and toast", "fsv", "describe") : "") +
     file("barcode", "Scan a barcode", "Packaged food, from a public food database", "food-barcode", true) + (rec.length ? row("cal", "Recent foods", "Add something you've eaten lately again", "fsv", "recent") : "") + row("scale", "Enter the numbers", "Type the calories and macros yourself", "fsv", "manual") + '</div>' +
     foodFailHtml() +
-    (ai ? '<p class="fine">Photo and text reads are estimates and can be off. Check the label when you can.</p>' : mode === "account" ? '<p class="fine">The AI coach is off in Settings, so photo and text reads are hidden.</p>' : mode === "sample" ? '<p class="fine">Create an account to log food with a photo. Sample entries aren\'t saved.</p>' : '');
+    (ai ? '<p class="fine">Photo and text reads are estimates and can be off. Check the label when you can.' + (aiSt.on ? '' : ' Your AI coach stays off: only the photo or words you send are read.') + '</p>' : mode === "account" ? '' : mode === "sample" ? '<p class="fine">Create an account to log food with a photo. Sample entries aren\'t saved.</p>' : '');
   else if (v === "aiconsent") body = '<div class="fform">' +
     (fs.photo ? '<div class="thumb"><img src="' + fs.photo + '" alt="Your food photo"><button type="button" data-act="fnophoto" aria-label="Remove photo">' + D_X + '</button></div>' : '') +
     '<div class="fa-consent"><b>Send meal photo to AI?</b><p>Mileset sends this meal photo (and any note you add) to our AI provider (Anthropic) to estimate calories and macros. Photos are used only for this estimate and are not used to train AI models.</p></div>' +
     '<textarea id="food-text" maxlength="500" aria-label="Optional note about your meal" placeholder="Optional details, e.g. 2 tbsp olive oil, half portion">' + esc(fs.text) + '</textarea>' +
     '<button class="btn primary block" type="button" data-act="faiconsent">Allow and estimate meal</button>' +
-    '<div class="fbtns"><button class="btn" type="button" data-act="nativephoto">Choose another photo</button><button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button></div></div>';
+    '<div class="fbtns">' + (isNativeIOS ? '<button class="btn" type="button" data-act="nativephoto">Choose another photo</button>' : '<label class="btn fa-file">Choose another photo<input type="file" id="food-photo" accept="image/*" hidden></label>') + '<button class="btn" type="button" data-act="fsv" data-v="manual">Enter manually</button></div></div>';
   else if (v === "estimate" && fs.est){
     const items = fs.est.items || [], srv = fs.est.srv || 1;
     const tot = items.reduce((a, x) => ({cal: a.cal + n0(x.cal), protein: a.protein + n0(x.protein), carbs: a.carbs + n0(x.carbs), fat: a.fat + n0(x.fat)}), {cal: 0, protein: 0, carbs: 0, fat: 0});
@@ -5878,7 +5886,7 @@ function fuelPlanHtml(){
     '<div><span>Carbs</span><b>' + (carbs ? carbs + ' g' : 'Optional') + '</b></div><div><span>Fluid</span><b>' + uF(fluid) + '</b></div><div><span>Sodium</span><b>' + sodium + ' mg</b></div></div>' +
     '<p class="sub">' + (carbs ? 'That\'s about ' + gels + ' gel' + (gels === 1 ? '' : 's') + ' worth of carbs in total (25 g each). Mix gels, drink mix and chews however you like: roughly one gel every ' + Math.max(20, Math.round(60 * 25 / carbs)) + ' minutes. ' : 'Under about 75 minutes, water is enough. A gel is optional. ') +
     'Drink about ' + uF(fluid / 4) + ' every 15 min' + (bottles >= .5 ? ' (around ' + bottles + ' bottles of ' + (uM() ? '600 ml' : '20 oz') + ' in total)' : '') + '. Get sodium from electrolyte drink, salt tabs or salty gels.</p>' +
-    '<p class="fine">Based on ' + (measured ? 'your measured sweat rate of ' + uF(sweat) + ' an hour' : 'an estimate of ' + uF(est) + ' an hour for your weight and the heat. Do the sweat test below for a real number') + '. Fluid is capped at ' + uF(27) + ' an hour: drinking more than you sweat can be dangerous. Drink to thirst, practise this in long training sessions, and use nothing new on race day.</p></section>';
+    '<p class="fine">Based on ' + (measured ? 'your measured sweat rate of ' + uF(sweat) + ' an hour' : 'an estimate of ' + uF(est) + ' an hour for your weight and the heat. Do the sweat test below for a real number') + '. Fluid is capped at ' + uF(27) + ' an hour: drinking more than you sweat can be dangerous. Drink to thirst, practice this in long training sessions, and use nothing new on race day.</p></section>';
   h += '<section class="card form"><div class="card-h" style="--tone:var(--easy)"><span class="lbl">Sweat test</span><span class="r">' + (measured ? uF(sweat) + '/h saved' : 'not done yet') + '</span></div>' +
     '<p class="sub">Weigh yourself without clothes, go for a steady 60-minute session in race-like weather, note what you drink, then weigh again after drying off.</p>' +
     '<div class="two"><label>Weight before<span class="unit"><input id="sw-pre" inputmode="decimal"> ' + uWU() + '</span></label><label>Weight after<span class="unit"><input id="sw-post" inputmode="decimal"> ' + uWU() + '</span></label></div>' +
@@ -5963,7 +5971,7 @@ function mealsHtml(){
       mealplan.grocery.map((g, gi) => '<div class="groc"><h3>' + esc(g.section) + '</h3>' + (g.items || []).map((it, ii) => { const k = gi + "-" + ii; return '<label class="gi' + (gd[k] ? ' done' : '') + '"><input type="checkbox" data-groc="' + k + '"' + (gd[k] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; }).join("") + '</div>').join("") + '</section>';
     if (mealplan.tips && mealplan.tips.length) h += '<section class="card"><div class="card-h"><span class="lbl">Prep tips</span></div><ul class="tips">' + mealplan.tips.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul></section>';
   }
-  h += '<section class="card form"><div class="card-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
+  h += '<section class="card form"><div class="card-h" style="--tone:var(--accent-2)"><span class="lbl">' + (mealplan ? 'Make a new plan' : 'Make a meal prep plan') + '</span><span class="r">Average day: ' + comma(t.cal) + ' cal · ' + t.protein + ' g protein</span></div>' +
     '<label>Eating style<select id="mp-diet">' + [["any","No preference"],["vegetarian","Vegetarian"],["vegan","Vegan"],["pescatarian","Pescatarian"],["dairy-free","Dairy-free"],["gluten-free","Gluten-free"]].map(([k, l]) => '<option value="' + k + '"' + (v.diet === k ? ' selected' : '') + '>' + l + '</option>').join("") + '</select></label>' +
     '<label>Leave out<small>Foods you don\'t eat, separated by commas.</small><input id="mp-avoid" maxlength="120" value="' + esc(v.avoid || "") + '" placeholder="e.g. mushrooms, shrimp"></label>' +
     '<label>Cooking time<select id="mp-time"><option value="normal"' + (v.time === "normal" ? ' selected' : '') + '>Normal</option><option value="quick"' + (v.time === "quick" ? ' selected' : '') + '>Quick (20 min a prep)</option></select></label>' +
@@ -6334,7 +6342,7 @@ function missedCard(){
        told anyone who trained and forgot to tap "didn't get done" and offered only Move/Skip, so the run never counted. */
     const mv = moveTargets(date).length, wd = /^yesterday$/i.test(dayName(date)) ? 'yesterday' : dayName(date);
     return '<section class="card mcard" style="--tone:var(--warn,#E8A33D)"><div class="card-h">' + ic("cal") + '<span class="lbl">Not checked off: ' + wd + '</span></div>' +
-      '<p><b>' + esc(dayLabel(dayOf(date))) + '</b> isn\'t checked off. Did you do it? If not, life happens' + (mv ? ': move it to a day you can do it.' : '.') + '</p><div class="row"><button class="btn primary" type="button" data-act="mdid" data-date="' + date + '">' + ic("check") + 'I did it</button>' + (mv ? '<button class="btn" type="button" data-act="mvopen" data-date="' + date + '">' + ic("swap") + 'Move it</button>' : '') + '<button class="linkbtn" type="button" data-act="mskip" data-date="' + date + '">Skip it</button></div></section>';
+      '<p><b>' + esc(dayLabel(dayOf(date))) + '</b> isn\'t checked off. Did you do it?' + (mv ? ' If not, move it to another day.' : '') + '</p><div class="row"><button class="btn primary" type="button" data-act="mdid" data-date="' + date + '">' + ic("check") + 'I did it</button>' + (mv ? '<button class="btn" type="button" data-act="mvopen" data-date="' + date + '">' + ic("swap") + 'Move it</button>' : '') + '<button class="linkbtn" type="button" data-act="mskip" data-date="' + date + '">Skip it</button></div></section>';
   }
   return '';
 }
@@ -6447,7 +6455,7 @@ function heroSummary(day, sub){
       (adj ? '<p class="hadj">' + (r.level === 1 ? 'Go easier today: trimmed for how you feel.' : 'Recovery day: keep it easy or rest.') + '</p>' : '') +
       (i ? '' : effortBar(s)) +
       '<div class="hs hs' + stats.length + (stats.length === 3 && /–/.test(stats[2][1]) ? ' hsr' : '') + '">' + stats.map(([k, v]) => '<div><b>' + unit(v) + '</b><span>' + k + '</span></div>').join("") + '</div>' +
-      (d1 ? '<p class="hfirst"><b>' + escU(d1.line) + '</b> ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start with my phone talks you through it, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from Strava or Garmin check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
+      (d1 ? '<p class="hfirst"><b>' + escU(d1.line) + '</b> ' + (d1.play ? (garminPush() ? 'It\'s on your Garmin, or Start talks you through it on your phone. ' : 'Start it now talks you through it on your phone, no watch needed. ') : '') + 'Already did it? Tap Done. Workouts from your watch or ring check off on their own.' + ' <button class="hsee" type="button" data-act="go" data-scr="session">See the workout</button>' + (watchAsk() ? ' · <button class="linkbtn inl hwatch" type="button" data-act="go" data-scr="set-watch">Link your watch</button>' : '') + '</p>' : '') +
       // Big Done (Dec 11): one large, full-width Done on every open workout, first on the card (a lift day asks how it went: liftDoneOpen)
       '<div class="hgo">' + (inner && !d1 ? bigDone(s, key) : '') + (isDone ? '<span class="hdone">' + ic("check") + '<b>Done</b>' + (m[i] ? '<em>' + esc(m[i].name) + '</em>' : '') + '</span>' : d1 ? '<button class="hbtn pri hstart" type="button" data-act="d1start" data-key="' + key + '">' + ic(d1.play ? "run" : "bolt") + esc(d1.btn) + '</button>' : inner ? '<button class="hbtn glass hsee" type="button" data-act="go" data-scr="session">See the workout</button>' : '<span class="hmore">See the workout</span>') +
       (inner && d1 ? bigDone(s, key) : inner ? '' : D_CHEV) + '</div></article>';
@@ -6509,7 +6517,7 @@ function firstCard(day){
    Tapping the picked answer again clears it. Members who signed up before that, with no ?src= tag, get it once here on Today, optional (features.source). */
 /* Dec 15 (Matthew: "Make that a fix"): "An Instagram or Facebook ad" is its own answer, so someone who taps a Meta ad and then
    installs the iPhone app (an App Store or TestFlight install can't carry the ad tag) still counts under Meta ads in HQ. */
-const SRC_Q = [["ad", "An Instagram or Facebook ad"], ["instagram", "Instagram post or Reel"], ["tiktok", "TikTok"], ["friend", "A friend"], ["matthew", "Matthew told me"], ["search", "Google search"], ["gym", "A coach or gym"], ["club", "A run club"], ["creator", "A creator or ambassador"], ["other", "Other"]];
+const SRC_Q = [["ad", "An Instagram or Facebook ad"], ["instagram", "Instagram post or Reel"], ["tiktok", "TikTok"], ["friend", "A friend"], ["matthew", "Mileset's founder"], ["search", "Google search"], ["gym", "A coach or gym"], ["club", "A run club"], ["creator", "A creator or ambassador"], ["other", "Other"]];
 function srcAsk(a){
   return '<div class="q" id="a-heard"><span class="ql" id="a-heard-l">Where did you hear about Mileset? <small>Optional</small></span><div class="chips" role="group" aria-labelledby="a-heard-l">' +
     SRC_Q.map(([k, l]) => '<button type="button" data-act="heardpick" data-v="' + k + '" aria-pressed="' + (a.heard === k) + '">' + l + '</button>').join("") + '</div>' +
@@ -6624,9 +6632,9 @@ function renderToday(){
   readyS = appleNudge() + readyS;
   const wt = weights[TODAY], aw7 = avgWeight(TODAY);
   let wskip = null; try { wskip = localStorage.getItem("hy-wskip"); } catch(e){}
-  const fuelS = '<section class="ds"><div class="dh"><span>Fuel</span></div><div class="dg"><div class="dp dfuel" data-act="go" data-scr="fuel" role="button" tabindex="0" aria-label="Fuel: ' + comma(Math.abs(left)) + (left < 0 ? ' calories over' : ' calories left') + ', open the food log"><div class="dbig">' + comma(Math.abs(left)) + '<small>' + (left < 0 ? 'cal over' : 'cal left') + '</small></div>' +
+  const fuelS = '<section class="ds"><div class="dh"><span>Food</span></div><div class="dg"><div class="dp dfuel" data-act="gotab" data-tab="food" role="button" tabindex="0" aria-label="Food: ' + comma(Math.abs(left)) + (left < 0 ? ' calories over' : ' calories left') + ', open the food log"><div class="dbig">' + comma(Math.abs(left)) + '<small>' + (left < 0 ? 'cal over' : 'cal left') + '</small></div>' +
     '<div class="dsub">' + comma(e.cal) + ' eaten of ' + comma(f.cal) + '</div><div class="dbar4" aria-hidden="true"><i class="' + (fuelSt(e.cal, f.cal).k ? 'st-' + fuelSt(e.cal, f.cal).k : '') + '" style="width:' + (f.cal ? Math.min(100, e.cal / f.cal * 100) : 0) + '%"></i></div></div>' +
-    '<button class="dr dhair" type="button" data-act="go" data-scr="fuel"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log food</span></button></div></section>';
+    '<button class="dr dhair" type="button" data-act="faddopen"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log food</span></button></div></section>';
   const weighS = !wt && wskip !== TODAY && wAsk() ? '<section class="ds"><div class="dh"><span>Morning weigh-in</span><button class="dact" type="button" data-act="wskip">Not today</button></div><div class="dg"><div class="dp dw"><div class="wform"><input id="w-lb" inputmode="decimal" placeholder="' + (aw7 ? uWn(aw7).toFixed(1) : "Weight") + '" aria-label="Weight in ' + (uM() ? 'kilograms' : 'pounds') + '"><span>' + uWU() + '</span><button class="btn primary" type="button" data-act="wsave">Save</button></div>' + (wf && wf.err ? '<p class="err" role="alert">' + esc(wf.err) + '</p>' : '') + '</div></div></section>'
     : '<section class="ds"><div class="dh"><span>Weight</span></div><div class="dg"><button class="dr" type="button" data-act="go" data-scr="weight"><span class="dgrow"><span>' + (wt ? uW(wt) : aw7 ? uW(aw7) : 'Weigh in') + '</span><span class="dsub">' + (wt ? 'Weighed in today' : aw7 ? 'Your 7-day average' : 'Track your weight') + '</span></span>' + D_CHEV + '</button></div></section>';   // always a way in: the screen also holds the history and the "ask me each morning" switch
   /* This week: workouts done so far (check-offs, matched workouts and any extra ones synced or logged), and miles done
@@ -6638,8 +6646,8 @@ function renderToday(){
       if (dn){ wn++; wdone += plan.multi ? (m[i] && m[i].minutes ? m[i].minutes : s.min || 0) / 60 : m[i] && m[i].mi ? m[i].mi : s.mi || 0; if (m[i]) wlast = m[i]; else if (!wlast || wlast.date <= d.date) wlast = {name: s.title.split(" ·")[0], date: d.date}; }
       if (!s.skipped && (d.date < TODAY || dn)) wplan += amt; });
     actsOn(d.date).forEach(a => { if (!used.has(a.id)){ wn++; wlast = a; } }); });
-  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? esc(String(wlast.name || "Workout").replace(/^(Morning|Afternoon|Evening|Night|Lunch)\s+(?=\S)/i, "")) : 'Log one, or sync Strava') + '</div></div>' +
-    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : uDC()) + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : uDn(wdone) + ' <small>of ' + uD(w.miles) + '</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(w.phase) + '</div></div>' : '') + '</div></section>';
+  const weekS = '<section class="ds"><div class="dh"><span>This week</span></div><div class="dg dtiles"><div class="dtile" data-act="go" data-scr="workouts" role="button" tabindex="0"><div class="l">Workouts</div><div class="v' + (wn ? '' : ' plain') + '">' + (wn ? wn + ' <small>done</small>' : '+ Log') + '</div><div class="n">' + (wn && wlast ? 'Last: ' + esc(String(wlast.name || "Workout")) : 'Log one, or link your watch') + '</div></div>' +
+    (w ? '<div class="dtile" data-act="go" data-scr="t-miles" role="button" tabindex="0"><div class="l">' + (plan.multi ? 'Hours' : uDC()) + '</div><div class="v ' + (plan.multi || !w.miles ? '' : (!wplan ? '' : (r => r >= .9 && r <= 1.15 ? 'st-g' : r > 1.15 ? 'st-w' : r < .6 ? 'st-w' : 'st-o')(wdone / wplan))) + '">' + (plan.multi ? Math.round(wdone * 10) / 10 + ' <small>of ' + w.hours + ' h</small>' : uDn(wdone) + ' <small>of ' + uD(w.miles) + '</small>') + '</div><div class="n">Week ' + w.n + ' · ' + esc(phT(w.phase)) + '</div></div>' : '') + '</div></section>';
   const mvT = day.sessions.length && canMove(TODAY) && moveTargets(TODAY).length && !day.sessions.some((s, i) => sessDone(TODAY, i, dayMatches(TODAY)));
   const skT = canSkip(TODAY);
   const rowsH = (skT ? '<button class="dr dico" type="button" data-act="skipday" data-date="' + TODAY + '"><span class="di">' + ic("moon") + '</span><span class="dgrow">Skip today\'s workout</span>' + D_CHEV + '</button>' : '') + (mvT ? '<button class="dr dico" type="button" data-act="mvopen" data-date="' + TODAY + '"><span class="di">' + ic("swap") + '</span><span class="dgrow">Can\'t do it today? Move it</span>' + D_CHEV + '</button>' : '') +
@@ -6929,7 +6937,7 @@ function swRender(){
 function renderPlan(){
   const wi = wkSel != null ? wkSel : Math.max(0, weekOf(TODAY)), w = plan.weeks[wi];
   const runs = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type !== "lift").length, 0), lifts = w.days.reduce((a, d) => a + d.sessions.filter(s => s.type === "lift").length, 0);
-  let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(w.phase) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
+  let h = '<section class="card weekhead-card ptitle"><div class="weekhead"><div class="mid"><h2 class="sec-t">Plan</h2><span>Week ' + w.n + ' · ' + esc(phT(w.phase)) + ' · ' + fmtD(w.start) + ' – ' + fmtD(addDays(w.start, 6)) + '</span></div><button class="calbtn" type="button" data-act="calopen" aria-label="Open calendar">' + ic("cal") + '</button><button class="arrow" type="button" data-act="wk" data-dir="-1" aria-label="Previous week"' + (wi === 0 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow" type="button" data-act="wk" data-dir="1" aria-label="Next week"' + (wi === plan.weeks.length - 1 ? ' disabled' : '') + '><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     stripTrack(wi) + wkKey() +
     (plan.multi ? '<div class="wkstats"><div><span>Hours</span><b>' + w.hours + '</b></div><div><span>Sessions</span><b>' + (runs + lifts) + '</b></div>' + (plan.multi === "fit" ? '<div><span>Strength</span><b>' + w.days.reduce((t, d) => t + d.sessions.filter(x => x.type === "lift").length, 0) + '</b></div>'
       // a ride or swim plan has no running (Dec 7): its third number is the week's longest ride, or its swim yards
@@ -7073,6 +7081,7 @@ function tabLens(instant){
 }
 addEventListener("resize", () => tabLens(true));
 function askBarShow(on){ const b = $("#askbar"), show = !!on && askOn(); if (b){ b.hidden = !show; const av = b.querySelector(".cav"); if (av && !av.firstChild) av.innerHTML = MARK; } document.body.classList.toggle("has-ask", show); }
+const phT = s => String(s || "").replace(/ · lighter$/, " · easier week");   // T-02
 const lc1 = t => /^(Today|Tomorrow|Yesterday)/.test(t) ? t.replace(/^[A-Z]/, c => c.toLowerCase()) : t;   // "tomorrow", but "Wednesday"
 function askLabel(a){   // what a proposed change would do, in the app's own words; null = not possible on this plan right now
   if (!a || typeof a !== "object") return null;
@@ -7231,6 +7240,10 @@ function askOpen(hint, kind, about){
 /* Capacitor changes WKWebView's frame late in the keyboard transition. Use its early keyboard event for Coach,
    then clamp to the actual visible area as WebKit catches up. Web sheets continue to follow visualViewport. */
 let sheetFrame = 0, coachKeyboardTop = null;
+/* S-01: a text box has focus (the keyboard is up on a phone) */
+const kbField = el => !!(el && el.matches && el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="file"]), textarea, select'));
+document.addEventListener("focusin", e => { if (kbField(e.target)) document.body.classList.add("kb-open"); });
+document.addEventListener("focusout", () => setTimeout(() => { if (!kbField(document.activeElement)) document.body.classList.remove("kb-open"); }, 60));
 function fitSheets(){
   const vv = window.visualViewport, b = $(".back:not(.out):not([data-gone])"); if (!vv || !b) return;
   const coach = b.classList.contains("askback"), nativeTop = coach ? coachKeyboardTop : null;
@@ -7257,7 +7270,8 @@ if (isNativeIOS){
     fitSheets();
     $(".askback.await-keyboard")?.classList.remove("await-keyboard");
   });
-  window.addEventListener("keyboardDidHide", () => { coachKeyboardTop = null; document.documentElement.style.removeProperty("--kb-h"); fitSheets(); });
+  window.addEventListener("keyboardDidShow", () => { const a = document.activeElement; if (kbField(a)) a.scrollIntoView({block: "nearest"}); });   // S-01: the box stays in view once the tab bar is gone
+  window.addEventListener("keyboardDidHide", () => { coachKeyboardTop = null; document.documentElement.style.removeProperty("--kb-h"); document.body.classList.remove("kb-open"); fitSheets(); });
 }
 /* the coach bar's first suggestion is about what they signed up for (Dec 7, Matthew: "everything should be working towards what they
    signed up for"): their race by name, their weight goal, or their own sport next to lifting */
@@ -7548,7 +7562,7 @@ function renderTraining(part){
   const cwk = cur >= 0 ? plan.weeks[cur] : null, cd = cur >= 0 ? dn[cur] || 0 : 0, total = r1(plan.weeks.reduce((t, w) => t + vol(w), 0)), pct = cwk ? Math.min(100, Math.round(100 * cd / (vol(cwk) || 1))) : 0;
   S.miles = '<section class="card wmiles" style="--tone:var(--easy)"><div class="card-h">' + ic("bars") + '<span class="lbl">' + (plan.multi ? 'Weekly hours' : 'Weekly ' + uDW()) + '</span><span class="r">peak ' + max + unit + '</span></div>' +
     (cwk ? '<div class="wm-now"><p><b>' + r1(cd) + '</b><span class="of"> / ' + vol(cwk) + unit + ' this week</span></p><div class="wm-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" style="--c:var(--' + ph(cwk) + ')"><i style="width:' + pct + '%"></i></div>' +
-      '<span class="sub">' + esc(cwk.phase) + ' · week ' + cwk.n + ' of ' + n + '</span></div>' : '') +
+      '<span class="sub">' + esc(phT(cwk.phase)) + ' · week ' + cwk.n + ' of ' + n + '</span></div>' : '') +
     '<svg class="chart wm-c" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + plan.weeks.map((w, i) => 'Week ' + w.n + ': ' + vol(w) + unit + ' planned' + (dn[i] != null ? ', ' + dn[i] + ' done' : '')).join('; ') + '">' + svg + '</svg>' + ov +
     '<div class="legend">' + phases.map(p => '<span><i style="--c:var(--' + p[0] + ')"></i>' + p[1] + '</span>').join("") + '</div>' +
     '<p class="wm-key">Solid = done · light = planned · ' + total + unit + ' over ' + n + ' week' + (n === 1 ? '' : 's') + '</p></section>';
@@ -8517,7 +8531,7 @@ function renderD1Show(st){
   let locked = "";
   if (API && mode === "none"){ try { const ws = buildPlan(prof).weeks || [], rest = ws.slice(1), shown = rest.slice(0, 4);
     if (rest.length) locked = '<section class="card d1lock" aria-label="The rest of your plan, locked"><div class="d1lock-h">' + ic("lock") + '<div><b>' + rest.length + ' more week' + (rest.length === 1 ? '' : 's') + ' planned</b><span>Make a free account to unlock the rest of your plan.</span></div></div>' +
-      '<ul class="d1lock-l" aria-hidden="true">' + shown.map(w => '<li><span>Week ' + w.n + '</span><i>' + esc(w.phase || "") + '</i><em>' + ic("lock") + '</em></li>').join("") + '</ul>' + (rest.length > shown.length ? '<p class="d1lock-more">and ' + (rest.length - shown.length) + ' more</p>' : '') + '</section>';
+      '<ul class="d1lock-l" aria-hidden="true">' + shown.map(w => '<li><span>Week ' + w.n + '</span><i>' + esc(phT(w.phase)) + '</i><em>' + ic("lock") + '</em></li>').join("") + '</ul>' + (rest.length > shown.length ? '<p class="d1lock-more">and ' + (rest.length - shown.length) + ' more</p>' : '') + '</section>';
   } catch(e){} }
   return header() + '<section class="setup view d1 ob"><div class="obh"><h2 class="sec-t">Your first week</h2><p>' + esc(weekLine(prof)) + '</p></div>' + weekStats(prof) + day1 + previewWeek(prof, {title: "The whole week", sub: false}) + locked +
     '<p class="obnote">You can change anything after you save it.</p>' +
@@ -9787,7 +9801,7 @@ function settingsScreen(k){
   const iosSubGroup = () => {
     if (!isNativeIOS || mode !== "account") return '';
     if (ent.tier === "founding" || founding){
-      return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
+      return founding ? '' : group("Membership", row("", "Founding Member", "Free for life", "bolt"));   // S-06: the name card's badge already says it
     }
     if (ent.tier === "comp"){
       return group("Membership", row("", "Mileset Pro · Complimentary", ent.expires_at ? "Free until " + fmtD(ent.expires_at.slice(0, 10)) : "Free for life", "bolt"));
@@ -9807,7 +9821,7 @@ function settingsScreen(k){
   };
   const webSubGroup = () => {
     if (isNativeIOS || mode !== "account" || !ent.paywall) return '';
-    if (ent.tier === "founding" || founding) return group("Membership", row("", "Founding Member" + (founding ? " #" + founding : ""), "Free for life", "bolt"));
+    if (ent.tier === "founding" || founding) return founding ? '' : group("Membership", row("", "Founding Member", "Free for life", "bolt"));   // S-06
     if (ent.tier === "comp") return group("Membership", row("", "Mileset Pro · Complimentary", ent.expires_at ? "Free until " + fmtD(ent.expires_at.slice(0, 10)) : "Free for life", "bolt"));
     if (ent.tier === "referral" && ent.referral_free_until){
       const dStr = fmtD(ent.referral_free_until.slice(0, 10));
@@ -9823,7 +9837,7 @@ function settingsScreen(k){
       row("", "Annual plan · $79.99/yr", "7-day free trial · save 48%", "bolt", "stripecheckout-yr"), "pro");
   };
   if (k === "settings"){
-    if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + '</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
+    if (mode === "account") return '<button class="me-card" type="button" data-act="go" data-scr="set-acct"><span class="avatar">' + esc((nm || me.email || "?").slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(nm || "Add your name") + '</b><span>' + esc(me.email) + '</span>' + (founding ? '<em class="fbadge">' + ic("bolt") + 'Founding Member #' + founding + ' · Free for life</em>' : '') + '</div><i class="rchev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button>' +
       iosSubGroup() + webSubGroup() +
       '<div class="scards">' + invite +
       card("set-acct", "Account and profile", "Name, body and goals, email, password and account") +
@@ -10104,7 +10118,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "288";
+const APP_VERSION = "290";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10389,7 +10403,7 @@ function healthSteps(){
           '<label class="tgl" style="margin-top:14px"><input type="checkbox" data-hknutr="1"' + (hkState.nutrition_write ? ' checked' : '') + '><span>Save logged meals to Apple Health</span></label>' +
           '<p class="sub">Writes calories, protein, carbs and fat into Apple Health when you save a food item (optional).</p>'
         : '<button class="btn primary block" type="button" data-act="hkconnect" style="margin-top:12px">Connect Apple Health</button>') +
-      '<p class="hnote">Workouts starting within 5 minutes of a Garmin or Strava activity are automatically deduplicated.</p>';
+      '<p class="hnote">A workout your Garmin or Strava already sent shows up once, not twice.</p>';
   }
   const step = (ill, title, body, extra) => '<li class="hstep">' + HILL[ill] + '<div><h3>' + title + '</h3><p>' + body + '</p>' + (extra || '') + '</div></li>';
   const btn = (primary, act, label) => '<button class="btn' + (primary ? ' primary' : '') + ' block" type="button" data-act="' + act + '">' + label + '</button>';
@@ -10481,9 +10495,9 @@ let pushState = {on: false, checked: false};
 // lost, or one Apple swapped for a new one, is put back without turning notifications off and on. tests/signup_alert.mjs
 async function checkPush(){ try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no worker")), 1500))]), sub = await reg.pushManager.getSubscription(); pushState = {on: !!sub && Notification.permission === "granted", checked: true}; if (pushState.on && token) api("POST", "/api/push/subscribe", {subscription: sub.toJSON()}).catch(() => {}); } catch(e){ pushState = {on: false, checked: true}; } }
 function notifHtml(){
-  let h = '<div class="nset"><div class="card-h" style="--tone:var(--accent-2)">' + ic("bell") + '<span class="lbl">Notifications</span></div>';
+  let h = '<div class="nset">';   // S-08: the screen's title already says Notifications
   const tgOn = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] !== false ? ' checked' : '') + '><span>' + label + '</span></label>';   // on unless turned off (server default)
-  const meal = '<label class="tgl"><input type="checkbox" data-iosn="mealOn"' + (iosNotif.mealOn ? ' checked' : '') + '><span>Meal log reminder <small style="color:var(--muted)">(optional)</small></span></label>' +
+  const meal = '<label class="tgl"><input type="checkbox" data-iosn="mealOn"' + (iosNotif.mealOn ? ' checked' : '') + '><span>Meal log reminder <small style="color:var(--muted)">Optional</small></span></label>' +
       '<label class="tm">at<input type="time" data-iosn-t="mealTime" value="' + esc(iosNotif.mealTime || "12:30") + '"></label></div>';
   if (isNativeIOS && (iosPushOn() || iosPushCan())){   // Dec 11: training reminders come from Mileset's server (at most 2 a day), the meal one stays on this iPhone
     const on = iosPushOn();
@@ -10520,8 +10534,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-17";
+const NEW_ID = "2026-12-18";
 const NEWS = [
+  ["camera", "Food photos with the coach off", "Your AI coach can stay off: Add food still offers a photo or a few words, and asks before it sends that photo to be read.", "food", null, "2026-12-18"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
   ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-16.2"],
   ["heart", "Cardiac drift skips your warm-up", "On a run of 20 minutes or more, the Cardiac drift card now leaves out the first 5 minutes, so a low heart rate while you warm up doesn't look like drift. Open a run from Activities to see it.", "activities", null, "2026-12-16"],
@@ -10537,93 +10552,31 @@ const NEWS = [
   ["run", "Plans that build up to your peak", "Running plans now climb from the miles you run today to a peak you choose, about 10% a week with an easier week every 3 or 4, then taper for race day. Set short days for long work shifts and see your whole plan before you start. Plans from Dec 21 build this way too.", "plan", null, "2026-12-10.2"],
   ["swap", "Skip or move any workout", "Every workout card, runs, long runs, strength, HYROX, swim and bike alike, has Move and Skip. Moving checks the days around it. A skipped workout stays on your plan as skipped and doesn't count as missed.", "plan", null, "2026-12-10.1"],
   ["fork", "Log your first meal", "New here? Right after your plan is built, tap Log your first meal: snap or pick a photo of your plate and Mileset estimates the calories and macros. Skip for now takes you on to your first workout. Settings > Setup guide opens it again.", "food", null, "2026-12-10"],
-  ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. Then pick when it syncs each morning: when your alarm stops or at a time you choose.", "set-health", null, "2026-12-09.7"],
   ["sun", "Run paces adjust for the weather", "Today's outdoor easy, long and workout paces slow down for heat, humidity, wind and cold, like your watch would. It uses your city and usual run time from the weather card on Today. Treadmill runs stay as planned.", null, null, "2026-12-09.6"],
   ["watch", "A tidier Devices and apps", "Settings, Devices and apps: what you've linked sits at the top with when it last synced, then what you can add with one tap, then the watches that come in through Strava or Apple Health. Disconnect is at the bottom. Looks right in Light and Dark.", "set-watch", null, "2026-12-09.5"],
   ["gauge", "Set your own training paces", "Settings, Coaching and training, Training paces: type your easy, steady, threshold, interval and repetition paces, or fill them from a recent race. Your workouts, watch and voice coach use them from today. Reset to auto any time.", "set-paces", null, "2026-12-09.4"],
   ["timer", "Guided timer for lift and class days", "Open a lift, circuit or HYROX day and tap Start guided. It calls each set, counts your rest and rounds with a 3-2-1 before every change, then logs the workout. Tap the speaker to turn the voice off.", "session", null, "2026-12-09.3"],
   ["fork", "Add food from Today", "Tap Add food at the top of Today and pick one: scan a barcode, take a photo of your food, or type it in. You land on your food diary with the new food right there.", null, null, "2026-12-09.2"],
   ["run", "Treadmill speeds and incline", "On a run day, tap Treadmill under the workout: each step shows the belt speed and incline to set.", "session", null, "2026-12-08.13"],
-  ["heart", "Sleep and HRV from your iPhone", "Settings, Devices and apps, Apple Health: tap Add Shortcut, then Connect. Up to 90 days of sleep, HRV and resting heart rate come in. If last night isn't in yet, Today has a Sync now button.", "set-health", null, "2026-12-08.12"],
   ["fork", "Protein that fits your goal", "If you're losing a lot of weight, your protein target now comes from your goal weight. See it in Food.", "fuel", null, "2026-12-08.11"],
   ["spark", "A new tab bar and coach bar", "The tabs sit on frosted glass and a red highlight slides to the one you tap; Today wears the Mileset mark. Tap Message your coach and the chat grows out of the bar, then shrinks back into it when you close it.", null, null, "2026-12-08.10"],
   ["check", "Sign in with Google", "Log in or create your account with one tap on Continue with Google. Logging in with your email? Your phone now offers to save your password and fills it in next time.", null, null, "2026-12-08.9"],
   ["bars", "A cleaner Weekly hours chart", "Open Progress and scroll to Weekly hours: this week's total sits up top with a progress bar, solid bars are what you did and light bars are what's planned. Long plans show the weeks around now, with the whole plan in a small strip underneath.", "progress", null, "2026-12-08.2"],
-  ["heart", "Apple Watch runs through Strava", "Settings, Devices and apps, Apple Health: connect Strava, then turn on Health in Strava's settings. Your Apple Watch workouts come in on their own, and the screen shows when each part last synced.", "set-health", null, "2026-12-08"],
   ["bolt", "Setup guide", "Three quick screens: connect your watch or ring, pick when you start, and see your first workout ready to go. New members get it after building a plan; open it any time in Settings > Setup guide.", "settings", null, "2026-12-07.4"],
   ["spark", "A cleaner workout recap", "Tap the notification after a workout: your numbers, your week as a row of segments and the coach's note, then Done or Back to my week to see what's next.", null, null, "2026-12-07.3"],
-  ["bike", "Connect Wahoo", "Settings, Devices and apps, Wahoo: tap Connect and sign in to Wahoo. Rides and runs from your Wahoo bike computer, trainer or watch come in on their own a minute or two after you finish, and a ride that also goes to Strava shows up once.", "set-watch", null, "2026-12-07.2"],
   ["bolt", "Drills for your sport", "Picked Other and typed your sport? Your plan now has a warm-up and optional solo drills on your sport days, one session a week built for your sport (speed and agility, rounds, climber's strength and more), and lift days tilted toward it. Open Plan and tap a day to see it.", "plan", null, "2026-12-07"],
   ["gear", "Metric or imperial units", "Open Settings and pick Imperial (mi, lb, °F) or Metric (km, kg, °C) under Units. Every distance, pace, weight and temperature switches at once, your Garmin workouts too, and nothing you logged changes.", "settings", null, "2026-12-07"],
   ["fork", "Food has its own tab", "Tap Food in the bar (More is now the ••• at the top, next to settings) to see what you ate, how many calories and macros are left, and each day of the last week. Add a meal with a photo, a few words or a barcode, and open meal prep and your grocery list from there.", "food", null, "2026-12-06.6"],
   ["cal", "Your plan in your calendar", "Settings, Notifications, Your calendar: tap Sync to calendar, then Apple Calendar, Google Calendar or Copy link for Outlook. Your workouts show there and update on their own when your plan changes.", "set-notif", null, "2026-12-06.5"],
   ["moon", "Warmer light mode", "Light mode now separates cards and sections more clearly, with a softer tinted page behind white cards.", "today", null, "2026-12-06.3"],
-  ["heart", "Apple Health in three taps", "Connecting Apple Health is now three steps with a picture each: add the Shortcut, run it once, make it run every morning. The top of the screen tells you when it is connected and when it last synced. iPhone only.", "set-health", null, "2026-12-06"],
   ["moon", "Light, dark or system", "Open Settings and pick Dark, Light or System under Appearance. System follows your phone, so Mileset turns light or dark when your phone does.", "settings", null, "2026-12-05.7"],
-  ["heart", "Apple Health, every morning", "Weight and steps now come in with sleep, resting heart rate and HRV. Set the iPhone Shortcut to run when your alarm stops and it syncs on its own each day. Settings, Devices and apps, Apple Health.", "set-health", null, "2026-12-05.6"],
   ["swap", "Smoother everywhere", "Pull any card down to close it. Moved a workout by mistake? Tap Undo. No signal on a trail or in the gym? Your changes wait on your phone and sync on their own.", null, null, "2026-12-05.5"],
   ["check", "A smoother finish to every workout", "The card after a workout now leads with your numbers and the effort scale. Description, tags, notes and shoes sit under Add details. Pull it down or close it and your changes save on their own.", null, null, "2026-12-05.4"],
   ["moon", "Pick your sleep tracker", "Wear more than one, like a Garmin and an Oura ring? Choose which one Mileset uses for sleep and recovery. A night it misses comes from the others.", "set-watch", null, "2026-12-05.3"],
-  ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and colour only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05.2"],
+  ["bolt", "A cleaner look, everywhere", "Today, Plan, Activities, Progress and Settings now share one calmer design: big titles, tidy groups, and color only where it matters. Your session is up top on Today, with readiness and food scan one tap away.", null, null, "2026-12-05.2"],
   ["run", "Grade-adjusted pace on hilly runs", "Open a run with some climbing in Activities: under your pace you'll see grade-adjusted pace, about what that effort is worth on flat ground, so a slow hilly run doesn't look like a bad day. It's estimated from the run's total climb.", "activities", null, "2026-12-05.1"],
-  ["watch", "See what connects", "Settings > Devices and apps is tidier: one small Connect button for Strava, Garmin, Oura and WHOOP. A workout shows where it came from, like Thursday · Garmin.", "settings", null, "2026-12-05"],
-  ["fork", "Food log and HYROX calculator in More", "Open More to log food and see today's calorie target, or work out HYROX run and station splits for your goal time. Both sit next to meal prep and your grocery list.", "fuel", null, "2026-12-04"],
-  ["cal", "Pick your start day", "Building a plan, or changing yours in Settings > Race, training days and lifting? On the last step, choose when Day 1 is: today, tomorrow, next Monday or Jan 1. Until then, Today shows when your plan starts and what's first, and nothing counts as missed.", "settings", null, "2026-12-03.2"],
-  ["share", "Export your workouts", "Open Activities, scroll down and tap Export workouts as CSV. You get every workout you've logged or synced, with miles, time, pace and your lifts, ready for Sheets or Excel.", "activities", null, "2026-12-03"],
-  ["gauge", "Paces that keep up with you", "Your training paces now update from your runs. Every Monday, faster workouts at the same effort or quicker easy runs at the same heart rate tighten them, and slower or harder ones ease them off. A race or time trial counts right away. See what changed, or turn it off, on Training paces.", "t-paces", null, "2026-12-02.3"],
-  ["bolt", "Start your first workout today", "Just joined and today is a rest day? The Your first workout card on Today has Do it today: it swaps that workout with today's rest day so you can start now. The Move button puts it back.", null, null, "2026-12-02.2"],
-  ["bolt", "Quicker plan setup", "Training for a race? Height and age are optional on the Your body step now: skip them to get your plan faster, and add them any time in Settings > Account and profile for sharper calorie targets.", null, null, "2026-12-02"],
-  ["cal", "Your workouts in your calendar", "Open Settings > Notifications and tap Add workouts to my calendar. The next 2 weeks of workouts go into your phone's calendar at your usual run time, each with an alert 30 minutes before.", "set-notif", null, "2026-12-01.3"],
-  ["spark", "Tell your coach what you want", "Starting a plan, or changing yours in Settings > Race, training days and lifting? Type something like \"get strong and get faster\" or \"run 10 miles a week and lose weight\" and tap Fill it in. Setup fills itself in and shows what it understood, so you can change anything.", "settings", null, "2026-11-30.4"],
-  ["cal", "Lay out your own week", "Open Settings > Race, training days and lifting and go to the last step. Tick Run, Lift or both for each day, leave a day blank to rest, and the plan follows it exactly, runs and lifts on the same day included.", "settings", null, "2026-11-30.3"],
-  ["help", "One quick question after your first week", "A week after you join, Today asks what almost made you quit (or what's kept you from starting). One tap, and it points you to what helps: a lighter plan, a pause, today's workout or linking your watch.", null, null, "2026-11-30.2"],
-  ["run", "Keep your running miles on a strength plan", "On an everyday strength plan with Running as your cardio, open Settings > Race, training days and lifting, turn on Keep my running mileage and slide to your miles a week. Your runs hold that distance, with one longer run, around your lifting.", "settings", null, "2026-11-30"],
-  ["spark", "A recap after every workout", "Tap the notification when a workout syncs: you get the session's numbers, your week against the plan, the coach's note, what's next and food for the rest of the day.", null, null, "2026-11-29.3"],
-  ["cal", "Pick your cardio days", "On an everyday strength plan, open Settings > Race, training days and lifting and tick your cardio days on the last step. The plan puts one cardio session on each and your lifting on the others.", "settings", null, "2026-11-29"],
-  ["moon", "Pause your plan when you're sick or away", "On Today, tap Sick, hurt or away? Pause your plan. Pick 3 days to 2 weeks: those days turn to rest, then your first week back is easy and shorter. Tap I'm back to start early.", null, null, "2026-11-29"],
-  ["run", "Start your first workout in one tap", "Haven't logged a workout yet? Today's card has a Start button: runs open Start with my phone, lift days open the session.", null, null, "2026-11-24"],
-  ["dumbbell", "Lift history by month", "In My workouts, each lift shows this month's sets; tap an earlier month to open it. A lighter weight for more reps no longer shows as going down.", "myw", null, "2026-11-23.2"],
-  ["share", "Train with a partner", "After your 3rd workout, Today offers your invite link to send one training partner. Founding 100 spots are free for life until Jan 1.", null, null, "2026-11-23"],
-  ["check", "Forgot to check off a workout?", "If a past workout isn't checked off, Today asks if you did it. Tap I did it and it counts, or move it or skip it.", null, null, "2026-11-22"],
-  ["heart", "Recovery, all in one place", "Recovery opens with today's readiness and every number behind it, next to your own normal. One chart switches between readiness, sleep and, with a watch, HRV and resting heart rate, over 14 or 30 days.", "recovery", null, "2026-11-21.2"],
-  ["bars", "Charts that show their numbers", "Charts on Progress and Recovery now have their values on them. Tap or slide across one to read any day or week, and switch the weekly chart between run miles and training time.", "progress", null, "2026-11-21.2"],
-  ["bolt", "Know when your first workout is", "New to Mileset? On a rest day, Today shows your first workout and when it is, with a button to link your watch so runs check off on their own.", null, null, "2026-11-21"],
-  ["spark", "A cleaner, clearer Mileset", "The coach slides up from Message your coach, every Progress tile says what its number means, and plan and progress screens end with Go deeper with your coach.", null, null, "2026-11-19.3"],
-  ["cal", "Plan and workouts, tidied up", "Plan opens on today and you can swipe the week card to change weeks. A workout's page now leads with distance, pace and time, with your fastest lap marked.", "plan", null, "2026-11-19.3"],
-  ["dumbbell", "Your own workouts, with progress", "More > My workouts: build a workout (like a shoulder day), log weight and reps each time, and see every lift go up week to week. Mileset suggests what to try next.", "myw", null, "2026-11-19.2"],
-  ["bars", "A clearer weekly miles chart", "Progress > View plan shows every week's miles, what you've done this week against the plan, and which weeks are base, build, peak or taper.", "t-miles", null, "2026-11-19"],
-  ["spark", "A cleaner, full-screen look", "Every screen now runs edge to edge, the tab bar sits at the bottom, and sheets slide up smoothly. Everything is still where it was.", null, null, "2026-11-18.8"],
-  ["pencil", "Edit any workout", "Open a workout and tap Edit, or use the sheet after a run: name, how it went, type, a tag, how it felt, private notes and your shoes, with the miles on each pair.", "activities", null, "2026-11-18.7"],
-  ["bars", "More in every workout", "Activities now shows heart rate and zone, climb, effort, and how each run lined up with your plan. This week's box shows planned miles left, and the list is grouped by week.", "activities", null, "2026-11-18.6"],
-  ["share", "See-through share stickers", "Open a workout, tap Share image and pick a style: stats, big numbers, route, splits or heart rate. They're see-through, so they sit right on your Instagram Story or photo.", "activities", null, "2026-11-18.5"],
-  ["pencil", "Name it right after", "After a synced run, the app opens with it at the bottom: give it a name, share it, or open the full workout.", null, null, "2026-11-18.5"],
-  ["share", "Share your run as an image", "Open a workout and tap Share image: a picture with your route, distance, pace and time, ready for your story or a group chat.", "activities", null, "2026-11-18.4"],
-  ["watch", "A brighter route map", "Workout maps are easier to read: brighter streets under your route.", "activities", null, "2026-11-18.4"],
-  ["spark", "Stress nudges from your Garmin", "When your watch shows a stressful stretch, you get one short nudge to breathe, or a rest-day suggestion on a very hard day. Turn it off in Settings, Notifications.", "settings", null, "2026-11-18.3"],
-  ["check", "Sleep check in your morning note", "After a night far outside your normal sleep, the morning notification says how far off it was and what it usually means for today's training.", null, null, "2026-11-18.3"],
-  ["spark", "Rough night? Adjust today", "Open the coach bar and tap Rough night: adjust today. The coach offers an easier day as buttons, plus fluids and simple food, and says when to skip training.", null, null, "2026-11-18.2"],
-  ["check", "Pick your lifting days", "In plan setup, choose which days you lift and the running is built around them. To change it, edit your plan.", null, null, "2026-11-18.2"],
-  ["share", "Bring 2 training partners", "Share your invite link from Today. When 2 partners join and build a plan, you can ask Matthew for a personal review of your plan.", null, null, "2026-11-18.2"],
-  ["heart", "A clearer readiness score", "Today's readiness now shows as a ring with one sentence on what it means, plus your sleep, HRV and resting heart rate with arrows against your own normal.", null, null, "2026-11-18"],
-  ["check", "AI coach: your call", "The coach is AI, and you decide if it may read your data. The switch is in Settings, Coaching and training. Off means nothing of yours goes to AI and the app runs on its fixed rules. If you use Garmin, you are asked once on Today.", "set-train", null, "2026-11-17.3"],
-  ["spark", "Your coach can see your runs", "Ask how a run went and it answers from the distance, pace and heart rate your Garmin sent, or that you logged by hand. Runs that only come through Strava can't be read by the coach (Strava's rules), so type those numbers in.", null, null, "2026-11-17.3"],
-  ["check", "Name your workouts", "Open a workout in Activities, tap the pencil next to its name and type your own. Use the original name puts the old one back.", "activities", null, "2026-11-17.2"],
-  ["watch", "Watch connected: no survey at all", "Your readiness, sleep, HRV and resting heart rate come straight from your watch, on Today and on Recovery. To add how you feel, tap Tell your coach how you feel and type it.", null, null, "2026-11-17"],
-  ["spark", "Ask your coach anything", "Tap Ask your coach above the tabs and type: ask about your plan, why a number is what it is, or to move a workout. Any change shows as a button, and nothing moves until you tap it.", null, null, "2026-11-17"],
-  ["sun", "Weather and best time to run, on Today", "Right under the greeting you now see the weather and the best three hours to run. No city yet? Tap it to add yours.", null, null, "2026-11-16.4"],
-  ["spark", "Pinch to zoom anywhere", "Small text? Spread two fingers to zoom in on any screen, and pinch to zoom back out.", null, null, "2026-11-16.3"],
-  ["check", "Check off a workout in one tap", "On Today, tap I did it on your workout when you're done. Runs from Strava or Garmin still check off on their own.", null, null, "2026-11-16.2"],
-  ["share", "See who joins through your invite link", "Open More, then Your invite link: copy or share your personal link and see how many people joined through it.", "invites", null, "2026-11-16"],
-  ["flag", "A cleaner Today screen", "Today's workout is now at the top, and your race countdown is one card with days to go and how far through your plan you are.", null, null, "2026-11-15.3"],
-  ["run", "Gentler first weeks at low mileage", "Running under about 3 miles a day? Your plan now uses fewer of your run days early on, so week one is close to what you run now. Rest days fill the rest.", null, null, "2026-11-15.2"],
-  ["swap", "Changing a workout is easier", "Tap Change workout: similar options show first, and the search box on top finds anything else.", null, null, "2026-11-14.2"],
-  ["run", "No watch? Run with your phone", "Open today's run and tap Start with my phone. A voice calls every step, keeps time and can track distance by GPS. Then rate how hard it felt.", null],
-  ["heart", "Run by pace, heart rate or feel", "Pick how your runs are set. Heart rate shows your zone and bpm on every step, and your Garmin gets heart rate targets.", "set-run"],
-  ["swap", "Treadmill or outside", "Switch any run on its workout screen, or make treadmill your default. You get belt speeds in mph or km/h, and your watch still gets one workout.", "set-run"],
-  ["watch", "Every sport counts", "Pickleball, soccer, yoga, a hike: tap Log a workout, type the sport and rate it 1 to 10. If it replaces an easy run, that run gets checked off.", "workouts"],
-  ["bars", "Progress you can open", "Tap Training load, Your fitness or Training focus on the Progress tab for the full picture.", "progress"],
-  ["flag", "Race coming up soon? Still yes", "Pick any race date from tomorrow on. You get a short taper from where you are now.", null],
-  ["heart", "Optional: cycle-aware training", "Adjusts hard days to your cycle and how you feel. Stays on your phone. Look for the invite on Today.", null, "f"]
+  ["watch", "See what connects", "Settings > Devices and apps is tidier: one small Connect button for Strava, Garmin, Oura and WHOOP. A workout shows where it came from, like Thursday · Garmin.", "settings", null, "2026-12-05"]
+
 ];
 function whatsNew(force){
   if (!plan || mode === "sample" || setup || $(".back:not(.out)") || onb) return;
@@ -10955,7 +10908,7 @@ function onbMealHtml(){
   }
   if (foodEver()) return '<h2 class="onb-h" id="onb-h" tabindex="-1">Your food log is going.</h2><p class="onb-s">You\'ve logged meals before, so you\'re started. Next, connect your gear and pick your start day.</p>' +
     '<div class="onb-foot"><button class="onb-cta" type="button" data-act="onbmealnext">Continue</button></div>';
-  const ai = aiOn() && aiSt.on;
+  const ai = aiOn();   // F-07
   return '<h2 class="onb-h" id="onb-h" tabindex="-1">Log your first meal</h2><p class="onb-s">' + (ai ? 'Snap or pick a photo of what you\'re eating. Mileset estimates the calories and macros and adds it to today.' : 'Scan a barcode or type what you ate, and it\'s added to today.') + '</p>' +
     (f ? '<article class="onb-card"><span class="when">Today\'s fuel</span><h3>Your target</h3><div class="st">' + st(comma(f.cal), 'cal', 'calories') + st(f.pro, 'g', 'protein') + '</div>' +
       '<p>Every meal you log comes off this, so you can see what\'s left for the day.</p></article>' : '') +
@@ -11194,7 +11147,7 @@ function closeMenu(){ if (apl && $(".back:not(.out) .apls")) aplFlush(); if (myw
   else if (b && !reduceMotion && !b.dataset.gone){ b.classList.add("out"); const af = b.querySelector("input,textarea"); if (af) af.blur(); syncSheetLock(); setTimeout(() => { if (b.isConnected) b.remove(); syncSheetLock(); }, 260); }   // Dec 11 (Matthew: "it should be smooth"): every sheet slides back down and its backdrop fades, instead of vanishing
   else if (b){ b.remove(); syncSheetLock(); } const ar = $(".inst-arrow"); if (ar) ar.remove();
   if (b && onb && onb.meal && b.querySelector(".sheet.fadd")){ fsh = null; setTimeout(onbMealBack, 0); } }   // the first-meal step's Food sheet closed: back to the flow
-const SCR_T = {cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Fuel and food", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
+const SCR_T = {cal: "Calendar", myw: "My workouts", mywdo: "My workout", fuel: "Food targets", workouts: "Workouts", weather: "Weather", weight: "Weigh-in", session: "Today's session",
   settings: "Settings", "set-notif": "Notifications", "set-watch": "Devices and apps", "set-health": "Apple Health", "set-report": "Report a problem", "set-reports": "Reported problems", "set-account": "Delete account",
   "set-hr": "Heart rate zones", "set-paces": "Training paces", "set-health-info": "Health and safety", "set-terms": "Terms of use", "set-profile": "Body and goals", "set-run": "Running", "set-about": "How Mileset works", "set-email": "Email", "set-password": "Password", "set-2fa": "Two-factor auth", "p-load": "Training load", "p-fit": "Fitness and form", "p-focus": "Training focus and zones", "t-races": "Race predictions", "t-paces": "Training paces", "t-miles": "Weekly miles", "t-body": "Weight and calories", "t-setup": "Your setup", "set-acct": "Account and profile", "set-train": "Coaching and training", "set-help": "Help and support", faq: "FAQ", members: "Members", fuelplan: "Race fueling", meals: "Meal prep", crews: "Crews", crew: "Crew", invites: "Your invite link", recap: "Workout recap"};
 const SCR_UP = {mywdo: "myw", "set-acct": "settings", "set-train": "settings", "set-help": "settings", "set-health-info": "set-help", "set-terms": "set-help", "set-about": "set-help", "set-report": "set-help", "set-reports": "set-help", "set-profile": "set-acct", "set-email": "set-acct", "set-password": "set-acct", "set-2fa": "set-acct", "set-account": "set-acct", "set-hr": "set-train", "set-paces": "set-train", "set-run": "set-train", "set-notif": "settings", "set-watch": "settings", "set-health": "set-watch", meals: "fuel", crew: "crews"};
@@ -11729,9 +11682,10 @@ document.addEventListener("click", ev => {
     if (!d1NoRace(d) && !(d.date > TODAY)){ setup.err = "Pick a race date from tomorrow on."; render(); return; }
     setup.err = "";
     if (pickInfo(setup).lose) d.bodyGoal = "lose";
-    setup.step = -5;
+    if (d1NeedsBody(setup)){ d.trackWeight = setup.p.trackWeight = true; setup.step = -4; }   // O-01: losing weight asks weight and goal right away (and tracks it)
+    else setup.step = -5;
     render(); window.scrollTo(0, 0); return; }
-  if (act === "d1bodyback" && setup && setup.d1){ readD1Body(setup.d1, false); setup.err = ""; setup.step = -5; render(); window.scrollTo(0, 0); return; }
+  if (act === "d1bodyback" && setup && setup.d1){ readD1Body(setup.d1, false); setup.err = ""; setup.step = d1NeedsBody(setup) ? -2 : -5; render(); window.scrollTo(0, 0); return; }
   if (act === "d1bodyskip" && setup && setup.d1){ setup.err = ""; setup.step = -3; render(); window.scrollTo(0, 0); return; }
   if (act === "d1bodynext" && setup && setup.d1){
     const e = readD1Body(setup.d1, true);
