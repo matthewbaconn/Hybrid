@@ -111,7 +111,8 @@ const shot = (n, screen) => page.screenshot({path: SHOTS + "/" + n + ".png", ful
 // Mobile 4). A member taps Back first, so the test does too, instead of waiting 30 s for a button that isn't there.
 const toMore = async () => { for (let i = 0; i < 4 && !(await page.isVisible('.hdr-act [data-tab="more"]')) && await page.$(".scrbar"); i++){ await back(); await page.waitForTimeout(300); } };
 const tab = async t => { if (t === "more") await toMore(); await page.click((t === "more" ? '.hdr-act' : '#tabbar') + ' [data-tab="' + (t === "recovery" ? "training" : t) + '"]'); await page.waitForTimeout(400); if (t === "recovery"){ await page.click('.segsw [data-tab2="recovery"]'); await page.waitForTimeout(400); } };
-const open = async sc => { await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
+const open = async sc => { if (sc === "fuel" && !(await page.$('[data-scr="fuel"]'))) await tab("more");   // build 11 (F-01): Today's Food card opens the Food tab; Food targets is reached from More
+  await page.click('[data-scr="' + sc + '"]'); await page.waitForSelector(".scrbar", {timeout: 5000}); await page.waitForTimeout(250); };
 const back = async () => { await page.click('[data-act="back"]'); await page.waitForTimeout(250); };
 const settings = async () => { await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
 const noOverflow = async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) throw new Error("page is " + w + " px wide at 390 (sideways scroll)"); };
@@ -752,7 +753,7 @@ await check("Today overview", async () => {
   await tab("today"); await page.waitForSelector(".tdy");
   const r = await page.evaluate(() => {
     const q = s => document.querySelector(".tdy " + s), before = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
-    const hero = q(".hero, .hero2, .hub-hero"), fuel = q('[data-scr="fuel"]'), weight = q('[data-scr="weight"], #w-lb');
+    const hero = q(".hero, .hero2, .hub-hero"), fuel = q('.dfuel, [data-scr="fuel"]'), weight = q('[data-scr="weight"], #w-lb');
     return {hero: !!hero, fuel: !!fuel, weight: !!weight, order: before(hero, fuel), first: !!hero && [...document.querySelectorAll(".tdy .ds, .tdy .hero, .tdy .hero2, .tdy .hub-hero")][0] === (hero.closest(".ds") || hero)};
   });
   for (const k of ["hero", "fuel", "weight"]) if (!r[k]) throw new Error("Today is missing its " + k);
