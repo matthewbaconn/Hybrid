@@ -2124,11 +2124,12 @@ function applySwaps(plan){
    after a pause ease back in instead (HP.rampOf), and the full plan picks up where it would have been.
    Time off (Dec 10, 2026): a reason (why: sick, injured, surgery, travel, other), up to 13 weeks with an end date, or
    open ("until I'm back": open: 1, no `to` stored; it runs OPEN_MAX days at most until the member ends it). The ramp back
-   is 7 days after under a week away, 14 days after a week or more; the first day back starts lower the longer the time
-   off (80% of planned miles after a few days, 40% after a month or more), injury and surgery a step lower, travel a step
-   higher, and every day climbs toward the full plan. Every run is easy during the ramp; other sessions keep their shape
-   with an "easier" note. The member's own changed workouts (custom) are left as they picked them. Applied after the day
-   moves inside buildPlan, so the app, the server's reminders and the Garmin calendar all see the same days.
+   is 2 days after 1 day away, 3 days after 2 days, 7 days after 3-6 days, and 14 days after a week or more; the first day
+   back starts lower the longer the time off (85% after 1 day, 80% after 2-3 days, down to 40% after a month or more),
+   injury and surgery a step lower, travel a step higher, and every day climbs toward the full plan. Every run is easy during
+   the ramp; other sessions keep their shape with an "easier" note. The member's own changed workouts (custom) are left as
+   they picked them. Applied after the day moves inside buildPlan, so the app, the server's reminders and the Garmin
+   calendar all see the same days.
    Older entries ({from, to}, up to 14 days) still read: a few days off gives the same 7-day ramp, starting at 70%.
    Gap radar Nov 27, 2026: Runna reviewers ask for a pause / report-injury option. No medical advice here. */
 const PAUSE_MAX = 91, OPEN_MAX = 120, BACK_DAYS = 7, PAUSE_WHY = ["sick", "injured", "surgery", "travel", "other"];
@@ -2141,13 +2142,14 @@ function cleanPauses(list){
 /* how the days after a pause ease back in: {days, f0, out}. f0 = the first day's share of the planned miles. */
 function rampOf(p){
   const out = daysBetween(p.from, p.to) + 1;
-  let f0 = out < 4 ? .8 : out < 7 ? .7 : out < 14 ? .6 : out < 28 ? .5 : .4;
+  let f0 = out < 2 ? .85 : out < 4 ? .8 : out < 7 ? .7 : out < 14 ? .6 : out < 28 ? .5 : .4;
   if (p.why === "injured" || p.why === "surgery") f0 -= .1; else if (p.why === "travel") f0 += .1;
-  return {days: out < 7 ? BACK_DAYS : 14, f0: Math.round(Math.max(.3, Math.min(.85, f0)) * 100) / 100, out};
+  const days = out === 1 ? 2 : out === 2 ? 3 : out < 7 ? BACK_DAYS : 14;
+  return {days, f0: Math.round(Math.max(.3, Math.min(.85, f0)) * 100) / 100, out};
 }
 const rampShare = (p, date) => { const r = rampOf(p), k = daysBetween(addDays(p.to, 1), date); return k < 0 || k >= r.days ? 1 : Math.round((r.f0 + (1 - r.f0) * k / r.days) * 100) / 100; };
 const pauseOn = (plan, date) => cleanPauses(plan.profile && plan.profile.pauses).find(x => date >= x.from && date <= x.to) || null;
-const backFrom = (plan, date) => cleanPauses(plan.profile && plan.profile.pauses).find(x => date > x.to && date <= addDays(x.to, rampOf(x).days)) || null;
+const backFrom = (plan, date) => cleanPauses(plan.profile && plan.profile.pauses).filter(x => date > x.to && date <= addDays(x.to, rampOf(x).days)).sort((a, b) => b.to.localeCompare(a.to))[0] || null;
 /* the pause on `date`, or the next one after it (an upcoming trip), for the time-off sheet */
 const pauseNext = (plan, date) => cleanPauses(plan.profile && plan.profile.pauses).filter(x => x.to >= date).sort((a, b) => a.from.localeCompare(b.from))[0] || null;
 /* ============ week view: one colour per kind of session, one state per session (Dec 10, 2026) ============
@@ -2369,7 +2371,7 @@ function applyPause(plan){
     w.days.forEach(d => {
       const on = ps.find(x => d.date >= x.from && d.date <= x.to);
       if (on){ const race = d.sessions.filter(s => s.type === "race"); if (race.length !== d.sessions.length){ d.sessions = race; changed = true; } if (!race.length) d.paused = 1; return; }
-      const back = ps.find(x => d.date > x.to && d.date <= addDays(x.to, rampOf(x).days));
+      const back = ps.filter(x => d.date > x.to && d.date <= addDays(x.to, rampOf(x).days)).sort((a, b) => b.to.localeCompare(a.to))[0];
       if (back && d.sessions.length){ const f = rampShare(back, d.date); d.sessions = d.sessions.map(s => easeBack(s, back, f)); d.back = 1; changed = true; }
     });
     if (changed) weekTotals(w);
@@ -2472,7 +2474,7 @@ function applyEvents(plan){
 function pauseCheck(list, entry, today){
   const e = entry || {};
   if (!okDate(e.from)) return "Pick the day your time off starts.";
-  if (daysBetween(e.from, today) > 7) return "Time off can start up to 7 days back. Pick a more recent day.";
+  if (!(e.was && e.from === e.was) && daysBetween(e.from, today) > 7) return "Time off can start up to 7 days back. Pick a more recent day.";
   let to = e.to;
   if (e.open) to = addDays(e.from, OPEN_MAX - 1);
   else {
