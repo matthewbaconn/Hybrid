@@ -74,7 +74,7 @@ try {
 
   // Dec 6: the food save and delete run through the busy retry with a fresh copy of the request each try (api/d1_busy.mjs);
   // a normal save still reads its body, saves once and deletes once
-  const day = new Date().toISOString().slice(0, 10);
+  const day = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
   const sv = await call(token, "POST", "/api/food", {date: day, meal: "Lunch", items: [{name: "Toast", cal: 80, protein: 3, carbs: 14, fat: 1}, {name: "2 eggs", cal: 140, protein: 12, carbs: 1, fat: 10}]});
   const saved = await sv.json().catch(() => ({}));
   ok(sv.status === 200 && Array.isArray(saved.items) && saved.items.length === 2, "a food save through the retry path works (" + sv.status + ")");
