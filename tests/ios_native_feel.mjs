@@ -126,7 +126,7 @@ try {
         await look(p, `${tag} ${t}`);
       }
       // Settings and its main pages, reached the way a member does (the menu button, then each row)
-      await p.click('[data-act="menu"]'); await p.waitForTimeout(500);
+      await p.click('[data-act="tabmenu"]').then(() => p.click('#lpm [data-act="menu"]')); await p.waitForTimeout(500);
       await look(p, `${tag} settings`);
       for (const path of [["set-watch"], ["set-acct"], ["set-acct", "set-account"], ["set-train"], ["set-help"]]){
         for (const s of path){ await p.click(`[data-scr="${s}"]`); await p.waitForTimeout(450); }

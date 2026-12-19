@@ -28,7 +28,7 @@ try {
     t(await p.evaluate(() => navigator.webdriver) === false, fr + ": runs as a real browser");
     t(await p.locator('[data-act="sample"]').count() === 0, fr + ": welcome has no sample link");
     t(await p.locator('.setup [data-act="authlogin"]').count() >= 1, fr + ": the first screen still has Log in");
-    t(!(await tabsShown(p)) && await p.locator(".hdr-more").count() === 0, fr + ": no tab bar and no More menu");
+    t(!(await tabsShown(p)) && await p.locator(".ibar-more").count() === 0, fr + ": no tab bar and no More menu");
     // something still asking for the sample (an old page, a stray button) gets nothing
     await p.evaluate(() => { const x = document.createElement("button"); x.dataset.act = "sample"; x.id = "fake-sample"; document.querySelector("#app").appendChild(x); x.click(); });
     await p.waitForTimeout(600);

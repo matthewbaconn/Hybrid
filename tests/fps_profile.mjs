@@ -63,6 +63,8 @@ await measure("today-scroll", fling, 400);
 await p.evaluate(() => scrollTo(0, 0));
 const TABS = await p.evaluate(() => [...document.querySelectorAll(".tabbar button[data-tab]")].filter(x => x.offsetParent).map(x => x.dataset.tab));
 for (const t of ["plan", "food", "training", "activities", "today"].filter(t => TABS.includes(t))) await measure("tab-" + t, () => p.tap('.tabbar [data-tab="' + t + '"]'), 350);
+// Dec 19: back to tabs already seen (build 11 keeps each tab's screen, so a return visit has nothing to lay out)
+for (const t of ["plan", "training", "activities", "today"].filter(t => TABS.includes(t))) await measure("tab-" + t + "-again", () => p.tap('.tabbar [data-tab="' + t + '"]'), 350);
 
 await p.tap('.tabbar [data-tab="activities"]').catch(() => {}); await p.waitForTimeout(800);
 await measure("list-scroll", fling, 400);
@@ -72,7 +74,7 @@ await p.waitForTimeout(700);
 if (ed && await p.$('[data-act="aedit"]')){ await measure("sheet-open", () => p.evaluate(() => document.querySelector('[data-act="aedit"]').click()), 500);
   await p.evaluate(() => { document.querySelectorAll(".back").forEach(x => x.remove()); document.documentElement.classList.remove("sheet-open"); }); }
 
-await p.tap('.hdr-act [data-tab="more"]').catch(() => p.evaluate(() => document.querySelector('[data-tab="more"]').click())); await p.waitForTimeout(600);
+await p.tap('[data-act="tabmenu"]'); await p.waitForTimeout(300); await p.tap('#lpm [data-tab="more"]').catch(() => p.evaluate(() => document.querySelector('#lpm [data-tab="more"]').click())); await p.waitForTimeout(600);
 await p.evaluate(() => document.querySelector('[data-scr="settings"]').click()); await p.waitForTimeout(700);
 await p.evaluate(() => scrollTo(0, 120)); await p.waitForTimeout(150);
 await measure("push", () => p.evaluate(() => document.querySelector('[data-scr="set-acct"]').click()), 450);
@@ -86,7 +88,7 @@ await measure("swipe-back", async () => {
   for (let x = 24; x <= 300; x += 18){ await touch("touchMove", x, 420); await p.waitForTimeout(16); }
   const under = await p.evaluate(() => { const v = document.querySelector("#swipe-under .view"); return v ? v.getBoundingClientRect().top : null; });
   await touch("touchEnd"); await p.waitForTimeout(700);
-  const real = await p.evaluate(() => { const v = document.querySelector("#app .view"); return v ? v.getBoundingClientRect().top : null; });
+  const real = await p.evaluate(() => { const v = [...document.querySelectorAll("#app .view")].find(v => !v.closest(".pane.off")); return v ? v.getBoundingClientRect().top : null; });
   jump = under == null || real == null ? null : Math.round(real - under);
 }, 100);
 out.swipeJump = jump; console.log("swipe-back jump on letting go: " + (jump == null ? "(no copy underneath)" : jump + " px"));
