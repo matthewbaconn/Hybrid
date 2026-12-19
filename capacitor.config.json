@@ -12,7 +12,8 @@
       "enabled": true
     },
     "SplashScreen": {
-      "launchAutoHide": true,
+      "launchAutoHide": false,
+      "launchShowDuration": 0,
       "backgroundColor": "#07080B",
       "showSpinner": false
     },
