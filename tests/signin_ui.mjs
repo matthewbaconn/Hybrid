@@ -85,7 +85,7 @@ for (const theme of ["dark", "light"]){
     await toAuth(p, view); await p.waitForSelector("#fake-g", {timeout: 5000}).catch(() => {});
     const r = await p.evaluate(() => { const g = document.querySelector("#fake-g"), or = document.querySelector(".gsi-or"); const b = g && g.getBoundingClientRect();
       return {g: !!g, or: or ? or.textContent.trim() : "", text: g && g.textContent, left: b && Math.round(b.left), right: b && Math.round(b.right), w: innerWidth, opts: window.__gsiOpts}; });
-    t(r.g && r.or === "or" && r.left >= 0 && r.right <= r.w, theme + ", " + view + ": an 'or' line and Google's button, inside the screen (" + r.text + ")");
+    t(r.g && /^or\b/.test(r.or) && r.left >= 0 && r.right <= r.w, theme + ", " + view + ": an 'or' line and Google's button, inside the screen (" + r.text + ")");
     t(r.opts && r.opts.theme === "outline" && r.opts.logo_alignment === "left" && r.opts.text === (view === "signup" ? "signup_with" : "continue_with"), theme + ", " + view + ": Google's standard white button, G on the left, says " + (view === "signup" ? "Sign up" : "Continue"));
     if (view === "signup"){   // Dec 7 (Matthew: "the black is just ugly and the location of it is too"): the partner logos sit under the buttons, no black box
       const w = await p.evaluate(() => { const ww = document.querySelector("#authform .ww"), g = document.querySelector("#gbtn"), sub = document.querySelector("#authform button[type=submit]");

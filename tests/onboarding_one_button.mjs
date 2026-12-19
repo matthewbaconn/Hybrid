@@ -41,29 +41,29 @@ try {
     t(await p.locator('.welcome .wel-mark').count() === 1 && await p.locator('[data-act="sample"]').count() === 0, theme + ": real Mileset mark, no sample link");
     await shot(p, "1-welcome-" + theme);
     await tap(p, go); await p.waitForSelector('#obg-h');
-    t(await p.locator('#obg-h').innerText() === "What do you train?", theme + ": asks What do you train? once");
+    t(await p.locator('#obg-h').innerText() === "What are you working toward?", theme + ": asks what you're working toward once");
     for (const v of ["run", "bike", "strength"]) await tap(p, '.ob-list [data-act="gpick"][data-v="' + v + '"]');
     t(await p.locator('.ob-list [data-act="gpick"][aria-pressed="true"]').count() === 3, theme + ": three goals picked together");
     await shot(p, "2-train-" + theme);
     await tap(p, '[data-act="gnext"]'); await p.waitForSelector('#obg-h');
     t(await p.locator('#obg-h').innerText() === "Which one is your main focus?", theme + ": multiple sports ask main focus");
     await tap(p, '.ob-list [data-act="gpick"][data-v="run"]'); await tap(p, '[data-act="gnext"]');
-    await p.waitForSelector('[data-act="gpick"][data-v="half"]'); await tap(p, '[data-act="gpick"][data-v="half"]'); await tap(p, '[data-act="gnext"]');
-    await p.waitForSelector('#g-rdate'); await tap(p, '[data-act="gnext"]');   // race date
-    await p.waitForSelector('[data-act="gpick"][data-k="lifts"]'); await tap(p, '[data-act="gnext"]');   // lifts
-    await p.waitForSelector('[data-act="gpick"][data-k="days"]'); await tap(p, '[data-act="gnext"]');   // days
-    await p.waitForSelector('[data-act="gpick"][data-k="longDay"]'); await tap(p, '[data-act="gnext"]');   // long day
-    await p.waitForSelector('[data-act="gpick"][data-k="wearable"]'); await tap(p, '[data-act="gnext"]');   // wearables skip
-    await p.waitForSelector('[data-act="gnotifskip"]'); await tap(p, '[data-act="gnotifskip"]');   // notifications primer
-    await p.waitForSelector('[data-act="gsave"]', {timeout: 15000});
-    t(/more weeks? planned/.test(await p.locator(".d1lock-h b").innerText()), theme + ": ready screen shows week 1 and locked rest");
-    await shot(p, "3-ready-" + theme);
-    await tap(p, '[data-act="gsave"]'); await p.waitForSelector("#authform");
-    t(await p.locator("#a-saveplan").count() === 1, theme + ": Save opens account creation");
+    await p.waitForSelector('[data-act="gpick"][data-v="half"]'); await tap(p, '[data-act="gpick"][data-v="half"]');
+    await p.waitForSelector('#g-rdate'); await tap(p, '.obg-foot [data-act="gnext"]');   // race and race day
+    await p.waitForSelector('.ob-about'); await tap(p, '.obg-foot [data-act="gnext"]');   // a bit about you (days, lifts, long run)
+    await p.waitForSelector('.ob-sheet', {timeout: 15000});
+    t(/weeks to your half marathon/.test(await p.locator("#a-saveplan").innerText()), theme + ": the Save your plan sheet names the real plan");
+    await shot(p, "3-save-sheet-" + theme);
+    await tap(p, '[data-act="authemail"]'); await p.waitForSelector("#authform #a-email");
+    t(await p.locator("#a-saveplan").count() === 1, theme + ": Continue with email opens account creation");
     await shot(p, "4-signup-" + theme);
     await p.fill("#a-email", "test@example.com"); await p.fill("#a-pass", "Long-Test-Pass-1!");
     if (await p.locator("#a-agree").count()) await p.check("#a-agree");
-    await p.click('#authform [type="submit"]'); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000});
+    await p.click('#authform [type="submit"]');
+    await p.waitForSelector('.obg-wearables', {timeout: 15000}); await tap(p, '.obg-foot [data-act="gnext"]');   // watches (web: no iOS primers)
+    await p.waitForSelector('.obg-ready', {timeout: 15000});
+    t(await p.locator('.obg-ready .ob-week li').count() === 7, theme + ": your plan is ready shows week 1");
+    await tap(p, '.obg-ready [data-act="gnext"]'); await p.waitForSelector("#tabbar:not([hidden])", {timeout: 15000});
     t(profSaved && profSaved.goal === "half" && JSON.stringify(profSaved.days) === "[0,2,4,6]", theme + ": guided plan saves straight into the app");
     profSaved = null;
     await ctx.close();
@@ -74,7 +74,7 @@ try {
     await tap(p, '.welcome [data-act="d1"]'); await p.waitForSelector("#obg-h");
     t(await p.locator('.ob-list [data-act="gpick"][data-v="run"][aria-pressed="true"]').count() === 1, "link pre-selects Running in guided step 1");
     await tap(p, '[data-act="gnext"]'); await p.waitForSelector('[data-act="gpick"][data-k="goal"][data-v="half"][aria-pressed="true"]');
-    t(true, "and pre-selects Half marathon on distance step");
+    t(true, "and pre-selects Half marathon on the race step");
     await ctx.close();
   }
 } finally { await b.close(); srv.close(); }

@@ -84,20 +84,20 @@ try {
     // Dec 15 (Matthew: "only two different paths, make an account or login"): signed out, the start page's "Create my plan" waits
     // for a pick, the quick answers end on week 1 with the rest locked, and "Unlock my full plan" opens the account form
     if (await page.locator('.welcome [data-act="d1"]').count()){
+      if (await page.locator('.welcome [data-act="d1"][disabled]').count()) await page.click('.welcome [data-act="intent"][data-v="run"]');   // the Dec 15 start page
       await page.click('.welcome [data-act="d1"]'); await page.waitForSelector('.obg, .d1 [data-act="d1full"], .d1 [data-act="d1show"]');
     }
+    // Build 11 (Option A, Guided): one question per screen. Pick Running and 10K, then Continue (or Skip) until the plan is
+    // ready; the number of screens depends on the answers, so the test follows whatever button the screen shows.
     if (await page.locator('.obg').count()){
       await page.click('[data-act="gpick"][data-k="pick"][data-v="run"]');
       await page.click('[data-act="gnext"]');
       await page.waitForSelector('[data-act="gpick"][data-k="goal"][data-v="10k"]');
       await page.click('[data-act="gpick"][data-k="goal"][data-v="10k"]');
-      await page.click('[data-act="gnext"]');
-      await page.click('[data-act="gnext"]');
-      await page.click('[data-act="gnext"]');
-      await page.click('[data-act="gnext"]');
-      await page.click('[data-act="gnext"]');
-      await page.click('[data-act="gnext"]');
-      await page.click('[data-act="gnotifskip"]');
+      for (let i = 0; i < 16 && !await page.locator('[data-act="gsave"]').count(); i++){
+        const b = page.locator('.obg [data-act="gnext"]:not([disabled]), .obg [data-act="gnotifskip"], .obg [data-act="gahskip"]').first();
+        if (await b.count()) await b.click(); await page.waitForTimeout(300);
+      }
       await page.waitForSelector('[data-act="gsave"]', {timeout: 15000});
       await page.click('[data-act="gsave"]'); return;
     }
