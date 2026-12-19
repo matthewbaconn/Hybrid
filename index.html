@@ -4482,7 +4482,10 @@ function aplFlush(){
    (no layer made and dropped on every tap, which flickered and hitched the first move), and on letting go it carries on at the
    finger's speed instead of lurching. tests/coach_swipe.mjs, tests/sheet_swipe.mjs */
 { let y0 = null, x0 = 0, dy = 0, sh = null, on = false, raf = 0, bg = null, pts = [], base = 0;
-  const skip = t => t.closest && t.closest("input,textarea,select,.apl-map,.leaflet-container,[contenteditable],.nodrag");
+  // Dec 19 (build 11, the Mac's simulator test: the Add food sheet, mostly fields, only closed from its handle): like iOS, a pull
+  // can start on a field or picker; only the field being typed in (or a slider) keeps the finger for itself
+  const skip = t => { if (!t.closest) return false; if (t.closest(".apl-map,.leaflet-container,[contenteditable],.nodrag,input[type=range]")) return true;
+    const f = t.closest("input,textarea,select"); return !!f && f === document.activeElement; };
   const scrolled = (t, top) => { for (let n = t; n && n !== top.parentElement; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
   const EASE = "cubic-bezier(.32,.72,0,1)", dim = k => bg ? "rgba(" + bg[0] + "," + bg[1] + "," + bg[2] + "," + (bg[3] * k).toFixed(3) + ")" : "";
   const paint = () => { raf = 0; if (!sh) return; sh.style.transform = "translate3d(0," + dy + "px,0)"; const b = sh.parentElement; if (b && bg) b.style.backgroundColor = dim(Math.max(0, Math.min(1, 1 - dy / 400))); };
@@ -10828,11 +10831,18 @@ function iosPushListen(){
    member who said Don't Allow gets the small card on Today (blockedCard) with a button that opens iPhone Settings. */
 let iosPerm = "";
 async function iosPermCheck(){ try { const PN = capPlugin("PushNotifications"), p = PN && await PN.checkPermissions(); iosPerm = (p && p.receive) || ""; } catch(e){} return iosPerm; }
+let pushFirstWait = null, pushFirstDone = false;
 function pushFirstOpen(){
   if (!isNativeIOS || mode !== "account" || !plan || pushAnyOn() || !iosPushCan()) return;
   iosPermCheck().then(pm => {
     if (pm !== "prompt" && pm !== "prompt-with-rationale"){ safeRender(); return; }
-    if (onb || setup || authv || $(".back:not(.out)")) return;   // the first-plan flow asks when it closes (askNotif)
+    if (onb || setup || authv) return;   // the first-plan flow asks when it closes (askNotif)
+    // Dec 19 (build 11, the Mac's simulator test): a sheet open at launch (the after-workout one) used to skip the ask until the
+    // next open; now it waits for the last sheet to close (by button or swipe), then asks once, in the same session
+    if ($(".back")){ if (!pushFirstWait){ pushFirstWait = new MutationObserver(() => { if ($(".back")) return; pushFirstWait.disconnect();
+        setTimeout(() => { if (!$(".back")) pushFirstOpen(); else { pushFirstWait = null; pushFirstOpen(); } }, 700); });
+      pushFirstWait.observe(document.body, {childList: true, subtree: true}); } return; }
+    if (pushFirstDone) return; pushFirstDone = true;
     iosPushStart({quiet: true}).then(ok => { iosPermCheck().then(safeRender); if (ok) toast("Notifications are on."); }).catch(() => {});
   });
 }
