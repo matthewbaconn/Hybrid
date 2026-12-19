@@ -144,7 +144,7 @@ const stop = () => { try { process.kill(-dev.pid); } catch(e){} mock.close(); rm
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "wh-" + Date.now() + "@example.com", password: "webhook-test-123", name: "WH", agree: true})});
+  const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email: "wh-" + Date.now() + "@example.com", password: "Webhook-test-123!", name: "WH", agree: true})});
   const {token} = await r.json(); ok(!!token, "signed up a throwaway local member");
   const uid = sql("SELECT id FROM users ORDER BY created DESC LIMIT 1")[0].id, far = Math.floor(Date.now() / 1000) + 86400, today = new Date().toISOString().slice(0, 10);
   sql(`INSERT INTO strava_links (user_id, athlete_id, access_token, refresh_token, expires_at) VALUES ('${uid}', 'ath-1', 't', 'r', ${far});

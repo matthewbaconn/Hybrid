@@ -36,7 +36,7 @@ const iso = d => d.toISOString().slice(0, 10), addDays = (s, n) => { const d = n
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "ask-bar-test-123", name: "Ask Test", agree: true, adult: true})).json()).token;
+  const signup = async email => (await (await call(null, "POST", "/api/signup", {email, password: "Ask-bar-test-123!", name: "Ask Test", agree: true, adult: true})).json()).token;
   const owner = await signup(OWNER), member = await signup("member-" + Date.now() + "@example.com");
   ok(!!owner && !!member, "signed up a throwaway owner and a throwaway member");
 

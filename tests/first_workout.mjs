@@ -34,7 +34,7 @@ const profile = JSON.stringify({name: "T", goal: "half", start: mon, raceDate: d
 
 try {
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
-  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "first-workout-123", name, agree: true})}); return (await r.json()).token; };
+  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "First-workout-123!", name, agree: true})}); return (await r.json()).token; };
   const t0 = Date.now();
   await signup("owner-" + t0 + "@fw.test", "Owner");   // oldest real account = the owner, never counted
   for (const k of ["due", "trained", "fresh", "tweaked", "unsub", "robot", "imported", "synced", "recent"]) ok(!!(await signup((k === "robot" ? "robot-" + t0 + "@example.com" : k + "-" + t0 + "@fw.test"), k[0].toUpperCase() + k.slice(1))), "signed up " + k);

@@ -104,7 +104,7 @@ try {
   // C. the real API writes events while outside services echo personal data back
   for (let i = 0; i < 40; i++){ try { if ((await fetch(API + "/api/health")).ok) break; } catch(e){} await sleep(1500); }
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
-  const token = (await (await call(null, "POST", "/api/signup", {email: "evp-" + Date.now() + "@example.com", password: "privacy-test-123", name: "Privacy Test", agree: true, adult: true})).json()).token;
+  const token = (await (await call(null, "POST", "/api/signup", {email: "evp-" + Date.now() + "@example.com", password: "Privacy-test-123!", name: "Privacy Test", agree: true, adult: true})).json()).token;
   ok(!!token, "signed up a throwaway local member");
   const iso = d => d.toISOString().slice(0, 10), today = iso(new Date());
   await call(token, "PUT", "/api/profile", {profile: {name: "Privacy Test", goal: "half", raceDate: iso(new Date(Date.now() + 80 * 864e5)), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, easyPace: null, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [1, 2, 3, 5, 6], longDay: 6}});
