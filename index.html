@@ -6658,7 +6658,7 @@ function renderToday(){
   const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
   if (d1o) return col(head, S(aiCard()) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(liftAskCard()) + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
-  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(linkCard()) + S(nudgeCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(foodWorkoutCard()) + S(linkCard()) + S(nudgeCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -10104,7 +10104,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "288";
+const APP_VERSION = "289";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */
@@ -10520,8 +10520,9 @@ async function pushOn(){
 /* ask once on open when notifications are off (again after 3 days if they said "Not now") */
 /* ---------- What's new: once per release, for anyone with a plan ---------- */
 // each entry: [icon, title, how to use it, Show me screen or null, sex filter or null, release id]. NEW_ID = newest release id.
-const NEW_ID = "2026-12-17";
+const NEW_ID = "2026-12-19";
 const NEWS = [
+  ["bolt", "Fuel, then train", "Once you have logged food and today's session is still open, Today shows one card that opens the workout. Tap Not now to hide it for the day.", null, null, "2026-12-19"],
   ["scale", "Weight trends in Progress", "Turn on weight tracking in Body and goals, then log your weight on Today to see your trend in Progress.", "set-profile", null, "2026-12-17"],
   ["swap", "Change your training days by asking the coach", "Tell the coach something like lift Monday, Wednesday and Friday, or move my long run to Sunday. It shows you the new week, and nothing changes until you tap Confirm. Everything you have logged stays.", null, null, "2026-12-16.2"],
   ["heart", "Cardiac drift skips your warm-up", "On a run of 20 minutes or more, the Cardiac drift card now leaves out the first 5 minutes, so a low heart rate while you warm up doesn't look like drift. Open a run from Activities to see it.", "activities", null, "2026-12-16"],
@@ -10775,6 +10776,25 @@ function nudgeLater(){
 }
 function nudgeCan(){ return isNativeIOS ? iosPushCan() : !!(pushInfo.key && pushOK() && pushState.checked && Notification.permission !== "denied"); }
 /* the re-ask on Today: once "Not now" is 7 days old (2 for a member who has never trained), a small card, while notifications are still off */
+/* Food-to-workout card (Dec 19, 2026, retention objective: day-7 retention 11 of 28, 39%). Members who log food but whose
+   workouts aren't checked off drift away: the food log brings them in, nothing ties it to the session. When someone has logged
+   food today or yesterday and has an open session today, and has checked nothing off in the last 2 days, one quiet card says
+   so and opens that session. "Not now" hides it for the day. Plain in-app card: no email, no push, no AI. tests/food_to_workout.mjs */
+function foodWorkoutCard(){
+  if (mode !== "account" || !plan || plan.profile.sample || !foodReady) return '';
+  let sk = null; try { sk = localStorage.getItem("hy-ftw"); } catch(e){}
+  if (sk === TODAY) return '';
+  const logged = [TODAY, addDays(TODAY, -1)].some(d => (food[d] || []).length);
+  if (!logged) return '';
+  const day = dayOf(TODAY); if (!day) return '';
+  const m = dayMatches(TODAY), i = day.sessions.findIndex((s, k) => !s.skipped && s.type !== "race" && !sessDone(TODAY, k, m));
+  if (i < 0 || !untouched(TODAY)) return '';
+  if ([-1, -2].some(k => !untouched(addDays(TODAY, k)) && dayOf(addDays(TODAY, k)))) return '';   // trained in the last 2 days: they are already coming back
+  const s = day.sessions[i];
+  return '<section class="card mcard ftw" style="--tone:var(--accent)"><div class="card-h">' + ic("bolt") + '<span class="lbl">Fuel, then train</span></div>' +
+    '<h3 class="sec-t" style="font-size:1.1875rem;margin:2px 0 4px">Your food is logged. Today\'s session is next.</h3><p><b>' + escU(s.title) + '</b>. Food does half the work; the session does the rest. Tap Done when you\'ve finished it.</p>' +
+    '<div class="row"><button class="btn primary" type="button" data-act="go" data-scr="session">See the workout</button><button class="linkbtn" type="button" data-act="ftwno">Not now</button></div></section>';
+}
 function nudgeCard(){
   if (mode !== "account" || !plan || plan.profile.sample || pushAnyOn() || !nudgeCan()) return '';
   // Dec 16 (Build lead, activation): 14 of the 18 members with a plan and no workout after 48h had logged nothing at all, and only 3 of 19
@@ -12358,6 +12378,7 @@ document.addEventListener("click", ev => {
     if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied. In Outlook, add a calendar from the web and paste it."), () => toast(u)); else toast(u); return; }
   if (act === "nasknot"){ closeMenu(); nudgeLater(); return; }   // Not now: saved, so the sheet doesn't come back; the Today card asks again in 7 days
   if (act === "nudgeno"){ nudgeLater(); render(); return; }
+  if (act === "ftwno"){ try { localStorage.setItem("hy-ftw", TODAY); } catch(e){} render(); return; }
   if (act === "waskno"){ try { localStorage.setItem("hy-wask", TODAY); } catch(e){} render(); return; }
   if ((act === "nudgeon" || act === "naskyes") && isNativeIOS){ closeMenu(); iosNotifSheet(); return; }   // iPhone app: the notifications sheet first
   if (act === "npyes"){ a.disabled = true; a.textContent = "One moment…"; nprimeAllow().then(ok => { closeMenu(); if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { closeMenu(); nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
