@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Mileset — Native iOS Profile &amp; Settings Previews (A / B / C)</title>
+<style>
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 500 800;
+  font-stretch: 62% 125%;
+  font-display: block;
+  src: url('../../../ios/fonts/archivo-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: block;
+  src: url('../../../ios/fonts/instrument-sans-latin.woff2') format('woff2');
+}
+
+:root {
+  --bg: #0A0B0F;
+  --d-surf: #1A1A1C;
+  --d-surf2: #242427;
+  --d-sep: rgba(255,255,255,.09);
+  --d-hi: rgba(255,255,255,.06);
+  --ink: #F5F6FA;
+  --d-t2: #8E8E93;
+  --d-red: #BE383E;
+  --d-red2: #A52F35;
+  --d-tint: #E8545A;
+  --st-good: #34C759;
+  --z1: #6CA7F9;
+  --lg-bg: rgba(28, 28, 32, .58);
+  --lg-bg-strong: rgba(28, 28, 34, .70);
+  --lg-blur: blur(28px) saturate(1.85);
+  --f-body: "Instrument Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --f-display: "Instrument Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  --f-num: "Archivo", -apple-system, system-ui, sans-serif;
+  --f-brand: "Archivo", "Arial Narrow", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  background: #050608;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* Liquid Glass primitives matching Mileset iOS */
+.lg-glass {
+  background: var(--lg-bg);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.10), 0 12px 32px rgba(0,0,0,.45);
+}
+.lg-glass-strong {
+  background: var(--lg-bg-strong);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18), inset 0 1px 0 rgba(255,255,255,.14), 0 -12px 44px rgba(0,0,0,.68);
+}
+
+/* Gallery layout when viewed directly in a browser */
+.gallery {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+.gallery-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--d-sep);
+}
+.gallery-hd h1 {
+  margin: 0;
+  font: 700 1.5rem/1.2 var(--f-display);
+  letter-spacing: -.03em;
+}
+.gallery-hd p {
+  margin: 4px 0 0;
+  color: var(--d-t2);
+  font-size: .9rem;
+}
+.option-row {
+  margin-bottom: 40px;
+}
+.option-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.option-meta b {
+  font: 700 1.05rem/1.2 var(--f-display);
+  color: var(--ink);
+}
+.option-meta span {
+  font-size: .875rem;
+  color: var(--d-t2);
+}
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.frame-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.frame-cap {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--d-t2);
+  letter-spacing: .02em;
+}
+
+/* Single-shot mode for exact 393x852 screenshot capture */
+body.shot-mode {
+  background: var(--bg);
+  overflow: hidden;
+  width: 393px;
+  height: 852px;
+}
+body.shot-mode .gallery {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+}
+body.shot-mode .gallery-hd,
+body.shot-mode .option-meta,
+body.shot-mode .frame-cap {
+  display: none;
+}
+body.shot-mode .option-row {
+  margin: 0;
+}
+body.shot-mode .frame-wrap {
+  display: none;
+}
+body.shot-mode .frame-wrap.active-shot {
+  display: block;
+}
+body.shot-mode .phone {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 393x852 iPhone Dark Canvas */
+.phone {
+  position: relative;
+  width: 393px;
+  height: 852px;
+  background: var(--bg);
+  border-radius: 44px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 24px 70px rgba(0,0,0,.72);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.screen::-webkit-scrollbar { display: none; }
+
+/* Real Mileset Top Header */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 8px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo.hdr {
+  width: auto;
+  height: auto;
+  display: grid;
+  place-items: center;
+  padding: 0 2px;
+}
+.logo.hdr svg.mark {
+  width: 13px;
+  height: 30px;
+  color: #fff;
+  overflow: visible;
+}
+.brand b.word {
+  font-family: var(--f-brand);
+  font-weight: 800;
+  font-size: 1.1875rem;
+  line-height: 1;
+  letter-spacing: .14em;
+  color: var(--ink);
+}
+
+/* Top-right Avatar / Initials Button (A1, B1, C1) */
+.av-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, rgba(190,56,62,.88), rgba(128,0,0,.78));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 1px 0 rgba(255,255,255,.22), 0 6px 18px rgba(0,0,0,.42);
+  color: #fff;
+  transition: transform .15s ease, opacity .15s ease;
+}
+.av-btn::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid rgba(232,84,90,.35);
+  pointer-events: none;
+}
+.av-btn:active { transform: scale(.93); }
+.av-btn span {
+  font-family: var(--f-num);
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: .02em;
+}
+.av-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--st-good);
+  border: 2px solid var(--bg);
+}
+
+/* Option C1: Brand bar + Watch status pill + Inline Large-Title Avatar */
+.c-top {
+  padding: 12px 16px 4px;
+}
+.watch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(245,246,250,.88);
+}
+.watch-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--st-good);
+}
+.c-largetitle-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px 0;
+}
+.c-largetitle-row .av-btn {
+  margin-bottom: 2px;
+}
+
+/* Today Header & Countdown */
+.tdy {
+  padding-bottom: 150px;
+}
+.dhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 16px 20px;
+}
+.dhead.c-mode {
+  display: block;
+  padding: 0 16px 18px;
+}
+.ddate {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 500;
+  color: var(--d-t2);
+}
+.ttl {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--f-display);
+  font-size: 2.125rem;
+  line-height: 2.5rem;
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: -.9px;
+  color: var(--ink);
+}
+.greet {
+  display: block;
+  font-size: 1.0625rem;
+  line-height: 1.375rem;
+  font-weight: 400;
+  letter-spacing: -.2px;
+  color: var(--d-t2);
+  margin-top: 2px;
+}
+.dcd {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--d-t2);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  min-width: 148px;
+}
+.dcd b { color: var(--ink); font-weight: 600; font-family: var(--f-num); }
+.dcd .dc { display: inline-block; margin-left: 5px; vertical-align: -1px; }
+.dbar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: var(--d-surf2);
+  overflow: hidden;
+}
+.dbar i {
+  display: block;
+  height: 100%;
+  width: 34%;
+  background: var(--d-red);
+  border-radius: 2px;
+}
+
+/* Quick tiles (Ready 79 + Add food) */
+.dquick {
+  display: flex;
+  gap: 8px;
+  padding-top: 4px;
+  flex: none;
+}
+.c-mode .dquick-wide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.dqt {
+  min-width: 72px;
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 6px;
+  background: var(--d-surf);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--d-hi), inset 0 1px 0 rgba(255,255,255,.04);
+  color: var(--ink);
+}
+.c-mode .dqt {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 56px;
+  padding: 10px 12px;
+  gap: 10px;
+  border-radius: 14px;
+}
+.c-mode .dqt .lab {
+  font-size: 0.84rem;
+  text-align: left;
+}
+.dqt .lab {
+  font-size: 0.75rem;
+  line-height: .9rem;
+  font-weight: 500;
+  color: var(--d-t2);
+  white-space: nowrap;
+}
+.dqt .lab b {
+  color: #F2F2F2;
+  font-family: var(--f-num);
+  font-weight: 600;
+}
+.qcirc {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--d-surf2);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  flex: none;
+}
+
+/* Today Hero Card */
+.ds { margin: 0 16px 20px; }
+.dhero { margin-bottom: 12px; }
+.hero {
+  border-radius: 20px;
+  padding: 20px;
+  color: #fff;
+  background: linear-gradient(180deg, #2E1013 0%, #1D0D0F 55%, #150B0C 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(190,56,62,.22);
+}
+.hero h3 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 2.125rem;
+  line-height: 2.35rem;
+  font-weight: 600;
+  font-stretch: 78%;
+  letter-spacing: -.03em;
+}
+.hero h3 span {
+  font-weight: 400;
+  color: rgba(255,255,255,.52);
+  margin-left: 6px;
+}
+.hcoach {
+  margin: 7px 0 0;
+  color: rgba(255,255,255,.68);
+  font-size: 0.9375rem;
+  line-height: 1.32rem;
+}
+.effort {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.eb {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--z1);
+}
+.effort span {
+  font-size: 0.8125rem;
+  color: rgba(255,255,255,.56);
+  text-align: center;
+}
+.hs {
+  display: grid;
+  grid-template-columns: .75fr .85fr 1.4fr;
+  margin-top: 18px;
+  padding: 14px 0;
+  border-top: .5px solid rgba(255,255,255,.12);
+  border-bottom: .5px solid rgba(255,255,255,.12);
+}
+.hs div + div {
+  padding-left: 14px;
+  border-left: .5px solid rgba(255,255,255,.12);
+}
+.hs b {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--f-num);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 600;
+  font-stretch: 78%;
+  color: #fff;
+}
+.hs b small {
+  font-family: var(--f-body);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-stretch: 100%;
+  color: rgba(255,255,255,.55);
+  margin-left: 2px;
+}
+.hs span {
+  display: block;
+  font-size: 0.8125rem;
+  color: rgba(255,255,255,.55);
+  margin-top: 2px;
+}
+.hgo {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.hbtn {
+  height: 44px;
+  border-radius: 12px;
+  border: 0;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.hbtn.hbig {
+  height: 54px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  background: var(--d-red);
+  color: #fff;
+}
+.hbtn.glass {
+  background: rgba(255,255,255,.08);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.12);
+  color: #fff;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Weather & Food cards peeking below */
+.dg {
+  background: var(--d-surf);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--d-hi);
+  overflow: hidden;
+}
+.dh {
+  padding: 0 16px 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--d-t2);
+  display: flex;
+  justify-content: space-between;
+}
+.wxs {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wxs-ic {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--d-surf2);
+  display: grid;
+  place-items: center;
+  color: var(--d-t2);
+}
+.wxs-t {
+  font-family: var(--f-num);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-stretch: 78%;
+}
+.wxs-c {
+  flex: 1;
+  min-width: 0;
+}
+.wxs-c b { display: block; font-size: 0.9375rem; font-weight: 500; }
+.wxs-c span { display: block; font-size: 0.8125rem; color: var(--d-t2); }
+.dp { padding: 16px; }
+.dbig {
+  font-family: var(--f-num);
+  font-size: 2rem;
+  line-height: 2.2rem;
+  font-weight: 600;
+  font-stretch: 78%;
+}
+.dbig small {
+  font-family: var(--f-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  font-stretch: 100%;
+  color: var(--d-t2);
+  margin-left: 4px;
+}
+.dsub { font-size: 0.8125rem; color: var(--d-t2); margin-top: 4px; }
+.dbar4 {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--d-surf2);
+  margin-top: 10px;
+  overflow: hidden;
+}
+.dbar4 i { display: block; height: 100%; width: 52%; background: #93BC9D; border-radius: 2px; }
+
+/* Floating Coach Bar + Liquid Glass Tab Bar */
+.askbar {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 84px;
+  min-height: 44px;
+  padding: 4px 6px 4px 7px;
+  border: 0;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: rgba(235,235,245,.66);
+  font-size: 0.90625rem;
+  z-index: 10;
+}
+.askbar .cav {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.08);
+  display: grid;
+  place-items: center;
+  color: #D1D1D6;
+}
+.askbar .cav svg { width: 10px; height: 16px; }
+.askbar .t { flex: 1; text-align: left; }
+.askbar .go {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--d-red);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.askbar .go svg { width: 15px; height: 15px; }
+
+.tabbar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  border-radius: 30px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  align-items: center;
+  z-index: 10;
+}
+.tabbar button {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: none;
+  color: rgba(235,235,245,.6);
+  border-radius: 22px;
+  min-height: 52px;
+  padding: 6px 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+}
+.tabbar button .ic { width: 21px; height: 21px; }
+.tabbar button .ic.mark { width: 12px; height: 24px; margin: -1.5px 0; }
+.tabbar button span { font-size: 11px; font-weight: 600; }
+.tabbar button[aria-current="page"] {
+  color: #fff;
+  background: linear-gradient(160deg, rgba(190,56,62,.52), rgba(128,0,0,.36));
+  box-shadow: inset 0 0 0 .5px rgba(255,150,150,.34), inset 0 1px 0 rgba(255,255,255,.12), 0 0 18px rgba(190,56,62,.32);
+}
+
+/* =========================================================
+   NATIVE iOS PROFILE & SETTINGS COMPONENTS (A2, B2, C2)
+   ========================================================= */
+
+/* Sticky Liquid Glass Nav Bar with Collapsing Title support */
+.ios-nav {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  height: 50px;
+  padding: 0 12px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  border-bottom: .5px solid rgba(255,255,255,.08);
+}
+.ios-nav.unscrolled {
+  background: rgba(10,11,15,.82);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-bottom-color: transparent;
+}
+.ios-nav.lg-glass {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+.ios-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--d-tint);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+.ios-back svg { width: 20px; height: 20px; }
+.ios-nav-title {
+  justify-self: center;
+  font-family: var(--f-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.ios-nav.scrolled .ios-nav-title { opacity: 1; }
+.ios-nav-act {
+  justify-self: end;
+  border: 0;
+  background: none;
+  color: var(--d-tint);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+.ios-large-title {
+  padding: 2px 16px 14px;
+  font-family: var(--f-display);
+  font-size: 2.125rem;
+  line-height: 2.45rem;
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: -.03em;
+  color: var(--ink);
+  transition: opacity .15s ease;
+}
+
+/* Native iOS Apple Settings Inset Grouped Lists */
+.ios-page {
+  padding: 0 16px 32px;
+  display: grid;
+  gap: 18px;
+}
+.ios-grp {
+  display: grid;
+  gap: 6px;
+}
+.ios-gh {
+  margin: 0 14px;
+  font-size: 0.78125rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--d-t2);
+}
+.ios-list {
+  background: var(--d-surf);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--d-hi);
+  overflow: hidden;
+}
+.sheet-glass .ios-list,
+.sheet-glass .ios-id {
+  background: rgba(255,255,255,.065);
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.10);
+}
+
+/* Profile Identity Card */
+.ios-id {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--d-surf);
+  box-shadow: inset 0 0 0 1px var(--d-hi);
+  text-align: left;
+  color: var(--ink);
+}
+.ios-av-lg {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, #D4474E, #800000);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 4px 12px rgba(190,56,62,.35);
+  font-family: var(--f-num);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: #fff;
+}
+.ios-id-meta {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.ios-id-meta b {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+.ios-id-meta span {
+  font-size: 0.8125rem;
+  color: var(--d-t2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios-fbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(190,56,62,.22);
+  box-shadow: inset 0 0 0 .5px rgba(232,84,90,.42);
+  color: #F6A6AA;
+  font-size: 0.71875rem;
+  font-weight: 600;
+}
+.ios-fbadge svg { width: 8px; height: 12px; }
+
+/* Standard Apple Settings Row */
+.ios-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 45px;
+  padding: 9px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.ios-row + .ios-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 55px;
+  right: 0;
+  height: .5px;
+  background: var(--d-sep);
+}
+.sheet-glass .ios-row + .ios-row::before {
+  background: rgba(255,255,255,.11);
+}
+.ios-ic {
+  width: 29px;
+  height: 29px;
+  border-radius: 7px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.ios-ic svg { width: 16px; height: 16px; }
+.ios-ic.red { background: var(--d-red); }
+.ios-ic.crimson { background: #A52F35; }
+.ios-ic.green { background: #248A3D; }
+.ios-ic.slate { background: #3A3A3E; }
+.ios-ic.amber { background: #B87216; }
+.ios-ic.indigo { background: #5E5CE6; }
+.ios-ic.teal { background: #1B7A8C; }
+
+.ios-lbl {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: -.01em;
+}
+.ios-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.90625rem;
+  color: var(--d-t2);
+  white-space: nowrap;
+}
+.ios-val .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--st-good);
+}
+.ios-chev {
+  width: 14px;
+  height: 14px;
+  color: rgba(235,235,245,.34);
+  flex: none;
+}
+
+/* Native iOS System Toggle Switch (51x31 Apple Switch) */
+.ios-switch {
+  position: relative;
+  width: 51px;
+  height: 31px;
+  flex: none;
+  display: inline-block;
+}
+.ios-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.ios-switch i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #39393D;
+  transition: background-color .2s ease;
+  position: relative;
+}
+.ios-switch i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0,0,0,.32);
+  transition: transform .2s cubic-bezier(.32,.72,0,1);
+}
+.ios-switch input:checked + i {
+  background: var(--st-good);
+}
+.ios-switch input:checked + i::after {
+  transform: translateX(20px);
+}
+
+/* Destructive Sign Out Row */
+.ios-row.signout {
+  justify-content: center;
+  min-height: 46px;
+}
+.ios-row.signout b {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--d-tint);
+}
+
+/* =========================================================
+   OPTION B2: LIQUID GLASS BOTTOM SHEET
+   ========================================================= */
+.backdrop-dim {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop-dim .tdy-bg {
+  transform: scale(.955) translateY(8px);
+  transform-origin: top center;
+  filter: brightness(.62);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,.28);
+}
+.lg-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 752px;
+  border-radius: 28px 28px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 20;
+}
+.grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.32);
+  margin: 8px auto 4px;
+  flex: none;
+}
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px 12px;
+  flex: none;
+}
+.sheet-top h2 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: -.02em;
+}
+.sheet-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(245,246,250,.85);
+}
+.sheet-x svg { width: 15px; height: 15px; }
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 16px 26px;
+  display: grid;
+  gap: 13px;
+  align-content: start;
+  scrollbar-width: none;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+/* =========================================================
+   OPTION C2: NATIVE iOS PAGESHEET MODAL WITH SNAPSHOT
+   ========================================================= */
+.c-bg-peek {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+}
+.c-bg-peek .tdy-bg {
+  transform: scale(.925) translateY(10px);
+  transform-origin: top center;
+  border-radius: 18px;
+  overflow: hidden;
+  opacity: .42;
+  pointer-events: none;
+}
+.c-modal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  bottom: 0;
+  background: #111216;
+  border-radius: 22px 22px 0 0;
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.18), 0 -10px 40px rgba(0,0,0,.75);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 20;
+}
+.c-modal-head {
+  flex: none;
+  border-bottom: .5px solid rgba(255,255,255,.09);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.c-modal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 16px 10px;
+}
+.c-modal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--d-t2);
+}
+.c-modal-brand svg { width: 10px; height: 20px; color: var(--d-tint); }
+.c-done-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 32px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--d-tint);
+}
+.c-modal-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 28px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  scrollbar-width: none;
+}
+.c-modal-scroll::-webkit-scrollbar { display: none; }
+
+.c-hero-id {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 2px 2px 4px;
+}
+.c-hero-id .ios-id-meta b {
+  font-size: 1.5rem;
+  font-family: var(--f-display);
+  font-stretch: 78%;
+  letter-spacing: -.025em;
+}
+.c-snap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.c-snap-card {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--d-surf);
+  box-shadow: inset 0 0 0 1px var(--d-hi);
+  text-align: left;
+  color: var(--ink);
+}
+.c-snap-card.goal {
+  background: linear-gradient(155deg, rgba(190,56,62,.22), rgba(26,26,28,.95));
+  box-shadow: inset 0 0 0 1px rgba(232,84,90,.24);
+}
+.c-snap-k {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--d-t2);
+}
+.c-snap-card b {
+  font-size: 0.96875rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.c-snap-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78125rem;
+  color: var(--d-t2);
+}
+.c-snap-sub .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--st-good);
+}
+</style>
+</head>
+<body>
+
+<main class="gallery">
+  <header class="gallery-hd">
+    <div>
+      <h1>Profile &amp; Settings — 3 Native iOS Mockups (Preview Only)</h1>
+      <p>Dark mode · 393×852 iPhone · Apple Settings grouped inset lists, Liquid Glass (<code>--lg-bg</code>, <code>--lg-blur</code>, <code>.lg-glass</code>), Mileset red accent &amp; zigzag mark</p>
+    </div>
+  </header>
+
+  <!-- OPTION A -->
+  <section class="option-row">
+    <div class="option-meta">
+      <b>Option A — Top-Right Avatar Button &rarr; Pushed Full Profile Screen</b>
+      <span>Replaces ••• and gear on Today; tapping pushes a native iOS Settings-style Profile screen with collapsing large title.</span>
+    </div>
+    <div class="pair">
+      <div class="frame-wrap" data-shot="A1">
+        <div class="frame-cap">A1 · Today with avatar button</div>
+        <div class="phone" id="frame-A1"></div>
+      </div>
+      <div class="frame-wrap" data-shot="A2">
+        <div class="frame-cap">A2 · Pushed full Profile screen</div>
+        <div class="phone" id="frame-A2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPTION B -->
+  <section class="option-row">
+    <div class="option-meta">
+      <b>Option B — Top-Right Avatar Button &rarr; Liquid Glass Bottom Sheet</b>
+      <span>Same avatar button on Today; tapping slides up a frosted Liquid Glass sheet with grabber over dimmed Today.</span>
+    </div>
+    <div class="pair">
+      <div class="frame-wrap" data-shot="B1">
+        <div class="frame-cap">B1 · Today with avatar button</div>
+        <div class="phone" id="frame-B1"></div>
+      </div>
+      <div class="frame-wrap" data-shot="B2">
+        <div class="frame-cap">B2 · Liquid Glass Profile sheet</div>
+        <div class="phone" id="frame-B2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPTION C -->
+  <section class="option-row">
+    <div class="option-meta">
+      <b>Option C — Apple Fitness-Style Inline Large-Title Avatar &rarr; iOS PageSheet Modal</b>
+      <span>Pairs the avatar directly with Today’s 34px large title (freeing space for quick tiles); tap opens an iOS stacked pageSheet with Goal &amp; Watch snapshot cards.</span>
+    </div>
+    <div class="pair">
+      <div class="frame-wrap" data-shot="C1">
+        <div class="frame-cap">C1 · Today with inline large-title avatar</div>
+        <div class="phone" id="frame-C1"></div>
+      </div>
+      <div class="frame-wrap" data-shot="C2">
+        <div class="frame-cap">C2 · Native iOS pageSheet Profile modal</div>
+        <div class="phone" id="frame-C2"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  const MARK = '<svg class="ic mark" viewBox="-16 -24 92 344" fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 -10 L30 95 L52 102 L18 205 L44 212 L26 300"/><path d="M30 95 L8 140 M18 205 L4 236"/></svg>';
+  const CHEV = '<svg class="ios-chev" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4l6 6-6 6"/></svg>';
+  const BACK_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  const D_CHEV = '<svg class="dc" width="7" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1 1 6 6-6 6"/></svg>';
+
+  const IC = {
+    flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+    watch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>',
+    ruler: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7H3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M7 7v4M12 7v3M17 7v4"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17.2" r=".7" fill="currentColor" stroke="none"/></svg>',
+    check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    close: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>'
+  };
+
+  function ringsSvg(size) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 44 44" aria-hidden="true">' +
+      '<circle cx="22" cy="22" r="20" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1"/>' +
+      '<circle cx="22" cy="22" r="14" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1"/>' +
+      '<circle cx="22" cy="22" r="8" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1"/>' +
+      '<circle cx="22" cy="22" r="20" fill="none" stroke="#F2F2F2" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="82 100" transform="rotate(-90 22 22)"/>' +
+      '<circle cx="22" cy="22" r="14" fill="none" stroke="#A8A8AE" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="76 100" transform="rotate(-90 22 22)"/>' +
+      '<circle cx="22" cy="22" r="8" fill="none" stroke="#5E5E66" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="58 100" transform="rotate(-90 22 22)"/>' +
+      '<circle cx="11.2" cy="5.8" r="1.4" fill="#34C759"/>' +
+      '</svg>';
+  }
+
+  const scanSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>';
+
+  function todayBars() {
+    return '<div class="askbar lg-glass" aria-hidden="true">' +
+      '<span class="cav">' + MARK + '</span>' +
+      '<span class="t">Message your coach</span>' +
+      '<i class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i>' +
+    '</div>' +
+    '<nav class="tabbar lg-glass" aria-label="Sections">' +
+      '<button type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>' +
+      '<button type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>Food</span></button>' +
+      '<button type="button" aria-current="page">' + MARK + '<span>Today</span></button>' +
+      '<button type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg><span>Progress</span></button>' +
+      '<button type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Activities</span></button>' +
+    '</nav>';
+  }
+
+  function todayBody(variant) {
+    const isC = variant === "C";
+    const headHtml = isC
+      ? '<header class="top c-top">' +
+          '<div class="brand"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
+          '<span class="watch-pill lg-glass"><i></i>Garmin</span>' +
+        '</header>' +
+        '<div class="c-largetitle-row">' +
+          '<div><div class="ddate">Saturday, Dec 19</div><span class="ttl">Today</span></div>' +
+          '<button class="av-btn" type="button" aria-label="Profile and settings"><span>AR</span></button>' +
+        '</div>' +
+        '<section class="dhead c-mode">' +
+          '<span class="greet">Morning, Alex.</span>' +
+          '<div class="dcd"><span><b>42 days</b> to go' + D_CHEV + '</span><span class="dbar"><i></i></span></div>' +
+          '<div class="dquick-wide">' +
+            '<button class="dqt" type="button">' + ringsSvg(34) + '<span class="lab">Ready <b>79</b></span></button>' +
+            '<button class="dqt" type="button"><span class="qcirc">' + scanSvg + '</span><span class="lab">Add food</span></button>' +
+          '</div>' +
+        '</section>'
+      : '<header class="top">' +
+          '<div class="brand"><span class="logo hdr">' + MARK + '</span><b class="word">MILESET</b></div>' +
+          '<button class="av-btn" type="button" aria-label="Profile and settings"><span>AR</span><i class="av-dot" aria-hidden="true"></i></button>' +
+        '</header>' +
+        '<section class="dhead">' +
+          '<div style="flex:1;min-width:0">' +
+            '<div class="ddate">Saturday, Dec 19</div>' +
+            '<span class="ttl">Today</span>' +
+            '<span class="greet">Morning, Alex.</span>' +
+            '<div class="dcd"><span><b>42 days</b> to go' + D_CHEV + '</span><span class="dbar"><i></i></span></div>' +
+          '</div>' +
+          '<div class="dquick">' +
+            '<button class="dqt" type="button">' + ringsSvg(34) + '<span class="lab">Ready <b>79</b></span></button>' +
+            '<button class="dqt" type="button"><span class="qcirc">' + scanSvg + '</span><span class="lab">Add food</span></button>' +
+          '</div>' +
+        '</section>';
+
+    return '<div class="screen"><div class="tdy">' + headHtml +
+      '<section class="ds dhero">' +
+        '<article class="hero">' +
+          '<h3>Easy run <span>3 mi</span></h3>' +
+          '<p class="hcoach">Easy today. Conversational pace, nothing to prove.</p>' +
+          '<div class="effort"><div class="eb"></div><span>Easy</span></div>' +
+          '<div class="hs">' +
+            '<div><b>3 <small>mi</small></b><span>Distance</span></div>' +
+            '<div><b>29 <small>min</small></b><span>Time</span></div>' +
+            '<div><b>9:04–10:25 <small>/mi</small></b><span>Pace</span></div>' +
+          '</div>' +
+          '<div class="hgo">' +
+            '<button class="hbtn hbig" type="button">' + IC.check + 'Done</button>' +
+            '<button class="hbtn glass" type="button">See the workout</button>' +
+          '</div>' +
+        '</article>' +
+      '</section>' +
+      '<section class="ds">' +
+        '<div class="dh"><span>Weather</span><span>46°F · Best 7–10 AM</span></div>' +
+        '<div class="dg"><div class="wxs"><span class="wxs-ic">' + IC.sun + '</span><span class="wxs-t">46°</span><div class="wxs-c"><b>Clear and crisp</b><span>Light wind · good footing</span></div></div></div>' +
+      '</section>' +
+      '<section class="ds">' +
+        '<div class="dh"><span>Food</span></div>' +
+        '<div class="dg"><div class="dp"><div class="dbig">1,420<small>cal left</small></div><div class="dsub">980 eaten of 2,400</div><div class="dbar4"><i></i></div></div></div>' +
+      '</section>' +
+    '</div></div>' + todayBars();
+  }
+
+  const row = (color, icon, label, val, dot) =>
+    '<button class="ios-row" type="button">' +
+      '<span class="ios-ic ' + color + '">' + IC[icon] + '</span>' +
+      '<span class="ios-lbl">' + label + '</span>' +
+      (val ? '<span class="ios-val">' + (dot ? '<i class="dot"></i>' : '') + val + '</span>' : '') +
+      CHEV +
+    '</button>';
+
+  const toggleRow = (color, icon, label, checked) =>
+    '<label class="ios-row">' +
+      '<span class="ios-ic ' + color + '">' + IC[icon] + '</span>' +
+      '<span class="ios-lbl">' + label + '</span>' +
+      '<span class="ios-switch"><input type="checkbox"' + (checked ? ' checked' : '') + '><i></i></span>' +
+    '</label>';
+
+  function identityCard() {
+    return '<button class="ios-id" type="button">' +
+      '<span class="ios-av-lg">AR</span>' +
+      '<span class="ios-id-meta">' +
+        '<b>Alex Rivera</b>' +
+        '<span>alex@milesetapp.com</span>' +
+        '<span class="ios-fbadge">' + MARK + 'Founding Member #37</span>' +
+      '</span>' +
+      CHEV +
+    '</button>';
+  }
+
+  function renderA2() {
+    return '<div class="screen" id="a2-scroll">' +
+      '<header class="ios-nav unscrolled" id="a2-nav">' +
+        '<button class="ios-back" type="button">' + BACK_CHEV + '<span>Today</span></button>' +
+        '<span class="ios-nav-title">Profile</span>' +
+        '<button class="ios-nav-act" type="button">Edit</button>' +
+      '</header>' +
+      '<div class="ios-large-title" id="a2-ltitle">Profile</div>' +
+      '<div class="ios-page">' +
+        identityCard() +
+        '<section class="ios-grp">' +
+          '<h2 class="ios-gh">Training &amp; gear</h2>' +
+          '<div class="ios-list">' +
+            row("red", "flag", "Goal &amp; race", "Half marathon · Apr 12", false) +
+            row("green", "watch", "Connected watch", "Garmin · Synced", true) +
+          '</div>' +
+        '</section>' +
+        '<section class="ios-grp">' +
+          '<h2 class="ios-gh">Settings</h2>' +
+          '<div class="ios-list">' +
+            row("crimson", "bell", "Notifications", "On · 7:00 AM", false) +
+            toggleRow("indigo", "spark", "AI Coach", true) +
+            row("teal", "ruler", "Units", "Imperial", false) +
+            row("slate", "moon", "Appearance", "Dark", false) +
+            row("amber", "user", "Body &amp; goals", "168 lb", false) +
+          '</div>' +
+        '</section>' +
+        '<section class="ios-grp">' +
+          '<h2 class="ios-gh">Support</h2>' +
+          '<div class="ios-list">' +
+            row("slate", "grid", "More &amp; tools", "Crews, meals, invites", false) +
+            row("slate", "help", "Help &amp; FAQ", "", false) +
+          '</div>' +
+        '</section>' +
+        '<div class="ios-list">' +
+          '<button class="ios-row signout" type="button"><b>Sign out</b></button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderB2() {
+    return '<div class="backdrop-dim" aria-hidden="true">' +
+        '<div class="tdy-bg" style="width:393px;height:852px">' + todayBody("B") + '</div>' +
+        '<div class="sheet-scrim"></div>' +
+      '</div>' +
+      '<section class="lg-sheet lg-glass-strong sheet-glass" role="dialog" aria-label="Profile and Settings">' +
+        '<div class="grabber"></div>' +
+        '<header class="sheet-top">' +
+          '<h2>Profile</h2>' +
+          '<button class="sheet-x lg-glass" type="button" aria-label="Close">' + IC.close + '</button>' +
+        '</header>' +
+        '<div class="sheet-body">' +
+          identityCard() +
+          '<div class="ios-list">' +
+            row("red", "flag", "Goal &amp; race", "Half marathon · Apr 12", false) +
+            row("green", "watch", "Connected watch", "Garmin · Synced", true) +
+          '</div>' +
+          '<section class="ios-grp">' +
+            '<h3 class="ios-gh">Settings</h3>' +
+            '<div class="ios-list">' +
+              row("crimson", "bell", "Notifications", "On · 7:00 AM", false) +
+              toggleRow("indigo", "spark", "AI Coach", true) +
+              row("teal", "ruler", "Units", "Imperial", false) +
+              row("slate", "moon", "Appearance", "Dark", false) +
+              row("amber", "user", "Body &amp; goals", "168 lb", false) +
+            '</div>' +
+          '</section>' +
+          '<div class="ios-list">' +
+            row("slate", "help", "Help &amp; FAQ", "", false) +
+            row("slate", "grid", "More &amp; tools", "Crews, meals, invites", false) +
+          '</div>' +
+          '<div class="ios-list">' +
+            '<button class="ios-row signout" type="button"><b>Sign out</b></button>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+  }
+
+  function renderC2() {
+    return '<div class="c-bg-peek" aria-hidden="true">' +
+        '<div class="tdy-bg" style="width:393px;height:852px">' + todayBody("C") + '</div>' +
+      '</div>' +
+      '<section class="c-modal" role="dialog" aria-label="Profile">' +
+        '<div class="c-modal-head lg-glass">' +
+          '<div class="grabber"></div>' +
+          '<header class="c-modal-nav">' +
+            '<span class="c-modal-brand">' + MARK + '<span>Profile</span></span>' +
+            '<button class="c-done-btn lg-glass" type="button">Done</button>' +
+          '</header>' +
+        '</div>' +
+        '<div class="c-modal-scroll">' +
+          '<div class="c-hero-id">' +
+            '<span class="ios-av-lg">AR</span>' +
+            '<span class="ios-id-meta">' +
+              '<b>Alex Rivera</b>' +
+              '<span>alex@milesetapp.com</span>' +
+              '<span class="ios-fbadge">' + MARK + 'Founding Member #37</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="c-snap-grid">' +
+            '<button class="c-snap-card goal" type="button">' +
+              '<span class="c-snap-k">Goal race ' + CHEV + '</span>' +
+              '<b>Half marathon</b>' +
+              '<span class="c-snap-sub">Apr 12 · 42 days</span>' +
+            '</button>' +
+            '<button class="c-snap-card" type="button">' +
+              '<span class="c-snap-k">Connected ' + CHEV + '</span>' +
+              '<b>Garmin</b>' +
+              '<span class="c-snap-sub"><i class="dot"></i>Synced 14m ago</span>' +
+            '</button>' +
+          '</div>' +
+          '<section class="ios-grp">' +
+            '<h3 class="ios-gh">Settings</h3>' +
+            '<div class="ios-list">' +
+              row("crimson", "bell", "Notifications", "On · 7:00 AM", false) +
+              toggleRow("indigo", "spark", "AI Coach", true) +
+              row("teal", "ruler", "Units", "Imperial", false) +
+              row("slate", "moon", "Appearance", "Dark", false) +
+              row("amber", "user", "Body &amp; goals", "168 lb", false) +
+            '</div>' +
+          '</section>' +
+          '<section class="ios-grp">' +
+            '<h3 class="ios-gh">Support</h3>' +
+            '<div class="ios-list">' +
+              row("slate", "grid", "More &amp; tools", "Crews, meals, invites", false) +
+              row("slate", "help", "Help &amp; FAQ", "", false) +
+            '</div>' +
+          '</section>' +
+          '<div class="ios-list">' +
+            '<button class="ios-row signout" type="button"><b>Sign out</b></button>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+  }
+
+  document.getElementById("frame-A1").innerHTML = todayBody("A");
+  document.getElementById("frame-A2").innerHTML = renderA2();
+  document.getElementById("frame-B1").innerHTML = todayBody("B");
+  document.getElementById("frame-B2").innerHTML = renderB2();
+  document.getElementById("frame-C1").innerHTML = todayBody("C");
+  document.getElementById("frame-C2").innerHTML = renderC2();
+
+  // Interactive collapsing title on A2 when scrolling in browser
+  const a2Scroll = document.getElementById("a2-scroll");
+  const a2Nav = document.getElementById("a2-nav");
+  const a2Title = document.getElementById("a2-ltitle");
+  if (a2Scroll && a2Nav && a2Title) {
+    a2Scroll.addEventListener("scroll", () => {
+      const y = a2Scroll.scrollTop > 22;
+      a2Nav.classList.toggle("scrolled", y);
+      a2Nav.classList.toggle("lg-glass", y);
+      a2Nav.classList.toggle("unscrolled", !y);
+      a2Title.style.opacity = y ? "0" : "1";
+    });
+  }
+
+  // Interactive shot query param (?shot=A1..C2)
+  const shot = new URLSearchParams(location.search).get("shot");
+  if (shot) {
+    const el = document.querySelector('.frame-wrap[data-shot="' + shot + '"]');
+    if (el) {
+      document.body.classList.add("shot-mode");
+      el.classList.add("active-shot");
+    }
+  }
+})();
+</script>
+</body>
+</html>
