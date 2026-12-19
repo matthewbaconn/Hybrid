@@ -43,7 +43,7 @@ try {
   ok((await get("?box=xyz")).status === 400, "malformed mailbox: 400");
   ok((await get("?box=" + BOX)).status === 404, "a mailbox Vesper never wrote to: 404, nothing else");
 
-  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "hq-state-123", name, agree: true})}); return (await r.json()).token; };
+  const signup = async (email, name) => { const r = await fetch(API + "/api/signup", {method: "POST", headers: {"Content-Type": "application/json", Origin: "http://localhost:8000"}, body: JSON.stringify({email, password: "Hq-state-123!", name, agree: true})}); return (await r.json()).token; };
   const t0 = Date.now();
   await signup("owner-" + t0 + "@hqs.test", "Owner");
   for (const k of ["Early", "Twoweeks", "Stalled", "Fresh", "Noplan", "Robot"]) await signup(k === "Robot" ? "robot-" + t0 + "@example.com" : k.toLowerCase() + "-" + t0 + "@hqs.test", k);

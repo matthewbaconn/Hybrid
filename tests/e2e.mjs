@@ -117,7 +117,7 @@ const back = async () => { await page.click('[data-act="back"]'); await page.wai
 const settings = async () => { if (!(await page.$('[data-act="menu"]:visible'))) await tab("today");   // build 11: Food targets is opened from More, whose header has no gear
   await page.click('[data-act="menu"]'); await page.waitForSelector(".scrbar >> text=Settings", {timeout: 5000}); };
 const noOverflow = async () => { const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 392) throw new Error("page is " + w + " px wide at 390 (sideways scroll)"); };
-const email = "e2e-" + Date.now() + "@example.com", pass = "nightly-check-" + Math.random().toString(36).slice(2, 8);
+const email = "e2e-" + Date.now() + "@example.com", pass = "Nightly-Check-" + Math.random().toString(36).slice(2, 8) + "!";
 
 await check("Site loads", async () => { await page.goto(SITE, {waitUntil: "networkidle"}); await page.waitForSelector(".welcome h1", {timeout: 15000}); await noOverflow(); await shot("01-welcome"); return await page.title(); });
 await check("Get app guide (iPhone)", async () => { await page.click('[data-act="getapp"]'); await page.waitForSelector(".sheet.inst"); const t = await page.innerText(".sheet.inst"); await page.click('.sheet [data-act="close"]'); if (!/Add to Home Screen/.test(t)) throw new Error("guide text missing"); });
