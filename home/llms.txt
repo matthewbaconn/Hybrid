@@ -18,11 +18,15 @@
 - [Race pace calculator](https://milesetapp.com/race-pace-calculator): paces and splits for a goal time
 - [HYROX race time calculator](https://milesetapp.com/hyrox-pace-calculator): run and station splits for a HYROX goal time
 - [Training load check](https://milesetapp.com/training-load-check): whether a planned run is a risky jump from your recent longest run
+- [Calorie calculator for runners](https://milesetapp.com/calorie-calculator-for-runners): calories, protein, carbs and fat for the run and lift you're doing today
+- [Carb loading calculator](https://milesetapp.com/carb-loading-calculator): grams of carbs per day and per meal before a marathon, half marathon, triathlon or HYROX
 
 ## Free plans
 - [5K plan for beginners](https://milesetapp.com/5k-plan-for-beginners)
 - [Half marathon plan for lifters](https://milesetapp.com/half-marathon-plan-for-lifters)
 - [Marathon plan that adapts to sleep](https://milesetapp.com/marathon-plan-that-adapts-to-sleep)
+- [Marathon plan with lifting](https://milesetapp.com/marathon-plan-with-lifting)
+- [Running and strength training plan](https://milesetapp.com/running-and-strength-training-plan)
 - [HYROX training plan](https://milesetapp.com/hyrox-training-plan)
 - [Triathlon training plan](https://milesetapp.com/triathlon-training-plan)
 
