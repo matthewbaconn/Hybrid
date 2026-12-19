@@ -2,7 +2,7 @@
 // been caught by workers"). Fails when a member email, the app or the site points at a retired logo or uses an old
 // brand name (HYBRD, HYBRD Running, Hybrid as the brand). Pure Node, no network, runs in a second.
 //   node tests/brand.mjs      (tests/plan_features.mjs also runs it, so every pull request's checks include it)
-// Legit leftovers are allowed by name below: the @hybrdrunning Instagram handle (until the rename), the old
+// Legit leftovers are allowed by name below: the @milesetapp Instagram handle (until the rename), the old
 // hybrdrunning.com domain (still served and rewritten to milesetapp.com by brandLinks), internal ids and AI rules.
 import {readFileSync, readdirSync, existsSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -79,7 +79,7 @@ t(mf.name === "Mileset" && (mf.short_name || "Mileset") === "Mileset", "home-scr
 t(/<title>Mileset/.test(read("index.html")), "app title is Mileset");
 
 // 5. the check itself catches what it should (so it can't silently pass)
-t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app")) && !OLD.test(strip("Follow @hybrdrunning at https://app.hybrdrunning.com/")) && !OLD.test(strip("a hybrid athlete plan")),
+t(OLD.test(strip("Welcome to HYBRD Running")) && OLD.test(strip("the Hybrid app")) && !OLD.test(strip("Follow @milesetapp at https://app.hybrdrunning.com/")) && !OLD.test(strip("a hybrid athlete plan")),
   "brand check: flags old names, keeps the handle, the domain and 'hybrid athlete'");
 
 // 4. partner logos (Dec 5, 2026): only live integrations, official unmodified files, every file's source written down

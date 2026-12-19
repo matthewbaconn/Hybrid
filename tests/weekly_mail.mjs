@@ -49,7 +49,7 @@ t(weekLine(cs) === "you got in all 24 miles and all 8 sessions this week. Next u
 t(weekLine(cj) === "you got in 5 of 6 sessions this week. Next up is your strength today (lower body, light).", "week line for a sessions plan (" + weekLine(cj) + ")");
 t(weekLine({last: "0 of 3 sessions", next: null}) === null && weekLine(null) === null, "nothing done and nothing next: no line");
 
-const body = "Hey Sam,\n\nThanks for training with Mileset.\n\nTraining tips on Instagram: https://www.instagram.com/hybrdrunning/\n\nThe Mileset Team";
+const body = "Hey Sam,\n\nThanks for training with Mileset.\n\nTraining tips on Instagram: https://www.instagram.com/milesetapp/\n\nThe Mileset Team";
 const APP = "https://app.milesetapp.com/?m=1";
 const feats = [
   {icon: "run", title: "Plans that build up to your peak", line: "Running plans now climb to a peak you choose.", link: APP + "#plan", kind: "plan", fresh: true},
