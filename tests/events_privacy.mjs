@@ -13,7 +13,7 @@ import {tmpdir} from "node:os";
 import {join, dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url)), APIDIR = join(HERE, "..", "api");
-const {safeDetail, REMOVED, apiErrType, routeOf, errName, publicEventsSQL, formatPublic, PUBLIC_COLUMNS} = await import(join(APIDIR, "events_safe.mjs"));
+import {safeDetail, REMOVED, apiErrType, routeOf, errName, publicEventsSQL, formatPublic, PUBLIC_COLUMNS} from "../api/events_safe.mjs";
 
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + "events privacy: " + msg); if (!cond) failed++; };
@@ -52,6 +52,23 @@ ok(errName(new TypeError("Cannot read jane.doe@gmail.com")) === "TypeError" && e
 
 // every write to the events table goes through safeDetail, and no call site hands over free text
 const W = readFileSync(join(APIDIR, "worker.js"), "utf8");
+// Exercise the worker's private formatters without sending a push or exposing a test route.
+const formatter = name => Function("return " + W.match(new RegExp("function " + name + "\\([\\s\\S]*?\\n}"))[0])();
+const pushDetail = formatter("pushRefusalDetail"), healthDetail = formatter("healthRefusalDetail");
+for (const [status, reason, code] of [
+  [403, "InvalidProviderToken", "bad token"], [403, "ExpiredProviderToken", "token expired"],
+  [400, "BadTopic", "bad subject"], [413, "PayloadTooLarge", "request_too_large"],
+  [429, "TooManyRequests", "rate limited"], [503, "ServiceUnavailable", "busy"],
+  [400, "Jane Doe", "error"], [403, "token expired", "error"], [500, "", "error"]
+]){
+  const detail = safeDetail(pushDetail({status, reason}));
+  ok(detail !== REMOVED && detail === "HTTP " + status + " " + code, "push refusal keeps " + status + " " + code);
+}
+for (const [status, code] of [[400, "bad json"], [401, "not found"], [402, "stopped"],
+  [413, "request_too_large"], [429, "rate limited"], [503, "busy"], [500, "error"]]){
+  const detail = safeDetail(healthDetail(status, "Jane Doe"));
+  ok(detail !== REMOVED && detail === "HTTP " + status + " " + code, "health refusal keeps " + status + " " + code);
+}
 ok((W.match(/INSERT INTO events/g) || []).length === 1, "worker.js writes the events table in exactly one place");
 ok(/INSERT INTO events \(ts, kind, ok, detail\) VALUES \(\?, \?, \?, \?\)"\)\.bind\(now\(\), kind, ok \? 1 : 0, safeDetail\(detail\)\)/.test(W), "that one place stores safeDetail(detail)");
 const calls = W.split("logEvent(env, ").slice(1).map(c => c.slice(0, 260).split(/\);|\)\)\)|\)\);/)[0]);
