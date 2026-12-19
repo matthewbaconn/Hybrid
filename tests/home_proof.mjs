@@ -14,7 +14,7 @@ const NEW = ["index", "how-it-works", "whats-new", "founder", "get-the-app"];
 
 // 1. spots line and member count: one /api/founding request, no number baked into the HTML as fact
 t((H.match(/api\/founding/g) || []).length === 1, "one /api/founding request (spots left and member count)");
-t(/<p class="spotline">[\s\S]*?<b data-left>\d+<\/b> free spots left[\s\S]*?ends Jan 1<\/p>/.test(H), "the spots line reads \"<n> free spots left · ends Jan 1\" and is filled from the API");
+t(/<p class="spots">The first 100 members get Mileset free for life\. <strong data-left>\d+<\/strong> spots left\. App Store launch Jan 1\.<\/p>/.test(H), "the spots line reads \"The first 100 members get Mileset free for life. <n> spots left. App Store launch Jan 1.\" and is filled from the API");
 t(/<p class="proof" hidden><b data-members><\/b> members have joined<\/p>/.test(H) && /l\.hidden = false/.test(H), "the member-count line is hidden and empty until the API answers (no hard-coded member count)");
 t(!/\d+\s+athletes have joined/i.test(H) && !/\d+\s+(Founding )?members? (have )?joined/i.test(H), "no hard-coded member count in the HTML");
 
@@ -39,7 +39,7 @@ t(/<a href="\/privacy\.html">/.test(APP.slice(APP.indexOf('class="faq"'))), "the
 t(NEW.every(f => [...rd("home/" + f + ".html").matchAll(/<a [^>]*class="[^"]*\b(?:btn|ftry|stk)\b[^"]*"[^>]*>/g)].every(m => /data-src="[a-z-]+"/.test(m[0]))), "every button link on the new pages has a data-src tag");
 const app = [...H.matchAll(/href="(https:\/\/app\.milesetapp\.com\/[^"]*)"/g)].map(m => new URL(m[1].replace(/&amp;/g, "&")));
 t(app.length >= 1 && app.every(u => /^home-calm/.test(u.searchParams.get("src") || "")), "the web-app link keeps a ?src=home-calm tag");
-t(/<span class="l-free">Try the beta<\/span>/.test(H) && /Join now, never pay/.test(H), "the top button says \"Try the beta\" with \"Join now, never pay\" beside it");
+t(/class="btn go" href="\/get-the-app" data-src="hero">Join free<\/a>/.test(H) && /iPhone beta/.test(H) && /Web app/.test(H), "the top button says \"Join free\" with the iPhone beta and Web app links beside it");
 t(!/Claim \d+ of \d+/i.test(H + APP), "no old \"Claim n of n\" box");
 
 // no legal name or city invented in the footer

@@ -65,7 +65,7 @@
         .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if (!(r.ok && j.ok)) throw {m: j.error}; }); })
         .then(function(){ f.hidden = true; done.hidden = false; done.querySelector("h2").focus(); })
         .catch(function(x){ btn.disabled = false; btn.textContent = "Send my application";
-          say(x && typeof x.m === "string" && x.m.length < 140 ? x.m : "That didn't send. Check your connection and try again, or email milesetapp@gmail.com."); });
+          say(x && typeof x.m === "string" && x.m.length < 140 ? x.m : "That didn't send. Check your connection and try again, or email hello@milesetapp.com."); });
     });
   }
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
