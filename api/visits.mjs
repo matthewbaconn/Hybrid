@@ -57,7 +57,7 @@ export function isCloud(asn, org){
 
 // The website's real pages (home/*.html) and the app's front door. A path that isn't one of these is never a visit.
 // tests/visits.mjs fails if a page is added to home/ without being listed here, or listed without a file.
-export const SITE_PAGES = new Set(["/", "/5k-plan-for-beginners", "/ambassadors", "/calorie-calculator-for-runners", "/carb-loading-calculator", "/fueling-calculator",
+export const SITE_PAGES = new Set(["/", "/how-it-works", "/whats-new", "/founder", "/get-the-app", "/5k-plan-for-beginners", "/ambassadors", "/calorie-calculator-for-runners", "/carb-loading-calculator", "/fueling-calculator",
   "/half-marathon-plan-for-lifters", "/hyrox-pace-calculator", "/hyrox-training-plan", "/links",
   "/marathon-plan-that-adapts-to-sleep", "/marathon-plan-with-lifting", "/race-pace-calculator", "/running-and-strength-training-plan", "/runna-alternative-with-food-tracking",
   "/strava-plus-nutrition", "/support", "/terms", "/train-together", "/training-app-with-food-tracking", "/training-load-check",
