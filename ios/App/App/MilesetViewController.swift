@@ -103,8 +103,20 @@ public class MilesetAppearancePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "MilesetAppearancePlugin"
     public let jsName = "MilesetAppearance"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
     ]
+
+    // Dec 18: "Turn on notifications" for a member who said Don't Allow. iOS never shows its prompt twice, so this opens
+    // Mileset's own page in iPhone Settings (its Notifications page on iOS 16+), where they can allow them.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            var target = UIApplication.openSettingsURLString
+            if #available(iOS 16.0, *) { target = UIApplication.openNotificationSettingsURLString }
+            guard let url = URL(string: target) else { call.reject("no settings url"); return }
+            UIApplication.shared.open(url, options: [:]) { ok in ok ? call.resolve() : call.reject("couldn't open settings") }
+        }
+    }
 
     @objc func set(_ call: CAPPluginCall) {
         let style = call.getString("style") ?? "dark"

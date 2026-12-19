@@ -327,6 +327,7 @@ button{cursor:pointer}
 .adet-h h1{font:800 1.5rem/1.2 var(--f-display);margin:0;overflow-wrap:anywhere}
 .adet-h>div{flex:1;min-width:0} .adet-h .an-edit{flex:none;width:44px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:50%}
 .adet-h .an-edit svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nblock{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px 16px} .nblock .nb-i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--sunk);color:var(--accent)} .nblock .nb-i svg{width:18px;height:18px} .nblock .nb-t{display:grid;gap:2px;min-width:0} .nblock .nb-t b{font-size:0.9375rem} .nblock .nb-t span{color:var(--muted);font-size:0.8125rem;line-height:1.35} .nblock .nb-b{grid-column:1/-1;display:flex;gap:14px;align-items:center;margin-top:8px}
 .an-form{display:grid;gap:8px;margin:0 0 4px} .an-form input{width:100%;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 1.125rem/1.2 var(--f-body)}
 .an-form .an-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .an-form .an-row .btn{min-height:44px} .an-form .err{margin:0}
 .shs h2,.apls h2{margin:0;font:800 1.375rem/1.2 var(--f-head)} .shs .sub{margin:0}
@@ -1509,7 +1510,7 @@ html,body{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 .tdy .dcol{min-width:0}
 .tdy button{font:inherit}
 .tdy svg{display:block}
-.tdy .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.vh,.tdy .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
 .tdy :focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* title block */
 .tdy .dhead{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:space-between;gap:16px;padding:4px 16px 28px;margin:0}
@@ -6670,9 +6671,9 @@ function renderToday(){
   // Dec 8: a day-one member who did something else (a class, a ride) can still log it; the This week tile that opens the
   // workout log waits for the first workout, so without this row there was no way to log one (the phone smoke test caught it)
   const logS = '<section class="ds d1log"><div class="dg"><button class="dr dhair" type="button" data-act="go" data-scr="workouts"><span class="di dplus">' + ic("plus") + '</span><span class="dgrow">Log a different workout</span></button></div></section>';
-  if (d1o) return col(head, S(aiCard()) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
+  if (d1o) return col(head, S(aiCard()) + hero + S(liftAskCard()) + (ckinDay === TODAY ? readyS : '') + S(firstCard(day)) + S(missedCard()) + S(nudgeCard()) + S(blockedCard()) + logS + (feat && feat.source && !srcSent ? S(sourceCard()) : S(q7Card())));
   const left_ = S(aiCard()) + S(autoCard()) + hero + S(liftAskCard()) + S(firstCard(day)) + wxS + readyS + S(sleepAskCard()) + S(cycleCard(day)) + (wide ? planS + tmS : '');
-  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(linkCard()) + S(nudgeCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
+  const right_ = fuelS + weighS + weekS + (wide ? '' : planS) + S(missedCard()) + S(linkCard()) + S(nudgeCard()) + S(blockedCard()) + S(tmAskCard()) + S(pmHtml) + (pmHtml ? '' : S(inviteCard())) + (wide ? '' : tmS) + S(sourceCard()) + (pmHtml || (feat && feat.source && !srcSent) ? '' : S(q7Card()));
   return col(head, left_, right_);
 }
 /* Pick your start day (Dec 3, Matthew: "Build it"). The plan builder asks when Day 1 is: today (as before), tomorrow, next
@@ -8764,7 +8765,8 @@ function renderAuth(){
       : '<p class="sub">Enter the email you signed up with and we\'ll send you a link to pick a new password.</p><div class="q"><label for="a-email">Email</label><input id="a-email" type="email" maxlength="120" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="none" value="' + esc(a.email || "") + '"></div>' +
         '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Sending…' : 'Email me a link') + '</button>') + '</form>';
   if (a.view === "reset") return header() + '<form class="setup view" id="authform" novalidate>' + authTopHtml("authback") + '<h2 class="sec-t">Pick a new password</h2>' +
-    '<div class="q"><label for="a-pass">New password</label><div class="pwrap"><input id="a-pass" name="new-password" type="password" autocomplete="new-password" enterkeyhint="next" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + pwStrengthHtml("", a.email) + '</div>' +
+    (lastEmail() ? '<input class="vh" type="email" name="email" autocomplete="username" value="' + esc(lastEmail()) + '" tabindex="-1" aria-hidden="true" readonly>' : '') +   // Dec 18: names the account, so the saved password is updated, not added
+    '<div class="q"><label for="a-pass">New password</label><div class="pwrap"><input id="a-pass" name="new-password" type="password" autocomplete="new-password" passwordrules="minlength: 10; maxlength: 64; required: lower; required: upper; required: digit;" enterkeyhint="next" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + pwStrengthHtml("", a.email) + '</div>' +
     '<div class="q"><label for="a-pass2">Type it again</label><div class="pwrap"><input id="a-pass2" name="new-password-again" type="password" autocomplete="new-password" enterkeyhint="done" minlength="10" maxlength="200"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass2" aria-pressed="false">Show</button></div></div>' +
     '<p class="err" role="alert">' + esc(a.err || "") + '</p><button class="btn primary block" type="submit"' + (a.busy ? ' disabled aria-busy="true"' : '') + '>' + (a.busy ? 'Saving…' : 'Save and log in') + '</button></form>';
   // Dec 7 (#391): name + autocomplete="username"/"current-password"/"new-password" let the phone's password manager save and fill it
@@ -8777,7 +8779,7 @@ function renderAuth(){
     (ga && up ? '<p class="lead" id="a-saveplan">Save your free account first, then log in on the iPhone app.</p>' : a.save && pendingProf ? '<p class="lead" id="a-saveplan">Your plan is ready. Create a free account to save it and start Day 1.</p>' : up ? '<p>Free, and it takes a minute.</p>' : '<p>Log in to see today\'s workout.</p>') + '</div>' + oldIconNote() +
     (a.save && pendingProf && up ? (seen ? '<details class="pvd"><summary>' + esc(weekLine(pendingProf)) + '<span>See the week</span></summary>' + previewWeek(pendingProf, {sub: false}) + '</details>' : previewWeek(pendingProf)) : '') +
     (up ? foundLine() : '') + '<div class="q"><label for="a-email">Email</label><input id="a-email" name="email" type="email" maxlength="120" autocomplete="username" inputmode="email" enterkeyhint="next" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(a.email || (up ? "" : lastEmail())) + '"></div>' +
-    '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
+    '<div class="q"><label for="a-pass">Password</label><div class="pwrap"><input id="a-pass" name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '"' + (up ? ' passwordrules="minlength: 10; maxlength: 64; required: lower; required: upper; required: digit;"' : '') + ' enterkeyhint="' + (up ? 'next' : 'done') + '" minlength="' + (up ? 10 : 1) + '" maxlength="' + (up ? 200 : 1024) + '"><button class="pwshow" type="button" data-act="pwshow" aria-controls="a-pass" aria-pressed="false">Show</button></div>' + (up ? pwStrengthHtml("", a.email) : '') + '</div>' +
     (up ? '' : '<label class="agree remember"><input type="checkbox" id="a-remember"' + (remembered() ? ' checked' : '') + '><span>Remember me</span></label>') +
     (up ? '<div class="q"><label for="a-name">First name <small>Optional</small></label><input id="a-name" autocomplete="given-name" enterkeyhint="done" maxlength="30" value="' + esc(a.name || (pendingProf && pendingProf.name) || "") + '"></div>' : '') +
     (up ? srcAsk(a) : '') +
@@ -8823,7 +8825,9 @@ async function submitAuth(){
     try {
       const j = await api("POST", "/api/password/reset", {code: a.code, password: p1});
       token = j.token; tokenStore.set(token); authv = null; loading = true; render();
-      loadAccount(await api("GET", "/api/me")); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true); toast("Password changed. You're logged in.");
+      const me0 = await api("GET", "/api/me"); loadAccount(me0); loading = false; tab = "today"; render(); window.scrollTo(0, 0); autoSync(true); toast("Password changed. You're logged in.");
+      // Chrome and Android: offer to update the saved password (Safari and the iPhone app save from the form itself)
+      try { const em = me0 && me0.user && me0.user.email; if (em && window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: em, password: p1})).catch(() => {}); } catch(e){}
     } catch(e){ loading = false; a.busy = false; a.err = e.message; authv = a; render(); }
     return;
   }
@@ -10587,11 +10591,14 @@ function notifHtml(){
   const tgOn = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] !== false ? ' checked' : '') + '><span>' + label + '</span></label>';   // on unless turned off (server default)
   const meal = '<label class="tgl"><input type="checkbox" data-iosn="mealOn"' + (iosNotif.mealOn ? ' checked' : '') + '><span>Meal log reminder <small style="color:var(--muted)">Optional</small></span></label>' +
       '<label class="tm">at<input type="time" data-iosn-t="mealTime" value="' + esc(iosNotif.mealTime || "12:30") + '"></label></div>';
-  if (isNativeIOS && (iosPushOn() || iosPushCan())){   // Dec 11: training reminders come from Mileset's server (at most 2 a day), the meal one stays on this iPhone
+  // Dec 18 (Matthew: "Notifications on by default, with no setting for when"): no time pickers; Mileset picks the moments
+  // (the morning push goes when the watch syncs or recovery comes in). Declined in iPhone Settings: a button that opens them.
+  if (isNativeIOS && (iosPushOn() || iosPushCan())){
     const on = iosPushOn();
+    if (!on && iosPerm === "denied") return h + '<p class="sub">Notifications are off for Mileset in iPhone Settings. Turn them on to get today\'s plan each morning.</p><button class="btn primary block" type="button" data-act="nsettings">Turn on notifications</button></div>';
     return h + '<p class="sub">' + nudgeText() + '</p>' +
       '<label class="tgl"><input type="checkbox" data-iospush="1"' + (on ? ' checked' : '') + '><span>Training reminders</span></label>' +
-      (on ? '<label class="tm">morning at<input type="time" data-set="morning" value="' + esc(uset.morning || "07:00") + '"></label>' + tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_run", "Summary after each workout") + tgOn("n_recap", "Sunday recap of your week") : '') + meal;
+      (on ? tgOn("n_morning", "Today's plan and your recovery each morning") + tgOn("n_food", "Lunch photo nudge if nothing's logged") + tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_run", "Summary after each workout") + tgOn("n_stats", "Now and then, a stat from your own training") + tgOn("n_recap", "Sunday recap of your week") + '</div>' : meal);
   }
   if (isNativeIOS){
     return h + '<p class="sub">Pick daily reminders on this iPhone. Mileset asks permission only when you turn one on.</p>' +
@@ -10600,12 +10607,12 @@ function notifHtml(){
   }
   if (!pushInfo.key) return h + '<p class="sub">Notifications are being set up.</p></div>';
   if (!pushOK()) return h + '<p class="sub">' + (isNativeIOS ? 'Push notifications aren\'t enabled in this iOS app build yet. Use your calendar link below for workout alerts.' : isIOS && !standalone() ? 'On iPhone, add Mileset to your home screen first (tap <b style="color:var(--ink)">Get app</b>), open it from there, then turn notifications on here.' : 'This browser can\'t show notifications.') + '</p></div>';
-  if (Notification.permission === "denied") return h + '<p class="sub">Notifications are blocked for Mileset. Turn them on in your phone\'s Settings → Notifications, then come back.</p></div>';
-  if (!pushState.on) return h + '<p class="sub">Morning check-in reminder, a summary after every workout, a Monday recap and a bedtime reminder.</p><button class="btn primary block" type="button" data-act="pushon">Turn on notifications</button></div>';
+  if (Notification.permission === "denied") return h + '<p class="sub">Notifications are blocked for Mileset in this browser.</p><button class="btn primary block" type="button" data-act="nsettings">Turn on notifications</button></div>';
+  if (!pushState.on) return h + '<p class="sub">' + nudgeText() + '</p><button class="btn primary block" type="button" data-act="pushon">Turn on notifications</button></div>';
   const tg = (k, label) => '<label class="tgl"><input type="checkbox" data-set="' + k + '"' + (uset[k] ? ' checked' : '') + '><span>' + label + '</span></label>';
-  return h + tg("n_morning", watchFeeding() ? "Morning readiness and today's plan" : "Morning check-in reminder") + '<label class="tm">at<input type="time" data-set="morning" value="' + esc(uset.morning) + '"></label>' +
-    tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_recap", "Sunday recap of your week") +
-    tg("n_run", "Summary after each workout") + tg("n_stress", "Stress nudges from your Garmin (breathe, or rest on a big stress day)") + tg("n_weekly", "Monday weekly recap") + tg("n_bed", "Bedtime reminder") + '<label class="tm">at<input type="time" data-set="bedtime" value="' + esc(uset.bedtime) + '"></label>' +
+  return h + tg("n_morning", watchFeeding() ? "Morning readiness and today's plan" : "Morning check-in reminder") + tgOn("n_food", "Lunch photo nudge if nothing's logged") +
+    tgOn("n_evening", "Evening reminder if the workout isn't done") + tgOn("n_stats", "Now and then, a stat from your own training") + tgOn("n_recap", "Sunday recap of your week") +
+    tg("n_run", "Summary after each workout") + tg("n_stress", "Stress nudges from your Garmin (breathe, or rest on a big stress day)") + tg("n_weekly", "Monday weekly recap") + tg("n_bed", "Bedtime reminder") +
     '<div class="fbtns"><button class="btn" type="button" data-act="pushtest">Send a test</button><button class="btn" type="button" data-act="pushoff">Turn off here</button></div></div>';
 }
 function b64uToBytes(s){ s = s.replace(/-/g, "+").replace(/_/g, "/"); const raw = atob(s + "===".slice((s.length + 3) % 4)); return Uint8Array.from(raw, c => c.charCodeAt(0)); }
@@ -10758,7 +10765,7 @@ const calBtn = cls => '<button class="btn ' + (cls || "") + '" type="button" dat
 function iosPushOn(){ return isNativeIOS && !!(pushInfo && pushInfo.ios_push); }
 function pushAnyOn(){ return !!pushState.on || iosPushOn(); }
 function iosPushCan(){ return isNativeIOS && !!capPlugin("PushNotifications") && !!(pushInfo && pushInfo.ios_ready); }
-function nudgeText(){ return 'At most 2 a day: your plan in the morning, and an evening reminder only if the workout isn\'t done yet. Never overnight.'; }
+function nudgeText(){ return 'At most 3 a day: your plan in the morning, a lunch photo nudge if nothing\'s logged, and an evening reminder only if the workout isn\'t done. Never overnight.'; }
 let apnsBound = false, apnsWait = null;
 function iosPushListen(){
   const PN = capPlugin("PushNotifications"); if (!PN || apnsBound) return PN; apnsBound = true;
@@ -10776,12 +10783,29 @@ function iosPushListen(){
   } catch(e){}
   return PN;
 }
+/* Dec 18 (Matthew: "Existing iPhone users should get Apple's notification permission prompt on their first open after updating
+   (if not already asked)"): iosPerm is Apple's answer as last read ("prompt", "granted", "denied"); pushFirstOpen asks Apple
+   straight away on an open with an account and a plan when Apple hasn't asked yet. Apple asks only once per install, so a
+   member who said Don't Allow gets the small card on Today (blockedCard) with a button that opens iPhone Settings. */
+let iosPerm = "";
+async function iosPermCheck(){ try { const PN = capPlugin("PushNotifications"), p = PN && await PN.checkPermissions(); iosPerm = (p && p.receive) || ""; } catch(e){} return iosPerm; }
+function pushFirstOpen(){
+  if (!isNativeIOS || mode !== "account" || !plan || pushAnyOn() || !iosPushCan()) return;
+  iosPermCheck().then(pm => {
+    if (pm !== "prompt" && pm !== "prompt-with-rationale"){ safeRender(); return; }
+    if (onb || setup || authv || $(".back:not(.out)")) return;   // the first-plan flow asks when it closes (askNotif)
+    iosPushStart({quiet: true}).then(ok => { iosPermCheck().then(safeRender); if (ok) toast("Notifications are on."); }).catch(() => {});
+  });
+}
+// back from iPhone Settings with notifications allowed: register quietly
+document.addEventListener("visibilitychange", () => { if (document.hidden || !isNativeIOS || iosPerm !== "denied" || pushAnyOn()) return;
+  iosPermCheck().then(pm => { if (pm === "granted") iosPushStart({quiet: true}).then(ok => { if (ok) toast("Notifications are on."); render(); }); }); });
 // iPhone app: Apple's permission prompt, then register; resolves true once the server has this phone's token
-async function iosPushStart(){
+async function iosPushStart(o = {}){
   const PN = iosPushListen(); if (!PN) return false;
   let p = await PN.checkPermissions();
   if (!p || p.receive !== "granted") p = await PN.requestPermissions();
-  if (!p || p.receive !== "granted"){ toast("Notifications are off in iPhone Settings → Mileset."); return false; }
+  if (!p || p.receive !== "granted"){ iosPerm = (p && p.receive) || iosPerm; if (!o.quiet) toast("Notifications are off in iPhone Settings → Mileset."); return false; }
   const got = new Promise(r => { apnsWait = r; setTimeout(() => { if (apnsWait === r){ apnsWait = null; r(false); } }, 20000); });
   await PN.register();
   const ok = await got; if (!ok) return false;
@@ -10803,6 +10827,7 @@ function iosLocalTrainOff(){ const LN = capPlugin("LocalNotifications"); if (LN)
 function iosPushResume(){
   if (!iosPushOn()) return; const PN = iosPushListen(); if (!PN) return;
   iosLocalTrainOff();
+  if (iosNotif.mealOn && uset.n_food !== false){ iosNotif = {...iosNotif, mealOn: false}; iosNotifApply("mealOn"); }   // Dec 18: the server's lunch nudge replaces the fixed meal reminder, never both
   PN.checkPermissions().then(p => { if (p && p.receive === "granted") return PN.register(); }).catch(() => {});
 }
 // Turn on, anywhere: resolves true when notifications are on
@@ -10825,6 +10850,40 @@ function nudgeCard(){
   return '<section class="card mcard nudge" style="--tone:var(--accent)"><div class="card-h">' + ic("bell") + '<span class="lbl">Notifications are off</span></div>' +
     '<h3 class="sec-t" style="font-size:1.1875rem;margin:2px 0 4px">Want a nudge to train?</h3><p>' + nudgeText() + '</p>' +
     '<div class="row"><button class="btn primary" type="button" data-act="nudgeon">Turn on</button><button class="linkbtn" type="button" data-act="nudgeno">Not now</button></div></section>';
+}
+/* Dec 18 (Matthew: "Anyone who previously declined notifications can't be re-prompted by iOS, so show a small, tasteful in-app
+   'Turn on notifications' button that opens Settings. Same idea for existing web app users."): one small row on Today while
+   notifications are blocked (iPhone app: opens iPhone Settings; web: the steps for this browser), or, in an iPhone Safari tab,
+   a pointer to the Home Screen app, the only way Safari allows push. Not now hides it for 14 days on this device (hy-nblock). */
+function blockedKind(){
+  if (mode !== "account" || !plan || plan.profile.sample || pushAnyOn()) return "";
+  if (isNativeIOS) return iosPushCan() && iosPerm === "denied" ? "ios" : "";
+  if (pushOK()) return pushInfo.key && Notification.permission === "denied" ? "web" : "";
+  return isIOS && !standalone() && pushInfo.key ? "home" : "";
+}
+function blockedCard(){
+  const k = blockedKind(); if (!k) return '';
+  let a = ""; try { a = localStorage.getItem("hy-nblock") || ""; } catch(e){}
+  if (/^\d{4}-\d\d-\d\d$/.test(a) && daysBetween(a, TODAY) < 14) return '';
+  const line = k === "home" ? "Add Mileset to your Home Screen to get today's plan each morning." : "Turn them on to get today's plan each morning.";
+  return '<section class="card nblock"><span class="nb-i">' + ic("bell") + '</span><div class="nb-t"><b>Notifications are off</b><span>' + line + '</span></div>' +
+    '<div class="nb-b"><button class="btn sm primary" type="button" data-act="' + (k === "home" ? 'naskapp' : 'nsettings') + '">' + (k === "home" ? 'Show me how' : 'Turn on notifications') + '</button>' +
+    '<button class="linkbtn" type="button" data-act="nblockno">Not now</button></div></section>';
+}
+// iPhone app: Apple's Settings for Mileset (MilesetAppearance.openSettings, Dec 18 build); an older build gets the steps.
+// Web: the steps for this browser, since no browser lets a page open its own settings.
+function notifSettingsOpen(){
+  if (isNativeIOS){ const P = capPlugin("MilesetAppearance");
+    const steps = () => toast("Open iPhone Settings, tap Apps, then Mileset, then Notifications, and turn on Allow Notifications.");
+    try { if (P && P.openSettings) P.openSettings().catch(steps); else steps(); } catch(e){ steps(); } return; }
+  const ua = navigator.userAgent, and = /Android/i.test(ua), ios = isIOS;
+  const how = ios ? 'Open iPhone <b>Settings</b>, tap <b>Notifications</b>, then <b>Mileset</b>, and turn on <b>Allow Notifications</b>.'
+    : and ? 'Tap the <b>lock</b> or <b>settings</b> icon next to the address, then <b>Permissions</b> (or <b>Site settings</b>), then <b>Notifications</b>, and pick <b>Allow</b>.'
+    : 'Click the <b>lock</b> or <b>settings</b> icon next to the address, find <b>Notifications</b>, and pick <b>Allow</b>.';
+  const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
+  b.innerHTML = '<div class="sheet nask" role="dialog" aria-modal="true" aria-labelledby="nh-h"><div class="nask-i">' + ic("bell") + '</div><h2 id="nh-h">Turn on notifications</h2><p>' + how + ' Then come back here and they start right away.</p>' +
+    '<button class="btn primary block" type="button" data-act="nhelpdone">Done</button></div>';
+  document.body.appendChild(b);
 }
 /* Link a watch, days 1-14 (Dec 15, retention objective: day-7 retention 11 of 28). Of the members who joined 7+ days ago,
    every one who had linked a watch, ring or app was still active, and none of the ones who went quiet had linked anything.
@@ -10857,7 +10916,7 @@ function askNotif(first){
   try { localStorage.setItem("hy-nask", Date.now()); } catch(e){}
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   const d1 = first ? dayOne() : null;   // Day 1 has a session: the sheet leads with starting it (Day-1 nudge, Nov 24)
-  if (isNativeIOS && !d1){ iosNotifSheet(); return; }   // iPhone app: the notifications sheet, then Apple's prompt on Allow
+  if (isNativeIOS && !d1){ iosPushAsked().then(asked => { if (!asked) iosPushStart({quiet: true}).then(ok => { iosPermCheck().then(safeRender); if (ok) toast("Notifications are on."); }); }); return; }   // Dec 18: Apple's prompt straight away
   const h = d1 && !denied ? 'Day 1 is today' : ios ? 'Get reminders for your workouts' : denied ? 'Notifications are off' : 'Want a nudge to train?';
   const p = d1 && !denied ? escU(d1.what) + '. Start it now, or ' + (ios ? 'add Mileset to your Home Screen (3 taps) and it sends today\'s workout each morning.' : 'turn on reminders: at most 2 a day, never overnight.')
     : ios ? 'Your plan is ready. On iPhone, Mileset can send reminders once it\'s on your Home Screen: today\'s workout each morning and a summary after each run. It takes 3 taps.'
@@ -10885,17 +10944,16 @@ function nprimeRow(k, title, sub, time){
 }
 function iosNotifSheet(){
   if (!isNativeIOS || $(".back:not(.out) .nprime")) return;
-  nprime = {n_morning: uset.n_morning !== false, morning: uset.morning || "07:00", n_evening: uset.n_evening !== false, n_run: uset.n_run !== false, n_recap: uset.n_recap !== false,
-    meal: !!iosNotif.mealOn, mealTime: iosNotif.mealTime || "12:30"};
+  nprime = {n_morning: uset.n_morning !== false, morning: uset.morning || "07:00", n_evening: uset.n_evening !== false, n_run: uset.n_run !== false, n_recap: uset.n_recap !== false, n_food: uset.n_food !== false};
   try { localStorage.setItem("hy-nask", Date.now()); } catch(e){}
   const b = document.createElement("div"); b.className = "back"; b.dataset.close = "1";
   b.innerHTML = '<div class="sheet nask nprime" role="dialog" aria-modal="true" aria-labelledby="np-h"><div class="nask-i">' + ic("bell") + '</div><h2 id="np-h">Notifications</h2>' +
-    '<p>Pick what Mileset sends you. At most 2 a day, never overnight.</p><div class="np-list">' +
-    nprimeRow("n_morning", "Today's plan", "Your workout each morning", "morning") +
+    '<p>Pick what Mileset sends you. At most 3 a day, never overnight.</p><div class="np-list">' +
+    nprimeRow("n_morning", "Today's plan", "Your workout and recovery each morning") +
     nprimeRow("n_evening", "Evening reminder", "6:00 PM, only if the workout isn't done") +
     nprimeRow("n_run", "Workout logged", "Right after each workout comes in") +
     nprimeRow("n_recap", "Sunday recap", "Sunday at 6:00 PM, how your week went") +
-    nprimeRow("meal", "Log your meals", "Optional", "mealTime") +
+    nprimeRow("n_food", "Lunch photo nudge", "Only if nothing's logged by lunch") +
     '</div><button class="btn primary block" type="button" data-act="npyes">Allow notifications</button><button class="btn block" type="button" data-act="nasknot">Not now</button>' +
     '<p class="np-fine">Next, your iPhone asks to allow them. You can change these any time in Settings.</p></div>';
   document.body.appendChild(b);
@@ -10903,11 +10961,10 @@ function iosNotifSheet(){
 // Allow: Apple's prompt, then the picks are saved; resolves true when notifications are on
 async function nprimeAllow(){
   const pick = nprime || {}; const ok = await iosPushStart(); if (!ok) return false;
-  const s = {n_morning: !!pick.n_morning, n_evening: !!pick.n_evening, n_run: !!pick.n_run, n_recap: !!pick.n_recap};
-  if (/^\d\d:\d\d$/.test(pick.morning || "")) s.morning = pick.morning;
+  const s = {n_morning: !!pick.n_morning, n_evening: !!pick.n_evening, n_run: !!pick.n_run, n_recap: !!pick.n_recap, n_food: !!pick.n_food};
   uset = {...uset, ...s};
   if (mode === "account") api("PUT", "/api/settings", s).then(j => { uset = j.settings || uset; }).catch(() => {});
-  if (pick.meal !== !!iosNotif.mealOn || (pick.meal && pick.mealTime !== iosNotif.mealTime)){ iosNotif = {...iosNotif, mealOn: !!pick.meal, mealTime: pick.mealTime || "12:30"}; iosNotifApply(); }
+  if (iosNotif.mealOn){ iosNotif = {...iosNotif, mealOn: false}; iosNotifApply("mealOn"); }   // the server's lunch nudge replaces this iPhone's fixed meal reminder
   return true;
 }
 // Settings > Training reminders: while Apple hasn't asked yet, the switch opens the sheet instead of the prompt
@@ -12399,10 +12456,13 @@ document.addEventListener("click", ev => {
     api("DELETE", "/api/cal/token").then(() => { calSt = {on: false, url: null}; if (scr === "set-notif") render(); toast("Calendar link turned off."); }).catch(e => toast(e.message))); return; }
   if (act === "calcopy"){ const u = calSt && calSt.url; if (!u) return;
     if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("Link copied. In Outlook, add a calendar from the web and paste it."), () => toast(u)); else toast(u); return; }
-  if (act === "nasknot"){ closeMenu(); nudgeLater(); return; }   // Not now: saved, so the sheet doesn't come back; the Today card asks again in 7 days
+  if (act === "nasknot"){ closeMenu(); nudgeLater(); return; }
+  if (act === "nhelpdone"){ closeMenu(); if (pushOK() && Notification.permission === "granted") pushOn().then(render).catch(() => render()); else render(); return; }   // Not now: saved, so the sheet doesn't come back; the Today card asks again in 7 days
   if (act === "nudgeno"){ nudgeLater(); render(); return; }
   if (act === "waskno"){ try { localStorage.setItem("hy-wask", TODAY); } catch(e){} render(); return; }
-  if ((act === "nudgeon" || act === "naskyes") && isNativeIOS){ closeMenu(); iosNotifSheet(); return; }   // iPhone app: the notifications sheet first
+  if ((act === "nudgeon" || act === "naskyes") && isNativeIOS){ closeMenu(); iosPushStart().then(ok => { iosPermCheck().then(safeRender); if (ok) toast("Notifications are on."); }); return; }   // Dec 18: Apple's prompt itself
+  if (act === "nsettings"){ closeMenu(); notifSettingsOpen(); return; }
+  if (act === "nblockno"){ try { localStorage.setItem("hy-nblock", TODAY); } catch(e){} render(); return; }
   if (act === "npyes"){ a.disabled = true; a.textContent = "One moment…"; nprimeAllow().then(ok => { closeMenu(); if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { closeMenu(); nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "nudgeon"){ a.disabled = true; a.textContent = "One moment…"; nudgeOn().then(ok => { if (ok) toast("Notifications are on."); else nudgeLater(); render(); }).catch(e => { nudgeLater(); render(); toast(e.message || "Couldn't turn on notifications."); }); return; }
   if (act === "naskapp"){ closeMenu(); openInstall(); return; }
@@ -12584,7 +12644,7 @@ document.addEventListener("change", ev => {
   if (ev.target.dataset && ev.target.dataset.np){ const k = ev.target.dataset.np, on = ev.target.checked; if (nprime) nprime[k] = on; const row = ev.target.closest(".np-row"), tm = row && row.querySelector(".np-tm"); if (tm) tm.hidden = !on; return; }
   if (ev.target.dataset && ev.target.dataset.npt){ if (nprime && /^\d\d:\d\d$/.test(ev.target.value)) nprime[ev.target.dataset.npt] = ev.target.value; return; }
   if (ev.target.dataset && ev.target.dataset.iospush && ev.target.checked && !iosPushOn()){ const el = ev.target; el.checked = false;   // Apple not asked yet: the notifications sheet first
-    iosPushAsked().then(asked => { if (!asked){ iosNotifSheet(); return; } el.checked = true; el.disabled = true;
+    iosPushAsked().then(asked => { if (asked && iosPerm === "denied"){ notifSettingsOpen(); return; } el.checked = true; el.disabled = true;
       iosPushStart().then(ok => { if (ok) toast("Training reminders are on."); render(); }).catch(e => { toast(e.message || "Couldn't change notifications."); render(); }); }); return; }
   if (ev.target.dataset && ev.target.dataset.iospush){ const el = ev.target, on = el.checked; el.disabled = true;
     (on ? iosPushStart() : iosPushOff().then(() => true)).then(ok => { if (on && ok) toast("Training reminders are on."); render(); }).catch(e => { toast(e.message || "Couldn't change notifications."); render(); }); return; }
@@ -12735,7 +12795,7 @@ function hideSplash(){
 if (splashReady) hideSplash(); else setTimeout(hideSplash, 4000);
 if (!token && mode === "local"){ setTimeout(plRestore, 1200); setTimeout(whatsNew, 1600); }
 if (pendingMove) setTimeout(moveFlow, 300);
-if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(askNotif, 1800); } })
+if (token) api("GET", "/api/me").then(j => { loadAccount(j); loading = false; render(); if (upd && upd.y) window.scrollTo(0, upd.y); hideSplash(); stravaReturn(); garminReturn(); deviceReturn(); plRestore(); onbAuto(); if (location.hash === "#members"){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){} if (isOwner) go("members"); } { const rc0 = recapHash(hash0); if (rc0) recapOpen(rc0); else notifLink(hash0); } autoSync(true); setTimeout(actPop, 700); setTimeout(whatsNew, 900); if (pushOK()) checkPush().then(() => { safeRender(); setTimeout(askNotif, 1800); }); else if (isNativeIOS){ iosPushResume(); setTimeout(pushFirstOpen, 1500); } })
   .catch(e => { loading = false; const c = e && e.net && token && meCacheGet();
     if (c){ loadAccount(c); obApply(); offlineBoot = true; render(); hideSplash(); setTimeout(plRestore, 300); toast("No signal. Showing what's on your phone; it updates when you're back online."); return; }
     if (token){ mode = "none"; plan = null; } render(); hideSplash(); toast(e.message); });
