@@ -1379,21 +1379,38 @@ span.obg-skip{display:block}
 .obg .obg-foot .linkbtn{justify-self:center;min-height:44px;color:var(--ink)!important;font-weight:600}
 /* a long list scrolls under the button: the button floats on Liquid Glass only while something is behind it */
 .obg-foot::before{content:"";position:absolute;inset:-10px -20px calc(-10px - env(safe-area-inset-bottom,0px));z-index:-1;background:linear-gradient(to bottom,transparent,var(--bg) 38%);pointer-events:none}
-/* A01 welcome */
-.welcome.wel-a{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;gap:0;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+/* A01 welcome: one centre line, even spacing, safe-area aware, 320x568 to 430x932 */
+.welcome.wel-a{position:relative;isolation:isolate;overflow-x:clip;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-height:calc(100vh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 34px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 .ob-glow{position:absolute;z-index:-1;pointer-events:none;left:-30%;top:-18%;width:130%;height:62%;background:radial-gradient(closest-side,rgba(190,56,62,.34),rgba(190,56,62,.12) 55%,transparent);filter:blur(8px)}
-.wel-a .wel-top{margin-top:30px;min-height:44px}
+.wel-a .wel-glow{left:-15%;width:130%;top:-6%;height:70%}
+.wel-a .wel-top{position:relative;align-self:stretch;justify-content:center;margin-top:clamp(10px,3vh,28px);min-height:44px}
+.wel-a .wel-top .getapp{position:absolute;right:0;top:50%;transform:translateY(-50%);margin:0}
 .wel-a .wel-brand{display:inline-flex;align-items:center;gap:9px}
-.wel-a .betabtn{margin-top:14px}
-.wel-a .wel-mark{width:30px;height:30px;border-radius:8px;box-shadow:none}
+.wel-a .wel-mark{width:28px;height:28px;border-radius:7px;box-shadow:none}
 .wel-a .wel-word{font:800 0.9375rem/1 var(--f-display);letter-spacing:.12em;color:var(--ink)}
-.wel-a .wel-hero{flex:1;display:flex;flex-direction:column;justify-content:flex-end;margin:0;padding-bottom:4px}
-.wel-a h1{margin:0;font:700 clamp(2rem,9.6vw,2.5rem)/1.06 var(--f-display);letter-spacing:-.035em}
+.wel-a .betabtn{margin-top:14px;align-self:stretch}
+.wel-art{position:relative;flex:1;display:grid;place-items:center;width:100%;min-height:0;margin:clamp(6px,2.5vh,28px) 0}
+.wel-art svg{position:relative;width:min(58vw,25vh,240px);height:auto;overflow:visible}
+.wel-art-glow{position:absolute;width:min(58vw,25vh,240px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(190,56,62,.42),rgba(190,56,62,.1) 62%,transparent);animation:wa-breathe 6s ease-in-out 2.4s infinite;will-change:opacity}
+.wa-track{fill:none;stroke:rgba(190,56,62,.16);stroke-width:5}
+.wa-ring{fill:none;stroke:#BE383E;stroke-width:5;stroke-linecap:round;stroke-dasharray:653.5;stroke-dashoffset:150;animation:wa-ring 2.2s cubic-bezier(.32,.72,0,1) .2s both}
+.wa-track.in{stroke:rgba(245,246,250,.07);stroke-width:4}
+.wa-ring.in{stroke:rgba(232,84,90,.75);stroke-width:4;stroke-dasharray:502.7;stroke-dashoffset:200;animation:wa-ring-in 2.4s cubic-bezier(.32,.72,0,1) .5s both}
+@keyframes wa-ring-in{from{stroke-dashoffset:502.7}}
+.wel-art .wa-icon{position:absolute;width:min(17vw,8vh,64px);height:auto;border-radius:22%;box-shadow:0 10px 30px rgba(190,56,62,.45);animation:wi-in .8s cubic-bezier(.22,1,.36,1) .3s both}
+@keyframes wa-ring{from{stroke-dashoffset:653.5}}
+@keyframes wa-breathe{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.wa-ring,.wa-icon,.wel-art-glow{animation:none}}
+html[data-theme="light"] .wa-track.in{stroke:rgba(10,12,18,.08)}
+html[data-theme="light"] .wel-art-glow{opacity:.6}
+.wel-a .wel-hero{display:flex;flex-direction:column;align-items:center;margin:0}
+.wel-a h1{margin:0;font:700 clamp(1.875rem,9vw,2.375rem)/1.08 var(--f-display);letter-spacing:-.035em;text-align:center}
 .wel-a h1 .nw{white-space:nowrap}
-.wel-a .lead{margin:12px 0 0;max-width:30ch;font-size:0.9375rem}
-.wel-a .wo-nav{margin-top:30px;gap:6px}
+.wel-a .lead{margin:10px auto 0;max-width:31ch;font-size:0.9375rem;text-align:center}
+.wel-a .wo-nav{align-self:stretch;margin-top:clamp(14px,3.5vh,32px);gap:4px}
 .wel-a .wo-nav .btn.go{min-height:52px;border-radius:999px;font-size:1.0625rem;font-weight:600;margin:0}
 .welcome.wel-a .linkbtn.wel-login{align-self:center;min-height:44px;color:var(--ink)!important;font-weight:600;font-size:0.9375rem}
+@media (max-height:620px){.wel-art svg,.wel-art-glow{width:min(50vw,21vh,240px)}.wel-a .wel-top{margin-top:6px}.wel-a h1{font-size:1.75rem}.wel-a .lead{font-size:0.875rem}}
 /* A03 weight */
 .ob-unit-seg{display:inline-grid;grid-template-columns:repeat(2,64px);gap:2px;padding:3px;border-radius:10px;background:var(--surface);border:1px solid rgba(255,255,255,.06);justify-self:start;align-self:flex-start}
 .ob-unit-seg button{min-height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 0.8125rem/1 var(--f-body);cursor:pointer;transition:background-color .18s ease,color .18s ease}
@@ -8711,6 +8728,7 @@ function obSave(){
   pendingSetup = {step: -2, p: st.p, picks: st.picks.slice(), d1: JSON.parse(JSON.stringify(st.d1)), g: JSON.parse(JSON.stringify(st.g))};
   if (API && mode === "none"){
     pendingProf = prof; try { localStorage.setItem("hp-pending", JSON.stringify(Object.assign({}, prof, {_g: pendingSetup.g, _d1: pendingSetup.d1}))); } catch(e){}
+    if (fspots > 0) fspots = null;   // the sheet shows the live Founding count: fetched again now, hidden until it answers (or if offline)
     setup = null; authv = {view: "signup", save: true, sheet: true, name: prof.name || ""}; render(); return;
   }
   delete prof._guided;
@@ -8777,16 +8795,20 @@ function renderSetup(){
   if (st.step === -1){
     /* Build 11 Welcome (Option A, Matthew Dec 18): real Mileset mark, calm typography, strictly two paths (Get started or Log in). */
     const im = introMode(), run = typeof im === "number", el = run ? ' style="--el:' + Math.round(im) + 'ms"' : '', d = ms => ' style="--d:' + ms + 'ms"';
-    /* Option A, A01 (Matthew's approved screen, Dec 18; Dec 19: "the first screen isn't the same"): a soft red glow, the real app icon
-       and MILESET at the top left (no app header: its bare mark read as a lightning bolt), the headline low on the screen, then the only
-       two paths: Get started, and "I already have an account". */
+    /* Option A, A01 (Matthew's approved screen, Dec 18; Dec 19 review: "Start anywhere. Train for anything.", everything on one centre
+       line, the empty space filled). Two training rings draw themselves once around the
+       Mileset app icon (the same icon as the App Store and the website), then only a slow glow breathes (opacity only, so it costs next to nothing; still frame with
+       reduced motion). The only two paths: Get started, and "I already have an account". */
     const signedOut = mode !== "account";
     return '<section class="setup view welcome wel-a' + (im === "wait" ? ' wi-wait' : run ? ' wi-run' : '') + '"' + el + '><div class="ob-glow wel-glow" aria-hidden="true"></div>' +
       // the website keeps its Get app pill and, on an iPhone, the beta button (both hidden in the iPhone app itself)
-      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand" aria-label="Mileset"><img class="wel-mark" src="brand/mileset-mark-192.png" alt="" width="30" height="30"><span class="wel-word">MILESET</span></div>' +
+      '<header class="top wel-top wi"' + d(60) + '><div class="wel-brand"><span class="wel-word">MILESET</span></div>' +
       (showGetApp() ? '<button class="getapp" type="button" data-act="getapp" aria-label="Get app">' + ic("download") + '<span>Get app</span></button>' : '') + '</header>' + betaBtn() +
-      '<div class="wel-hero"><h1 class="wi"' + d(140) + '>Training and <span class="nw">food, in one plan.</span></h1>' +
-      '<p class="lead wi"' + d(220) + '>It adapts every day to how you slept and recovered.</p></div>' +
+      '<div class="wel-art" aria-hidden="true"><span class="wel-art-glow"></span><svg viewBox="0 0 240 240"><circle class="wa-track" cx="120" cy="120" r="104"/><circle class="wa-ring" cx="120" cy="120" r="104" transform="rotate(-90 120 120)"/>' +
+      '<circle class="wa-track in" cx="120" cy="120" r="80"/><circle class="wa-ring in" cx="120" cy="120" r="80" transform="rotate(-90 120 120)"/></svg>' +
+        '<img class="wel-mark wa-icon" src="brand/mileset-mark-192.png" alt="Mileset" width="64" height="64"></div>' +
+      '<div class="wel-hero"><h1 class="wi"' + d(140) + '>Start anywhere. <span class="nw">Train for anything.</span></h1>' +
+      '<p class="lead wi"' + d(220) + '>Training and food in one plan that adapts every day to how you slept and recovered.</p></div>' +
       '<div class="nav wo-nav" style="flex-direction:column">' + (signedOut
         ? '<button class="btn primary block go wi rise" type="button" data-act="d1"' + d(320) + '>Get started</button>' +
           '<button class="linkbtn wel-login wi rise" type="button" data-act="authlogin"' + d(400) + '>I already have an account</button>' +
@@ -10928,7 +10950,7 @@ function renderConsent(){
 }
 
 /* ---------- report a problem ---------- */
-const APP_VERSION = "292";
+const APP_VERSION = "293";
 let reportView = null, isOwner = false, reports = [], feat = {};
 /* AI coach: the member's own yes or no (Nov 17). aiSt comes from /api/me: on = AI may read their data; needs = they have a
    Garmin link and were never asked, so the coach is paused until they answer; available = the coach is set up at all. */

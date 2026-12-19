@@ -98,7 +98,7 @@ async function openIOS({ theme = "dark", gClient = "test.apps.googleusercontent.
     const u = new URL(r.request().url()), m = r.request().method();
     const raw = r.request().postData();
     const body = raw ? JSON.parse(raw) : {};
-    if (u.pathname === "/api/founding") return r.fulfill({ json: { left: 42, max: 100, members: 58 } });
+    if (u.pathname === "/api/founding") return r.fulfill({ json: { left: 42, max: 100, members: 58 } });   // a MOCKED count: the real app asks the live /api/founding
     if (u.pathname === "/api/auth/google/config") return r.fulfill({ json: { client_id: gClient, ios_client_id: gClient } });
     if (u.pathname === "/api/signup") { state.signupBodies.push(body); return r.fulfill({ json: { token: "tok-guided", user: { id: "ug1", name: body.name || "Casey", email: body.email, terms_at: "2026-12-18" } } }); }
     if (u.pathname === "/api/me") return r.fulfill({ json: { user: { id: "ug1", name: "Casey", email: "casey@mileset.app", terms_at: "2026-12-18" }, profile: state.savedProf, activities: [], health: [], food: [], push: { ios_ready: true, devices: 0 } } });
@@ -138,7 +138,7 @@ try {
 
   // A01 welcome: the app icon and MILESET at the top left, the headline low, two paths only
   const wel = await p.evaluate(() => ({
-    mark: document.querySelector(".welcome .wel-mark")?.getAttribute("src"),
+    mark: document.querySelector(".welcome .wel-art .wel-mark")?.getAttribute("src"),
     h1: document.querySelector(".welcome h1")?.textContent,
     start: document.querySelector('.welcome [data-act="d1"]')?.textContent?.trim(),
     login: document.querySelector('.welcome [data-act="authlogin"]')?.textContent?.trim(),
@@ -147,10 +147,13 @@ try {
     startTop: document.querySelector('.welcome [data-act="d1"]')?.getBoundingClientRect().top
   }));
   t(wel.mark === "brand/mileset-mark-192.png", "A01: the real Mileset app icon");
-  t(wel.h1 === "Training and food, in one plan.", "A01: the headline");
+  t(wel.h1 === "Start anywhere. Train for anything.", "A01: the headline");
   t(wel.start === "Get started" && wel.login === "I already have an account" && wel.buttons === 2, "A01: exactly two paths", JSON.stringify(wel));
   t(!wel.header, "A01: no app header (no second MILESET, no bare mark)");
   t(wel.startTop > 852 * 0.6, "A01: Get started sits low, in the thumb zone", String(wel.startTop));
+  const ctr = await p.evaluate(() => ["#app .wel-brand", "#app .welcome h1", "#app .welcome .lead", '#app [data-act="d1"]', "#app .wel-art svg", "#app .wa-icon"].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round(r.left + r.width / 2); }));
+  t(ctr.every(x => Math.abs(x - 393 / 2) <= 2), "A01: icon, headline, subline, button and the mark all on one centre line", ctr.join());
+  t(await p.evaluate(() => getComputedStyle(document.querySelector(".wa-ring")).animationName === "wa-ring" && !!document.querySelector(".wel-art img.wa-icon")), "A01: the training rings draw themselves around the Mileset app icon");
   await snap(p, "01-welcome.jpg");
 
   // A02 goals: pick all that apply, red checks
