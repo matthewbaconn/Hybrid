@@ -136,18 +136,18 @@ h1,h2,h3{font-weight:600}
 .js .ln>span{transform:translateY(108%)}
 .js .trace i{transform:scaleX(0)}
 .js .trace b{opacity:0;right:calc(100% - 5px)}
-.js .hero .lead,.js .hero .ctas,.js .hero .spots{opacity:0;transform:translateY(8px)}
+.js .hero .lead,.js .hero .ctas,.js .hero .tryopts,.js .hero .spots{opacity:0;transform:translateY(8px)}
 .hero.go .ln>span{animation:up 1s cubic-bezier(.2,.8,.2,1) forwards}
 .hero.go .ln.b>span{animation-delay:.14s}
 .hero.go .trace i{animation:draw 1.2s cubic-bezier(.65,0,.2,1) .55s forwards}
 .hero.go .trace b{animation:run 1.2s cubic-bezier(.65,0,.2,1) .55s forwards}
-.hero.go .lead,.hero.go .ctas,.hero.go .spots{animation:fade .8s ease forwards}
-.hero.go .lead{animation-delay:1.25s}.hero.go .ctas{animation-delay:1.4s}.hero.go .spots{animation-delay:1.55s}
+.hero.go .lead,.hero.go .ctas,.hero.go .tryopts,.hero.go .spots{animation:fade .8s ease forwards}
+.hero.go .lead{animation-delay:1.25s}.hero.go .ctas{animation-delay:1.4s}.hero.go .tryopts{animation-delay:1.48s}.hero.go .spots{animation-delay:1.55s}
 @keyframes up{to{transform:none}}
 @keyframes draw{to{transform:none}}
 @keyframes run{0%{opacity:1;right:calc(100% - 5px)}100%{opacity:1;right:-5px}}
 @keyframes fade{to{opacity:1;transform:none}}
-.hero.still .ln>span,.hero.still .trace i,.hero.still .lead,.hero.still .ctas,.hero.still .spots{transform:none;opacity:1;animation:none}
+.hero.still .ln>span,.hero.still .trace i,.hero.still .lead,.hero.still .ctas,.hero.still .tryopts,.hero.still .spots{transform:none;opacity:1;animation:none}
 .hero.still .trace b{opacity:1;right:-5px;animation:none}
 /* the week behind the phone */
 .stage{padding:0 var(--g) clamp(72px,12vh,140px);display:flex;flex-direction:column;align-items:center}
@@ -202,6 +202,35 @@ h1,h2,h3{font-weight:600}
 .apps b{display:block;font-size:clamp(17px,1.6vw,22px);font-weight:600;letter-spacing:-.025em}
 .apps span{display:block;margin-top:6px;font-size:14px;color:var(--muted)}
 .via{margin-top:20px;font-size:14px;color:var(--muted)}
+/* 3-step section (side-by-side default, or .stack for stacked 3-col) */
+.nav-cta{color:var(--muted);font:500 15px/1 var(--sans);text-decoration:none;padding:10px 4px;white-space:nowrap;transition:color .15s}
+.nav-cta:hover,.nav-cta:focus-visible{color:var(--ink)}
+@media (max-width:860px){.nav-cta{margin-left:auto}}
+.how3{padding:clamp(64px,12vh,140px) var(--g)}
+.how3 .in{max-width:1040px;margin:0 auto}
+.how3 h2{font-size:clamp(32px,4.2vw,60px);letter-spacing:-.045em;text-align:center;margin-bottom:clamp(44px,8vh,88px)}
+.how3-list{display:grid;gap:clamp(56px,10vh,110px)}
+.how3-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(28px,6vw,88px);align-items:center}
+.how3-item:nth-child(even) .how3-txt{order:2}
+.how3-num{font:500 14px/1 var(--num);color:var(--muted);letter-spacing:.04em}
+.how3-txt h3{font-size:clamp(26px,2.8vw,38px);letter-spacing:-.035em;margin:10px 0 12px}
+.how3-txt p{color:var(--muted);font-size:17px;max-width:26em}
+.how3-txt .how3-ex{margin-top:12px;color:var(--ink);font-size:15.5px;max-width:28em}
+.how3-shot{--pw:min(250px,66vw);justify-self:center}
+.how3-shot .vp{cursor:default}
+.how3-shot .vp picture{position:absolute;inset:0;display:block}
+.how3-shot .vp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.how3.stack .how3-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,4vw,44px);align-items:start}
+.how3.stack .how3-item{display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px}
+.how3.stack .how3-item:nth-child(even) .how3-txt{order:0}
+.how3.stack .how3-shot{order:-1;--pw:min(230px,64vw)}
+.how3.stack .how3-txt p,.how3.stack .how3-txt .how3-ex{margin-inline:auto}
+@media (max-width:860px){
+.how3-item,.how3.stack .how3-list{grid-template-columns:1fr}
+.how3-item{text-align:center;justify-items:center;gap:24px}
+.how3-item:nth-child(even) .how3-txt{order:0}
+.how3-txt p,.how3-txt .how3-ex{margin-inline:auto}
+}
 /* closing */
 .final{padding:clamp(56px,12vh,150px) var(--g) clamp(72px,14vh,170px)}
 .final .in{display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -370,12 +399,13 @@ html[data-live] .cd1 .cells,html[data-live] .cd1 .lbl{display:none}html[data-liv
 /* footer */
 footer{padding:44px var(--g) calc(44px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 footer a{text-decoration:none}footer a:hover{color:var(--ink)}
-.calmfoot{display:flex;flex-direction:column;gap:12px}
-.calmfoot .tools{display:flex;flex-wrap:wrap;gap:2px 22px;align-items:center}.calmfoot .tools>span{color:var(--ink);font-weight:600;margin-right:4px}
-.calmfoot .frow{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center}
-.calmfoot nav{display:flex;flex-wrap:wrap;gap:4px 22px}
-.calmfoot a{display:inline-block;padding:6px 0}
-.more{flex-basis:100%;font-size:14px}.more summary{cursor:pointer;color:var(--muted);padding:10px 0;width:fit-content}.more nav{margin-top:8px}
+.calmfoot{display:flex;flex-direction:column;gap:0}
+.fcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,48px);margin-bottom:28px}
+.fcol h3{font:600 13px/1.2 var(--sans);color:var(--ink);margin:0 0 12px;letter-spacing:0}
+.fcol nav{display:grid;gap:2px}
+.calmfoot a{display:inline-block;padding:5px 0;width:fit-content}
+.fbase{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding-top:20px;border-top:1px solid var(--line)}
+@media (max-width:760px){.fcols{grid-template-columns:1fr;gap:24px}}
 @media (max-width:900px){
 .amb,.paths{grid-template-columns:1fr}
 .path.main{grid-template-columns:1fr}.path .shot{max-width:240px;margin:6px auto 0}
@@ -391,26 +421,33 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <header class="nav" id="nav"><div class="wrap">
  <a class="mark" href="/" aria-label="Mileset home"><img src="/mark-96.png" alt="" width="96" height="96"><span>MILESET</span></a>
  <nav class="links" id="links" aria-label="Pages"><a href="/how-it-works" data-r="how">How it works</a><a href="/whats-new" data-r="new">What's new</a><a href="/founder" data-r="founder">Founder</a><div class="tsw" data-tsw></div></nav>
- <span class="gwrap"><small class="gnote l-free">Join now, never pay</small><a class="btn go sm gt" href="/get-the-app" data-r="app" data-src="top"><span class="l-free">Try the beta</span><span class="l-get">Get the app</span></a></span>
+ <a class="nav-cta" href="/get-the-app" data-r="app" data-src="top">Get the app</a>
  <button class="menubtn" id="menubtn" type="button" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div></header>
 <main id="top">
 <div class="page" data-page="home"><section class="hero"><div class="bgv" aria-hidden="true"><video class="lo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="/hero-poster.webp" data-src="/hero-loop.mp4" data-alt="/hero-loop.webm" data-safe="/hero-marathon.mp4"></video></div><button type="button" class="bgpause" aria-pressed="false" aria-label="Pause background video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M8 6v12M16 6v12"/><path class="ic-play" d="M8 5.5v13l10-6.5z"/></svg></button><h1><span class="ln a"><span>Start anywhere.</span></span><span class="ln b"><span>Train for anything.</span></span></h1>
  <div class="trace" aria-hidden="true"><i></i><b></b></div>
- <p class="lead">Strength, endurance, fuel and recovery, beautifully in sync.</p><div class="cd1" role="timer" aria-label="App Store launch countdown, January 1"><p class="lbl"><i class="pd" aria-hidden="true"></i>App Store launch</p><div class="cells"><div class="tc"><b data-d>13</b><span>days</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-h>00</b><span>hrs</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-m>00</b><span>min</span></div><span class="cl" aria-hidden="true">:</span><div class="tc"><b data-s>00</b><span>sec</span></div></div><p class="spotline"><i class="pd" aria-hidden="true"></i><b data-left>36</b> free spots left<span aria-hidden="true">·</span>ends Jan 1</p><div class="liveword">We're live</div></div><div class="ctas two"><a class="btn go" href="https://testflight.apple.com/join/yDUYpv7V" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><a class="btn quiet" href="https://app.milesetapp.com/?src=home-calm&amp;go=plan" data-src="hero-web" data-web="1">Web app</a></div><p class="proof" hidden><b data-members></b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->
+ <p class="lead">One plan for running and lifting, with food you log by photo and targets that adapt to your training, sleep and recovery.</p><div class="ctas"><a class="btn go" href="/get-the-app" data-src="hero">Join free</a></div><p class="tryopts"><a href="https://testflight.apple.com/join/yDUYpv7V" target="_blank" rel="noopener" data-src="hero-iphone">iPhone beta</a><span aria-hidden="true">·</span><a href="https://app.milesetapp.com/?src=home-calm&amp;go=plan" data-src="hero-web" data-web="1">Web app</a></p><p class="spots">The first 100 members get Mileset free for life. <strong data-left>36</strong> spots left. App Store launch Jan 1.</p><p class="proof" hidden><b data-members></b> members have joined</p><!-- MEMBER QUOTE SLOT: put one real quote here (with the member's OK) as <figure class="mquote"><blockquote>...</blockquote><figcaption>First name</figcaption></figure> -->
 </section>
  <section class="stage" aria-label="The Mileset app"><div class="sc" data-sc style="--n:1"><div class="sc-phone"><div class="wk" aria-hidden="true"><span style="--i:0;--m:31;--c:var(--easy)"><i></i></span><span style="--i:1;--m:45;--c:var(--lift)"><i></i></span><span style="--i:2;--m:40;--c:var(--other)"><i></i></span><span style="--i:3;--m:60;--c:var(--other)"><i></i></span><span style="--i:4;--m:10" class="rest"><i></i></span><span style="--i:5;--m:58;--c:var(--long)"><i></i></span><span style="--i:6;--m:35;--c:var(--lift)"><i></i></span></div><div class="phone"><div class="vp" tabindex="0" aria-label="Mileset app screens. Swipe or use the arrow keys."><div class="track"><video class="apploop" muted loop playsinline preload="none" poster="/app-loop-poster.webp" data-src="/app-loop.webm" aria-label="A short loop of the Mileset app: Today, Food, then Recovery"></video></div></div></div></div></div></section>
+ <section class="how3" aria-labelledby="how3-h"><div class="in"><h2 id="how3-h">How it works</h2><div class="how3-list">
+  <article class="how3-item"><div class="how3-txt"><span class="how3-num">01</span><h3>Connect your watch</h3><p>Apple Watch, Garmin, WHOOP, Oura and more sync your workouts, sleep and recovery.</p></div><div class="how3-shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/recovery-light.webp" type="image/webp"><img src="/recovery.webp" alt="Mileset Recovery screen synced from your watch" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article>
+  <article class="how3-item"><div class="how3-txt"><span class="how3-num">02</span><h3>Get your plan</h3><p>One plan for running and lifting that adapts every day.</p><p class="how3-ex">Slept 5 hours and HRV is down, so today’s tempo run becomes easy miles.</p></div><div class="how3-shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/plan-light.webp" type="image/webp"><img src="/plan.webp" alt="Mileset Plan screen with running and lifting" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article>
+  <article class="how3-item"><div class="how3-txt"><span class="how3-num">03</span><h3>Snap your meals</h3><p>Snap a photo of your meal for calories and macros, with daily targets that shift with your workouts.</p></div><div class="how3-shot"><div class="phone"><div class="vp"><picture><source media="(prefers-color-scheme: light)" srcset="/fuel-light.webp" type="image/webp"><img src="/fuel.webp" alt="Mileset Food screen with meal photo logging and macro targets" width="640" height="1385" loading="lazy" draggable="false"></picture></div></div></div></article>
+ </div></div></section>
  <section class="sync" aria-labelledby="sync-h"><div class="in"><h2 id="sync-h">Your workouts come in on their own.</h2>
  <p class="sub">Link once and your plan adapts to your workouts, sleep and HRV. No watch? Your phone is enough.</p>
  <ul class="apps" aria-label="Apps and devices Mileset connects to"><li><b>Strava</b><span>Workouts</span></li><li><b>Garmin</b><span>Workouts, sleep, HRV</span></li><li><b>WHOOP</b><span>Recovery, sleep</span></li><li><b>Apple Health</b><span>Sleep, HRV, steps</span></li><li><b>Oura</b><span>Sleep, readiness</span></li></ul>
  <p class="via">COROS, Wahoo, Zwift, Polar and Suunto come in through Strava.</p></div></section>
  <section class="final" aria-labelledby="final-h"><div class="in"><h2 id="final-h">Your next block starts Monday.</h2>
- <p>Half marathon, 5K, marathon, HYROX, triathlon or just getting fitter. Your plan starts from your goal.</p><div class="ctas"><a class="btn go" href="/get-the-app" data-src="final"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span></a></div></div></section></div>
+ <p>Half marathon, 5K, marathon, HYROX, triathlon or just getting fitter. Your plan starts from your goal.</p><div class="ctas"><a class="btn go" href="/get-the-app" data-src="final">Join free</a></div></div></section></div>
 <script>(function(){ var h = location.hash.replace(/^#\/?/, ""); if (!h || h === "home"){ var pg = document.querySelector(".page[data-page=home]"); if (pg){ pg.classList.add("on"); var hero = pg.querySelector(".hero"); if (hero) hero.classList.add("go"); } } })();</script>
 </main>
-<footer class="calmfoot"><nav class="tools" aria-label="Free tools"><span>Free tools</span><a href="https://milesetapp.com/fueling-calculator">Fueling calculator</a><a href="https://milesetapp.com/calorie-calculator-for-runners">Calorie calculator</a><a href="https://milesetapp.com/carb-loading-calculator">Carb loading calculator</a><a href="https://milesetapp.com/race-pace-calculator">Race pace calculator</a><a href="https://milesetapp.com/hyrox-pace-calculator">HYROX pace calculator</a><a href="https://milesetapp.com/training-load-check">Training load check</a></nav>
- <div class="frow"><span>© 2026 Mileset</span><a class="ftry" href="/get-the-app" data-src="footer">Try Mileset free</a><nav aria-label="Legal and contact"><a href="/ambassadors">Ambassadors</a><a href="https://milesetapp.com/privacy.html">Privacy</a><a href="https://milesetapp.com/terms">Terms</a><a href="https://milesetapp.com/support">Support</a><a href="mailto:milesetapp@gmail.com">Contact</a><a href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener">Instagram</a></nav></div>
- <details class="more"><summary>Training plans and guides</summary><nav aria-label="Training plans and guides"><a href="https://milesetapp.com/hyrox-training-plan">HYROX training plan</a><a href="https://milesetapp.com/marathon-plan-with-lifting">Marathon plan with lifting</a><a href="https://milesetapp.com/running-and-strength-training-plan">Running and strength training plan</a><a href="https://milesetapp.com/triathlon-training-plan">Triathlon training plan</a><a href="https://milesetapp.com/5k-plan-for-beginners">5K plan for beginners</a><a href="https://milesetapp.com/half-marathon-plan-for-lifters">Half marathon plan for lifters</a><a href="https://milesetapp.com/marathon-plan-that-adapts-to-sleep">Bad sleep? Should you run today</a><a href="https://milesetapp.com/strava-plus-nutrition">Strava plus nutrition</a><a href="https://milesetapp.com/training-app-with-food-tracking">Training app with food tracking</a></nav></details></footer>
+<footer class="calmfoot"><div class="fcols">
+ <div class="fcol"><h3>Tools</h3><nav aria-label="Tools"><a href="https://milesetapp.com/fueling-calculator">Fueling calculator</a><a href="https://milesetapp.com/calorie-calculator-for-runners">Calorie calculator</a><a href="https://milesetapp.com/carb-loading-calculator">Carb loading calculator</a><a href="https://milesetapp.com/race-pace-calculator">Race pace calculator</a><a href="https://milesetapp.com/hyrox-pace-calculator">HYROX pace calculator</a><a href="https://milesetapp.com/training-load-check">Training load check</a></nav></div>
+ <div class="fcol"><h3>Plans and guides</h3><nav aria-label="Plans and guides"><a href="https://milesetapp.com/hyrox-training-plan">HYROX training plan</a><a href="https://milesetapp.com/marathon-plan-with-lifting">Marathon plan with lifting</a><a href="https://milesetapp.com/running-and-strength-training-plan">Running and strength training plan</a><a href="https://milesetapp.com/triathlon-training-plan">Triathlon training plan</a><a href="https://milesetapp.com/5k-plan-for-beginners">5K plan for beginners</a><a href="https://milesetapp.com/half-marathon-plan-for-lifters">Half marathon plan for lifters</a><a href="https://milesetapp.com/marathon-plan-that-adapts-to-sleep">Bad sleep? Should you run today</a><a href="https://milesetapp.com/strava-plus-nutrition">Strava plus nutrition</a><a href="https://milesetapp.com/training-app-with-food-tracking">Training app with food tracking</a></nav></div>
+ <div class="fcol"><h3>Company</h3><nav aria-label="Company"><a href="/get-the-app" data-src="footer">Get the app</a><a href="/how-it-works">How it works</a><a href="/whats-new">What's new</a><a href="/founder">Founder</a><a href="/ambassadors">Ambassadors</a><a href="https://milesetapp.com/privacy.html">Privacy</a><a href="https://milesetapp.com/terms">Terms</a><a href="https://milesetapp.com/support">Support</a><a href="mailto:hello@milesetapp.com">Contact</a><a href="https://www.instagram.com/hybrdrunning/" target="_blank" rel="noopener">Instagram</a></nav></div>
+</div><div class="fbase"><span>© 2026 Mileset</span></div></footer>
 <script>
 (function(){
   var d = document.documentElement, box = document.querySelector("[data-tsw]"); if (!box) return;
@@ -446,7 +483,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     go(0);
   }
   [].forEach.call(document.querySelectorAll("[data-sc]"), SC);
-  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .ctas.two"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 0 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
+  var stkUpd = function(){ var stk = document.getElementById("stk"); if (!stk) return; var h = document.querySelector(".page.on .hero .ctas"); var appPg = /app/.test(location.hash) || /get-the-app/.test(location.pathname); var gone = h ? h.getBoundingClientRect().bottom < 0 : scrollY > 500; var on = gone && !appPg; stk.classList.toggle("show", on); stk.setAttribute("aria-hidden", on ? "false" : "true"); stk.tabIndex = on ? 0 : -1; };
   addEventListener("scroll", stkUpd, {passive: true}); addEventListener("hashchange", function(){ setTimeout(stkUpd, 50); }); addEventListener("load", stkUpd);
   var lo = document.querySelector(".bgv .lo"), bgv = document.querySelector(".bgv"), tick = false, btn = document.querySelector(".bgpause"), held = false;
   if (lo){
@@ -518,6 +555,6 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   document.addEventListener("click", function(e){ if (nav.classList.contains("open") && !nav.contains(e.target)) setOpen(false); });
 })();
 </script>
-<a class="stk" id="stk" href="/get-the-app" data-src="sticky" aria-hidden="true" tabindex="-1"><span class="l-free">Try Mileset free</span><span class="l-get">Get the app</span><small class="l-free">Join now, never pay</small></a>
+<a class="stk" id="stk" href="/get-the-app" data-src="sticky" aria-hidden="true" tabindex="-1">Join free</a>
 </body>
 </html>
