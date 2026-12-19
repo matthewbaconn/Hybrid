@@ -20,6 +20,7 @@ let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok " : "::error::") + "ai guard: " + msg); if (!cond) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const iso = d => d.toISOString().slice(0, 10), addDays = (s, n) => iso(new Date(Date.parse(s + "T12:00:00Z") + n * 864e5));
+const localDate = tz => new Intl.DateTimeFormat("en-CA", {timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
 
 const FOOD = '{"items":[{"name":"2 eggs","cal":140,"protein":12,"carbs":1,"fat":10}],"note":""}';
 const ASK = '{"answer":"Keep today easy and conversational.","actions":[]}';
@@ -45,7 +46,7 @@ async function server(port, vars){
   const call = (token, method, path, data) => fetch(API + path, {method, headers: {"Content-Type": "application/json", Origin: "http://localhost:8000", ...(token ? {Authorization: "Bearer " + token} : {})}, body: data ? JSON.stringify(data) : undefined});
   const member = async tag => {
     const token = (await (await call(null, "POST", "/api/signup", {email: tag + "-" + Date.now() + "@example.com", password: "ai-guard-test-123", name: "Guard Test", agree: true, adult: true})).json()).token;
-    const today = iso(new Date()), dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, monday = addDays(today, -dow);
+    const today = localDate("America/New_York"), dow = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, monday = addDays(today, -dow);
     const profile = {name: "Guard Test", goal: "half", raceDate: addDays(monday, 11 * 7 + 6), goalSec: 6240, weekly: 20, longest: 8, prDist: "10k", prSec: 2910, easyPace: null, weight: 178, goalWeight: 172, lifts: 3, liftExp: "Some", days: [1, 2, 3, 5, 6], longDay: 6};
     await call(token, "PUT", "/api/profile", {profile});
     const id = sqlIn(dir)("SELECT s.user_id AS id FROM sessions s ORDER BY s.created DESC LIMIT 1")[0].id;
@@ -55,7 +56,6 @@ async function server(port, vars){
 }
 const stopAll = () => { for (const d of devs){ try { process.kill(-d.pid); } catch(e){} } mock.close(); for (const d of dirs) rmSync(d, {recursive: true, force: true}); };
 // Dec 15: the day's food reads are keyed by the member's local date (default America/New_York), not the UTC date
-const localDate = tz => new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date());
 const day = iso(new Date()), fday = localDate("America/New_York");   // day: the spend caps' UTC day; fday: the member's own day
 const tried = async (fn) => { const c0 = calls; const r = await fn(); return {status: r.status, body: await r.json().catch(() => ({})), calls: calls - c0}; };
 
