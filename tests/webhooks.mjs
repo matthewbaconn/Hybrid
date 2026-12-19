@@ -50,6 +50,7 @@ const SUBTESTS = [
   ["setup_step.mjs", "setup step test failed", false, [8799], 60],
   // The food-read retry test (Nov 17).
   ["food_retry.mjs", "food-read retry test failed", false, [8797, 9917], 65],
+  ["food_reads.mjs", "food reads test failed", false, [], 2],
   // The AI spend guard test (Dec 4): mocked AI, no money spent.
   ["ai_guard.mjs", "AI spend guard test failed", true, [8801, 8802, 9921], 135],
   // The report-kind test (Nov 17).

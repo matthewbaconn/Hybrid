@@ -383,25 +383,64 @@ async function requireDeviceActive(env, user, devId){
   }
 }
 
+function parseFoodJson(raw){
+  if (!raw || typeof raw !== "string") return null;
+  const norm = v => Array.isArray(v) && v.every(x => x && typeof x === "object" && !Array.isArray(x))
+    ? {items: v, note: ""} : (v && typeof v === "object" && !Array.isArray(v) ? v : null);
+  let fallback = null;
+  const i0 = raw.indexOf("{"), i1 = raw.lastIndexOf("}");
+  if (i0 >= 0 && i1 > i0){
+    try {
+      const v = norm(JSON.parse(raw.slice(i0, i1 + 1)));
+      if (v && (Array.isArray(v.items) || typeof v.note === "string")) return v;
+      if (v) fallback = v;
+    } catch(e){}
+  }
+  for (let i = 0; i < raw.length; i++){
+    const ch = raw[i];
+    if (ch !== "{" && ch !== "[") continue;
+    const close = ch === "{" ? "}" : "]";
+    let depth = 0, inStr = false, esc = false;
+    for (let j = i; j < raw.length; j++){
+      const c = raw[j];
+      if (inStr){ if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"'){ inStr = true; continue; }
+      if (c === ch) depth++;
+      else if (c === close && --depth === 0){
+        try {
+          const v = norm(JSON.parse(raw.slice(i, j + 1)));
+          if (v && (Array.isArray(v.items) || typeof v.note === "string")) return v;
+          if (v && !fallback) fallback = v;
+        } catch(e){}
+        break;
+      }
+    }
+  }
+  return fallback;
+}
+
 async function analyze(env, user, b){
   const text = typeof b.text === "string" ? b.text.slice(0, 500) : "";
   const image = typeof b.image === "string" ? b.image.trim() : "";
   if (image && b.mediaType != null && !["image/jpeg", "image/png", "image/webp"].includes(b.mediaType)){
     throw new HttpError(400, "Use a JPEG, PNG, or WebP photo.");
   }
-  const mediaType = ["image/jpeg", "image/png", "image/webp"].includes(b.mediaType) ? b.mediaType : "image/jpeg";
+  let mediaType = ["image/jpeg", "image/png", "image/webp"].includes(b.mediaType) ? b.mediaType : "image/jpeg";
   if (!text.trim() && !image) throw new HttpError(400, "Type what you ate or add a photo.");
   if (image.length > MAX_IMAGE_B64) throw new HttpError(413, "That photo is too large.");
+  let cleanImage = image;
   if (image){
     if (!/^[A-Za-z0-9+/=\s]+$/.test(image)) throw new HttpError(400, "Invalid photo encoding.");
+    cleanImage = image.replace(/\s+/g, "");
     let hdr;
-    try { hdr = Uint8Array.from(atob(image.replace(/\s+/g, "").slice(0, 32)), c => c.charCodeAt(0)); }
+    try { hdr = Uint8Array.from(atob(cleanImage.slice(0, 32)), c => c.charCodeAt(0)); }
     catch { throw new HttpError(400, "Invalid photo encoding."); }
     if (hdr.length >= 12 && !hdr.every(x => x === hdr[0])){
       const isJpeg = hdr[0] === 0xFF && hdr[1] === 0xD8 && hdr[2] === 0xFF;
       const isPng = hdr[0] === 0x89 && hdr[1] === 0x50 && hdr[2] === 0x4E && hdr[3] === 0x47;
       const isWebp = hdr[0] === 0x52 && hdr[1] === 0x49 && hdr[2] === 0x46 && hdr[3] === 0x46 && hdr[8] === 0x57 && hdr[9] === 0x45 && hdr[10] === 0x42 && hdr[11] === 0x50;
       if (!isJpeg && !isPng && !isWebp) throw new HttpError(400, "Photo must be a valid JPEG, PNG, or WebP image.");
+      mediaType = isJpeg ? "image/jpeg" : isPng ? "image/png" : "image/webp";
     }
   }
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "Photo reading isn't switched on yet. Enter the numbers for now.");
@@ -425,31 +464,46 @@ async function analyze(env, user, b){
   if (!(await AI.takeQuota(env, user.id, day, AI_PER_DAY))){ await refundPhoto(); throw new HttpError(429, "You've hit today's limit of " + AI_PER_DAY + " food reads. Enter the numbers yourself, or try tomorrow."); }
 
   const content = [];
-  if (image) content.push({type: "image", source: {type: "base64", media_type: mediaType, data: image}});
+  if (cleanImage) content.push({type: "image", source: {type: "base64", media_type: mediaType, data: cleanImage}});
   content.push({type: "text", text: text.trim() ? "What I ate: " + text : "Estimate the food in this photo."});
   // Nov 17: 6 failed food reads in 3 days. A busy or overloaded API (429/5xx/529), a dropped connection or a reply
   // without JSON now gets one more try; a bad request (4xx) does not. A read that fails on our side gives the
   // member's daily read back, so a hiccup never costs them one of their 30.
-  const ask = nudge => AI.paidFetch(env, {feature: "food", user: user.id},
-    {model: env.MODEL || "claude-sonnet-5-5", max_tokens: 2000, system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}]}, 45000);
+  // Dec 19: request low thinking effort and 3000 max_tokens (like askAnything/weeklyWrite) so thinking doesn't cut off
+  // the JSON reply; fall back once without output_config only if the model rejects that field.
+  const foodPayload = (nudge, extra) => ({model: env.MODEL || "claude-sonnet-5-5", max_tokens: 3000, system: PROMPT + (nudge ? " Reply with the JSON object only, no other text." : ""), messages: [{role: "user", content}], ...extra});
+  const ask = nudge => AI.paidFetch(env, {feature: "food", user: user.id}, foodPayload(nudge, {output_config: {effort: "low"}}), 45000);
   const refund = async () => { await AI.giveBack(env, user.id, day); await refundPhoto(); };
   let parsed = null, fail = null;
   for (let tries = 0; tries < 2 && !parsed; tries++){
-    let r; try { r = await ask(tries > 0 && fail && fail.kind === "unreadable"); } catch(e){ await refund(); throw e; }   // the guard said no: nothing was sent
+    const nudge = tries > 0 && fail && (fail.kind === "unreadable" || fail.kind === "truncated");
+    let r; try { r = await ask(nudge); } catch(e){ await refund(); throw e; }   // the guard said no: nothing was sent
+    let errText = null;
+    if (r && r.status === 400){
+      errText = (await r.text().catch(() => "")).slice(0, 300);
+      if (/output_config|effort/i.test(errText)){
+        errText = null;
+        try { r = await AI.paidFetch(env, {feature: "food", user: user.id}, foodPayload(nudge), 45000); } catch(e){ await refund(); throw e; }
+      }
+    }
     if (!r){ fail = {kind: "net", why: "network"}; continue; }
     if (!r.ok){
-      const t = (await r.text()).slice(0, 300); console.log("anthropic error", r.status, t);
+      const t = errText !== null ? errText : (await r.text().catch(() => "")).slice(0, 300);
+      console.log("anthropic error", r.status, t);
       fail = {kind: "api", why: r.status + " " + apiErrType(t)};
       if (r.status === 429 || r.status >= 500) continue;
       break;                                   // a bad request won't get better on a second try
     }
-    const out = await r.json().catch(() => ({}));
-    const raw = (out.content || []).filter(c => c.type === "text").map(c => c.text).join("");
-    try { parsed = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); }
-    catch { fail = {kind: "unreadable", why: "unreadable reply " + raw.length + " chars"}; }
+    const out = (await r.json().catch(() => null)) || {};
+    const raw = (Array.isArray(out.content) ? out.content : []).filter(c => c && c.type === "text" && typeof c.text === "string").map(c => c.text).join("");
+    parsed = parseFoodJson(raw);
+    if (!parsed){
+      const cut = out.stop_reason === "max_tokens";
+      fail = {kind: cut ? "truncated" : "unreadable", why: "unreadable reply " + raw.length + " chars"};
+    }
   }
   if (!parsed){
-    // give the read back only when the failure was on our side (provider busy, network, a bad request we built);
+    // give the read back only when the failure was on our side (provider busy, network, max_tokens cut-off, or a bad request);
     // an unreadable reply can come from the photo itself, so it still counts: junk photos can't skip the daily cap
     if (fail && fail.kind !== "unreadable") await refund();
     await logEvent(env, "ai_food", false, fail ? fail.why : "no reply");
@@ -457,7 +511,8 @@ async function analyze(env, user, b){
   }
   await logEvent(env, "ai_food", true);
   const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 12)
-    .map(x => ({name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)})).filter(x => x.name);
+    .map(x => x && typeof x === "object" ? {name: String(x.name || "").slice(0, 80), cal: n0(x.cal), protein: n0(x.protein), carbs: n0(x.carbs), fat: n0(x.fat)} : null)
+    .filter(x => x && x.name);
   return {items, note: typeof parsed.note === "string" ? parsed.note.slice(0, 200) : ""};
 }
 
